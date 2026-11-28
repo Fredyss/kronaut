@@ -12,6 +12,7 @@ import {
   MEDIA,
   main,
   PERMALINK,
+  PUBLISH,
   permalink,
   publishes,
   quota,
@@ -220,32 +221,62 @@ describe('instagram reel', () => {
     expect(twoVideos.calls.map((call) => call.url)).not.toContain(MEDIA);
   });
 
-  it('accepts a lone video in the window as the reel and never recovers without a window', async () => {
+  it('recovers a lone video only inside the send window and without alt text', async () => {
     const container = '17900000000000021';
-    const published = status(container, 'PUBLISHED');
-    const video = { timestamp: '2026-10-21T12:00:04+0000', media_type: 'VIDEO' };
-    const foreign = { ...video, id: '18000000000000003' };
-    const lone = scriptedHttp([published, { url: RECENT, json: { data: [foreign] } }]);
     const sent = reel({ container, sentAt: SENT_AT });
-    expect(await instagramRuntime.publish(testPublishContext(lone, media).ctx, sent)).toEqual({
-      kind: 'published',
-      remoteId: '18000000000000003',
+    const recovered = async (data: readonly object[]) => {
+      const http = scriptedHttp([status(container, 'PUBLISHED'), { url: RECENT, json: { data } }]);
+      const outcome = await instagramRuntime
+        .publish(testPublishContext(http, media).ctx, sent)
+        .catch((error: unknown) => error);
+      http.assertDone();
+      expect(http.calls.map((call) => call.url)).not.toContain(PUBLISH);
+      return outcome;
+    };
+    const video = (timestamp: string, extra: object = {}) => ({
+      id: '18000000000000003',
+      timestamp,
+      media_type: 'VIDEO',
+      ...extra,
     });
+    for (const timestamp of ['2026-10-21T11:59:30+0000', '2026-10-21T12:01:00+0000']) {
+      expect(await recovered([video(timestamp)])).toEqual({
+        kind: 'published',
+        remoteId: '18000000000000003',
+      });
+    }
+    const unrecovered = { error: { kind: 'ambiguous', detail: 'media_unrecovered' } };
+    for (const lone of [
+      video('2026-10-21T11:59:29+0000'),
+      video('2026-10-21T12:01:01+0000'),
+      video('2026-10-21T12:00:04+0000', { alt_text: 'A dog' }),
+      video('2026-10-21T12:00:04+0000', { timestamp: null }),
+    ]) {
+      expect(await recovered([lone])).toMatchObject(unrecovered);
+    }
+    const twoVideos = [
+      video('2026-10-21T12:00:04+0000'),
+      video('2026-10-21T12:05:00+0000', { id: '18000000000000004' }),
+    ];
+    expect(await recovered(twoVideos)).toMatchObject(unrecovered);
 
-    const windowless = scriptedHttp([published]);
+    const http = scriptedHttp([
+      status(container, 'PUBLISHED'),
+      { url: RECENT, json: { data: twoVideos } },
+    ]);
+    expect(await instagramRuntime.verify?.(testPublishContext(http, media).ctx, sent)).toEqual({
+      kind: 'inconclusive',
+    });
+    http.assertDone();
+  });
+
+  it('never recovers a reel without a send time', async () => {
+    const container = '17900000000000021';
+    const http = scriptedHttp([status(container, 'PUBLISHED')]);
     const failure = await failureOf(
-      instagramRuntime.publish(testPublishContext(windowless, media).ctx, reel({ container })),
+      instagramRuntime.publish(testPublishContext(http, media).ctx, reel({ container })),
     );
     expect(failure).toMatchObject({ kind: 'ambiguous', detail: 'media_unrecovered' });
-    windowless.assertDone();
-
-    const twoVideos = scriptedHttp([
-      published,
-      { url: RECENT, json: { data: [foreign, { ...video, id: '18000000000000004' }] } },
-    ]);
-    expect(await instagramRuntime.verify?.(testPublishContext(twoVideos, media).ctx, sent)).toEqual(
-      { kind: 'inconclusive' },
-    );
-    twoVideos.assertDone();
+    http.assertDone();
   });
 });
