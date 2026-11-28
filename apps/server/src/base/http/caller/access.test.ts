@@ -112,6 +112,26 @@ describe('Cloudflare Access verifier', () => {
     expect(await access.verify(await token(key))).toEqual({ ok: true });
   });
 
+  it('accepts a service token assertion, which has no email, and checks its audience', async () => {
+    const key = await signer('k1');
+    const { http } = certsServer(jwks(key));
+    const access = verifier(http);
+    await access.refresh();
+    const service = (aud: string) =>
+      new SignJWT({ type: 'app', common_name: 'client-id.access', sub: '' })
+        .setProtectedHeader({ alg: 'RS256', kid: key.kid })
+        .setAudience([aud])
+        .setIssuer(ISS)
+        .setIssuedAt(NOW_S - 10)
+        .setExpirationTime(NOW_S + 300)
+        .sign(key.pair.privateKey);
+    expect(await access.verify(await service(AUD))).toEqual({ ok: true });
+    expect(await access.verify(await service('another-aud'))).toEqual({
+      ok: false,
+      reason: 'audience',
+    });
+  });
+
   it('rejects bad tokens with a reason', async () => {
     const key = await signer('k1');
     const other = await signer('k1');
