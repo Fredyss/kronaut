@@ -1,4 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { pathId } from '../../base/http/params.ts';
@@ -18,7 +19,7 @@ import {
 } from './status.ts';
 import { apiVersionSunsets, SUNSET_CRITICAL_DAYS, SUNSET_WARN_DAYS, utcToday } from './sunset.ts';
 
-const NOT_INSTANCE_ADMIN =
+export const NOT_INSTANCE_ADMIN =
   'Only the instance admins listed in KRONAUT_INSTANCE_ADMINS can read this.';
 
 const SystemStatusSchema = z.object({
@@ -57,6 +58,17 @@ export const systemStatusRoute = defineRoute({
   tags: ['system'],
 });
 
+export async function requireInstanceAdmin(
+  trx: TenantDb,
+  userId: string,
+  instanceAdmins: readonly string[],
+): Promise<void> {
+  const user = await readUser(trx, userId);
+  if (!isInstanceAdmin(instanceAdmins, user?.email ?? null)) {
+    throw new HttpError('forbidden', NOT_INSTANCE_ADMIN);
+  }
+}
+
 export interface SystemRouteDeps {
   readonly providers: ProviderRegistry;
   readonly cronTasks: readonly CronTask[];
@@ -74,10 +86,7 @@ export function systemStatusRoutes({
       ctx.authorize('instance:read', { workspaceId });
       const { userId } = requireSession(ctx);
       const status = await ctx.tenant(async (trx) => {
-        const user = await readUser(trx, userId);
-        if (!isInstanceAdmin(instanceAdmins, user?.email ?? null)) {
-          throw new HttpError('forbidden', NOT_INSTANCE_ADMIN);
-        }
+        await requireInstanceAdmin(trx, userId, instanceAdmins);
         return {
           slo: await sloStatus(trx, ctx.now),
           cron: await cronStatus(trx, ctx.now, cronTasks),

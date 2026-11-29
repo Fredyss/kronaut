@@ -5253,6 +5253,46 @@ export type SystemStatusResponses = {
 
 export type SystemStatusResponse = SystemStatusResponses[keyof SystemStatusResponses];
 
+export type SystemProviderAppsData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/system/provider-apps';
+};
+
+export type SystemProviderAppsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type SystemProviderAppsError = SystemProviderAppsErrors[keyof SystemProviderAppsErrors];
+
+export type SystemProviderAppsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        providers: Array<{
+            callbackUrl: string;
+            command: string;
+            instanceApp: 'active' | 'misconfigured' | 'disabled' | 'none';
+            provider: string;
+            scopes: Array<string> | null;
+            setupCaveats: Array<{
+                checked: string;
+                kind: 'app_review' | 'business_verification' | 'paid_usage' | 'test_mode_token_expiry' | 'legal_entity' | 'login_availability';
+            }>;
+            workspaceApps: boolean;
+        }>;
+    };
+};
+
+export type SystemProviderAppsResponse = SystemProviderAppsResponses[keyof SystemProviderAppsResponses];
+
 export type TagsListData = {
     body?: never;
     path: {
