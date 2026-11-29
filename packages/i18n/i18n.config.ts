@@ -9,6 +9,8 @@ const COMPILER = {
   emitReadme: false,
   includeEslintDisableComment: false,
   isDevelopment: 'false',
+  // The Vite plugin otherwise compiles its own isServer and rewrites the committed runtime.js on every build.
+  isServer: "typeof window === 'undefined'",
 } as const satisfies Omit<CompilerOptions, 'project' | 'outdir'>;
 
 function project(name: string, outdir: string) {
