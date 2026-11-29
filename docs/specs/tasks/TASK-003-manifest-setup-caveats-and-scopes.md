@@ -58,6 +58,10 @@ if_unsure:
   - Keep SCOPES exported from oauth.ts under the same name so runtime.ts, connect.ts, comment.ts and analytics.ts need no change.
   - PUBLISH_SCOPE, COMMENTS_SCOPE and INSIGHTS_SCOPE stay exported from instagram/oauth.ts with their values; they may keep their literals.
   - If a facts date or value you read in docs/reference/provider-facts.md differs from this task, stop and report instead of picking one.
+  - 'A duplicate caveat is a repeated kind, whatever its checked date; an unknown kind is reported the same way per occurrence.'
+  - 'The conformance fixture adds setupCaveats [{ kind: ''nope'' as SetupCaveatKind, checked: ''2026-02-30'' }, { kind: ''nope'' as SetupCaveatKind, checked: ''2026-02-30'' }] and auth.scopes ['''', ''a'', ''a''] to the "reports every inconsistency" case.'
+  - 'The calendar check is the regex first, then Temporal.PlainDate.from(value, { overflow: ''reject'' }) inside try/catch.'
+  - 'In docs/architecture/03-provider-contract.md, put the auth.scopes bullet after auth.instanceScoped and auth.connectPicker, and setupCaveats next to Workspace apps and Data retention, in their style.'
 out_of_scope:
   - Changing any file outside touches.
   - Adding setupCaveats or auth.scopes to any provider other than instagram and x_com.

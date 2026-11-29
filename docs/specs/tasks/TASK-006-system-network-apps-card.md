@@ -24,7 +24,7 @@ acceptance:
   - 'For a signed-in owner whose /v1/me says instanceAdmin true, /settings/system shows a card titled "Network apps" after the API versions card, with one row per entry of the provider-apps response in its order, each titled with providerUi(provider).name() and carrying exactly one status badge: "Server app active", "Server app misconfigured", "Server app disabled" or "No server app".'
   - 'A row whose workspaceApps is true also shows "Workspaces can register their own app." and a link "Open Own apps" to /settings/workspace-apps; with the fixture x_com {instanceApp: "active", workspaceApps: true} both the badge "Server app active" and the link show, and a row with workspaceApps false shows neither line nor link.'
   - 'The SettingsCard titled "Network apps" always renders; inside it, while the request is pending it shows "Loading…"; when it fails it shows "Something went wrong. Try again." with role alert while the SLO, cron, incidents and API version cards still render; an empty providers list shows "No network on this server needs an app."'
-  - Within one visit (one mount of /settings/system), the page requests /v1/workspaces/<id>/system/provider-apps exactly once; a user who can't read System is still redirected to /settings/account by the existing guard and never triggers that request.
+  - Within one visit (one mount of /settings/system), on the success path the page requests /v1/workspaces/<id>/system/provider-apps exactly once; a user who can't read System is still redirected to /settings/account by the existing guard and never triggers that request.
   - The keys system_provider_apps_title, system_provider_apps_empty, system_provider_app_active, system_provider_app_misconfigured, system_provider_app_disabled, system_provider_app_none, system_provider_app_workspace_apps and system_provider_app_own_apps exist in the settings en, sk and cs catalogs with the PRD-003 English strings, docs/guides/self-hosting.md §4 says Settings → System also shows the network apps and their setup guides, and `pnpm check` passes.
 if_unsure:
   - Follow ApiVersionsCard and IncidentsCard in apps/web/src/lists/system for SettingsCard, StatusRow, Muted and badge tones; tones are active ok, misconfigured bad, disabled warn, none neutral.
@@ -37,6 +37,9 @@ if_unsure:
   - Regenerate the compiled catalogs with `pnpm --filter @kronaut/i18n i18n`; never hand-edit packages/i18n/src/paraglide-settings.
   - Write sk and cs fresh following packages/i18n/messages/glossary.md (formal address; "sieť" / "síť" for network); say in the PR that the owner should eye-check them.
   - If the change would need a line in tools/lint/feature-imports.json or a higher budget in apps/web/.size-limit.js, stop and report.
+  - 'Keep the app''s query retry policy; test the error state with a 4xx answer so it shows without retries, and assert the request count only on the success path.'
+  - 'In docs/guides/self-hosting.md line 128, extend the existing second sentence (what Settings → System shows) with the network apps and their setup guides; no new bullet.'
+  - 'For sk and cs "Open Own apps", reuse the wording of the existing sk and cs settings_workspace_apps_nav for "Own apps".'
 out_of_scope:
   - Changing any file outside touches.
   - The guide panel (steps, callback URL, scopes, caveats, command, copy buttons); that is TASK-008.

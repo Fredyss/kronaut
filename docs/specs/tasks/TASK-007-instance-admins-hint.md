@@ -38,6 +38,10 @@ if_unsure:
   - Mount the app in tests as apps/web/src/pages/settings/settings.test.tsx does, with a fake fetch that records every request path; the web test loops over /settings/account, /settings/approvals, /settings/tags, /settings/api-keys and /settings/system for the "every /settings page" check.
   - 'In auth.db.test.ts, build three extra apps from `{ ...deps, instanceAdmins }` with [], [EMAIL] and [''other@example.test''], sharing deps.keys so one session works on all of them; the existing toEqual of the /v1/me body gains `instanceAdminsConfigured: false`.'
   - If a new line in tools/lint/feature-imports.json seems needed, stop and report.
+  - 'The <a> sits inside the <p>, after the sentence and one space.'
+  - 'The test finds the paragraph with a starts-with text matcher, then the link with within() on it.'
+  - 'The instance-admin fixture is instanceAdmin true, instanceAdminsConfigured true and role owner.'
+  - 'The hint condition reads only instanceAdminsConfigured === false and the role; it never reads instanceAdmin.'
 out_of_scope:
   - Changing any file outside touches.
   - Changing isInstanceAdmin, the System route guard, canReadSystem or the System nav entry.

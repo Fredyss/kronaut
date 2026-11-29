@@ -120,7 +120,8 @@ Before anyone can connect a channel, the instance admin has to create a develope
 - `apps/server/src/base/providers/registration.ts` (base folder `providers`):
   - `export type StdinSecret = 'app_secret' | 'client_secret' | 'bot_token';`
   - `export interface StdinLine { readonly secret: StdinSecret; readonly env: string }`
-  - `export interface RegistrationShape { readonly clientIdLabel: string | null; readonly stdin: readonly StdinLine[] }`
+  - `export type StdinShape = readonly [] | readonly [StdinLine & { readonly secret: 'app_secret' }] | readonly [StdinLine & { readonly secret: 'client_secret' }] | readonly [StdinLine & { readonly secret: 'client_secret' }, StdinLine & { readonly secret: 'bot_token' }];`
+  - `export interface RegistrationShape { readonly clientIdLabel: string | null; readonly stdin: StdinShape }` (the usage builder and the stdin parser switch on `StdinShape` with a `never` check)
   - `export function registrationShape(provider: string): RegistrationShape | undefined`
   - `export function registrableProviders(): readonly string[]` (sorted by id)
   - `export function registerCommandLine(provider: string): string | null`

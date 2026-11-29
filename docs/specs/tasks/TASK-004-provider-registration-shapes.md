@@ -19,7 +19,10 @@ interface:
     signature: "export interface StdinLine { readonly secret: StdinSecret; readonly env: string }"
   - module: apps/server/src/base/providers/registration.ts
     change: add
-    signature: "export interface RegistrationShape { readonly clientIdLabel: string | null; readonly stdin: readonly StdinLine[] }"
+    signature: "export type StdinShape = readonly [] | readonly [StdinLine & { readonly secret: 'app_secret' }] | readonly [StdinLine & { readonly secret: 'client_secret' }] | readonly [StdinLine & { readonly secret: 'client_secret' }, StdinLine & { readonly secret: 'bot_token' }];"
+  - module: apps/server/src/base/providers/registration.ts
+    change: add
+    signature: "export interface RegistrationShape { readonly clientIdLabel: string | null; readonly stdin: StdinShape }"
   - module: apps/server/src/base/providers/registration.ts
     change: add
     signature: "export function registrationShape(provider: string): RegistrationShape | undefined"
@@ -38,17 +41,19 @@ acceptance:
 if_unsure:
   - This is a behaviour-preserving refactor (docs/architecture/13-code-structure.md, Refactors). Capture today's output before changing code; any visible difference is a failure.
   - Keep today's quirk that the missing-or-invalid client id message is built as `--client-id <${provider} app id>` from the provider id, not from clientIdLabel.
-  - The usage note per shape is today's message mapping - one app_secret line → usage_app_secret_stdin, one client_secret line → usage_client_secret_stdin, client_secret then bot_token → usage_bot_token_stdin, no lines → no note. Map only these three stdin shapes (plus none); any other combination is a TypeScript exhaustiveness error, not a runtime fallback.
+  - The usage note per shape is today's message mapping - [] → no note, [app_secret] → usage_app_secret_stdin, [client_secret] → usage_client_secret_stdin, [client_secret, bot_token] → usage_bot_token_stdin; the note keeps its parentheses as in today's cli.ts. The usage builder and the stdin parser switch on the StdinShape tuple and end with a `never` check, so a new shape fails to compile.
   - Padding - each stdin note starts at column max(75, line length + 1), that is `line.padEnd(74) + ' '`, with 74 as a named constant; the register lines keep today's order (registrableProviders()).
   - The usage-line builder is a private (non-exported) helper in cli.ts.
   - Look providers up with Object.hasOwn or a Map, never a plain `in` or index on an object literal; registration.test.ts asserts registrationShape('constructor') === undefined and registerCommandLine('constructor') === null.
-  - Keep the isSecretAppProvider guard in the register command, still throwing provider_unsupported for a provider without a secret app.
-  - Use the single spawn helper in usage.test.ts for every CLI test, extended with optional stdin input; no second helper.
-  - Run `pnpm fallow`; if it flags registerCommandLine as unused until TASK-005 imports it, say so in the PR rather than removing or hiding the export.
   - The stdin parser checks follow the shape's line count - one line → today's single-secret checks and messages, two lines → today's discord_bot checks and messages; Bluesky (no client id, no stdin) keeps registerBluesky and its KRONAUT_PUBLIC_URL read.
   - Client id formats stay in base/providers/client-ids.ts; registration.ts may import it but does not duplicate the patterns.
   - registration.ts sits in the base folder providers and value-imports only packages and its own folder; no line in tools/lint/feature-imports.json.
   - Tests spawn the CLI with process.execPath as usage.test.ts already does, with an env that holds no database URL, so no path reaches the database.
+  - 'Dispatch on the shape, not on provider names: a shape without a label rejects --client-id with bluesky_client_id, and an empty stdin shape registers through registerBluesky.'
+  - 'Check order in the register command: no shape → provider_unsupported; then the --client-id label check; then the isSecretAppProvider guard → provider_unsupported; then stdin. Add an error test for "nope --client-id 1" (provider_unsupported).'
+  - 'usage.test.ts has one local helper runCli(args, { lang, stdin? }) that spawns process.execPath with cli.ts, writes stdin when given and always ends stdin, with env holding only PATH and LANG; every CLI test uses it.'
+  - 'Error tests run under LANG=C and assert stderr === `${message}\n${EN_USAGE}` and exit code 2, where EN_USAGE is the en usage fixture.'
+  - 'Run `pnpm fallow`; if it flags registerCommandLine or an exported type as unused before TASK-005 imports it, report that in the PR; do not remove or hide the export.'
 out_of_scope:
   - Changing any file outside touches.
   - Changing any CLI message in packages/i18n/messages/cli or its compiled output.

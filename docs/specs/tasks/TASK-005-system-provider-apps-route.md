@@ -33,7 +33,10 @@ interface:
     signature: "export async function requireInstanceAdmin(trx: TenantDb, userId: string, instanceAdmins: readonly string[]): Promise<void> (throws HttpError('forbidden', NOT_INSTANCE_ADMIN))"
   - module: apps/server/src/actors/system/provider-app-state.ts
     change: add
-    signature: "export type InstanceAppStatus = 'active' | 'misconfigured' | 'disabled' | 'none';"
+    signature: "export const INSTANCE_APP_STATUSES = ['active', 'misconfigured', 'disabled', 'none'] as const;"
+  - module: apps/server/src/actors/system/provider-app-state.ts
+    change: add
+    signature: "export type InstanceAppStatus = (typeof INSTANCE_APP_STATUSES)[number];"
   - module: apps/server/src/actors/system/provider-app-state.ts
     change: add
     signature: "export function instanceAppStatuses(trx: TenantDb): Promise<ReadonlyMap<string, InstanceAppStatus>>"
@@ -47,16 +50,18 @@ acceptance:
   - 'With an instance app seeded with client id "CANARY_CLIENT_ID_1" and a sealed secret "CANARY_SECRET_1", the response text contains neither value, no property named clientId, and no provider_apps id; the request changes no provider_apps row (updated_at and status unchanged) and makes no outbound HTTP call.'
   - The route is mounted in api-routes.ts, packages/contract/openapi.json and packages/sdk/src/gen are regenerated with `pnpm gen:api` (a second run leaves no diff), apps/server/src/base/http/public-routes.json is unchanged, the system.status response is unchanged, and `pnpm check` and `pnpm test:db` pass.
 if_unsure:
-  - Copy the gate from systemStatusRoutes in actors/system/routes.ts - authorize('instance:read'), requireSession, readUser, isInstanceAdmin, else HttpError('forbidden', NOT_INSTANCE_ADMIN). Move that check into one exported helper in routes.ts and export NOT_INSTANCE_ADMIN from there; provider-app-routes.ts imports both, and system.status keeps its results unchanged.
+  - Copy the gate from systemStatusRoutes in actors/system/routes.ts - authorize('instance:read'), requireSession, readUser, isInstanceAdmin, else HttpError('forbidden', NOT_INSTANCE_ADMIN). Move that check into one exported helper in routes.ts and export NOT_INSTANCE_ADMIN from there; provider-app-routes.ts imports only requireInstanceAdmin, the db test imports NOT_INSTANCE_ADMIN to assert that the 403 message equals the one system.status sends, and system.status keeps its results unchanged.
   - Define ProviderAppsSchema in provider-app-routes.ts beside the route; summary "Read the provider app setup state".
   - Build the entries with flatMap over the sorted registry, skipping a provider whose registrationShape or registerCommandLine is missing; sort by provider id.
   - Build callbackUrl as `new URL(`/v1/oauth/${provider}/callback`, publicBaseUrl).toString()`, the same expression as redirectUri in access/channels/deps.ts; do not import that file.
   - Read provider_apps through ctx.tenant, filtered on both workspace_id IS NULL and instance_host = '', selecting only provider and status. incidentStatus in status.ts shows the tenant read and the workspace_id IS NULL filter; it does not filter instance_host, this route must.
-  - Response schema for setupCaveats uses z.enum(SETUP_CAVEAT_KINDS) and z.iso.date(); instanceApp uses z.enum of the four statuses.
+  - Response schema for setupCaveats uses z.enum(SETUP_CAVEAT_KINDS) and z.iso.date(); instanceApp uses z.enum(INSTANCE_APP_STATUSES).
   - The route description says it is instance-wide, for a session whose email is in KRONAUT_INSTANCE_ADMINS and who is owner or admin, never an API key, and that it never returns a client id or secret.
   - Build the test instance with createTestInstance and createProviderRegistry over the real manifests and runtimes, with an HttpClient stub that fails the test when called; start from the helpers system.db.test.ts uses.
-  - 'Test the sub-path publicBaseUrl with createHttpApp({ ...instance.deps, publicBaseUrl: ''https://kronaut.example.test/sub/'' }, routes) from base/http/pipeline/kernel.ts; never edit base/http/testing.ts.'
+  - 'Test the sub-path publicBaseUrl with its own routes: systemProviderAppRoutes({ providers, instanceAdmins, publicBaseUrl: ''https://kronaut.example.test/sub/'' }) passed to createHttpApp({ ...instance.deps, publicBaseUrl: ''https://kronaut.example.test/sub/'' }, thoseRoutes) from base/http/pipeline/kernel.ts; the shared deps.keys keep the session cookie valid. Assert the exact callbackUrl ''https://kronaut.example.test/v1/oauth/instagram/callback'', so a ''/sub//v1'' or ''/sub/v1'' concatenation fails. Never edit base/http/testing.ts.'
   - If a new line in tools/lint/feature-imports.json seems needed, stop and report; every import here is a base folder or already listed.
+  - 'instanceAppStatuses() holds only providers with at least one instance row; the route maps a missing provider with `?? ''none''`.'
+  - 'The unlisted-owner case is a second user who owns their own workspace (provisionTestWorkspace or the helper system.db.test.ts uses) calling the route on that workspace.'
 out_of_scope:
   - Changing any file outside touches.
   - Returning a client id, secret, row id, review_state, incidents or workspace-app rows.
