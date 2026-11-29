@@ -1,11 +1,11 @@
 # ADR-0073: In-app setup guides for provider apps, registration stays in the CLI
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-29
 - **Deciders:** Frederik Schlentc
 - **Area:** Providers, admin UI
 - **Spec:** [Provider contract](../architecture/03-provider-contract.md), [Operations](../architecture/11-operations.md), [Self-hosting guide](../guides/self-hosting.md)
-- **Amends:** [ADR-0036](0036-provider-manifest-contract.md) (adds the optional manifest field `setupCaveats`)
+- **Amends:** [ADR-0036](0036-provider-manifest-contract.md) (adds the optional manifest fields `setupCaveats` and `auth.scopes`)
 
 ## Context
 
@@ -18,7 +18,7 @@ Before an owner can connect a channel, someone has to create a developer app on 
 - **Who:** an instance admin, the existing gate for instance-wide data: the user's email is listed in `KRONAUT_INSTANCE_ADMINS` and the user is owner or admin of the current workspace, under action `instance:read` (as `actors/system/routes.ts` does today). No new action, so the scope vocabulary (ADR-0027) is unchanged. A workspace owner who isn't an instance admin never sees instance-wide app state.
 - **Variable empty:** Settings → System stays off, as today. A workspace owner or admin then sees one line under Settings instead: provider setup guides need `KRONAUT_INSTANCE_ADMINS`, with a link to the self-hosting guide. That line shows no app state.
 - **Place:** Settings → System → Provider apps. It lists every registered provider with two separate fields: the instance app status (`active`, `misconfigured`, `disabled` or none) and whether a workspace may bring its own app (`workspaceApps`, ADR-0067). For X both can hold at once.
-- **Guide per provider:** the console steps; the callback URL built from `KRONAUT_PUBLIC_URL` (`/v1/oauth/<provider>/callback`); the scopes Kronaut requests, from the manifest; the caveats; and the exact `docker compose run --rm -T cli kronaut provider-app register …` command. Copy buttons for the callback URL and the command. For a `workspaceApps` provider, a link to Settings → Own apps.
+- **Guide per provider:** the console steps; the callback URL built from `KRONAUT_PUBLIC_URL` (`/v1/oauth/<provider>/callback`); the scopes Kronaut requests, from a new optional manifest field `auth.scopes` (each provider's runtime reads its scopes from there, so the guide and the connect request can't disagree); the caveats; and the exact `docker compose run --rm -T cli kronaut provider-app register …` command. Copy buttons for the callback URL and the command. For a `workspaceApps` provider, a link to Settings → Own apps.
 - **Command shape per provider:** each provider's registration declares whether it takes `--client-id` and which stdin lines it reads, in order. The CLI's `register` command and its usage text read the same declaration, so the guide and the CLI can't disagree. Today that gives three shapes: Bluesky takes neither a client id nor stdin; `discord_bot` reads the client secret, then the bot token; every other provider reads one secret. The guide prints the client id as a placeholder and the secrets as environment variables piped to stdin, never as values.
 - **Caveats are data:** a new optional manifest field `setupCaveats`, a list of kinds (`app_review`, `business_verification`, `paid_usage`, `test_mode_token_expiry`, `legal_entity`) each with a `checked` date. Each kind has one message in en, sk and cs. Conformance checks that every kind is known and that the date is ISO. The facts behind them stay in `docs/reference/provider-facts.md`; the manifest only names them.
 - **Beside `availability.caveatKey` (ADR-0036):** that key stays and keeps its job, a caveat about using the provider shown when connecting a channel (Pinterest's trial access and manual pins). `setupCaveats` covers only what the owner meets while creating the developer app. A fact that matters in both places is a `setupCaveats` kind, and the `caveatKey` message says only what changes for the person connecting.
