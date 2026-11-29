@@ -73,7 +73,7 @@ async function setPassword(
     throw new HttpError('conflict', 'The password was changed meanwhile: try again.');
   }
   await revokeOtherSessions(trx, session.userId, session.sessionId);
-  await markReauthenticated(trx, session.sessionId);
+  await markReauthenticated(trx, session.sessionId, ctx.now);
   await recordEvent(trx, ctx, {
     kind: 'user.password_changed',
     userId: session.userId,
