@@ -121,7 +121,12 @@ describe('settings', () => {
     expect(localStorage.getItem('kronaut.theme')).toBe('dark');
     expect(screen.getByRole('button', { name: 'Theme: dark' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Theme: dark' }));
-    expect((select as HTMLSelectElement).value).toBe('system');
+    expect((select as HTMLSelectElement).value).toBe('light');
+    expect([...(select as HTMLSelectElement).options].map((option) => option.value)).toEqual([
+      'system',
+      'light',
+      'dark',
+    ]);
   });
 });
 
