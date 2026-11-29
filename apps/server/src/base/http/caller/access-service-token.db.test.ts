@@ -33,7 +33,7 @@ let app: Hono;
 let pair: KeyPair;
 let verifier: AccessVerifier;
 let workspace: string;
-let apiKey: string;
+let grantToken: string;
 
 function certs(body: unknown): HttpClient {
   const raw = new TextEncoder().encode(JSON.stringify(body));
@@ -104,9 +104,9 @@ beforeAll(async () => {
   const ownerId = await createTestUser(db, 'owner');
   const workspaceId = await provisionTestWorkspace(db, ownerId, 'ws-service-token');
   workspace = encodePublicId('workspace', workspaceId);
-  apiKey = randomGrantToken();
+  grantToken = randomGrantToken();
   await db.withTenant(workspaceId, { kind: 'user', id: ownerId }, (trx) =>
-    insertTestGrant(trx, instance.deps.keys.grant, apiKey, {
+    insertTestGrant(trx, instance.deps.keys.grant, grantToken, {
       workspaceId,
       sponsorUserId: ownerId,
       scopes: ['brands:read', 'posts:read'],
@@ -126,7 +126,7 @@ describe('Cloudflare Access service token', () => {
       method: 'GET',
       path: '/brands',
       assertion: await serviceAssertion(),
-      key: apiKey,
+      key: grantToken,
     });
     expect(response.status).toBe(200);
   });
@@ -151,7 +151,7 @@ describe('Cloudflare Access service token', () => {
       { method: 'POST', path: '/channels/connect', assertion, body: { provider: 'bluesky' } },
     ];
     for (const route of humanOnly) {
-      for (const key of [undefined, apiKey]) {
+      for (const key of [undefined, grantToken]) {
         const response = await call(key === undefined ? route : { ...route, key });
         expect(response.status, `${route.path} key=${key !== undefined}`).toBe(401);
       }
@@ -163,7 +163,7 @@ describe('Cloudflare Access service token', () => {
       method: 'GET',
       path: '/brands',
       assertion: await serviceAssertion('another-aud'),
-      key: apiKey,
+      key: grantToken,
     });
     expect(response.status).toBe(403);
     expect((await errorOf(response)).code).toBe('forbidden');
