@@ -18,12 +18,29 @@ const CAVEATS: Readonly<Record<SetupCaveatKind, () => string>> = {
   login_availability: () => settingsText.system_guide_caveat_login_availability(),
 };
 
-function CodeBlock({ children }: { readonly children: string }) {
-  return <code className="break-all rounded bg-muted px-2 py-1 font-mono text-xs">{children}</code>;
-}
-
 function Block({ children }: { readonly children: ReactNode }) {
   return <div className="flex flex-col gap-1">{children}</div>;
+}
+
+function CopyableCode({
+  label,
+  code,
+  hint,
+  copyLabel,
+}: {
+  readonly label: string;
+  readonly code: string;
+  readonly hint?: string;
+  readonly copyLabel: string;
+}) {
+  return (
+    <Block>
+      <p className="font-medium">{label}</p>
+      <code className="break-all rounded bg-muted px-2 py-1 font-mono text-xs">{code}</code>
+      {hint === undefined ? null : <Muted>{hint}</Muted>}
+      <CopyButton text={code} label={copyLabel} />
+    </Block>
+  );
 }
 
 function Scopes({ scopes }: { readonly scopes: ProviderAppState['scopes'] }) {
@@ -78,19 +95,19 @@ export function ProviderGuide({ app }: { readonly app: ProviderAppState }): Reac
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <Block>
-        <p className="font-medium">{settingsText.system_guide_callback()}</p>
-        <CodeBlock>{app.callbackUrl}</CodeBlock>
-        <CopyButton text={app.callbackUrl} label={settingsText.system_guide_copy_callback()} />
-      </Block>
+      <CopyableCode
+        label={settingsText.system_guide_callback()}
+        code={app.callbackUrl}
+        copyLabel={settingsText.system_guide_copy_callback()}
+      />
       <Scopes scopes={app.scopes} />
       <Caveats caveats={app.setupCaveats} />
-      <Block>
-        <p className="font-medium">{settingsText.system_guide_command()}</p>
-        <CodeBlock>{app.command}</CodeBlock>
-        <Muted>{settingsText.system_guide_command_hint()}</Muted>
-        <CopyButton text={app.command} label={settingsText.system_guide_copy_command()} />
-      </Block>
+      <CopyableCode
+        label={settingsText.system_guide_command()}
+        code={app.command}
+        hint={settingsText.system_guide_command_hint()}
+        copyLabel={settingsText.system_guide_copy_command()}
+      />
     </section>
   );
 }
