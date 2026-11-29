@@ -34,14 +34,31 @@ function storeTheme(theme: Theme): void {
 const listeners = new Set<() => void>();
 let current: Theme | null = null;
 
+function darkQuery(): MediaQueryList | null {
+  return typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  const query = darkQuery();
+  query?.addEventListener('change', listener);
+  return () => {
+    listeners.delete(listener);
+    query?.removeEventListener('change', listener);
+  };
 }
 
 function snapshot(): Theme {
   current ??= storedTheme();
   return current;
+}
+
+function shownSnapshot(): 'light' | 'dark' {
+  const theme = snapshot();
+  if (theme !== 'system') return theme;
+  return darkQuery()?.matches ? 'dark' : 'light';
 }
 
 export function chooseTheme(theme: Theme): void {
@@ -55,18 +72,7 @@ export function useTheme(): Theme {
   return useSyncExternalStore(subscribe, snapshot);
 }
 
-function themeLabel(theme: Theme): string {
-  switch (theme) {
-    case 'system':
-      return m.theme_system();
-    case 'light':
-      return m.theme_light();
-    case 'dark':
-      return m.theme_dark();
-  }
-}
-
-function ThemeIcon({ theme }: { readonly theme: Theme }) {
+function ThemeIcon({ theme }: { readonly theme: 'light' | 'dark' }) {
   if (theme === 'light') {
     return (
       <Icon>
@@ -75,35 +81,23 @@ function ThemeIcon({ theme }: { readonly theme: Theme }) {
       </Icon>
     );
   }
-  if (theme === 'dark') {
-    return (
-      <Icon>
-        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
-      </Icon>
-    );
-  }
   return (
     <Icon>
-      <rect x="3" y="4" width="18" height="12" rx="2" />
-      <path d="M8 20h8M12 16v4" />
+      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
     </Icon>
   );
 }
 
 export function ThemeToggle() {
-  const theme = useTheme();
-  const label = themeLabel(theme);
+  const shown = useSyncExternalStore(subscribe, shownSnapshot);
   return (
     <button
       type="button"
-      aria-label={label}
-      onClick={() => {
-        const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? 'system';
-        chooseTheme(next);
-      }}
+      aria-label={shown === 'dark' ? m.theme_dark() : m.theme_light()}
+      onClick={() => chooseTheme(shown === 'dark' ? 'light' : 'dark')}
       className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'size-8' })}
     >
-      <ThemeIcon theme={theme} />
+      <ThemeIcon theme={shown} />
     </button>
   );
 }
