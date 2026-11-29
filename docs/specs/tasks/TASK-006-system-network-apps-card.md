@@ -1,0 +1,68 @@
+---
+id: TASK-006
+prd: PRD-003
+title: Show each network's server-app status on Settings → System
+kind: logic
+depends_on:
+  - TASK-005
+touches:
+  - apps/web/src/lists/system/settings-page.tsx
+  - apps/web/src/lists/system/provider-apps/**
+  - packages/i18n/messages/settings/en.json
+  - packages/i18n/messages/settings/sk.json
+  - packages/i18n/messages/settings/cs.json
+  - packages/i18n/src/paraglide-settings/**
+  - docs/guides/self-hosting.md
+interface:
+  - module: apps/web/src/lists/system/provider-apps/queries.ts
+    change: add
+    signature: "export function providerAppsQuery(client: Client, workspaceId: string) (queryOptions with queryKey ['system-provider-apps', workspaceId], calling systemProviderApps)"
+  - module: apps/web/src/lists/system/provider-apps/card.tsx
+    change: add
+    signature: "export function ProviderAppsCard({ workspaceId }: { readonly workspaceId: string }): ReactNode"
+acceptance:
+  - 'For a signed-in owner whose /v1/me says instanceAdmin true, /settings/system shows a card titled "Network apps" after the API versions card, with one row per entry of the provider-apps response in its order, each titled with providerUi(provider).name() and carrying exactly one status badge: "Server app active", "Server app misconfigured", "Server app disabled" or "No server app".'
+  - 'A row whose workspaceApps is true also shows "Workspaces can register their own app." and a link "Open Own apps" to /settings/workspace-apps; with the fixture x_com {instanceApp: "active", workspaceApps: true} both the badge "Server app active" and the link show, and a row with workspaceApps false shows neither line nor link.'
+  - 'While the request is pending the card shows "Loading…"; when it fails the card shows "Something went wrong. Try again." with role alert while the SLO, cron, incidents and API version cards still render; an empty providers list shows "No network on this server needs an app."'
+  - The page requests /v1/workspaces/<id>/system/provider-apps once per visit; a user who can't read System is still redirected to /settings/account by the existing guard and never triggers that request.
+  - The keys system_provider_apps_title, system_provider_apps_empty, system_provider_app_active, system_provider_app_misconfigured, system_provider_app_disabled, system_provider_app_none, system_provider_app_workspace_apps and system_provider_app_own_apps exist in the settings en, sk and cs catalogs with the PRD-003 English strings, docs/guides/self-hosting.md §4 says Settings → System also shows the network apps and their setup guides, and `pnpm check` passes.
+if_unsure:
+  - Follow ApiVersionsCard and IncidentsCard in apps/web/src/lists/system for SettingsCard, StatusRow, Muted and badge tones; tones are active ok, misconfigured bad, disabled warn, none neutral.
+  - Follow systemStatusQuery in lists/system/status.ts for the query options; a separate query, so one failing does not hide the other cards.
+  - Use TanStack Router's Link for /settings/workspace-apps.
+  - Put the new files in apps/web/src/lists/system/provider-apps/ (a sub-domain of system); tests sit beside them.
+  - Export only what another file imports; fallow fails on unused exports.
+  - Regenerate the compiled catalogs with `pnpm --filter @kronaut/i18n i18n`; never hand-edit packages/i18n/src/paraglide-settings.
+  - Write sk and cs fresh following packages/i18n/messages/glossary.md (formal address; "sieť" / "síť" for network); say in the PR that the owner should eye-check them.
+  - If the change would need a line in tools/lint/feature-imports.json or a higher budget in apps/web/.size-limit.js, stop and report.
+out_of_scope:
+  - Changing any file outside touches.
+  - The guide panel (steps, callback URL, scopes, caveats, command, copy buttons); that is TASK-008.
+  - Changing the System status cards, the settings guard, the settings nav or the Own apps page.
+  - A new route, route file or page.
+dependencies_allowed: false
+registry_entries:
+  - file: packages/i18n/messages/settings/en.json
+    entry: system_provider_apps_title, system_provider_apps_empty, system_provider_app_active, system_provider_app_misconfigured, system_provider_app_disabled, system_provider_app_none, system_provider_app_workspace_apps, system_provider_app_own_apps
+    change: add
+    reason: Copy of the Network apps card (PRD-003 UI); the same keys go into sk.json and cs.json
+---
+
+# TASK-006: Show each network's server-app status on Settings → System
+
+## Context
+
+Part of [PRD-003](../PRD-003-provider-setup-guides.md), section UI (Network apps card). ADR-0073 puts the provider apps under Settings → System with two separate fields per provider: the server app's status and whether a workspace may bring its own app. This task renders the `system.provider_apps` route from TASK-005 as a card on the existing System page. TASK-008 adds the guides inside it.
+
+## Behaviour
+
+- The card sits on the existing System page, after `ApiVersionsCard`, inside the same workspace check the page uses today.
+- Each row: title = network name, one status badge, and for a `workspaceApps` provider the line and the Own apps link. X can show an active server app and the Own apps link at once.
+- States: loading, error (role alert, generic text), empty, as in the PRD.
+
+## Notes
+
+- `apps/web/src/lists/system/settings-page.tsx` renders `SystemStatusCards`; mount `ProviderAppsCard` beside it so a failing status query does not hide it, and the other way round.
+- Web tests mount the app with `createApp` and a fake `fetch`, as `apps/web/src/pages/settings/settings.test.tsx` and `records/workspace-apps/settings-page.test.tsx` do; `/v1/me` must answer `instanceAdmin: true` and role owner for the System route's guard.
+- The settings route chunk has a 40 KB budget (`settings-system` in `apps/web/.size-limit.js`). If the session can build the web app, run `pnpm --filter @kronaut/web size` after `pnpm check`.
+- `docs/guides/self-hosting.md` §4, bullet "Instance health page (optional)": add the network apps to what Settings → System shows. One sentence; no other doc change.
