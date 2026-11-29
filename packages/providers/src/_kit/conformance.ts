@@ -64,7 +64,7 @@ function isIsoDate(value: string): boolean {
   }
 }
 
-function setupProblems(manifest: ProviderManifest): string[] {
+function caveatProblems(manifest: ProviderManifest): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
   for (const { kind, checked } of manifest.setupCaveats ?? []) {
@@ -75,13 +75,14 @@ function setupProblems(manifest: ProviderManifest): string[] {
     if (seen.has(kind)) problems.push(`setup caveat ${kind}: listed twice`);
     seen.add(kind);
   }
-  const scopes = manifest.auth.scopes;
-  if (
-    scopes !== undefined &&
-    (scopes.length === 0 || scopes.includes('') || new Set(scopes).size !== scopes.length)
-  )
-    problems.push('auth scopes must be non-empty and unique');
   return problems;
+}
+
+function scopeProblems(manifest: ProviderManifest): string[] {
+  const scopes = manifest.auth.scopes;
+  if (scopes === undefined) return [];
+  const valid = scopes.length > 0 && !scopes.includes('') && new Set(scopes).size === scopes.length;
+  return valid ? [] : ['auth scopes must be non-empty and unique'];
 }
 
 export function conformanceProblems(
@@ -107,6 +108,7 @@ export function conformanceProblems(
   problems.push(...scheduleProblems(manifest));
   problems.push(...settingsProblems(manifest));
   problems.push(...retentionProblems(manifest));
-  problems.push(...setupProblems(manifest));
+  problems.push(...caveatProblems(manifest));
+  problems.push(...scopeProblems(manifest));
   return problems;
 }
