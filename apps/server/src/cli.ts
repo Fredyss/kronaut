@@ -10,11 +10,48 @@ import {
 import { providerAppCommand } from './actors/cli/provider-apps-command.ts';
 import { userCommand } from './actors/cli/users-command.ts';
 import { ConfigError } from './base/config/config.ts';
+import {
+  registrableProviders,
+  registrationShape,
+  type StdinShape,
+} from './base/providers/registration.ts';
+
+const REGISTER_LINE_WIDTH = 74;
+
+function stdinNote(m: CliMessages, stdin: StdinShape): string | null {
+  switch (stdin.length) {
+    case 0:
+      return null;
+    case 1:
+      switch (stdin[0].secret) {
+        case 'app_secret':
+          return m.usage_app_secret_stdin({});
+        case 'client_secret':
+          return m.usage_client_secret_stdin({});
+        default: {
+          const unreachable: never = stdin[0];
+          return unreachable;
+        }
+      }
+    case 2:
+      return m.usage_bot_token_stdin({});
+    default: {
+      const unreachable: never = stdin;
+      return unreachable;
+    }
+  }
+}
+
+function registerUsageLine(m: CliMessages, provider: string): string {
+  const shape = registrationShape(provider);
+  const label = shape?.clientIdLabel;
+  const clientId = label === null || label === undefined ? '' : ` --client-id <${label}>`;
+  const line = `  kronaut provider-app register ${provider}${clientId}`;
+  const note = shape === undefined ? null : stdinNote(m, shape.stdin);
+  return note === null ? line : `${line.padEnd(REGISTER_LINE_WIDTH)} (${note})`;
+}
 
 function usage(m: CliMessages): string {
-  const appSecret = `(${m.usage_app_secret_stdin({})})`;
-  const clientSecret = `(${m.usage_client_secret_stdin({})})`;
-  const botSecrets = `(${m.usage_bot_token_stdin({})})`;
   return [
     m.usage_title({}),
     '  kronaut migrate',
@@ -26,16 +63,7 @@ function usage(m: CliMessages): string {
     '  kronaut import <file> --identity <file>',
     '  kronaut backup run --dir <dir>',
     '  kronaut backup schedule --dir <dir>',
-    '  kronaut provider-app register bluesky',
-    `  kronaut provider-app register discord --client-id <discord client id>    ${clientSecret}`,
-    `  kronaut provider-app register discord_bot --client-id <discord client id> ${botSecrets}`,
-    `  kronaut provider-app register facebook --client-id <meta app id>         ${appSecret}`,
-    `  kronaut provider-app register instagram --client-id <instagram app id>   ${appSecret}`,
-    `  kronaut provider-app register linkedin --client-id <linkedin client id>  ${clientSecret}`,
-    `  kronaut provider-app register pinterest --client-id <pinterest app id>   ${clientSecret}`,
-    `  kronaut provider-app register threads --client-id <threads app id>       ${appSecret}`,
-    `  kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  ${clientSecret}`,
-    `  kronaut provider-app register youtube --client-id <google client id>     ${clientSecret}`,
+    ...registrableProviders().map((provider) => registerUsageLine(m, provider)),
     '  kronaut provider-app key create <app-id>',
     '  kronaut provider-app key activate <app-id> <kid>',
     '  kronaut provider-app key delete <app-id> <kid>',
