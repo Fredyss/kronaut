@@ -2,6 +2,7 @@ import type { BaseContext } from '@kronaut/core';
 import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent, transient } from '../_kit/meta-graph.ts';
+import { INSTAGRAM_SCOPES } from './manifest.ts';
 
 export {
   type GraphErrorCodes,
@@ -23,12 +24,7 @@ export const GRAPH_VERSION = 'v26.0';
 export const PUBLISH_SCOPE = 'instagram_business_content_publish';
 export const COMMENTS_SCOPE = 'instagram_business_manage_comments';
 export const INSIGHTS_SCOPE = 'instagram_business_manage_insights';
-export const SCOPES = [
-  'instagram_business_basic',
-  PUBLISH_SCOPE,
-  COMMENTS_SCOPE,
-  INSIGHTS_SCOPE,
-] as const;
+export const SCOPES = INSTAGRAM_SCOPES;
 export const PROFILE_FIELDS = 'id,user_id,username,name,account_type,profile_picture_url';
 
 const igId = z

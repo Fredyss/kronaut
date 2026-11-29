@@ -4,7 +4,9 @@ import {
   type PostTypeSpec,
   type ProviderManifest,
   type ProviderRuntime,
+  SETUP_CAVEAT_KINDS,
 } from '@kronaut/core';
+import { Temporal } from 'temporal-polyfill';
 
 const MAX_PULLS = 6;
 
@@ -52,6 +54,36 @@ function retentionProblems(manifest: ProviderManifest): string[] {
     : ['data retention days must be whole and at least 1'];
 }
 
+function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  try {
+    Temporal.PlainDate.from(value, { overflow: 'reject' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function setupProblems(manifest: ProviderManifest): string[] {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const { kind, checked } of manifest.setupCaveats ?? []) {
+    if (!(SETUP_CAVEAT_KINDS as readonly string[]).includes(kind))
+      problems.push(`setup caveat ${kind}: unknown kind`);
+    if (!isIsoDate(checked))
+      problems.push(`setup caveat ${kind}: checked ${checked} is not an ISO date`);
+    if (seen.has(kind)) problems.push(`setup caveat ${kind}: listed twice`);
+    seen.add(kind);
+  }
+  const scopes = manifest.auth.scopes;
+  if (
+    scopes !== undefined &&
+    (scopes.length === 0 || scopes.includes('') || new Set(scopes).size !== scopes.length)
+  )
+    problems.push('auth scopes must be non-empty and unique');
+  return problems;
+}
+
 export function conformanceProblems(
   manifest: ProviderManifest,
   runtime: ProviderRuntime,
@@ -75,5 +107,6 @@ export function conformanceProblems(
   problems.push(...scheduleProblems(manifest));
   problems.push(...settingsProblems(manifest));
   problems.push(...retentionProblems(manifest));
+  problems.push(...setupProblems(manifest));
   return problems;
 }

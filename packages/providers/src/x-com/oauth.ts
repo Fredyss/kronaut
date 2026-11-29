@@ -11,18 +11,13 @@ import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { creditsDepleted, isSuccess } from './errors.ts';
+import { X_SCOPES } from './manifest.ts';
 
 export const AUTHORIZE_URL = 'https://x.com/i/oauth2/authorize';
 export const API_BASE = 'https://api.x.com/2';
 const TOKEN_URL = `${API_BASE}/oauth2/token`;
 const REVOKE_URL = `${API_BASE}/oauth2/revoke`;
-export const SCOPES = [
-  'tweet.read',
-  'tweet.write',
-  'users.read',
-  'media.write',
-  'offline.access',
-] as const;
+export const SCOPES = X_SCOPES;
 
 export const xCredentials = z.object({
   accessToken: z.string().min(1),
