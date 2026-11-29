@@ -1,5 +1,7 @@
-import { type Client, systemProviderApps } from '@kronaut/sdk';
+import { type Client, type SystemProviderAppsResponse, systemProviderApps } from '@kronaut/sdk';
 import { queryOptions } from '@tanstack/react-query';
+
+export type ProviderAppState = SystemProviderAppsResponse['providers'][number];
 
 export function providerAppsQuery(client: Client, workspaceId: string) {
   return queryOptions({

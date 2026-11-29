@@ -1,25 +1,24 @@
-import type { SystemProviderAppsResponse } from '@kronaut/sdk';
 import { SettingsCard } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { providerUi } from '../../../base/providers/ui.ts';
 import { m as settingsText } from '../../../i18n/settings.ts';
 import { Muted, StatusRow, type Tone } from '../status-badge.tsx';
-import { providerAppsQuery } from './queries.ts';
+import { ProviderGuide } from './guide.tsx';
+import { type ProviderAppState, providerAppsQuery } from './queries.ts';
 
-type ProviderApp = SystemProviderAppsResponse['providers'][number];
+const STATUSES: Readonly<Record<ProviderAppState['instanceApp'], { tone: Tone; text(): string }>> =
+  {
+    active: { tone: 'ok', text: () => settingsText.system_provider_app_active() },
+    misconfigured: { tone: 'bad', text: () => settingsText.system_provider_app_misconfigured() },
+    disabled: { tone: 'warn', text: () => settingsText.system_provider_app_disabled() },
+    none: { tone: 'neutral', text: () => settingsText.system_provider_app_none() },
+  };
 
-const STATUSES: Readonly<Record<ProviderApp['instanceApp'], { tone: Tone; text(): string }>> = {
-  active: { tone: 'ok', text: () => settingsText.system_provider_app_active() },
-  misconfigured: { tone: 'bad', text: () => settingsText.system_provider_app_misconfigured() },
-  disabled: { tone: 'warn', text: () => settingsText.system_provider_app_disabled() },
-  none: { tone: 'neutral', text: () => settingsText.system_provider_app_none() },
-};
-
-function ProviderAppRow({ app }: { readonly app: ProviderApp }) {
+function ProviderAppRow({ app }: { readonly app: ProviderAppState }) {
   const status = STATUSES[app.instanceApp];
   return (
     <StatusRow
@@ -56,7 +55,12 @@ function ProviderAppRows({ workspaceId }: { readonly workspaceId: string }) {
   }
   const { providers } = apps.data;
   if (providers.length === 0) return <Note>{settingsText.system_provider_apps_empty()}</Note>;
-  return providers.map((app) => <ProviderAppRow key={app.provider} app={app} />);
+  return providers.map((app) => (
+    <Fragment key={app.provider}>
+      <ProviderAppRow app={app} />
+      <ProviderGuide app={app} />
+    </Fragment>
+  ));
 }
 
 export function ProviderAppsCard({ workspaceId }: { readonly workspaceId: string }): ReactNode {
