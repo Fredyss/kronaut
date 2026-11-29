@@ -262,6 +262,7 @@ export type AuthMeResponses = {
      */
     200: {
         instanceAdmin: boolean;
+        instanceAdminsConfigured: boolean;
         user: {
             displayName: string | null;
             email: string | null;

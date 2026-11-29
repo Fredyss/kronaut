@@ -412,5 +412,7 @@
   "settings_workspace_apps_exists": "Your workspace already has an app for this network. Reload the page to see it.",
   "settings_workspace_apps_not_supported": "This network doesn't take a workspace's own app on this server.",
   "settings_webhooks_nav": "Webhooks",
-  "settings_api_keys_nav": "API keys"
+  "settings_api_keys_nav": "API keys",
+  "settings_provider_guides_hint": "Network app setup guides need your email in KRONAUT_INSTANCE_ADMINS.",
+  "settings_provider_guides_hint_link": "Self-hosting guide"
 }

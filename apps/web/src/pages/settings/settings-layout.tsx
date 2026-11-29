@@ -65,11 +65,30 @@ const SYSTEM_SECTION = {
 const SECTION =
   '-mb-px block whitespace-nowrap border-transparent border-b-2 px-3 py-2 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:mb-0 md:rounded-r-md md:border-b-0 md:border-l-2';
 const ACTIVE = { className: 'border-primary font-medium text-foreground md:bg-accent' } as const;
+const SELF_HOSTING_GUIDE =
+  'https://github.com/Fredyss/kronaut/blob/main/docs/guides/self-hosting.md#4-start';
+
+function ProviderGuidesHint() {
+  return (
+    <p className="text-muted-foreground text-xs">
+      {settingsText.settings_provider_guides_hint()}{' '}
+      <a
+        href={SELF_HOSTING_GUIDE}
+        target="_blank"
+        rel="noreferrer"
+        className="underline underline-offset-4"
+      >
+        {settingsText.settings_provider_guides_hint_link()}
+      </a>
+    </p>
+  );
+}
 
 export function SettingsLayout() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
   const writer = isManager(me?.workspaces[0]?.role ?? '');
+  const showGuidesHint = writer && me?.instanceAdminsConfigured === false;
   const sections = [
     ...SECTIONS,
     ...(writer ? [TAGS_SECTION, BRANDS_SECTION, GROUPS_SECTION] : []),
@@ -103,6 +122,7 @@ export function SettingsLayout() {
             ))}
           </ul>
         </nav>
+        {showGuidesHint ? <ProviderGuidesHint /> : null}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <Outlet />

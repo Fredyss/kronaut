@@ -77,6 +77,7 @@ export const meRoute = defineRoute({
   response: z.object({
     user: UserSchema,
     instanceAdmin: z.boolean(),
+    instanceAdminsConfigured: z.boolean(),
     workspaces: z.array(
       z.object({ id: z.string(), name: z.string(), role: z.string(), canApprove: z.boolean() }),
     ),
@@ -177,6 +178,7 @@ function bindMe(deps: AuthDeps) {
       body: {
         user,
         instanceAdmin: isInstanceAdmin(deps.instanceAdmins, user.email),
+        instanceAdminsConfigured: (deps.instanceAdmins ?? []).length > 0,
         workspaces: sorted.map((w) => ({
           id: encodePublicId('workspace', w.workspace_id),
           name: w.name,

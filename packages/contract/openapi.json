@@ -523,6 +523,9 @@
                     "instanceAdmin": {
                       "type": "boolean"
                     },
+                    "instanceAdminsConfigured": {
+                      "type": "boolean"
+                    },
                     "user": {
                       "additionalProperties": false,
                       "properties": {
@@ -584,6 +587,7 @@
                   "required": [
                     "user",
                     "instanceAdmin",
+                    "instanceAdminsConfigured",
                     "workspaces"
                   ],
                   "type": "object"

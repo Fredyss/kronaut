@@ -134,6 +134,8 @@
 /** @typedef {{}} Settings_Policy_TitleInputs */
 /** @typedef {{}} Settings_Preferences_TitleInputs */
 /** @typedef {{}} Settings_Profile_TitleInputs */
+/** @typedef {{}} Settings_Provider_Guides_HintInputs */
+/** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
 /** @typedef {{}} Settings_Required_ApprovalsInputs */
 /** @typedef {{}} Settings_SavedInputs */
@@ -836,6 +838,14 @@ export const settings_preferences_title = /** @type {(inputs: Settings_Preferenc
 
 export const settings_profile_title = /** @type {(inputs: Settings_Profile_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Profile`)
+};
+
+export const settings_provider_guides_hint = /** @type {(inputs: Settings_Provider_Guides_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Network app setup guides need your email in KRONAUT_INSTANCE_ADMINS.`)
+};
+
+export const settings_provider_guides_hint_link = /** @type {(inputs: Settings_Provider_Guides_Hint_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Self-hosting guide`)
 };
 
 export const settings_read_only = /** @type {(inputs: Settings_Read_OnlyInputs) => LocalizedString} */ () => {

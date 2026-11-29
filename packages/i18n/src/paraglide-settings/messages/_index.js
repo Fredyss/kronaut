@@ -136,6 +136,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Policy_TitleInputs */
 /** @typedef {{}} Settings_Preferences_TitleInputs */
 /** @typedef {{}} Settings_Profile_TitleInputs */
+/** @typedef {{}} Settings_Provider_Guides_HintInputs */
+/** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
 /** @typedef {{}} Settings_Required_ApprovalsInputs */
 /** @typedef {{}} Settings_SavedInputs */
@@ -2321,6 +2323,36 @@ export const settings_profile_title = /** @type {((inputs?: Settings_Profile_Tit
 	if (locale === "sk") return __sk.settings_profile_title(inputs)
 	if (locale === "cs") return __cs.settings_profile_title(inputs)
 	return __en.settings_profile_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Network app setup guides need your email in KRONAUT_INSTANCE_ADMINS." |
+*
+* @param {Settings_Provider_Guides_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_provider_guides_hint = /** @type {((inputs?: Settings_Provider_Guides_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Provider_Guides_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_provider_guides_hint(inputs)
+	if (locale === "cs") return __cs.settings_provider_guides_hint(inputs)
+	return __en.settings_provider_guides_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Self-hosting guide" |
+*
+* @param {Settings_Provider_Guides_Hint_LinkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_provider_guides_hint_link = /** @type {((inputs?: Settings_Provider_Guides_Hint_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Provider_Guides_Hint_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_provider_guides_hint_link(inputs)
+	if (locale === "cs") return __cs.settings_provider_guides_hint_link(inputs)
+	return __en.settings_provider_guides_hint_link(inputs)
 });
 /**
 * | output |

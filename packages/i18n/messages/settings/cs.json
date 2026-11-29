@@ -430,5 +430,7 @@
   "settings_workspace_apps_exists": "Váš pracovní prostor už pro tuto síť aplikaci má. Obnovte stránku a uvidíte ji.",
   "settings_workspace_apps_not_supported": "Tato síť na tomto serveru vlastní aplikaci pracovního prostoru nepřijímá.",
   "settings_webhooks_nav": "Webhooky",
-  "settings_api_keys_nav": "API klíče"
+  "settings_api_keys_nav": "API klíče",
+  "settings_provider_guides_hint": "Návody k nastavení aplikací sítí potřebují váš e-mail v KRONAUT_INSTANCE_ADMINS.",
+  "settings_provider_guides_hint_link": "Návod k vlastnímu hostování"
 }
