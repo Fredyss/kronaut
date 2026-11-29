@@ -27,8 +27,8 @@ import { createProviderRegistry, type ProviderRegistry } from '../../base/provid
 import { registerCommandLine } from '../../base/providers/registration.ts';
 import { fakeProvider } from '../../steps/publish/testing.ts';
 import { registerSecretApp } from '../cli/provider-apps.ts';
+import { NOT_INSTANCE_ADMIN } from './instance-admin.ts';
 import { systemProviderAppRoutes } from './provider-app-routes.ts';
-import { NOT_INSTANCE_ADMIN } from './routes.ts';
 
 const CLI: Actor = { kind: 'cli' };
 const X = 'x_com';

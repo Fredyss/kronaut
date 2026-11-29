@@ -9,9 +9,10 @@ function rank(status: InstanceAppStatus): number {
 }
 
 function asStatus(status: string): InstanceAppStatus {
-  return (INSTANCE_APP_STATUSES as readonly string[]).includes(status)
-    ? (status as InstanceAppStatus)
-    : 'none';
+  if (!(INSTANCE_APP_STATUSES as readonly string[]).includes(status)) {
+    throw new Error(`provider_apps has an unknown status: ${status}`);
+  }
+  return status as InstanceAppStatus;
 }
 
 export async function instanceAppStatuses(

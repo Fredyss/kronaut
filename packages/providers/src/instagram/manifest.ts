@@ -2,7 +2,7 @@ import type { MediaLimits, ProviderManifest, TextLimit } from '@kronaut/core';
 import * as z from 'zod';
 import { commentPostType, firstComment } from '../_kit/meta-comment.ts';
 
-export const instagramSettings = z.object({});
+const instagramSettings = z.object({});
 export type InstagramSettings = z.infer<typeof instagramSettings>;
 
 export const INSTAGRAM_SCOPES = [

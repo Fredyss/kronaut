@@ -3,15 +3,10 @@ import { SETUP_CAVEAT_KINDS } from '@kronaut/core';
 import * as z from 'zod';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
-import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import { registerCommandLine, registrationShape } from '../../base/providers/registration.ts';
 import { requireSession } from '../../identity/auth/events.ts';
-import {
-  INSTANCE_APP_STATUSES,
-  type InstanceAppStatus,
-  instanceAppStatuses,
-} from './provider-app-state.ts';
-import { requireInstanceAdmin } from './routes.ts';
+import { requireInstanceAdmin } from './instance-admin.ts';
+import { type ProviderAppSources, providerEntries } from './provider-app-entries.ts';
+import { INSTANCE_APP_STATUSES, instanceAppStatuses } from './provider-app-state.ts';
 
 const ProviderAppsSchema = z.object({
   providers: z.array(
@@ -27,7 +22,7 @@ const ProviderAppsSchema = z.object({
   ),
 });
 
-export const systemProviderAppsRoute = defineRoute({
+const systemProviderAppsRoute = defineRoute({
   id: 'system.provider_apps',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/system/provider-apps',
@@ -41,35 +36,8 @@ export const systemProviderAppsRoute = defineRoute({
   tags: ['system'],
 });
 
-export interface ProviderAppRouteDeps {
-  readonly providers: ProviderRegistry;
+export interface ProviderAppRouteDeps extends ProviderAppSources {
   readonly instanceAdmins: readonly string[];
-  readonly publicBaseUrl: string;
-}
-
-function providerEntries(
-  { providers, publicBaseUrl }: ProviderAppRouteDeps,
-  statuses: ReadonlyMap<string, InstanceAppStatus>,
-) {
-  const manifests = providers
-    .list()
-    .map((entry) => entry.manifest)
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return manifests.flatMap((manifest) => {
-    const command = registerCommandLine(manifest.id);
-    if (registrationShape(manifest.id) === undefined || command === null) return [];
-    return [
-      {
-        provider: manifest.id,
-        instanceApp: statuses.get(manifest.id) ?? 'none',
-        workspaceApps: manifest.workspaceApps === true,
-        callbackUrl: new URL(`/v1/oauth/${manifest.id}/callback`, publicBaseUrl).toString(),
-        scopes: manifest.auth.scopes === undefined ? null : [...manifest.auth.scopes],
-        setupCaveats: [...(manifest.setupCaveats ?? [])],
-        command,
-      },
-    ];
-  });
 }
 
 export function systemProviderAppRoutes(deps: ProviderAppRouteDeps): BoundRoute[] {

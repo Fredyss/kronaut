@@ -1,12 +1,10 @@
-import type { SystemProviderAppsResponse } from '@kronaut/sdk';
-
-export type ProviderAppFixture = SystemProviderAppsResponse['providers'][number];
+import type { ProviderAppState } from './queries.ts';
 
 export function providerApp(
   provider: string,
-  instanceApp: ProviderAppFixture['instanceApp'],
+  instanceApp: ProviderAppState['instanceApp'],
   workspaceApps = false,
-): ProviderAppFixture {
+): ProviderAppState {
   return {
     provider,
     instanceApp,
@@ -18,7 +16,7 @@ export function providerApp(
   };
 }
 
-export const INSTAGRAM_APP: ProviderAppFixture = {
+export const INSTAGRAM_APP: ProviderAppState = {
   ...providerApp('instagram', 'misconfigured'),
   scopes: [
     'instagram_business_basic',
@@ -35,7 +33,7 @@ export const INSTAGRAM_APP: ProviderAppFixture = {
     'printf \'%s\' "$INSTAGRAM_APP_SECRET" | docker compose run --rm -T cli kronaut provider-app register instagram --client-id <instagram app id>',
 };
 
-export const X_APP: ProviderAppFixture = {
+export const X_APP: ProviderAppState = {
   ...providerApp('x_com', 'active', true),
   scopes: ['tweet.read', 'tweet.write', 'users.read', 'media.write', 'offline.access'],
   setupCaveats: [{ kind: 'paid_usage', checked: '2026-11-23' }],
@@ -58,7 +56,7 @@ export const X_STEPS = [
   'Copy the OAuth 2.0 Client ID and Client Secret, not the API key and secret, and run the command below on the server.',
 ];
 
-export const PROVIDER_APPS: readonly ProviderAppFixture[] = [
+export const PROVIDER_APPS: readonly ProviderAppState[] = [
   providerApp('bluesky', 'disabled'),
   INSTAGRAM_APP,
   X_APP,

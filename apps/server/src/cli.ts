@@ -11,8 +11,9 @@ import { providerAppCommand } from './actors/cli/provider-apps-command.ts';
 import { userCommand } from './actors/cli/users-command.ts';
 import { ConfigError } from './base/config/config.ts';
 import {
-  registrableProviders,
-  registrationShape,
+  type RegistrationShape,
+  registerArgs,
+  registrations,
   type StdinShape,
 } from './base/providers/registration.ts';
 
@@ -42,12 +43,9 @@ function stdinNote(m: CliMessages, stdin: StdinShape): string | null {
   }
 }
 
-function registerUsageLine(m: CliMessages, provider: string): string {
-  const shape = registrationShape(provider);
-  const label = shape?.clientIdLabel;
-  const clientId = label === null || label === undefined ? '' : ` --client-id <${label}>`;
-  const line = `  kronaut provider-app register ${provider}${clientId}`;
-  const note = shape === undefined ? null : stdinNote(m, shape.stdin);
+function registerUsageLine(m: CliMessages, provider: string, shape: RegistrationShape): string {
+  const line = `  kronaut ${registerArgs(provider, shape)}`;
+  const note = stdinNote(m, shape.stdin);
   return note === null ? line : `${line.padEnd(REGISTER_LINE_WIDTH)} (${note})`;
 }
 
@@ -63,7 +61,7 @@ function usage(m: CliMessages): string {
     '  kronaut import <file> --identity <file>',
     '  kronaut backup run --dir <dir>',
     '  kronaut backup schedule --dir <dir>',
-    ...registrableProviders().map((provider) => registerUsageLine(m, provider)),
+    ...registrations().map(([provider, shape]) => registerUsageLine(m, provider, shape)),
     '  kronaut provider-app key create <app-id>',
     '  kronaut provider-app key activate <app-id> <kid>',
     '  kronaut provider-app key delete <app-id> <kid>',

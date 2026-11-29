@@ -53,15 +53,23 @@ export function registrationShape(provider: string): RegistrationShape | undefin
   return SHAPES.get(provider);
 }
 
+export function registrations(): readonly (readonly [string, RegistrationShape])[] {
+  return [...SHAPES.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 export function registrableProviders(): readonly string[] {
-  return [...SHAPES.keys()];
+  return registrations().map(([provider]) => provider);
+}
+
+export function registerArgs(provider: string, shape: RegistrationShape): string {
+  const clientId = shape.clientIdLabel === null ? '' : ` --client-id <${shape.clientIdLabel}>`;
+  return `provider-app register ${provider}${clientId}`;
 }
 
 export function registerCommandLine(provider: string): string | null {
   const shape = SHAPES.get(provider);
   if (shape === undefined) return null;
-  const clientId = shape.clientIdLabel === null ? '' : ` --client-id <${shape.clientIdLabel}>`;
-  const register = `cli kronaut provider-app register ${provider}${clientId}`;
+  const register = `cli kronaut ${registerArgs(provider, shape)}`;
   if (shape.stdin.length === 0) return `docker compose run --rm ${register}`;
   const format = shape.stdin.length === 1 ? '%s' : String.raw`%s\n%s\n`;
   const envs = shape.stdin.map((line) => `"$${line.env}"`).join(' ');
