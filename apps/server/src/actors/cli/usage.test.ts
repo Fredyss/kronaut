@@ -1,21 +1,148 @@
 import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 
-const execFileAsync = promisify(execFile);
-const CLI_PATH = join(import.meta.dirname, '..', '..', 'cli.ts');
+const SRC = join(import.meta.dirname, '..', '..');
+const CLI_PATH = join(SRC, 'cli.ts');
 
-describe('CLI language', () => {
-  it('prints the usage error in Slovak under LANG=sk_SK.UTF-8', async () => {
-    const env = { PATH: process.env.PATH ?? '', LANG: 'sk_SK.UTF-8' };
-    await expect(
-      execFileAsync(process.execPath, [CLI_PATH, 'nope'], { env }),
-    ).rejects.toMatchObject({
-      code: 2,
-      stderr: expect.stringMatching(
-        /^neznámy príkaz\npoužitie:\n[\s\S]*--client-id <threads app id> {7}\(tajný kľúč aplikácie na stdin\)\n/,
-      ),
+const EN_USAGE = `usage:
+  kronaut migrate
+  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
+  kronaut user reset-password <email>
+  kronaut restore-complete
+  kronaut release
+  kronaut export --out <file>
+  kronaut import <file> --identity <file>
+  kronaut backup run --dir <dir>
+  kronaut backup schedule --dir <dir>
+  kronaut provider-app register bluesky
+  kronaut provider-app register discord --client-id <discord client id>    (client secret on stdin)
+  kronaut provider-app register discord_bot --client-id <discord client id> (client secret, then bot token, one per line on stdin)
+  kronaut provider-app register facebook --client-id <meta app id>         (app secret on stdin)
+  kronaut provider-app register instagram --client-id <instagram app id>   (app secret on stdin)
+  kronaut provider-app register linkedin --client-id <linkedin client id>  (client secret on stdin)
+  kronaut provider-app register pinterest --client-id <pinterest app id>   (client secret on stdin)
+  kronaut provider-app register threads --client-id <threads app id>       (app secret on stdin)
+  kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  (client secret on stdin)
+  kronaut provider-app register youtube --client-id <google client id>     (client secret on stdin)
+  kronaut provider-app key create <app-id>
+  kronaut provider-app key activate <app-id> <kid>
+  kronaut provider-app key delete <app-id> <kid>
+  kronaut provider-app key list <app-id>
+`;
+
+const SK_USAGE = `použitie:
+  kronaut migrate
+  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
+  kronaut user reset-password <email>
+  kronaut restore-complete
+  kronaut release
+  kronaut export --out <file>
+  kronaut import <file> --identity <file>
+  kronaut backup run --dir <dir>
+  kronaut backup schedule --dir <dir>
+  kronaut provider-app register bluesky
+  kronaut provider-app register discord --client-id <discord client id>    (tajný kľúč klienta na stdin)
+  kronaut provider-app register discord_bot --client-id <discord client id> (tajný kľúč klienta a pod ním token bota, každý na vlastnom riadku na stdin)
+  kronaut provider-app register facebook --client-id <meta app id>         (tajný kľúč aplikácie na stdin)
+  kronaut provider-app register instagram --client-id <instagram app id>   (tajný kľúč aplikácie na stdin)
+  kronaut provider-app register linkedin --client-id <linkedin client id>  (tajný kľúč klienta na stdin)
+  kronaut provider-app register pinterest --client-id <pinterest app id>   (tajný kľúč klienta na stdin)
+  kronaut provider-app register threads --client-id <threads app id>       (tajný kľúč aplikácie na stdin)
+  kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  (tajný kľúč klienta na stdin)
+  kronaut provider-app register youtube --client-id <google client id>     (tajný kľúč klienta na stdin)
+  kronaut provider-app key create <app-id>
+  kronaut provider-app key activate <app-id> <kid>
+  kronaut provider-app key delete <app-id> <kid>
+  kronaut provider-app key list <app-id>
+`;
+
+const UNSUPPORTED =
+  'only bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, x_com or youtube can be registered';
+
+interface CliResult {
+  readonly code: number;
+  readonly stderr: string;
+}
+
+function runCli(
+  args: readonly string[],
+  { lang, stdin }: { lang: string; stdin?: string },
+): Promise<CliResult> {
+  return new Promise((resolve) => {
+    const env = { PATH: process.env.PATH ?? '', LANG: lang };
+    const child = execFile(process.execPath, [CLI_PATH, ...args], { env }, (err, _out, stderr) => {
+      const code = err === null ? 0 : typeof err.code === 'number' ? err.code : -1;
+      resolve({ code, stderr });
     });
+    if (stdin !== undefined) child.stdin?.write(stdin);
+    child.stdin?.end();
+  });
+}
+
+describe('CLI usage', () => {
+  it('prints the unknown command error and the usage in English under LANG=C', async () => {
+    await expect(runCli(['nope'], { lang: 'C' })).resolves.toEqual({
+      code: 2,
+      stderr: `unknown command\n${EN_USAGE}`,
+    });
+  });
+
+  it('prints the usage error in Slovak under LANG=sk_SK.UTF-8', async () => {
+    await expect(runCli(['nope'], { lang: 'sk_SK.UTF-8' })).resolves.toEqual({
+      code: 2,
+      stderr: `neznámy príkaz\n${SK_USAGE}`,
+    });
+  });
+
+  it('builds the register lines from the declaration, not per provider', async () => {
+    for (const file of [CLI_PATH, join(SRC, 'actors', 'cli', 'provider-apps-command.ts')]) {
+      const source = await readFile(file, 'utf8');
+      expect(source.includes('discord_bot'), file).toBe(false);
+      expect(source.match(/provider-app register [a-z]\w*/g), file).toBeNull();
+    }
+  });
+});
+
+describe('provider-app register errors', () => {
+  it.each([
+    [
+      'bluesky with a client id',
+      ['bluesky', '--client-id', '1'],
+      '',
+      'bluesky takes no --client-id',
+    ],
+    ['x_com without a client id', ['x_com'], '', '--client-id <x_com app id> is required'],
+    [
+      'x_com with an invalid client id',
+      ['x_com', '--client-id', 'bad id'],
+      '',
+      '--client-id <x_com app id> is required',
+    ],
+    [
+      'instagram with empty stdin',
+      ['instagram', '--client-id', '123'],
+      '',
+      'the app secret on stdin is empty',
+    ],
+    [
+      'x_com with a two-line secret',
+      ['x_com', '--client-id', 'abc'],
+      'first\nsecond\n',
+      'the app secret on stdin must be one line',
+    ],
+    [
+      'discord_bot with one stdin line',
+      ['discord_bot', '--client-id', '123456789012345678'],
+      'only-the-client-secret\n',
+      'pipe the client secret and the bot token on stdin, one per line',
+    ],
+    ['mastodon', ['mastodon'], '', UNSUPPORTED],
+    ['an unknown provider with a client id', ['nope', '--client-id', '1'], '', UNSUPPORTED],
+  ])('rejects %s', async (_name, args, stdin, message) => {
+    await expect(
+      runCli(['provider-app', 'register', ...args], { lang: 'C', stdin }),
+    ).resolves.toEqual({ code: 2, stderr: `${message}\n${EN_USAGE}` });
   });
 });
