@@ -421,7 +421,6 @@
 /** @typedef {{}} Technical_DetailsInputs */
 /** @typedef {{}} Theme_DarkInputs */
 /** @typedef {{}} Theme_LightInputs */
-/** @typedef {{}} Theme_SystemInputs */
 /** @typedef {{}} Workspace_LabelInputs */
 import * as __paraglideRegistry from "../registry.js"
 
@@ -2211,10 +2210,6 @@ export const theme_dark = /** @type {(inputs: Theme_DarkInputs) => LocalizedStri
 
 export const theme_light = /** @type {(inputs: Theme_LightInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vzhľad: svetlý`)
-};
-
-export const theme_system = /** @type {(inputs: Theme_SystemInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vzhľad: podľa systému`)
 };
 
 export const workspace_label = /** @type {(inputs: Workspace_LabelInputs) => LocalizedString} */ () => {

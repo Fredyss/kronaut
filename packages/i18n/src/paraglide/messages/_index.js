@@ -423,7 +423,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Technical_DetailsInputs */
 /** @typedef {{}} Theme_DarkInputs */
 /** @typedef {{}} Theme_LightInputs */
-/** @typedef {{}} Theme_SystemInputs */
 /** @typedef {{}} Workspace_LabelInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
@@ -6803,21 +6802,6 @@ export const theme_light = /** @type {((inputs?: Theme_LightInputs, options?: { 
 	if (locale === "sk") return __sk.theme_light(inputs)
 	if (locale === "cs") return __cs.theme_light(inputs)
 	return __en.theme_light(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Theme: system" |
-*
-* @param {Theme_SystemInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const theme_system = /** @type {((inputs?: Theme_SystemInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Theme_SystemInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.theme_system(inputs)
-	if (locale === "cs") return __cs.theme_system(inputs)
-	return __en.theme_system(inputs)
 });
 /**
 * | output |
