@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import * as core from './index.ts';
+import { SETUP_CAVEAT_KINDS } from './setup-caveats.ts';
 
 it('re-exports the public runtime names of every module', () => {
   expect(Object.keys(core).sort()).toEqual([
@@ -22,6 +23,7 @@ it('re-exports the public runtime names of every module', () => {
     'ROLES',
     'RuleError',
     'SELF_ACTION',
+    'SETUP_CAVEAT_KINDS',
     'STATE_REASONS',
     'TOO_MANY_ACCOUNTS',
     'WEEKDAYS',
@@ -47,4 +49,16 @@ it('re-exports the public runtime names of every module', () => {
     'toDate',
     'toDateOrNull',
   ]);
+});
+
+it('exports exactly the six setup caveat kinds from @kronaut/core', () => {
+  expect(SETUP_CAVEAT_KINDS).toEqual([
+    'app_review',
+    'business_verification',
+    'paid_usage',
+    'test_mode_token_expiry',
+    'legal_entity',
+    'login_availability',
+  ]);
+  expect(core).toHaveProperty('SETUP_CAVEAT_KINDS', SETUP_CAVEAT_KINDS);
 });

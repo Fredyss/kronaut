@@ -1,4 +1,4 @@
-import type { ProviderManifest, ProviderRuntime } from '@kronaut/core';
+import type { ProviderManifest, ProviderRuntime, SetupCaveatKind } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import { conformanceProblems } from './conformance.ts';
@@ -69,7 +69,12 @@ describe('conformanceProblems', () => {
     if (type === undefined) throw new Error('fixture');
     const manifest: ProviderManifest = {
       ...MANIFEST,
-      auth: { ...MANIFEST.auth, instanceScoped: true, connectPicker: 'kronaut' },
+      auth: {
+        ...MANIFEST.auth,
+        instanceScoped: true,
+        connectPicker: 'kronaut',
+        scopes: ['', 'a', 'a'],
+      },
       egressHosts: [],
       postTypes: [
         {
@@ -86,6 +91,10 @@ describe('conformanceProblems', () => {
       settings: z.object({ lang: z.string() }),
       dataRetention: { disconnectedDays: 0, lapsedDays: 30 },
       analytics: { pullHours: [24, 24], followersEveryDays: 0.5 },
+      setupCaveats: [
+        { kind: 'nope' as SetupCaveatKind, checked: '2026-02-30' },
+        { kind: 'nope' as SetupCaveatKind, checked: '2026-02-30' },
+      ],
     };
     expect(conformanceProblems(manifest, { ...bare, id: 'other' })).toEqual([
       'runtime id other ≠ example',
@@ -103,6 +112,80 @@ describe('conformanceProblems', () => {
       'analytics follower cadence must be whole days, at least 1',
       'settings reject {}',
       'data retention days must be whole and at least 1',
+      'setup caveat nope: unknown kind',
+      'setup caveat nope: checked 2026-02-30 is not an ISO date',
+      'setup caveat nope: unknown kind',
+      'setup caveat nope: checked 2026-02-30 is not an ISO date',
+      'setup caveat nope: listed twice',
+      'auth scopes must be non-empty and unique',
     ]);
+  });
+
+  it('accepts known setup caveats with real dates and unique scopes', () => {
+    const manifest: ProviderManifest = {
+      ...MANIFEST,
+      auth: { ...MANIFEST.auth, scopes: ['read', 'write'] },
+      setupCaveats: [
+        { kind: 'app_review', checked: '2026-10-23' },
+        { kind: 'business_verification', checked: '2024-02-29' },
+        { kind: 'paid_usage', checked: '2026-11-23' },
+        { kind: 'test_mode_token_expiry', checked: '2026-01-01' },
+        { kind: 'legal_entity', checked: '2026-12-31' },
+        { kind: 'login_availability', checked: '2026-10-23' },
+      ],
+    };
+    expect(conformanceProblems(manifest, RUNTIME)).toEqual([]);
+    expect(conformanceProblems({ ...MANIFEST, setupCaveats: [] }, RUNTIME)).toEqual([]);
+  });
+
+  it('reports an unknown setup caveat kind', () => {
+    const setupCaveats = [{ kind: 'nope' as SetupCaveatKind, checked: '2026-10-23' }];
+    expect(conformanceProblems({ ...MANIFEST, setupCaveats }, RUNTIME)).toEqual([
+      'setup caveat nope: unknown kind',
+    ]);
+  });
+
+  it('refuses a checked date that is not a real ISO calendar day', () => {
+    for (const checked of [
+      '2026-1-05',
+      '2026-02-30',
+      '2025-02-29',
+      '2026-13-01',
+      '2026-10-23T00:00',
+    ]) {
+      const setupCaveats = [{ kind: 'app_review' as const, checked }];
+      expect(conformanceProblems({ ...MANIFEST, setupCaveats }, RUNTIME)).toEqual([
+        `setup caveat app_review: checked ${checked} is not an ISO date`,
+      ]);
+    }
+  });
+
+  it('reports each repeat of a setup caveat kind, whatever its date', () => {
+    const setupCaveats = [
+      { kind: 'paid_usage' as const, checked: '2026-11-23' },
+      { kind: 'app_review' as const, checked: '2026-10-23' },
+      { kind: 'paid_usage' as const, checked: '2026-01-01' },
+      { kind: 'paid_usage' as const, checked: '2026-02-30' },
+    ];
+    expect(conformanceProblems({ ...MANIFEST, setupCaveats }, RUNTIME)).toEqual([
+      'setup caveat paid_usage: listed twice',
+      'setup caveat paid_usage: checked 2026-02-30 is not an ISO date',
+      'setup caveat paid_usage: listed twice',
+    ]);
+  });
+
+  it('refuses auth scopes that are empty, hold an empty string or repeat', () => {
+    for (const scopes of [[], [''], ['read', ''], ['read', 'read'], ['a', 'b', 'a']]) {
+      const manifest = { ...MANIFEST, auth: { ...MANIFEST.auth, scopes } };
+      expect(conformanceProblems(manifest, RUNTIME)).toEqual([
+        'auth scopes must be non-empty and unique',
+      ]);
+    }
+  });
+
+  it('accepts any non-empty unique scope strings', () => {
+    const scopes = ['tweet.read', 'instagram_business_basic', ' ', 'x'.repeat(500), 'A', 'a'];
+    const manifest = { ...MANIFEST, auth: { ...MANIFEST.auth, scopes } };
+    expect(conformanceProblems(manifest, RUNTIME)).toEqual([]);
   });
 });
