@@ -62,6 +62,12 @@ if_unsure:
   - If a new line in tools/lint/feature-imports.json seems needed, stop and report; every import here is a base folder or already listed.
   - 'instanceAppStatuses() holds only providers with at least one instance row; the route maps a missing provider with `?? ''none''`.'
   - 'The unlisted-owner case is a second user who owns their own workspace (provisionTestWorkspace or the helper system.db.test.ts uses) calling the route on that workspace.'
+  - 'Put every precedence, workspace-row and per-server-row case on x_com, including an active row with instance_host ''mastodon.example''.'
+  - 'The "mastodon and fake gives providers []" case builds its own routes with systemProviderAppRoutes({ providers: <that registry>, instanceAdmins, publicBaseUrl: BASE }) passed to createHttpApp(instance.deps, thoseRoutes).'
+  - 'Build the test from base/http/testing.ts: createTestInstance with the real manifests and instanceAdmins [''owner@example.test''], createTestUser, loginAs, provisionTestWorkspace, and insertTestGrant with GRANTABLE_SCOPES. Insert memberships through the owner database with the CLI actor, and instance rows through createDatabase({ connectionString: test.operatorUrl }) with the CLI actor.'
+  - 'Seed the canary with registerSecretApp on instagram, not x_com, so it can''t clash with the precedence sequence.'
+  - '"Imports only requireInstanceAdmin" means only that symbol from routes.ts; requireSession still comes from identity/auth/events.ts.'
+  - 'If fallow flags an export as unused, report it in the PR; do not remove it.'
 out_of_scope:
   - Changing any file outside touches.
   - Returning a client id, secret, row id, review_state, incidents or workspace-app rows.
@@ -100,7 +106,7 @@ Part of [PRD-003](../PRD-003-provider-setup-guides.md), sections Normal path, In
 
 ## Notes
 
-- `actors/system` has 4 source files and 3 tests; this adds two source files and one test. `routes.ts` is 97 lines.
+- `actors/system` has 4 source files and 3 tests; this adds two source files and one test. `routes.ts` is 91 lines.
 - `api-routes.ts` already passes `instanceAdmins: http.instanceAdmins ?? []` to `systemStatusRoutes`; `http.publicBaseUrl` is passed to the channel routes in the same file.
 - `ctx.tenant` runs as the app role; RLS on `provider_apps` shows instance rows and the current tenant's rows (ADR-0067), so the filter is what keeps workspace rows out.
 - The workspace-apps DB test (`access/channels/workspace-apps/workspace-apps.db.test.ts`) shows how to seed a workspace app; the CLI DB test (`actors/cli/provider-apps.db.test.ts`) shows how to seed an instance app with a sealed secret.

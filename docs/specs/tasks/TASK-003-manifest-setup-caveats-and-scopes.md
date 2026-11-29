@@ -55,13 +55,15 @@ if_unsure:
   - Validate the date as /^\d{4}-\d{2}-\d{2}$/ plus a real calendar day; do not compare it with today.
   - The scope check refuses exactly two things, an entry equal to '' and a repeated entry; nothing else (no pattern, no length limit, an empty list passes).
   - Keep manifests browser-safe. manifest.ts exports the named literal const and uses it as auth.scopes; oauth.ts sets `export const SCOPES = INSTAGRAM_SCOPES` (X - X_SCOPES) imported from ./manifest.ts, without `?? []` or `!`; never import oauth.ts from manifest.ts.
-  - Keep SCOPES exported from oauth.ts under the same name so runtime.ts, connect.ts, comment.ts and analytics.ts need no change.
+  - 'Keep SCOPES exported from oauth.ts under the same name; its consumers are instagram/runtime.ts, x-com/connect.ts and x-com/oauth.ts, which need no change. comment.ts and analytics.ts import only the *_SCOPE constants and don''t change.'
   - PUBLISH_SCOPE, COMMENTS_SCOPE and INSIGHTS_SCOPE stay exported from instagram/oauth.ts with their values; they may keep their literals.
   - If a facts date or value you read in docs/reference/provider-facts.md differs from this task, stop and report instead of picking one.
   - 'A duplicate caveat is a repeated kind, whatever its checked date; an unknown kind is reported the same way per occurrence.'
   - 'The conformance fixture adds setupCaveats [{ kind: ''nope'' as SetupCaveatKind, checked: ''2026-02-30'' }, { kind: ''nope'' as SetupCaveatKind, checked: ''2026-02-30'' }] and auth.scopes ['''', ''a'', ''a''] to the "reports every inconsistency" case.'
   - 'The calendar check is the regex first, then Temporal.PlainDate.from(value, { overflow: ''reject'' }) inside try/catch.'
   - 'In docs/architecture/03-provider-contract.md, put the auth.scopes bullet after auth.instanceScoped and auth.connectPicker, and setupCaveats next to Workspace apps and Data retention, in their style.'
+  - 'Placement: setupCaveats goes right after workspaceApps? in the ProviderManifest interface and after the last optional flag in each manifest; scopes goes last in auth, after connectPicker.'
+  - 'In registry.test.ts, "declares" means the field is !== undefined, as the manualOnly and workspaceApps tests check.'
 out_of_scope:
   - Changing any file outside touches.
   - Adding setupCaveats or auth.scopes to any provider other than instagram and x_com.

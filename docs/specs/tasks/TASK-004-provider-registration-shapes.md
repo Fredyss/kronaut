@@ -50,10 +50,13 @@ if_unsure:
   - registration.ts sits in the base folder providers and value-imports only packages and its own folder; no line in tools/lint/feature-imports.json.
   - Tests spawn the CLI with process.execPath as usage.test.ts already does, with an env that holds no database URL, so no path reaches the database.
   - 'Dispatch on the shape, not on provider names: a shape without a label rejects --client-id with bluesky_client_id, and an empty stdin shape registers through registerBluesky.'
-  - 'Check order in the register command: no shape → provider_unsupported; then the --client-id label check; then the isSecretAppProvider guard → provider_unsupported; then stdin. Add an error test for "nope --client-id 1" (provider_unsupported).'
+  - 'Check order in the register command: no shape → provider_unsupported; shape label null and --client-id given → bluesky_client_id; then the isSecretAppProvider guard → provider_unsupported; then a missing or invalid client id → option_required; then stdin. Add an error test for "nope --client-id 1" (provider_unsupported).'
   - 'usage.test.ts has one local helper runCli(args, { lang, stdin? }) that spawns process.execPath with cli.ts, writes stdin when given and always ends stdin, with env holding only PATH and LANG; every CLI test uses it.'
   - 'Error tests run under LANG=C and assert stderr === `${message}\n${EN_USAGE}` and exit code 2, where EN_USAGE is the en usage fixture.'
   - 'Run `pnpm fallow`; if it flags registerCommandLine or an exported type as unused before TASK-005 imports it, report that in the PR; do not remove or hide the export.'
+  - 'EN_USAGE and SK_USAGE are usage(m) plus "\n", from "usage:" through the last line; the nope tests assert `unknown command\n${EN_USAGE}` and the sk equivalent.'
+  - 'The stdin parser is called only for non-empty shapes; its case 0 throws a plain unreachable Error. No handling for unused label and stdin combinations.'
+  - 'registration.test.ts types its expected table with RegistrationShape and StdinLine.'
 out_of_scope:
   - Changing any file outside touches.
   - Changing any CLI message in packages/i18n/messages/cli or its compiled output.

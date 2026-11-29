@@ -40,6 +40,10 @@ if_unsure:
   - 'Keep the app''s query retry policy; test the error state with a 4xx answer so it shows without retries, and assert the request count only on the success path.'
   - 'In docs/guides/self-hosting.md line 128, extend the existing second sentence (what Settings → System shows) with the network apps and their setup guides; no new bullet.'
   - 'For sk and cs "Open Own apps", reuse the wording of the existing sk and cs settings_workspace_apps_nav for "Own apps".'
+  - 'Create apps/web/src/lists/system/provider-apps/testing.ts with full SystemProviderAppsResponse[''providers''][number] entries (scopes null, setupCaveats [], placeholder callbackUrl and command): x_com with instanceApp ''active'' and workspaceApps true, and at least one row with workspaceApps false. TASK-008 extends it.'
+  - 'Run `pnpm --filter @kronaut/web build` before `pnpm --filter @kronaut/web size`.'
+  - 'The error-state test answers 403 or 404, never 401 (a 401 triggers the session-expiry handling).'
+  - 'The doc sentence on self-hosting line 128 reads exactly: "Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides."'
 out_of_scope:
   - Changing any file outside touches.
   - The guide panel (steps, callback URL, scopes, caveats, command, copy buttons); that is TASK-008.

@@ -28,7 +28,7 @@ acceptance:
   - 'In the Network apps card, the instagram and x_com rows each show a guide (a section labelled by its row, with the heading "Set up the app"; tests query inside it with within) with an ordered list of exactly the PRD-003 steps in English (Instagram 6, X 3); Instagram step 4 reads with {origin} = "https://kronaut.example.test" for the fixture callbackUrl "https://kronaut.example.test/v1/oauth/instagram/callback"; rows of other providers (fixture bluesky) show no guide; guideSteps returns null for any provider but instagram and x_com.'
   - 'Each guide shows "Permissions Kronaut asks for" with the route''s scopes as code items in order (omitted when scopes is null or []), "Before you start" with one message per setupCaveat followed by "Checked <date>" formatted by useDateFormat (the en login_availability, app_review, business_verification and paid_usage texts of PRD-003 for the fixture; the whole section is omitted when setupCaveats is []), the callbackUrl and the command exactly as the route returned them, and the hint "Run it in the folder with compose.yaml, …".'
   - 'Clicking "Copy callback URL" or "Copy command" calls navigator.clipboard.writeText once with exactly the shown callback URL or command and shows the toast "Copied." (role status); when writeText rejects or navigator.clipboard is undefined, the click shows "Couldn''t copy." (role alert) and throws nothing.'
-  - Every SetupCaveatKind of the generated SDK type maps to exactly one message (system_guide_caveat_app_review, _business_verification, _paid_usage, _test_mode_token_expiry, _legal_entity, _login_availability), checked by the type system; the fixture's client-id placeholder (for example "<instagram app id>") appears only inside the command code element.
+  - Every caveat kind of the generated SDK type (ProviderAppState['setupCaveats'][number]['kind']) maps to exactly one message (system_guide_caveat_app_review, _business_verification, _paid_usage, _test_mode_token_expiry, _legal_entity, _login_availability), checked by the type system; the fixture's client-id placeholder (for example "<instagram app id>") appears only inside the command code element.
   - The keys system_guide_* listed in PRD-003 (steps, labels, caveats, copy) exist in the settings en, sk and cs catalogs with the PRD-003 English strings, Instagram step 4 keeps its {origin} parameter and system_guide_caveat_checked its {date} parameter in every language, and `pnpm check` passes.
 if_unsure:
   - Copy the English strings from the PRD-003 UI table exactly, including quotation marks and the trailing periods.
@@ -43,12 +43,14 @@ if_unsure:
   - Long code elements wrap (break-all); their text content stays exactly the route's string.
   - Omit the "Before you start" heading and list when setupCaveats is []; omit the scopes block when scopes is null or [].
   - 'Stop and report if `pnpm check` fails on jscpd or `pnpm dup` lists a pair of copy-button.tsx and copy-link.tsx, if a line in tools/lint/feature-imports.json seems needed, or if ANY size-limit entry fails (run `pnpm --filter @kronaut/web build` before `pnpm --filter @kronaut/web size`).'
-  - 'Section ids: card.tsx passes title={<span id={id}>{name}</span>} to StatusRow, and card.tsx and guide.tsx derive id from app.provider the same way; no interface or status-badge.tsx change.'
+  - 'Section ids: one id template `provider-app-${provider}` used in both files; card.tsx passes title={<span id={`provider-app-${app.provider}`}>{name}</span>} to StatusRow and guide.tsx labels its section with the same id; no interface or status-badge.tsx change.'
   - 'The guide is a sibling right after its StatusRow, spanning the card width; "Set up the app" is an h4, the other labels are plain text.'
   - 'Each caveat is one <li> holding the message and, as a muted line, "Checked <date>".'
-  - 'For the callback URL and the command the order is code block, then hint (command only), then copy button.'
-  - 'The kind-to-message map is a Record<SetupCaveatKind, () => string> in guide.tsx.'
-  - 'The test fixture extends the TASK-006 fixture with instagram (four scopes, three caveats, the PRD command), x_com (paid_usage, the X command) and bluesky.'
+  - 'For the callback URL and the command the order is label, then code block, then hint (command only), then copy button.'
+  - 'The kind-to-message map is a Record<SetupCaveatKind, () => string> in guide.tsx, with a local unexported `type SetupCaveatKind = ProviderAppState[''setupCaveats''][number][''kind'']` there; the web app has no @kronaut/core dependency, so never import the core type.'
+  - 'The shared fixture is apps/web/src/lists/system/provider-apps/testing.ts (TASK-006 creates it); extend it with instagram (four scopes, three caveats, the PRD command), x_com (the five X scopes of PRD-003 Data, paid_usage, the X command) and bluesky. Test the omission rules with per-test variants of the instagram entry (scopes null, scopes [], setupCaveats []).'
+  - 'In sk and cs keep network program and credential names in English as the networks spell them (App Review, Business Verification, Client Secret, plus the console menu names); translate the generic words; flag both catalogs for the owner''s eye-check in the PR.'
+  - 'Trust the route contract: no extra handling for malformed values (bad dates, unknown kinds, invalid URLs).'
 out_of_scope:
   - Changing any file outside touches.
   - Steps, scopes or caveats for providers other than Instagram and X.

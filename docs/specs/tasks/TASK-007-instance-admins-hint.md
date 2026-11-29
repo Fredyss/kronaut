@@ -23,7 +23,7 @@ interface:
     change: modify
     signature: "AuthMeResponse gains `instanceAdminsConfigured: boolean` (generated)"
 acceptance:
-  - 'GET /v1/me returns instanceAdminsConfigured false when the server''s instanceAdmins is empty or undefined and true when it lists at least one email, for every signed-in user whether listed or not, and instanceAdmin and the rest of the body are unchanged (auth.db.test.ts).'
+  - 'GET /v1/me returns instanceAdminsConfigured false when the server''s instanceAdmins is empty or undefined and true when it lists at least one email, for every signed-in user whether listed or not, instanceAdmin keeps today''s isInstanceAdmin result (true only for [EMAIL]), and the rest of the body is unchanged (auth.db.test.ts).'
   - 'With /v1/me answering instanceAdminsConfigured false and role owner (and again with role admin), every /settings page shows, under the settings navigation, exactly one paragraph "Network app setup guides need your email in KRONAUT_INSTANCE_ADMINS." with a link "Self-hosting guide" to https://github.com/Fredyss/kronaut/blob/main/docs/guides/self-hosting.md#4-start that has target _blank and rel noreferrer; the System entry stays hidden and no request goes to a /system path.'
   - 'No hint shows for roles editor, contributor, viewer or client with instanceAdminsConfigured false, for an owner with instanceAdminsConfigured true and instanceAdmin false, for an instance admin, or when /v1/me omits the field.'
   - packages/contract/openapi.json and packages/sdk/src/gen are regenerated with `pnpm gen:api` (a second run leaves no diff), apps/server/src/base/http/public-routes.json is unchanged, and existing web tests whose /v1/me fixtures lack the field pass unchanged.
@@ -42,6 +42,8 @@ if_unsure:
   - 'The test finds the paragraph with a starts-with text matcher, then the link with within() on it.'
   - 'The instance-admin fixture is instanceAdmin true, instanceAdminsConfigured true and role owner.'
   - 'The hint condition reads only instanceAdminsConfigured === false and the role; it never reads instanceAdmin.'
+  - 'In auth.db.test.ts, move deps to a module-level let and build the three extra apps in a new describe, reusing the base login cookie.'
+  - '"No request goes to a /system path" means no recorded pathname contains ''/system''.'
 out_of_scope:
   - Changing any file outside touches.
   - Changing isInstanceAdmin, the System route guard, canReadSystem or the System nav entry.
