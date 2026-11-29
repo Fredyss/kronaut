@@ -2,7 +2,7 @@
 
 A self-hostable social media scheduler. TypeScript on Node 24, Postgres 17 as the only stateful service.
 
-**Status:** Phase 2 frozen until the live Instagram Reels soak passes; only publish-safety fixes, machine access and docs ([Roadmap](docs/architecture/09-roadmap.md)).
+**Status:** Phase 2 in progress; a live Instagram Reels soak runs alongside ([Roadmap](docs/architecture/09-roadmap.md)).
 
 ## Sources of truth (in priority order)
 
