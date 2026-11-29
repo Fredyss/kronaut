@@ -63,7 +63,7 @@ export async function createSession(
       user_id: userId,
       expires_at: expiresAt.toString(),
       idle_expires_at: now.add({ milliseconds: SESSION_IDLE_MS }).toString(),
-      reauthenticated_at: now.toString(),
+      reauthenticated_at: sql<Date>`now()`,
     })
     .returning('id')
     .executeTakeFirstOrThrow();
