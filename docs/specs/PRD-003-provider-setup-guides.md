@@ -4,7 +4,7 @@ Status: draft
 Owner: Frederik Schlentc
 Date: 2026-11-29
 
-Source of truth: [ADR-0073](../adr/0073-provider-setup-guides.md) (amends [ADR-0036](../adr/0036-provider-manifest-contract.md)); workspace apps per [ADR-0067](../adr/0067-workspace-provider-apps.md).
+Source of truth: [ADR-0073](../adr/0073-provider-setup-guides.md) (Accepted; amends [ADR-0036](../adr/0036-provider-manifest-contract.md) with `setupCaveats` and `auth.scopes`, PR #165); workspace apps per [ADR-0067](../adr/0067-workspace-provider-apps.md).
 
 ## Goal
 
@@ -14,7 +14,7 @@ Before anyone can connect a channel, the instance admin has to create a develope
 
 **In:**
 
-- Manifest contract: optional `setupCaveats` (ADR-0073) and optional `auth.scopes` (the scopes "from the manifest", ADR-0073), with conformance checks. Instagram and X declare both.
+- Manifest contract: optional `setupCaveats` with six kinds and optional `auth.scopes` (both ADR-0073), with conformance checks. Instagram and X declare both.
 - One registration-shape declaration per CLI-registrable provider in `apps/server/src/base/providers/registration.ts`, read by `kronaut provider-app register`, by its usage text and by the new route. CLI output stays byte-identical.
 - `GET /v1/workspaces/:workspaceId/system/provider-apps` (`system.provider_apps`), behind the instance-admin gate.
 - `GET /v1/me` gains `instanceAdminsConfigured`, and the Settings layout shows the hint line.
@@ -105,18 +105,18 @@ Before anyone can connect a channel, the instance admin has to create a develope
 - No migration, no table change. The route only reads `provider_apps.provider` and `provider_apps.status` for instance rows, through `ctx.tenant` (RLS shows instance rows and the current tenant's rows; the query filters to `workspace_id IS NULL AND instance_host = ''`).
 - The route never selects `client_id`, any secret column, `review_state` or ids.
 - Manifest data: `ProviderManifest.setupCaveats?: readonly SetupCaveat[]` and `ProviderManifest.auth.scopes?: readonly string[]`.
-  - `instagram`: `setupCaveats` `[{kind: 'app_review', checked: '2026-10-23'}, {kind: 'business_verification', checked: '2026-10-23'}]` — `docs/reference/provider-facts.md` line 7 (section re-verified 2026-10-23) and line 61 ("needs Standard Access only, with no App Review" for own accounts; "Going Live needs a business that has completed Business Verification"). `auth.scopes`: `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_comments`, `instagram_business_manage_insights` (today's `SCOPES` in `instagram/oauth.ts`, order kept).
-  - `x_com`: `setupCaveats` `[{kind: 'paid_usage', checked: '2026-11-23'}]` — provider-facts line 498 (verified 2026-11-23) and line 499 (pay per use from the app's credit balance). `auth.scopes`: `tweet.read`, `tweet.write`, `users.read`, `media.write`, `offline.access` (today's `SCOPES` in `x-com/oauth.ts`, order kept).
+  - `instagram`: `setupCaveats` `[{kind: 'login_availability', checked: '2026-10-23'}, {kind: 'app_review', checked: '2026-10-23'}, {kind: 'business_verification', checked: '2026-10-23'}]` — `docs/reference/provider-facts.md` line 7 (section re-verified 2026-10-23), lines 8–9 (Setup status: "the migration guide says newly created apps can't set up Instagram Login") and line 61 ("needs Standard Access only, with no App Review" for own accounts; "Going Live needs a business that has completed Business Verification"). `auth.scopes`: `instagram_business_basic`, `instagram_business_content_publish`, `instagram_business_manage_comments`, `instagram_business_manage_insights` (today's `SCOPES` in `instagram/oauth.ts`, order kept), as the named const `INSTAGRAM_SCOPES` in `manifest.ts`.
+  - `x_com`: `setupCaveats` `[{kind: 'paid_usage', checked: '2026-11-23'}]` — provider-facts line 498 (verified 2026-11-23) and line 499 (pay per use from the app's credit balance). `auth.scopes`: `tweet.read`, `tweet.write`, `users.read`, `media.write`, `offline.access` (today's `SCOPES` in `x-com/oauth.ts`, order kept), as the named const `X_SCOPES` in `manifest.ts`.
   - Each scope list exists once: the manifest holds the literal and the runtime reads it from there, so the authorize URLs stay byte-identical.
 
 ## Interfaces
 
-- `packages/core/src/provider-contract.ts`:
-  - `export const SETUP_CAVEAT_KINDS = ['app_review', 'business_verification', 'paid_usage', 'test_mode_token_expiry', 'legal_entity'] as const;`
+- `packages/core/src/setup-caveats.ts` (new, exported from `@kronaut/core`; `provider-contract.ts` would pass 300 lines otherwise):
+  - `export const SETUP_CAVEAT_KINDS = ['app_review', 'business_verification', 'paid_usage', 'test_mode_token_expiry', 'legal_entity', 'login_availability'] as const;`
   - `export type SetupCaveatKind = (typeof SETUP_CAVEAT_KINDS)[number];`
   - `export interface SetupCaveat { readonly kind: SetupCaveatKind; readonly checked: string }`
-  - `ProviderManifest`: `readonly setupCaveats?: readonly SetupCaveat[];` and `auth.scopes?: readonly string[]`.
-- Conformance (`packages/providers/src/_kit/conformance.ts`, signature unchanged) appends, after today's problems, for each caveat in manifest order: `setup caveat <kind>: unknown kind`, `setup caveat <kind>: checked <checked> is not an ISO date` (must be `YYYY-MM-DD` and a real calendar day), `setup caveat <kind>: listed twice` (second and later occurrences); then `auth scopes must be non-empty and unique` when `auth.scopes` is present and empty, holds an empty string, or repeats one.
+- `packages/core/src/provider-contract.ts`: `ProviderManifest` gains `readonly setupCaveats?: readonly SetupCaveat[];` and `auth.scopes?: readonly string[]`.
+- Conformance (`packages/providers/src/_kit/conformance.ts`, signature unchanged) appends, after today's problems, for each caveat in manifest order: `setup caveat <kind>: unknown kind`, `setup caveat <kind>: checked <checked> is not an ISO date` (must be `YYYY-MM-DD` and a real calendar day), `setup caveat <kind>: listed twice` (second and later occurrences); then `auth scopes must be non-empty and unique` when `auth.scopes` holds an entry equal to `''` or repeats one (an empty list passes; nothing else is checked).
 - `apps/server/src/base/providers/registration.ts` (base folder `providers`):
   - `export type StdinSecret = 'app_secret' | 'client_secret' | 'bot_token';`
   - `export interface StdinLine { readonly secret: StdinSecret; readonly env: string }`
@@ -196,6 +196,7 @@ States: loading shows `m.loading()`; error shows `m.error_generic()` with `role=
 | `system_guide_caveat_paid_usage` | The network bills the app's developer account for API use. Add credit there before you publish. |
 | `system_guide_caveat_test_mode_token_expiry` | While the app is in test mode, the network ends sign-ins after a few days and every channel has to reconnect. |
 | `system_guide_caveat_legal_entity` | The network gives API access only to a registered company or other legal entity. |
+| `system_guide_caveat_login_availability` | The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on. |
 | `system_guide_command` | Register the app on the server |
 | `system_guide_command_hint` | Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret. |
 | `system_guide_copy_callback` | Copy callback URL |
@@ -222,7 +223,7 @@ None beyond the existing ones. The route reads at most one small query over `pro
 
 ## Rollout
 
-No flag. Ship order: the manifest fields (TASK-003), the registration shapes (TASK-004) and the `/v1/me` field with the hint line (TASK-007) in any order; then the route (TASK-005); then the card (TASK-006); then the guides (TASK-008). Each step leaves `pnpm check` green. Existing CLI scripts and docs keep working unchanged. Batch 2 adds steps, scopes and caveats for the other providers on the same pattern.
+No flag. Ship order: the manifest fields (TASK-003), the registration shapes (TASK-004) and the `/v1/me` field with the hint line (TASK-007) in any order; then the route (TASK-005, after TASK-007 too, since both regenerate the OpenAPI file and the SDK); then the card (TASK-006); then the guides (TASK-008). Each step leaves `pnpm check` green. Existing CLI scripts and docs keep working unchanged. Batch 2 adds steps, scopes and caveats for the other providers on the same pattern.
 
 ## Testing
 
@@ -259,11 +260,13 @@ None. No new dependency.
 | Place: Settings → System, per provider two fields (instance app status, `workspaceApps`), X can show both, link to Own apps | ADR-0073 "Place" (owner's choice) |
 | Guide content: steps (en/sk/cs, sk and cs written fresh, owner eye-check), callback from `KRONAUT_PUBLIC_URL`, scopes from the manifest, caveats, command with placeholder and env vars, copy buttons | ADR-0073 "Guide per provider" and "Text" (owner's choice) |
 | One shape declaration read by the CLI register command, its usage and the route; CLI byte-identical | ADR-0073 "Command shape"; behaviour-preserving refactor rule in `13-code-structure.md` (owner's choice) |
-| `setupCaveats` with the five kinds and ISO `checked`; conformance checks kinds and dates; one message per kind; `availability.caveatKey` unchanged | ADR-0073 "Caveats are data" and "Beside caveatKey" (owner's choice) |
-| Instagram caveats `app_review` + `business_verification` (2026-10-23), X `paid_usage` (2026-11-23) | provider-facts lines 7, 61 (Instagram) and 498–499 (X) |
-| Scopes come from a new optional `auth.scopes`, holding the one literal list that the runtime reads | ADR-0073 says scopes come "from the manifest", which had none; one list can't drift (builder decision, flagged to owner) |
-| Conformance also refuses a caveat kind listed twice and empty or repeated scopes | Stricter default; a duplicate would show twice in the guide |
-| The page is a card on the existing System page, titled "Network apps", not a new route | A new route needs a `.size-limit.js` budget (protected path); "network" is the glossary's user-facing word |
+| `setupCaveats` with six kinds (`app_review`, `business_verification`, `paid_usage`, `test_mode_token_expiry`, `legal_entity`, `login_availability`) and ISO `checked`; conformance checks kinds and dates; one message per kind; `availability.caveatKey` unchanged | ADR-0073 "Caveats are data" and "Beside caveatKey" (owner's choice) |
+| Instagram caveats `login_availability` + `app_review` + `business_verification` (2026-10-23), X `paid_usage` (2026-11-23) | provider-facts lines 7–9, 61 (Instagram) and 498–499 (X) |
+| `login_availability` is a sixth kind, and Instagram's comes first | The docs say a new app may not be offered Instagram Login (provider-facts lines 8–9); it blocks every later step, so it leads the list (owner's answer; ADR-0073 PR #165) |
+| Scopes come from a new optional `auth.scopes`, holding the one literal list (a named const in `manifest.ts`) that the runtime reads | ADR-0073 now lists `auth.scopes` in Amends (PR #165); one list can't drift (owner accepted) |
+| `SETUP_CAVEAT_KINDS` and its types live in `packages/core/src/setup-caveats.ts` | `provider-contract.ts` has 293 non-blank lines; the 300-line limit would break |
+| Conformance also refuses a caveat kind listed twice, and a scope that is `''` or repeated (an empty scope list passes) | Stricter default; a duplicate would show twice in the guide |
+| The page is a card on the existing System page, titled "Network apps", not a new route | A new route needs a `.size-limit.js` budget (protected path); "network" is the glossary's user-facing word (owner approved) |
 | Status precedence `active` > `misconfigured` > `disabled` > `none`, instance rows only (`workspace_id IS NULL`, `instance_host = ''`) | Matches `selectAppId` in `access/channels/connect.ts`; workspace apps are shown on Own apps, not here (ADR-0067) |
 | Instance-scoped providers (Mastodon) are not listed | ADR-0051 registers their apps on demand; there is nothing to set up |
 | The route returns guide data for every listed provider; the web shows a guide only where it has steps (Instagram, X) | Batch 2 then only adds steps and manifest values; the route proves every shape renders |

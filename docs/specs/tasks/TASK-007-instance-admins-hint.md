@@ -31,10 +31,12 @@ acceptance:
 if_unsure:
   - Compute the flag as (deps.instanceAdmins ?? []).length > 0 in bindMe; isInstanceAdmin stays as it is.
   - Use the same owner-or-admin check the layout already uses (isManager on the first workspace's role) and treat a missing field as configured (no hint).
-  - Place the paragraph inside the nav column below the section list, small muted text, using the settings catalog through i18n/settings.ts as the layout already does.
-  - Regenerate the compiled catalogs with `pnpm --filter @kronaut/i18n i18n`; never hand-edit packages/i18n/src/paraglide-settings.
+  - The hint is a `<p className="text-muted-foreground text-xs">` placed right after `</nav>` inside the column div, using the settings catalog through i18n/settings.ts as the layout already does; the link is styled like the link in apps/web/src/records/channels/add-channel.tsx, with target="_blank" and rel="noreferrer".
+  - If SettingsLayout nears the 60-line function limit, pull the hint into a small component in the same file.
+  - Regenerate the compiled catalogs with `pnpm --filter @kronaut/i18n i18n`; never hand-edit packages/i18n/src/paraglide-settings. If the recompile changes anything outside packages/i18n/src/paraglide-settings, revert that part and report it.
   - Write sk and cs fresh following packages/i18n/messages/glossary.md (formal address); say in the PR that the owner should eye-check them. Keep KRONAUT_INSTANCE_ADMINS verbatim in every language.
-  - Mount the app in tests as apps/web/src/pages/settings/settings.test.tsx does, with a fake fetch that records every request path.
+  - Mount the app in tests as apps/web/src/pages/settings/settings.test.tsx does, with a fake fetch that records every request path; the web test loops over /settings/account, /settings/approvals, /settings/tags, /settings/api-keys and /settings/system for the "every /settings page" check.
+  - 'In auth.db.test.ts, build three extra apps from `{ ...deps, instanceAdmins }` with [], [EMAIL] and [''other@example.test''], sharing deps.keys so one session works on all of them; the existing toEqual of the /v1/me body gains `instanceAdminsConfigured: false`.'
   - If a new line in tools/lint/feature-imports.json seems needed, stop and report.
 out_of_scope:
   - Changing any file outside touches.
@@ -73,6 +75,6 @@ Part of [PRD-003](../PRD-003-provider-setup-guides.md), sections Normal path (Hi
 
 - **High risk:** `apps/server/src/identity/**` is in `risk.high_paths`, so this task gets the full check set and a security review.
 - `meRoute` and `bindMe` are in `apps/server/src/identity/auth/routes.ts` (193 lines); `AuthDeps` already carries `instanceAdmins`.
-- `auth.db.test.ts` is 331 lines (limit 500) and already asserts the `/v1/me` body with `instanceAdmin: false` (line 95); add the new cases there, with a second app built from `authRoutes` with a non-empty `instanceAdmins`.
+- `auth.db.test.ts` is 331 lines (limit 500) and already asserts the `/v1/me` body with `instanceAdmin: false` (line 95); add the new cases there, with the extra apps described in if_unsure.
 - `settings-layout.tsx` is 112 lines and builds the section list; the System entry depends on `canReadSystem(me)`.
 - `/v1/me` is session-only (`auth: 'session'`), so API keys can't read the flag.
