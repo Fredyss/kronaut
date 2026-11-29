@@ -124,7 +124,7 @@
 - **Budgets** (gzipped, CI `size-limit`):
   - shell + calendar ≤ 150 KB
   - shell message catalogs (en, sk, cs) lazy, ≤ 12 KB for en and ≤ 13 KB for sk and cs; en is preloaded
-  - each route catalog (per group and locale) ≤ 8 KB
+  - each route catalog (per group and locale) ≤ 8 KB, except settings ≤ 11 KB for the provider setup guides (ADR-0073); tighten it once their real size is known
   - CSS ≤ 25 KB
   - route chunks ≤ 40 KB
   - editor ≤ 130 KB (preloaded on hover)

@@ -13,16 +13,16 @@ function shellChunks() {
 }
 
 const ROUTE_CATALOGS = [
-  'compose',
-  'calendar',
-  'media',
-  'inbox',
-  'settings',
-  'integrations',
-].flatMap((group) =>
+  ['compose', '8 KB'],
+  ['calendar', '8 KB'],
+  ['media', '8 KB'],
+  ['inbox', '8 KB'],
+  ['settings', '11 KB'],
+  ['integrations', '8 KB'],
+].flatMap(([group, limit]) =>
   ['en', 'sk', 'cs'].map((locale) => [
     `${group}-${locale} messages JS`,
-    [`messages-${group}-${locale}`, '8 KB'],
+    [`messages-${group}-${locale}`, limit],
   ]),
 );
 
