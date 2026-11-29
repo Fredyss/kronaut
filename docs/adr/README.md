@@ -73,7 +73,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (amends 0040) |
 | [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity |
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070) |
-| [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI |
+| [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036) |
 
 ## Providers & product
 
