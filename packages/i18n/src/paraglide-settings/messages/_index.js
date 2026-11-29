@@ -273,6 +273,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Incidents_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
+/** @typedef {{}} System_Provider_App_ActiveInputs */
+/** @typedef {{}} System_Provider_App_DisabledInputs */
+/** @typedef {{}} System_Provider_App_MisconfiguredInputs */
+/** @typedef {{}} System_Provider_App_NoneInputs */
+/** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
+/** @typedef {{}} System_Provider_Apps_EmptyInputs */
+/** @typedef {{}} System_Provider_Apps_TitleInputs */
 /** @typedef {{}} System_Slo_DayInputs */
 /** @typedef {{}} System_Slo_DuplicatesInputs */
 /** @typedef {{}} System_Slo_On_TimeInputs */
@@ -4393,6 +4401,126 @@ export const system_ok = /** @type {((inputs?: System_OkInputs, options?: { loca
 	if (locale === "sk") return __sk.system_ok(inputs)
 	if (locale === "cs") return __cs.system_ok(inputs)
 	return __en.system_ok(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Server app active" |
+*
+* @param {System_Provider_App_ActiveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_app_active = /** @type {((inputs?: System_Provider_App_ActiveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_App_ActiveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_app_active(inputs)
+	if (locale === "cs") return __cs.system_provider_app_active(inputs)
+	return __en.system_provider_app_active(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Server app disabled" |
+*
+* @param {System_Provider_App_DisabledInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_app_disabled = /** @type {((inputs?: System_Provider_App_DisabledInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_App_DisabledInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_app_disabled(inputs)
+	if (locale === "cs") return __cs.system_provider_app_disabled(inputs)
+	return __en.system_provider_app_disabled(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Server app misconfigured" |
+*
+* @param {System_Provider_App_MisconfiguredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_app_misconfigured = /** @type {((inputs?: System_Provider_App_MisconfiguredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_App_MisconfiguredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_app_misconfigured(inputs)
+	if (locale === "cs") return __cs.system_provider_app_misconfigured(inputs)
+	return __en.system_provider_app_misconfigured(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No server app" |
+*
+* @param {System_Provider_App_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_app_none = /** @type {((inputs?: System_Provider_App_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_App_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_app_none(inputs)
+	if (locale === "cs") return __cs.system_provider_app_none(inputs)
+	return __en.system_provider_app_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open Own apps" |
+*
+* @param {System_Provider_App_Own_AppsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_app_own_apps = /** @type {((inputs?: System_Provider_App_Own_AppsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_App_Own_AppsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_app_own_apps(inputs)
+	if (locale === "cs") return __cs.system_provider_app_own_apps(inputs)
+	return __en.system_provider_app_own_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Workspaces can register their own app." |
+*
+* @param {System_Provider_App_Workspace_AppsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_app_workspace_apps = /** @type {((inputs?: System_Provider_App_Workspace_AppsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_App_Workspace_AppsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_app_workspace_apps(inputs)
+	if (locale === "cs") return __cs.system_provider_app_workspace_apps(inputs)
+	return __en.system_provider_app_workspace_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No network on this server needs an app." |
+*
+* @param {System_Provider_Apps_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_apps_empty = /** @type {((inputs?: System_Provider_Apps_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_Apps_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_apps_empty(inputs)
+	if (locale === "cs") return __cs.system_provider_apps_empty(inputs)
+	return __en.system_provider_apps_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Network apps" |
+*
+* @param {System_Provider_Apps_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_provider_apps_title = /** @type {((inputs?: System_Provider_Apps_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Provider_Apps_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_provider_apps_title(inputs)
+	if (locale === "cs") return __cs.system_provider_apps_title(inputs)
+	return __en.system_provider_apps_title(inputs)
 });
 /**
 * | output |

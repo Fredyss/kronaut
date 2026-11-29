@@ -271,6 +271,14 @@
 /** @typedef {{}} System_Incidents_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
+/** @typedef {{}} System_Provider_App_ActiveInputs */
+/** @typedef {{}} System_Provider_App_DisabledInputs */
+/** @typedef {{}} System_Provider_App_MisconfiguredInputs */
+/** @typedef {{}} System_Provider_App_NoneInputs */
+/** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
+/** @typedef {{}} System_Provider_Apps_EmptyInputs */
+/** @typedef {{}} System_Provider_Apps_TitleInputs */
 /** @typedef {{}} System_Slo_DayInputs */
 /** @typedef {{}} System_Slo_DuplicatesInputs */
 /** @typedef {{}} System_Slo_On_TimeInputs */
@@ -1422,6 +1430,38 @@ export const system_no_data = /** @type {(inputs: System_No_DataInputs) => Local
 
 export const system_ok = /** @type {(inputs: System_OkInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`V poriadku`)
+};
+
+export const system_provider_app_active = /** @type {(inputs: System_Provider_App_ActiveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikácia je aktívna`)
+};
+
+export const system_provider_app_disabled = /** @type {(inputs: System_Provider_App_DisabledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikácia je vypnutá`)
+};
+
+export const system_provider_app_misconfigured = /** @type {(inputs: System_Provider_App_MisconfiguredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikácia je nesprávne nastavená`)
+};
+
+export const system_provider_app_none = /** @type {(inputs: System_Provider_App_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez serverovej aplikácie`)
+};
+
+export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_App_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otvoriť Vlastné aplikácie`)
+};
+
+export const system_provider_app_workspace_apps = /** @type {(inputs: System_Provider_App_Workspace_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pracovné priestory si môžu zaregistrovať vlastnú aplikáciu.`)
+};
+
+export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Apps_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žiadna sieť na tomto serveri nepotrebuje aplikáciu.`)
+};
+
+export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikácie sietí`)
 };
 
 export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {
