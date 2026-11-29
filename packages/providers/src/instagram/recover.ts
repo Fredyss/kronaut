@@ -15,7 +15,7 @@ const MEDIA_TYPES: Readonly<Record<string, string>> = {
 };
 
 const REEL_EARLIEST = Temporal.Duration.from({ seconds: 30 });
-const REEL_LATEST = Temporal.Duration.from({ seconds: 60 });
+const REEL_LATEST = Temporal.Duration.from({ minutes: 2 });
 
 const media = z.looseObject({
   id: idField,

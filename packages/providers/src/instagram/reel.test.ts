@@ -239,7 +239,7 @@ describe('instagram reel', () => {
       media_type: 'VIDEO',
       ...extra,
     });
-    for (const timestamp of ['2026-10-21T11:59:30+0000', '2026-10-21T12:01:00+0000']) {
+    for (const timestamp of ['2026-10-21T11:59:30+0000', '2026-10-21T12:02:00+0000']) {
       expect(await recovered([video(timestamp)])).toEqual({
         kind: 'published',
         remoteId: '18000000000000003',
@@ -248,7 +248,7 @@ describe('instagram reel', () => {
     const unrecovered = { error: { kind: 'ambiguous', detail: 'media_unrecovered' } };
     for (const lone of [
       video('2026-10-21T11:59:29+0000'),
-      video('2026-10-21T12:01:01+0000'),
+      video('2026-10-21T12:02:01+0000'),
       video('2026-10-21T12:00:04+0000', { alt_text: 'A dog' }),
       video('2026-10-21T12:00:04+0000', { timestamp: null }),
     ]) {
