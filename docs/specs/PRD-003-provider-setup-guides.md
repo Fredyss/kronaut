@@ -116,7 +116,7 @@ Before anyone can connect a channel, the instance admin has to create a develope
   - `export type SetupCaveatKind = (typeof SETUP_CAVEAT_KINDS)[number];`
   - `export interface SetupCaveat { readonly kind: SetupCaveatKind; readonly checked: string }`
 - `packages/core/src/provider-contract.ts`: `ProviderManifest` gains `readonly setupCaveats?: readonly SetupCaveat[];` and `auth.scopes?: readonly string[]`.
-- Conformance (`packages/providers/src/_kit/conformance.ts`, signature unchanged) appends, after today's problems, for each caveat in manifest order: `setup caveat <kind>: unknown kind`, `setup caveat <kind>: checked <checked> is not an ISO date` (must be `YYYY-MM-DD` and a real calendar day), `setup caveat <kind>: listed twice` (second and later occurrences); then `auth scopes must be non-empty and unique` when `auth.scopes` holds an entry equal to `''` or repeats one (an empty list passes; nothing else is checked).
+- Conformance (`packages/providers/src/_kit/conformance.ts`, signature unchanged) appends, after today's problems, for each caveat in manifest order: `setup caveat <kind>: unknown kind`, `setup caveat <kind>: checked <checked> is not an ISO date` (must be `YYYY-MM-DD` and a real calendar day), `setup caveat <kind>: listed twice` (second and later occurrences); then `auth scopes must be non-empty and unique` when `auth.scopes` is empty, holds an entry equal to `''` or repeats one (nothing else is checked). A provider that declares `auth.scopes` builds its connectStart authorize URL `scope` from it, and the registry test checks that the URL's `scope` equals `auth.scopes` in order (ADR-0073).
 - `apps/server/src/base/providers/registration.ts` (base folder `providers`):
   - `export type StdinSecret = 'app_secret' | 'client_secret' | 'bot_token';`
   - `export interface StdinLine { readonly secret: StdinSecret; readonly env: string }`
@@ -228,7 +228,7 @@ No flag. Ship order: the manifest fields (TASK-003), the registration shapes (TA
 
 ## Testing
 
-- Conformance unit tests for every new problem string; the registry test pins which providers declare `setupCaveats` and `auth.scopes` and their values.
+- Conformance unit tests for every new problem string; the registry test pins which providers declare `setupCaveats` and `auth.scopes` and their values, and that each declaring provider's authorize URL `scope` equals `auth.scopes` in order.
 - Existing Instagram and X runtime tests pass unchanged (authorize URL scope parameters byte-identical).
 - CLI: a usage test compares `kronaut nope` stderr in en and sk with today's text byte for byte; error-path tests for each shape; existing `provider-apps.db.test.ts` and `cli.db.test.ts` unchanged and green.
 - Route DB test (`pnpm test:db`): gate (listed owner 200, unlisted owner/admin 403, editor 403, API key 401), the status precedence, workspace rows ignored, per-provider values, canary.
@@ -266,7 +266,7 @@ None. No new dependency.
 | `login_availability` is a sixth kind, and Instagram's comes first | The docs say a new app may not be offered Instagram Login (provider-facts lines 8–9); it blocks every later step, so it leads the list (owner's answer; ADR-0073 PR #165) |
 | Scopes come from a new optional `auth.scopes`, holding the one literal list (a named const in `manifest.ts`) that the runtime reads | ADR-0073 now lists `auth.scopes` in Amends (PR #165); one list can't drift (owner accepted) |
 | `SETUP_CAVEAT_KINDS` and its types live in `packages/core/src/setup-caveats.ts` | `provider-contract.ts` has 293 non-blank lines; the 300-line limit would break |
-| Conformance also refuses a caveat kind listed twice, and a scope that is `''` or repeated (an empty scope list passes) | Stricter default; a duplicate would show twice in the guide |
+| Conformance also refuses a caveat kind listed twice, an empty scope list, and a scope that is `''` or repeated; a declaring provider's authorize URL scope must equal `auth.scopes` | ADR-0073 pins this shape (PR #165); a duplicate would show twice in the guide |
 | The page is a card on the existing System page, titled "Network apps", not a new route | A new route needs a `.size-limit.js` budget (protected path); "network" is the glossary's user-facing word (owner approved) |
 | Status precedence `active` > `misconfigured` > `disabled` > `none`, instance rows only (`workspace_id IS NULL`, `instance_host = ''`) | Matches `selectAppId` in `access/channels/connect.ts`; workspace apps are shown on Own apps, not here (ADR-0067) |
 | Instance-scoped providers (Mastodon) are not listed | ADR-0051 registers their apps on demand; there is nothing to set up |
