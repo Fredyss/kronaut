@@ -34,7 +34,9 @@ function Scopes({ scopes }: { readonly scopes: ProviderAppState['scopes'] }) {
       <ul className="flex flex-wrap gap-1">
         {scopes.map((scope) => (
           <li key={scope}>
-            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{scope}</code>
+            <code className="break-all rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+              {scope}
+            </code>
           </li>
         ))}
       </ul>
