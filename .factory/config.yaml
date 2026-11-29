@@ -158,3 +158,4 @@ risk:
 host_commands:
   check: pnpm check && pnpm test:db && pnpm test:e2e
   test: pnpm test && pnpm test:db
+  required: true
