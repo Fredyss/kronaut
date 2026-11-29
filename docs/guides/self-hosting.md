@@ -74,6 +74,35 @@ These are the dashboard names as of 2026-10-24. Sources:
 
 With both set, the app also verifies the `Cf-Access-Jwt-Assertion` header on every request. The exceptions are `/healthz`, `/readyz`, `GET /oauth/*` and `/v1/meta/*` (see [Security](../architecture/06-security.md)).
 
+### Machine access (scripts and MCP clients)
+
+A script or an MCP client can't log in to Access, so it sends a Cloudflare service token to pass Access and a Kronaut API key to authenticate. Checked against these pages on 2026-11-28:
+
+- [Service tokens](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
+- [Access policies](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/), for the Service Auth action and its selectors
+- [Application token](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/), for the claims of a service token assertion
+
+Steps:
+
+1. **Service token:** go to **Zero Trust > Access controls > Service credentials > Service Tokens** and select **Create Service Token**. Name it, pick a **Service Token Duration** and select **Generate token**. Copy the Client ID and the Client Secret; Access shows the secret only once.
+2. **Policy:** add a policy with the action **Service Auth** and the include selector **Service Token** (that token) to the **app application**, the one whose AUD is in `ACCESS_AUD`. Keep your **Allow** policy next to it; Access evaluates Service Auth and Bypass policies first.
+   - Don't create a separate Access application for `/v1/*` or the MCP path. It would have its own AUD, and Kronaut accepts only `ACCESS_AUD`, so every request through it gets 403.
+3. **API key:** sign in and create one under **Settings → API keys** with the scopes the script needs. The key is shown once and starts with `kro_`.
+
+Every request carries both Cloudflare headers and the key:
+
+```sh
+curl -sS https://kronaut.example.com/v1/workspaces/ws_…/posts/post_… \
+  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+  -H "Authorization: Bearer $KRONAUT_API_KEY"
+```
+
+- **What the token grants:** nothing in Kronaut by itself. Cloudflare swaps it for an assertion whose identity is the token's Client ID (`common_name`, with no email), and Kronaut checks only its signature, issuer, audience and expiry. The API key decides what the request may do. Without a key the request is unauthenticated (401), and session-only routes, such as approving posts, connecting channels and changing the approval policy, answer 401 even with a key.
+- **MCP:** the client URL is `https://kronaut.example.com/v1/workspaces/<ws_… id>/mcp`, with the same three headers. The host must be the host of `KRONAUT_PUBLIC_URL`; a LAN address, a Tailscale name or `localhost` gets 403, and a proxy must pass the public `Host` on ([ADR-0072](../adr/0072-mcp-transport-and-auth.md)).
+- **Results on a local machine:** webhook endpoints must be `https` URLs on port 443 with a public address, so a laptop or a LAN host can't receive them. Poll `GET /v1/workspaces/<ws_… id>/posts/<post id>` instead.
+- **Keep both secrets out of scripts:** read them from the environment or a secret store, and rotate the service token before its duration ends.
+
 ## 4. Start
 
 ```sh

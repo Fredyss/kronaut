@@ -2,7 +2,7 @@
 
 Self-hostable social media scheduler. Plan, approve and publish posts to many networks from one calendar. Agents can draft and schedule through MCP, but they never publish without approval.
 
-> **Status:** pre-alpha, not ready for production use. Working toward the first MVP: scheduling and publishing to Bluesky, Instagram and Mastodon work end to end; Threads can be connected.
+> **Status:** pre-alpha, not ready for production use. Providers: Bluesky, Mastodon, Instagram (feed, carousel, Reels), Facebook, Threads, LinkedIn, YouTube, X, Pinterest and Discord, plus webhooks, a REST API with API keys, and MCP. Every provider is `experimental` until it has run live; the first live soak is Instagram Reels ([Roadmap](docs/architecture/09-roadmap.md)).
 
 ## Design goals
 
