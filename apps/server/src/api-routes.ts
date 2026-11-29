@@ -15,6 +15,7 @@ import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';
 import { postImportRoutes } from './actors/post-import/routes.ts';
 import { rssFeedRoutes } from './actors/rss-feeds/routes.ts';
 import { seriesRoutes } from './actors/series/routes.ts';
+import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
 import type { BoundRoute } from './base/http/request.ts';
@@ -103,6 +104,11 @@ export function apiRoutes({
     ...grantRoutes({ grantKey: http.keys.grant }),
     ...webhookRoutes({ keyring }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),
+    ...systemProviderAppRoutes({
+      providers,
+      instanceAdmins: http.instanceAdmins ?? [],
+      publicBaseUrl: http.publicBaseUrl,
+    }),
     ...channelRoutes({
       db: http.db,
       keys: http.keys,

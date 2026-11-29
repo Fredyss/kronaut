@@ -7,7 +7,7 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHttpApp, deriveHttpKeys } from '../../base/http/pipeline/kernel.ts';
+import { createHttpApp, deriveHttpKeys, type HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
 import { authenticate } from './authenticate.ts';
 import { hashPassword } from './password.ts';
@@ -26,6 +26,7 @@ let test: TestDatabase;
 let db: Database;
 let root: Database;
 let app: Hono;
+let deps: HttpDeps;
 let resetKey: Uint8Array;
 let userId: string;
 let workspaceId: string;
@@ -48,7 +49,7 @@ beforeAll(async () => {
     `.execute(trx);
     return result.rows[0]?.workspace_id ?? '';
   });
-  const deps = {
+  deps = {
     db,
     keys: deriveHttpKeys(randomBytes(32)),
     logger: pino({ level: 'silent' }),
@@ -93,6 +94,7 @@ describe('session self routes', () => {
     expect(await me.json()).toEqual({
       user: { id: encodePublicId('user', userId), displayName: 'Self', email: EMAIL, locale: 'en' },
       instanceAdmin: false,
+      instanceAdminsConfigured: false,
       workspaces: [
         {
           id: encodePublicId('workspace', workspaceId),
@@ -135,6 +137,47 @@ describe('session self routes', () => {
       headers: { authorization: 'Bearer kr_not_a_session' },
     });
     expect(bearer.status).toBe(401);
+  });
+});
+
+describe('instance admins configured flag', () => {
+  async function readMe(instanceAdmins: readonly string[], cookie: string) {
+    const other = createHttpApp(
+      { ...deps, instanceAdmins },
+      authRoutes({ ...deps, instanceAdmins }),
+    );
+    const response = await other.request(`${BASE}/v1/me`, { headers: { cookie } });
+    expect(response.status).toBe(200);
+    return (await response.json()) as Record<string, unknown>;
+  }
+
+  it('reports whether the instance admin list has any entry, for listed and unlisted users', async () => {
+    const cookie = sessionCookie(await login());
+    const base = await app.request(`${BASE}/v1/me`, { headers: { cookie } });
+    const { instanceAdmin, instanceAdminsConfigured, ...rest } = (await base.json()) as Record<
+      string,
+      unknown
+    >;
+    expect({ instanceAdmin, instanceAdminsConfigured }).toEqual({
+      instanceAdmin: false,
+      instanceAdminsConfigured: false,
+    });
+
+    expect(await readMe([], cookie)).toEqual({
+      ...rest,
+      instanceAdmin: false,
+      instanceAdminsConfigured: false,
+    });
+    expect(await readMe([EMAIL], cookie)).toEqual({
+      ...rest,
+      instanceAdmin: true,
+      instanceAdminsConfigured: true,
+    });
+    expect(await readMe(['other@example.test'], cookie)).toEqual({
+      ...rest,
+      instanceAdmin: false,
+      instanceAdminsConfigured: true,
+    });
   });
 });
 

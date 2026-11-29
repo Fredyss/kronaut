@@ -9,6 +9,7 @@ import type {
 } from './provider-analytics.ts';
 import type { RateLimitScope } from './provider-error.ts';
 import type { ProviderHttp } from './provider-http.ts';
+import type { SetupCaveat } from './setup-caveats.ts';
 
 export type { ImageLimits, MediaLimits, Ratio, VideoLimits } from './media-limits.ts';
 export type { ProviderHttp, ProviderHttpRequest, ProviderHttpResponse } from './provider-http.ts';
@@ -102,6 +103,7 @@ export interface ProviderManifest<S = unknown> {
     readonly warnLeadMs: number;
     readonly instanceScoped?: boolean;
     readonly connectPicker?: 'kronaut';
+    readonly scopes?: readonly string[];
   };
   readonly postTypes: readonly PostTypeSpec[];
   readonly settings: z.ZodType<S>;
@@ -127,6 +129,7 @@ export interface ProviderManifest<S = unknown> {
   readonly noRepeats?: boolean;
   readonly warnDuplicateText?: boolean;
   readonly workspaceApps?: boolean;
+  readonly setupCaveats?: readonly SetupCaveat[];
   accountPostType?(postType: PostTypeSpec, capabilities: unknown): PostTypeSpec;
   accountSettingOptions?(capabilities: unknown): SettingOptions;
 }

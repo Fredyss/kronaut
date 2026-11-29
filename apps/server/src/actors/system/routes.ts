@@ -1,13 +1,11 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
-import { HttpError } from '../../base/http/errors.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { requireSession } from '../../identity/auth/events.ts';
-import { isInstanceAdmin } from '../../identity/auth/instance-admins.ts';
-import { readUser } from '../../identity/auth/profile.ts';
 import type { CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
+import { requireInstanceAdmin } from './instance-admin.ts';
 import {
   CronStatusSchema,
   cronStatus,
@@ -17,9 +15,6 @@ import {
   sloStatus,
 } from './status.ts';
 import { apiVersionSunsets, SUNSET_CRITICAL_DAYS, SUNSET_WARN_DAYS, utcToday } from './sunset.ts';
-
-const NOT_INSTANCE_ADMIN =
-  'Only the instance admins listed in KRONAUT_INSTANCE_ADMINS can read this.';
 
 const SystemStatusSchema = z.object({
   slo: z.object({
@@ -44,7 +39,7 @@ const SystemStatusSchema = z.object({
   ),
 });
 
-export const systemStatusRoute = defineRoute({
+const systemStatusRoute = defineRoute({
   id: 'system.status',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/system',
@@ -74,10 +69,7 @@ export function systemStatusRoutes({
       ctx.authorize('instance:read', { workspaceId });
       const { userId } = requireSession(ctx);
       const status = await ctx.tenant(async (trx) => {
-        const user = await readUser(trx, userId);
-        if (!isInstanceAdmin(instanceAdmins, user?.email ?? null)) {
-          throw new HttpError('forbidden', NOT_INSTANCE_ADMIN);
-        }
+        await requireInstanceAdmin(trx, userId, instanceAdmins);
         return {
           slo: await sloStatus(trx, ctx.now),
           cron: await cronStatus(trx, ctx.now, cronTasks),

@@ -5,6 +5,7 @@ import {
   isSecretAppProvider,
   type SecretAppProvider,
 } from '../../base/providers/client-ids.ts';
+import { registrationShape, type StdinShape } from '../../base/providers/registration.ts';
 import { keyring, positionals, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';
 import {
@@ -62,18 +63,55 @@ async function readStdin(): Promise<string> {
   return text;
 }
 
-async function readStdinSecrets(provider: SecretAppProvider): Promise<AppSecrets> {
-  const text = await readStdin();
-  if (provider !== 'discord_bot') {
-    if (/[\r\n]/.test(text)) throw new UsageError((m) => m.secret_stdin_lines({}));
-    return { clientSecret: text };
+async function readStdinSecrets(stdin: StdinShape): Promise<AppSecrets> {
+  switch (stdin.length) {
+    case 0:
+      throw new Error('unreachable: no stdin lines to read');
+    case 1: {
+      const text = await readStdin();
+      if (/[\r\n]/.test(text)) throw new UsageError((m) => m.secret_stdin_lines({}));
+      return { clientSecret: text };
+    }
+    case 2: {
+      const text = await readStdin();
+      const [clientSecret = '', botToken = '', ...rest] = text
+        .split(/\r?\n/)
+        .map((line) => line.trim());
+      if (clientSecret === '' || botToken === '' || rest.length > 0)
+        throw new UsageError((m) => m.bot_token_stdin_lines({}));
+      return { clientSecret, botToken };
+    }
+    default: {
+      const unreachable: never = stdin;
+      return unreachable;
+    }
   }
-  const [clientSecret = '', botToken = '', ...rest] = text
-    .split(/\r?\n/)
-    .map((line) => line.trim());
-  if (clientSecret === '' || botToken === '' || rest.length > 0)
-    throw new UsageError((m) => m.bot_token_stdin_lines({}));
-  return { clientSecret, botToken };
+}
+
+async function registerWithoutSecrets(): Promise<void> {
+  const publicUrl = parseBaseUrl(
+    'KRONAUT_PUBLIC_URL',
+    requireEnv(process.env, 'KRONAUT_PUBLIC_URL'),
+  );
+  const id = await withOperator((deps) => registerBluesky(deps, publicUrl));
+  process.stdout.write(`${id}\n`);
+}
+
+async function registerWithSecrets(
+  provider: SecretAppProvider,
+  clientId: string | undefined,
+  stdin: StdinShape,
+): Promise<void> {
+  if (clientId === undefined || !clientIdValid(provider, clientId)) {
+    const option = `--client-id <${provider} app id>`;
+    throw new UsageError((m) => m.option_required({ option }));
+  }
+  const secrets = await readStdinSecrets(stdin);
+  const ring = keyring();
+  const id = await withOperator((deps) =>
+    registerSecretApp({ ...deps, keyring: ring }, provider, clientId, secrets),
+  );
+  process.stdout.write(`${id}\n`);
 }
 
 async function registerCommand(args: readonly string[]): Promise<void> {
@@ -87,30 +125,16 @@ async function registerCommand(args: readonly string[]): Promise<void> {
   if (provider === undefined || extra.length > 0)
     throw new UsageError((m) => m.expected_one_provider({}));
   const clientId = values['client-id']?.trim();
-  if (provider === 'bluesky') {
-    if (clientId !== undefined) throw new UsageError((m) => m.bluesky_client_id({}));
-    const publicUrl = parseBaseUrl(
-      'KRONAUT_PUBLIC_URL',
-      requireEnv(process.env, 'KRONAUT_PUBLIC_URL'),
-    );
-    const id = await withOperator((deps) => registerBluesky(deps, publicUrl));
-    process.stdout.write(`${id}\n`);
+  const shape = registrationShape(provider);
+  if (shape === undefined) throw new UsageError((m) => m.provider_unsupported({}));
+  if (shape.clientIdLabel === null && clientId !== undefined)
+    throw new UsageError((m) => m.bluesky_client_id({}));
+  if (shape.stdin.length === 0) {
+    await registerWithoutSecrets();
     return;
   }
-  if (isSecretAppProvider(provider)) {
-    if (clientId === undefined || !clientIdValid(provider, clientId)) {
-      const option = `--client-id <${provider} app id>`;
-      throw new UsageError((m) => m.option_required({ option }));
-    }
-    const secrets = await readStdinSecrets(provider);
-    const ring = keyring();
-    const id = await withOperator((deps) =>
-      registerSecretApp({ ...deps, keyring: ring }, provider, clientId, secrets),
-    );
-    process.stdout.write(`${id}\n`);
-    return;
-  }
-  throw new UsageError((m) => m.provider_unsupported({}));
+  if (!isSecretAppProvider(provider)) throw new UsageError((m) => m.provider_unsupported({}));
+  await registerWithSecrets(provider, clientId, shape.stdin);
 }
 
 export async function providerAppCommand(args: readonly string[]): Promise<void> {

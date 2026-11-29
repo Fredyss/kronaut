@@ -2,8 +2,15 @@ import type { MediaLimits, ProviderManifest, TextLimit } from '@kronaut/core';
 import * as z from 'zod';
 import { commentPostType, firstComment } from '../_kit/meta-comment.ts';
 
-export const instagramSettings = z.object({});
+const instagramSettings = z.object({});
 export type InstagramSettings = z.infer<typeof instagramSettings>;
+
+export const INSTAGRAM_SCOPES = [
+  'instagram_business_basic',
+  'instagram_business_content_publish',
+  'instagram_business_manage_comments',
+  'instagram_business_manage_insights',
+] as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -55,6 +62,7 @@ export const instagramManifest: ProviderManifest<InstagramSettings> = {
     refresh: 'self_refresh',
     accessTtlMs: 60 * DAY_MS,
     warnLeadMs: 7 * DAY_MS,
+    scopes: INSTAGRAM_SCOPES,
   },
   postTypes: [
     {
@@ -118,5 +126,10 @@ export const instagramManifest: ProviderManifest<InstagramSettings> = {
   preview: 'media-grid',
   capabilities: { analytics: true, delete: false },
   egressHosts: ['api.instagram.com', 'graph.instagram.com'],
+  setupCaveats: [
+    { kind: 'login_availability', checked: '2026-10-23' },
+    { kind: 'app_review', checked: '2026-10-23' },
+    { kind: 'business_verification', checked: '2026-10-23' },
+  ],
   accountPostType: commentPostType,
 };

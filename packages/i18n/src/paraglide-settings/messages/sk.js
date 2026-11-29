@@ -134,6 +134,8 @@
 /** @typedef {{}} Settings_Policy_TitleInputs */
 /** @typedef {{}} Settings_Preferences_TitleInputs */
 /** @typedef {{}} Settings_Profile_TitleInputs */
+/** @typedef {{}} Settings_Provider_Guides_HintInputs */
+/** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
 /** @typedef {{}} Settings_Required_ApprovalsInputs */
 /** @typedef {{}} Settings_SavedInputs */
@@ -256,6 +258,32 @@
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{}} System_Guide_CallbackInputs */
+/** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
+/** @typedef {{}} System_Guide_Caveat_Business_VerificationInputs */
+/** @typedef {{ date: NonNullable<unknown> }} System_Guide_Caveat_CheckedInputs */
+/** @typedef {{}} System_Guide_Caveat_Legal_EntityInputs */
+/** @typedef {{}} System_Guide_Caveat_Login_AvailabilityInputs */
+/** @typedef {{}} System_Guide_Caveat_Paid_UsageInputs */
+/** @typedef {{}} System_Guide_Caveat_Test_Mode_Token_ExpiryInputs */
+/** @typedef {{}} System_Guide_CaveatsInputs */
+/** @typedef {{}} System_Guide_CommandInputs */
+/** @typedef {{}} System_Guide_Command_HintInputs */
+/** @typedef {{}} System_Guide_CopiedInputs */
+/** @typedef {{}} System_Guide_Copy_CallbackInputs */
+/** @typedef {{}} System_Guide_Copy_CommandInputs */
+/** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
+/** @typedef {{}} System_Guide_ScopesInputs */
+/** @typedef {{}} System_Guide_Steps_TitleInputs */
+/** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
+/** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
+/** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
 /** @typedef {{}} System_Incident_App_Credentials_InvalidInputs */
 /** @typedef {{}} System_Incident_App_SuspendedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Incident_OccurrencesInputs */
@@ -269,6 +297,14 @@
 /** @typedef {{}} System_Incidents_TitleInputs */
 /** @typedef {{}} System_No_DataInputs */
 /** @typedef {{}} System_OkInputs */
+/** @typedef {{}} System_Provider_App_ActiveInputs */
+/** @typedef {{}} System_Provider_App_DisabledInputs */
+/** @typedef {{}} System_Provider_App_MisconfiguredInputs */
+/** @typedef {{}} System_Provider_App_NoneInputs */
+/** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
+/** @typedef {{}} System_Provider_Apps_EmptyInputs */
+/** @typedef {{}} System_Provider_Apps_TitleInputs */
 /** @typedef {{}} System_Slo_DayInputs */
 /** @typedef {{}} System_Slo_DuplicatesInputs */
 /** @typedef {{}} System_Slo_On_TimeInputs */
@@ -844,6 +880,14 @@ export const settings_profile_title = /** @type {(inputs: Settings_Profile_Title
 	return /** @type {LocalizedString} */ (`Profil`)
 };
 
+export const settings_provider_guides_hint = /** @type {(inputs: Settings_Provider_Guides_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Návody na nastavenie aplikácií sietí potrebujú váš e-mail v KRONAUT_INSTANCE_ADMINS.`)
+};
+
+export const settings_provider_guides_hint_link = /** @type {(inputs: Settings_Provider_Guides_Hint_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Návod na vlastné hosťovanie`)
+};
+
 export const settings_read_only = /** @type {(inputs: Settings_Read_OnlyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tieto nastavenia môžu meniť iba vlastníci a správcovia.`)
 };
@@ -1358,6 +1402,110 @@ export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) =>
 	return /** @type {LocalizedString} */ (`Úlohy na pozadí`)
 };
 
+export const system_guide_callback = /** @type {(inputs: System_Guide_CallbackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`URL spätného volania`)
+};
+
+export const system_guide_caveat_app_review = /** @type {(inputs: System_Guide_Caveat_App_ReviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kým sieť aplikáciu neschváli v rámci App Review, môžu sa pripojiť len účty, ktoré vlastníte alebo spravujete.`)
+};
+
+export const system_guide_caveat_business_verification = /** @type {(inputs: System_Guide_Caveat_Business_VerificationInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na spustenie aplikácie naostro sieť vyžaduje firmu, ktorá prešla jej Business Verification.`)
+};
+
+export const system_guide_caveat_checked = /** @type {(inputs: System_Guide_Caveat_CheckedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Overené ${i?.date}`)
+};
+
+export const system_guide_caveat_legal_entity = /** @type {(inputs: System_Guide_Caveat_Legal_EntityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sieť dáva prístup k API len registrovanej firme alebo inej právnickej osobe.`)
+};
+
+export const system_guide_caveat_login_availability = /** @type {(inputs: System_Guide_Caveat_Login_AvailabilityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sieť nemusí novovytvorenej aplikácii ponúknuť svoje prihlasovanie. Skôr než budete pokračovať, overte, že ho nastavenie vašej aplikácie stále ponúka.`)
+};
+
+export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_Caveat_Paid_UsageInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sieť účtuje používanie API vývojárskemu účtu aplikácie. Skôr než začnete uverejňovať, dobite tam kredit.`)
+};
+
+export const system_guide_caveat_test_mode_token_expiry = /** @type {(inputs: System_Guide_Caveat_Test_Mode_Token_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kým je aplikácia v testovacom režime, sieť po niekoľkých dňoch ukončí prihlásenia a každý kanál treba znova pripojiť.`)
+};
+
+export const system_guide_caveats = /** @type {(inputs: System_Guide_CaveatsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skôr než začnete`)
+};
+
+export const system_guide_command = /** @type {(inputs: System_Guide_CommandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zaregistrujte aplikáciu na serveri`)
+};
+
+export const system_guide_command_hint = /** @type {(inputs: System_Guide_Command_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Spustite ho v priečinku so súborom compose.yaml a tajný kľúč majte v premennej prostredia, ktorú príkaz uvádza. Samotný príkaz tajný kľúč nikdy neobsahuje.`)
+};
+
+export const system_guide_copied = /** @type {(inputs: System_Guide_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírované.`)
+};
+
+export const system_guide_copy_callback = /** @type {(inputs: System_Guide_Copy_CallbackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírovať URL spätného volania`)
+};
+
+export const system_guide_copy_command = /** @type {(inputs: System_Guide_Copy_CommandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírovať príkaz`)
+};
+
+export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírovanie zlyhalo.`)
+};
+
+export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Meta for Developers vytvorte aplikáciu typu Business a pridajte do nej prípad použitia Instagram s možnosťou „API setup with Instagram login“.`)
+};
+
+export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prípadu použitia udeľte oprávnenia uvedené nižšie.`)
+};
+
+export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_Instagram_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V nastaveniach business login pridajte URL spätného volania uvedenú nižšie ako redirect URI. Musí sa zhodovať presne.`)
+};
+
+export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`V tých istých nastaveniach zadajte ako URL spätného volania pri zrušení autorizácie ${i?.origin}/v1/meta/instagram/deauthorize a ako URL žiadosti o vymazanie údajov ${i?.origin}/v1/meta/instagram/deletion.`)
+};
+
+export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridajte verejný profesionálny účet Instagramu ako Instagram Tester.`)
+};
+
+export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_Instagram_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte Instagram app ID a Instagram app secret, nie tie od Mety, a na serveri spustite príkaz uvedený nižšie.`)
+};
+
+export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Oprávnenia, o ktoré Kronaut žiada`)
+};
+
+export const system_guide_steps_title = /** @type {(inputs: System_Guide_Steps_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavenie aplikácie`)
+};
+
+export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V X developer console vytvorte aplikáciu a nastavte overovanie používateľov cez OAuth 2.0 s typom „Web App, Automated App or Bot“.`)
+};
+
+export const system_guide_x_com_step_2 = /** @type {(inputs: System_Guide_X_Com_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridajte URL spätného volania uvedenú nižšie a dajte aplikácii oprávnenia na čítanie aj zápis.`)
+};
+
+export const system_guide_x_com_step_3 = /** @type {(inputs: System_Guide_X_Com_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte OAuth 2.0 Client ID a Client Secret, nie API kľúč a jeho tajný kľúč, a na serveri spustite príkaz uvedený nižšie.`)
+};
+
 export const system_incident_app_credentials_invalid = /** @type {(inputs: System_Incident_App_Credentials_InvalidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sieť odmietla prihlasovacie údaje aplikácie`)
 };
@@ -1412,6 +1560,38 @@ export const system_no_data = /** @type {(inputs: System_No_DataInputs) => Local
 
 export const system_ok = /** @type {(inputs: System_OkInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`V poriadku`)
+};
+
+export const system_provider_app_active = /** @type {(inputs: System_Provider_App_ActiveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikácia je aktívna`)
+};
+
+export const system_provider_app_disabled = /** @type {(inputs: System_Provider_App_DisabledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikácia je vypnutá`)
+};
+
+export const system_provider_app_misconfigured = /** @type {(inputs: System_Provider_App_MisconfiguredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikácia je nesprávne nastavená`)
+};
+
+export const system_provider_app_none = /** @type {(inputs: System_Provider_App_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez serverovej aplikácie`)
+};
+
+export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_App_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otvoriť Vlastné aplikácie`)
+};
+
+export const system_provider_app_workspace_apps = /** @type {(inputs: System_Provider_App_Workspace_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pracovné priestory si môžu zaregistrovať vlastnú aplikáciu.`)
+};
+
+export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Apps_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žiadna sieť na tomto serveri nepotrebuje aplikáciu.`)
+};
+
+export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikácie sietí`)
 };
 
 export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {

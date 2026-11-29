@@ -2,33 +2,18 @@ import type { BaseContext } from '@kronaut/core';
 import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent, transient } from '../_kit/meta-graph.ts';
+import { INSTAGRAM_SCOPES } from './manifest.ts';
 
-export {
-  type GraphErrorCodes,
-  graphErrorCodes,
-  graphErrorDetail,
-  graphFailure,
-  graphFailureFrom,
-  graphGet,
-  longLivedToken,
-  permanent,
-  RATE_LIMIT_CODES,
-  TOKEN_INVALID,
-} from '../_kit/meta-graph.ts';
+export { graphGet, longLivedToken, permanent } from '../_kit/meta-graph.ts';
 
 export const AUTHORIZE_URL = 'https://www.instagram.com/oauth/authorize';
-export const TOKEN_URL = 'https://api.instagram.com/oauth/access_token';
+const TOKEN_URL = 'https://api.instagram.com/oauth/access_token';
 export const GRAPH_ORIGIN = 'https://graph.instagram.com';
 export const GRAPH_VERSION = 'v26.0';
 export const PUBLISH_SCOPE = 'instagram_business_content_publish';
 export const COMMENTS_SCOPE = 'instagram_business_manage_comments';
 export const INSIGHTS_SCOPE = 'instagram_business_manage_insights';
-export const SCOPES = [
-  'instagram_business_basic',
-  PUBLISH_SCOPE,
-  COMMENTS_SCOPE,
-  INSIGHTS_SCOPE,
-] as const;
+export const SCOPES = INSTAGRAM_SCOPES;
 export const PROFILE_FIELDS = 'id,user_id,username,name,account_type,profile_picture_url';
 
 const igId = z
@@ -55,9 +40,7 @@ function wrappedOrFlat<T extends z.ZodType>(entry: T) {
   ]);
 }
 
-export const codeExchange = wrappedOrFlat(
-  z.looseObject({ access_token: z.string().min(1), permissions }),
-);
+const codeExchange = wrappedOrFlat(z.looseObject({ access_token: z.string().min(1), permissions }));
 
 export const profile = wrappedOrFlat(
   z.looseObject({

@@ -523,6 +523,9 @@
                     "instanceAdmin": {
                       "type": "boolean"
                     },
+                    "instanceAdminsConfigured": {
+                      "type": "boolean"
+                    },
                     "user": {
                       "additionalProperties": false,
                       "properties": {
@@ -584,6 +587,7 @@
                   "required": [
                     "user",
                     "instanceAdmin",
+                    "instanceAdminsConfigured",
                     "workspaces"
                   ],
                   "type": "object"
@@ -20814,6 +20818,144 @@
           }
         ],
         "summary": "Read the instance status",
+        "tags": [
+          "system"
+        ],
+        "x-kronaut-action": "instance:read",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/system/provider-apps": {
+      "get": {
+        "description": "Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. One entry per provider that takes a registered app, sorted by id. instanceApp is the best status over the instance apps (active, then misconfigured, then disabled), or none. callbackUrl, scopes, setupCaveats and command prefill the setup guide. Never returns a client id or secret.",
+        "operationId": "system.provider_apps",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "providers": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "callbackUrl": {
+                            "type": "string"
+                          },
+                          "command": {
+                            "type": "string"
+                          },
+                          "instanceApp": {
+                            "enum": [
+                              "active",
+                              "misconfigured",
+                              "disabled",
+                              "none"
+                            ],
+                            "type": "string"
+                          },
+                          "provider": {
+                            "type": "string"
+                          },
+                          "scopes": {
+                            "anyOf": [
+                              {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "setupCaveats": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "checked": {
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "enum": [
+                                    "app_review",
+                                    "business_verification",
+                                    "paid_usage",
+                                    "test_mode_token_expiry",
+                                    "legal_entity",
+                                    "login_availability"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "checked"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "workspaceApps": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "provider",
+                          "instanceApp",
+                          "workspaceApps",
+                          "callbackUrl",
+                          "scopes",
+                          "setupCaveats",
+                          "command"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "providers"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Read the provider app setup state",
         "tags": [
           "system"
         ],

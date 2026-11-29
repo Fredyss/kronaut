@@ -5,6 +5,14 @@ import { REPLY_THREAD } from '../_kit/items.ts';
 const xSettings = z.object({});
 export type XSettings = z.infer<typeof xSettings>;
 
+export const X_SCOPES = [
+  'tweet.read',
+  'tweet.write',
+  'users.read',
+  'media.write',
+  'offline.access',
+] as const;
+
 const HOUR_MS = 60 * 60 * 1000;
 const POSTS_PER_15_MIN = 100;
 const POSTS_PER_DAY_PER_APP = 10_000;
@@ -20,6 +28,7 @@ export const xManifest: ProviderManifest<XSettings> = {
     refresh: 'rotating',
     accessTtlMs: 2 * HOUR_MS,
     warnLeadMs: 24 * HOUR_MS,
+    scopes: X_SCOPES,
   },
   postTypes: [
     {
@@ -87,4 +96,5 @@ export const xManifest: ProviderManifest<XSettings> = {
   noRepeats: true,
   warnDuplicateText: true,
   workspaceApps: true,
+  setupCaveats: [{ kind: 'paid_usage', checked: '2026-11-23' }],
 };

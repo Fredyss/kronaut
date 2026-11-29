@@ -24,7 +24,7 @@ export const LOGIN_PASSWORD_MAX_LENGTH = 1024;
 const INVALID_CREDENTIALS = 'The email or password is incorrect.';
 const INVALID_RESET_LINK = 'The link is invalid or has expired.';
 
-export const loginRoute = defineRoute({
+const loginRoute = defineRoute({
   id: 'auth.login',
   method: 'POST',
   path: '/v1/auth/login',
@@ -39,7 +39,7 @@ export const loginRoute = defineRoute({
   tags: ['auth'],
 });
 
-export const logoutRoute = defineRoute({
+const logoutRoute = defineRoute({
   id: 'auth.logout',
   method: 'POST',
   path: '/v1/auth/logout',
@@ -52,7 +52,7 @@ export const logoutRoute = defineRoute({
   tags: ['auth'],
 });
 
-export const passwordResetRoute = defineRoute({
+const passwordResetRoute = defineRoute({
   id: 'auth.password_reset',
   method: 'POST',
   path: '/v1/auth/password',
@@ -68,7 +68,7 @@ export const passwordResetRoute = defineRoute({
   tags: ['auth'],
 });
 
-export const meRoute = defineRoute({
+const meRoute = defineRoute({
   id: 'auth.me',
   method: 'GET',
   path: '/v1/me',
@@ -77,6 +77,7 @@ export const meRoute = defineRoute({
   response: z.object({
     user: UserSchema,
     instanceAdmin: z.boolean(),
+    instanceAdminsConfigured: z.boolean(),
     workspaces: z.array(
       z.object({ id: z.string(), name: z.string(), role: z.string(), canApprove: z.boolean() }),
     ),
@@ -177,6 +178,7 @@ function bindMe(deps: AuthDeps) {
       body: {
         user,
         instanceAdmin: isInstanceAdmin(deps.instanceAdmins, user.email),
+        instanceAdminsConfigured: (deps.instanceAdmins ?? []).length > 0,
         workspaces: sorted.map((w) => ({
           id: encodePublicId('workspace', w.workspace_id),
           name: w.name,
