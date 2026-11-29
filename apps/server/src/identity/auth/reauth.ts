@@ -1,7 +1,8 @@
 import { defineRoute } from '@kronaut/contract';
-import { SELF_ACTION } from '@kronaut/core';
+import { SELF_ACTION, toDate } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import {
@@ -79,10 +80,14 @@ export async function recordFailure(
   return true;
 }
 
-export async function markReauthenticated(trx: TenantDb, sessionId: string): Promise<Date> {
+export async function markReauthenticated(
+  trx: TenantDb,
+  sessionId: string,
+  now: Temporal.Instant,
+): Promise<Date> {
   const row = await trx
     .updateTable('sessions')
-    .set({ reauthenticated_at: sql<Date>`now()` })
+    .set({ reauthenticated_at: toDate(now) })
     .where('id', '=', sessionId)
     .returning('reauthenticated_at')
     .executeTakeFirstOrThrow();
@@ -90,7 +95,7 @@ export async function markReauthenticated(trx: TenantDb, sessionId: string): Pro
 }
 
 async function confirm(trx: TenantDb, ctx: RequestContext, session: SessionInfo): Promise<Date> {
-  const at = await markReauthenticated(trx, session.sessionId);
+  const at = await markReauthenticated(trx, session.sessionId, ctx.now);
   await recordEvent(trx, ctx, {
     kind: 'auth.reauthenticated',
     userId: session.userId,

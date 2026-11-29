@@ -1,3 +1,4 @@
+import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext, SessionInfo } from '../../base/http/request.ts';
@@ -15,7 +16,13 @@ export async function recordEvent(
 ): Promise<void> {
   await trx
     .insertInto('security_events')
-    .values({ kind, user_id: userId, ip_prefix: ctx.ipPrefix, detail: JSON.stringify(detail) })
+    .values({
+      kind,
+      user_id: userId,
+      ip_prefix: ctx.ipPrefix,
+      detail: JSON.stringify(detail),
+      occurred_at: toDate(ctx.now),
+    })
     .execute();
 }
 
