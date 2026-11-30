@@ -43,7 +43,7 @@ export const videoPolling = { pollIntervalMs: 30_000, giveUpAfterMs: 30 * 60_000
 export const pinterestManifest: ProviderManifest<PinterestSettings> = {
   id: 'pinterest',
   apiVersion: { version: 'v5' },
-  availability: { state: 'experimental', caveatKey: 'pinterest_trial_and_manual_pins' },
+  availability: { state: 'experimental', caveatKey: 'pinterest_business_accounts' },
   auth: {
     kind: 'oauth',
     refresh: 'rotating',
