@@ -140,17 +140,17 @@ async function toastRole(message: string): Promise<string | null | undefined> {
 }
 
 describe('provider setup guides', () => {
-  it('shows a guide only under the Instagram and X rows, right after each row', async () => {
+  it('shows a guide only under the Bluesky, Instagram and X rows, right after each row', async () => {
     mount(PROVIDER_APPS);
     const region = await card();
+    const bluesky = within(region).getByRole('region', { name: 'Bluesky' });
     const instagram = within(region).getByRole('region', { name: 'Instagram' });
     const x = within(region).getByRole('region', { name: 'X' });
-    expect(within(region).queryByRole('region', { name: 'Bluesky' })).toBeNull();
     expect(within(region).queryByRole('region', { name: 'YouTube' })).toBeNull();
-    expect(within(region).getAllByRole('heading', { name: 'Set up the app' })).toHaveLength(2);
+    expect(within(region).getAllByRole('heading', { name: 'Set up the app' })).toHaveLength(3);
+    expect(row(region, 'Bluesky').nextElementSibling).toBe(bluesky);
     expect(row(region, 'Instagram').nextElementSibling).toBe(instagram);
     expect(row(region, 'X').nextElementSibling).toBe(x);
-    expect(row(region, 'Bluesky').nextElementSibling).toBe(row(region, 'Instagram'));
   });
 
   it('heads each guide with "Set up the app" as an h4', async () => {
