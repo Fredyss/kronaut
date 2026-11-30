@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { guideSteps } from './steps.ts';
-import { INSTAGRAM_STEPS, X_STEPS } from './testing.ts';
+import { INSTAGRAM_STEPS, X_STEPS } from './testing.tsx';
 
 const ORIGIN = 'https://kronaut.example.test';
 

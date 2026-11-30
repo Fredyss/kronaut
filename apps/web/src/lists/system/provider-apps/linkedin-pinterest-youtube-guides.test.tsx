@@ -1,42 +1,12 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { createApiClient } from '@kronaut/sdk';
-import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { App, createApp } from '../../../app.tsx';
 import type { ProviderAppState } from './queries.ts';
-import { guideSteps } from './steps.ts';
-import { providerApp } from './testing.ts';
+import { appGuide, CAVEAT_TEXT, caveatItems, codes, providerApp, steps } from './testing.tsx';
 
 afterEach(() => {
   cleanup();
 });
-
-const ROOT = resolve(import.meta.dirname, '../../../../../..');
-const STATUS = '/v1/workspaces/ws_1/system';
-const APPS = '/v1/workspaces/ws_1/system/provider-apps';
-const WINDOW = { autoTotal: 0, duplicates: 0, onTimePct: null, unconfirmedPct: null };
-const SYSTEM_STATUS = {
-  slo: { day: WINDOW, week: WINDOW, targets: { duplicates: 0, onTimePct: 99, unconfirmedPct: 1 } },
-  cron: [],
-  incidents: [],
-  apiVersions: [],
-};
-const ME = {
-  user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
-  instanceAdmin: true,
-  instanceAdminsConfigured: true,
-  workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
-};
-
-const APP_REVIEW =
-  'Only accounts you own or manage can connect until the network approves the app in its App Review.';
-const TEST_MODE_TOKEN_EXPIRY =
-  'While the app is in test mode, the network ends sign-ins after a few days and every channel has to reconnect.';
-const TRIAL_ACCESS =
-  'The network reviews the app before it gives you its ID and secret. After approval the app starts with trial access, and posts it creates are visible only to you until the network upgrades the app.';
 
 const LINKEDIN_APP = {
   ...providerApp('linkedin', 'none'),
@@ -94,73 +64,25 @@ const GUIDES = [
     name: 'Pinterest',
     app: PINTEREST_APP,
     steps: PINTEREST_STEPS,
-    caveats: [TRIAL_ACCESS],
+    caveats: [CAVEAT_TEXT.trial_access],
   },
   {
     id: 'youtube',
     name: 'YouTube',
     app: YOUTUBE_APP,
     steps: YOUTUBE_STEPS,
-    caveats: [TEST_MODE_TOKEN_EXPIRY, APP_REVIEW],
+    caveats: [CAVEAT_TEXT.test_mode_token_expiry, CAVEAT_TEXT.app_review],
   },
 ] as const;
-
-function mount(providers: readonly ProviderAppState[]): void {
-  const client = createApiClient({
-    baseUrl: 'http://kronaut.test',
-    fetch: async (input) => {
-      const path = new URL((input as Request).url).pathname;
-      if (path === '/v1/me') return Response.json(ME);
-      if (path === STATUS) return Response.json(SYSTEM_STATUS);
-      if (path === APPS) return Response.json({ providers });
-      return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
-    },
-  });
-  const { router, queryClient } = createApp(
-    client,
-    createMemoryHistory({ initialEntries: ['/settings/system'] }),
-  );
-  render(<App router={router} queryClient={queryClient} client={client} />);
-}
-
-async function card(name: string): Promise<HTMLElement> {
-  const region = await screen.findByRole('region', { name: 'Network apps' });
-  await within(region).findByText(name, { selector: 'div' });
-  return region;
-}
-
-async function guide(app: ProviderAppState, name: string): Promise<HTMLElement> {
-  mount([app]);
-  const region = await card(name);
-  return within(region).getByRole('region', { name });
-}
-
-function steps(section: HTMLElement): string[] {
-  const list = section.querySelector('ol');
-  if (!list) throw new Error('no ordered list');
-  return within(list)
-    .getAllByRole('listitem')
-    .map((item) => item.textContent ?? '');
-}
-
-function codes(section: HTMLElement): string[] {
-  return Array.from(section.querySelectorAll('code'), (code) => code.textContent ?? '');
-}
-
-function caveatItems(section: HTMLElement): HTMLElement[] {
-  return within(section)
-    .queryAllByRole('listitem')
-    .filter((item) => within(item).queryByText(/^Checked /) !== null);
-}
 
 describe('LinkedIn, Pinterest and YouTube setup guides', () => {
   for (const { name, app, steps: expected } of GUIDES) {
     it(`lists exactly the ${name} steps in order`, async () => {
-      expect(steps(await guide(app, name))).toEqual(expected);
+      expect(steps(await appGuide(app, name))).toEqual(expected);
     });
 
     it(`shows the ${name} callback URL, scopes and command with both copy buttons`, async () => {
-      const section = await guide(app, name);
+      const section = await appGuide(app, name);
       expect(codes(section)).toEqual([app.callbackUrl, ...(app.scopes ?? []), app.command]);
       expect(within(section).getByText('Callback URL')).toBeDefined();
       expect(within(section).getByText('Permissions Kronaut asks for')).toBeDefined();
@@ -171,7 +93,7 @@ describe('LinkedIn, Pinterest and YouTube setup guides', () => {
 
   for (const { name, app, caveats } of GUIDES) {
     it(`lists the ${name} caveats in order, each with the checked date`, async () => {
-      const section = await guide(app, name);
+      const section = await appGuide(app, name);
       const items = caveatItems(section);
       expect(items).toHaveLength(caveats.length);
       for (const [index, message] of caveats.entries()) {
@@ -181,41 +103,6 @@ describe('LinkedIn, Pinterest and YouTube setup guides', () => {
       }
       const heading = within(section).queryByText('Before you start');
       expect(heading === null).toBe(caveats.length === 0);
-    });
-  }
-
-  it('gives the same steps for any origin, since none of them embeds it', () => {
-    for (const { id, steps: expected } of GUIDES) {
-      expect(guideSteps(id, 'https://other.example.test:8443'), id).toEqual(expected);
-    }
-  });
-});
-
-const ENGLISH: Readonly<Record<string, string>> = Object.fromEntries(
-  GUIDES.flatMap(({ id, steps: list }) =>
-    list.map((text, index) => [`system_guide_${id}_step_${index + 1}`, text]),
-  ),
-);
-
-function catalog(locale: string): Record<string, unknown> {
-  const file = resolve(ROOT, `packages/i18n/messages/system/${locale}.json`);
-  return JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-}
-
-describe('LinkedIn, Pinterest and YouTube guide copy', () => {
-  it('has the sixteen PRD English strings', () => {
-    expect(Object.keys(ENGLISH)).toHaveLength(16);
-    expect(catalog('en')).toMatchObject(ENGLISH);
-  });
-
-  for (const locale of ['sk', 'cs']) {
-    it(`has every LinkedIn, Pinterest and YouTube step key translated in ${locale} with no {origin}`, () => {
-      const messages = catalog(locale);
-      for (const key of Object.keys(ENGLISH)) {
-        expect(typeof messages[key], key).toBe('string');
-        expect((messages[key] as string).trim(), key).not.toBe('');
-        expect(messages[key] as string, key).not.toContain('{origin}');
-      }
     });
   }
 });

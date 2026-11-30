@@ -1,7 +1,7 @@
 import type { ProviderManifest } from '@kronaut/core';
 import * as z from 'zod';
 import { REPLY_THREAD } from '../_kit/items.ts';
-import { accountPostType } from './capabilities.ts';
+import { accountPostType, INSIGHTS_SCOPE, REPLIES_SCOPE } from './capabilities.ts';
 
 export const threadsSettings = z.object({});
 export type ThreadsSettings = z.infer<typeof threadsSettings>;
@@ -18,8 +18,8 @@ const ASYNC = { pollIntervalMs: 60_000, giveUpAfterMs: 5 * 60_000 } as const;
 export const THREADS_SCOPES = [
   'threads_basic',
   'threads_content_publish',
-  'threads_manage_replies',
-  'threads_manage_insights',
+  REPLIES_SCOPE,
+  INSIGHTS_SCOPE,
 ] as const;
 
 export const threadsManifest: ProviderManifest<ThreadsSettings> = {

@@ -17,7 +17,7 @@ export const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 export const SCOPES = YOUTUBE_SCOPES;
-export const REQUIRED_SCOPES = SCOPES.filter((scope) => scope !== 'openid');
+export const REQUIRED_SCOPES: readonly string[] = SCOPES.filter((scope) => scope !== 'openid');
 
 export const youtubeCredentials = z.object({
   accessToken: z.string().min(1),

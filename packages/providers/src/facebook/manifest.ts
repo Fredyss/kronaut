@@ -5,12 +5,15 @@ import { commentPostType, firstComment } from '../_kit/meta-comment.ts';
 export const facebookSettings = z.object({});
 export type FacebookSettings = z.infer<typeof facebookSettings>;
 
+export const ENGAGEMENT_SCOPE = 'pages_manage_engagement';
+export const INSIGHTS_SCOPE = 'read_insights';
+
 export const FACEBOOK_SCOPES = [
   'pages_show_list',
   'pages_manage_posts',
   'pages_read_engagement',
-  'pages_manage_engagement',
-  'read_insights',
+  ENGAGEMENT_SCOPE,
+  INSIGHTS_SCOPE,
 ] as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -6,8 +6,7 @@ import { FACEBOOK_SCOPES } from './manifest.ts';
 
 export const GRAPH_VERSION = 'v26.0';
 export const AUTHORIZE_URL = `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`;
-export const ENGAGEMENT_SCOPE = 'pages_manage_engagement';
-export const INSIGHTS_SCOPE = 'read_insights';
+export { ENGAGEMENT_SCOPE, INSIGHTS_SCOPE } from './manifest.ts';
 export const SCOPES = FACEBOOK_SCOPES;
 export const GRAPH_HOST = 'graph.facebook.com';
 const PAGE_FIELDS = 'id,name,access_token,tasks,link,username';
