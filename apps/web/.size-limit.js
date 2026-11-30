@@ -19,6 +19,7 @@ const ROUTE_CATALOGS = [
   ['inbox', '8 KB'],
   ['settings', '11 KB'],
   ['integrations', '8 KB'],
+  ['system', '8 KB'],
 ].flatMap(([group, limit]) =>
   ['en', 'sk', 'cs'].map((locale) => [
     `${group}-${locale} messages JS`,
@@ -48,7 +49,7 @@ const LAZY = {
   'workspace app settings route JS': ['settings-workspace-apps', '40 KB'],
   'webhook settings route JS': ['integrations-webhooks', '40 KB'],
   'API key settings route JS': ['integrations-api-keys', '40 KB'],
-  'system settings route JS': ['settings-system', '40 KB'],
+  'system settings route JS': ['system', '40 KB'],
   'notifications panel JS': ['panel', '10 KB'],
   'editor JS': ['editor', '130 KB'],
   'text limits JS': ['text-limits', '5 KB'],

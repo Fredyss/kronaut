@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useDateFormat } from '../../../base/locale/format.ts';
 import { providerUi } from '../../../base/providers/ui.ts';
-import { m as settingsText } from '../../../i18n/settings.ts';
+import { m as systemText } from '../../../i18n/system.ts';
 import { Muted } from '../status-badge.tsx';
 import { CopyButton } from './copy-button.tsx';
 import type { ProviderAppState } from './queries.ts';
@@ -10,12 +10,12 @@ import { guideSteps } from './steps.ts';
 type SetupCaveatKind = ProviderAppState['setupCaveats'][number]['kind'];
 
 const CAVEATS: Readonly<Record<SetupCaveatKind, () => string>> = {
-  app_review: () => settingsText.system_guide_caveat_app_review(),
-  business_verification: () => settingsText.system_guide_caveat_business_verification(),
-  paid_usage: () => settingsText.system_guide_caveat_paid_usage(),
-  test_mode_token_expiry: () => settingsText.system_guide_caveat_test_mode_token_expiry(),
-  legal_entity: () => settingsText.system_guide_caveat_legal_entity(),
-  login_availability: () => settingsText.system_guide_caveat_login_availability(),
+  app_review: () => systemText.system_guide_caveat_app_review(),
+  business_verification: () => systemText.system_guide_caveat_business_verification(),
+  paid_usage: () => systemText.system_guide_caveat_paid_usage(),
+  test_mode_token_expiry: () => systemText.system_guide_caveat_test_mode_token_expiry(),
+  legal_entity: () => systemText.system_guide_caveat_legal_entity(),
+  login_availability: () => systemText.system_guide_caveat_login_availability(),
 };
 
 function Block({ children }: { readonly children: ReactNode }) {
@@ -47,7 +47,7 @@ function Scopes({ scopes }: { readonly scopes: ProviderAppState['scopes'] }) {
   if (scopes === null || scopes.length === 0) return null;
   return (
     <Block>
-      <p className="font-medium">{settingsText.system_guide_scopes()}</p>
+      <p className="font-medium">{systemText.system_guide_scopes()}</p>
       <ul className="flex flex-wrap gap-1">
         {scopes.map((scope) => (
           <li key={scope}>
@@ -66,14 +66,12 @@ function Caveats({ caveats }: { readonly caveats: ProviderAppState['setupCaveats
   if (caveats.length === 0) return null;
   return (
     <Block>
-      <p className="font-medium">{settingsText.system_guide_caveats()}</p>
+      <p className="font-medium">{systemText.system_guide_caveats()}</p>
       <ul className="flex list-disc flex-col gap-1 pl-5">
         {caveats.map((caveat) => (
           <li key={caveat.kind}>
             <p>{CAVEATS[caveat.kind]()}</p>
-            <Muted>
-              {settingsText.system_guide_caveat_checked({ date: date(caveat.checked) })}
-            </Muted>
+            <Muted>{systemText.system_guide_caveat_checked({ date: date(caveat.checked) })}</Muted>
           </li>
         ))}
       </ul>
@@ -89,24 +87,24 @@ export function ProviderGuide({ app }: { readonly app: ProviderAppState }): Reac
       aria-label={providerUi(app.provider).name()}
       className="flex flex-col gap-4 px-6 pb-4 text-sm"
     >
-      <h4 className="font-medium">{settingsText.system_guide_steps_title()}</h4>
+      <h4 className="font-medium">{systemText.system_guide_steps_title()}</h4>
       <ol className="flex list-decimal flex-col gap-1 pl-5">
         {steps.map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
       <CopyableCode
-        label={settingsText.system_guide_callback()}
+        label={systemText.system_guide_callback()}
         code={app.callbackUrl}
-        copyLabel={settingsText.system_guide_copy_callback()}
+        copyLabel={systemText.system_guide_copy_callback()}
       />
       <Scopes scopes={app.scopes} />
       <Caveats caveats={app.setupCaveats} />
       <CopyableCode
-        label={settingsText.system_guide_command()}
+        label={systemText.system_guide_command()}
         code={app.command}
-        hint={settingsText.system_guide_command_hint()}
-        copyLabel={settingsText.system_guide_copy_command()}
+        hint={systemText.system_guide_command_hint()}
+        copyLabel={systemText.system_guide_copy_command()}
       />
     </section>
   );

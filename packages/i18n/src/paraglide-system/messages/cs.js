@@ -1,0 +1,375 @@
+/** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} System_Api_CriticalInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Api_Days_LeftInputs */
+/** @typedef {{}} System_Api_EndedInputs */
+/** @typedef {{}} System_Api_No_SunsetInputs */
+/** @typedef {{ date: NonNullable<unknown> }} System_Api_SunsetInputs */
+/** @typedef {{}} System_Api_TitleInputs */
+/** @typedef {{ version: NonNullable<unknown> }} System_Api_VersionInputs */
+/** @typedef {{}} System_Api_WarnInputs */
+/** @typedef {{ duration: NonNullable<unknown> }} System_Cron_DurationInputs */
+/** @typedef {{}} System_Cron_FailedInputs */
+/** @typedef {{ when: NonNullable<unknown> }} System_Cron_Last_RunInputs */
+/** @typedef {{}} System_Cron_NeverInputs */
+/** @typedef {{}} System_Cron_RunningInputs */
+/** @typedef {{}} System_Cron_StaleInputs */
+/** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{}} System_Guide_CallbackInputs */
+/** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
+/** @typedef {{}} System_Guide_Caveat_Business_VerificationInputs */
+/** @typedef {{ date: NonNullable<unknown> }} System_Guide_Caveat_CheckedInputs */
+/** @typedef {{}} System_Guide_Caveat_Legal_EntityInputs */
+/** @typedef {{}} System_Guide_Caveat_Login_AvailabilityInputs */
+/** @typedef {{}} System_Guide_Caveat_Paid_UsageInputs */
+/** @typedef {{}} System_Guide_Caveat_Test_Mode_Token_ExpiryInputs */
+/** @typedef {{}} System_Guide_CaveatsInputs */
+/** @typedef {{}} System_Guide_CommandInputs */
+/** @typedef {{}} System_Guide_Command_HintInputs */
+/** @typedef {{}} System_Guide_CopiedInputs */
+/** @typedef {{}} System_Guide_Copy_CallbackInputs */
+/** @typedef {{}} System_Guide_Copy_CommandInputs */
+/** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
+/** @typedef {{}} System_Guide_ScopesInputs */
+/** @typedef {{}} System_Guide_Steps_TitleInputs */
+/** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
+/** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
+/** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
+/** @typedef {{}} System_Incident_App_Credentials_InvalidInputs */
+/** @typedef {{}} System_Incident_App_SuspendedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Incident_OccurrencesInputs */
+/** @typedef {{}} System_Incident_OpenInputs */
+/** @typedef {{}} System_Incident_Provider_OutageInputs */
+/** @typedef {{}} System_Incident_Rate_Limited_AppInputs */
+/** @typedef {{ when: NonNullable<unknown> }} System_Incident_ResolvedInputs */
+/** @typedef {{ first: NonNullable<unknown>, last: NonNullable<unknown> }} System_Incident_SeenInputs */
+/** @typedef {{}} System_Incident_Tier_Not_EnrolledInputs */
+/** @typedef {{}} System_Incidents_EmptyInputs */
+/** @typedef {{}} System_Incidents_TitleInputs */
+/** @typedef {{}} System_No_DataInputs */
+/** @typedef {{}} System_OkInputs */
+/** @typedef {{}} System_Provider_App_ActiveInputs */
+/** @typedef {{}} System_Provider_App_DisabledInputs */
+/** @typedef {{}} System_Provider_App_MisconfiguredInputs */
+/** @typedef {{}} System_Provider_App_NoneInputs */
+/** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
+/** @typedef {{}} System_Provider_Apps_EmptyInputs */
+/** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Slo_DayInputs */
+/** @typedef {{}} System_Slo_DuplicatesInputs */
+/** @typedef {{}} System_Slo_On_TimeInputs */
+/** @typedef {{}} System_Slo_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Slo_TotalInputs */
+/** @typedef {{}} System_Slo_UnconfirmedInputs */
+/** @typedef {{}} System_Slo_WeekInputs */
+/** @typedef {{}} System_Target_MetInputs */
+/** @typedef {{}} System_Target_MissedInputs */
+/** @typedef {{}} System_TitleInputs */
+import * as __paraglideRegistry from "../registry.js"
+
+
+export const system_api_critical = /** @type {(inputs: System_Api_CriticalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aktualizujte hned`)
+};
+
+export const system_api_days_left = /** @type {(inputs: System_Api_Days_LeftInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Zbývá ${i?.count} den`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Zbývají ${i?.count} dny`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Zbývá ${i?.count} dne`);
+	return /** @type {LocalizedString} */ (`Zbývá ${i?.count} dní`)
+};
+
+export const system_api_ended = /** @type {(inputs: System_Api_EndedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Podpora už skončila`)
+};
+
+export const system_api_no_sunset = /** @type {(inputs: System_Api_No_SunsetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Konec podpory zatím není oznámen`)
+};
+
+export const system_api_sunset = /** @type {(inputs: System_Api_SunsetInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Podpora končí ${i?.date}`)
+};
+
+export const system_api_title = /** @type {(inputs: System_Api_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Verze API sítí`)
+};
+
+export const system_api_version = /** @type {(inputs: System_Api_VersionInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Verze ${i?.version}`)
+};
+
+export const system_api_warn = /** @type {(inputs: System_Api_WarnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Brzy aktualizujte`)
+};
+
+export const system_cron_duration = /** @type {(inputs: System_Cron_DurationInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Trvala ${i?.duration}`)
+};
+
+export const system_cron_failed = /** @type {(inputs: System_Cron_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Selhala`)
+};
+
+export const system_cron_last_run = /** @type {(inputs: System_Cron_Last_RunInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Naposledy spuštěna ${i?.when}`)
+};
+
+export const system_cron_never = /** @type {(inputs: System_Cron_NeverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ještě neběžela`)
+};
+
+export const system_cron_running = /** @type {(inputs: System_Cron_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Běží`)
+};
+
+export const system_cron_stale = /** @type {(inputs: System_Cron_StaleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Má zpoždění`)
+};
+
+export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Úlohy na pozadí`)
+};
+
+export const system_guide_callback = /** @type {(inputs: System_Guide_CallbackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`URL zpětného volání`)
+};
+
+export const system_guide_caveat_app_review = /** @type {(inputs: System_Guide_Caveat_App_ReviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dokud síť aplikaci neschválí v rámci App Review, mohou se připojit jen účty, které vlastníte nebo spravujete.`)
+};
+
+export const system_guide_caveat_business_verification = /** @type {(inputs: System_Guide_Caveat_Business_VerificationInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ke spuštění aplikace naostro síť vyžaduje firmu, která prošla její Business Verification.`)
+};
+
+export const system_guide_caveat_checked = /** @type {(inputs: System_Guide_Caveat_CheckedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ověřeno ${i?.date}`)
+};
+
+export const system_guide_caveat_legal_entity = /** @type {(inputs: System_Guide_Caveat_Legal_EntityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť dává přístup k API jen registrované firmě nebo jiné právnické osobě.`)
+};
+
+export const system_guide_caveat_login_availability = /** @type {(inputs: System_Guide_Caveat_Login_AvailabilityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť nemusí nově vytvořené aplikaci nabídnout své přihlašování. Než budete pokračovat, ověřte, že ho nastavení vaší aplikace stále nabízí.`)
+};
+
+export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_Caveat_Paid_UsageInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť účtuje používání API vývojářskému účtu aplikace. Než začnete zveřejňovat, dobijte tam kredit.`)
+};
+
+export const system_guide_caveat_test_mode_token_expiry = /** @type {(inputs: System_Guide_Caveat_Test_Mode_Token_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dokud je aplikace v testovacím režimu, síť po několika dnech ukončí přihlášení a každý kanál je nutné znovu připojit.`)
+};
+
+export const system_guide_caveats = /** @type {(inputs: System_Guide_CaveatsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Než začnete`)
+};
+
+export const system_guide_command = /** @type {(inputs: System_Guide_CommandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zaregistrujte aplikaci na serveru`)
+};
+
+export const system_guide_command_hint = /** @type {(inputs: System_Guide_Command_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Spusťte ho ve složce se souborem compose.yaml a tajný klíč mějte v proměnné prostředí, kterou příkaz uvádí. Samotný příkaz tajný klíč nikdy neobsahuje.`)
+};
+
+export const system_guide_copied = /** @type {(inputs: System_Guide_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkopírováno.`)
+};
+
+export const system_guide_copy_callback = /** @type {(inputs: System_Guide_Copy_CallbackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírovat URL zpětného volání`)
+};
+
+export const system_guide_copy_command = /** @type {(inputs: System_Guide_Copy_CommandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírovat příkaz`)
+};
+
+export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírování se nezdařilo.`)
+};
+
+export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Meta for Developers vytvořte aplikaci typu Business a přidejte do ní případ použití Instagram s možností „API setup with Instagram login“.`)
+};
+
+export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Případu použití udělte oprávnění uvedená níže.`)
+};
+
+export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_Instagram_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V nastavení business login přidejte URL zpětného volání uvedenou níže jako redirect URI. Musí se shodovat přesně.`)
+};
+
+export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ve stejném nastavení zadejte jako URL zpětného volání při zrušení autorizace ${i?.origin}/v1/meta/instagram/deauthorize a jako URL žádosti o smazání dat ${i?.origin}/v1/meta/instagram/deletion.`)
+};
+
+export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidejte veřejný profesionální účet Instagramu jako Instagram Tester.`)
+};
+
+export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_Instagram_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkopírujte Instagram app ID a Instagram app secret, ne ty od Mety, a na serveru spusťte příkaz uvedený níže.`)
+};
+
+export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Oprávnění, o která Kronaut žádá`)
+};
+
+export const system_guide_steps_title = /** @type {(inputs: System_Guide_Steps_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavení aplikace`)
+};
+
+export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V X developer console vytvořte aplikaci a nastavte ověřování uživatelů přes OAuth 2.0 s typem „Web App, Automated App or Bot“.`)
+};
+
+export const system_guide_x_com_step_2 = /** @type {(inputs: System_Guide_X_Com_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidejte URL zpětného volání uvedenou níže a dejte aplikaci oprávnění ke čtení i zápisu.`)
+};
+
+export const system_guide_x_com_step_3 = /** @type {(inputs: System_Guide_X_Com_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkopírujte OAuth 2.0 Client ID a Client Secret, ne API klíč a jeho tajný klíč, a na serveru spusťte příkaz uvedený níže.`)
+};
+
+export const system_incident_app_credentials_invalid = /** @type {(inputs: System_Incident_App_Credentials_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť odmítla přihlašovací údaje aplikace`)
+};
+
+export const system_incident_app_suspended = /** @type {(inputs: System_Incident_App_SuspendedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikace je pozastavená`)
+};
+
+export const system_incident_occurrences = /** @type {(inputs: System_Incident_OccurrencesInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} výskyt`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} výskyty`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} výskytu`);
+	return /** @type {LocalizedString} */ (`${i?.count} výskytů`)
+};
+
+export const system_incident_open = /** @type {(inputs: System_Incident_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otevřený`)
+};
+
+export const system_incident_provider_outage = /** @type {(inputs: System_Incident_Provider_OutageInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Výpadek sítě`)
+};
+
+export const system_incident_rate_limited_app = /** @type {(inputs: System_Incident_Rate_Limited_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikace narazila na limit požadavků`)
+};
+
+export const system_incident_resolved = /** @type {(inputs: System_Incident_ResolvedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vyřešen ${i?.when}`)
+};
+
+export const system_incident_seen = /** @type {(inputs: System_Incident_SeenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Poprvé ${i?.first}, naposledy ${i?.last}`)
+};
+
+export const system_incident_tier_not_enrolled = /** @type {(inputs: System_Incident_Tier_Not_EnrolledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Chybí úroveň přístupu k API`)
+};
+
+export const system_incidents_empty = /** @type {(inputs: System_Incidents_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Za posledních 7 dní nedošlo k žádnému incidentu.`)
+};
+
+export const system_incidents_title = /** @type {(inputs: System_Incidents_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Incidenty sítí`)
+};
+
+export const system_no_data = /** @type {(inputs: System_No_DataInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez údajů`)
+};
+
+export const system_ok = /** @type {(inputs: System_OkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V pořádku`)
+};
+
+export const system_provider_app_active = /** @type {(inputs: System_Provider_App_ActiveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikace je aktivní`)
+};
+
+export const system_provider_app_disabled = /** @type {(inputs: System_Provider_App_DisabledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikace je vypnutá`)
+};
+
+export const system_provider_app_misconfigured = /** @type {(inputs: System_Provider_App_MisconfiguredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Serverová aplikace je špatně nastavená`)
+};
+
+export const system_provider_app_none = /** @type {(inputs: System_Provider_App_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez serverové aplikace`)
+};
+
+export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_App_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otevřít Vlastní aplikace`)
+};
+
+export const system_provider_app_workspace_apps = /** @type {(inputs: System_Provider_App_Workspace_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pracovní prostory si mohou zaregistrovat vlastní aplikaci.`)
+};
+
+export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Apps_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žádná síť na tomto serveru nepotřebuje aplikaci.`)
+};
+
+export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikace sítí`)
+};
+
+export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledních 24 hodin`)
+};
+
+export const system_slo_duplicates = /** @type {(inputs: System_Slo_DuplicatesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zveřejněno dvakrát`)
+};
+
+export const system_slo_on_time = /** @type {(inputs: System_Slo_On_TimeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zveřejněno včas`)
+};
+
+export const system_slo_title = /** @type {(inputs: System_Slo_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cíle zveřejňování`)
+};
+
+export const system_slo_total = /** @type {(inputs: System_Slo_TotalInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} automatický příspěvek`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} automatické příspěvky`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} automatického příspěvku`);
+	return /** @type {LocalizedString} */ (`${i?.count} automatických příspěvků`)
+};
+
+export const system_slo_unconfirmed = /** @type {(inputs: System_Slo_UnconfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nepotvrzené`)
+};
+
+export const system_slo_week = /** @type {(inputs: System_Slo_WeekInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posledních 7 dní`)
+};
+
+export const system_target_met = /** @type {(inputs: System_Target_MetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Splněno`)
+};
+
+export const system_target_missed = /** @type {(inputs: System_Target_MissedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nesplněno`)
+};
+
+export const system_title = /** @type {(inputs: System_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Systém`)
+};

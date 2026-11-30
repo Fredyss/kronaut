@@ -32,6 +32,7 @@ export const ROUTE_GROUPS = [
   'inbox',
   'settings',
   'integrations',
+  'system',
 ] as const;
 
 export type RouteGroup = (typeof ROUTE_GROUPS)[number];
@@ -43,4 +44,5 @@ export const PARAGLIDE_GROUPS: Readonly<Record<RouteGroup, ReturnType<typeof pro
   inbox: project('inbox', 'paraglide-inbox'),
   settings: project('settings', 'paraglide-settings'),
   integrations: project('integrations', 'paraglide-integrations'),
+  system: project('system', 'paraglide-system'),
 };

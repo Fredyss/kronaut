@@ -1,0 +1,369 @@
+/** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} System_Api_CriticalInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Api_Days_LeftInputs */
+/** @typedef {{}} System_Api_EndedInputs */
+/** @typedef {{}} System_Api_No_SunsetInputs */
+/** @typedef {{ date: NonNullable<unknown> }} System_Api_SunsetInputs */
+/** @typedef {{}} System_Api_TitleInputs */
+/** @typedef {{ version: NonNullable<unknown> }} System_Api_VersionInputs */
+/** @typedef {{}} System_Api_WarnInputs */
+/** @typedef {{ duration: NonNullable<unknown> }} System_Cron_DurationInputs */
+/** @typedef {{}} System_Cron_FailedInputs */
+/** @typedef {{ when: NonNullable<unknown> }} System_Cron_Last_RunInputs */
+/** @typedef {{}} System_Cron_NeverInputs */
+/** @typedef {{}} System_Cron_RunningInputs */
+/** @typedef {{}} System_Cron_StaleInputs */
+/** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{}} System_Guide_CallbackInputs */
+/** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
+/** @typedef {{}} System_Guide_Caveat_Business_VerificationInputs */
+/** @typedef {{ date: NonNullable<unknown> }} System_Guide_Caveat_CheckedInputs */
+/** @typedef {{}} System_Guide_Caveat_Legal_EntityInputs */
+/** @typedef {{}} System_Guide_Caveat_Login_AvailabilityInputs */
+/** @typedef {{}} System_Guide_Caveat_Paid_UsageInputs */
+/** @typedef {{}} System_Guide_Caveat_Test_Mode_Token_ExpiryInputs */
+/** @typedef {{}} System_Guide_CaveatsInputs */
+/** @typedef {{}} System_Guide_CommandInputs */
+/** @typedef {{}} System_Guide_Command_HintInputs */
+/** @typedef {{}} System_Guide_CopiedInputs */
+/** @typedef {{}} System_Guide_Copy_CallbackInputs */
+/** @typedef {{}} System_Guide_Copy_CommandInputs */
+/** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
+/** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
+/** @typedef {{}} System_Guide_ScopesInputs */
+/** @typedef {{}} System_Guide_Steps_TitleInputs */
+/** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
+/** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
+/** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
+/** @typedef {{}} System_Incident_App_Credentials_InvalidInputs */
+/** @typedef {{}} System_Incident_App_SuspendedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Incident_OccurrencesInputs */
+/** @typedef {{}} System_Incident_OpenInputs */
+/** @typedef {{}} System_Incident_Provider_OutageInputs */
+/** @typedef {{}} System_Incident_Rate_Limited_AppInputs */
+/** @typedef {{ when: NonNullable<unknown> }} System_Incident_ResolvedInputs */
+/** @typedef {{ first: NonNullable<unknown>, last: NonNullable<unknown> }} System_Incident_SeenInputs */
+/** @typedef {{}} System_Incident_Tier_Not_EnrolledInputs */
+/** @typedef {{}} System_Incidents_EmptyInputs */
+/** @typedef {{}} System_Incidents_TitleInputs */
+/** @typedef {{}} System_No_DataInputs */
+/** @typedef {{}} System_OkInputs */
+/** @typedef {{}} System_Provider_App_ActiveInputs */
+/** @typedef {{}} System_Provider_App_DisabledInputs */
+/** @typedef {{}} System_Provider_App_MisconfiguredInputs */
+/** @typedef {{}} System_Provider_App_NoneInputs */
+/** @typedef {{}} System_Provider_App_Own_AppsInputs */
+/** @typedef {{}} System_Provider_App_Workspace_AppsInputs */
+/** @typedef {{}} System_Provider_Apps_EmptyInputs */
+/** @typedef {{}} System_Provider_Apps_TitleInputs */
+/** @typedef {{}} System_Slo_DayInputs */
+/** @typedef {{}} System_Slo_DuplicatesInputs */
+/** @typedef {{}} System_Slo_On_TimeInputs */
+/** @typedef {{}} System_Slo_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} System_Slo_TotalInputs */
+/** @typedef {{}} System_Slo_UnconfirmedInputs */
+/** @typedef {{}} System_Slo_WeekInputs */
+/** @typedef {{}} System_Target_MetInputs */
+/** @typedef {{}} System_Target_MissedInputs */
+/** @typedef {{}} System_TitleInputs */
+import * as __paraglideRegistry from "../registry.js"
+
+
+export const system_api_critical = /** @type {(inputs: System_Api_CriticalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Upgrade now`)
+};
+
+export const system_api_days_left = /** @type {(inputs: System_Api_Days_LeftInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} day left`);
+	return /** @type {LocalizedString} */ (`${i?.count} days left`)
+};
+
+export const system_api_ended = /** @type {(inputs: System_Api_EndedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Support has ended`)
+};
+
+export const system_api_no_sunset = /** @type {(inputs: System_Api_No_SunsetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No end date announced`)
+};
+
+export const system_api_sunset = /** @type {(inputs: System_Api_SunsetInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Support ends ${i?.date}`)
+};
+
+export const system_api_title = /** @type {(inputs: System_Api_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Network API versions`)
+};
+
+export const system_api_version = /** @type {(inputs: System_Api_VersionInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Version ${i?.version}`)
+};
+
+export const system_api_warn = /** @type {(inputs: System_Api_WarnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Upgrade soon`)
+};
+
+export const system_cron_duration = /** @type {(inputs: System_Cron_DurationInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Took ${i?.duration}`)
+};
+
+export const system_cron_failed = /** @type {(inputs: System_Cron_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Failed`)
+};
+
+export const system_cron_last_run = /** @type {(inputs: System_Cron_Last_RunInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Last started ${i?.when}`)
+};
+
+export const system_cron_never = /** @type {(inputs: System_Cron_NeverInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Never ran`)
+};
+
+export const system_cron_running = /** @type {(inputs: System_Cron_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Running`)
+};
+
+export const system_cron_stale = /** @type {(inputs: System_Cron_StaleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Overdue`)
+};
+
+export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Background jobs`)
+};
+
+export const system_guide_callback = /** @type {(inputs: System_Guide_CallbackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Callback URL`)
+};
+
+export const system_guide_caveat_app_review = /** @type {(inputs: System_Guide_Caveat_App_ReviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Only accounts you own or manage can connect until the network approves the app in its App Review.`)
+};
+
+export const system_guide_caveat_business_verification = /** @type {(inputs: System_Guide_Caveat_Business_VerificationInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To take the app live, the network asks for a business that has passed its Business Verification.`)
+};
+
+export const system_guide_caveat_checked = /** @type {(inputs: System_Guide_Caveat_CheckedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Checked ${i?.date}`)
+};
+
+export const system_guide_caveat_legal_entity = /** @type {(inputs: System_Guide_Caveat_Legal_EntityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network gives API access only to a registered company or other legal entity.`)
+};
+
+export const system_guide_caveat_login_availability = /** @type {(inputs: System_Guide_Caveat_Login_AvailabilityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on.`)
+};
+
+export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_Caveat_Paid_UsageInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network bills the app's developer account for API use. Add credit there before you publish.`)
+};
+
+export const system_guide_caveat_test_mode_token_expiry = /** @type {(inputs: System_Guide_Caveat_Test_Mode_Token_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`While the app is in test mode, the network ends sign-ins after a few days and every channel has to reconnect.`)
+};
+
+export const system_guide_caveats = /** @type {(inputs: System_Guide_CaveatsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Before you start`)
+};
+
+export const system_guide_command = /** @type {(inputs: System_Guide_CommandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Register the app on the server`)
+};
+
+export const system_guide_command_hint = /** @type {(inputs: System_Guide_Command_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret.`)
+};
+
+export const system_guide_copied = /** @type {(inputs: System_Guide_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copied.`)
+};
+
+export const system_guide_copy_callback = /** @type {(inputs: System_Guide_Copy_CallbackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy callback URL`)
+};
+
+export const system_guide_copy_command = /** @type {(inputs: System_Guide_Copy_CommandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy command`)
+};
+
+export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Couldn't copy.`)
+};
+
+export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app of the Business type and add the Instagram use case with "API setup with Instagram login".`)
+};
+
+export const system_guide_instagram_step_2 = /** @type {(inputs: System_Guide_Instagram_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Give the use case the permissions listed below.`)
+};
+
+export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_Instagram_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In the business login settings, add the callback URL below as a redirect URI. It must match exactly.`)
+};
+
+export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`In the same settings, set the deauthorize callback URL to ${i?.origin}/v1/meta/instagram/deauthorize and the data deletion request URL to ${i?.origin}/v1/meta/instagram/deletion.`)
+};
+
+export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add a public Instagram professional account as an Instagram Tester.`)
+};
+
+export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_Instagram_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.`)
+};
+
+export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Permissions Kronaut asks for`)
+};
+
+export const system_guide_steps_title = /** @type {(inputs: System_Guide_Steps_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Set up the app`)
+};
+
+export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In the X developer console, create an app and set up OAuth 2.0 user authentication with the type "Web App, Automated App or Bot".`)
+};
+
+export const system_guide_x_com_step_2 = /** @type {(inputs: System_Guide_X_Com_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add the callback URL below and give the app read and write permissions.`)
+};
+
+export const system_guide_x_com_step_3 = /** @type {(inputs: System_Guide_X_Com_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the OAuth 2.0 Client ID and Client Secret, not the API key and secret, and run the command below on the server.`)
+};
+
+export const system_incident_app_credentials_invalid = /** @type {(inputs: System_Incident_App_Credentials_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`App credentials rejected`)
+};
+
+export const system_incident_app_suspended = /** @type {(inputs: System_Incident_App_SuspendedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`App suspended`)
+};
+
+export const system_incident_occurrences = /** @type {(inputs: System_Incident_OccurrencesInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} occurrence`);
+	return /** @type {LocalizedString} */ (`${i?.count} occurrences`)
+};
+
+export const system_incident_open = /** @type {(inputs: System_Incident_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open`)
+};
+
+export const system_incident_provider_outage = /** @type {(inputs: System_Incident_Provider_OutageInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Network outage`)
+};
+
+export const system_incident_rate_limited_app = /** @type {(inputs: System_Incident_Rate_Limited_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`App hit its rate limit`)
+};
+
+export const system_incident_resolved = /** @type {(inputs: System_Incident_ResolvedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Resolved ${i?.when}`)
+};
+
+export const system_incident_seen = /** @type {(inputs: System_Incident_SeenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`First seen ${i?.first}, last seen ${i?.last}`)
+};
+
+export const system_incident_tier_not_enrolled = /** @type {(inputs: System_Incident_Tier_Not_EnrolledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`API access level missing`)
+};
+
+export const system_incidents_empty = /** @type {(inputs: System_Incidents_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No incidents in the last 7 days.`)
+};
+
+export const system_incidents_title = /** @type {(inputs: System_Incidents_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Network incidents`)
+};
+
+export const system_no_data = /** @type {(inputs: System_No_DataInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No data`)
+};
+
+export const system_ok = /** @type {(inputs: System_OkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`OK`)
+};
+
+export const system_provider_app_active = /** @type {(inputs: System_Provider_App_ActiveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Server app active`)
+};
+
+export const system_provider_app_disabled = /** @type {(inputs: System_Provider_App_DisabledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Server app disabled`)
+};
+
+export const system_provider_app_misconfigured = /** @type {(inputs: System_Provider_App_MisconfiguredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Server app misconfigured`)
+};
+
+export const system_provider_app_none = /** @type {(inputs: System_Provider_App_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No server app`)
+};
+
+export const system_provider_app_own_apps = /** @type {(inputs: System_Provider_App_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open Own apps`)
+};
+
+export const system_provider_app_workspace_apps = /** @type {(inputs: System_Provider_App_Workspace_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Workspaces can register their own app.`)
+};
+
+export const system_provider_apps_empty = /** @type {(inputs: System_Provider_Apps_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No network on this server needs an app.`)
+};
+
+export const system_provider_apps_title = /** @type {(inputs: System_Provider_Apps_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Network apps`)
+};
+
+export const system_slo_day = /** @type {(inputs: System_Slo_DayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Last 24 hours`)
+};
+
+export const system_slo_duplicates = /** @type {(inputs: System_Slo_DuplicatesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Published twice`)
+};
+
+export const system_slo_on_time = /** @type {(inputs: System_Slo_On_TimeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Published on time`)
+};
+
+export const system_slo_title = /** @type {(inputs: System_Slo_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Publishing goals`)
+};
+
+export const system_slo_total = /** @type {(inputs: System_Slo_TotalInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} automatic post`);
+	return /** @type {LocalizedString} */ (`${i?.count} automatic posts`)
+};
+
+export const system_slo_unconfirmed = /** @type {(inputs: System_Slo_UnconfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Unconfirmed`)
+};
+
+export const system_slo_week = /** @type {(inputs: System_Slo_WeekInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Last 7 days`)
+};
+
+export const system_target_met = /** @type {(inputs: System_Target_MetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`On target`)
+};
+
+export const system_target_missed = /** @type {(inputs: System_Target_MissedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Missed`)
+};
+
+export const system_title = /** @type {(inputs: System_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`System`)
+};

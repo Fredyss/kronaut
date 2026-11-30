@@ -1,0 +1,108 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "system_title": "Systém",
+  "system_slo_title": "Ciele uverejňovania",
+  "system_slo_day": "Posledných 24 hodín",
+  "system_slo_week": "Posledných 7 dní",
+  "system_slo_on_time": "Uverejnené načas",
+  "system_slo_duplicates": "Uverejnené dvakrát",
+  "system_slo_unconfirmed": "Nepotvrdené",
+  "system_slo_total": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} automatický príspevok",
+        "countPlural=few": "{count} automatické príspevky",
+        "countPlural=many": "{count} automatického príspevku",
+        "countPlural=*": "{count} automatických príspevkov"
+      }
+    }
+  ],
+  "system_no_data": "Bez údajov",
+  "system_target_met": "Splnené",
+  "system_target_missed": "Nesplnené",
+  "system_cron_title": "Úlohy na pozadí",
+  "system_ok": "V poriadku",
+  "system_cron_failed": "Zlyhala",
+  "system_cron_running": "Beží",
+  "system_cron_stale": "Mešká",
+  "system_cron_never": "Ešte nebežala",
+  "system_cron_last_run": "Naposledy spustená {when}",
+  "system_cron_duration": "Trvala {duration}",
+  "system_incidents_title": "Incidenty sietí",
+  "system_incidents_empty": "Za posledných 7 dní nenastal žiadny incident.",
+  "system_incident_open": "Otvorený",
+  "system_incident_resolved": "Vyriešený {when}",
+  "system_incident_seen": "Prvýkrát {first}, naposledy {last}",
+  "system_incident_occurrences": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} výskyt",
+        "countPlural=few": "{count} výskyty",
+        "countPlural=many": "{count} výskytu",
+        "countPlural=*": "{count} výskytov"
+      }
+    }
+  ],
+  "system_incident_app_credentials_invalid": "Sieť odmietla prihlasovacie údaje aplikácie",
+  "system_incident_app_suspended": "Aplikácia je pozastavená",
+  "system_incident_tier_not_enrolled": "Chýba úroveň prístupu k API",
+  "system_incident_rate_limited_app": "Aplikácia dosiahla limit požiadaviek",
+  "system_incident_provider_outage": "Výpadok siete",
+  "system_api_title": "Verzie API sietí",
+  "system_api_version": "Verzia {version}",
+  "system_api_no_sunset": "Koniec podpory zatiaľ nie je ohlásený",
+  "system_api_sunset": "Podpora končí {date}",
+  "system_api_days_left": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Zostáva {count} deň",
+        "countPlural=few": "Zostávajú {count} dni",
+        "countPlural=many": "Zostáva {count} dňa",
+        "countPlural=*": "Zostáva {count} dní"
+      }
+    }
+  ],
+  "system_api_ended": "Podpora už skončila",
+  "system_api_warn": "Čoskoro aktualizujte",
+  "system_api_critical": "Aktualizujte hneď",
+  "system_provider_apps_title": "Aplikácie sietí",
+  "system_provider_apps_empty": "Žiadna sieť na tomto serveri nepotrebuje aplikáciu.",
+  "system_provider_app_active": "Serverová aplikácia je aktívna",
+  "system_provider_app_misconfigured": "Serverová aplikácia je nesprávne nastavená",
+  "system_provider_app_disabled": "Serverová aplikácia je vypnutá",
+  "system_provider_app_none": "Bez serverovej aplikácie",
+  "system_provider_app_workspace_apps": "Pracovné priestory si môžu zaregistrovať vlastnú aplikáciu.",
+  "system_provider_app_own_apps": "Otvoriť Vlastné aplikácie",
+  "system_guide_steps_title": "Nastavenie aplikácie",
+  "system_guide_instagram_step_1": "V Meta for Developers vytvorte aplikáciu typu Business a pridajte do nej prípad použitia Instagram s možnosťou „API setup with Instagram login“.",
+  "system_guide_instagram_step_2": "Prípadu použitia udeľte oprávnenia uvedené nižšie.",
+  "system_guide_instagram_step_3": "V nastaveniach business login pridajte URL spätného volania uvedenú nižšie ako redirect URI. Musí sa zhodovať presne.",
+  "system_guide_instagram_step_4": "V tých istých nastaveniach zadajte ako URL spätného volania pri zrušení autorizácie {origin}/v1/meta/instagram/deauthorize a ako URL žiadosti o vymazanie údajov {origin}/v1/meta/instagram/deletion.",
+  "system_guide_instagram_step_5": "Pridajte verejný profesionálny účet Instagramu ako Instagram Tester.",
+  "system_guide_instagram_step_6": "Skopírujte Instagram app ID a Instagram app secret, nie tie od Mety, a na serveri spustite príkaz uvedený nižšie.",
+  "system_guide_x_com_step_1": "V X developer console vytvorte aplikáciu a nastavte overovanie používateľov cez OAuth 2.0 s typom „Web App, Automated App or Bot“.",
+  "system_guide_x_com_step_2": "Pridajte URL spätného volania uvedenú nižšie a dajte aplikácii oprávnenia na čítanie aj zápis.",
+  "system_guide_x_com_step_3": "Skopírujte OAuth 2.0 Client ID a Client Secret, nie API kľúč a jeho tajný kľúč, a na serveri spustite príkaz uvedený nižšie.",
+  "system_guide_callback": "URL spätného volania",
+  "system_guide_scopes": "Oprávnenia, o ktoré Kronaut žiada",
+  "system_guide_caveats": "Skôr než začnete",
+  "system_guide_caveat_checked": "Overené {date}",
+  "system_guide_caveat_app_review": "Kým sieť aplikáciu neschváli v rámci App Review, môžu sa pripojiť len účty, ktoré vlastníte alebo spravujete.",
+  "system_guide_caveat_business_verification": "Na spustenie aplikácie naostro sieť vyžaduje firmu, ktorá prešla jej Business Verification.",
+  "system_guide_caveat_paid_usage": "Sieť účtuje používanie API vývojárskemu účtu aplikácie. Skôr než začnete uverejňovať, dobite tam kredit.",
+  "system_guide_caveat_test_mode_token_expiry": "Kým je aplikácia v testovacom režime, sieť po niekoľkých dňoch ukončí prihlásenia a každý kanál treba znova pripojiť.",
+  "system_guide_caveat_legal_entity": "Sieť dáva prístup k API len registrovanej firme alebo inej právnickej osobe.",
+  "system_guide_caveat_login_availability": "Sieť nemusí novovytvorenej aplikácii ponúknuť svoje prihlasovanie. Skôr než budete pokračovať, overte, že ho nastavenie vašej aplikácie stále ponúka.",
+  "system_guide_command": "Zaregistrujte aplikáciu na serveri",
+  "system_guide_command_hint": "Spustite ho v priečinku so súborom compose.yaml a tajný kľúč majte v premennej prostredia, ktorú príkaz uvádza. Samotný príkaz tajný kľúč nikdy neobsahuje.",
+  "system_guide_copy_callback": "Kopírovať URL spätného volania",
+  "system_guide_copy_command": "Kopírovať príkaz",
+  "system_guide_copied": "Skopírované.",
+  "system_guide_copy_failed": "Kopírovanie zlyhalo."
+}

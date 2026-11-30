@@ -1,13 +1,13 @@
 import { toast } from '@kronaut/ui';
 import type { ReactNode } from 'react';
-import { m as settingsText } from '../../../i18n/settings.ts';
+import { m as systemText } from '../../../i18n/system.ts';
 
 async function writeToClipboard(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
-    toast(settingsText.system_guide_copied());
+    toast(systemText.system_guide_copied());
   } catch {
-    toast(settingsText.system_guide_copy_failed(), 'destructive');
+    toast(systemText.system_guide_copy_failed(), 'destructive');
   }
 }
 

@@ -134,10 +134,7 @@ function integrationPages(settingsRoute: SettingsRoute) {
           throw redirect({ to: '/settings/account', replace: true });
         }
       },
-      component: lazyRouteComponent(
-        () => import('./routes/settings-system.tsx'),
-        'SystemSettingsPage',
-      ),
+      component: lazyRouteComponent(() => import('./routes/system.tsx'), 'SystemSettingsPage'),
     }),
   ] as const;
 }
