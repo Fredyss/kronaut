@@ -65,7 +65,7 @@ const PARAMETERS: Readonly<Record<string, readonly [string, number]>> = {
 };
 
 function catalog(locale: string): Record<string, unknown> {
-  const file = resolve(ROOT, `packages/i18n/messages/settings/${locale}.json`);
+  const file = resolve(ROOT, `packages/i18n/messages/system/${locale}.json`);
   return JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
 }
 
