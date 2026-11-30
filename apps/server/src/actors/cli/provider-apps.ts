@@ -3,7 +3,7 @@ import type { Actor, Database } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { STATE_TTL_SECONDS } from '../../access/channels/connect.ts';
-import type { SecretAppProvider } from '../../base/providers/client-ids.ts';
+import type { SecretAppProvider } from '../../base/providers/registration.ts';
 import { sealAppSecret, sealBotToken } from '../../infrastructure/credentials/credential-store.ts';
 import { createSigningKey } from '../../infrastructure/credentials/signing-keys.ts';
 import { CommandError } from './errors.ts';

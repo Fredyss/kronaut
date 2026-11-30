@@ -46,7 +46,7 @@ if_unsure:
   - The usage-line builder is a private (non-exported) helper in cli.ts.
   - Look providers up with Object.hasOwn or a Map, never a plain `in` or index on an object literal; registration.test.ts asserts registrationShape('constructor') === undefined and registerCommandLine('constructor') === null.
   - The stdin parser checks follow the shape's line count - one line → today's single-secret checks and messages, two lines → today's discord_bot checks and messages; Bluesky (no client id, no stdin) keeps registerBluesky and its KRONAUT_PUBLIC_URL read.
-  - Client id formats stay in base/providers/client-ids.ts; registration.ts may import it but does not duplicate the patterns.
+  - Client id formats stay in base/providers/client-ids.ts; registration.ts may import it but does not duplicate the patterns. (Superseded after delivery by #173: the patterns moved onto the registration declaration and client-ids.ts was removed, so the provider list exists once.)
   - registration.ts sits in the base folder providers and value-imports only packages and its own folder; no line in tools/lint/feature-imports.json.
   - Tests spawn the CLI with process.execPath as usage.test.ts already does, with an env that holds no database URL, so no path reaches the database.
   - 'Dispatch on the shape, not on provider names: a shape without a label rejects --client-id with bluesky_client_id, and an empty stdin shape registers through registerBluesky.'
