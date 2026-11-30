@@ -150,7 +150,7 @@ Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS wi
 
 ### Meta analytics
 
-Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. See [Operations](../architecture/11-operations.md) for the full permission lists.
+Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. Each network's guide under Settings → System → Network apps lists the full permissions.
 
 ### Facebook Pages
 
