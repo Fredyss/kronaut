@@ -16,6 +16,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
 /** @typedef {{}} System_Guide_Caveat_Business_VerificationInputs */
@@ -32,6 +33,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
 /** @typedef {{}} System_Guide_Copy_CommandInputs */
 /** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_3Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_4Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_3Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
@@ -318,6 +326,21 @@ export const system_cron_title = /** @type {((inputs?: System_Cron_TitleInputs, 
 /**
 * | output |
 * | --- |
+* | "Bluesky needs no developer app: the network reads Kronaut's client description from this server. KRONAUT_PUBLIC_URL must be a public HTTPS address with no po..." |
+*
+* @param {System_Guide_Bluesky_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_bluesky_step_1 = /** @type {((inputs?: System_Guide_Bluesky_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Bluesky_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_bluesky_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_bluesky_step_1(inputs)
+	return __en.system_guide_bluesky_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Callback URL" |
 *
 * @param {System_Guide_CallbackInputs} inputs
@@ -554,6 +577,111 @@ export const system_guide_copy_failed = /** @type {((inputs?: System_Guide_Copy_
 	if (locale === "sk") return __sk.system_guide_copy_failed(inputs)
 	if (locale === "cs") return __cs.system_guide_copy_failed(inputs)
 	return __en.system_guide_copy_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use the same application as the Discord channel, or create one in the Discord Developer Portal with \"Create App\"." |
+*
+* @param {System_Guide_Discord_Bot_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_discord_bot_step_1 = /** @type {((inputs?: System_Guide_Discord_Bot_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Discord_Bot_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_discord_bot_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_discord_bot_step_1(inputs)
+	return __en.system_guide_discord_bot_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under OAuth2, add the callback URL below to Redirects. It differs from the Discord channel's callback URL, so an application used for both has both." |
+*
+* @param {System_Guide_Discord_Bot_Step_2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_discord_bot_step_2 = /** @type {((inputs?: System_Guide_Discord_Bot_Step_2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Discord_Bot_Step_2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_discord_bot_step_2(inputs)
+	if (locale === "cs") return __cs.system_guide_discord_bot_step_2(inputs)
+	return __en.system_guide_discord_bot_step_2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Bot, select \"Reset Token\" and copy the token. In the bot's settings, require the OAuth2 code grant. Kronaut asks for the bot's channel permissions itse..." |
+*
+* @param {System_Guide_Discord_Bot_Step_3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_discord_bot_step_3 = /** @type {((inputs?: System_Guide_Discord_Bot_Step_3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Discord_Bot_Step_3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_discord_bot_step_3(inputs)
+	if (locale === "cs") return __cs.system_guide_discord_bot_step_3(inputs)
+	return __en.system_guide_discord_bot_step_3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the Client ID and Client Secret from OAuth2 and run the command below on the server, with the token in DISCORD_BOT_TOKEN." |
+*
+* @param {System_Guide_Discord_Bot_Step_4Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_discord_bot_step_4 = /** @type {((inputs?: System_Guide_Discord_Bot_Step_4Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Discord_Bot_Step_4Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_discord_bot_step_4(inputs)
+	if (locale === "cs") return __cs.system_guide_discord_bot_step_4(inputs)
+	return __en.system_guide_discord_bot_step_4(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In the Discord Developer Portal, select \"Create App\", name the application and select Create." |
+*
+* @param {System_Guide_Discord_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_discord_step_1 = /** @type {((inputs?: System_Guide_Discord_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Discord_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_discord_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_discord_step_1(inputs)
+	return __en.system_guide_discord_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under OAuth2, add the callback URL below to Redirects." |
+*
+* @param {System_Guide_Discord_Step_2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_discord_step_2 = /** @type {((inputs?: System_Guide_Discord_Step_2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Discord_Step_2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_discord_step_2(inputs)
+	if (locale === "cs") return __cs.system_guide_discord_step_2(inputs)
+	return __en.system_guide_discord_step_2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the Client ID and Client Secret from OAuth2 and run the command below on the server." |
+*
+* @param {System_Guide_Discord_Step_3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_discord_step_3 = /** @type {((inputs?: System_Guide_Discord_Step_3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Discord_Step_3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_discord_step_3(inputs)
+	if (locale === "cs") return __cs.system_guide_discord_step_3(inputs)
+	return __en.system_guide_discord_step_3(inputs)
 });
 /**
 * | output |

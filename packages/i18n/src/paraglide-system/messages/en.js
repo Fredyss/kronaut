@@ -14,6 +14,7 @@
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
 /** @typedef {{}} System_Guide_Caveat_Business_VerificationInputs */
@@ -30,6 +31,13 @@
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
 /** @typedef {{}} System_Guide_Copy_CommandInputs */
 /** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_3Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_4Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_3Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
@@ -149,6 +157,10 @@ export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) =>
 	return /** @type {LocalizedString} */ (`Background jobs`)
 };
 
+export const system_guide_bluesky_step_1 = /** @type {(inputs: System_Guide_Bluesky_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bluesky needs no developer app: the network reads Kronaut's client description from this server. KRONAUT_PUBLIC_URL must be a public HTTPS address with no port number. Run the command below on the server.`)
+};
+
 export const system_guide_callback = /** @type {(inputs: System_Guide_CallbackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Callback URL`)
 };
@@ -211,6 +223,34 @@ export const system_guide_copy_command = /** @type {(inputs: System_Guide_Copy_C
 
 export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Couldn't copy.`)
+};
+
+export const system_guide_discord_bot_step_1 = /** @type {(inputs: System_Guide_Discord_Bot_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Use the same application as the Discord channel, or create one in the Discord Developer Portal with "Create App".`)
+};
+
+export const system_guide_discord_bot_step_2 = /** @type {(inputs: System_Guide_Discord_Bot_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under OAuth2, add the callback URL below to Redirects. It differs from the Discord channel's callback URL, so an application used for both has both.`)
+};
+
+export const system_guide_discord_bot_step_3 = /** @type {(inputs: System_Guide_Discord_Bot_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Bot, select "Reset Token" and copy the token. In the bot's settings, require the OAuth2 code grant. Kronaut asks for the bot's channel permissions itself when someone adds it.`)
+};
+
+export const system_guide_discord_bot_step_4 = /** @type {(inputs: System_Guide_Discord_Bot_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Client ID and Client Secret from OAuth2 and run the command below on the server, with the token in DISCORD_BOT_TOKEN.`)
+};
+
+export const system_guide_discord_step_1 = /** @type {(inputs: System_Guide_Discord_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In the Discord Developer Portal, select "Create App", name the application and select Create.`)
+};
+
+export const system_guide_discord_step_2 = /** @type {(inputs: System_Guide_Discord_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under OAuth2, add the callback URL below to Redirects.`)
+};
+
+export const system_guide_discord_step_3 = /** @type {(inputs: System_Guide_Discord_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Client ID and Client Secret from OAuth2 and run the command below on the server.`)
 };
 
 export const system_guide_facebook_step_1 = /** @type {(inputs: System_Guide_Facebook_Step_1Inputs) => LocalizedString} */ () => {

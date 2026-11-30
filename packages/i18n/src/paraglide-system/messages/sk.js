@@ -14,6 +14,7 @@
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
 /** @typedef {{}} System_Guide_Caveat_Business_VerificationInputs */
@@ -30,6 +31,13 @@
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
 /** @typedef {{}} System_Guide_Copy_CommandInputs */
 /** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_3Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_4Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_3Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
@@ -151,6 +159,10 @@ export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) =>
 	return /** @type {LocalizedString} */ (`Úlohy na pozadí`)
 };
 
+export const system_guide_bluesky_step_1 = /** @type {(inputs: System_Guide_Bluesky_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bluesky nepotrebuje vývojársku aplikáciu: sieť si popis klienta Kronaut načíta z tohto servera. KRONAUT_PUBLIC_URL musí byť verejná HTTPS adresa bez čísla portu. Na serveri spustite príkaz uvedený nižšie.`)
+};
+
 export const system_guide_callback = /** @type {(inputs: System_Guide_CallbackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`URL spätného volania`)
 };
@@ -213,6 +225,34 @@ export const system_guide_copy_command = /** @type {(inputs: System_Guide_Copy_C
 
 export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kopírovanie zlyhalo.`)
+};
+
+export const system_guide_discord_bot_step_1 = /** @type {(inputs: System_Guide_Discord_Bot_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Použite tú istú aplikáciu ako pre kanál Discord, alebo vytvorte novú v Discord Developer Portal cez „Create App“.`)
+};
+
+export const system_guide_discord_bot_step_2 = /** @type {(inputs: System_Guide_Discord_Bot_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti OAuth2 pridajte URL spätného volania uvedenú nižšie do Redirects. Líši sa od URL spätného volania kanála Discord, takže aplikácia použitá pre oboje má obe.`)
+};
+
+export const system_guide_discord_bot_step_3 = /** @type {(inputs: System_Guide_Discord_Bot_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Bot vyberte „Reset Token“ a skopírujte token. V nastaveniach bota vyžadujte OAuth2 code grant. O oprávnenia bota v kanáloch Kronaut požiada sám, keď ho niekto pridá.`)
+};
+
+export const system_guide_discord_bot_step_4 = /** @type {(inputs: System_Guide_Discord_Bot_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti OAuth2 skopírujte Client ID a Client Secret a na serveri spustite príkaz uvedený nižšie, s tokenom v DISCORD_BOT_TOKEN.`)
+};
+
+export const system_guide_discord_step_1 = /** @type {(inputs: System_Guide_Discord_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Discord Developer Portal vyberte „Create App“, pomenujte aplikáciu a vyberte Create.`)
+};
+
+export const system_guide_discord_step_2 = /** @type {(inputs: System_Guide_Discord_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti OAuth2 pridajte URL spätného volania uvedenú nižšie do Redirects.`)
+};
+
+export const system_guide_discord_step_3 = /** @type {(inputs: System_Guide_Discord_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti OAuth2 skopírujte Client ID a Client Secret a na serveri spustite príkaz uvedený nižšie.`)
 };
 
 export const system_guide_facebook_step_1 = /** @type {(inputs: System_Guide_Facebook_Step_1Inputs) => LocalizedString} */ () => {
