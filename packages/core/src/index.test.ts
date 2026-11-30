@@ -51,7 +51,7 @@ it('re-exports the public runtime names of every module', () => {
   ]);
 });
 
-it('exports exactly the six setup caveat kinds from @kronaut/core', () => {
+it('exports exactly the seven setup caveat kinds from @kronaut/core', () => {
   expect(SETUP_CAVEAT_KINDS).toEqual([
     'app_review',
     'business_verification',
@@ -59,6 +59,7 @@ it('exports exactly the six setup caveat kinds from @kronaut/core', () => {
     'test_mode_token_expiry',
     'legal_entity',
     'login_availability',
+    'trial_access',
   ]);
   expect(core).toHaveProperty('SETUP_CAVEAT_KINDS', SETUP_CAVEAT_KINDS);
 });

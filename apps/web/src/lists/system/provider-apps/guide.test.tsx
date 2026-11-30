@@ -63,6 +63,8 @@ const CAVEAT_TEXT: Readonly<Record<SetupCaveatKind, string>> = {
   legal_entity: 'The network gives API access only to a registered company or other legal entity.',
   login_availability:
     "The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on.",
+  trial_access:
+    'The network reviews the app before it gives you its ID and secret. After approval the app starts with trial access, and posts it creates are visible only to you until the network upgrades the app.',
 };
 
 function mount(providers: readonly ProviderAppState[]): void {

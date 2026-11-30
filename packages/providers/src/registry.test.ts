@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { conformanceProblems } from './_kit/conformance.ts';
 import { scriptedHttp, testBaseContext } from './_kit/testing.ts';
+import { ENTRYWAY } from './bluesky/identity.ts';
+import { authServer, clientKey, formOf, REDIRECT_URI, testApp } from './bluesky/testing.ts';
 import { manifests } from './manifests.ts';
 import { runtimes } from './runtime.ts';
 
@@ -13,6 +15,94 @@ const CONNECT_INPUT = {
   redirectUri: 'https://kronaut.example.test/v1/oauth/callback',
   state: 'state-1',
 };
+
+const CHECKED = '2026-11-30';
+
+const DECLARED_SCOPES: readonly (readonly [string, readonly string[]])[] = [
+  ['bluesky', ['atproto', 'transition:generic']],
+  ['discord', ['webhook.incoming', 'guilds']],
+  ['discord_bot', ['bot']],
+  [
+    'facebook',
+    [
+      'pages_show_list',
+      'pages_manage_posts',
+      'pages_read_engagement',
+      'pages_manage_engagement',
+      'read_insights',
+    ],
+  ],
+  [
+    'instagram',
+    [
+      'instagram_business_basic',
+      'instagram_business_content_publish',
+      'instagram_business_manage_comments',
+      'instagram_business_manage_insights',
+    ],
+  ],
+  ['linkedin', ['openid', 'profile', 'w_member_social']],
+  ['mastodon', ['read:accounts', 'read:statuses', 'write:statuses', 'write:media']],
+  ['pinterest', ['boards:read', 'boards:write', 'pins:read', 'pins:write', 'user_accounts:read']],
+  [
+    'threads',
+    [
+      'threads_basic',
+      'threads_content_publish',
+      'threads_manage_replies',
+      'threads_manage_insights',
+    ],
+  ],
+  ['x_com', ['tweet.read', 'tweet.write', 'users.read', 'media.write', 'offline.access']],
+  [
+    'youtube',
+    [
+      'openid',
+      'https://www.googleapis.com/auth/youtube.upload',
+      'https://www.googleapis.com/auth/youtube.readonly',
+    ],
+  ],
+];
+
+const EXTRA_APP: Readonly<Record<string, object>> = {
+  discord_bot: { botToken: 'bot-1' },
+  mastodon: { instanceHost: 'mastodon.example' },
+};
+
+function runtimeOf(id: string) {
+  const runtime = runtimes.find((entry) => entry.id === id);
+  if (runtime === undefined) throw new Error(`no runtime for ${id}`);
+  return runtime;
+}
+
+async function blueskyScope(): Promise<string> {
+  const key = await clientKey('k-1');
+  const http = scriptedHttp([
+    authServer(ENTRYWAY),
+    {
+      method: 'POST',
+      url: `${ENTRYWAY}/oauth/par`,
+      status: 201,
+      headers: { 'dpop-nonce': 'n1' },
+      json: { request_uri: 'urn:ietf:params:oauth:request_uri:req-1', expires_in: 60 },
+    },
+  ]);
+  await runtimeOf('bluesky').connectStart(testBaseContext(http), {
+    app: testApp(key, [key.publicJwk]),
+    redirectUri: REDIRECT_URI,
+    state: 'state-1',
+  });
+  return formOf(http.calls.at(-1)?.body).get('scope') ?? '';
+}
+
+async function requestedScope(id: string): Promise<string> {
+  if (id === 'bluesky') return blueskyScope();
+  const { authorizationUrl } = await runtimeOf(id).connectStart(testBaseContext(scriptedHttp([])), {
+    ...CONNECT_INPUT,
+    app: { ...CONNECT_INPUT.app, ...EXTRA_APP[id] },
+  });
+  return new URL(authorizationUrl).searchParams.get('scope') ?? '';
+}
 
 describe('provider registry', () => {
   it('pairs every manifest with exactly one runtime', () => {
@@ -44,11 +134,18 @@ describe('provider registry', () => {
     expect(ids('workspaceApps')).toEqual(['x_com']);
   });
 
-  it('declares setup caveats only for instagram and x_com', () => {
+  it('declares setup caveats for exactly the providers with a setup limit', () => {
     const declared = manifests
       .filter((manifest) => manifest.setupCaveats !== undefined)
       .map((manifest) => [manifest.id, manifest.setupCaveats]);
     expect(declared).toEqual([
+      [
+        'facebook',
+        [
+          { kind: 'app_review', checked: CHECKED },
+          { kind: 'business_verification', checked: CHECKED },
+        ],
+      ],
       [
         'instagram',
         [
@@ -57,40 +154,32 @@ describe('provider registry', () => {
           { kind: 'business_verification', checked: '2026-10-23' },
         ],
       ],
+      ['pinterest', [{ kind: 'trial_access', checked: CHECKED }]],
+      ['threads', [{ kind: 'app_review', checked: CHECKED }]],
       ['x_com', [{ kind: 'paid_usage', checked: '2026-11-23' }]],
+      [
+        'youtube',
+        [
+          { kind: 'test_mode_token_expiry', checked: CHECKED },
+          { kind: 'app_review', checked: CHECKED },
+        ],
+      ],
     ]);
   });
 
-  it('declares auth scopes only for instagram and x_com', () => {
+  it('declares the auth scopes of every provider that asks for scopes', () => {
     const declared = manifests
       .filter((manifest) => manifest.auth.scopes !== undefined)
       .map((manifest) => [manifest.id, manifest.auth.scopes]);
-    expect(declared).toEqual([
-      [
-        'instagram',
-        [
-          'instagram_business_basic',
-          'instagram_business_content_publish',
-          'instagram_business_manage_comments',
-          'instagram_business_manage_insights',
-        ],
-      ],
-      ['x_com', ['tweet.read', 'tweet.write', 'users.read', 'media.write', 'offline.access']],
-    ]);
+    expect(declared).toEqual(DECLARED_SCOPES);
   });
 
-  it('asks for exactly the declared auth scopes in the consent URL', async () => {
+  it('asks for exactly the declared auth scopes in the consent request', async () => {
     const declaring = manifests.filter((manifest) => manifest.auth.scopes !== undefined);
-    expect(declaring.map((manifest) => manifest.id)).toEqual(['instagram', 'x_com']);
+    expect(declaring.map((manifest) => manifest.id)).toEqual(DECLARED_SCOPES.map(([id]) => id));
     for (const manifest of declaring) {
-      const runtime = runtimes.find((entry) => entry.id === manifest.id);
-      if (runtime === undefined) throw new Error(`no runtime for ${manifest.id}`);
-      const { authorizationUrl } = await runtime.connectStart(
-        testBaseContext(scriptedHttp([])),
-        CONNECT_INPUT,
-      );
-      const scope = new URL(authorizationUrl).searchParams.get('scope') ?? '';
-      expect(scope.split(/[ ,]+/)).toEqual(manifest.auth.scopes);
+      const scope = await requestedScope(manifest.id);
+      expect([manifest.id, scope.split(/[ ,]+/)]).toEqual([manifest.id, manifest.auth.scopes]);
     }
   });
 });

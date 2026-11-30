@@ -7,7 +7,7 @@ const MANIFEST: ProviderManifest = {
   id: 'example',
   apiVersion: { version: '1' },
   availability: { state: 'experimental' },
-  auth: { kind: 'oauth', refresh: 'rotating', warnLeadMs: 0 },
+  auth: { kind: 'oauth', refresh: 'rotating', warnLeadMs: 0, scopes: ['read'] },
   postTypes: [
     {
       id: 'post',
@@ -132,6 +132,7 @@ describe('conformanceProblems', () => {
         { kind: 'test_mode_token_expiry', checked: '2026-01-01' },
         { kind: 'legal_entity', checked: '2026-12-31' },
         { kind: 'login_availability', checked: '2026-10-23' },
+        { kind: 'trial_access', checked: '2026-11-30' },
       ],
     };
     expect(conformanceProblems(manifest, RUNTIME)).toEqual([]);
@@ -187,5 +188,29 @@ describe('conformanceProblems', () => {
     const scopes = ['tweet.read', 'instagram_business_basic', ' ', 'x'.repeat(500), 'A', 'a'];
     const manifest = { ...MANIFEST, auth: { ...MANIFEST.auth, scopes } };
     expect(conformanceProblems(manifest, RUNTIME)).toEqual([]);
+  });
+
+  it('requires declared auth scopes for an oauth manifest, in the scope problem slot', () => {
+    const { scopes: _scopes, ...auth } = MANIFEST.auth;
+    const manifest: ProviderManifest = { ...MANIFEST, auth };
+    expect(conformanceProblems(manifest, RUNTIME)).toEqual(['auth scopes must be declared']);
+    const setupCaveats = [{ kind: 'nope' as SetupCaveatKind, checked: '2026-10-23' }];
+    expect(conformanceProblems({ ...manifest, setupCaveats }, { ...RUNTIME, id: 'other' })).toEqual(
+      [
+        'runtime id other ≠ example',
+        'setup caveat nope: unknown kind',
+        'auth scopes must be declared',
+      ],
+    );
+  });
+
+  it('lets a page_token or bot_token manifest leave auth scopes out', () => {
+    for (const kind of ['page_token', 'bot_token'] as const) {
+      const manifest: ProviderManifest = {
+        ...MANIFEST,
+        auth: { kind, refresh: 'none', warnLeadMs: 0 },
+      };
+      expect(conformanceProblems(manifest, RUNTIME)).toEqual([]);
+    }
   });
 });
