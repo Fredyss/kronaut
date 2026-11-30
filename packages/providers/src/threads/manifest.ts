@@ -15,6 +15,13 @@ const STEPS = [
 const TEXT = [{ counting: 'threads', max: 500 }] as const;
 const ASYNC = { pollIntervalMs: 60_000, giveUpAfterMs: 5 * 60_000 } as const;
 
+export const THREADS_SCOPES = [
+  'threads_basic',
+  'threads_content_publish',
+  'threads_manage_replies',
+  'threads_manage_insights',
+] as const;
+
 export const threadsManifest: ProviderManifest<ThreadsSettings> = {
   id: 'threads',
   apiVersion: { version: 'v1.0' },
@@ -24,6 +31,7 @@ export const threadsManifest: ProviderManifest<ThreadsSettings> = {
     refresh: 'self_refresh',
     accessTtlMs: 60 * DAY_MS,
     warnLeadMs: 7 * DAY_MS,
+    scopes: THREADS_SCOPES,
   },
   postTypes: [
     {
@@ -84,5 +92,6 @@ export const threadsManifest: ProviderManifest<ThreadsSettings> = {
   preview: 'short-feed',
   capabilities: { analytics: true, delete: false },
   egressHosts: ['threads.com', 'graph.threads.com'],
+  setupCaveats: [{ kind: 'app_review', checked: '2026-11-30' }],
   accountPostType,
 };

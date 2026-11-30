@@ -16,6 +16,7 @@ const CAVEATS: Readonly<Record<SetupCaveatKind, () => string>> = {
   test_mode_token_expiry: () => systemText.system_guide_caveat_test_mode_token_expiry(),
   legal_entity: () => systemText.system_guide_caveat_legal_entity(),
   login_availability: () => systemText.system_guide_caveat_login_availability(),
+  trial_access: () => systemText.system_guide_caveat_trial_access(),
 };
 
 function Block({ children }: { readonly children: ReactNode }) {

@@ -5,11 +5,18 @@ import { REPLY_THREAD } from '../_kit/items.ts';
 export const blueskySettings = z.object({});
 export type BlueskySettings = z.infer<typeof blueskySettings>;
 
+export const BLUESKY_SCOPES = ['atproto', 'transition:generic'] as const;
+
 export const blueskyManifest: ProviderManifest<BlueskySettings> = {
   id: 'bluesky',
   apiVersion: { version: '2026-10-23' },
   availability: { state: 'experimental' },
-  auth: { kind: 'oauth', refresh: 'rotating', warnLeadMs: 24 * 60 * 60 * 1000 },
+  auth: {
+    kind: 'oauth',
+    refresh: 'rotating',
+    warnLeadMs: 24 * 60 * 60 * 1000,
+    scopes: BLUESKY_SCOPES,
+  },
   postTypes: [
     {
       id: 'post',

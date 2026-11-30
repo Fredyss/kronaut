@@ -24,6 +24,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Caveat_Login_AvailabilityInputs */
 /** @typedef {{}} System_Guide_Caveat_Paid_UsageInputs */
 /** @typedef {{}} System_Guide_Caveat_Test_Mode_Token_ExpiryInputs */
+/** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
@@ -421,6 +422,21 @@ export const system_guide_caveat_test_mode_token_expiry = /** @type {((inputs?: 
 	if (locale === "sk") return __sk.system_guide_caveat_test_mode_token_expiry(inputs)
 	if (locale === "cs") return __cs.system_guide_caveat_test_mode_token_expiry(inputs)
 	return __en.system_guide_caveat_test_mode_token_expiry(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network reviews the app before it gives you its ID and secret. After approval the app starts with trial access, and posts it creates are visible only to ..." |
+*
+* @param {System_Guide_Caveat_Trial_AccessInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_caveat_trial_access = /** @type {((inputs?: System_Guide_Caveat_Trial_AccessInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Caveat_Trial_AccessInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_caveat_trial_access(inputs)
+	if (locale === "cs") return __cs.system_guide_caveat_trial_access(inputs)
+	return __en.system_guide_caveat_trial_access(inputs)
 });
 /**
 * | output |

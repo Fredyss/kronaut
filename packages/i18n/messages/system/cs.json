@@ -99,6 +99,7 @@
   "system_guide_caveat_test_mode_token_expiry": "Dokud je aplikace v testovacím režimu, síť po několika dnech ukončí přihlášení a každý kanál je nutné znovu připojit.",
   "system_guide_caveat_legal_entity": "Síť dává přístup k API jen registrované firmě nebo jiné právnické osobě.",
   "system_guide_caveat_login_availability": "Síť nemusí nově vytvořené aplikaci nabídnout své přihlašování. Než budete pokračovat, ověřte, že ho nastavení vaší aplikace stále nabízí.",
+  "system_guide_caveat_trial_access": "Síť aplikaci posoudí dřív, než vám dá její ID a tajný klíč. Po schválení aplikace začíná se zkušebním přístupem a příspěvky, které vytvoří, vidíte jen vy, dokud síť aplikaci nepovýší.",
   "system_guide_command": "Zaregistrujte aplikaci na serveru",
   "system_guide_command_hint": "Spusťte ho ve složce se souborem compose.yaml a tajný klíč mějte v proměnné prostředí, kterou příkaz uvádí. Samotný příkaz tajný klíč nikdy neobsahuje.",
   "system_guide_copy_callback": "Kopírovat URL zpětného volání",

@@ -14,11 +14,24 @@ const STEPS = [
 const TEXT = [{ counting: 'mastodon', max: 500, urlWeight: 23 }] as const;
 const ASYNC = { pollIntervalMs: 5_000, giveUpAfterMs: 15 * 60 * 1000 } as const;
 
+export const MASTODON_SCOPES = [
+  'read:accounts',
+  'read:statuses',
+  'write:statuses',
+  'write:media',
+] as const;
+
 export const mastodonManifest: ProviderManifest<MastodonSettings> = {
   id: 'mastodon',
   apiVersion: { version: '2026-10-26' },
   availability: { state: 'experimental' },
-  auth: { kind: 'oauth', refresh: 'none', instanceScoped: true, warnLeadMs: 0 },
+  auth: {
+    kind: 'oauth',
+    refresh: 'none',
+    instanceScoped: true,
+    warnLeadMs: 0,
+    scopes: MASTODON_SCOPES,
+  },
   postTypes: [
     {
       id: 'post',

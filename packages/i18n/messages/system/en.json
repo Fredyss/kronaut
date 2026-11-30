@@ -93,6 +93,7 @@
   "system_guide_caveat_test_mode_token_expiry": "While the app is in test mode, the network ends sign-ins after a few days and every channel has to reconnect.",
   "system_guide_caveat_legal_entity": "The network gives API access only to a registered company or other legal entity.",
   "system_guide_caveat_login_availability": "The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on.",
+  "system_guide_caveat_trial_access": "The network reviews the app before it gives you its ID and secret. After approval the app starts with trial access, and posts it creates are visible only to you until the network upgrades the app.",
   "system_guide_command": "Register the app on the server",
   "system_guide_command_hint": "Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret.",
   "system_guide_copy_callback": "Copy callback URL",

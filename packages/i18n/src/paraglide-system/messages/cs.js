@@ -22,6 +22,7 @@
 /** @typedef {{}} System_Guide_Caveat_Login_AvailabilityInputs */
 /** @typedef {{}} System_Guide_Caveat_Paid_UsageInputs */
 /** @typedef {{}} System_Guide_Caveat_Test_Mode_Token_ExpiryInputs */
+/** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
@@ -168,6 +169,10 @@ export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_C
 
 export const system_guide_caveat_test_mode_token_expiry = /** @type {(inputs: System_Guide_Caveat_Test_Mode_Token_ExpiryInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Dokud je aplikace v testovacím režimu, síť po několika dnech ukončí přihlášení a každý kanál je nutné znovu připojit.`)
+};
+
+export const system_guide_caveat_trial_access = /** @type {(inputs: System_Guide_Caveat_Trial_AccessInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Síť aplikaci posoudí dřív, než vám dá její ID a tajný klíč. Po schválení aplikace začíná se zkušebním přístupem a příspěvky, které vytvoří, vidíte jen vy, dokud síť aplikaci nepovýší.`)
 };
 
 export const system_guide_caveats = /** @type {(inputs: System_Guide_CaveatsInputs) => LocalizedString} */ () => {

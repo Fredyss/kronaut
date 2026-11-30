@@ -14,10 +14,11 @@ import { unexpectedResponse } from '../_kit/failure.ts';
 import { send, tryJson } from '../_kit/http.ts';
 import { dpopProof, epochSeconds, errorCode, isNonceChallenge, type PrivateEcJwk } from './dpop.ts';
 import { isSupportedDid, permanent, statusFailure } from './identity.ts';
+import { BLUESKY_SCOPES } from './manifest.ts';
 
 const ASSERTION_TTL_S = 60;
 
-export const SCOPE = 'atproto transition:generic';
+export const SCOPE = BLUESKY_SCOPES.join(' ');
 export const CALLBACK_PATH = '/v1/oauth/bluesky/callback';
 export const CLIENT_METADATA = 'oauth-client-metadata.json';
 

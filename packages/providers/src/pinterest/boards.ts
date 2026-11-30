@@ -1,8 +1,8 @@
 import type { AccountProfile, BaseContext, SettingOptions } from '@kronaut/core';
 import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
+import { API_BASE } from './endpoints.ts';
 import { isSuccess, pinterestFailure } from './errors.ts';
-import { API_BASE } from './oauth.ts';
 
 const PROFILE_URL = 'https://www.pinterest.com/';
 const MAX_BOARDS = 500;

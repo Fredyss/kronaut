@@ -22,6 +22,7 @@
 /** @typedef {{}} System_Guide_Caveat_Login_AvailabilityInputs */
 /** @typedef {{}} System_Guide_Caveat_Paid_UsageInputs */
 /** @typedef {{}} System_Guide_Caveat_Test_Mode_Token_ExpiryInputs */
+/** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
@@ -166,6 +167,10 @@ export const system_guide_caveat_paid_usage = /** @type {(inputs: System_Guide_C
 
 export const system_guide_caveat_test_mode_token_expiry = /** @type {(inputs: System_Guide_Caveat_Test_Mode_Token_ExpiryInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`While the app is in test mode, the network ends sign-ins after a few days and every channel has to reconnect.`)
+};
+
+export const system_guide_caveat_trial_access = /** @type {(inputs: System_Guide_Caveat_Trial_AccessInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network reviews the app before it gives you its ID and secret. After approval the app starts with trial access, and posts it creates are visible only to you until the network upgrades the app.`)
 };
 
 export const system_guide_caveats = /** @type {(inputs: System_Guide_CaveatsInputs) => LocalizedString} */ () => {
