@@ -20,7 +20,8 @@ ADR-0073 fixes six `setupCaveats` kinds. The second batch of setup guides covers
 
 - Add the kind `trial_access` to `setupCaveats`: the network approves the app before it issues credentials, and until a further upgrade the app runs with reduced access, such as posts visible only to their author.
 - It follows ADR-0073's rules: a `checked` date, one message in en, sk and cs, and conformance rejects unknown kinds.
-- Pinterest declares it in the second batch. The connect-time `availability.caveatKey` stays; per ADR-0073, the setup facts live in `trial_access`, and the connect message says only what changes for the person connecting.
+- Pinterest declares it in the second batch.
+- Pinterest's connect-time `availability.caveatKey` covers only who may connect: an app registered on or after 2026-09-14 may be refused non-business accounts. It is renamed from `pinterest_trial_and_manual_pins` to `pinterest_business_accounts`, and its message, when one is written, carries no Trial facts. Nothing renders the key yet, so the rename changes no behaviour.
 
 ## Options considered
 
