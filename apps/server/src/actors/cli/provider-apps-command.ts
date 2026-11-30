@@ -3,9 +3,10 @@ import { parseBaseUrl, parseUuid, requireEnv } from '../../base/config/config.ts
 import {
   clientIdValid,
   isSecretAppProvider,
+  registrationShape,
   type SecretAppProvider,
-} from '../../base/providers/client-ids.ts';
-import { registrationShape, type StdinShape } from '../../base/providers/registration.ts';
+  type StdinShape,
+} from '../../base/providers/registration.ts';
 import { keyring, positionals, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';
 import {

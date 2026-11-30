@@ -3,8 +3,8 @@ import * as z from 'zod';
 import { HttpError } from '../../../base/http/errors.ts';
 import { pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
-import { clientIdValid, isSecretAppProvider } from '../../../base/providers/client-ids.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
+import { clientIdValid, isSecretAppProvider } from '../../../base/providers/registration.ts';
 import type { ChannelRouteDeps } from '../deps.ts';
 import {
   disableWorkspaceApp,

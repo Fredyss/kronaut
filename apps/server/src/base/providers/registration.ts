@@ -19,34 +19,66 @@ export interface RegistrationShape {
   readonly stdin: StdinShape;
 }
 
-function appSecret(clientIdLabel: string, env: string): RegistrationShape {
-  return { clientIdLabel, stdin: [{ secret: 'app_secret', env }] };
+type SecretStdin = Exclude<StdinShape, readonly []>;
+
+interface SecretApp {
+  readonly clientIdLabel: string;
+  readonly clientIdPattern: RegExp;
+  readonly stdin: SecretStdin;
 }
 
-function clientSecret(clientIdLabel: string, env: string): RegistrationShape {
-  return { clientIdLabel, stdin: [{ secret: 'client_secret', env }] };
+function appSecret(clientIdLabel: string, clientIdPattern: RegExp, env: string): SecretApp {
+  return { clientIdLabel, clientIdPattern, stdin: [{ secret: 'app_secret', env }] };
+}
+
+function clientSecret(clientIdLabel: string, clientIdPattern: RegExp, env: string): SecretApp {
+  return { clientIdLabel, clientIdPattern, stdin: [{ secret: 'client_secret', env }] };
+}
+
+const META_APP_ID = /^\d{1,32}$/;
+const DISCORD_ID = /^\d{17,20}$/;
+
+const SECRET_APPS = {
+  discord: clientSecret('discord client id', DISCORD_ID, 'DISCORD_CLIENT_SECRET'),
+  discord_bot: {
+    clientIdLabel: 'discord client id',
+    clientIdPattern: DISCORD_ID,
+    stdin: [
+      { secret: 'client_secret', env: 'DISCORD_CLIENT_SECRET' },
+      { secret: 'bot_token', env: 'DISCORD_BOT_TOKEN' },
+    ],
+  },
+  facebook: appSecret('meta app id', META_APP_ID, 'META_APP_SECRET'),
+  instagram: appSecret('instagram app id', META_APP_ID, 'INSTAGRAM_APP_SECRET'),
+  linkedin: clientSecret('linkedin client id', /^[A-Za-z0-9]{1,64}$/, 'LINKEDIN_CLIENT_SECRET'),
+  pinterest: clientSecret('pinterest app id', /^\d{1,32}$/, 'PINTEREST_APP_SECRET'),
+  threads: appSecret('threads app id', META_APP_ID, 'THREADS_APP_SECRET'),
+  x_com: clientSecret('x oauth 2.0 client id', /^[A-Za-z0-9_-]{1,128}$/, 'X_CLIENT_SECRET'),
+  youtube: clientSecret(
+    'google client id',
+    /^[0-9]{1,32}-[a-z0-9]{1,64}\.apps\.googleusercontent\.com$/,
+    'GOOGLE_CLIENT_SECRET',
+  ),
+} satisfies Record<string, SecretApp>;
+
+export type SecretAppProvider = keyof typeof SECRET_APPS;
+
+export function isSecretAppProvider(provider: string): provider is SecretAppProvider {
+  return Object.hasOwn(SECRET_APPS, provider);
+}
+
+export function clientIdValid(provider: SecretAppProvider, clientId: string): boolean {
+  return SECRET_APPS[provider].clientIdPattern.test(clientId);
 }
 
 const SHAPES: ReadonlyMap<string, RegistrationShape> = new Map<string, RegistrationShape>([
   ['bluesky', { clientIdLabel: null, stdin: [] }],
-  ['discord', clientSecret('discord client id', 'DISCORD_CLIENT_SECRET')],
-  [
-    'discord_bot',
-    {
-      clientIdLabel: 'discord client id',
-      stdin: [
-        { secret: 'client_secret', env: 'DISCORD_CLIENT_SECRET' },
-        { secret: 'bot_token', env: 'DISCORD_BOT_TOKEN' },
-      ],
-    },
-  ],
-  ['facebook', appSecret('meta app id', 'META_APP_SECRET')],
-  ['instagram', appSecret('instagram app id', 'INSTAGRAM_APP_SECRET')],
-  ['linkedin', clientSecret('linkedin client id', 'LINKEDIN_CLIENT_SECRET')],
-  ['pinterest', clientSecret('pinterest app id', 'PINTEREST_APP_SECRET')],
-  ['threads', appSecret('threads app id', 'THREADS_APP_SECRET')],
-  ['x_com', clientSecret('x oauth 2.0 client id', 'X_CLIENT_SECRET')],
-  ['youtube', clientSecret('google client id', 'GOOGLE_CLIENT_SECRET')],
+  ...Object.entries(SECRET_APPS).map(
+    ([provider, { clientIdLabel, stdin }]): [string, RegistrationShape] => [
+      provider,
+      { clientIdLabel, stdin },
+    ],
+  ),
 ]);
 
 export function registrationShape(provider: string): RegistrationShape | undefined {
