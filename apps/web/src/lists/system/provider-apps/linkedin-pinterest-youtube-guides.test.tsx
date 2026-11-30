@@ -38,10 +38,10 @@ const TEST_MODE_TOKEN_EXPIRY =
 const TRIAL_ACCESS =
   'The network reviews the app before it gives you its ID and secret. After approval the app starts with trial access, and posts it creates are visible only to you until the network upgrades the app.';
 
-const LINKEDIN_APP: ProviderAppState = {
+const LINKEDIN_APP = {
   ...providerApp('linkedin', 'none'),
   scopes: ['openid', 'profile', 'w_member_social'],
-};
+} satisfies ProviderAppState;
 
 const PINTEREST_APP: ProviderAppState = {
   ...providerApp('pinterest', 'misconfigured'),
