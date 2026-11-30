@@ -30,6 +30,12 @@
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
 /** @typedef {{}} System_Guide_Copy_CommandInputs */
 /** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_6Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
@@ -38,6 +44,12 @@
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
 /** @typedef {{}} System_Guide_ScopesInputs */
 /** @typedef {{}} System_Guide_Steps_TitleInputs */
+/** @typedef {{}} System_Guide_Threads_Step_1Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_2Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_5Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_6Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
@@ -203,6 +215,30 @@ export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_Fa
 	return /** @type {LocalizedString} */ (`Kopírovanie zlyhalo.`)
 };
 
+export const system_guide_facebook_step_1 = /** @type {(inputs: System_Guide_Facebook_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Meta for Developers vytvorte aplikáciu s prípadom použitia „Manage everything on your Page“.`)
+};
+
+export const system_guide_facebook_step_2 = /** @type {(inputs: System_Guide_Facebook_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Dashboard otvorte „Customize the Manage everything on your Page use case“ a pridajte každé oprávnenie uvedené nižšie.`)
+};
+
+export const system_guide_facebook_step_3 = /** @type {(inputs: System_Guide_Facebook_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Facebook Login for Business otvorte Settings a pridajte URL spätného volania uvedenú nižšie ako redirect URI. Musí sa zhodovať presne.`)
+};
+
+export const system_guide_facebook_step_4 = /** @type {(inputs: System_Guide_Facebook_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`V základných nastaveniach aplikácie zadajte ako Data Deletion Request URL ${i?.origin}/v1/meta/facebook/deletion. Meta túto URL vyžaduje skôr, než budete môcť aplikáciu uverejniť.`)
+};
+
+export const system_guide_facebook_step_5 = /** @type {(inputs: System_Guide_Facebook_Step_5Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ak prihlasovacie nastavenia aplikácie ponúkajú URL spätného volania pri zrušení autorizácie, zadajte do nej ${i?.origin}/v1/meta/facebook/deauthorize.`)
+};
+
+export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Facebook_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte app ID a app secret tejto aplikácie Meta a na serveri spustite príkaz uvedený nižšie.`)
+};
+
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`V Meta for Developers vytvorte aplikáciu typu Business a pridajte do nej prípad použitia Instagram s možnosťou „API setup with Instagram login“.`)
 };
@@ -233,6 +269,30 @@ export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs
 
 export const system_guide_steps_title = /** @type {(inputs: System_Guide_Steps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nastavenie aplikácie`)
+};
+
+export const system_guide_threads_step_1 = /** @type {(inputs: System_Guide_Threads_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Meta for Developers vytvorte aplikáciu s prípadom použitia Threads.`)
+};
+
+export const system_guide_threads_step_2 = /** @type {(inputs: System_Guide_Threads_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Use cases otvorte prípad použitia Threads API a pridajte každé oprávnenie uvedené nižšie.`)
+};
+
+export const system_guide_threads_step_3 = /** @type {(inputs: System_Guide_Threads_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V nastaveniach (Settings) prípadu použitia pridajte URL spätného volania uvedenú nižšie do „Client OAuth Settings“. Musí sa zhodovať presne.`)
+};
+
+export const system_guide_threads_step_4 = /** @type {(inputs: System_Guide_Threads_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`V tých istých nastaveniach zadajte do „Deauthorize callback URL“ ${i?.origin}/v1/meta/threads/deauthorize a do „Data Deletion Requests URL“ ${i?.origin}/v1/meta/threads/deletion.`)
+};
+
+export const system_guide_threads_step_5 = /** @type {(inputs: System_Guide_Threads_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti „Add or Remove Threads Test Users“ pridajte každý účet Threads ako Threads Tester. Účet pozvánku prijme v Threads v časti Account Settings, Website permissions.`)
+};
+
+export const system_guide_threads_step_6 = /** @type {(inputs: System_Guide_Threads_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte Threads app ID a Threads app secret, nie tie od Mety ani Instagramu, a na serveri spustite príkaz uvedený nižšie.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {

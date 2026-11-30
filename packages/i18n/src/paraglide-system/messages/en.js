@@ -30,6 +30,12 @@
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
 /** @typedef {{}} System_Guide_Copy_CommandInputs */
 /** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_6Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
@@ -38,6 +44,12 @@
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
 /** @typedef {{}} System_Guide_ScopesInputs */
 /** @typedef {{}} System_Guide_Steps_TitleInputs */
+/** @typedef {{}} System_Guide_Threads_Step_1Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_2Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_5Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_6Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
@@ -201,6 +213,30 @@ export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_Fa
 	return /** @type {LocalizedString} */ (`Couldn't copy.`)
 };
 
+export const system_guide_facebook_step_1 = /** @type {(inputs: System_Guide_Facebook_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app with the use case "Manage everything on your Page".`)
+};
+
+export const system_guide_facebook_step_2 = /** @type {(inputs: System_Guide_Facebook_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In the Dashboard, open "Customize the Manage everything on your Page use case" and add each permission listed below.`)
+};
+
+export const system_guide_facebook_step_3 = /** @type {(inputs: System_Guide_Facebook_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Facebook Login for Business, open Settings and add the callback URL below as a redirect URI. It must match exactly.`)
+};
+
+export const system_guide_facebook_step_4 = /** @type {(inputs: System_Guide_Facebook_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`In the app's basic settings, set the Data Deletion Request URL to ${i?.origin}/v1/meta/facebook/deletion. Meta asks for it before you can publish the app.`)
+};
+
+export const system_guide_facebook_step_5 = /** @type {(inputs: System_Guide_Facebook_Step_5Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Where the app's login settings offer a deauthorize callback URL, set it to ${i?.origin}/v1/meta/facebook/deauthorize.`)
+};
+
+export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Facebook_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the app ID and app secret of this Meta app and run the command below on the server.`)
+};
+
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app of the Business type and add the Instagram use case with "API setup with Instagram login".`)
 };
@@ -231,6 +267,30 @@ export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs
 
 export const system_guide_steps_title = /** @type {(inputs: System_Guide_Steps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Set up the app`)
+};
+
+export const system_guide_threads_step_1 = /** @type {(inputs: System_Guide_Threads_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app with the Threads use case.`)
+};
+
+export const system_guide_threads_step_2 = /** @type {(inputs: System_Guide_Threads_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Use cases, open the Threads API use case and add each permission listed below.`)
+};
+
+export const system_guide_threads_step_3 = /** @type {(inputs: System_Guide_Threads_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In the use case's Settings, add the callback URL below under "Client OAuth Settings". It must match exactly.`)
+};
+
+export const system_guide_threads_step_4 = /** @type {(inputs: System_Guide_Threads_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`In the same settings, set the "Deauthorize callback URL" to ${i?.origin}/v1/meta/threads/deauthorize and the "Data Deletion Requests URL" to ${i?.origin}/v1/meta/threads/deletion.`)
+};
+
+export const system_guide_threads_step_5 = /** @type {(inputs: System_Guide_Threads_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under "Add or Remove Threads Test Users", add each Threads account as a Threads Tester. The account accepts the invite in Threads under Account Settings, Website permissions.`)
+};
+
+export const system_guide_threads_step_6 = /** @type {(inputs: System_Guide_Threads_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Threads app ID and Threads app secret, not the Meta or Instagram ones, and run the command below on the server.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {

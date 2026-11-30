@@ -32,6 +32,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
 /** @typedef {{}} System_Guide_Copy_CommandInputs */
 /** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_6Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
@@ -40,6 +46,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
 /** @typedef {{}} System_Guide_ScopesInputs */
 /** @typedef {{}} System_Guide_Steps_TitleInputs */
+/** @typedef {{}} System_Guide_Threads_Step_1Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_2Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_5Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_6Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
@@ -546,6 +558,96 @@ export const system_guide_copy_failed = /** @type {((inputs?: System_Guide_Copy_
 /**
 * | output |
 * | --- |
+* | "In Meta for Developers, create an app with the use case \"Manage everything on your Page\"." |
+*
+* @param {System_Guide_Facebook_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_facebook_step_1 = /** @type {((inputs?: System_Guide_Facebook_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Facebook_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_facebook_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_facebook_step_1(inputs)
+	return __en.system_guide_facebook_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In the Dashboard, open \"Customize the Manage everything on your Page use case\" and add each permission listed below." |
+*
+* @param {System_Guide_Facebook_Step_2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_facebook_step_2 = /** @type {((inputs?: System_Guide_Facebook_Step_2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Facebook_Step_2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_facebook_step_2(inputs)
+	if (locale === "cs") return __cs.system_guide_facebook_step_2(inputs)
+	return __en.system_guide_facebook_step_2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Facebook Login for Business, open Settings and add the callback URL below as a redirect URI. It must match exactly." |
+*
+* @param {System_Guide_Facebook_Step_3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_facebook_step_3 = /** @type {((inputs?: System_Guide_Facebook_Step_3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Facebook_Step_3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_facebook_step_3(inputs)
+	if (locale === "cs") return __cs.system_guide_facebook_step_3(inputs)
+	return __en.system_guide_facebook_step_3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In the app's basic settings, set the Data Deletion Request URL to {origin}/v1/meta/facebook/deletion. Meta asks for it before you can publish the app." |
+*
+* @param {System_Guide_Facebook_Step_4Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_facebook_step_4 = /** @type {((inputs: System_Guide_Facebook_Step_4Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Facebook_Step_4Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_facebook_step_4(inputs)
+	if (locale === "cs") return __cs.system_guide_facebook_step_4(inputs)
+	return __en.system_guide_facebook_step_4(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Where the app's login settings offer a deauthorize callback URL, set it to {origin}/v1/meta/facebook/deauthorize." |
+*
+* @param {System_Guide_Facebook_Step_5Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_facebook_step_5 = /** @type {((inputs: System_Guide_Facebook_Step_5Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Facebook_Step_5Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_facebook_step_5(inputs)
+	if (locale === "cs") return __cs.system_guide_facebook_step_5(inputs)
+	return __en.system_guide_facebook_step_5(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the app ID and app secret of this Meta app and run the command below on the server." |
+*
+* @param {System_Guide_Facebook_Step_6Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_facebook_step_6 = /** @type {((inputs?: System_Guide_Facebook_Step_6Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Facebook_Step_6Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_facebook_step_6(inputs)
+	if (locale === "cs") return __cs.system_guide_facebook_step_6(inputs)
+	return __en.system_guide_facebook_step_6(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "In Meta for Developers, create an app of the Business type and add the Instagram use case with \"API setup with Instagram login\"." |
 *
 * @param {System_Guide_Instagram_Step_1Inputs} inputs
@@ -662,6 +764,96 @@ export const system_guide_steps_title = /** @type {((inputs?: System_Guide_Steps
 	if (locale === "sk") return __sk.system_guide_steps_title(inputs)
 	if (locale === "cs") return __cs.system_guide_steps_title(inputs)
 	return __en.system_guide_steps_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In Meta for Developers, create an app with the Threads use case." |
+*
+* @param {System_Guide_Threads_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_threads_step_1 = /** @type {((inputs?: System_Guide_Threads_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Threads_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_threads_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_threads_step_1(inputs)
+	return __en.system_guide_threads_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Use cases, open the Threads API use case and add each permission listed below." |
+*
+* @param {System_Guide_Threads_Step_2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_threads_step_2 = /** @type {((inputs?: System_Guide_Threads_Step_2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Threads_Step_2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_threads_step_2(inputs)
+	if (locale === "cs") return __cs.system_guide_threads_step_2(inputs)
+	return __en.system_guide_threads_step_2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In the use case's Settings, add the callback URL below under \"Client OAuth Settings\". It must match exactly." |
+*
+* @param {System_Guide_Threads_Step_3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_threads_step_3 = /** @type {((inputs?: System_Guide_Threads_Step_3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Threads_Step_3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_threads_step_3(inputs)
+	if (locale === "cs") return __cs.system_guide_threads_step_3(inputs)
+	return __en.system_guide_threads_step_3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In the same settings, set the \"Deauthorize callback URL\" to {origin}/v1/meta/threads/deauthorize and the \"Data Deletion Requests URL\" to {origin}/v1/meta/thr..." |
+*
+* @param {System_Guide_Threads_Step_4Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_threads_step_4 = /** @type {((inputs: System_Guide_Threads_Step_4Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Threads_Step_4Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_threads_step_4(inputs)
+	if (locale === "cs") return __cs.system_guide_threads_step_4(inputs)
+	return __en.system_guide_threads_step_4(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under \"Add or Remove Threads Test Users\", add each Threads account as a Threads Tester. The account accepts the invite in Threads under Account Settings, Web..." |
+*
+* @param {System_Guide_Threads_Step_5Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_threads_step_5 = /** @type {((inputs?: System_Guide_Threads_Step_5Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Threads_Step_5Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_threads_step_5(inputs)
+	if (locale === "cs") return __cs.system_guide_threads_step_5(inputs)
+	return __en.system_guide_threads_step_5(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the Threads app ID and Threads app secret, not the Meta or Instagram ones, and run the command below on the server." |
+*
+* @param {System_Guide_Threads_Step_6Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_threads_step_6 = /** @type {((inputs?: System_Guide_Threads_Step_6Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Threads_Step_6Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_threads_step_6(inputs)
+	if (locale === "cs") return __cs.system_guide_threads_step_6(inputs)
+	return __en.system_guide_threads_step_6(inputs)
 });
 /**
 * | output |
