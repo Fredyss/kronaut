@@ -1,0 +1,34 @@
+# ADR-0074: A `trial_access` setup caveat kind
+
+- **Status:** Proposed
+- **Date:** 2026-11-30
+- **Deciders:** Frederik Schlentc
+- **Area:** Providers, admin UI
+- **Spec:** [Provider contract](../architecture/03-provider-contract.md), [Provider facts](../reference/provider-facts.md)
+- **Amends:** [ADR-0073](0073-provider-setup-guides.md) (adds one kind to `setupCaveats`)
+
+## Context
+
+ADR-0073 fixes six `setupCaveats` kinds. The second batch of setup guides covers Pinterest, and none of the six describes what an owner meets there. Pinterest's official docs, checked 2026-11-30:
+
+- **Review before credentials:** "Connect app" submits a request form, Pinterest reviews it and answers by email, and the app ID and secret exist only after approval (developers.pinterest.com/docs/getting-started/connect-app/).
+- **Trial access:** an approved app starts on Trial. Pins and boards it creates are visible only to their creator, and rate limits are daily. Standard access needs an Upgrade request with a screen recording of the OAuth flow (developers.pinterest.com/docs/key-concepts/access-tiers/).
+
+`app_review` doesn't fit: its message says only accounts the owner manages can connect, but on Trial anyone can connect and the posts just stay private.
+
+## Decision
+
+- Add the kind `trial_access` to `setupCaveats`: the network approves the app before it issues credentials, and until a further upgrade the app runs with reduced access, such as posts visible only to their author.
+- It follows ADR-0073's rules: a `checked` date, one message in en, sk and cs, and conformance rejects unknown kinds.
+- Pinterest declares it in the second batch. The connect-time `availability.caveatKey` stays; per ADR-0073, the setup facts live in `trial_access`, and the connect message says only what changes for the person connecting.
+
+## Options considered
+
+- **Chosen:** a separate kind.
+- Rejected: reuse `app_review`. Its message would tell the owner the wrong thing about who can connect.
+- Rejected: put the Trial facts in Pinterest's guide steps only. Steps have no `checked` date, and a tier that blocks public posts is exactly what caveats are for.
+
+## Consequences
+
+- One more caveat message to write and translate; the kind list in core, the conformance test and the web's caveat map grow by one.
+- Revisit when: Pinterest drops the Trial tier, or a second network's tiering needs wording this kind can't carry.
