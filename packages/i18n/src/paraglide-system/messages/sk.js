@@ -50,6 +50,16 @@
 /** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_1Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_2Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_4Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_5Inputs */
 /** @typedef {{}} System_Guide_ScopesInputs */
 /** @typedef {{}} System_Guide_Steps_TitleInputs */
 /** @typedef {{}} System_Guide_Threads_Step_1Inputs */
@@ -61,6 +71,12 @@
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_1Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_2Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_4Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_5Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_6Inputs */
 /** @typedef {{}} System_Incident_App_Credentials_InvalidInputs */
 /** @typedef {{}} System_Incident_App_SuspendedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Incident_OccurrencesInputs */
@@ -303,6 +319,46 @@ export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_In
 	return /** @type {LocalizedString} */ (`Skopírujte Instagram app ID a Instagram app secret, nie tie od Mety, a na serveri spustite príkaz uvedený nižšie.`)
 };
 
+export const system_guide_linkedin_step_1 = /** @type {(inputs: System_Guide_Linkedin_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pri vytváraní aplikácie LinkedIn vyžaduje LinkedIn Page. Ak žiadnu nemáte, najprv ju vytvorte. Kronaut aj tak uverejňuje na osobné profily členov.`)
+};
+
+export const system_guide_linkedin_step_2 = /** @type {(inputs: System_Guide_Linkedin_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvorte aplikáciu na linkedin.com/developers/apps/new a vyberte svoju Page.`)
+};
+
+export const system_guide_linkedin_step_3 = /** @type {(inputs: System_Guide_Linkedin_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Products pridajte „Sign In with LinkedIn using OpenID Connect“ a „Share on LinkedIn“.`)
+};
+
+export const system_guide_linkedin_step_4 = /** @type {(inputs: System_Guide_Linkedin_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Auth pridajte URL spätného volania uvedenú nižšie ako URL presmerovania.`)
+};
+
+export const system_guide_linkedin_step_5 = /** @type {(inputs: System_Guide_Linkedin_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Auth skopírujte Client ID a Client Secret a na serveri spustite príkaz uvedený nižšie.`)
+};
+
+export const system_guide_pinterest_step_1 = /** @type {(inputs: System_Guide_Pinterest_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prihláste sa na developers.pinterest.com firemným účtom s overeným e-mailom a v časti My apps prijmite Developer Terms.`)
+};
+
+export const system_guide_pinterest_step_2 = /** @type {(inputs: System_Guide_Pinterest_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte „Connect app“ a odošlite formulár so žiadosťou. Pinterest ju posúdi a odpovie e-mailom; ID a tajný kľúč aplikácie existujú až po schválení.`)
+};
+
+export const system_guide_pinterest_step_3 = /** @type {(inputs: System_Guide_Pinterest_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Po schválení v časti My apps vyberte Manage, potom Configure a pridajte URL spätného volania uvedenú nižšie ako URI presmerovania.`)
+};
+
+export const system_guide_pinterest_step_4 = /** @type {(inputs: System_Guide_Pinterest_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte ID a tajný kľúč aplikácie a na serveri spustite príkaz uvedený nižšie.`)
+};
+
+export const system_guide_pinterest_step_5 = /** @type {(inputs: System_Guide_Pinterest_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aby boli piny viditeľné pre všetkých, požiadajte v časti My apps cez Upgrade o prístup Standard. Pinterest si vyžiada videozáznam obrazovky s postupom pripojenia.`)
+};
+
 export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Oprávnenia, o ktoré Kronaut žiada`)
 };
@@ -345,6 +401,30 @@ export const system_guide_x_com_step_2 = /** @type {(inputs: System_Guide_X_Com_
 
 export const system_guide_x_com_step_3 = /** @type {(inputs: System_Guide_X_Com_Step_3Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skopírujte OAuth 2.0 Client ID a Client Secret, nie API kľúč a jeho tajný kľúč, a na serveri spustite príkaz uvedený nižšie.`)
+};
+
+export const system_guide_youtube_step_1 = /** @type {(inputs: System_Guide_Youtube_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Google Cloud vytvorte projekt a zapnite YouTube Data API v3.`)
+};
+
+export const system_guide_youtube_step_2 = /** @type {(inputs: System_Guide_Youtube_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Google Auth platform otvorte Branding a vyberte Get Started. Vyplňte údaje o aplikácii, ako publikum zvoľte External, pridajte svoje kontaktné údaje a vyberte Create.`)
+};
+
+export const system_guide_youtube_step_3 = /** @type {(inputs: System_Guide_Youtube_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Data Access vyberte „Add or Remove Scopes“ a pridajte každé oprávnenie uvedené nižšie.`)
+};
+
+export const system_guide_youtube_step_4 = /** @type {(inputs: System_Guide_Youtube_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Clients vyberte Create Client, zvoľte Web application, pridajte URL spätného volania uvedenú nižšie ako autorizované URI presmerovania a vyberte Create.`)
+};
+
+export const system_guide_youtube_step_5 = /** @type {(inputs: System_Guide_Youtube_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Audience vyberte Publish app. Kým je aplikácia v testovaní, prihlásenia vypršia po 7 dňoch.`)
+};
+
+export const system_guide_youtube_step_6 = /** @type {(inputs: System_Guide_Youtube_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte ID klienta a tajný kľúč klienta tohto klienta a na serveri spustite príkaz uvedený nižšie.`)
 };
 
 export const system_incident_app_credentials_invalid = /** @type {(inputs: System_Incident_App_Credentials_InvalidInputs) => LocalizedString} */ () => {

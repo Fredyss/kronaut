@@ -50,6 +50,31 @@ const discordBot: StepsFor = () => [
   systemText.system_guide_discord_bot_step_4(),
 ];
 
+const linkedin: StepsFor = () => [
+  systemText.system_guide_linkedin_step_1(),
+  systemText.system_guide_linkedin_step_2(),
+  systemText.system_guide_linkedin_step_3(),
+  systemText.system_guide_linkedin_step_4(),
+  systemText.system_guide_linkedin_step_5(),
+];
+
+const pinterest: StepsFor = () => [
+  systemText.system_guide_pinterest_step_1(),
+  systemText.system_guide_pinterest_step_2(),
+  systemText.system_guide_pinterest_step_3(),
+  systemText.system_guide_pinterest_step_4(),
+  systemText.system_guide_pinterest_step_5(),
+];
+
+const youtube: StepsFor = () => [
+  systemText.system_guide_youtube_step_1(),
+  systemText.system_guide_youtube_step_2(),
+  systemText.system_guide_youtube_step_3(),
+  systemText.system_guide_youtube_step_4(),
+  systemText.system_guide_youtube_step_5(),
+  systemText.system_guide_youtube_step_6(),
+];
+
 const STEPS: ReadonlyMap<string, StepsFor> = new Map([
   ['instagram', instagram],
   ['x_com', xCom],
@@ -58,6 +83,9 @@ const STEPS: ReadonlyMap<string, StepsFor> = new Map([
   ['bluesky', bluesky],
   ['discord', discord],
   ['discord_bot', discordBot],
+  ['linkedin', linkedin],
+  ['pinterest', pinterest],
+  ['youtube', youtube],
 ]);
 
 const WITHOUT_CALLBACK: ReadonlySet<string> = new Set(['bluesky']);

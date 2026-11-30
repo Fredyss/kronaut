@@ -52,6 +52,16 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_1Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_2Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_4Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_5Inputs */
 /** @typedef {{}} System_Guide_ScopesInputs */
 /** @typedef {{}} System_Guide_Steps_TitleInputs */
 /** @typedef {{}} System_Guide_Threads_Step_1Inputs */
@@ -63,6 +73,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_1Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_2Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_4Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_5Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_6Inputs */
 /** @typedef {{}} System_Incident_App_Credentials_InvalidInputs */
 /** @typedef {{}} System_Incident_App_SuspendedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Incident_OccurrencesInputs */
@@ -866,6 +882,156 @@ export const system_guide_instagram_step_6 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
+* | "LinkedIn asks for a LinkedIn Page when you create the app. If you have none, create one first. Kronaut still posts to members' personal profiles." |
+*
+* @param {System_Guide_Linkedin_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_linkedin_step_1 = /** @type {((inputs?: System_Guide_Linkedin_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Linkedin_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_linkedin_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_linkedin_step_1(inputs)
+	return __en.system_guide_linkedin_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Create the app at linkedin.com/developers/apps/new and choose your Page." |
+*
+* @param {System_Guide_Linkedin_Step_2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_linkedin_step_2 = /** @type {((inputs?: System_Guide_Linkedin_Step_2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Linkedin_Step_2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_linkedin_step_2(inputs)
+	if (locale === "cs") return __cs.system_guide_linkedin_step_2(inputs)
+	return __en.system_guide_linkedin_step_2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Products, add \"Sign In with LinkedIn using OpenID Connect\" and \"Share on LinkedIn\"." |
+*
+* @param {System_Guide_Linkedin_Step_3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_linkedin_step_3 = /** @type {((inputs?: System_Guide_Linkedin_Step_3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Linkedin_Step_3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_linkedin_step_3(inputs)
+	if (locale === "cs") return __cs.system_guide_linkedin_step_3(inputs)
+	return __en.system_guide_linkedin_step_3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Auth, add the callback URL below as a redirect URL." |
+*
+* @param {System_Guide_Linkedin_Step_4Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_linkedin_step_4 = /** @type {((inputs?: System_Guide_Linkedin_Step_4Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Linkedin_Step_4Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_linkedin_step_4(inputs)
+	if (locale === "cs") return __cs.system_guide_linkedin_step_4(inputs)
+	return __en.system_guide_linkedin_step_4(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the Client ID and Client Secret from Auth and run the command below on the server." |
+*
+* @param {System_Guide_Linkedin_Step_5Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_linkedin_step_5 = /** @type {((inputs?: System_Guide_Linkedin_Step_5Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Linkedin_Step_5Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_linkedin_step_5(inputs)
+	if (locale === "cs") return __cs.system_guide_linkedin_step_5(inputs)
+	return __en.system_guide_linkedin_step_5(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sign in to developers.pinterest.com with a business account that has a verified email, and accept the Developer Terms under My apps." |
+*
+* @param {System_Guide_Pinterest_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_pinterest_step_1 = /** @type {((inputs?: System_Guide_Pinterest_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Pinterest_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_pinterest_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_pinterest_step_1(inputs)
+	return __en.system_guide_pinterest_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Select \"Connect app\" and send the request form. Pinterest reviews it and answers by email; the app ID and secret exist only after approval." |
+*
+* @param {System_Guide_Pinterest_Step_2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_pinterest_step_2 = /** @type {((inputs?: System_Guide_Pinterest_Step_2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Pinterest_Step_2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_pinterest_step_2(inputs)
+	if (locale === "cs") return __cs.system_guide_pinterest_step_2(inputs)
+	return __en.system_guide_pinterest_step_2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "After approval, under My apps, select Manage, then Configure, and add the callback URL below as a redirect URI." |
+*
+* @param {System_Guide_Pinterest_Step_3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_pinterest_step_3 = /** @type {((inputs?: System_Guide_Pinterest_Step_3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Pinterest_Step_3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_pinterest_step_3(inputs)
+	if (locale === "cs") return __cs.system_guide_pinterest_step_3(inputs)
+	return __en.system_guide_pinterest_step_3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the app ID and app secret and run the command below on the server." |
+*
+* @param {System_Guide_Pinterest_Step_4Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_pinterest_step_4 = /** @type {((inputs?: System_Guide_Pinterest_Step_4Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Pinterest_Step_4Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_pinterest_step_4(inputs)
+	if (locale === "cs") return __cs.system_guide_pinterest_step_4(inputs)
+	return __en.system_guide_pinterest_step_4(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "To make Pins visible to everyone, request Standard access with Upgrade under My apps. Pinterest asks for a screen recording of the connect flow." |
+*
+* @param {System_Guide_Pinterest_Step_5Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_pinterest_step_5 = /** @type {((inputs?: System_Guide_Pinterest_Step_5Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Pinterest_Step_5Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_pinterest_step_5(inputs)
+	if (locale === "cs") return __cs.system_guide_pinterest_step_5(inputs)
+	return __en.system_guide_pinterest_step_5(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Permissions Kronaut asks for" |
 *
 * @param {System_Guide_ScopesInputs} inputs
@@ -1027,6 +1193,96 @@ export const system_guide_x_com_step_3 = /** @type {((inputs?: System_Guide_X_Co
 	if (locale === "sk") return __sk.system_guide_x_com_step_3(inputs)
 	if (locale === "cs") return __cs.system_guide_x_com_step_3(inputs)
 	return __en.system_guide_x_com_step_3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In Google Cloud, create a project and enable the YouTube Data API v3." |
+*
+* @param {System_Guide_Youtube_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_youtube_step_1 = /** @type {((inputs?: System_Guide_Youtube_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Youtube_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_youtube_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_youtube_step_1(inputs)
+	return __en.system_guide_youtube_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Google Auth platform, open Branding and select Get Started. Fill in the app information, choose External as the audience, add your contact information ..." |
+*
+* @param {System_Guide_Youtube_Step_2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_youtube_step_2 = /** @type {((inputs?: System_Guide_Youtube_Step_2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Youtube_Step_2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_youtube_step_2(inputs)
+	if (locale === "cs") return __cs.system_guide_youtube_step_2(inputs)
+	return __en.system_guide_youtube_step_2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Data Access, select \"Add or Remove Scopes\" and add each permission listed below." |
+*
+* @param {System_Guide_Youtube_Step_3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_youtube_step_3 = /** @type {((inputs?: System_Guide_Youtube_Step_3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Youtube_Step_3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_youtube_step_3(inputs)
+	if (locale === "cs") return __cs.system_guide_youtube_step_3(inputs)
+	return __en.system_guide_youtube_step_3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Clients, select Create Client, choose Web application, add the callback URL below as an authorized redirect URI and select Create." |
+*
+* @param {System_Guide_Youtube_Step_4Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_youtube_step_4 = /** @type {((inputs?: System_Guide_Youtube_Step_4Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Youtube_Step_4Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_youtube_step_4(inputs)
+	if (locale === "cs") return __cs.system_guide_youtube_step_4(inputs)
+	return __en.system_guide_youtube_step_4(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Audience, select Publish app. While the app is in testing, sign-ins expire after 7 days." |
+*
+* @param {System_Guide_Youtube_Step_5Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_youtube_step_5 = /** @type {((inputs?: System_Guide_Youtube_Step_5Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Youtube_Step_5Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_youtube_step_5(inputs)
+	if (locale === "cs") return __cs.system_guide_youtube_step_5(inputs)
+	return __en.system_guide_youtube_step_5(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the client ID and client secret of that client and run the command below on the server." |
+*
+* @param {System_Guide_Youtube_Step_6Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_youtube_step_6 = /** @type {((inputs?: System_Guide_Youtube_Step_6Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Youtube_Step_6Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_youtube_step_6(inputs)
+	if (locale === "cs") return __cs.system_guide_youtube_step_6(inputs)
+	return __en.system_guide_youtube_step_6(inputs)
 });
 /**
 * | output |

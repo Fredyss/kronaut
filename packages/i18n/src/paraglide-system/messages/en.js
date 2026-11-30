@@ -50,6 +50,16 @@
 /** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_1Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_2Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_4Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_5Inputs */
 /** @typedef {{}} System_Guide_ScopesInputs */
 /** @typedef {{}} System_Guide_Steps_TitleInputs */
 /** @typedef {{}} System_Guide_Threads_Step_1Inputs */
@@ -61,6 +71,12 @@
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_1Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_2Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_4Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_5Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_6Inputs */
 /** @typedef {{}} System_Incident_App_Credentials_InvalidInputs */
 /** @typedef {{}} System_Incident_App_SuspendedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Incident_OccurrencesInputs */
@@ -301,6 +317,46 @@ export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_In
 	return /** @type {LocalizedString} */ (`Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.`)
 };
 
+export const system_guide_linkedin_step_1 = /** @type {(inputs: System_Guide_Linkedin_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`LinkedIn asks for a LinkedIn Page when you create the app. If you have none, create one first. Kronaut still posts to members' personal profiles.`)
+};
+
+export const system_guide_linkedin_step_2 = /** @type {(inputs: System_Guide_Linkedin_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Create the app at linkedin.com/developers/apps/new and choose your Page.`)
+};
+
+export const system_guide_linkedin_step_3 = /** @type {(inputs: System_Guide_Linkedin_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Products, add "Sign In with LinkedIn using OpenID Connect" and "Share on LinkedIn".`)
+};
+
+export const system_guide_linkedin_step_4 = /** @type {(inputs: System_Guide_Linkedin_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Auth, add the callback URL below as a redirect URL.`)
+};
+
+export const system_guide_linkedin_step_5 = /** @type {(inputs: System_Guide_Linkedin_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Client ID and Client Secret from Auth and run the command below on the server.`)
+};
+
+export const system_guide_pinterest_step_1 = /** @type {(inputs: System_Guide_Pinterest_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sign in to developers.pinterest.com with a business account that has a verified email, and accept the Developer Terms under My apps.`)
+};
+
+export const system_guide_pinterest_step_2 = /** @type {(inputs: System_Guide_Pinterest_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Select "Connect app" and send the request form. Pinterest reviews it and answers by email; the app ID and secret exist only after approval.`)
+};
+
+export const system_guide_pinterest_step_3 = /** @type {(inputs: System_Guide_Pinterest_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`After approval, under My apps, select Manage, then Configure, and add the callback URL below as a redirect URI.`)
+};
+
+export const system_guide_pinterest_step_4 = /** @type {(inputs: System_Guide_Pinterest_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the app ID and app secret and run the command below on the server.`)
+};
+
+export const system_guide_pinterest_step_5 = /** @type {(inputs: System_Guide_Pinterest_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To make Pins visible to everyone, request Standard access with Upgrade under My apps. Pinterest asks for a screen recording of the connect flow.`)
+};
+
 export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Permissions Kronaut asks for`)
 };
@@ -343,6 +399,30 @@ export const system_guide_x_com_step_2 = /** @type {(inputs: System_Guide_X_Com_
 
 export const system_guide_x_com_step_3 = /** @type {(inputs: System_Guide_X_Com_Step_3Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Copy the OAuth 2.0 Client ID and Client Secret, not the API key and secret, and run the command below on the server.`)
+};
+
+export const system_guide_youtube_step_1 = /** @type {(inputs: System_Guide_Youtube_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Google Cloud, create a project and enable the YouTube Data API v3.`)
+};
+
+export const system_guide_youtube_step_2 = /** @type {(inputs: System_Guide_Youtube_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Google Auth platform, open Branding and select Get Started. Fill in the app information, choose External as the audience, add your contact information and select Create.`)
+};
+
+export const system_guide_youtube_step_3 = /** @type {(inputs: System_Guide_Youtube_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Data Access, select "Add or Remove Scopes" and add each permission listed below.`)
+};
+
+export const system_guide_youtube_step_4 = /** @type {(inputs: System_Guide_Youtube_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Clients, select Create Client, choose Web application, add the callback URL below as an authorized redirect URI and select Create.`)
+};
+
+export const system_guide_youtube_step_5 = /** @type {(inputs: System_Guide_Youtube_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Audience, select Publish app. While the app is in testing, sign-ins expire after 7 days.`)
+};
+
+export const system_guide_youtube_step_6 = /** @type {(inputs: System_Guide_Youtube_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the client ID and client secret of that client and run the command below on the server.`)
 };
 
 export const system_incident_app_credentials_invalid = /** @type {(inputs: System_Incident_App_Credentials_InvalidInputs) => LocalizedString} */ () => {
