@@ -12,6 +12,12 @@
 
 **Saved text:** a signature or template a member writes once and reuses, optionally added automatically to posts on chosen channels.
 
+**Network app:** the app an owner creates in a social network's developer console so Kronaut can connect channels on that network. Avoid: developer app, provider app.
+
+**Instance app:** a network app registered once for the whole Kronaut instance; every workspace connects channels through it.
+
+**Own app:** a network app one workspace registers for itself, used instead of the instance app for that workspace's channels.
+
 **Approval:** a person's decision that a post may be scheduled as it is. Only people approve; an API key or agent never does.
 
 **API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace.
