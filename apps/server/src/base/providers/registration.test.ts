@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clientIdValid,
+  isSecretAppProvider,
   type RegistrationShape,
   registerCommandLine,
   registrableProviders,
@@ -129,6 +131,30 @@ describe('registerCommandLine', () => {
     'returns null for %j',
     (provider) => {
       expect(registerCommandLine(provider)).toBeNull();
+    },
+  );
+});
+
+describe('client ids', () => {
+  it.each([
+    ['discord', '12345678901234567', '1234567890123456'],
+    ['discord_bot', '12345678901234567890', '123456789012345678901'],
+    ['facebook', '1234567890', '12ab'],
+    ['instagram', '1234567890', 'abc'],
+    ['linkedin', 'Ab12cd34', 'ab-12'],
+    ['pinterest', '1234567', 'p1234'],
+    ['threads', '1234567890', '12 34'],
+    ['x_com', 'aB-1_c', 'a b'],
+    ['youtube', '123-abc.apps.googleusercontent.com', '123-ABC.apps.googleusercontent.com'],
+  ] as const)('accepts and rejects a %s client id', (provider, valid, invalid) => {
+    expect(clientIdValid(provider, valid)).toBe(true);
+    expect(clientIdValid(provider, invalid)).toBe(false);
+  });
+
+  it.each(['bluesky', 'mastodon', 'constructor', '__proto__', ''])(
+    'has no secret app for %j',
+    (provider) => {
+      expect(isSecretAppProvider(provider)).toBe(false);
     },
   );
 });
