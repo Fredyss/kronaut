@@ -8,8 +8,9 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { readJson, send, tryJson } from '../_kit/http.ts';
+import { MASTODON_SCOPES } from './manifest.ts';
 
-export const SCOPES = ['read:accounts', 'read:statuses', 'write:statuses', 'write:media'] as const;
+export const SCOPES = MASTODON_SCOPES;
 export const SCOPE = SCOPES.join(' ');
 
 const ERROR_CODE = /^[a-z_]{1,64}$/;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { guideSteps } from './steps.ts';
-import { INSTAGRAM_STEPS, X_STEPS } from './testing.ts';
+import { INSTAGRAM_STEPS, X_STEPS } from './testing.tsx';
 
 const ORIGIN = 'https://kronaut.example.test';
 
@@ -20,7 +20,7 @@ describe('guideSteps', () => {
     expect(guideSteps('x_com', ORIGIN)).toEqual(X_STEPS);
   });
 
-  for (const provider of ['bluesky', 'youtube', 'facebook', 'threads', 'x', 'Instagram', '']) {
+  for (const provider of ['x', 'Instagram', '', 'constructor']) {
     it(`has no steps for "${provider}"`, () => {
       expect(guideSteps(provider, ORIGIN)).toBeNull();
     });

@@ -12,11 +12,19 @@ const ALT_TEXT = { supported: true, required: false, maxLength: 4_086 } as const
 
 export const videoAsync = { pollIntervalMs: 30_000, giveUpAfterMs: 30 * 60_000 } as const;
 
+export const LINKEDIN_SCOPES = ['openid', 'profile', 'w_member_social'] as const;
+
 export const linkedinManifest: ProviderManifest<LinkedinSettings> = {
   id: 'linkedin',
   apiVersion: { version: '202610', sunsetOn: '2027-10-15' },
   availability: { state: 'experimental' },
-  auth: { kind: 'oauth', refresh: 'none', accessTtlMs: 60 * DAY_MS, warnLeadMs: 7 * DAY_MS },
+  auth: {
+    kind: 'oauth',
+    refresh: 'none',
+    accessTtlMs: 60 * DAY_MS,
+    warnLeadMs: 7 * DAY_MS,
+    scopes: LINKEDIN_SCOPES,
+  },
   postTypes: [
     {
       id: 'post',

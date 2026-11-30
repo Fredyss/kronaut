@@ -1,11 +1,21 @@
 // @vitest-environment happy-dom
-import { createApiClient } from '@kronaut/sdk';
-import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { App, createApp } from '../../../app.tsx';
 import type { ProviderAppState } from './queries.ts';
-import { INSTAGRAM_APP, INSTAGRAM_STEPS, PROVIDER_APPS, X_APP, X_STEPS } from './testing.ts';
+import {
+  CAVEAT_TEXT,
+  card,
+  caveatItems,
+  codes,
+  INSTAGRAM_APP,
+  INSTAGRAM_STEPS,
+  mount,
+  PROVIDER_APPS,
+  type SetupCaveatKind,
+  steps,
+  X_APP,
+  X_STEPS,
+} from './testing.tsx';
 
 const CLIPBOARD = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 
@@ -29,65 +39,9 @@ afterEach(() => {
   restoreClipboard();
 });
 
-const STATUS = '/v1/workspaces/ws_1/system';
-const APPS = '/v1/workspaces/ws_1/system/provider-apps';
-const WINDOW = { autoTotal: 0, duplicates: 0, onTimePct: null, unconfirmedPct: null };
-const SYSTEM_STATUS = {
-  slo: { day: WINDOW, week: WINDOW, targets: { duplicates: 0, onTimePct: 99, unconfirmedPct: 1 } },
-  cron: [],
-  incidents: [],
-  apiVersions: [],
-};
-const ME = {
-  user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
-  instanceAdmin: true,
-  instanceAdminsConfigured: true,
-  workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
-};
-
 const CALLBACK = 'https://kronaut.example.test/v1/oauth/instagram/callback';
 const HINT =
   'Run it in the folder with compose.yaml, with the secret in the environment variable the command names. The command never contains the secret.';
-
-type SetupCaveatKind = ProviderAppState['setupCaveats'][number]['kind'];
-
-const CAVEAT_TEXT: Readonly<Record<SetupCaveatKind, string>> = {
-  app_review:
-    'Only accounts you own or manage can connect until the network approves the app in its App Review.',
-  business_verification:
-    'To take the app live, the network asks for a business that has passed its Business Verification.',
-  paid_usage:
-    "The network bills the app's developer account for API use. Add credit there before you publish.",
-  test_mode_token_expiry:
-    'While the app is in test mode, the network ends sign-ins after a few days and every channel has to reconnect.',
-  legal_entity: 'The network gives API access only to a registered company or other legal entity.',
-  login_availability:
-    "The network may not offer its login product to a newly created app. Check that your app's setup still offers it before you go on.",
-};
-
-function mount(providers: readonly ProviderAppState[]): void {
-  const client = createApiClient({
-    baseUrl: 'http://kronaut.test',
-    fetch: async (input) => {
-      const path = new URL((input as Request).url).pathname;
-      if (path === '/v1/me') return Response.json(ME);
-      if (path === STATUS) return Response.json(SYSTEM_STATUS);
-      if (path === APPS) return Response.json({ providers });
-      return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
-    },
-  });
-  const { router, queryClient } = createApp(
-    client,
-    createMemoryHistory({ initialEntries: ['/settings/system'] }),
-  );
-  render(<App router={router} queryClient={queryClient} client={client} />);
-}
-
-async function card(): Promise<HTMLElement> {
-  const region = await screen.findByRole('region', { name: 'Network apps' });
-  await within(region).findByText('Instagram', { selector: 'div' });
-  return region;
-}
 
 async function guide(name: string): Promise<HTMLElement> {
   const region = await card();
@@ -106,24 +60,6 @@ function row(region: HTMLElement, name: string): HTMLElement {
   return element;
 }
 
-function steps(section: HTMLElement): string[] {
-  const list = section.querySelector('ol');
-  if (!list) throw new Error('no ordered list');
-  return within(list)
-    .getAllByRole('listitem')
-    .map((item) => item.textContent ?? '');
-}
-
-function codes(section: HTMLElement): string[] {
-  return Array.from(section.querySelectorAll('code'), (code) => code.textContent ?? '');
-}
-
-function caveatItems(section: HTMLElement): HTMLElement[] {
-  return within(section)
-    .queryAllByRole('listitem')
-    .filter((item) => within(item).queryByText(/^Checked /) !== null);
-}
-
 function follows(first: Node, second: Node): boolean {
   return (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
@@ -138,17 +74,18 @@ async function toastRole(message: string): Promise<string | null | undefined> {
 }
 
 describe('provider setup guides', () => {
-  it('shows a guide only under the Instagram and X rows, right after each row', async () => {
+  it('shows a guide under the Bluesky, Instagram, X and YouTube rows, right after each row', async () => {
     mount(PROVIDER_APPS);
     const region = await card();
+    const bluesky = within(region).getByRole('region', { name: 'Bluesky' });
     const instagram = within(region).getByRole('region', { name: 'Instagram' });
     const x = within(region).getByRole('region', { name: 'X' });
-    expect(within(region).queryByRole('region', { name: 'Bluesky' })).toBeNull();
-    expect(within(region).queryByRole('region', { name: 'YouTube' })).toBeNull();
-    expect(within(region).getAllByRole('heading', { name: 'Set up the app' })).toHaveLength(2);
+    const youtube = within(region).getByRole('region', { name: 'YouTube' });
+    expect(within(region).getAllByRole('heading', { name: 'Set up the app' })).toHaveLength(4);
+    expect(row(region, 'Bluesky').nextElementSibling).toBe(bluesky);
     expect(row(region, 'Instagram').nextElementSibling).toBe(instagram);
     expect(row(region, 'X').nextElementSibling).toBe(x);
-    expect(row(region, 'Bluesky').nextElementSibling).toBe(row(region, 'Instagram'));
+    expect(row(region, 'YouTube').nextElementSibling).toBe(youtube);
   });
 
   it('heads each guide with "Set up the app" as an h4', async () => {

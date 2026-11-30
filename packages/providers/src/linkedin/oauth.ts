@@ -3,11 +3,12 @@ import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { isSuccess, linkedinFailure } from './errors.ts';
+import { LINKEDIN_SCOPES } from './manifest.ts';
 
 export const AUTHORIZE_URL = 'https://www.linkedin.com/oauth/v2/authorization';
 const TOKEN_URL = 'https://www.linkedin.com/oauth/v2/accessToken';
 const USERINFO_URL = 'https://api.linkedin.com/v2/userinfo';
-export const SCOPES = ['openid', 'profile', 'w_member_social'] as const;
+export const SCOPES = LINKEDIN_SCOPES;
 
 export const memberId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 

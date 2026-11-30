@@ -80,7 +80,8 @@ function caveatProblems(manifest: ProviderManifest): string[] {
 
 function scopeProblems(manifest: ProviderManifest): string[] {
   const scopes = manifest.auth.scopes;
-  if (scopes === undefined) return [];
+  if (scopes === undefined)
+    return manifest.auth.kind === 'oauth' ? ['auth scopes must be declared'] : [];
   const valid = scopes.length > 0 && !scopes.includes('') && new Set(scopes).size === scopes.length;
   return valid ? [] : ['auth scopes must be non-empty and unique'];
 }

@@ -5,6 +5,17 @@ import { commentPostType, firstComment } from '../_kit/meta-comment.ts';
 export const facebookSettings = z.object({});
 export type FacebookSettings = z.infer<typeof facebookSettings>;
 
+export const ENGAGEMENT_SCOPE = 'pages_manage_engagement';
+export const INSIGHTS_SCOPE = 'read_insights';
+
+export const FACEBOOK_SCOPES = [
+  'pages_show_list',
+  'pages_manage_posts',
+  'pages_read_engagement',
+  ENGAGEMENT_SCOPE,
+  INSIGHTS_SCOPE,
+] as const;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_CALLS_PER_DAY = 4_800;
 const POST_TEXT = [{ counting: 'utf16', max: 63_206 }] as const;
@@ -16,7 +27,7 @@ export const facebookManifest: ProviderManifest<FacebookSettings> = {
   id: 'facebook',
   apiVersion: { version: 'v26.0' },
   availability: { state: 'experimental' },
-  auth: { kind: 'page_token', refresh: 'none', warnLeadMs: 7 * DAY_MS },
+  auth: { kind: 'page_token', refresh: 'none', warnLeadMs: 7 * DAY_MS, scopes: FACEBOOK_SCOPES },
   postTypes: [
     {
       id: 'post',
@@ -80,5 +91,9 @@ export const facebookManifest: ProviderManifest<FacebookSettings> = {
   preview: 'pro-feed',
   capabilities: { analytics: true, delete: false },
   egressHosts: ['www.facebook.com', 'graph.facebook.com', 'rupload.facebook.com'],
+  setupCaveats: [
+    { kind: 'app_review', checked: '2026-11-30' },
+    { kind: 'business_verification', checked: '2026-11-30' },
+  ],
   accountPostType: commentPostType,
 };

@@ -2,18 +2,14 @@ import { type BaseContext, ProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
 import { graphGet, permanent } from '../_kit/meta-graph.ts';
-import { INSIGHTS_SCOPE, REPLIES_SCOPE } from './capabilities.ts';
+import { INSIGHTS_SCOPE } from './capabilities.ts';
+import { THREADS_SCOPES } from './manifest.ts';
 
 export const AUTHORIZE_URL = 'https://threads.com/oauth/authorize';
 export const GRAPH_ORIGIN = 'https://graph.threads.com';
 const TOKEN_PATH = '/oauth/access_token';
 export const GRAPH_VERSION = 'v1.0';
-export const SCOPES = [
-  'threads_basic',
-  'threads_content_publish',
-  REPLIES_SCOPE,
-  INSIGHTS_SCOPE,
-] as const;
+export const SCOPES = THREADS_SCOPES;
 export const PROFILE_FIELDS = 'id,username,name,threads_profile_picture_url';
 
 const WITHOUT_INSIGHTS = SCOPES.filter((scope) => scope !== INSIGHTS_SCOPE);

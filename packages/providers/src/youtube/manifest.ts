@@ -22,11 +22,23 @@ export type YoutubeSettings = z.infer<typeof youtubeSettings>;
 const HOUR_MS = 60 * 60 * 1000;
 const UPLOADS_PER_DAY = 100;
 
+export const YOUTUBE_SCOPES = [
+  'openid',
+  'https://www.googleapis.com/auth/youtube.upload',
+  'https://www.googleapis.com/auth/youtube.readonly',
+] as const;
+
 export const youtubeManifest: ProviderManifest<YoutubeSettings> = {
   id: 'youtube',
   apiVersion: { version: 'v3' },
   availability: { state: 'experimental' },
-  auth: { kind: 'oauth', refresh: 'reusable', accessTtlMs: HOUR_MS, warnLeadMs: HOUR_MS / 4 },
+  auth: {
+    kind: 'oauth',
+    refresh: 'reusable',
+    accessTtlMs: HOUR_MS,
+    warnLeadMs: HOUR_MS / 4,
+    scopes: YOUTUBE_SCOPES,
+  },
   postTypes: [
     {
       id: 'video',
@@ -67,4 +79,8 @@ export const youtubeManifest: ProviderManifest<YoutubeSettings> = {
   capabilities: { analytics: true, delete: false },
   dataRetention: { disconnectedDays: 7, lapsedDays: 30 },
   egressHosts: ['accounts.google.com', 'oauth2.googleapis.com', 'www.googleapis.com'],
+  setupCaveats: [
+    { kind: 'test_mode_token_expiry', checked: '2026-11-30' },
+    { kind: 'app_review', checked: '2026-11-30' },
+  ],
 };
