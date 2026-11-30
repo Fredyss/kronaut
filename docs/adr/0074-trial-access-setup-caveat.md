@@ -1,6 +1,6 @@
 # ADR-0074: A `trial_access` setup caveat kind
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Deciders:** Frederik Schlentc
 - **Area:** Providers, admin UI
@@ -11,10 +11,10 @@
 
 ADR-0073 fixes six `setupCaveats` kinds. The second batch of setup guides covers Pinterest, and none of the six describes what an owner meets there. Pinterest's official docs, checked 2026-11-30:
 
-- **Review before credentials:** "Connect app" submits a request form, Pinterest reviews it and answers by email, and the app ID and secret exist only after approval (developers.pinterest.com/docs/getting-started/connect-app/).
-- **Trial access:** an approved app starts on Trial. Pins and boards it creates are visible only to their creator, and rate limits are daily. Standard access needs an Upgrade request with a screen recording of the OAuth flow (developers.pinterest.com/docs/key-concepts/access-tiers/).
+- **Review before credentials:** "Connect app" submits a request form, Pinterest reviews it and answers by email, and the app ID and secret exist only after approval (provider-facts P9).
+- **Trial access:** an approved app starts on Trial. Pins and boards it creates are visible only to their creator, and rate limits are daily. Standard access needs an Upgrade request with a screen recording of the OAuth flow (provider-facts P2).
 
-`app_review` doesn't fit: its message says only accounts the owner manages can connect, but on Trial anyone can connect and the posts just stay private.
+`app_review` doesn't fit: its message says only accounts the owner manages can connect. Trial limits who sees the posts, not who connects. Who may connect is a separate, connect-time fact: apps registered on or after 2026-09-14 may be refused non-business accounts (`business_account_required`), which stays with `availability.caveatKey`. The `trial_access` message therefore says nothing about who can connect.
 
 ## Decision
 
