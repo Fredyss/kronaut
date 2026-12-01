@@ -82,6 +82,12 @@ function keyActor(restricted = false): SchedulingActor {
   return { principal, now: NOW, ...(restricted ? { accessScope } : {}) };
 }
 
+function destinationId(publicId: string): string {
+  const id = decodePublicId('destination', publicId);
+  if (id === null) throw new Error(`not a destination id: ${publicId}`);
+  return id;
+}
+
 function scopeOf(post: PostDto): SchedulingScope {
   const socialAccountId = decodePublicId('socialAccount', accountA) ?? '';
   return { workspaceId, postId: internal(post.id), units: [{ socialAccountId }] };
@@ -101,7 +107,7 @@ async function approvedPost(schedule?: { scheduleLocal: string; scheduleTz: stri
       .where(
         'destination_id',
         'in',
-        post.destinations.map((d) => internal(d.id)),
+        post.destinations.map((d) => destinationId(d.id)),
       )
       .executeTakeFirstOrThrow(),
   );
@@ -205,7 +211,7 @@ describe('checkAfterFreeze', () => {
       checkBeforeFreeze(trx, await ownerActor(trx), scopeOf(post)),
     );
     if (standing.kind === 'denied') throw new Error('the owner may schedule');
-    const id = internal(post.destinations[0]?.id ?? '');
+    const id = destinationId(post.destinations[0]?.id ?? '');
     const verdict = await tenant((trx) =>
       checkAfterFreeze(trx, {
         before: standing,
