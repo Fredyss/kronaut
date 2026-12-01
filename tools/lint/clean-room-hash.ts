@@ -6,8 +6,14 @@ export function tokenHash(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
+export const MAX_NAME_WORDS = 3;
+
 export function nameHash(name: string): string {
-  return tokenHash((name.normalize('NFC').toLowerCase().match(WORD) ?? []).join(''));
+  const words = name.normalize('NFC').toLowerCase().match(WORD) ?? [];
+  if (words.length === 0 || words.length > MAX_NAME_WORDS) {
+    throw new Error(`a denied name has 1 to ${MAX_NAME_WORDS} words, got ${words.length}`);
+  }
+  return tokenHash(words.join(''));
 }
 
 if (import.meta.main) {

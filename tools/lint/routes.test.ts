@@ -16,10 +16,9 @@ describe('server routes', () => {
     expect(routeBypasses(sources)).toEqual([]);
   });
 
-  it.each([...ROUTE_EXCEPTIONS.keys()])('still needs the exception for %s', (file) => {
-    const source = sources.get(file);
-    expect(source).toBeDefined();
-    expect(routeBypasses(new Map([[file, source ?? '']]), new Map())).not.toEqual([]);
+  it.each([...ROUTE_EXCEPTIONS])('still needs every part of the exception for %s', (file, rule) => {
+    const found = routeBypasses(new Map([[file, sources.get(file) ?? '']]), new Map());
+    expect(found).toHaveLength(rule.imports.length + rule.calls.length);
   });
 });
 
@@ -53,6 +52,23 @@ describe('the route rules', () => {
       'apps/server/src/posts/f.ts:2',
       'apps/server/src/posts/f.ts:3',
       'apps/server/src/posts/g.ts:2',
+    ]);
+  });
+
+  it('flags a new route or server import in an excepted file', () => {
+    const file = app('base/http/pipeline/kernel.ts');
+    const rule = { reason: 'r', imports: ['hono'], calls: ['const app = new Hono();'] };
+    const source = [
+      "import { Hono } from 'hono';",
+      "import { createServer } from 'node:http';",
+      'const app = new Hono();',
+      "app.get('/debug', f);",
+      'const second = new Hono();',
+    ].join('\n');
+    expect(routeBypasses(new Map([[file, source]]), new Map([[file, rule]]))).toEqual([
+      `${file} -> node:http`,
+      `${file}:4`,
+      `${file}:5`,
     ]);
   });
 

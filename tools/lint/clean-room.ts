@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tokenHash, WORD } from './clean-room-hash.ts';
+import { MAX_NAME_WORDS, tokenHash, WORD } from './clean-room-hash.ts';
 
 export const DENYLIST = 'tools/lint/clean-room-denylist.json';
 const SKIPPED =
@@ -53,12 +53,13 @@ export function cleanRoomHits(
   };
   const hits = new Set<string>();
   for (const [file, text] of sources) {
-    let previous = '';
+    const window: string[] = [];
     for (const [index, line] of text.normalize('NFC').toLowerCase().split('\n').entries()) {
       for (const [token] of line.matchAll(WORD)) {
-        if (isDenied(token) || (previous !== '' && isDenied(previous + token)))
-          hits.add(`${file}:${index + 1}`);
-        previous = token;
+        window.push(token);
+        if (window.length > MAX_NAME_WORDS) window.shift();
+        const ends = window.map((_, start) => window.slice(start).join(''));
+        if (ends.some(isDenied)) hits.add(`${file}:${index + 1}`);
       }
     }
   }

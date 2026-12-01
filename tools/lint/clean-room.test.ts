@@ -37,6 +37,19 @@ describe('the clean-room rules', () => {
     expect(nameHash('Alpha Beta')).toBe(tokenHash('alphabeta'));
     expect(nameHash(' alpha-BETA ')).toBe(nameHash('AlphaBeta'));
     expect(nameHash('gamma')).toBe(tokenHash('gamma'));
+    expect(() => nameHash('one two three four')).toThrow();
+    expect(() => nameHash(' - ')).toThrow();
+  });
+
+  it('reports a three-word name, also across lines, but not its parts', () => {
+    const three = new Set([nameHash('Red Blue Green')]);
+    const sources = new Map([
+      ['a.md', 'red blue green'],
+      ['b.md', 'ends red\nBlue-Green here'],
+      ['c.md', 'red blue, blue green, green red'],
+      ['d.md', 'redbluegreen'],
+    ]);
+    expect(cleanRoomHits(sources, three)).toEqual(['a.md:1', 'b.md:2', 'd.md:1']);
   });
 
   it('reports the file and line of single words, joined pairs and pairs across lines', () => {
