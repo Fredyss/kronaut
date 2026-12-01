@@ -147,10 +147,13 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
     instance: false,
     chat: true,
     botAdmin: true,
-    maxImageBytes: 0,
-    imageTypes: [],
-    publishType: ({ images, video }) =>
-      images > 0 || video ? { kind: 'unsupported' } : { kind: 'ok', publishType: 'message' },
+    maxImageBytes: 10_000_000,
+    maxTotalImageBytes: 50_000_000,
+    imageTypes: ['image/jpeg', 'image/png'],
+    publishType: ({ images, video }) => {
+      if (images > 10) return { kind: 'too_many_images', max: 10 };
+      return { kind: 'ok', publishType: images > 0 || video ? 'media' : 'message' };
+    },
   },
   x_com: {
     name: () => m.provider_x_com(),

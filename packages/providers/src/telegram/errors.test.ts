@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { egressError, type ScriptedExchange, TEST_NOW } from '../_kit/testing.ts';
-import { BOT_TOKEN, failure, identify, methodUrl, publish } from './testing.ts';
+import {
+  BOT_TOKEN,
+  failure,
+  filesFor,
+  identify,
+  methodUrl,
+  photo,
+  publish,
+  video,
+} from './testing.ts';
 
 const SEND = 'sendMessage';
 
@@ -61,6 +70,21 @@ describe('telegram error mapping', () => {
     const looked = await identify([{ ...lost, url: methodUrl('getMe') }]);
     expect(looked.error).toEqual({ kind: 'transient', detail: 'network' });
     expect(leaked(looked)).toEqual([]);
+  });
+
+  it.each([
+    ['sendPhoto', [photo('p1')]],
+    ['sendVideo', [video('v1')]],
+    ['sendMediaGroup', [photo('p1'), video('v1')]],
+  ])('keeps the token out of a rejected and a lost %s', async (method, media) => {
+    const options = { postType: 'media', item: { media }, files: filesFor(media) };
+    const rejected = await publish([failure(method, 400, 'Bad Request: wrong file')], options);
+    expect(rejected.error).toMatchObject({ kind: 'permanent', code: 'request_rejected' });
+    expect(leaked(rejected)).toEqual([]);
+    const error = Object.assign(egressError('network'), { message: `reset ${methodUrl(method)}` });
+    const lost = await publish([{ method: 'POST', url: methodUrl(method), error }], options);
+    expect(lost.error).toEqual({ kind: 'ambiguous', detail: 'network' });
+    expect(leaked(lost)).toEqual([]);
   });
 
   it('refuses a token of the wrong shape before any request', async () => {

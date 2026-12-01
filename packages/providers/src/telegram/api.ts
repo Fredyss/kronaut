@@ -8,6 +8,7 @@ import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { toProviderFailure, unexpectedResponse } from '../_kit/failure.ts';
 import { send, tryJson } from '../_kit/http.ts';
+import { type FilePart, type MultipartBody, multipartFiles } from '../_kit/multipart.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const API = 'https://api.telegram.org';
@@ -28,6 +29,7 @@ export interface BotCall {
   readonly method: string;
   readonly params: Readonly<Record<string, unknown>>;
   readonly effect: StepEffect;
+  readonly files?: readonly FilePart[];
 }
 
 export function botToken(token: string | undefined): string {
@@ -64,11 +66,21 @@ function telegramError(
   });
 }
 
+function encode({ params, files }: BotCall): MultipartBody | { type: string; body: string } {
+  if (files === undefined) return { type: 'application/json', body: JSON.stringify(params) };
+  const fields = Object.entries(params).map(([name, value]) => [
+    name,
+    typeof value === 'string' ? value : JSON.stringify(value),
+  ]);
+  return multipartFiles(Object.fromEntries(fields), files);
+}
+
 async function request<T>(ctx: BaseContext, call: BotCall, schema: z.ZodType<T>): Promise<T> {
+  const { type, body: payload } = encode(call);
   const response = await send(ctx, call.effect, botUrl(call.token, call.method), {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify(call.params),
+    headers: { 'content-type': type, accept: 'application/json' },
+    body: payload,
   });
   const body = envelope.safeParse(await tryJson(response)).data ?? {};
   if (response.status < 200 || response.status > 299) {

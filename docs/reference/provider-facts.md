@@ -491,6 +491,10 @@ Telegram section checked 2026-12-01 against core.telegram.org (TG1–TG4); the B
   - Photos: at most 10 MB, width plus height at most 10000, ratio at most 20. Videos: "up to 50 MB".
   - Albums (`sendMediaGroup`): "must include 2-10 items" of photos, live photos, videos, documents or audio; "Documents and audio files can only be grouped in an album with messages of the same type". Captions are per item; which item shows the album caption is **not stated**. The answer is an array of `Message`.
   - Kronaut's mapping: multipart upload through egress (the URL limits are lower); videos over 50 MB are blocked in the composer.
+    - Post type `media`: 1 photo → `sendPhoto`, 1 video (the MP4 master) → `sendVideo`, 2–10 → `sendMediaGroup` with `attach://file<n>` parts. The post text is the `caption` (≤ 1024 `utf16`), on item 1 only in an album. Photos are JPEG or PNG; sides and ratio are checked again before the send.
+    - All files of one send stay ≤ 50 MB together, because they go in one request under the 30 s provider egress deadline.
+    - No alt-text or AI-label field is listed, so none is sent.
+    - **Live-test items:** an album that mixes photos and videos (implied by the docs, not stated); which item shows the album caption; WebP as a photo.
 - **Links** (TG3 "Message links"). Public: `https://t.me/<username>/<id>`. Private: `https://t.me/c/<channel>/<id>`, where `channel` is the MTProto channel id; its relation to the Bot API chat id is **not stated** (TG3 points to a conversion page not yet read).
   - Kronaut's mapping: a post URL only for channels with a `username`; private channels publish without a URL until the live test settles the id form.
 - **Limits** (TG2 "My bot is hitting limits"). "In a single chat, avoid sending more than one message per second"; "In a group, bots are not be able to send more than 20 messages per minute"; about 30 messages per second per bot overall (paid broadcasts raise it). Limits for channels specifically are **not stated**. Flood control answers with `parameters.retry_after`, the seconds to wait (TG1 "ResponseParameters").

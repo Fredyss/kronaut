@@ -26,7 +26,7 @@
   - IG `is_ai_generated`, TikTok `is_aigc`, X `made_with_ai`, YouTube `containsSyntheticMedia`.
   - The flag is sticky for agent-generated media.
   - Compose sets it per image as `aiGenerated` on the upload. The flag lives on the deduplicated `media_assets` row, so an upload can set it but never clear it; clearing belongs to the media library.
-  - Of the shipped networks Instagram takes it (`is_ai_generated` on the single image, the carousel parent and the Reel), and so do Facebook Reels (`is_ai_generated` on `finish`). Threads, Facebook photo posts, Bluesky, Mastodon and LinkedIn have no such field (checked 2026-10-27; Threads re-checked 2026-10-28 against the `POST /{threads-user-id}/threads` reference).
+  - Of the shipped networks Instagram takes it (`is_ai_generated` on the single image, the carousel parent and the Reel), and so do Facebook Reels (`is_ai_generated` on `finish`). Threads, Facebook photo posts, Bluesky, Mastodon and LinkedIn have no such field (checked 2026-10-27; Threads re-checked 2026-10-28 against the `POST /{threads-user-id}/threads` reference). Telegram lists neither alt text nor an AI label ([provider facts](../reference/provider-facts.md), checked 2026-12-01).
 - **Media library** (`/media`):
   - A grid of thumbnails, newest first, with an All / Images / Videos filter, loaded in pages.
   - The asset panel shows the preview, type, size, dimensions, duration and upload date. It edits the default alt text, clears the AI label where allowed, and lists the posts that use the asset, with links.
@@ -36,7 +36,7 @@
   - The video belongs to the content, so a customized copy shares the default's video and its upload. A registry in the compose form holds each upload by a local id.
   - Picking a video starts the upload at once: the create call with an idempotency key, then 8 MiB parts in sequence (each retried up to 3 times on a network error or 5xx), then complete, then a poll every 3 s until the master is ready or rejected. A duplicate master switches to the kept asset. Removing the video or leaving compose aborts it; the server collects expired uploads.
   - The video row shows a muted preview, progress, processing, the duration, or the rejection reason, with Retry on an error, and an alt-text field as images have. The AI label is sent on create, or set later through `media.mark_ai`, and locks once the asset reports it.
-  - A ready master is checked against the destination post type's `video` rules (mime, size, duration, aspect, and the frame rate and pixel count when the network sets them, as Mastodon instances do) with the `@kronaut/compose` issue codes. Instagram and Facebook publish it as `reel`, and Threads, Mastodon and LinkedIn as `video`, with the alt text; the other networks show video as not supported yet. Submitting waits until every used video is ready.
+  - A ready master is checked against the destination post type's `video` rules (mime, size, duration, aspect, and the frame rate and pixel count when the network sets them, as Mastodon instances do) with the `@kronaut/compose` issue codes. Instagram and Facebook publish it as `reel`, Threads, Mastodon and LinkedIn as `video`, with the alt text, and Telegram as `media` without it; the other networks show video as not supported yet. Submitting waits until every used video is ready.
 - **Platform-mandated UX:**
   - **TikTok:**
     - no default privacy, and interaction toggles default off
