@@ -20,4 +20,6 @@
 
 **Approval:** a person's decision that a post may be scheduled as it is. Only people approve; an API key or agent never does.
 
+**Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval or an exempt policy grants it; an API key never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
+
 **API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace.
