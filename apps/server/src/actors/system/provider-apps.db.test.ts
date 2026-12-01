@@ -256,11 +256,20 @@ describe('system.provider_apps entries', () => {
     expect(instagram?.command).toEqual(expect.any(String));
   });
 
-  it('gives bluesky null scopes and no caveats', async () => {
+  it('gives bluesky its scopes and no caveats', async () => {
     expect(await entry('bluesky')).toMatchObject({
-      scopes: null,
+      scopes: ['atproto', 'transition:generic'],
       setupCaveats: [],
       command: registerCommandLine('bluesky'),
+    });
+  });
+
+  it('carries the pinterest scopes and its trial access caveat', async () => {
+    const { providers: entries } = await body(routesFor(registry(['pinterest']), BASE));
+    expect(entries.find((e) => e.provider === 'pinterest')).toMatchObject({
+      scopes: ['boards:read', 'boards:write', 'pins:read', 'pins:write', 'user_accounts:read'],
+      setupCaveats: [{ kind: 'trial_access', checked: '2026-11-30' }],
+      command: registerCommandLine('pinterest'),
     });
   });
 

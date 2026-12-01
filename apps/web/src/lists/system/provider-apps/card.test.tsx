@@ -4,7 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../../app.tsx';
-import { PROVIDER_APPS, providerApp } from './testing.ts';
+import { PROVIDER_APPS, providerApp } from './testing.tsx';
 
 afterEach(cleanup);
 

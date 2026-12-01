@@ -14,6 +14,7 @@
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
 /** @typedef {{}} System_Guide_Caveat_Business_VerificationInputs */
@@ -22,6 +23,7 @@
 /** @typedef {{}} System_Guide_Caveat_Login_AvailabilityInputs */
 /** @typedef {{}} System_Guide_Caveat_Paid_UsageInputs */
 /** @typedef {{}} System_Guide_Caveat_Test_Mode_Token_ExpiryInputs */
+/** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
@@ -29,17 +31,52 @@
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
 /** @typedef {{}} System_Guide_Copy_CommandInputs */
 /** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_3Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_4Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_3Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_6Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
 /** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_1Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_2Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_4Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_5Inputs */
 /** @typedef {{}} System_Guide_ScopesInputs */
 /** @typedef {{}} System_Guide_Steps_TitleInputs */
+/** @typedef {{}} System_Guide_Threads_Step_1Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_2Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_5Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_6Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_1Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_2Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_4Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_5Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_6Inputs */
 /** @typedef {{}} System_Incident_App_Credentials_InvalidInputs */
 /** @typedef {{}} System_Incident_App_SuspendedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Incident_OccurrencesInputs */
@@ -136,6 +173,10 @@ export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) =>
 	return /** @type {LocalizedString} */ (`Background jobs`)
 };
 
+export const system_guide_bluesky_step_1 = /** @type {(inputs: System_Guide_Bluesky_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bluesky needs no developer app: the network reads Kronaut's client description from this server. KRONAUT_PUBLIC_URL must be a public HTTPS address with no port number. Run the command below on the server.`)
+};
+
 export const system_guide_callback = /** @type {(inputs: System_Guide_CallbackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Callback URL`)
 };
@@ -168,6 +209,10 @@ export const system_guide_caveat_test_mode_token_expiry = /** @type {(inputs: Sy
 	return /** @type {LocalizedString} */ (`While the app is in test mode, the network ends sign-ins after a few days and every channel has to reconnect.`)
 };
 
+export const system_guide_caveat_trial_access = /** @type {(inputs: System_Guide_Caveat_Trial_AccessInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network reviews the app before it gives you its ID and secret. After approval the app starts with trial access, and posts it creates are visible only to you until the network upgrades the app.`)
+};
+
 export const system_guide_caveats = /** @type {(inputs: System_Guide_CaveatsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Before you start`)
 };
@@ -196,6 +241,58 @@ export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_Fa
 	return /** @type {LocalizedString} */ (`Couldn't copy.`)
 };
 
+export const system_guide_discord_bot_step_1 = /** @type {(inputs: System_Guide_Discord_Bot_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Use the same application as the Discord channel, or create one in the Discord Developer Portal with "Create App".`)
+};
+
+export const system_guide_discord_bot_step_2 = /** @type {(inputs: System_Guide_Discord_Bot_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under OAuth2, add the callback URL below to Redirects. It differs from the Discord channel's callback URL, so an application used for both has both.`)
+};
+
+export const system_guide_discord_bot_step_3 = /** @type {(inputs: System_Guide_Discord_Bot_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Bot, select "Reset Token" and copy the token. In the bot's settings, require the OAuth2 code grant. Kronaut asks for the bot's channel permissions itself when someone adds it.`)
+};
+
+export const system_guide_discord_bot_step_4 = /** @type {(inputs: System_Guide_Discord_Bot_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Client ID and Client Secret from OAuth2 and run the command below on the server, with the token in DISCORD_BOT_TOKEN.`)
+};
+
+export const system_guide_discord_step_1 = /** @type {(inputs: System_Guide_Discord_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In the Discord Developer Portal, select "Create App", name the application and select Create.`)
+};
+
+export const system_guide_discord_step_2 = /** @type {(inputs: System_Guide_Discord_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under OAuth2, add the callback URL below to Redirects.`)
+};
+
+export const system_guide_discord_step_3 = /** @type {(inputs: System_Guide_Discord_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Client ID and Client Secret from OAuth2 and run the command below on the server.`)
+};
+
+export const system_guide_facebook_step_1 = /** @type {(inputs: System_Guide_Facebook_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app with the use case "Manage everything on your Page".`)
+};
+
+export const system_guide_facebook_step_2 = /** @type {(inputs: System_Guide_Facebook_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In the Dashboard, open "Customize the Manage everything on your Page use case" and add each permission listed below.`)
+};
+
+export const system_guide_facebook_step_3 = /** @type {(inputs: System_Guide_Facebook_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Facebook Login for Business, open Settings and add the callback URL below as a redirect URI. It must match exactly.`)
+};
+
+export const system_guide_facebook_step_4 = /** @type {(inputs: System_Guide_Facebook_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`In the app's basic settings, set the Data Deletion Request URL to ${i?.origin}/v1/meta/facebook/deletion. Meta asks for it before you can publish the app.`)
+};
+
+export const system_guide_facebook_step_5 = /** @type {(inputs: System_Guide_Facebook_Step_5Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Where the app's login settings offer a deauthorize callback URL, set it to ${i?.origin}/v1/meta/facebook/deauthorize.`)
+};
+
+export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Facebook_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the app ID and app secret of this Meta app and run the command below on the server.`)
+};
+
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app of the Business type and add the Instagram use case with "API setup with Instagram login".`)
 };
@@ -220,12 +317,76 @@ export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_In
 	return /** @type {LocalizedString} */ (`Copy the Instagram app ID and Instagram app secret, not the Meta ones, and run the command below on the server.`)
 };
 
+export const system_guide_linkedin_step_1 = /** @type {(inputs: System_Guide_Linkedin_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`LinkedIn asks for a LinkedIn Page when you create the app. If you have none, create one first. Kronaut still posts to members' personal profiles.`)
+};
+
+export const system_guide_linkedin_step_2 = /** @type {(inputs: System_Guide_Linkedin_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Create the app at linkedin.com/developers/apps/new and choose your Page.`)
+};
+
+export const system_guide_linkedin_step_3 = /** @type {(inputs: System_Guide_Linkedin_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Products, add "Sign In with LinkedIn using OpenID Connect" and "Share on LinkedIn".`)
+};
+
+export const system_guide_linkedin_step_4 = /** @type {(inputs: System_Guide_Linkedin_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Auth, add the callback URL below as a redirect URL.`)
+};
+
+export const system_guide_linkedin_step_5 = /** @type {(inputs: System_Guide_Linkedin_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Client ID and Client Secret from Auth and run the command below on the server.`)
+};
+
+export const system_guide_pinterest_step_1 = /** @type {(inputs: System_Guide_Pinterest_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sign in to developers.pinterest.com with a business account that has a verified email, and accept the Developer Terms under My apps.`)
+};
+
+export const system_guide_pinterest_step_2 = /** @type {(inputs: System_Guide_Pinterest_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Select "Connect app" and send the request form. Pinterest reviews it and answers by email; the app ID and secret exist only after approval.`)
+};
+
+export const system_guide_pinterest_step_3 = /** @type {(inputs: System_Guide_Pinterest_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`After approval, under My apps, select Manage, then Configure, and add the callback URL below as a redirect URI.`)
+};
+
+export const system_guide_pinterest_step_4 = /** @type {(inputs: System_Guide_Pinterest_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the app ID and app secret and run the command below on the server.`)
+};
+
+export const system_guide_pinterest_step_5 = /** @type {(inputs: System_Guide_Pinterest_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To make Pins visible to everyone, request Standard access with Upgrade under My apps. Pinterest asks for a screen recording of the connect flow.`)
+};
+
 export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Permissions Kronaut asks for`)
 };
 
 export const system_guide_steps_title = /** @type {(inputs: System_Guide_Steps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Set up the app`)
+};
+
+export const system_guide_threads_step_1 = /** @type {(inputs: System_Guide_Threads_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Meta for Developers, create an app with the Threads use case.`)
+};
+
+export const system_guide_threads_step_2 = /** @type {(inputs: System_Guide_Threads_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Use cases, open the Threads API use case and add each permission listed below.`)
+};
+
+export const system_guide_threads_step_3 = /** @type {(inputs: System_Guide_Threads_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In the use case's Settings, add the callback URL below under "Client OAuth Settings". It must match exactly.`)
+};
+
+export const system_guide_threads_step_4 = /** @type {(inputs: System_Guide_Threads_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`In the same settings, set the "Deauthorize callback URL" to ${i?.origin}/v1/meta/threads/deauthorize and the "Data Deletion Requests URL" to ${i?.origin}/v1/meta/threads/deletion.`)
+};
+
+export const system_guide_threads_step_5 = /** @type {(inputs: System_Guide_Threads_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under "Add or Remove Threads Test Users", add each Threads account as a Threads Tester. The account accepts the invite in Threads under Account Settings, Website permissions.`)
+};
+
+export const system_guide_threads_step_6 = /** @type {(inputs: System_Guide_Threads_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Threads app ID and Threads app secret, not the Meta or Instagram ones, and run the command below on the server.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {
@@ -238,6 +399,30 @@ export const system_guide_x_com_step_2 = /** @type {(inputs: System_Guide_X_Com_
 
 export const system_guide_x_com_step_3 = /** @type {(inputs: System_Guide_X_Com_Step_3Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Copy the OAuth 2.0 Client ID and Client Secret, not the API key and secret, and run the command below on the server.`)
+};
+
+export const system_guide_youtube_step_1 = /** @type {(inputs: System_Guide_Youtube_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Google Cloud, create a project and enable the YouTube Data API v3.`)
+};
+
+export const system_guide_youtube_step_2 = /** @type {(inputs: System_Guide_Youtube_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Google Auth platform, open Branding and select Get Started. Fill in the app information, choose External as the audience, add your contact information and select Create.`)
+};
+
+export const system_guide_youtube_step_3 = /** @type {(inputs: System_Guide_Youtube_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Data Access, select "Add or Remove Scopes" and add each permission listed below.`)
+};
+
+export const system_guide_youtube_step_4 = /** @type {(inputs: System_Guide_Youtube_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Clients, select Create Client, choose Web application, add the callback URL below as an authorized redirect URI and select Create.`)
+};
+
+export const system_guide_youtube_step_5 = /** @type {(inputs: System_Guide_Youtube_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Audience, select Publish app. While the app is in testing, sign-ins expire after 7 days.`)
+};
+
+export const system_guide_youtube_step_6 = /** @type {(inputs: System_Guide_Youtube_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the client ID and client secret of that client and run the command below on the server.`)
 };
 
 export const system_incident_app_credentials_invalid = /** @type {(inputs: System_Incident_App_Credentials_InvalidInputs) => LocalizedString} */ () => {

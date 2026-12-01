@@ -14,6 +14,7 @@
 /** @typedef {{}} System_Cron_RunningInputs */
 /** @typedef {{}} System_Cron_StaleInputs */
 /** @typedef {{}} System_Cron_TitleInputs */
+/** @typedef {{}} System_Guide_Bluesky_Step_1Inputs */
 /** @typedef {{}} System_Guide_CallbackInputs */
 /** @typedef {{}} System_Guide_Caveat_App_ReviewInputs */
 /** @typedef {{}} System_Guide_Caveat_Business_VerificationInputs */
@@ -22,6 +23,7 @@
 /** @typedef {{}} System_Guide_Caveat_Login_AvailabilityInputs */
 /** @typedef {{}} System_Guide_Caveat_Paid_UsageInputs */
 /** @typedef {{}} System_Guide_Caveat_Test_Mode_Token_ExpiryInputs */
+/** @typedef {{}} System_Guide_Caveat_Trial_AccessInputs */
 /** @typedef {{}} System_Guide_CaveatsInputs */
 /** @typedef {{}} System_Guide_CommandInputs */
 /** @typedef {{}} System_Guide_Command_HintInputs */
@@ -29,17 +31,52 @@
 /** @typedef {{}} System_Guide_Copy_CallbackInputs */
 /** @typedef {{}} System_Guide_Copy_CommandInputs */
 /** @typedef {{}} System_Guide_Copy_FailedInputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_3Inputs */
+/** @typedef {{}} System_Guide_Discord_Bot_Step_4Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_1Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_2Inputs */
+/** @typedef {{}} System_Guide_Discord_Step_3Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
+/** @typedef {{}} System_Guide_Facebook_Step_6Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
 /** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_1Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_2Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_3Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_4Inputs */
+/** @typedef {{}} System_Guide_Linkedin_Step_5Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_1Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_2Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_3Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_4Inputs */
+/** @typedef {{}} System_Guide_Pinterest_Step_5Inputs */
 /** @typedef {{}} System_Guide_ScopesInputs */
 /** @typedef {{}} System_Guide_Steps_TitleInputs */
+/** @typedef {{}} System_Guide_Threads_Step_1Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_2Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_3Inputs */
+/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_5Inputs */
+/** @typedef {{}} System_Guide_Threads_Step_6Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_1Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_2Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_3Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_4Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_5Inputs */
+/** @typedef {{}} System_Guide_Youtube_Step_6Inputs */
 /** @typedef {{}} System_Incident_App_Credentials_InvalidInputs */
 /** @typedef {{}} System_Incident_App_SuspendedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} System_Incident_OccurrencesInputs */
@@ -138,6 +175,10 @@ export const system_cron_title = /** @type {(inputs: System_Cron_TitleInputs) =>
 	return /** @type {LocalizedString} */ (`Úlohy na pozadí`)
 };
 
+export const system_guide_bluesky_step_1 = /** @type {(inputs: System_Guide_Bluesky_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bluesky nepotrebuje vývojársku aplikáciu: sieť si popis klienta Kronaut načíta z tohto servera. KRONAUT_PUBLIC_URL musí byť verejná HTTPS adresa bez čísla portu. Na serveri spustite príkaz uvedený nižšie.`)
+};
+
 export const system_guide_callback = /** @type {(inputs: System_Guide_CallbackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`URL spätného volania`)
 };
@@ -170,6 +211,10 @@ export const system_guide_caveat_test_mode_token_expiry = /** @type {(inputs: Sy
 	return /** @type {LocalizedString} */ (`Kým je aplikácia v testovacom režime, sieť po niekoľkých dňoch ukončí prihlásenia a každý kanál treba znova pripojiť.`)
 };
 
+export const system_guide_caveat_trial_access = /** @type {(inputs: System_Guide_Caveat_Trial_AccessInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sieť aplikáciu posúdi skôr, než vám dá jej ID a tajný kľúč. Po schválení aplikácia začína so skúšobným prístupom a príspevky, ktoré vytvorí, vidíte len vy, kým sieť aplikáciu nepovýši.`)
+};
+
 export const system_guide_caveats = /** @type {(inputs: System_Guide_CaveatsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skôr než začnete`)
 };
@@ -198,6 +243,58 @@ export const system_guide_copy_failed = /** @type {(inputs: System_Guide_Copy_Fa
 	return /** @type {LocalizedString} */ (`Kopírovanie zlyhalo.`)
 };
 
+export const system_guide_discord_bot_step_1 = /** @type {(inputs: System_Guide_Discord_Bot_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Použite tú istú aplikáciu ako pre kanál Discord, alebo vytvorte novú v Discord Developer Portal cez „Create App“.`)
+};
+
+export const system_guide_discord_bot_step_2 = /** @type {(inputs: System_Guide_Discord_Bot_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti OAuth2 pridajte URL spätného volania uvedenú nižšie do Redirects. Líši sa od URL spätného volania kanála Discord, takže aplikácia použitá pre oboje má obe.`)
+};
+
+export const system_guide_discord_bot_step_3 = /** @type {(inputs: System_Guide_Discord_Bot_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Bot vyberte „Reset Token“ a skopírujte token. V nastaveniach bota vyžadujte OAuth2 code grant. O oprávnenia bota v kanáloch Kronaut požiada sám, keď ho niekto pridá.`)
+};
+
+export const system_guide_discord_bot_step_4 = /** @type {(inputs: System_Guide_Discord_Bot_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti OAuth2 skopírujte Client ID a Client Secret a na serveri spustite príkaz uvedený nižšie, s tokenom v DISCORD_BOT_TOKEN.`)
+};
+
+export const system_guide_discord_step_1 = /** @type {(inputs: System_Guide_Discord_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Discord Developer Portal vyberte „Create App“, pomenujte aplikáciu a vyberte Create.`)
+};
+
+export const system_guide_discord_step_2 = /** @type {(inputs: System_Guide_Discord_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti OAuth2 pridajte URL spätného volania uvedenú nižšie do Redirects.`)
+};
+
+export const system_guide_discord_step_3 = /** @type {(inputs: System_Guide_Discord_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti OAuth2 skopírujte Client ID a Client Secret a na serveri spustite príkaz uvedený nižšie.`)
+};
+
+export const system_guide_facebook_step_1 = /** @type {(inputs: System_Guide_Facebook_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Meta for Developers vytvorte aplikáciu s prípadom použitia „Manage everything on your Page“.`)
+};
+
+export const system_guide_facebook_step_2 = /** @type {(inputs: System_Guide_Facebook_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Dashboard otvorte „Customize the Manage everything on your Page use case“ a pridajte každé oprávnenie uvedené nižšie.`)
+};
+
+export const system_guide_facebook_step_3 = /** @type {(inputs: System_Guide_Facebook_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Facebook Login for Business otvorte Settings a pridajte URL spätného volania uvedenú nižšie ako redirect URI. Musí sa zhodovať presne.`)
+};
+
+export const system_guide_facebook_step_4 = /** @type {(inputs: System_Guide_Facebook_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`V základných nastaveniach aplikácie zadajte ako Data Deletion Request URL ${i?.origin}/v1/meta/facebook/deletion. Meta túto URL vyžaduje skôr, než budete môcť aplikáciu uverejniť.`)
+};
+
+export const system_guide_facebook_step_5 = /** @type {(inputs: System_Guide_Facebook_Step_5Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ak prihlasovacie nastavenia aplikácie ponúkajú URL spätného volania pri zrušení autorizácie, zadajte do nej ${i?.origin}/v1/meta/facebook/deauthorize.`)
+};
+
+export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Facebook_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte app ID a app secret tejto aplikácie Meta a na serveri spustite príkaz uvedený nižšie.`)
+};
+
 export const system_guide_instagram_step_1 = /** @type {(inputs: System_Guide_Instagram_Step_1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`V Meta for Developers vytvorte aplikáciu typu Business a pridajte do nej prípad použitia Instagram s možnosťou „API setup with Instagram login“.`)
 };
@@ -222,12 +319,76 @@ export const system_guide_instagram_step_6 = /** @type {(inputs: System_Guide_In
 	return /** @type {LocalizedString} */ (`Skopírujte Instagram app ID a Instagram app secret, nie tie od Mety, a na serveri spustite príkaz uvedený nižšie.`)
 };
 
+export const system_guide_linkedin_step_1 = /** @type {(inputs: System_Guide_Linkedin_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pri vytváraní aplikácie LinkedIn vyžaduje LinkedIn Page. Ak žiadnu nemáte, najprv ju vytvorte. Kronaut aj tak uverejňuje na osobné profily členov.`)
+};
+
+export const system_guide_linkedin_step_2 = /** @type {(inputs: System_Guide_Linkedin_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvorte aplikáciu na linkedin.com/developers/apps/new a vyberte svoju Page.`)
+};
+
+export const system_guide_linkedin_step_3 = /** @type {(inputs: System_Guide_Linkedin_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Products pridajte „Sign In with LinkedIn using OpenID Connect“ a „Share on LinkedIn“.`)
+};
+
+export const system_guide_linkedin_step_4 = /** @type {(inputs: System_Guide_Linkedin_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Auth pridajte URL spätného volania uvedenú nižšie ako URL presmerovania.`)
+};
+
+export const system_guide_linkedin_step_5 = /** @type {(inputs: System_Guide_Linkedin_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Auth skopírujte Client ID a Client Secret a na serveri spustite príkaz uvedený nižšie.`)
+};
+
+export const system_guide_pinterest_step_1 = /** @type {(inputs: System_Guide_Pinterest_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prihláste sa na developers.pinterest.com firemným účtom s overeným e-mailom a v časti My apps prijmite Developer Terms.`)
+};
+
+export const system_guide_pinterest_step_2 = /** @type {(inputs: System_Guide_Pinterest_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte „Connect app“ a odošlite formulár so žiadosťou. Pinterest ju posúdi a odpovie e-mailom; ID a tajný kľúč aplikácie existujú až po schválení.`)
+};
+
+export const system_guide_pinterest_step_3 = /** @type {(inputs: System_Guide_Pinterest_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Po schválení v časti My apps vyberte Manage, potom Configure a pridajte URL spätného volania uvedenú nižšie ako URI presmerovania.`)
+};
+
+export const system_guide_pinterest_step_4 = /** @type {(inputs: System_Guide_Pinterest_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte ID a tajný kľúč aplikácie a na serveri spustite príkaz uvedený nižšie.`)
+};
+
+export const system_guide_pinterest_step_5 = /** @type {(inputs: System_Guide_Pinterest_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aby boli piny viditeľné pre všetkých, požiadajte v časti My apps cez Upgrade o prístup Standard. Pinterest si vyžiada videozáznam obrazovky s postupom pripojenia.`)
+};
+
 export const system_guide_scopes = /** @type {(inputs: System_Guide_ScopesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Oprávnenia, o ktoré Kronaut žiada`)
 };
 
 export const system_guide_steps_title = /** @type {(inputs: System_Guide_Steps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nastavenie aplikácie`)
+};
+
+export const system_guide_threads_step_1 = /** @type {(inputs: System_Guide_Threads_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Meta for Developers vytvorte aplikáciu s prípadom použitia Threads.`)
+};
+
+export const system_guide_threads_step_2 = /** @type {(inputs: System_Guide_Threads_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Use cases otvorte prípad použitia Threads API a pridajte každé oprávnenie uvedené nižšie.`)
+};
+
+export const system_guide_threads_step_3 = /** @type {(inputs: System_Guide_Threads_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V nastaveniach (Settings) prípadu použitia pridajte URL spätného volania uvedenú nižšie do „Client OAuth Settings“. Musí sa zhodovať presne.`)
+};
+
+export const system_guide_threads_step_4 = /** @type {(inputs: System_Guide_Threads_Step_4Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`V tých istých nastaveniach zadajte do „Deauthorize callback URL“ ${i?.origin}/v1/meta/threads/deauthorize a do „Data Deletion Requests URL“ ${i?.origin}/v1/meta/threads/deletion.`)
+};
+
+export const system_guide_threads_step_5 = /** @type {(inputs: System_Guide_Threads_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti „Add or Remove Threads Test Users“ pridajte každý účet Threads ako Threads Tester. Účet pozvánku prijme v Threads v časti Account Settings, Website permissions.`)
+};
+
+export const system_guide_threads_step_6 = /** @type {(inputs: System_Guide_Threads_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte Threads app ID a Threads app secret, nie tie od Mety ani Instagramu, a na serveri spustite príkaz uvedený nižšie.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {
@@ -240,6 +401,30 @@ export const system_guide_x_com_step_2 = /** @type {(inputs: System_Guide_X_Com_
 
 export const system_guide_x_com_step_3 = /** @type {(inputs: System_Guide_X_Com_Step_3Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skopírujte OAuth 2.0 Client ID a Client Secret, nie API kľúč a jeho tajný kľúč, a na serveri spustite príkaz uvedený nižšie.`)
+};
+
+export const system_guide_youtube_step_1 = /** @type {(inputs: System_Guide_Youtube_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Google Cloud vytvorte projekt a zapnite YouTube Data API v3.`)
+};
+
+export const system_guide_youtube_step_2 = /** @type {(inputs: System_Guide_Youtube_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Google Auth platform otvorte Branding a vyberte Get Started. Vyplňte údaje o aplikácii, ako publikum zvoľte External, pridajte svoje kontaktné údaje a vyberte Create.`)
+};
+
+export const system_guide_youtube_step_3 = /** @type {(inputs: System_Guide_Youtube_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Data Access vyberte „Add or Remove Scopes“ a pridajte každé oprávnenie uvedené nižšie.`)
+};
+
+export const system_guide_youtube_step_4 = /** @type {(inputs: System_Guide_Youtube_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Clients vyberte Create Client, zvoľte Web application, pridajte URL spätného volania uvedenú nižšie ako autorizované URI presmerovania a vyberte Create.`)
+};
+
+export const system_guide_youtube_step_5 = /** @type {(inputs: System_Guide_Youtube_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V časti Audience vyberte Publish app. Kým je aplikácia v testovaní, prihlásenia vypršia po 7 dňoch.`)
+};
+
+export const system_guide_youtube_step_6 = /** @type {(inputs: System_Guide_Youtube_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skopírujte ID klienta a tajný kľúč klienta tohto klienta a na serveri spustite príkaz uvedený nižšie.`)
 };
 
 export const system_incident_app_credentials_invalid = /** @type {(inputs: System_Incident_App_Credentials_InvalidInputs) => LocalizedString} */ () => {

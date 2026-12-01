@@ -40,6 +40,14 @@ function images(minCount: number, maxCount: number): MediaLimits {
 
 export const videoPolling = { pollIntervalMs: 30_000, giveUpAfterMs: 30 * 60_000 };
 
+export const PINTEREST_SCOPES = [
+  'boards:read',
+  'boards:write',
+  'pins:read',
+  'pins:write',
+  'user_accounts:read',
+] as const;
+
 export const pinterestManifest: ProviderManifest<PinterestSettings> = {
   id: 'pinterest',
   apiVersion: { version: 'v5' },
@@ -50,6 +58,7 @@ export const pinterestManifest: ProviderManifest<PinterestSettings> = {
     accessTtlMs: 30 * DAY_MS,
     refreshTtlMs: 60 * DAY_MS,
     warnLeadMs: DAY_MS,
+    scopes: PINTEREST_SCOPES,
   },
   postTypes: [
     {
@@ -112,4 +121,5 @@ export const pinterestManifest: ProviderManifest<PinterestSettings> = {
   egressHosts: ['api.pinterest.com', 'pinterest-media-upload.s3-accelerate.amazonaws.com'],
   manualOnly: true,
   accountSettingOptions: boardOptions,
+  setupCaveats: [{ kind: 'trial_access', checked: '2026-11-30' }],
 };

@@ -2,7 +2,7 @@ import { createApiClient } from '@kronaut/sdk';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { providerAppsQuery } from './queries.ts';
-import { PROVIDER_APPS } from './testing.ts';
+import { PROVIDER_APPS } from './testing.tsx';
 
 describe('providerAppsQuery', () => {
   it('reads the workspace provider apps under its own key', async () => {

@@ -156,6 +156,6 @@ risk:
   max_diff_lines: 400
 
 host_commands:
-  check: pnpm check && pnpm test:db && pnpm test:e2e
+  check: pnpm check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow && gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts=origin/main..HEAD . && pnpm test:db && pnpm test:e2e
   test: pnpm test && pnpm test:db
   required: true

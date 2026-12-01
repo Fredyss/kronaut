@@ -17,9 +17,8 @@ import {
 import { appSecret, authorizeUrl, exchangeCode, grantedScopes } from '../_kit/discord/oauth.ts';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
+import { DISCORD_SCOPES } from './manifest.ts';
 import type { DiscordCredentials } from './webhook.ts';
-
-const SCOPES = ['webhook.incoming', 'guilds'] as const;
 
 const tokenResponse = z.looseObject({
   access_token: z.string().min(1),
@@ -47,7 +46,10 @@ export async function connectStart(
   input: ConnectStartInput,
 ): Promise<ConnectStart> {
   appSecret(input.app.clientSecret, 'client_secret_missing');
-  return { authorizationUrl: authorizeUrl(input, { scope: SCOPES.join(' ') }), pending: {} };
+  return {
+    authorizationUrl: authorizeUrl(input, { scope: DISCORD_SCOPES.join(' ') }),
+    pending: {},
+  };
 }
 
 async function guildName(

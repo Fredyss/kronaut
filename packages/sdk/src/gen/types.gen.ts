@@ -5284,7 +5284,7 @@ export type SystemProviderAppsResponses = {
             scopes: Array<string> | null;
             setupCaveats: Array<{
                 checked: string;
-                kind: 'app_review' | 'business_verification' | 'paid_usage' | 'test_mode_token_expiry' | 'legal_entity' | 'login_availability';
+                kind: 'app_review' | 'business_verification' | 'paid_usage' | 'test_mode_token_expiry' | 'legal_entity' | 'login_availability' | 'trial_access';
             }>;
             workspaceApps: boolean;
         }>;

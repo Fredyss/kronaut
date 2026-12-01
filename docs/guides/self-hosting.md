@@ -129,9 +129,9 @@ docker compose ps
 
 ## 5. Provider apps
 
-Follow [Bluesky app setup](../architecture/11-operations.md), [Instagram app setup](../architecture/11-operations.md), [Threads app setup](../architecture/11-operations.md), [Facebook app setup](../architecture/11-operations.md) and [LinkedIn app setup](../architecture/11-operations.md) in the Operations chapter. Run each `kronaut …` command there as `docker compose run --rm cli kronaut …`.
+Each network needs an app in its developer console before anyone can connect a channel. Put your email in `KRONAUT_INSTANCE_ADMINS` (§4), then open **Settings → System → Network apps**: each network there has a guide with the console steps, this server's callback URL, the permissions Kronaut asks for, the caveats with the date they were checked, and the exact register command to copy.
 
-Commands that read stdin need `-T`:
+Registration stays on the command line, so secrets never pass through the browser. Export the secret in the environment variable the command names, then run it in the folder with `compose.yaml`; commands that read stdin need `-T`:
 
 ```sh
 printf '%s' "$INSTAGRAM_APP_SECRET" | docker compose run --rm -T cli kronaut provider-app register instagram --client-id <instagram app id>
@@ -143,35 +143,26 @@ printf '%s' "$PINTEREST_APP_SECRET" | docker compose run --rm -T cli kronaut pro
 printf '%s' "$X_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app register x_com --client-id <x oauth 2.0 client id>
 printf '%s' "$DISCORD_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app register discord --client-id <discord client id>
 printf '%s\n%s\n' "$DISCORD_CLIENT_SECRET" "$DISCORD_BOT_TOKEN" | docker compose run --rm -T cli kronaut provider-app register discord_bot --client-id <discord client id>
+docker compose run --rm cli kronaut provider-app register bluesky
 ```
+
+Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. Its key commands are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
 
 ### Meta analytics
 
-Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. See [Operations](../architecture/11-operations.md) for the full permission lists.
+Kronaut reads post insights from Instagram, Threads and Facebook. Every Meta connect requests `instagram_business_manage_insights`, `threads_manage_insights` or `read_insights`, so add them to your Meta app's use cases before you upgrade; otherwise Meta's login dialog may reject the connect. Channels connected earlier keep working and show "Reconnect to add insights" until you reconnect them. Each network's guide under Settings → System → Network apps lists the full permissions.
 
 ### Facebook Pages
 
 Kronaut connects Facebook Pages, not personal profiles. One login can add several Pages: Meta's login dialog asks which Pages to share, and each ticked Page you can create content on becomes its own channel.
 
-- **In the Meta app:**
-  - Add Facebook Login (or Facebook Login for Business).
-  - Set the Valid OAuth Redirect URI to `https://kronaut.example.com/v1/oauth/facebook/callback`, using your own host. It must match exactly.
-  - Request the `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `pages_manage_engagement` and `read_insights` permissions.
-  - Register the app with its Meta app ID and app secret, using the `register facebook` command above.
-- **Access:**
-  - In Development mode, anyone with a role on the app (admin, developer or tester) can connect the Pages they manage. That needs no App Review.
-  - Anyone else needs Advanced Access to those permissions, which takes App Review plus Business Verification.
+- **Access:** people with a role on the app can connect the Pages they manage without App Review; anyone else needs Advanced Access (App Review plus Business Verification).
 - **Reconnecting:** to add a Page you left out, connect Facebook again and tick it. Pages you untick keep their channel until their token stops working.
 
 ### LinkedIn
 
 Kronaut posts to a member's personal LinkedIn profile, not to a LinkedIn Page. Each member connects their own profile. It needs no partner approval.
 
-- **In the LinkedIn developer portal:**
-  - Create an app on [linkedin.com/developers](https://www.linkedin.com/developers/apps).
-  - On the Products tab, add **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedIn**. Both are self-serve.
-  - On the Auth tab, add the redirect URL `https://kronaut.example.com/v1/oauth/linkedin/callback`, using your own host.
-  - Register the app with its Client ID and Client Secret, using the `register linkedin` command above.
 - **Posts:** text, 1 image, or 2–20 JPEG or PNG images of up to 8 MB, with optional alt text.
 - **Reconnecting:** LinkedIn gives these apps no refresh tokens, so every connection lasts 60 days. Kronaut sends an expiring notice 7 days ahead; the member then reconnects LinkedIn from Channels.
 - **Unconfirmed posts:** Kronaut can't read LinkedIn posts back. If LinkedIn's answer to a send gets lost, the post is marked unconfirmed rather than sent twice; check the profile before sending it again.
@@ -180,20 +171,13 @@ Kronaut posts to a member's personal LinkedIn profile, not to a LinkedIn Page. E
 
 Kronaut uploads videos to the YouTube channels of the Google account that connects. Each upload needs a title.
 
-- **In the Google Cloud console:**
-  - Create a project and enable the **YouTube Data API v3**.
-  - Set up the OAuth consent screen as **External** and publish it **In production**. In Testing, Google's refresh tokens die after 7 days and every channel has to reconnect. For your own use, the unverified-app warning at sign-in is expected.
-  - Create an OAuth client of type **Web application** with the redirect URI `https://kronaut.example.com/v1/oauth/youtube/callback`, using your own host.
-  - Register it with its client ID and client secret, using the `register youtube` command above.
+- **Testing vs production:** publish the app; in Testing, Google's refresh tokens die after 7 days and every channel has to reconnect. For your own use, the unverified-app warning at sign-in is expected.
 - **Quota:** a Cloud project gets 100 uploads a day, shared by every channel of the install. It resets at midnight Pacific time.
 
 ### Pinterest
 
 Kronaut publishes image Pins to the boards of the Pinterest account that connects. Each post is one JPEG or PNG image of up to 8 MB, and needs a board.
 
-- **On developers.pinterest.com:**
-  - Create an app and add the redirect URI `https://kronaut.example.com/v1/oauth/pinterest/callback`, using your own host.
-  - Register it with its app ID and app secret, using the `register pinterest` command above.
 - **Trial access:** a new app starts on Trial, where every Pin it creates is visible only to you. Apply for Standard access (Pinterest asks for a screen recording of the connect flow) before you publish for real.
 - **Business accounts:** for apps registered on or after 2026-09-14, Pinterest may refuse personal (non-business) accounts unless it has authorized the app; such a connect or post fails with "business account required".
 - **Boards:** the composer offers the account's public boards as they were at connect. After you create a board on Pinterest, reconnect the channel to see it.
@@ -204,23 +188,15 @@ Kronaut publishes image Pins to the boards of the Pinterest account that connect
 
 Kronaut posts to the X account that connects: text, up to 4 JPEG, PNG or WebP images (5 MB each, with alt text) or one video of up to 20 minutes, and reply chains. GIFs aren't supported yet.
 
-- **In the X developer console:**
-  - Create an app and set up OAuth 2.0 user authentication with the type **Web App, Automated App or Bot** (a confidential client).
-  - Add the callback URL `https://kronaut.example.com/v1/oauth/x_com/callback`, using your own host, and give the app read and write permissions.
-  - Copy the **OAuth 2.0** Client ID and Client Secret (not the API key and secret), and register them with the `register x_com` command above.
-- **Scopes:** Kronaut asks for `tweet.read`, `tweet.write`, `users.read`, `media.write` and `offline.access`. If the person who connects removes one, the connect fails.
+- **Scopes:** if the person who connects removes one of the permissions Kronaut asks for, the connect fails.
 - **Credits:** the X API is paid per use. Buy credits in the developer console before you publish: a post costs $0.015, or $0.20 when it contains a link (checked 2026-11-23). The composer shows the cost of each X destination before you schedule. When the balance reaches zero, X blocks every request: each X post fails and says so. Buy credits, then send the failed posts again.
-- **Your own app per workspace:** X bills the app's owner for every post. Instead of (or besides) the instance app above, a workspace owner or admin can register the workspace's own X app under **Settings → Own apps**, which shows the callback URL to enter, or through the API (`/v1/workspaces/<id>/provider-apps`), with the same callback URL; that workspace's new connects then use it and its credits. Without one, the workspace falls back to the instance app.
+- **Your own app per workspace:** X bills the app's owner for every post. Instead of (or besides) the server app, a workspace owner or admin can register the workspace's own X app under **Settings → Own apps**, which shows the callback URL to enter, or through the API (`/v1/workspaces/<id>/provider-apps`), with the same callback URL; that workspace's new connects then use it and its credits. Without one, the workspace falls back to the server app.
 - **Unconfirmed posts:** if X's answer to a send gets lost, Kronaut looks for the post among the account's newest posts; if it can't tell, the post is marked unconfirmed rather than sent twice.
 
 ### Discord
 
 Kronaut posts to Discord server channels through a webhook. The person who connects picks a server and a text channel in Discord's dialog, and each channel becomes its own Kronaut channel. No bot is needed.
 
-- **In the Discord Developer Portal:**
-  - Create an application on [discord.com/developers/applications](https://discord.com/developers/applications).
-  - On the OAuth2 page, add the redirect `https://kronaut.example.com/v1/oauth/discord/callback`, using your own host, and copy the Client ID and Client Secret.
-  - Register it with its client ID and client secret, using the `register discord` command above.
 - **Posts:** text up to 2,000 characters and up to 10 JPEG, PNG, GIF, WebP or MP4 files of up to 20 MiB each, 25 MiB together. Forum and media channels aren't supported.
 - **Disconnecting** deletes Kronaut's webhook from the channel. Connecting the same channel again creates a new webhook; delete the old one under the channel's Integrations settings if it is still listed.
 - **Unconfirmed posts:** if Discord's answer to a send gets lost, the post is marked unconfirmed rather than sent twice; check the channel before sending it again.
@@ -229,10 +205,7 @@ Kronaut posts to Discord server channels through a webhook. The person who conne
 
 "Discord (bot)" posts as one Kronaut bot instead of a webhook per channel. The person who connects adds the bot to a server in Discord's dialog, then ticks the channels Kronaut should post to. Every workspace on your install uses the same bot.
 
-- **In the Discord Developer Portal**, in the same application as above:
-  - On the Bot page, copy the bot token (reset it if it was never shown). Treat it like a password: anyone with it can post as your bot everywhere it is.
-  - On the OAuth2 page, add the redirect `https://kronaut.example.com/v1/oauth/discord_bot/callback`, using your own host.
-  - Register it with its client ID, client secret and bot token, using the `register discord_bot` command above: the secret on the first line of stdin, the token on the second.
+- **Bot token:** treat it like a password: anyone with it can post as your bot everywhere it is.
 - **Permissions:** the bot asks for View Channel, Send Messages, Embed Links, Attach Files, Read Message History and Mention Everyone. A channel whose permission overrides take one of these away fails with a note saying which one is missing.
 - **Posts:** the same as the webhook: text up to 2,000 characters and up to 10 files. Text and announcement channels only.
 - **Unconfirmed posts:** after a lost answer, Kronaut reads the channel's recent messages to find the bot's post before it gives up and marks it unconfirmed.

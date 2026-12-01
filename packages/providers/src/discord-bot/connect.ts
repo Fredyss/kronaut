@@ -11,6 +11,7 @@ import { appSecret, authorizeUrl, exchangeCode, grantedScopes } from '../_kit/di
 import { readJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { botGet, type DiscordBotCredentials } from './bot.ts';
+import { DISCORD_BOT_SCOPES } from './manifest.ts';
 
 const VIEW_CHANNEL = 1 << 10;
 const SEND_MESSAGES = 1 << 11;
@@ -50,7 +51,7 @@ export async function connectStart(
 ): Promise<ConnectStart> {
   appSecret(input.app.clientSecret, 'client_secret_missing');
   appSecret(input.app.botToken, 'bot_token_missing');
-  const extra = { scope: 'bot', permissions: String(PERMISSIONS) };
+  const extra = { scope: DISCORD_BOT_SCOPES.join(' '), permissions: String(PERMISSIONS) };
   return { authorizationUrl: authorizeUrl(input, extra), pending: {} };
 }
 

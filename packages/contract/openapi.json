@@ -20899,7 +20899,8 @@
                                     "paid_usage",
                                     "test_mode_token_expiry",
                                     "legal_entity",
-                                    "login_availability"
+                                    "login_availability",
+                                    "trial_access"
                                   ],
                                   "type": "string"
                                 }

@@ -8,18 +8,15 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
+import { API_BASE } from './endpoints.ts';
 import { isSuccess } from './errors.ts';
+import { PINTEREST_SCOPES } from './manifest.ts';
+
+export { API_BASE } from './endpoints.ts';
 
 export const AUTHORIZE_URL = 'https://www.pinterest.com/oauth/';
-export const API_BASE = 'https://api.pinterest.com/v5';
 const TOKEN_URL = `${API_BASE}/oauth/token`;
-export const SCOPES = [
-  'boards:read',
-  'boards:write',
-  'pins:read',
-  'pins:write',
-  'user_accounts:read',
-] as const;
+export const SCOPES = PINTEREST_SCOPES;
 
 export const pinterestCredentials = z.object({
   accessToken: z.string().min(1),
