@@ -17,6 +17,7 @@ export interface RecordedRequest {
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string | Uint8Array;
   readonly signal?: AbortSignal;
+  readonly timeoutMs?: number;
 }
 
 export interface ScriptedExchange {
@@ -80,6 +81,7 @@ export function scriptedHttp(script: readonly ScriptedExchange[]): ScriptedHttp 
         headers: { ...init.headers },
         ...(init.body === undefined ? {} : { body: init.body }),
         ...(init.signal === undefined ? {} : { signal: init.signal }),
+        ...(init.timeoutMs === undefined ? {} : { timeoutMs: init.timeoutMs }),
       });
       const exchange = script[next];
       if (exchange === undefined || !matches(exchange, method, url)) {

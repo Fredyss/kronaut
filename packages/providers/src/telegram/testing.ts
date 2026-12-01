@@ -1,13 +1,16 @@
 import {
   type Account,
   isProviderFailure,
+  type MediaRef,
   type ProviderApp,
   type ProviderError,
   type PublishItem,
 } from '@kronaut/core';
 import {
+  type RecordedRequest,
   type ScriptedExchange,
   scriptedHttp,
+  type TestMedia,
   testBaseContext,
   testPublishContext,
 } from '../_kit/testing.ts';
@@ -72,13 +75,15 @@ export interface PublishOptions {
   readonly account?: Account;
   readonly state?: Record<string, unknown>;
   readonly app?: ProviderApp;
+  readonly postType?: string;
+  readonly files?: Readonly<Record<string, TestMedia>>;
 }
 
 function publishInput(options: PublishOptions = {}): Input {
   return {
     destinationId: '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b',
     attemptNo: 1,
-    postType: 'message',
+    postType: options.postType ?? 'message',
     account: options.account ?? { providerAccountId: CREDENTIALS.chatId, handle: '@kronaut_news' },
     credentials: CREDENTIALS,
     app: options.app ?? APP,
@@ -90,10 +95,40 @@ function publishInput(options: PublishOptions = {}): Input {
 
 export async function publish(exchanges: readonly ScriptedExchange[], options?: PublishOptions) {
   const http = scriptedHttp(exchanges);
-  const context = testPublishContext(http);
+  const context = testPublishContext(http, options?.files);
   const outcome = await settle(telegramRuntime.publish(context.ctx, publishInput(options)));
   http.assertDone();
   return { ...outcome, ...context, calls: http.calls };
+}
+
+export function photo(id: string, extra: Partial<MediaRef> = {}): MediaRef {
+  return {
+    id,
+    sha256: id,
+    mime: 'image/jpeg',
+    bytes: 3,
+    width: 800,
+    height: 600,
+    aiGenerated: false,
+    ...extra,
+  };
+}
+
+export function video(id: string, extra: Partial<MediaRef> = {}): MediaRef {
+  return photo(id, { mime: 'video/mp4', durationMs: 5_000, ...extra });
+}
+
+export function filesFor(media: readonly MediaRef[]): Record<string, TestMedia> {
+  const entries = media.map((ref) => [
+    ref.id,
+    { url: `https://media.example.org/${ref.id}`, bytes: new TextEncoder().encode(ref.id) },
+  ]);
+  return Object.fromEntries(entries);
+}
+
+export async function formOf(request: RecordedRequest | undefined): Promise<FormData> {
+  const type = request?.headers['content-type'] ?? '';
+  return new Response(request?.body, { headers: { 'content-type': type } }).formData();
 }
 
 export function bodyOf(body: string | Uint8Array | undefined): Record<string, unknown> {

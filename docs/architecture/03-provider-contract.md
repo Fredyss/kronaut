@@ -66,7 +66,7 @@ One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime
 
 **ctx**
 
-- egress `http`: rate-limited, retry-aware, redacted logs.
+- egress `http`: rate-limited, retry-aware, redacted logs. `request()` takes an optional `timeoutMs` for one slow call (a large upload); egress clamps it between the 30 s provider default and 10 minutes, and it never shortens the default.
 - `media.signedUrl()` / `media.stream()`.
 - `checkpoint()`, which persists `provider_state` after each step.
 - `logger`.
