@@ -4,7 +4,7 @@ import type { DB, TenantDb } from '@kronaut/db';
 import { sql, type UpdateObject } from 'kysely';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { enqueueShortLinks } from '../../../infrastructure/jobs/jobs.ts';
-import { APPROVAL_UNBOUND } from '../../../steps/approvals/binding.ts';
+import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import {
   contentHashInput,
   SNAPSHOT_V,

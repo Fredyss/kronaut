@@ -14,6 +14,7 @@ import {
   grantAuth,
   inMinutes,
   insertAccount,
+  insertGrant,
   ownerAuth,
   requested,
   scheduleCall,
@@ -249,6 +250,77 @@ describe('rescheduling a bound destination', () => {
     expect(moved.status).toBe(200);
     expect((await destinationsOf(approvedPost))[0]?.approval_request_id).toBe(
       decodePublicId('approvalRequest', request.id),
+    );
+  });
+});
+
+describe('who may schedule', () => {
+  it('refuses agent-written content under an exempt policy', async () => {
+    await setPolicy({ mode: 'none' });
+    const key = await insertGrant({ scopes: ['posts:read', 'posts:draft'] });
+    const post = await create(key, draft());
+    const response = await scheduleCall(post, { mode: 'asap' });
+    expect(response.status).toBe(403);
+    expect(await errorOf(response)).toMatchObject({
+      code: 'approval_required',
+      message: 'Agent-written content needs an approval.',
+    });
+    expect((await destinationsOf(post))[0]?.state).toBe('draft');
+  });
+
+  it('schedules agent-written content once it is approved', async () => {
+    const key = await insertGrant({ scopes: ['posts:read', 'posts:draft', 'posts:submit'] });
+    const post = await requested(await create(key, draft()), {}, key);
+    await decided(await openRequestOf(post), 'approve', approver.auth);
+    await setPolicy({ mode: 'none' });
+    expect((await scheduleCall(await fresh(post), { mode: 'asap' })).status).toBe(200);
+  });
+
+  it('never counts an exempt policy for an API key', async () => {
+    await setPolicy({ mode: 'none' });
+    const post = await create(ownerAuth, draft());
+    const response = await scheduleCall(post, { mode: 'asap' }, grantAuth);
+    expect(response.status).toBe(403);
+    expect(await errorOf(response)).toMatchObject({
+      code: 'approval_required',
+      message: 'This action needs an approved request first.',
+    });
+    expect((await scheduleCall(post, { mode: 'asap' })).status).toBe(200);
+  });
+
+  it('refuses a key outside its channels before it looks at the approval', async () => {
+    const key = await insertGrant({
+      scopes: ['posts:read', 'posts:schedule'],
+      accounts: [accountB],
+    });
+    const response = await scheduleCall(await create(ownerAuth, draft()), { mode: 'asap' }, key);
+    expect(response.status).toBe(403);
+    expect(await errorOf(response)).toMatchObject({
+      code: 'forbidden',
+      details: [{ path: 'authorization', code: 'out_of_scope' }],
+    });
+  });
+
+  it('reports a time outside the approved slot before a missing approval', async () => {
+    const shown = inMinutes(24 * 60);
+    const [post] = await approved({ schedule: { scheduleLocal: shown, scheduleTz: TZ } });
+    await expectOutside(
+      await scheduleCall(
+        post,
+        { mode: 'instant', scheduleLocal: at(shown, 90), scheduleTz: TZ },
+        grantAuth,
+      ),
+    );
+  });
+
+  it('asks a key for an approval when an exempt policy drops the approved slot', async () => {
+    const shown = inMinutes(24 * 60);
+    const [post] = await approved({ schedule: { scheduleLocal: shown, scheduleTz: TZ } });
+    await setPolicy({ mode: 'none' });
+    const body = { mode: 'instant', scheduleLocal: at(shown, 90), scheduleTz: TZ };
+    await expectApprovalRequired(await scheduleCall(post, body, grantAuth));
+    expect((await scheduleCall(post, { ...body, scheduleLocal: shown }, grantAuth)).status).toBe(
+      200,
     );
   });
 });

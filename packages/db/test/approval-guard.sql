@@ -1,5 +1,6 @@
 -- Approval request guard: the caller-written policy snapshot cannot grant self-approval, reviewer votes count on
--- grant-opened requests, and a request can only name its acting user or grant as requester.
+-- grant-opened requests, a key's sponsor is its request's requester (ADR-0077), and a request can only name its
+-- acting user or grant as requester.
 
 BEGIN;
 
@@ -55,7 +56,7 @@ VALUES ('01900000-0000-7000-8000-000000000001', '01900000-0000-7000-8000-0000000
 INSERT INTO posts (workspace_id, id, brand_id, origin)
 SELECT '01900000-0000-7000-8000-000000000001', ('01900000-0000-7000-8000-00000000010' || n)::uuid,
        CASE n WHEN 5 THEN '01900000-0000-7000-8000-0000000000e1'::uuid END, 'ui'
-  FROM generate_series(1, 6) n;
+  FROM generate_series(1, 8) n;
 INSERT INTO social_accounts (workspace_id, id, provider, provider_app_id, provider_account_id, account_kind,
                              display_name, brand_id)
 VALUES ('01900000-0000-7000-8000-000000000001', '01900000-0000-7000-8000-0000000000d1', 'bluesky',
@@ -95,8 +96,26 @@ SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000000b2', true
 SELECT pg_temp.approve_as_user('01900000-0000-7000-8000-000000000201', '01900000-0000-7000-8000-0000000000b2');
 SELECT pg_temp.resolve('01900000-0000-7000-8000-000000000201');
 
+SELECT set_config('app.actor', 'grant:01900000-0000-7000-8000-0000000000a1', true);
+SELECT pg_temp.open_request('01900000-0000-7000-8000-000000000207', '01900000-0000-7000-8000-000000000107',
+                            '{"allow_self_approval": true}', NULL, '01900000-0000-7000-8000-0000000000a1');
+SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000000b1', true);
+SELECT pg_temp.approve_as_user('01900000-0000-7000-8000-000000000207', '01900000-0000-7000-8000-0000000000b1');
+SELECT pg_temp.must_fail('a key''s sponsor approving the key''s request is self-approval',
+  $$SELECT pg_temp.resolve('01900000-0000-7000-8000-000000000207')$$, 'KR004');
+SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000000b2', true);
+SELECT pg_temp.approve_as_user('01900000-0000-7000-8000-000000000207', '01900000-0000-7000-8000-0000000000b2');
+SELECT pg_temp.resolve('01900000-0000-7000-8000-000000000207');
+
 UPDATE approval_policies SET allow_self_approval = true WHERE brand_id IS NULL;
 SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000000b1', true);
+
+SELECT set_config('app.actor', 'grant:01900000-0000-7000-8000-0000000000a1', true);
+SELECT pg_temp.open_request('01900000-0000-7000-8000-000000000208', '01900000-0000-7000-8000-000000000108',
+                            '{"allow_self_approval": true}', NULL, '01900000-0000-7000-8000-0000000000a1');
+SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000000b1', true);
+SELECT pg_temp.approve_as_user('01900000-0000-7000-8000-000000000208', '01900000-0000-7000-8000-0000000000b1');
+SELECT pg_temp.resolve('01900000-0000-7000-8000-000000000208');
 
 SELECT pg_temp.open_request('01900000-0000-7000-8000-000000000202', '01900000-0000-7000-8000-000000000102',
                             '{"allow_self_approval": true}', '01900000-0000-7000-8000-0000000000b1', NULL);
@@ -141,7 +160,7 @@ SELECT pg_temp.resolve('01900000-0000-7000-8000-000000000204');
 DO $$
 BEGIN
   IF (SELECT array_agg(state ORDER BY id) FROM approval_requests) IS DISTINCT FROM
-     ARRAY['approved','approved','open','approved','open','approved'] THEN
+     ARRAY['approved','approved','open','approved','open','approved','approved','approved'] THEN
     RAISE EXCEPTION 'unexpected request states: %', (SELECT array_agg(state ORDER BY id) FROM approval_requests);
   END IF;
 END $$;

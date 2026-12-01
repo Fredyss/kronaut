@@ -1,5 +1,12 @@
 import type { Route, RouteStatus } from '@kronaut/contract';
-import type { Action, AuthorizeInputs, Decision, Principal, Resource } from '@kronaut/core';
+import type {
+  AccessScope,
+  Action,
+  AuthorizeInputs,
+  Decision,
+  Principal,
+  Resource,
+} from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
@@ -47,6 +54,7 @@ export interface RouteReply {
 export interface RequestContext {
   readonly requestId: string;
   readonly principal: Principal | null;
+  readonly accessScope: AccessScope | undefined;
   readonly session: SessionInfo | null;
   readonly now: Temporal.Instant;
   readonly logger: Logger;

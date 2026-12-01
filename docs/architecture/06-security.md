@@ -63,7 +63,7 @@
   - Adding or swapping a destination creates a row with no approval (fail-closed). Removing one voids nothing.
 - A grant never schedules without a human approval, even under policy `none` (`trg_dest_guard`, `authorize()`); this is how ADR-0027's 'approved/exempt' applies to grants.
 - **Who can decide:**
-  - The requester's own decision is refused, and their approval never counts, unless both the live policy and the request's snapshot allow self-approval (`authorize()` and trigger).
+  - The requester's own decision is refused, and their approval never counts, unless both the live policy and the request's snapshot allow self-approval (`authorize()` and trigger). On a request an API key opened, the key's sponsor is the requester ([ADR-0077](../adr/0077-key-sponsor-is-the-requester-for-self-approval.md)).
   - User approvals need a session authenticated in the last 12 h. `POST /v1/auth/reauthenticate` refreshes it with the password; 5 failures revoke the session.
 - **Review links:**
   - An explicit post set (`review_link_posts`); the `kro_rvw_` token is exchanged for a `__Host-` cookie.

@@ -9,11 +9,12 @@ import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { authorOf, insertDraft } from '../../flow/posts/draft/create.ts';
 import { openApprovalRequest } from '../../flow/posts/schedule/approval-request.ts';
-import { authorizeSchedule, scheduleLocked } from '../../flow/posts/schedule/schedule.ts';
+import { authorizeSchedule } from '../../flow/posts/schedule/permission.ts';
+import { scheduleLocked } from '../../flow/posts/schedule/schedule.ts';
 import type { ImportRowBody, RowOutcome, RowSchedule } from './input.ts';
 
 export interface ImportEnv {
-  readonly ctx: Pick<RequestContext, 'principal' | 'now' | 'authorize'>;
+  readonly ctx: Pick<RequestContext, 'principal' | 'accessScope' | 'now' | 'authorize'>;
   readonly providers: ProviderRegistry;
   readonly workspaceId: string;
 }
@@ -32,10 +33,14 @@ interface RowTurn {
 async function scheduleRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) {
   const { env, locked, units } = turn;
   const { ctx, providers, workspaceId } = env;
-  const auth = await authorizeSchedule(trx, ctx, { workspaceId, locked, units });
+  const permission = await authorizeSchedule(trx, ctx, { workspaceId, locked, units });
   const rows = await lockDestinations(trx, workspaceId, locked.id);
   const body = { ...schedule, expectedVersion: locked.version };
-  await scheduleLocked(trx, { providers, now: ctx.now, workspaceId, locked, auth, body }, rows);
+  await scheduleLocked(
+    trx,
+    { providers, now: ctx.now, workspaceId, locked, permission, body },
+    rows,
+  );
 }
 
 async function requestRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) {

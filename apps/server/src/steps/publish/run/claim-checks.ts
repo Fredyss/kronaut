@@ -1,10 +1,14 @@
-import { contentHash } from '@kronaut/compose';
 import type { DestinationState, StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
+import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
+import {
+  checkClaimAccess,
+  checkClaimContent,
+} from '../../../policy/approval-policy/scheduling-permission/claim.ts';
 import { currentLaterItem, failedReason, failLaterItem } from '../chain-step.ts';
 import { prepareInput, type Ready, readResolved } from '../input.ts';
-import { authorizeScheduler } from '../principal.ts';
+import { schedulerPrincipal } from '../principal.ts';
 import { contentHashInput, type ResolvedDestination } from '../snapshot.ts';
 import { auditTransition, type DestinationUpdate, transition } from '../transition.ts';
 import type { ClaimResult, ClaimScope } from './claim.ts';
@@ -86,30 +90,17 @@ export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Acce
   if (providerApp.status !== 'active') return settle(scope, 'blocked', 'app_credentials_invalid');
 
   const now = deps.now();
-  const decision = await authorizeScheduler(trx, {
+  const scheduler = { userId: dest.scheduled_by_user_id, grantId: dest.scheduled_by_grant_id };
+  const access = await checkClaimAccess(trx, {
     workspaceId: job.workspaceId,
-    post,
-    scheduler: { userId: dest.scheduled_by_user_id, grantId: dest.scheduled_by_grant_id },
+    postId: post.id,
+    bound: await schedulerPrincipal(trx, job.workspaceId, scheduler, now),
     approvalRequestId: dest.approval_request_id,
     account: { id: account.id, brandId: account.brand_id, locationId: account.location_id },
     now,
   });
-  if (decision.kind !== 'allow') return settle(scope, 'blocked', 'policy_denied');
+  if (access.kind === 'policy_denied') return settle(scope, 'blocked', 'policy_denied');
   return { kind: 'access', account };
-}
-
-async function approvalVoided(scope: ClaimScope, resolved: ResolvedDestination): Promise<boolean> {
-  const { trx, job, dest } = scope;
-  if (dest.approval_request_id === null) return false;
-  const bound = await trx
-    .selectFrom('approval_request_destinations')
-    .select('content_hash')
-    .where('workspace_id', '=', job.workspaceId)
-    .where('request_id', '=', dest.approval_request_id)
-    .where('destination_id', '=', job.id)
-    .executeTakeFirst();
-  const hash = Buffer.from(await contentHash(contentHashInput(resolved)));
-  return bound === undefined || !hash.equals(bound.content_hash);
 }
 
 export async function checkContent(
@@ -126,14 +117,14 @@ export async function checkContent(
   });
   if (resolved === undefined) return fail(scope, 'snapshot_invalid');
 
-  if (await approvalVoided(scope, resolved)) {
-    return settle(scope, 'draft', 'approval_voided', {
-      approval_request_id: null,
-      approval_schedule_bound: null,
-      approved_scheduled_local: null,
-      approved_scheduled_tz: null,
-      approved_tolerance_min: null,
-    });
+  const content = await checkClaimContent(trx, {
+    workspaceId: job.workspaceId,
+    destinationId: job.id,
+    approvalRequestId: dest.approval_request_id,
+    content: contentHashInput(resolved),
+  });
+  if (content.kind === 'approval_voided') {
+    return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
   }
 
   const entry = deps.providers.get(dest.provider);

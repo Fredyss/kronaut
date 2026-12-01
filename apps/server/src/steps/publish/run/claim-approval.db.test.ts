@@ -1,0 +1,166 @@
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  CLI,
+  createUser,
+  fake,
+  fixture,
+  owner,
+  publish,
+  SYSTEM,
+  seed,
+  startHarness,
+  stopHarness,
+  workspaceId,
+} from '../testing/harness.ts';
+import type { Seeded } from '../testing.ts';
+
+let test: TestDatabase;
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  await startHarness(test, 'ws-claim-approval');
+});
+
+afterAll(async () => {
+  await stopHarness();
+  await test?.stop();
+});
+
+beforeEach(async () => {
+  await setPolicy('none');
+});
+
+function setPolicy(mode: 'none' | 'required') {
+  return owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('approval_policies')
+      .set({ mode })
+      .where('workspace_id', '=', workspaceId)
+      .where('brand_id', 'is', null)
+      .execute(),
+  );
+}
+
+function destination(seeded: Seeded) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('post_destinations')
+      .selectAll()
+      .where('id', '=', seeded.destinationId)
+      .executeTakeFirstOrThrow(),
+  );
+}
+
+interface BoundRequest {
+  readonly state: 'approved' | 'withdrawn';
+  readonly contentHash?: Buffer;
+}
+
+async function bindRequest(seeded: Seeded, request: BoundRequest): Promise<void> {
+  const { content_hash } = await destination(seeded);
+  const hash = request.contentHash ?? content_hash;
+  if (hash === null) throw new Error('a seeded destination is frozen');
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    const { id } = await trx
+      .insertInto('approval_requests')
+      .values({
+        workspace_id: workspaceId,
+        post_id: seeded.postId,
+        post_version: 1,
+        content_hash: hash,
+        content_hash_v: 1,
+        policy_snapshot: '{}',
+        required_approvals: 1,
+        state: request.state,
+        resolved_at: sql<Date>`now()`,
+        requested_by_user_id: fixture.ownerUserId,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .insertInto('approval_request_destinations')
+      .values({
+        workspace_id: workspaceId,
+        request_id: id,
+        destination_id: seeded.destinationId,
+        content_hash: hash,
+        schedule_bound: false,
+      })
+      .execute();
+    await trx
+      .updateTable('post_destinations')
+      .set({ approval_request_id: id, approval_schedule_bound: false })
+      .where('id', '=', seeded.destinationId)
+      .execute();
+  });
+}
+
+async function editorSeed(): Promise<Seeded> {
+  const editorId = await createUser(`editor-${Date.now()}`);
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .insertInto('memberships')
+      .values({ workspace_id: workspaceId, user_id: editorId, role: 'editor' })
+      .execute(),
+  );
+  const seeded = await seed({ schedulerId: editorId });
+  await owner.withActor(CLI, (trx) =>
+    trx.deleteFrom('memberships').where('user_id', '=', editorId).execute(),
+  );
+  return seeded;
+}
+
+const OTHER_HASH = Buffer.alloc(32, 7);
+
+describe('scheduling permission at the claim', () => {
+  it('publishes content its approved request covers under a required policy', async () => {
+    await setPolicy('required');
+    const seeded = await seed();
+    await bindRequest(seeded, { state: 'approved' });
+    fake.script({ kind: 'publish', remoteId: 'r-approved' });
+    await publish(seeded);
+    expect((await destination(seeded)).state).toBe('published');
+  });
+
+  it('blocks when the request is no longer approved under a required policy', async () => {
+    await setPolicy('required');
+    const seeded = await seed();
+    await bindRequest(seeded, { state: 'withdrawn' });
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'blocked',
+      state_reason: 'policy_denied',
+    });
+  });
+
+  it('returns content the approval no longer covers to draft and unbinds it', async () => {
+    const seeded = await seed();
+    await bindRequest(seeded, { state: 'approved', contentHash: OTHER_HASH });
+    const calls = fake.calls.length;
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'draft',
+      state_reason: 'approval_voided',
+      approval_request_id: null,
+      approval_schedule_bound: null,
+      approved_scheduled_local: null,
+      approved_scheduled_tz: null,
+      approved_tolerance_min: null,
+    });
+    expect(fake.calls.length).toBe(calls);
+  });
+
+  it('reports a lost scheduler before voided content', async () => {
+    const seeded = await editorSeed();
+    await bindRequest(seeded, { state: 'approved', contentHash: OTHER_HASH });
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'blocked',
+      state_reason: 'policy_denied',
+      approval_request_id: expect.any(String),
+    });
+  });
+});
