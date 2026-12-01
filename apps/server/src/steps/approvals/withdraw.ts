@@ -42,7 +42,7 @@ export function withdrawRoutes(): BoundRoute[] {
           throw new HttpError('conflict', 'The approval request is already closed.');
         }
         await closeRequest(trx, workspaceId, { requestId }, { state: 'withdrawn' });
-        return await readRequest(trx, workspaceId, requestId);
+        return await readRequest(trx, { workspaceId, viewer: ctx.principal }, requestId);
       });
       return { body: request };
     }),
