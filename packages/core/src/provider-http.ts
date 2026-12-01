@@ -12,6 +12,7 @@ export interface ProviderHttpRequest {
   readonly headers?: Record<string, string>;
   readonly body?: string | Uint8Array;
   readonly signal?: AbortSignal;
+  readonly timeoutMs?: number;
 }
 
 export interface ProviderHttp {

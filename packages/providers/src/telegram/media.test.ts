@@ -1,10 +1,20 @@
 import type { MediaRef } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
 import { conformanceProblems } from '../_kit/conformance.ts';
-import { assertPublicSendOrder } from '../_kit/testing.ts';
+import { assertPublicSendOrder, egressError } from '../_kit/testing.ts';
 import { telegramManifest } from './manifest.ts';
 import { telegramRuntime } from './runtime.ts';
-import { CREDENTIALS, call, filesFor, formOf, photo, publish, video } from './testing.ts';
+import {
+  CREDENTIALS,
+  call,
+  filesFor,
+  formOf,
+  methodUrl,
+  photo,
+  publish,
+  video,
+} from './testing.ts';
+import { uploadTimeoutMs } from './upload-timeout.ts';
 
 const MESSAGE = { message_id: 50, chat: { id: -1001234567890 }, date: 1 };
 
@@ -91,6 +101,42 @@ describe('telegram media publish', () => {
     const outcome = await publishMedia('', media);
     expect(outcome.error).toEqual({ kind: 'permanent', code });
     expect(outcome.events).toEqual([]);
+  });
+});
+
+describe('telegram media deadline', () => {
+  it('still ends ambiguous when the upload times out on the public step', async () => {
+    const media = [video('v1')];
+    const outcome = await publish(
+      [{ method: 'POST', url: methodUrl('sendVideo'), error: egressError('timeout') }],
+      { postType: 'media', item: { media }, files: filesFor(media) },
+    );
+    expect(outcome.error).toEqual({ kind: 'ambiguous', detail: 'timeout' });
+    expect(outcome.calls[0]?.timeoutMs).toBeGreaterThan(30_000);
+    assertPublicSendOrder(outcome.events, telegramManifest);
+  });
+
+  it('sizes the deadline of a large album from its request body', async () => {
+    const size = 12_000_000;
+    const media = ['v1', 'v2', 'v3', 'v4'].map((id) => video(id, { bytes: size }));
+    const files = Object.fromEntries(
+      media.map((ref) => [
+        ref.id,
+        { url: `https://media.example.org/${ref.id}`, bytes: new Uint8Array(size) },
+      ]),
+    );
+    const outcome = await publish(
+      [call('sendMediaGroup', [MESSAGE, { ...MESSAGE, message_id: 51 }])],
+      { postType: 'media', item: { media }, files },
+    );
+    const [sent] = outcome.calls;
+    expect(sent?.timeoutMs).toBe(uploadTimeoutMs(sent?.body?.length ?? 0));
+    expect(sent?.timeoutMs).toBeGreaterThan(uploadTimeoutMs(4 * size));
+  });
+
+  it('keeps the policy deadline for a text message', async () => {
+    const outcome = await publish([call('sendMessage', MESSAGE)]);
+    expect(outcome.calls[0]).not.toHaveProperty('timeoutMs');
   });
 });
 

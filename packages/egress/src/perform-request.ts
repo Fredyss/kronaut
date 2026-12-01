@@ -5,6 +5,7 @@ import { type Deadline, raceAbort, startDeadline } from './deadline.ts';
 import { EgressError } from './errors.ts';
 import { assertAllowed, type EgressPolicy, parseUrl } from './policy.ts';
 import { followRedirect, type Hop, REDIRECT_STATUSES, type RedirectMode } from './redirect.ts';
+import { requestTimeout } from './request-timeout.ts';
 
 export interface EgressRequest {
   method?: string;
@@ -12,6 +13,7 @@ export interface EgressRequest {
   body?: string | Uint8Array;
   signal?: AbortSignal;
   sensitiveHeaders?: readonly string[];
+  timeoutMs?: number;
 }
 
 export interface RawResponse {
@@ -69,7 +71,18 @@ function singleHeader(value: string | string[] | undefined): string | undefined 
   return Array.isArray(value) ? value[0] : value;
 }
 
-function send(dispatcher: Dispatcher, hop: Hop, signal: AbortSignal) {
+interface SocketTimeouts {
+  readonly headersTimeout?: number;
+  readonly bodyTimeout?: number;
+}
+
+function socketTimeouts(policy: EgressPolicy, timeoutMs: number): SocketTimeouts {
+  return timeoutMs === policy.timeoutMs
+    ? {}
+    : { headersTimeout: timeoutMs, bodyTimeout: timeoutMs };
+}
+
+function send(dispatcher: Dispatcher, hop: Hop, signal: AbortSignal, timeouts: SocketTimeouts) {
   return raceAbort(
     undiciRequest(hop.url, {
       dispatcher,
@@ -77,6 +90,7 @@ function send(dispatcher: Dispatcher, hop: Hop, signal: AbortSignal) {
       headers: Object.fromEntries(hop.headers),
       body: hop.body ?? null,
       signal,
+      ...timeouts,
     }),
     signal,
     (late) => {
@@ -136,7 +150,9 @@ export async function performRequest({
   const callerSignal = init.signal;
   callerSignal?.throwIfAborted();
   const url = parseUrl(input);
-  const deadline = startDeadline(policy.timeoutMs, callerSignal);
+  const timeoutMs = requestTimeout(policy.timeoutMs, init.timeoutMs);
+  const timeouts = socketTimeouts(policy, timeoutMs);
+  const deadline = startDeadline(timeoutMs, callerSignal);
   const fail = (error: unknown): unknown => classifyError(error, deadline.timedOut(), callerSignal);
 
   const sensitive = new Set((init.sensitiveHeaders ?? []).map((name) => name.toLowerCase()));
@@ -152,7 +168,7 @@ export async function performRequest({
   try {
     for (;;) {
       assertAllowed(hop.url, policy);
-      const response = await send(dispatcher, hop, deadline.signal);
+      const response = await send(dispatcher, hop, deadline.signal, timeouts);
       responseBody = response.body;
       responseBody.on('error', noop);
       deadline.signal.throwIfAborted();

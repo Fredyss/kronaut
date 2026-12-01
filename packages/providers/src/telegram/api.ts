@@ -10,6 +10,7 @@ import { toProviderFailure, unexpectedResponse } from '../_kit/failure.ts';
 import { send, tryJson } from '../_kit/http.ts';
 import { type FilePart, type MultipartBody, multipartFiles } from '../_kit/multipart.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
+import { uploadTimeoutMs } from './upload-timeout.ts';
 
 const API = 'https://api.telegram.org';
 const TOKEN = /^\d{1,20}:[A-Za-z0-9_-]{1,128}$/;
@@ -81,6 +82,7 @@ async function request<T>(ctx: BaseContext, call: BotCall, schema: z.ZodType<T>)
     method: 'POST',
     headers: { 'content-type': type, accept: 'application/json' },
     body: payload,
+    ...(call.files === undefined ? {} : { timeoutMs: uploadTimeoutMs(payload.length) }),
   });
   const body = envelope.safeParse(await tryJson(response)).data ?? {};
   if (response.status < 200 || response.status > 299) {
