@@ -15,14 +15,16 @@ PRDs and their factory tasks. They work inside the ADRs, the schema and the arch
 - **`touches`:** every file or glob the task may change, tests included, and nothing else. No glob may match a protected path, even partly.
 - **`interface`:** every public signature added or changed, written as it will appear in the code.
 - **`acceptance`:** 1 to 5 criteria. Each is observable behaviour, checkable through the public interface: what a user or caller sees. Never an implementation fact, such as "the file no longer contains X".
-- **Dependencies:** a task that adds or upgrades a package sets `dependencies_allowed: true` and names it in `new_dependencies`. Only then may it touch a `package.json` or the lockfile.
+- **Dependencies:** a task that adds or upgrades a package sets `dependencies_allowed: true` and names it in `new_dependencies`. Only then may it touch a `package.json` (any of them; each is listed by its exact path in `dependency_files`), `pnpm-lock.yaml` or `pnpm-workspace.yaml`, and only their dependency entries.
 - **`registry_entries`:** every entry the task adds to or removes from a registry file in `shared_paths`, with the file, the entry and the reason. Here the registry files are `tools/lint/feature-imports.json` (imports between features) and `apps/server/src/base/http/public-routes.json` (the public route snapshot). The registry file must also be in `touches`. A new import between features is a design decision: name it here, never leave it to the builder.
 - Quote YAML list items that contain a colon.
 
 ## Docs change at spec time
 
 - `docs/**` and every other path in `protected_paths` are closed to build agents. The runner also always closes `.factory/**`, `.claude/**` and `.git`.
-- Shared files stay open on purpose: migrations, `package.json` and the lockfile (only with `dependencies_allowed`), and the registry files. A task that touches a migration, a dependency file or another one-way-door path from ADR-0071 still waits for the maintainer through CODEOWNERS.
+- **Dependency files** (every `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`) are protected and listed in `dependency_files`: only a task with `dependencies_allowed` may change them, and then only their dependency entries.
+- **Other shared files stay open** on purpose: migrations and the registry files.
+- **CODEOWNERS** still holds a task that touches a migration, a dependency file or another one-way-door path from ADR-0071 for the maintainer.
 - So any doc, ADR or other protected change a PRD needs is made while writing the spec, in its own PR, and merges before the tasks start.
 
 ## Translations

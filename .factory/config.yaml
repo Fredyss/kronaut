@@ -89,11 +89,37 @@ test_globs:
 
 dependency_files:
   - package.json
+  - apps/server/package.json
+  - apps/web/package.json
+  - packages/compose/package.json
+  - packages/contract/package.json
+  - packages/core/package.json
+  - packages/credentials/package.json
+  - packages/db/package.json
+  - packages/egress/package.json
+  - packages/i18n/package.json
+  - packages/media/package.json
+  - packages/providers/package.json
+  - packages/sdk/package.json
+  - packages/ui/package.json
   - pnpm-lock.yaml
   - pnpm-workspace.yaml
 
 shared_paths:
   - package.json
+  - apps/server/package.json
+  - apps/web/package.json
+  - packages/compose/package.json
+  - packages/contract/package.json
+  - packages/core/package.json
+  - packages/credentials/package.json
+  - packages/db/package.json
+  - packages/egress/package.json
+  - packages/i18n/package.json
+  - packages/media/package.json
+  - packages/providers/package.json
+  - packages/sdk/package.json
+  - packages/ui/package.json
   - pnpm-lock.yaml
   - pnpm-workspace.yaml
   - apps/server/src/api-routes.ts
@@ -137,6 +163,22 @@ protected_paths:
   - LICENSE.md
   - NOTICE
   - AGENTS.md
+  - package.json
+  - apps/server/package.json
+  - apps/web/package.json
+  - packages/compose/package.json
+  - packages/contract/package.json
+  - packages/core/package.json
+  - packages/credentials/package.json
+  - packages/db/package.json
+  - packages/egress/package.json
+  - packages/i18n/package.json
+  - packages/media/package.json
+  - packages/providers/package.json
+  - packages/sdk/package.json
+  - packages/ui/package.json
+  - pnpm-lock.yaml
+  - pnpm-workspace.yaml
 
 secrets:
   example_file: infra/compose/.env.example
