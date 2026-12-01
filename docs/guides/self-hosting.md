@@ -211,6 +211,16 @@ Kronaut posts to Discord server channels through a webhook. The person who conne
 - **Unconfirmed posts:** after a lost answer, Kronaut reads the channel's recent messages to find the bot's post before it gives up and marks it unconfirmed.
 - **Disconnecting** stops Kronaut posting to that channel. The bot stays in the server until a server admin removes it under Server Settings → Integrations.
 
+### Telegram
+
+Telegram has no server app. Each workspace brings its own bot: an owner or admin creates it with @BotFather and pastes its token under **Settings → Own apps**, where the steps are shown. Then anyone who can connect channels adds a channel by its `@username`, once the bot is an admin there with the right to post messages.
+
+- **Bot token:** treat it like a password: anyone with it can post as the bot in every channel it administers.
+- **Posts:** text up to 4,096 characters, or one photo, one video or an album of up to 10 with a 1,024-character caption. JPEG or PNG photos up to 10 MB. Videos go as the MP4 that Kronaut converts each upload into, up to 50 MB after conversion; the whole send is up to 50 MB too. Channels only, not groups.
+- **Upload time:** a media send uploads everything in one request and may run up to about 8 minutes on a slow uplink (Kronaut allows 1 Mbit/s).
+- **Unconfirmed posts:** Kronaut can't read a channel back. If Telegram's answer to a send gets lost, the post is marked unconfirmed rather than sent twice; check the channel before sending it again. **Restarting or upgrading Kronaut while a Telegram media upload is running** cuts it off after 30 s and also ends the post unconfirmed, so upgrade when no large Telegram post is due.
+- **Disconnecting** stops Kronaut posting to that channel. Remove the bot from the channel in Telegram, or revoke its token with @BotFather.
+
 ## 6. Backups, upgrades and logs
 
 The `backup` service starts with the stack and makes an encrypted archive every night. Set up the backup recipient and the backup dir below before the first `docker compose up`; until the recipient is set, the service logs an error at each scheduled time and makes no archive.
