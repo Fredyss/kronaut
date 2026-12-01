@@ -36,7 +36,7 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 | 2. Flow | `flow/` | `posts` | Drafts, edits, freeze, scheduling, opening an approval request, starting a series |
 | 3. Steps | `steps/` | `approvals`, `queue`, `tags`, `brands`, `groups`, `saved-texts`, `publish` | One step each: decisions and bindings, free slots, labels, brands, account groups, reusable text, the destination state machine and worker |
 | 4. Records | `records/` | `analytics`, `notifications`, `media-imports`, `short-links` | What the steps record, the link imports that media and RSS autopost start, and the short links the publish worker swaps in |
-| 5. Policy | `policy/` | `approval-policy` | The approval rules that scheduling, decisions, the claim and notifications read |
+| 5. Policy | `policy/` | `approval-policy` | The approval rules that scheduling, decisions, the claim and notifications read, and in `scheduling-permission/` the scheduling permission: one check before the freeze, one after it, and the claim's two checks |
 | 6. Access | `access/` | `post-access`, `audit`, `channels` | Locks, versions, scope units, list reads, audit rows, channel lookups |
 | 7. Identity and events | `identity/` | `auth`, `webhooks` | Sessions and webhook events |
 | 8. Infrastructure | `infrastructure/` | `jobs`, `credentials`, `quota` | Job queue and locks, cron task names, credential storage, rate windows |
@@ -49,13 +49,14 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 ## Where new code goes
 
 - **It creates or schedules posts** (CSV import, RSS autopost): a new folder in `actors/`, tier 1. One that acts within a member's request, like `post-import`, calls `scheduleLocked` or `openApprovalRequest` as that member. One that acts later on its own, like `evergreen`, schedules as the owner through `posts/owner/owner-schedule.ts`.
+- **It changes who may schedule or publish** (a new approval source, such as a standing approval for an API key or a review link): `policy/approval-policy/scheduling-permission/`. Every scheduling flow and the claim read its verdicts, so a new source is one change there.
 - **Scheduling consults it** (a new rule on times or content): a module in tier 3 or 5 with no import of `posts`, which `posts/schedule/` calls.
 - **It reshapes a draft** (signatures, templates): `posts/draft/`, or its own folder below `posts` if it needs its own routes and tables.
 - **It reads or locks a post for another feature:** `post-access`.
 
-Every time and approval decision keeps going through `scheduleLocked` or `openApprovalRequest`, so a new entry point inherits freeze, binding and the audit trail. An owner acting on its own, such as a series step or an evergreen copy, goes through `posts/owner/owner-schedule.ts`:
-- `needsRequest` comes first. It says yes when the policy asks for approval or an agent wrote the content (`agent_dirty`), and the owner then opens a request with `requestAsOwner`.
-- Otherwise `scheduleOrRequest` schedules, and falls back to a request when scheduling still needs approval.
+Every time and approval decision keeps going through `scheduleLocked` or `openApprovalRequest`, so a new entry point inherits freeze, binding and the audit trail. `authorizeSchedule` in `posts/schedule/permission.ts` runs the before-freeze check of the scheduling permission; `scheduleLocked` runs the after-freeze check and turns its verdict into today's errors. An owner acting on its own, such as a series step or an evergreen copy, goes through `posts/owner/owner-schedule.ts`:
+- `needsRequest` comes first. It runs the before-freeze check and says yes when it needs an approval or an agent wrote the content (`agent_dirty`), and the owner then opens a request with `requestAsOwner`.
+- Otherwise `scheduleOrRequest` schedules, and falls back to a request when scheduling still needs approval. It keeps a savepoint around the attempt, because whether an agent wrote the frozen content is only known after the freeze writes ([ADR-0012](../adr/0012-agent-authorship-derived-in-the-database.md)); the CSV import does the same per row.
 - `scheduleOrRequest` alone skips the agent check. Only a post whose newest request is already approved goes straight to it.
 
 ## Moves
@@ -81,7 +82,7 @@ After PR 2 the folder loops measured 5 folders, `approvals`, `notifications`, `p
 
 - **Lock order:** the post comes first, then its destinations or approval request. Moving a function doesn't change the order it locks in.
 - **`transition` stays in `publish`.** It writes notifications, and `notifications` reads through `post-access`, so moving it down would rebuild the loop.
-- **`approvalStatus` stays in `publish/principal.ts`,** because the claim re-checks it.
+- **`schedulerPrincipal` stays in `publish/principal.ts`,** and `bindingColumns` in `approvals/binding.ts`. The claim binds the scheduler and passes it to the scheduling permission, which re-checks the approval.
 - **`posts` stays one folder with sub-domains.** It reached 30 source files after PR 3, over the 25-file limit in [Code structure](13-code-structure.md), so it was split by sub-domain: `draft/`, `read/`, `schedule/` (time, freeze, approval request, series start) and `owner/` (the seam for series and evergreen), with `routes.ts`, `deps.ts` and `testing.ts` left in the root.
 
 ## Rejected
