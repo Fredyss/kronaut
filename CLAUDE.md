@@ -44,7 +44,6 @@ When a task conflicts with 1–3, stop and ask. Don't silently deviate.
 - **UI text:** every user-visible string goes through Paraglide in **en, sk and cs**.
   - Count messages use plural variants.
   - Never build date formats by hand.
-  - Write Slovak and Czech strings fresh; never copy them from other projects.
 - **Schema changes:** text + CHECK, not pg enums. Migrations are expand/contract, with `lock_timeout`, `CONCURRENTLY` and `NOT VALID` + `VALIDATE`.
 - **Secrets:** never in code, logs, responses or commits. The secret-canary test must stay green.
 

@@ -121,8 +121,8 @@
       ]
     },
     "network": {
-      "allowLocalBinding": true,
       "strictAllowlist": true,
+      "allowLocalBinding": true,
       "allowedDomains": ["registry.npmjs.org", "github.com"]
     }
   }
