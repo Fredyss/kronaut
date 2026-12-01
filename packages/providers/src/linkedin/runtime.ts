@@ -1,9 +1,9 @@
 import type { ProviderRuntime } from '@kronaut/core';
 import * as z from 'zod';
+import { appSecret } from '../_kit/oauth-token.ts';
 import type { LinkedinSettings } from './manifest.ts';
 import {
   AUTHORIZE_URL,
-  appSecret,
   callbackCode,
   exchangeCode,
   grantedScopes,

@@ -1,9 +1,10 @@
 import { type MediaRef, ProviderFailure, type PublishContext } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson, isSuccess } from '../_kit/call.ts';
+import { send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { multipart } from '../_kit/multipart.ts';
-import { isSuccess, pinterestFailure } from './errors.ts';
+import { bodyFailure } from './errors.ts';
 import { API_BASE } from './oauth.ts';
 import { type Input, mediaId } from './pin.ts';
 
@@ -18,17 +19,16 @@ type Registered = z.infer<typeof registered>;
 
 async function register(ctx: PublishContext, input: Input): Promise<Registered> {
   await ctx.step('register');
-  const response = await send(ctx, 'private', `${API_BASE}/media`, {
+  const init = {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${input.credentials.accessToken}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ media_type: 'video' }),
-  });
-  if (!isSuccess(response.status))
-    throw await pinterestFailure(response, { effect: 'private', now: ctx.now() });
-  return readJson(response, registered, 'private');
+  };
+  const url = `${API_BASE}/media`;
+  return callJson(ctx, 'private', { url, init, schema: registered }, bodyFailure);
 }
 
 function uploadTarget(value: string): URL {

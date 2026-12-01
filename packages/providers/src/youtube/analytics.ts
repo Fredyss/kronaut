@@ -7,10 +7,10 @@ import type {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { PostResults } from '../_kit/analytics.ts';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson } from '../_kit/call.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { channelProfile, listChannels } from './channel.ts';
-import { isSuccess, youtubeFailure } from './errors.ts';
+import { failureFromBody } from './errors.ts';
 import { youtubeManifest } from './manifest.ts';
 import type { YoutubeCredentials } from './oauth.ts';
 
@@ -54,11 +54,13 @@ async function readChunk(
 ): Promise<void> {
   const url = `${STATS_URL}?part=statistics&id=${ids.join(',')}`;
   try {
-    const response = await send(ctx, 'none', url, {
-      headers: { Authorization: `Bearer ${input.credentials.accessToken}` },
-    });
-    if (!isSuccess(response.status)) throw await youtubeFailure(response, 'none', ctx.now());
-    const { items, summary } = await readJson(response, stats, 'none');
+    const init = { headers: { Authorization: `Bearer ${input.credentials.accessToken}` } };
+    const { items, summary } = await callJson(
+      ctx,
+      'none',
+      { url, init, schema: stats },
+      failureFromBody,
+    );
     const failed = new Set(summary?.failedVideoIds ?? []);
     const byId = new Map((items ?? []).map((item) => [item.id, item.statistics]));
     for (const id of ids) {

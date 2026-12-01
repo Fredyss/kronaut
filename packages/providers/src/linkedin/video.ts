@@ -1,8 +1,9 @@
 import { type MediaRef, ProviderFailure, type PublishContext } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callOk, isSuccess, readFailure } from '../_kit/call.ts';
+import { readJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
-import { isSuccess, linkedinFailure } from './errors.ts';
+import { bodyFailure } from './errors.ts';
 import { type State, videoUrn } from './publish-input.ts';
 import { type Member, restGet, restPost, uploadTarget } from './rest.ts';
 
@@ -43,15 +44,16 @@ async function uploadPart(
   part: { readonly instruction: Instruction; readonly bytes: Uint8Array },
 ): Promise<string> {
   const { instruction, bytes } = part;
-  const response = await send(ctx, 'private', uploadTarget(instruction.uploadUrl), {
+  const init = {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${member.token}`,
       'Content-Type': 'application/octet-stream',
     },
     body: bytes.subarray(instruction.firstByte, instruction.lastByte + 1),
-  });
-  if (!isSuccess(response.status)) throw await linkedinFailure(response, 'private', ctx.now());
+  };
+  const url = uploadTarget(instruction.uploadUrl);
+  const response = await callOk(ctx, 'private', { url, init }, bodyFailure);
   const etag = response.headers.get('etag');
   if (etag === null || etag === '')
     throw new ProviderFailure({ kind: 'transient', detail: 'etag_missing' });
@@ -74,7 +76,7 @@ export async function uploadVideo(
     },
   };
   const init = await restPost(ctx, 'private', member, { path: INIT_PATH, json });
-  if (!isSuccess(init.status)) throw await linkedinFailure(init, 'private', ctx.now());
+  if (!isSuccess(init.status)) throw await readFailure(init, 'private', ctx.now(), bodyFailure);
   const { value } = await readJson(init, initialized, 'private');
   checkInstructions(value.uploadInstructions, bytes.byteLength);
   const etags: string[] = [];
@@ -90,7 +92,8 @@ export async function uploadVideo(
       },
     },
   });
-  if (!isSuccess(finalize.status)) throw await linkedinFailure(finalize, 'private', ctx.now());
+  if (!isSuccess(finalize.status))
+    throw await readFailure(finalize, 'private', ctx.now(), bodyFailure);
   return { ...state, video: value.video };
 }
 
@@ -101,7 +104,8 @@ export async function videoReady(
 ): Promise<'ready' | 'processing'> {
   const response = await restGet(ctx, 'private', member, `/rest/videos/${encodeURIComponent(urn)}`);
   if (response.status === 401 || response.status === 403) return 'ready';
-  if (!isSuccess(response.status)) throw await linkedinFailure(response, 'private', ctx.now());
+  if (!isSuccess(response.status))
+    throw await readFailure(response, 'private', ctx.now(), bodyFailure);
   const { status } = await readJson(response, statusBody, 'private');
   if (status === 'AVAILABLE') return 'ready';
   if (status === 'PROCESSING_FAILED') throw permanent('video_processing_failed');

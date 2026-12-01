@@ -1,11 +1,7 @@
-import {
-  type ProviderError,
-  ProviderFailure,
-  type ProviderHttpResponse,
-  type StepEffect,
-} from '@kronaut/core';
+import { type ProviderError, ProviderFailure } from '@kronaut/core';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import type { BodyFailure } from '../_kit/call.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const PACIFIC = 'America/Los_Angeles';
@@ -68,12 +64,7 @@ function rejection(
   return undefined;
 }
 
-function failureFromBody(
-  status: number,
-  text: string,
-  context: { readonly effect: StepEffect; readonly now: Temporal.Instant },
-): ProviderFailure {
-  const { effect, now } = context;
+export const failureFromBody: BodyFailure = ({ status }, text, effect, now) => {
   const reason = reasonOf(text);
   const detail = reason === undefined ? `http_${status}` : `${status}/${reason}`;
   return new ProviderFailure(
@@ -85,22 +76,4 @@ function failureFromBody(
       serverDetail: detail,
     }),
   );
-}
-
-export async function youtubeFailure(
-  response: ProviderHttpResponse,
-  effect: StepEffect,
-  now: Temporal.Instant,
-): Promise<ProviderFailure> {
-  let text = '';
-  try {
-    text = await response.text();
-  } catch {
-    text = '';
-  }
-  return failureFromBody(response.status, text, { effect, now });
-}
-
-export function isSuccess(status: number): boolean {
-  return status >= 200 && status <= 299;
-}
+};

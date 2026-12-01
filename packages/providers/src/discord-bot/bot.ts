@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { BaseContext, ProviderApp, ProviderHttpResponse, StepEffect } from '@kronaut/core';
 import * as z from 'zod';
-import { DISCORD_API, discordFailure, isSuccess, snowflake } from '../_kit/discord/api.ts';
-import { appSecret } from '../_kit/discord/oauth.ts';
+import { isSuccess } from '../_kit/call.ts';
+import { DISCORD_API, discordFailure, snowflake } from '../_kit/discord/api.ts';
 import { send } from '../_kit/http.ts';
+import { appSecret } from '../_kit/oauth-token.ts';
 
 const NONCE_LENGTH = 25;
 

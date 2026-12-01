@@ -8,9 +8,10 @@ import {
 } from '@kronaut/core';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { readJson, send, tryJson } from '../_kit/http.ts';
+import { isSuccess } from '../_kit/call.ts';
+import { readJson, tryJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
-import { isSuccess } from './errors.ts';
+import { appSecret, postForm, splitScopes } from '../_kit/oauth-token.ts';
 import { YOUTUBE_SCOPES } from './manifest.ts';
 
 export const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -64,15 +65,6 @@ export interface CodeGrant {
   readonly verifier: string;
 }
 
-export function appSecret(secret: string | undefined): string {
-  if (secret !== undefined && secret !== '') return secret;
-  throw new ProviderFailure({ kind: 'app_config', code: 'client_secret_missing' });
-}
-
-export function scopesOf(scope: string | undefined): readonly string[] {
-  return (scope ?? '').split(' ').filter((entry) => entry !== '');
-}
-
 function retryable(status: number): boolean {
   return status === 429 || status >= 500;
 }
@@ -102,14 +94,6 @@ export function refreshExpiry(
 ): { readonly refreshExpiresAt?: Temporal.Instant } {
   const seconds = token.refresh_token_expires_in;
   return seconds === undefined ? {} : { refreshExpiresAt: now.add({ seconds }) };
-}
-
-function postForm(ctx: BaseContext, url: string, form: Record<string, string>) {
-  return send(ctx, 'private', url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(form).toString(),
-  });
 }
 
 export async function exchangeCode(ctx: BaseContext, grant: CodeGrant): Promise<TokenResponse> {
@@ -150,7 +134,7 @@ export async function refreshAccess(
     throw clientFailure(error) ?? permanent('refresh_failed', `http_${status}`);
   }
   const token = await readJson(response, tokenResponse, 'private');
-  const granted = scopesOf(token.scope);
+  const granted = splitScopes(token.scope);
   return {
     credentials: {
       accessToken: token.access_token,

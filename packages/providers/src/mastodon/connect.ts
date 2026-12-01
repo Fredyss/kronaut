@@ -11,6 +11,7 @@ import type {
 import { ProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
+import { splitScopes } from '../_kit/oauth-token.ts';
 import { pkcePair } from '../_kit/pkce.ts';
 import {
   apiUrl,
@@ -171,7 +172,7 @@ export async function connectFinish(
   return [
     {
       credentials: { accessToken: token.access_token },
-      grantedScopes: (token.scope ?? '').split(' ').filter((scope) => scope !== ''),
+      grantedScopes: splitScopes(token.scope),
       providerAccountId: `${me.id}@${host}`,
       accountKind: 'personal',
       handle: `@${me.username}@${host}`,

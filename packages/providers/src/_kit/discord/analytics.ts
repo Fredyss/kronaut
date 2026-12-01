@@ -6,9 +6,10 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { countOf, eachPost } from '../analytics.ts';
+import { isSuccess } from '../call.ts';
 import { readJson, send } from '../http.ts';
 import { permanent } from '../meta-graph.ts';
-import { discordFailure, isSuccess, snowflake } from './api.ts';
+import { discordFailure, snowflake } from './api.ts';
 import type { MessageTarget } from './publish.ts';
 
 type MessageRead = Omit<MessageTarget, 'fields'>;

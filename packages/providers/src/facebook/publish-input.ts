@@ -3,8 +3,9 @@ import * as z from 'zod';
 import { graphId, type Plan } from '../_kit/meta-container-state.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { checkImageFile, checkVideoFile, planOf } from '../_kit/meta-input.ts';
+import { appSecret } from '../_kit/oauth-token.ts';
 import { type FacebookSettings, facebookManifest } from './manifest.ts';
-import { appSecret, appsecretProof, graphUrl } from './oauth.ts';
+import { appsecretProof, graphUrl } from './oauth.ts';
 import type { FacebookCredentials } from './runtime.ts';
 
 export type Input = PublishInput<FacebookCredentials, FacebookSettings>;

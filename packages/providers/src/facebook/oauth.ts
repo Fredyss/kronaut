@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { type BaseContext, ProviderFailure } from '@kronaut/core';
+import type { BaseContext } from '@kronaut/core';
 import * as z from 'zod';
 import { graphGet, permanent } from '../_kit/meta-graph.ts';
 import { FACEBOOK_SCOPES } from './manifest.ts';
@@ -49,11 +49,6 @@ const debugToken = z.looseObject({
 export interface PageToken {
   readonly scopes: readonly string[];
   readonly expiresAt: number;
-}
-
-export function appSecret(secret: string | undefined): string {
-  if (secret !== undefined && secret !== '') return secret;
-  throw new ProviderFailure({ kind: 'app_config', code: 'client_secret_missing' });
 }
 
 export function appsecretProof(secret: string, token: string): string {

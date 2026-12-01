@@ -8,9 +8,11 @@ import {
 } from '@kronaut/core';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { bodyText, isSuccess } from '../_kit/call.ts';
+import { readJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
-import { creditsDepleted, isSuccess } from './errors.ts';
+import { appSecret, basicAuth, postForm, splitScopes } from '../_kit/oauth-token.ts';
+import { creditsDepleted } from './errors.ts';
 import { X_SCOPES } from './manifest.ts';
 
 export const AUTHORIZE_URL = 'https://x.com/i/oauth2/authorize';
@@ -49,41 +51,6 @@ export interface ExchangedToken {
   readonly accessExpiresAt: Temporal.Instant;
 }
 
-export function appSecret(secret: string | undefined): string {
-  if (secret === undefined || secret === '')
-    throw new ProviderFailure({ kind: 'app_config', code: 'client_secret_missing' });
-  return secret;
-}
-
-function grantedScopes(scope: string | undefined): readonly string[] {
-  return (scope ?? '').split(' ').filter((entry) => entry !== '');
-}
-
-function basicAuth(clientId: string, clientSecret: string): string {
-  return `Basic ${Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64')}`;
-}
-
-function postForm(
-  ctx: BaseContext,
-  url: string,
-  authorization: string,
-  form: Record<string, string>,
-) {
-  return send(ctx, 'private', url, {
-    method: 'POST',
-    headers: { Authorization: authorization, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(form).toString(),
-  });
-}
-
-async function bodyText(response: ProviderHttpResponse): Promise<string> {
-  try {
-    return await response.text();
-  } catch {
-    return '';
-  }
-}
-
 function clientRejected(text: string): boolean {
   try {
     return CLIENT_ERRORS.has(oauthError.safeParse(JSON.parse(text)).data?.error ?? '');
@@ -108,12 +75,18 @@ async function tokenFailure(
 }
 
 export async function exchangeCode(ctx: BaseContext, grant: CodeGrant): Promise<ExchangedToken> {
-  const response = await postForm(ctx, TOKEN_URL, basicAuth(grant.clientId, grant.clientSecret), {
+  const form = {
     grant_type: 'authorization_code',
     code: grant.code,
     redirect_uri: grant.redirectUri,
     code_verifier: grant.verifier,
-  });
+  };
+  const response = await postForm(
+    ctx,
+    TOKEN_URL,
+    form,
+    basicAuth(grant.clientId, grant.clientSecret),
+  );
   if (!isSuccess(response.status))
     throw await tokenFailure(response, () =>
       permanent('code_exchange_failed', `http_${response.status}`),
@@ -122,7 +95,7 @@ export async function exchangeCode(ctx: BaseContext, grant: CodeGrant): Promise<
   if (token.refresh_token === undefined) throw permanent('refresh_token_missing');
   return {
     credentials: { accessToken: token.access_token, refreshToken: token.refresh_token },
-    grantedScopes: grantedScopes(token.scope),
+    grantedScopes: splitScopes(token.scope),
     accessExpiresAt: ctx.now().add({ seconds: token.expires_in }),
   };
 }
@@ -131,15 +104,9 @@ export async function refreshAccess(
   ctx: BaseContext,
   { app, credentials }: RefreshInput<XCredentials>,
 ): Promise<IssuedCredentials<XCredentials>> {
-  const response = await postForm(
-    ctx,
-    TOKEN_URL,
-    basicAuth(app.clientId, appSecret(app.clientSecret)),
-    {
-      grant_type: 'refresh_token',
-      refresh_token: credentials.refreshToken,
-    },
-  );
+  const authorization = basicAuth(app.clientId, appSecret(app.clientSecret));
+  const form = { grant_type: 'refresh_token', refresh_token: credentials.refreshToken };
+  const response = await postForm(ctx, TOKEN_URL, form, authorization);
   const { status } = response;
   if (!isSuccess(status))
     throw await tokenFailure(response, () =>
@@ -148,7 +115,7 @@ export async function refreshAccess(
         : permanent('refresh_failed', `http_${status}`),
     );
   const token = await readJson(response, tokenResponse, 'private');
-  const granted = grantedScopes(token.scope);
+  const granted = splitScopes(token.scope);
   return {
     credentials: {
       accessToken: token.access_token,
@@ -166,7 +133,7 @@ export async function revokeTokens(
   const authorization = basicAuth(app.clientId, appSecret(app.clientSecret));
   let failure: ProviderFailure | undefined;
   for (const token of [credentials.refreshToken, credentials.accessToken]) {
-    const response = await postForm(ctx, REVOKE_URL, authorization, { token });
+    const response = await postForm(ctx, REVOKE_URL, { token }, authorization);
     if (isSuccess(response.status)) continue;
     failure ??= await tokenFailure(response, () =>
       permanent('revoke_rejected', `http_${response.status}`),

@@ -1,6 +1,7 @@
 import type { BaseContext, RevokeInput } from '@kronaut/core';
 import * as z from 'zod';
-import { DISCORD_API, discordFailure, isSuccess, snowflake } from '../_kit/discord/api.ts';
+import { isSuccess } from '../_kit/call.ts';
+import { DISCORD_API, discordFailure, snowflake } from '../_kit/discord/api.ts';
 import { send } from '../_kit/http.ts';
 
 export const discordCredentials = z.object({

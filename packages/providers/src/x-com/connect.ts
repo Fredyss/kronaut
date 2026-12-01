@@ -7,18 +7,12 @@ import type {
   ConnectStartInput,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson } from '../_kit/call.ts';
 import { permanent } from '../_kit/meta-graph.ts';
+import { appSecret } from '../_kit/oauth-token.ts';
 import { pkcePair } from '../_kit/pkce.ts';
-import { isSuccess, xFailure } from './errors.ts';
-import {
-  API_BASE,
-  AUTHORIZE_URL,
-  appSecret,
-  exchangeCode,
-  SCOPES,
-  type XCredentials,
-} from './oauth.ts';
+import { failureFromBody } from './errors.ts';
+import { API_BASE, AUTHORIZE_URL, exchangeCode, SCOPES, type XCredentials } from './oauth.ts';
 
 export const X_ID = /^\d{1,19}$/;
 const USERNAME = /^[A-Za-z0-9_]{1,50}$/;
@@ -62,11 +56,9 @@ function callbackCode(params: Readonly<Record<string, string>>): string {
 }
 
 export async function readMe(ctx: BaseContext, token: string, query = ''): Promise<Me> {
-  const response = await send(ctx, 'none', `${API_BASE}/users/me${query}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!isSuccess(response.status)) throw await xFailure(response, 'none', ctx.now());
-  return (await readJson(response, me, 'none')).data;
+  const url = `${API_BASE}/users/me${query}`;
+  const init = { headers: { Authorization: `Bearer ${token}` } };
+  return (await callJson(ctx, 'none', { url, init, schema: me }, failureFromBody)).data;
 }
 
 export function profileOf(user: Me): Required<AccountProfile> {

@@ -1,9 +1,9 @@
 import { isProviderFailure, type PublishContext, type VerifyOutcome } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson } from '../_kit/call.ts';
 import { pinterestId } from './boards.ts';
-import { isSuccess, pinterestFailure } from './errors.ts';
+import { bodyFailure } from './errors.ts';
 import { API_BASE } from './oauth.ts';
 import { type Input, pinFields, pinState, pinUrl } from './pin.ts';
 
@@ -60,10 +60,8 @@ function matches(pin: BoardPin, expected: Expected, since: Temporal.Instant): bo
 async function readBoardPins(ctx: PublishContext, token: string, boardId: string) {
   const url = new URL(`${API_BASE}/boards/${boardId}/pins`);
   url.searchParams.set('page_size', PAGE_SIZE);
-  const response = await send(ctx, 'none', url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!isSuccess(response.status))
-    throw await pinterestFailure(response, { effect: 'none', now: ctx.now() });
-  return (await readJson(response, boardPins, 'none')).items;
+  const init = { headers: { Authorization: `Bearer ${token}` } };
+  return (await callJson(ctx, 'none', { url, init, schema: boardPins }, bodyFailure)).items;
 }
 
 export async function verifyPin(ctx: PublishContext, input: Input): Promise<VerifyOutcome> {

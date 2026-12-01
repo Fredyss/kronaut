@@ -9,12 +9,12 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { permanent } from '../_kit/meta-graph.ts';
 import { scopeCapabilities } from '../_kit/meta-scopes.ts';
+import { appSecret } from '../_kit/oauth-token.ts';
 import { postAnalytics } from './analytics.ts';
 import type { FacebookSettings } from './manifest.ts';
 import {
   AUTHORIZE_URL,
   appScopedUserId,
-  appSecret,
   ENGAGEMENT_SCOPE,
   exchangeCode,
   INSIGHTS_SCOPE,

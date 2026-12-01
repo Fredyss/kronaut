@@ -8,6 +8,7 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { graphGet, longLivedToken, permanent } from '../_kit/meta-graph.ts';
+import { appSecret } from '../_kit/oauth-token.ts';
 import { threadAnalytics, threadsFollowers } from './analytics.ts';
 import { accountCapabilities } from './capabilities.ts';
 import type { ThreadsSettings } from './manifest.ts';
@@ -32,11 +33,6 @@ export const threadsCredentials = z.object({
   scopes: z.array(z.string()),
 });
 export type ThreadsCredentials = z.infer<typeof threadsCredentials>;
-
-function appSecret(secret: string | undefined): string {
-  if (secret !== undefined && secret !== '') return secret;
-  throw new ProviderFailure({ kind: 'app_config', code: 'client_secret_missing' });
-}
 
 async function longLived(
   ctx: BaseContext,

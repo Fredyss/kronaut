@@ -9,12 +9,12 @@ import type {
   PublishOutcome,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson } from '../_kit/call.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { checkImageFile, checkVideoFile, planOf } from '../_kit/meta-input.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { pinterestId } from './boards.ts';
-import { isSuccess, pinterestFailure } from './errors.ts';
+import { bodyFailure } from './errors.ts';
 import { type PinterestSettings, pinterestManifest } from './manifest.ts';
 import { API_BASE, type PinterestCredentials } from './oauth.ts';
 
@@ -103,16 +103,15 @@ export async function createPin(
     media_source: mediaSource,
   });
   await beginPublicSend(ctx, 'create', state);
-  const response = await send(ctx, 'public', `${API_BASE}/pins`, {
+  const init = {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${input.credentials.accessToken}`,
       'Content-Type': 'application/json',
     },
     body,
-  });
-  if (!isSuccess(response.status))
-    throw await pinterestFailure(response, { effect: 'public', now: ctx.now() });
-  const { id } = await readJson(response, created, 'public');
+  };
+  const url = `${API_BASE}/pins`;
+  const { id } = await callJson(ctx, 'public', { url, init, schema: created }, bodyFailure);
   return { kind: 'published', remoteId: id, url: pinUrl(id) };
 }

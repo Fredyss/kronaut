@@ -1,8 +1,10 @@
 import { type BaseContext, ProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson, isSuccess } from '../_kit/call.ts';
+import { readJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
-import { isSuccess, linkedinFailure } from './errors.ts';
+import { postForm, splitScopes } from '../_kit/oauth-token.ts';
+import { bodyFailure } from './errors.ts';
 import { LINKEDIN_SCOPES } from './manifest.ts';
 
 export const AUTHORIZE_URL = 'https://www.linkedin.com/oauth/v2/authorization';
@@ -37,11 +39,6 @@ export function authorUrn(sub: string): string {
   return `urn:li:person:${sub}`;
 }
 
-export function appSecret(secret: string | undefined): string {
-  if (secret !== undefined && secret !== '') return secret;
-  throw new ProviderFailure({ kind: 'app_config', code: 'client_secret_missing' });
-}
-
 export function callbackCode(params: Readonly<Record<string, string>>): string {
   if (params.error !== undefined) throw permanent('authorization_denied');
   const code = params.code ?? '';
@@ -50,22 +47,17 @@ export function callbackCode(params: Readonly<Record<string, string>>): string {
 }
 
 export function grantedScopes(scope: string | undefined): readonly string[] {
-  const granted = (scope ?? '').split(/[\s,]+/).filter((entry) => entry !== '');
+  const granted = splitScopes(scope, /[\s,]+/);
   return granted.length === 0 ? [...SCOPES] : granted;
 }
 
 export async function exchangeCode(ctx: BaseContext, grant: CodeGrant): Promise<TokenResponse> {
-  const form = new URLSearchParams({
+  const response = await postForm(ctx, TOKEN_URL, {
     grant_type: 'authorization_code',
     code: grant.code,
     client_id: grant.clientId,
     client_secret: grant.clientSecret,
     redirect_uri: grant.redirectUri,
-  });
-  const response = await send(ctx, 'private', TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: form.toString(),
   });
   const { status } = response;
   if (status === 429 || status >= 500)
@@ -75,9 +67,6 @@ export async function exchangeCode(ctx: BaseContext, grant: CodeGrant): Promise<
 }
 
 export async function readUserInfo(ctx: BaseContext, accessToken: string): Promise<UserInfo> {
-  const response = await send(ctx, 'none', USERINFO_URL, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!isSuccess(response.status)) throw await linkedinFailure(response, 'none', ctx.now());
-  return readJson(response, userInfo, 'none');
+  const init = { headers: { Authorization: `Bearer ${accessToken}` } };
+  return callJson(ctx, 'none', { url: USERINFO_URL, init, schema: userInfo }, bodyFailure);
 }

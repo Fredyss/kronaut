@@ -6,10 +6,11 @@ import {
 } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { isSuccess } from '../_kit/call.ts';
+import { readJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
+import { appSecret, basicAuth, postForm, splitScopes } from '../_kit/oauth-token.ts';
 import { API_BASE } from './endpoints.ts';
-import { isSuccess } from './errors.ts';
 import { PINTEREST_SCOPES } from './manifest.ts';
 
 export { API_BASE } from './endpoints.ts';
@@ -41,29 +42,7 @@ export interface CodeGrant {
   readonly redirectUri: string;
 }
 
-export function appSecret(secret: string | undefined): string {
-  if (secret !== undefined && secret !== '') return secret;
-  throw new ProviderFailure({ kind: 'app_config', code: 'client_secret_missing' });
-}
-
-function scopesOf(scope: string | undefined): readonly string[] {
-  return (scope ?? '').split(/[\s,]+/).filter((entry) => entry !== '');
-}
-
-function basic(clientId: string, clientSecret: string): string {
-  return `Basic ${Buffer.from(`${clientId}:${clientSecret}`, 'utf8').toString('base64')}`;
-}
-
-function postToken(ctx: BaseContext, authorization: string, form: Record<string, string>) {
-  return send(ctx, 'private', TOKEN_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: authorization,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams(form).toString(),
-  });
-}
+const SCOPE_SEPARATOR = /[\s,]+/;
 
 function retryable(status: number): boolean {
   return status === 429 || status >= 500;
@@ -93,12 +72,14 @@ export interface ExchangedToken {
 }
 
 export async function exchangeCode(ctx: BaseContext, grant: CodeGrant): Promise<ExchangedToken> {
-  const response = await postToken(ctx, basic(grant.clientId, grant.clientSecret), {
+  const authorization = basicAuth(grant.clientId, grant.clientSecret);
+  const form = {
     grant_type: 'authorization_code',
     code: grant.code,
     redirect_uri: grant.redirectUri,
     continuous_refresh: 'true',
-  });
+  };
+  const response = await postForm(ctx, TOKEN_URL, form, authorization);
   if (retryable(response.status)) throw transient(response.status);
   if (response.status === 401)
     throw new ProviderFailure({ kind: 'app_config', code: 'client_invalid' });
@@ -108,7 +89,7 @@ export async function exchangeCode(ctx: BaseContext, grant: CodeGrant): Promise<
   if (token.refresh_token === undefined) throw permanent('refresh_token_missing');
   return {
     credentials: { accessToken: token.access_token, refreshToken: token.refresh_token },
-    grantedScopes: scopesOf(token.scope),
+    grantedScopes: splitScopes(token.scope, SCOPE_SEPARATOR),
     accessExpiresAt: ctx.now().add({ seconds: token.expires_in }),
     ...refreshExpiry(ctx.now(), token),
   };
@@ -118,17 +99,16 @@ export async function refreshAccess(
   ctx: BaseContext,
   { app, credentials }: RefreshInput<PinterestCredentials>,
 ): Promise<IssuedCredentials<PinterestCredentials>> {
-  const response = await postToken(ctx, basic(app.clientId, appSecret(app.clientSecret)), {
-    grant_type: 'refresh_token',
-    refresh_token: credentials.refreshToken,
-  });
+  const authorization = basicAuth(app.clientId, appSecret(app.clientSecret));
+  const form = { grant_type: 'refresh_token', refresh_token: credentials.refreshToken };
+  const response = await postForm(ctx, TOKEN_URL, form, authorization);
   const { status } = response;
   if (retryable(status)) throw transient(status);
   if (status === 400) throw new ProviderFailure({ kind: 'auth_revoked' });
   if (status === 401) throw new ProviderFailure({ kind: 'app_config', code: 'client_invalid' });
   if (!isSuccess(status)) throw permanent('refresh_failed', `http_${status}`);
   const token = await readJson(response, tokenResponse, 'private');
-  const granted = scopesOf(token.scope);
+  const granted = splitScopes(token.scope, SCOPE_SEPARATOR);
   return {
     credentials: {
       accessToken: token.access_token,

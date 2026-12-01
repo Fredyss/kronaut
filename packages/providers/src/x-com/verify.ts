@@ -1,9 +1,9 @@
 import { isProviderFailure, type PublishContext, type VerifyOutcome } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson } from '../_kit/call.ts';
 import { X_ID } from './connect.ts';
-import { isSuccess, xFailure } from './errors.ts';
+import { failureFromBody } from './errors.ts';
 import { API_BASE } from './oauth.ts';
 import { type Input, postUrl, publishState, sentText } from './publish.ts';
 
@@ -68,11 +68,8 @@ async function recentPosts(ctx: PublishContext, input: Input): Promise<readonly 
   const url = new URL(`${API_BASE}/users/${input.account.providerAccountId}/tweets`);
   url.searchParams.set('max_results', RECENT);
   url.searchParams.set('tweet.fields', 'created_at,text,entities,referenced_tweets');
-  const response = await send(ctx, 'none', url, {
-    headers: { Authorization: `Bearer ${input.credentials.accessToken}` },
-  });
-  if (!isSuccess(response.status)) throw await xFailure(response, 'none', ctx.now());
-  return (await readJson(response, timeline, 'none')).data ?? [];
+  const init = { headers: { Authorization: `Bearer ${input.credentials.accessToken}` } };
+  return (await callJson(ctx, 'none', { url, init, schema: timeline }, failureFromBody)).data ?? [];
 }
 
 interface Expected {

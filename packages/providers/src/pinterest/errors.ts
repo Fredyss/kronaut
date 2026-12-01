@@ -6,6 +6,7 @@ import {
 } from '@kronaut/core';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import type { BodyFailure } from '../_kit/call.ts';
 import { retryAfter } from '../_kit/http.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
@@ -75,19 +76,5 @@ export function failureFromBody(
   );
 }
 
-export async function pinterestFailure(
-  response: ProviderHttpResponse,
-  context: FailureContext,
-): Promise<ProviderFailure> {
-  let text = '';
-  try {
-    text = await response.text();
-  } catch {
-    text = '';
-  }
-  return failureFromBody(response, text, context);
-}
-
-export function isSuccess(status: number): boolean {
-  return status >= 200 && status <= 299;
-}
+export const bodyFailure: BodyFailure = (response, text, effect, now) =>
+  failureFromBody(response, text, { effect, now });
