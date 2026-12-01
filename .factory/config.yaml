@@ -107,7 +107,8 @@ shared_paths:
 
 protected_paths:
   - .github/**
-  - .claude/settings.json
+  - .claude/**
+  - .devcontainer/**
   - CLAUDE.md
   - biome.json
   - tools/biome/**
@@ -117,17 +118,20 @@ protected_paths:
   - tsconfig*.json
   - "**/tsconfig*.json"
   - vitest*.config.ts
+  - "**/package.json"
   - apps/server/e2e/playwright.config.ts
   - apps/web/.size-limit.js
   - .jscpd.json
   - .fallowrc.json
   - .gitleaks.toml
   - .nvmrc
+  - docs/adr/**
+  - infra/**
   - packages/db/schema/v1.sql
-  - infra/docker/**
-  - infra/compose/compose.yaml
-  - infra/compose/init-secrets.sh
-  - infra/compose/postgres-init/**
+  - packages/db/migrations/**
+  - packages/credentials/**
+  - packages/egress/**
+  - apps/server/src/identity/auth/**
 
 secrets:
   example_file: infra/compose/.env.example

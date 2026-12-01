@@ -21,10 +21,10 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0023](0023-tenant-scoped-media-storage-keys.md) | Tenant-scoped media storage keys |
 | [0024](0024-expand-deploy-contract-migrations.md) | Expand, deploy, contract migrations |
 | [0041](0041-phase-0-ships-the-full-v1-schema.md) | Phase 0 ships the full v1 schema |
-| [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048 |
+| [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048, then 0056: read [0056](0056-least-privilege-global-tables-third-revision.md). Its `provider_apps` grants are partly superseded by 0067 |
 | [0046](0046-job-queue-schema-owned-by-the-migration-role.md) | Job queue schema owned by the migration role |
-| [0048](0048-least-privilege-global-tables-and-cross-tenant-entry-points-revised.md) | ~~Least-privilege global tables and bounded cross-tenant entry points (revised)~~ Superseded by 0056 |
-| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision) |
+| [0048](0048-least-privilege-global-tables-and-cross-tenant-entry-points-revised.md) | ~~Least-privilege global tables and bounded cross-tenant entry points (revised)~~ Superseded by 0056: read [0056](0056-least-privilege-global-tables-third-revision.md) |
+| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns) |
 
 ## Content & approval
 
@@ -33,9 +33,9 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0010](0010-per-destination-content-hash-and-canonicalisation.md) | Per-destination content hash and canonicalisation |
 | [0011](0011-schedule-bound-as-columns.md) | Schedule bound as columns |
 | [0012](0012-agent-authorship-derived-in-the-database.md) | Agent authorship derived in the database |
-| [0016](0016-client-review-links.md) | Client review links |
+| [0016](0016-client-review-links.md) | Client review links; not built yet (Phase 2) |
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
-| [0042](0042-approval-policy-defaults.md) | Approval policy defaults |
+| [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059 |
 | [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042) |
 
 ## Publishing pipeline
@@ -47,11 +47,11 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0009](0009-token-refresh-lease.md) | Token refresh lease |
 | [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing |
 | [0022](0022-provider-rate-buckets-in-postgres.md) | Provider rate buckets in Postgres |
-| [0031](0031-outgoing-webhooks.md) | Outgoing webhooks |
+| [0031](0031-outgoing-webhooks.md) | Outgoing webhooks; extended by 0069 |
 | [0032](0032-providererror-contract.md) | ProviderError contract |
 | [0034](0034-delivery-mode-and-manual-reminders.md) | Delivery mode and manual reminders |
 | [0058](0058-short-links-swapped-in-at-the-first-claim.md) | Short links swapped in at the first claim |
-| [0069](0069-outgoing-webhook-delivery.md) | Outgoing webhook delivery: claim lease, retries, auto-disable, session-only management (extends 0031) |
+| [0069](0069-outgoing-webhook-delivery.md) | Outgoing webhook delivery: claim lease, retries, auto-disable, session-only management (extends 0031; supersedes in part 0056 and 0040) |
 
 ## Identity, agents & security
 
@@ -60,23 +60,24 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0013](0013-access-grants-and-grant-tokens.md) | Access grants and grant tokens |
 | [0014](0014-explicit-resource-scope.md) | Explicit resource scope |
 | [0015](0015-insert-only-audit-log.md) | Insert-only audit log |
-| [0019](0019-entitlements-boundary.md) | Entitlements boundary |
+| [0019](0019-entitlements-boundary.md) | Entitlements boundary; planned |
 | [0021](0021-credential-envelope-encryption.md) | Credential envelope encryption |
 | [0026](0026-principal-types.md) | Principal types |
 | [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary |
 | [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag |
 | [0029](0029-single-authorization-function.md) | Single authorization function |
-| [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set |
+| [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 |
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools |
-| [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write |
+| [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070 |
 | [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database |
-| [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (amends 0040) |
-| [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity |
+| [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040) |
+| [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet |
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070) |
-| [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036) |
+| [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074 |
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
 | [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067) |
 | [0076](0076-telegram-plain-text-until-marks.md) | Telegram sends plain text without `entities` until the ProseMirror schema has marks; `parse_mode` stays banned (amends 0075) |
+| [0077](0077-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
 
 ## Providers & product
 
@@ -86,16 +87,16 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0018](0018-phase-1-provider-set.md) | ~~Phase 1 provider set~~ Superseded by 0052 |
 | [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams |
 | [0035](0035-bluesky-confidential-oauth-client.md) | Bluesky confidential OAuth client |
-| [0036](0036-provider-manifest-contract.md) | Provider manifest contract |
+| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0078 |
 | [0037](0037-analytics-snapshots.md) | Analytics snapshots |
 | [0038](0038-localised-provider-errors.md) | Localised provider errors |
 | [0043](0043-effective-provider-availability.md) | Effective provider availability |
 | [0047](0047-bluesky-client-signing-keys.md) | ~~Bluesky client signing keys~~ Superseded by 0050 |
-| [0049](0049-oauth-channel-connect-flow.md) | ~~OAuth channel connect flow~~ Superseded by 0053 |
-| [0050](0050-bluesky-client-signing-keys-revised.md) | Bluesky client signing keys (revised) |
-| [0051](0051-per-instance-oauth-apps.md) | Per-instance OAuth apps (Mastodon), extends 0049 |
+| [0049](0049-oauth-channel-connect-flow.md) | ~~OAuth channel connect flow~~ Superseded by 0053: read [0053](0053-multi-account-channel-connect.md). App selection partly superseded by 0067 |
+| [0050](0050-bluesky-client-signing-keys-revised.md) | Bluesky client signing keys (revised). `client_key_id` is already in the frozen `v1.sql`; any later change comes through a migration |
+| [0051](0051-per-instance-oauth-apps.md) | Per-instance OAuth apps (Mastodon), extends 0049; partly superseded by 0067 |
 | [0052](0052-mvp-scope-cut.md) | MVP scope cut: Phase 1 and Phase 1.1 |
-| [0053](0053-multi-account-channel-connect.md) | One connect can add several channels (supersedes 0049) |
+| [0053](0053-multi-account-channel-connect.md) | One connect can add several channels (supersedes 0049); app selection partly superseded by 0067 |
 | [0054](0054-video-pipeline.md) | Video upload, conversion and publishing |
 | [0055](0055-reply-chains-and-first-comment.md) | Reply chains and first comment, published one item at a time |
 | [0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) | Meta data deletion and deauthorize callbacks |
@@ -106,8 +107,16 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0064](0064-manual-only-providers.md) | A provider may require that a person chooses each post |
 | [0065](0065-pinterest-analytics-storage.md) | Kronaut stores Pinterest analytics despite the no-storage guideline |
 | [0066](0066-no-repeat-providers.md) | A provider may forbid repeats and warn on the same text across channels |
-| [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app |
+| [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app (supersedes in part 0044, 0049, 0051, 0053). Its grant amendment applies to 0056, which superseded 0044 |
 | [0068](0068-per-provider-analytics-schedule.md) | A provider may set its own analytics schedule |
+| [0078](0078-credential-kinds.md) | Four credential kinds: `oauth`, `page_token`, `bot_token`, and `app_password` reserved (extends 0036) |
+
+## Code & process
+
+| ADR | Decision |
+|---|---|
+| [0079](0079-checked-code-structure-rules.md) | Checked code structure rules: tiers, declared feature imports, 25 files per folder, size limits, package boundaries |
+| [0080](0080-fresh-session-review-and-public-route-snapshot.md) | Every PR is reviewed in a fresh session; public routes are a committed snapshot |
 
 ## Defaults
 
@@ -129,12 +138,12 @@ Two-way values chosen up front; the owner may override any of them.
 
 These can be changed later without a costly migration, so they are deliberately not recorded as ADRs:
 
-- **Providers:** the order within a phase; whether Telegram or Discord lands in Phase 1 or 2.
+- **Providers:** the order within a phase.
 - **Composer and calendar:** layout and preview visuals.
 - **Copy and translations.**
 - **Queue-slot UX**, plus the UI and timing of brands, groups and locations.
 - **Ops screens:** status-page contents and notification channels.
-- **Analytics:** chart types and how often data is refreshed.
+- **Analytics:** chart types. The pull schedule, its defaults and per-provider overrides, is set by [ADR-0068](0068-per-provider-analytics-schedule.md).
 - **AI:** vendor and model.
 - **Review page:** its design.
 - **Business:** pricing numbers and tiers, the marketing message, the interview script.

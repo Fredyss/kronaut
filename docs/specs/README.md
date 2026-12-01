@@ -1,0 +1,38 @@
+# Specs
+
+PRDs and their factory tasks. They work inside the ADRs, the schema and the architecture chapters, never against them ([Sources of truth](../architecture/README.md#sources-of-truth)). The AI factory reads them through [`.factory/config.yaml`](../../.factory/config.yaml).
+
+## Files
+
+- **PRD:** `docs/specs/PRD-NNN-<slug>.md`, numbered in order. The line under the title is `Status: draft` while it's open and `Status: done (merged in #NNN)` once its tasks are on `main`.
+- **Task:** `docs/specs/tasks/TASK-NNN-<slug>.md`. Task numbers run on across PRDs, and each task names its PRD in `prd`.
+- **Templates and schema** live in the AI-factory repo, not here: `templates/PRD.md`, `templates/task.md` and `schemas/task.schema.json`. A task's YAML front matter must validate against that schema.
+- Done task files stay as they were merged. Don't rewrite them; a change is a new PRD or task.
+
+## Writing a task
+
+- **Fields:** `id`, `prd`, `title`, `kind` (`logic` or `ui`), `depends_on`, `touches`, `interface`, `acceptance`, `if_unsure` and `out_of_scope` are required.
+- **`touches`:** every file or glob the task may change, tests included, and nothing else. No glob may match a protected path, even partly.
+- **`interface`:** every public signature added or changed, written as it will appear in the code.
+- **`acceptance`:** 1 to 5 criteria. Each is observable behaviour, checkable through the public interface: what a user or caller sees. Never an implementation fact, such as "the file no longer contains X".
+- **Dependencies:** a task that adds or upgrades a package sets `dependencies_allowed: true` and names it in `new_dependencies`. Only then may it touch a `package.json` or the lockfile.
+- **`registry_entries`:** every entry the task adds to or removes from a registry file in `shared_paths`, with the file, the entry and the reason. Here the registry files are `tools/lint/feature-imports.json` (imports between features) and `apps/server/src/base/http/public-routes.json` (the public route snapshot). The registry file must also be in `touches`. A new import between features is a design decision: name it here, never leave it to the builder.
+- Quote YAML list items that contain a colon.
+
+## Docs change at spec time
+
+- `docs/**`, `.factory/**` and every path in `protected_paths` are closed to build agents.
+- So any doc, ADR or other protected change a PRD needs is made while writing the spec, in its own PR, and merges before the tasks start.
+
+## Translations
+
+Every user-visible string goes through Paraglide in en, sk and cs (`packages/i18n`). Pick the catalogue by where the string is shown:
+
+| Catalogue | Paraglide project | Used for |
+|---|---|---|
+| `messages/{en,sk,cs}.json` | `project.inlang` → `src/paraglide` | The shell and shared web UI, and what the server sends: emails, notifications, provider error reasons |
+| `messages/<group>/{en,sk,cs}.json` | `<group>.inlang` → `src/paraglide-<group>` | One web route group each: `compose`, `calendar`, `media`, `inbox`, `settings`, `integrations`, `system` |
+| `messages/cli/{en,sk,cs}.json` | `cli.inlang` → `src/paraglide-cli` | The owner CLI |
+
+- A web file imports a group catalogue only if every route that loads it belongs to that group (checked by `apps/web/src/i18n/route-catalogs.test.ts`; see [Web structure](../architecture/15-web-structure.md#wiring)).
+- The `src/paraglide*` folders are generated and committed. A task that adds messages lists both the catalogue files and the generated folder in `touches`.

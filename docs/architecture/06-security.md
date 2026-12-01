@@ -77,7 +77,7 @@
   - The revision is tainted and `agent_content` is sticky on the destination.
   - `CHECK agent_content → approval_required`.
   - A human saving a checkpoint does not launder agent content.
-- **MCP tools (ADR-0072):** `get_brand_context`, `list_channels`, `list_account_groups`, `draft_campaign`, `update_draft`, `add_media_from_url`, `validate_draft`, `preview_post`, `request_approval`, `schedule_approved_post`, `get_publish_status`, `cancel_scheduled_post`, `get_post_metrics` (Phase 2).
+- **MCP tools (ADR-0072):** `get_brand_context`, `list_channels`, `list_account_groups`, `draft_campaign`, `update_draft`, `add_media_from_url`, `validate_draft`, `preview_post`, `request_approval`, `schedule_approved_post`, `get_publish_status`, `cancel_scheduled_post`, `get_post_metrics`.
   - The ★ tools of ADR-0030 (`draft_campaign`, `update_draft`, `add_media_from_url`, `request_approval`, `schedule_approved_post`) require an `idempotencyKey` argument, else `idempotency_key_required`; `cancel_scheduled_post` takes one optionally and makes one up without it. MCP keys are kept 7 days, REST keys 24 h.
   - Third-party text is returned wrapped as `{untrusted:true, source, text}`: `source: 'provider'` for channel names and setting labels, `source: 'post'` for post titles and text (a post can hold feed or imported text) and for saved texts in `get_brand_context`. Tools that return a post return its status, not its content; `preview_post` shows the text.
   - There are no approve, publish_now, connect, settings or grant tools.

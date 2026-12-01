@@ -2,15 +2,7 @@
 
 Which way imports run between the folders of `apps/web/src`, what a route file may hold, and where a new page or module goes. Read it before adding a page or moving code between web folders.
 
-**Status:** done. `pnpm check` keeps the web folders free of loops and in tier order, and the route files thin. The problem section is as measured at `f6517c9`. [Code structure](13-code-structure.md) holds the general rules; this chapter applies them to the web app, as [Scheduling flow](14-scheduling-flow.md) does for the server.
-
-## The problem
-
-Measured at `f6517c9`, files had no import cycle, but folders did:
-
-- **Two folder loops.** One spanned `approvals`, `calendar`, `compose`, `inbox`, `notifications`, `post-actions` and `routes/compose.tsx`; the other `channels` and `saved-texts`.
-- **Shared rules sat in the folder that needed them first.** Post permissions and media reads lived in `post-actions`, the approval policy in `approvals`, the content document in `compose`, and the browser's time zone and the date formats in `calendar`.
-- **16 of the 21 route files held page bodies,** with queries, mutations and forms. A feature reached the composer through `routes/compose.tsx`.
+**Status:** done. `pnpm check` keeps the web folders free of loops and in tier order, and the route files thin. [Code structure](13-code-structure.md) holds the general rules; this chapter applies them to the web app, as [Scheduling flow](14-scheduling-flow.md) does for the server. The [history](#history) note says how the folders got here.
 
 ## Direction
 
@@ -78,21 +70,25 @@ A page reads its own search and params with `getRouteApi`, as before.
 
 - **A new page:** a `<name>-page.tsx` in the feature it's about, a route file that re-exports it, the route in `app.tsx` (a settings page in `settings-routes.tsx`), and a budget in `.size-limit.js`.
 - **A page that puts features from different tiers on one screen:** a `<name>-page` folder in `pages/`, tier 1, like `post-page` and `channels-page`.
-- **A settings page:** in the feature it configures (`tags/settings-page.tsx`, `approvals/settings-page.tsx`). Account-wide pages stay in `settings`.
+- **A settings page:** in the feature it configures (`content/tags/settings-page.tsx`, `views/approvals/settings-page.tsx`). Account-wide pages stay in `settings`.
 - **A rule or query that several features read about posts:** `posts`. Only `destinations.ts`, `queries.ts` and `summary.ts` there join the shell's `data` chunk ([`vite.config.ts`](../../apps/web/vite.config.ts)), so a new file stays lazy unless you add it.
 - **A browser or locale read, or a date format:** `locale`.
-- **Something a lower folder needs from a higher one:** move that piece down to the folder that owns its concept, the way the moves below did. Don't add an import upward.
+- **Something a lower folder needs from a higher one:** move that piece down to the folder that owns its concept, the way the moves in the [history](#history) note did. Don't add an import upward.
 
-## Moves
+## History
 
-One PR, one commit per step. Every page, URL, search param, query key, mutation and message is unchanged.
+This section is history. The paths it names in old PRs and commits are gone; use the current homes below and don't recreate the old files.
 
-| Step | Moves |
-|---|---|
-| 1. Thin routes | 16 page bodies to their features: `calendar`, `compose`, `inbox`, `media`, `post-page` (`*-page.tsx`), `channels` (later `channels-page`), `auth` (login, reset password, and `auth-layout.tsx`), `settings` (account, notifications, layout), `approvals`, `saved-texts`, `system` and `tags` (`settings-page.tsx`), `shell/app-shell.tsx`. `login.test.tsx` and `post.test.tsx` moved beside their pages. |
-| 2. Loops | `post-actions/{permissions,post-editable,post-media}.ts` and `compose/content/doc.ts` to `posts`. The policy reads of `approvals/queries.ts` to `approval-policy/queries.ts`; `approvalBody` to `compose/submit/approval-body.ts`. `calendar/formats.ts` and the browser reads of `calendar/time.ts` to `locale`. `channels/signature.tsx` to `saved-texts/channel-signature.tsx`, and the channels page to `channels-page`, since it shows both. |
-| 3. Checks | `folderCycles` for `web` and `fetchingRoutes` in `tools/lint/structure.test.ts`. |
-| 4. This chapter | `providers` becomes a base folder. |
+- **Before:** measured at `f6517c9`, files had no import cycle, but web folders formed two folder loops, and 16 of the 21 route files held page bodies with queries, mutations and forms. Shared rules sat in the folder that needed them first.
+- **Fix:** one behaviour-preserving PR: every page, URL, search param, query key, mutation and message stayed the same. It added `folderCycles` for `web` and `fetchingRoutes` to `tools/lint/structure.test.ts`, and made `providers` a base folder.
+- **Current homes of what moved:**
+  - page bodies: a `*-page.tsx` in the feature each page is about; route files only re-export them
+  - post permissions, editability, media reads and the content document (`permissions.ts`, `post-editable.ts`, `post-media.ts`, `doc.ts`): `records/posts/`
+  - the approval policy reads: `records/approval-policy/queries.ts`
+  - the approval request body: `composer/compose/submit/approval-body.ts`
+  - date formats and browser reads: `base/locale/` (`formats.ts`, `browser.ts`)
+  - the channel signature: `content/saved-texts/channel-signature.tsx`
+  - the channels page: `pages/channels-page/`
 
 ## Rejected
 
