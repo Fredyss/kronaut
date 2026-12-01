@@ -38,13 +38,16 @@ function bodyOf(at: OwnerAt, expectedVersion: number) {
   return { mode: 'instant' as const, expectedVersion, ...at };
 }
 
+const ownerLost = () => new OwnerLost();
+
 export async function scheduleAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
   const { env, locked, units, acting } = turn;
   const { workspaceId } = env;
-  const permission = await authorizeSchedule(trx, acting, { workspaceId, locked, units });
+  const scope = { workspaceId, locked, units };
+  const permission = await authorizeSchedule(trx, acting, scope, ownerLost);
   const rows = await lockDestinations(trx, workspaceId, locked.id);
   const body = bodyOf(at, locked.version);
-  const run = { providers: env.providers, now: env.now, workspaceId, locked, permission, body };
+  const run = { ...env, locked, permission, body, onDenied: ownerLost };
   await scheduleLocked(trx, run, rows);
   return 'scheduled' as const;
 }
@@ -85,7 +88,7 @@ export async function needsRequest(
   const { env, locked, units, acting } = turn;
   const scope = { workspaceId: env.workspaceId, postId: locked.id, units };
   const before = await checkBeforeFreeze(trx, acting, scope);
-  if (before.kind === 'denied') throw new OwnerLost();
+  if (before.kind === 'denied') throw ownerLost();
   return before.kind === 'needs_approval' || agentDirty;
 }
 

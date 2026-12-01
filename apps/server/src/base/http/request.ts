@@ -54,7 +54,7 @@ export interface RouteReply {
 export interface RequestContext {
   readonly requestId: string;
   readonly principal: Principal | null;
-  readonly accessScope?: AccessScope | undefined;
+  readonly accessScope: AccessScope | undefined;
   readonly session: SessionInfo | null;
   readonly now: Temporal.Instant;
   readonly logger: Logger;

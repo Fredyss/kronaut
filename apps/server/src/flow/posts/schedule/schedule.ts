@@ -23,7 +23,7 @@ import { bindingColumns } from '../../../steps/approvals/binding.ts';
 import { type DestinationUpdate, transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, type ProgressReset } from '../draft/destinations.ts';
 import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
-import { granted } from './permission.ts';
+import { granted, type OnDenied } from './permission.ts';
 import { RepeatInput } from './repeat.ts';
 import {
   draftTargets,
@@ -64,6 +64,7 @@ export interface ScheduleRun {
   readonly workspaceId: string;
   readonly locked: CurrentPost;
   readonly permission: Standing;
+  readonly onDenied?: OnDenied;
   readonly body: ScheduleBody;
   readonly only?: ReadonlySet<string>;
   readonly from?: ReadonlySet<string>;
@@ -125,7 +126,7 @@ async function approvalFor(trx: TenantDb, run: ScheduleRun, prepared: Prepared) 
     frozen,
     schedules,
   });
-  return granted(verdict);
+  return granted(verdict, run.onDenied);
 }
 
 export async function scheduleLocked(

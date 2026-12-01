@@ -1,4 +1,4 @@
-import type { ApprovalStatus, ScopeUnit } from '@kronaut/core';
+import type { ApprovalStatus, DenyCode, ScopeUnit } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { CurrentPost } from '../../../access/post-access/locks.ts';
 import { denyError, HttpError } from '../../../base/http/errors.ts';
@@ -19,6 +19,8 @@ export interface ScheduleScope {
   readonly units: readonly ScopeUnit[];
 }
 
+export type OnDenied = (code: DenyCode) => Error;
+
 export interface Granted {
   readonly approval: ApprovalStatus;
   readonly bindings: ReadonlyMap<string, Binding>;
@@ -34,17 +36,18 @@ export async function authorizeSchedule(
   trx: TenantDb,
   ctx: ScheduleActor,
   { workspaceId, locked, units }: ScheduleScope,
+  onDenied: OnDenied = denyError,
 ): Promise<Standing> {
   const scope = { workspaceId, postId: locked.id, units };
   ctx.authorize('posts:schedule', scope, { approval: 'approved' });
   const { principal, accessScope, now } = ctx;
   if (principal === null) throw new HttpError('internal', 'No principal is bound to this request.');
   const before = await checkBeforeFreeze(trx, { principal, accessScope, now }, scope);
-  if (before.kind === 'denied') throw denyError(before.code);
+  if (before.kind === 'denied') throw onDenied(before.code);
   return before;
 }
 
-export function granted(verdict: SchedulingVerdict): Granted {
+export function granted(verdict: SchedulingVerdict, onDenied: OnDenied = denyError): Granted {
   switch (verdict.kind) {
     case 'allowed':
       return verdict;
@@ -53,6 +56,6 @@ export function granted(verdict: SchedulingVerdict): Granted {
     case 'needs_approval':
       throw new HttpError('approval_required', NEEDS_APPROVAL[verdict.reason]);
     case 'denied':
-      throw denyError(verdict.code);
+      throw onDenied(verdict.code);
   }
 }
