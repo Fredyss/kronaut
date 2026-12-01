@@ -372,7 +372,7 @@ export const channelsConnectStart = <ThrowOnError extends boolean = true>(option
 /**
  * Connect a Telegram channel through the workspace's bot
  *
- * `chat` is the channel's @username, t.me link or numeric id. The workspace's own Telegram bot (Settings → Own apps) must be an administrator of the channel with the right to post messages. 422 on body.chat: chat_not_found, not_a_channel (a group or a person) or bot_not_admin. 422 app_config when the workspace has no working bot. Connecting the same channel again updates it.
+ * `chat` is the channel's @username, t.me link or numeric id. The workspace's own Telegram bot (Settings → Own apps) must be an administrator of the channel with the right to post messages. 422 on body.chat: chat_not_found, not_a_channel (a group or a person), bot_not_admin, or provider_rejected (Telegram refused the chat for another reason). 422 app_config when the workspace has no working bot. Connecting the same channel again updates it.
  */
 export const channelsConnectTelegram = <ThrowOnError extends boolean = true>(options: Options<ChannelsConnectTelegramData, ThrowOnError>): RequestResult<ChannelsConnectTelegramResponses, ChannelsConnectTelegramErrors, ThrowOnError> => (options.client ?? client).post<ChannelsConnectTelegramResponses, ChannelsConnectTelegramErrors, ThrowOnError>({
     security: [{
