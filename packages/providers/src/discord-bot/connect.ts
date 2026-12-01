@@ -7,9 +7,10 @@ import type {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { channelUrl, DISCORD_API, snowflake } from '../_kit/discord/api.ts';
-import { appSecret, authorizeUrl, exchangeCode, grantedScopes } from '../_kit/discord/oauth.ts';
+import { authorizeUrl, exchangeCode } from '../_kit/discord/oauth.ts';
 import { readJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
+import { appSecret, splitScopes } from '../_kit/oauth-token.ts';
 import { botGet, type DiscordBotCredentials } from './bot.ts';
 import { DISCORD_BOT_SCOPES } from './manifest.ts';
 
@@ -82,7 +83,7 @@ export async function connectFinish(
     channels,
     'private',
   );
-  const scopes = grantedScopes(token.scope);
+  const scopes = splitScopes(token.scope);
   return listed
     .filter((channel) => POSTABLE.has(channel.type))
     .sort(byPosition)

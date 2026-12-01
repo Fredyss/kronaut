@@ -6,10 +6,11 @@ import {
   type PublishOutcome,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { bodyText, callOk, isSuccess, readFailure } from '../_kit/call.ts';
+import { readJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
-import { failureFromBody, isSuccess, linkedinFailure, readBody } from './errors.ts';
+import { bodyFailure, failureFromBody } from './errors.ts';
 import { escapeLittleText } from './escape.ts';
 import { videoAsync } from './manifest.ts';
 import {
@@ -40,16 +41,16 @@ interface ImageEntry {
 async function uploadImage(ctx: PublishContext, member: Member, ref: MediaRef): Promise<string> {
   const json = { initializeUploadRequest: { owner: member.author } };
   const init = await restPost(ctx, 'private', member, { path: INIT_UPLOAD_PATH, json });
-  if (!isSuccess(init.status)) throw await linkedinFailure(init, 'private', ctx.now());
+  if (!isSuccess(init.status)) throw await readFailure(init, 'private', ctx.now(), bodyFailure);
   const { value } = await readJson(init, initialized, 'private');
   const target = uploadTarget(value.uploadUrl);
   const bytes = await ctx.media.read(ref.id);
-  const upload = await send(ctx, 'private', target, {
+  const put = {
     method: 'PUT',
     headers: { Authorization: `Bearer ${member.token}`, 'Content-Type': ref.mime },
     body: bytes,
-  });
-  if (!isSuccess(upload.status)) throw await linkedinFailure(upload, 'private', ctx.now());
+  };
+  await callOk(ctx, 'private', { url: target, init: put }, bodyFailure);
   return value.image;
 }
 
@@ -131,7 +132,7 @@ async function createPost(
   const json = postBody(member.author, item, sent);
   const response = await restPost(ctx, 'public', member, { path: POSTS_PATH, json });
   if (!isSuccess(response.status)) {
-    const text = await readBody(response);
+    const text = await bodyText(response);
     if (video) checkVideoRejection(response.status, text);
     throw failureFromBody(response.status, text, { effect: 'public', now: ctx.now() });
   }

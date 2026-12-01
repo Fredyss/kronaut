@@ -7,16 +7,15 @@ import type {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { permanent } from '../_kit/meta-graph.ts';
+import { appSecret, splitScopes } from '../_kit/oauth-token.ts';
 import { pkcePair } from '../_kit/pkce.ts';
 import { channelProfile, listChannels } from './channel.ts';
 import {
   AUTHORIZE_URL,
-  appSecret,
   exchangeCode,
   REQUIRED_SCOPES,
   refreshExpiry,
   SCOPES,
-  scopesOf,
   subjectOf,
   type YoutubeCredentials,
 } from './oauth.ts';
@@ -64,7 +63,7 @@ export async function connectFinish(
     verifier: pending.data.verifier,
   });
   if (token.refresh_token === undefined) throw permanent('refresh_token_missing');
-  const grantedScopes = scopesOf(token.scope);
+  const grantedScopes = splitScopes(token.scope);
   if (!REQUIRED_SCOPES.every((scope) => grantedScopes.includes(scope))) {
     throw permanent('scope_missing');
   }

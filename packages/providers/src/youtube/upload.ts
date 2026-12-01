@@ -5,10 +5,11 @@ import {
   type StepEffect,
 } from '@kronaut/core';
 import * as z from 'zod';
+import { callOk, readFailure } from '../_kit/call.ts';
 import { unexpectedResponse } from '../_kit/failure.ts';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
-import { isSuccess, youtubeFailure } from './errors.ts';
+import { failureFromBody } from './errors.ts';
 
 const INITIATE_URL =
   'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status';
@@ -43,7 +44,7 @@ export function sessionTarget(raw: string | null): URL {
 
 export async function initiate(upload: Upload, metadata: unknown): Promise<URL> {
   const { ctx, token, total } = upload;
-  const response = await send(ctx, 'private', INITIATE_URL, {
+  const init = {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -52,8 +53,8 @@ export async function initiate(upload: Upload, metadata: unknown): Promise<URL> 
       'X-Upload-Content-Type': MIME,
     },
     body: JSON.stringify(metadata),
-  });
-  if (!isSuccess(response.status)) throw await youtubeFailure(response, 'private', ctx.now());
+  };
+  const response = await callOk(ctx, 'private', { url: INITIATE_URL, init }, failureFromBody);
   return sessionTarget(response.headers.get('location'));
 }
 
@@ -79,7 +80,7 @@ async function progressOf(
       kind: 'incomplete',
       offset: nextOffset(response.headers.get('range'), session.total, effect),
     };
-  throw await youtubeFailure(response, effect, session.ctx.now());
+  throw await readFailure(response, effect, session.ctx.now(), failureFromBody);
 }
 
 export async function queryStatus(session: Session, effect: StepEffect): Promise<Progress> {

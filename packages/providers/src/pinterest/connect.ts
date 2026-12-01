@@ -6,14 +6,9 @@ import type {
   ConnectStartInput,
 } from '@kronaut/core';
 import { permanent } from '../_kit/meta-graph.ts';
+import { appSecret } from '../_kit/oauth-token.ts';
 import { accountProfile, listPublicBoards, readUserAccount } from './boards.ts';
-import {
-  AUTHORIZE_URL,
-  appSecret,
-  exchangeCode,
-  type PinterestCredentials,
-  SCOPES,
-} from './oauth.ts';
+import { AUTHORIZE_URL, exchangeCode, type PinterestCredentials, SCOPES } from './oauth.ts';
 
 export async function connectStart(
   _ctx: BaseContext,

@@ -1,7 +1,7 @@
 import type { AccountProfile, BaseContext } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
-import { isSuccess, youtubeFailure } from './errors.ts';
+import { callJson } from '../_kit/call.ts';
+import { failureFromBody } from './errors.ts';
 
 const CHANNELS_URL = 'https://www.googleapis.com/youtube/v3/channels';
 const CHANNEL_URL = 'https://www.youtube.com/channel/';
@@ -34,11 +34,9 @@ export async function listChannels(
   accessToken: string,
   part: ChannelPart,
 ): Promise<readonly Channel[]> {
-  const response = await send(ctx, 'none', `${CHANNELS_URL}?part=${part}&mine=true`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  if (!isSuccess(response.status)) throw await youtubeFailure(response, 'none', ctx.now());
-  const { items } = await readJson(response, channels, 'none');
+  const url = `${CHANNELS_URL}?part=${part}&mine=true`;
+  const init = { headers: { Authorization: `Bearer ${accessToken}` } };
+  const { items } = await callJson(ctx, 'none', { url, init, schema: channels }, failureFromBody);
   return items ?? [];
 }
 

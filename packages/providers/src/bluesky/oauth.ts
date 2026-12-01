@@ -12,6 +12,7 @@ import { importJWK, SignJWT } from 'jose';
 import * as z from 'zod';
 import { unexpectedResponse } from '../_kit/failure.ts';
 import { send, tryJson } from '../_kit/http.ts';
+import { splitScopes } from '../_kit/oauth-token.ts';
 import { dpopProof, epochSeconds, errorCode, isNonceChallenge, type PrivateEcJwk } from './dpop.ts';
 import { isSupportedDid, permanent, statusFailure } from './identity.ts';
 import { BLUESKY_SCOPES } from './manifest.ts';
@@ -143,7 +144,7 @@ export type TokenResponse = z.infer<typeof tokenResponse>;
 
 export function checkedToken(token: TokenResponse): readonly string[] {
   if (token.token_type.toLowerCase() !== 'dpop') throw permanent('token_type_unsupported');
-  const scopes = token.scope.split(' ').filter((scope) => scope !== '');
+  const scopes = splitScopes(token.scope);
   if (!scopes.includes('atproto')) throw permanent('scope_missing_atproto');
   if (!isSupportedDid(token.sub)) throw permanent('sub_invalid');
   return scopes;

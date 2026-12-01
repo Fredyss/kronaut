@@ -1,11 +1,12 @@
 import type { MediaRef, PublishContext } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { bodyText, callJson, isSuccess } from '../_kit/call.ts';
+import { send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { multipart } from '../_kit/multipart.ts';
 import { X_ID } from './connect.ts';
-import { creditsDepleted, failureFromBody, isSuccess, xFailure } from './errors.ts';
+import { creditsDepleted, failureFromBody } from './errors.ts';
 import { xManifest } from './manifest.ts';
 import { API_BASE } from './oauth.ts';
 import { checkVideo, isVideo, type Processing, uploadVideo, videoStatus } from './video.ts';
@@ -88,13 +89,14 @@ async function uploadImage(
     { media_category: 'tweet_image' },
     { name: 'media', filename: 'image', mime: ref.mime, bytes },
   );
-  const response = await send(ctx, 'private', `${API_BASE}/media/upload`, {
-    method: 'POST',
-    headers: { ...authorization(token), 'Content-Type': type },
-    body,
-  });
-  if (!isSuccess(response.status)) throw await xFailure(response, 'private', ctx.now());
-  const { data } = await readJson(response, uploadResponse, 'private');
+  const url = `${API_BASE}/media/upload`;
+  const init = { method: 'POST', headers: { ...authorization(token), 'Content-Type': type }, body };
+  const { data } = await callJson(
+    ctx,
+    'private',
+    { url, init, schema: uploadResponse },
+    failureFromBody,
+  );
   return { id: data.id, ...expiry(ctx, data.expires_after_secs), alt: false };
 }
 
@@ -127,14 +129,6 @@ export async function prepareMedia(
 function refused(status: number, text: string): boolean {
   if (status < 400 || status > 499 || status === 401 || status === 429) return false;
   return !creditsDepleted(status, text);
-}
-
-async function bodyText(response: { text(): Promise<string> }): Promise<string> {
-  try {
-    return await response.text();
-  } catch {
-    return '';
-  }
 }
 
 export async function setAltText(

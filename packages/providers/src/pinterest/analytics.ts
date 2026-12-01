@@ -10,10 +10,11 @@ import {
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { countOf, eachPost, NOT_FOUND } from '../_kit/analytics.ts';
+import { isSuccess, readFailure } from '../_kit/call.ts';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { accountProfile, pinterestId, readUserAccount } from './boards.ts';
-import { isSuccess, pinterestFailure } from './errors.ts';
+import { bodyFailure } from './errors.ts';
 import { pinterestManifest } from './manifest.ts';
 import { API_BASE, type PinterestCredentials } from './oauth.ts';
 
@@ -63,7 +64,7 @@ async function readPin(ctx: BaseContext, token: string, pinId: string) {
   });
   if (response.status === 404) throw new ProviderFailure(NOT_FOUND);
   if (!isSuccess(response.status))
-    throw await pinterestFailure(response, { effect: 'none', now: ctx.now() });
+    throw await readFailure(response, 'none', ctx.now(), bodyFailure);
   const groups = await readJson(response, pinAnalyticsResponse, 'none');
   return metricsOf(groups.all ?? Object.values(groups)[0] ?? {});
 }

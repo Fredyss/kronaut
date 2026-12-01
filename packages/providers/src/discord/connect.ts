@@ -7,16 +7,12 @@ import {
   isProviderFailure,
 } from '@kronaut/core';
 import * as z from 'zod';
-import {
-  channelUrl,
-  DISCORD_API,
-  discordFailure,
-  isSuccess,
-  snowflake,
-} from '../_kit/discord/api.ts';
-import { appSecret, authorizeUrl, exchangeCode, grantedScopes } from '../_kit/discord/oauth.ts';
+import { isSuccess } from '../_kit/call.ts';
+import { channelUrl, DISCORD_API, discordFailure, snowflake } from '../_kit/discord/api.ts';
+import { authorizeUrl, exchangeCode } from '../_kit/discord/oauth.ts';
 import { readJson, send } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
+import { appSecret, splitScopes } from '../_kit/oauth-token.ts';
 import { DISCORD_SCOPES } from './manifest.ts';
 import type { DiscordCredentials } from './webhook.ts';
 
@@ -102,5 +98,5 @@ export async function connectFinish(
   const token = await exchangeCode(ctx, input, tokenResponse);
   if (token.webhook === undefined) throw permanent('webhook_missing');
   const guild = await guildName(ctx, token.access_token, token.webhook.guild_id);
-  return [account(token.webhook, grantedScopes(token.scope), guild)];
+  return [account(token.webhook, splitScopes(token.scope), guild)];
 }

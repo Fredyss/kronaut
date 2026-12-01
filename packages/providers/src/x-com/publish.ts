@@ -1,11 +1,11 @@
 import type { PublishContext, PublishInput, PublishItem, PublishOutcome } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson } from '../_kit/call.ts';
 import { itemPath } from '../_kit/items.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { X_ID } from './connect.ts';
-import { isSuccess, xFailure } from './errors.ts';
+import { failureFromBody } from './errors.ts';
 import type { XSettings } from './manifest.ts';
 import { checkMedia, prepareMedia, setAltText, uploadedMedia } from './media.ts';
 import { API_BASE, type XCredentials } from './oauth.ts';
@@ -114,16 +114,17 @@ export async function publishPost(ctx: PublishContext, input: Input): Promise<Pu
   if (pollAfterMs !== undefined) return { kind: 'pending', pollAfterMs };
   const body = postBody(checked, uploaded);
   const sent = await beginPublicSend(ctx, 'create_post', uploaded);
-  const response = await send(ctx, 'public', `${API_BASE}/tweets`, {
+  const init = {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${input.credentials.accessToken}`,
       'Content-Type': 'application/json',
     },
     body,
-  });
-  if (!isSuccess(response.status)) throw await xFailure(response, 'public', ctx.now());
-  const { id } = (await readJson(response, created, 'public')).data;
+  };
+  const url = `${API_BASE}/tweets`;
+  const posted = await callJson(ctx, 'public', { url, init, schema: created }, failureFromBody);
+  const { id } = posted.data;
   await save(ctx, { ...sent, post: { id } });
   return published(input, id);
 }

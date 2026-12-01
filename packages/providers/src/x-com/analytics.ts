@@ -12,10 +12,10 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { countOf, NOT_FOUND, PostResults } from '../_kit/analytics.ts';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson } from '../_kit/call.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { profileOf, readMe, X_ID } from './connect.ts';
-import { isSuccess, problemName, xFailure } from './errors.ts';
+import { failureFromBody, problemName } from './errors.ts';
 import { xManifest } from './manifest.ts';
 import { API_BASE, type XCredentials } from './oauth.ts';
 
@@ -87,11 +87,12 @@ async function readChunk(
 ): Promise<void> {
   const url = `${API_BASE}/tweets?ids=${ids.join(',')}&tweet.fields=public_metrics`;
   try {
-    const response = await send(ctx, 'none', url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!isSuccess(response.status)) throw await xFailure(response, 'none', ctx.now());
-    const { data, errors } = await readJson(response, lookup, 'none');
+    const { data, errors } = await callJson(
+      ctx,
+      'none',
+      { url, init: { headers: { Authorization: `Bearer ${token}` } }, schema: lookup },
+      failureFromBody,
+    );
     const found = new Map((data ?? []).map((post) => [post.id, post.public_metrics]));
     const failed = new Map(
       (errors ?? []).map((entry) => [entry.resource_id ?? entry.value, problemError(entry)]),

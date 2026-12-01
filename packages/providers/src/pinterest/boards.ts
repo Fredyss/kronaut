@@ -1,8 +1,8 @@
 import type { AccountProfile, BaseContext, SettingOptions } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson } from '../_kit/call.ts';
 import { API_BASE } from './endpoints.ts';
-import { isSuccess, pinterestFailure } from './errors.ts';
+import { bodyFailure } from './errors.ts';
 
 const PROFILE_URL = 'https://www.pinterest.com/';
 const MAX_BOARDS = 500;
@@ -21,13 +21,9 @@ const boardPage = z.looseObject({
 
 const boardCapabilities = z.object({ boards: z.array(board).max(MAX_BOARDS) });
 
-async function getJson<T>(ctx: BaseContext, token: string, url: URL, schema: z.ZodType<T>) {
-  const response = await send(ctx, 'none', url, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!isSuccess(response.status))
-    throw await pinterestFailure(response, { effect: 'none', now: ctx.now() });
-  return readJson(response, schema, 'none');
+function getJson<T>(ctx: BaseContext, token: string, url: URL, schema: z.ZodType<T>) {
+  const init = { headers: { Authorization: `Bearer ${token}` } };
+  return callJson(ctx, 'none', { url, init, schema }, bodyFailure);
 }
 
 function byName(a: Board, b: Board): number {

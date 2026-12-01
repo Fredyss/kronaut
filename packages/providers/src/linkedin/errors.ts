@@ -1,11 +1,7 @@
-import {
-  type ProviderError,
-  ProviderFailure,
-  type ProviderHttpResponse,
-  type StepEffect,
-} from '@kronaut/core';
+import { type ProviderError, ProviderFailure, type StepEffect } from '@kronaut/core';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import type { BodyFailure } from '../_kit/call.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const DUPLICATE = /duplicate/i;
@@ -70,14 +66,6 @@ function parsedEnvelope(text: string): Envelope | undefined {
   }
 }
 
-export async function readBody(response: ProviderHttpResponse): Promise<string> {
-  try {
-    return await response.text();
-  } catch {
-    return '';
-  }
-}
-
 export function failureFromBody(
   status: number,
   text: string,
@@ -101,14 +89,5 @@ export function failureFromBody(
   );
 }
 
-export async function linkedinFailure(
-  response: ProviderHttpResponse,
-  effect: StepEffect,
-  now: Temporal.Instant,
-): Promise<ProviderFailure> {
-  return failureFromBody(response.status, await readBody(response), { effect, now });
-}
-
-export function isSuccess(status: number): boolean {
-  return status >= 200 && status <= 299;
-}
+export const bodyFailure: BodyFailure = ({ status }, text, effect, now) =>
+  failureFromBody(status, text, { effect, now });

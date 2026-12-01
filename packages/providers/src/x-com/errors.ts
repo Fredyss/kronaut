@@ -80,21 +80,3 @@ export function failureFromBody(
     }),
   );
 }
-
-export async function xFailure(
-  response: ProviderHttpResponse,
-  effect: StepEffect,
-  now: Temporal.Instant,
-): Promise<ProviderFailure> {
-  let text = '';
-  try {
-    text = await response.text();
-  } catch {
-    text = '';
-  }
-  return failureFromBody(response, text, effect, now);
-}
-
-export function isSuccess(status: number): boolean {
-  return status >= 200 && status <= 299;
-}

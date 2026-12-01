@@ -1,10 +1,11 @@
 import { type MediaRef, ProviderFailure, type PublishContext } from '@kronaut/core';
 import * as z from 'zod';
-import { readJson, send } from '../_kit/http.ts';
+import { callJson, callOk } from '../_kit/call.ts';
+import { readJson } from '../_kit/http.ts';
 import { permanent } from '../_kit/meta-graph.ts';
 import { multipart } from '../_kit/multipart.ts';
 import { X_ID } from './connect.ts';
-import { isSuccess, xFailure } from './errors.ts';
+import { failureFromBody } from './errors.ts';
 import { xManifest } from './manifest.ts';
 import { API_BASE } from './oauth.ts';
 
@@ -97,17 +98,16 @@ interface Body {
   readonly body: string | Uint8Array;
 }
 
-async function post(ctx: PublishContext, token: string, path: string, content?: Body) {
-  const response = await send(ctx, 'private', `${API_BASE}/media/upload${path}`, {
+function post(ctx: PublishContext, token: string, path: string, content?: Body) {
+  const init = {
     method: 'POST',
     headers: {
       ...authorization(token),
       ...(content === undefined ? {} : { 'Content-Type': content.type }),
     },
     ...(content === undefined ? {} : { body: content.body }),
-  });
-  if (!isSuccess(response.status)) throw await xFailure(response, 'private', ctx.now());
-  return response;
+  };
+  return callOk(ctx, 'private', { url: `${API_BASE}/media/upload${path}`, init }, failureFromBody);
 }
 
 async function initialize(ctx: PublishContext, token: string, ref: MediaRef, size: number) {
@@ -156,8 +156,7 @@ export async function videoStatus(
   id: string,
 ): Promise<Processing> {
   const url = `${API_BASE}/media/upload?command=STATUS&media_id=${id}`;
-  const response = await send(ctx, 'private', url, { headers: authorization(token) });
-  if (!isSuccess(response.status)) throw await xFailure(response, 'private', ctx.now());
-  const { data } = await readJson(response, status, 'private');
+  const init = { headers: authorization(token) };
+  const { data } = await callJson(ctx, 'private', { url, init, schema: status }, failureFromBody);
   return processing(data.processing_info, waitFor(undefined));
 }

@@ -5,19 +5,15 @@ import {
   ProviderFailure,
 } from '@kronaut/core';
 import * as z from 'zod';
+import { isSuccess } from '../call.ts';
 import { readJson, send, tryJson } from '../http.ts';
 import { permanent } from '../meta-graph.ts';
-import { isSuccess } from './api.ts';
+import { appSecret } from '../oauth-token.ts';
 
 const AUTHORIZE_URL = 'https://discord.com/oauth2/authorize';
 const TOKEN_URL = 'https://discord.com/api/oauth2/token';
 
 const oauthError = z.looseObject({ error: z.string() });
-
-export function appSecret(value: string | undefined, missing: string): string {
-  if (value !== undefined && value !== '') return value;
-  throw new ProviderFailure({ kind: 'app_config', code: missing });
-}
 
 export function authorizeUrl(
   input: ConnectStartInput,
@@ -30,10 +26,6 @@ export function authorizeUrl(
   url.searchParams.set('state', input.state);
   url.searchParams.set('redirect_uri', input.redirectUri);
   return url.toString();
-}
-
-export function grantedScopes(scope: string | undefined): string[] {
-  return (scope ?? '').split(' ').filter((entry) => entry !== '');
 }
 
 export async function exchangeCode<T>(

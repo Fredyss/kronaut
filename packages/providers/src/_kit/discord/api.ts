@@ -32,10 +32,6 @@ const errorBody = z.looseObject({
 });
 type ErrorBody = z.infer<typeof errorBody>;
 
-export function isSuccess(status: number): boolean {
-  return status >= 200 && status <= 299;
-}
-
 export function channelUrl(guildId: string, channelId: string): string {
   return `https://discord.com/channels/${guildId}/${channelId}`;
 }
