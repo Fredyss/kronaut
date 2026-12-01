@@ -1,4 +1,4 @@
-# ADR-0081: Each provider declares how it connects and how its app is registered
+# ADR-0082: Each provider declares how it connects and how its app is registered
 
 - **Status:** Accepted
 - **Date:** 2026-12-01
