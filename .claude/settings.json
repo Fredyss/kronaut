@@ -84,9 +84,7 @@
       "gh run rerun *",
       "gh api *",
       "git push origin *",
-      "git fetch origin *",
-      "pnpm test:db",
-      "pnpm test:e2e"
+      "git fetch origin *"
     ],
     "filesystem": {
       "allowWrite": ["~/Library/pnpm/store", "~/Library/Caches/pnpm"],
@@ -121,9 +119,8 @@
       ]
     },
     "network": {
-      "strictAllowlist": true,
       "allowLocalBinding": true,
-      "allowedDomains": ["registry.npmjs.org", "github.com"]
+      "allowedDomains": ["registry.npmjs.org"]
     }
   }
 }

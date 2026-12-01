@@ -18,6 +18,8 @@ When a task conflicts with 1–3, stop and ask. Don't silently deviate.
 
 ## Clean-room rules (non-negotiable)
 
+- Never read, fetch, paste or adapt source code, translations or assets from any third-party social media scheduler.
+- Build only from this repo's docs and the **current official platform API docs**.
 - Provider limits change. Re-verify `docs/reference/provider-facts.md` against the official docs before building a provider, and record the source URL and the date you checked.
 - Never name other social media schedulers anywhere in the repo: code, docs, commits or comments.
 
@@ -44,6 +46,7 @@ When a task conflicts with 1–3, stop and ask. Don't silently deviate.
 - **UI text:** every user-visible string goes through Paraglide in **en, sk and cs**.
   - Count messages use plural variants.
   - Never build date formats by hand.
+  - Write Slovak and Czech strings fresh; never copy them from other projects.
 - **Schema changes:** text + CHECK, not pg enums. Migrations are expand/contract, with `lock_timeout`, `CONCURRENTLY` and `NOT VALID` + `VALIDATE`.
 - **Secrets:** never in code, logs, responses or commits. The secret-canary test must stay green.
 
