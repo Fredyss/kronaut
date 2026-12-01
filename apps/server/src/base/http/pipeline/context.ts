@@ -87,6 +87,7 @@ export function createContext(input: ContextInput): RequestContext {
   return {
     requestId: input.requestId,
     principal,
+    accessScope: scopeInput.accessScope,
     session: input.session,
     now,
     logger: input.logger,

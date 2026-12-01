@@ -5,10 +5,11 @@ import type { Temporal } from 'temporal-polyfill';
 import { type CurrentPost, lockDestinations } from '../../../access/post-access/locks.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
-import { approvalStatus } from '../../../steps/publish/principal.ts';
+import { checkBeforeFreeze } from '../../../policy/approval-policy/scheduling-permission/scheduling.ts';
 import { openApprovalRequest } from '../schedule/approval-request.ts';
-import { authorizeSchedule, scheduleLocked } from '../schedule/schedule.ts';
-import type { OwnerActing } from './owner.ts';
+import { authorizeSchedule } from '../schedule/permission.ts';
+import { scheduleLocked } from '../schedule/schedule.ts';
+import { type OwnerActing, OwnerLost } from './owner.ts';
 
 export interface OwnerEnv {
   readonly providers: ProviderRegistry;
@@ -40,10 +41,10 @@ function bodyOf(at: OwnerAt, expectedVersion: number) {
 export async function scheduleAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
   const { env, locked, units, acting } = turn;
   const { workspaceId } = env;
-  const auth = await authorizeSchedule(trx, acting, { workspaceId, locked, units });
+  const permission = await authorizeSchedule(trx, acting, { workspaceId, locked, units });
   const rows = await lockDestinations(trx, workspaceId, locked.id);
   const body = bodyOf(at, locked.version);
-  const run = { providers: env.providers, now: env.now, workspaceId, locked, auth, body };
+  const run = { providers: env.providers, now: env.now, workspaceId, locked, permission, body };
   await scheduleLocked(trx, run, rows);
   return 'scheduled' as const;
 }
@@ -82,10 +83,10 @@ export async function needsRequest(
   agentDirty: boolean,
 ): Promise<boolean> {
   const { env, locked, units, acting } = turn;
-  const approval = await approvalStatus(trx, env.workspaceId, locked, null);
-  const resource = { workspaceId: env.workspaceId, postId: locked.id, units };
-  const decision = acting.decide('posts:schedule', resource, approval);
-  return decision.kind === 'require_approval' || agentDirty;
+  const scope = { workspaceId: env.workspaceId, postId: locked.id, units };
+  const before = await checkBeforeFreeze(trx, acting, scope);
+  if (before.kind === 'denied') throw new OwnerLost();
+  return before.kind === 'needs_approval' || agentDirty;
 }
 
 export async function newestRequest(trx: TenantDb, workspaceId: string, postId: string) {

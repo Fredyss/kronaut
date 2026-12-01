@@ -24,8 +24,10 @@ export interface Owned {
   readonly owner_grant_id: string | null;
 }
 
-export interface OwnerActing extends Pick<RequestContext, 'principal' | 'now' | 'authorize'> {
+export interface OwnerActing
+  extends Pick<RequestContext, 'principal' | 'accessScope' | 'now' | 'authorize'> {
   readonly actor: Actor;
+  readonly principal: Principal;
   decide(action: Action, resource: Resource, approval: 'exempt' | 'approved' | 'missing'): Decision;
 }
 
@@ -60,6 +62,7 @@ export async function ownerActing(
   return {
     actor: ownerActor(row),
     principal,
+    accessScope,
     now,
     decide,
     authorize(action, resource, inputs = {}) {

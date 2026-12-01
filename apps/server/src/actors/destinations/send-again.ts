@@ -8,8 +8,8 @@ import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { restartPublishProgress } from '../../flow/posts/draft/destinations.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
+import { authorizeSchedule } from '../../flow/posts/schedule/permission.ts';
 import {
-  authorizeSchedule,
   ScheduleCommon,
   type ScheduleRun,
   scheduleLocked,
@@ -61,7 +61,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
       const post = await ctx.tenant(async (trx) => {
         const target = await lockTarget(trx, params);
         const { workspaceId, postId, locked } = target;
-        const auth = await authorizeSchedule(trx, ctx, target);
+        const permission = await authorizeSchedule(trx, ctx, target);
         const { row, rows } = await lockMove(trx, target, {
           destinationId: params.destinationId,
           expectedVersion: body.expectedVersion,
@@ -76,7 +76,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           now: ctx.now,
           workspaceId,
           locked,
-          auth,
+          permission,
           body,
           only: new Set([row.id]),
           from: RESENDABLE,

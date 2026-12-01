@@ -13,7 +13,8 @@ import { InstantFields, PostParams, pathId } from '../../../base/http/params.ts'
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
-import { authorizeSchedule, ScheduleCommon, type ScheduleRun, scheduleLocked } from './schedule.ts';
+import { authorizeSchedule } from './permission.ts';
+import { ScheduleCommon, type ScheduleRun, scheduleLocked } from './schedule.ts';
 import { authorizeUnschedule, unscheduleLocked } from './unschedule.ts';
 
 const IN_FLIGHT: ReadonlySet<string> = new Set(['publishing', 'verifying', 'retry_wait']);
@@ -65,7 +66,7 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
         const locked = await lockCurrent(trx, workspaceId, postId);
         const units = await postUnits(trx, workspaceId, locked);
         authorizeUnschedule(ctx, workspaceId, postId, units);
-        const auth = await authorizeSchedule(trx, ctx, { workspaceId, locked, units });
+        const permission = await authorizeSchedule(trx, ctx, { workspaceId, locked, units });
         checkVersion(locked, body.expectedVersion);
         const rows = await lockDestinations(trx, workspaceId, postId);
         checkReschedulable(rows);
@@ -76,7 +77,7 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
           now: ctx.now,
           workspaceId,
           locked,
-          auth,
+          permission,
           body: { ...body, mode: 'instant' },
           only: moved,
           kept: keptBindings(rows),

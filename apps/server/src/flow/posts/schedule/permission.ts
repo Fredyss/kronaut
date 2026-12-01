@@ -1,0 +1,58 @@
+import type { ApprovalStatus, ScopeUnit } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
+import type { CurrentPost } from '../../../access/post-access/locks.ts';
+import { denyError, HttpError } from '../../../base/http/errors.ts';
+import { unprocessable } from '../../../base/http/issues.ts';
+import type { RequestContext } from '../../../base/http/request.ts';
+import type { Binding } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
+import {
+  checkBeforeFreeze,
+  type SchedulingVerdict,
+  type Standing,
+} from '../../../policy/approval-policy/scheduling-permission/scheduling.ts';
+
+export type ScheduleActor = Pick<RequestContext, 'principal' | 'accessScope' | 'now' | 'authorize'>;
+
+export interface ScheduleScope {
+  readonly workspaceId: string;
+  readonly locked: CurrentPost;
+  readonly units: readonly ScopeUnit[];
+}
+
+export interface Granted {
+  readonly approval: ApprovalStatus;
+  readonly bindings: ReadonlyMap<string, Binding>;
+}
+
+const NEEDS_APPROVAL = {
+  policy: 'This action needs an approved request first.',
+  agent_content: 'Agent-written content needs an approval.',
+} as const;
+
+// The caller's own authorize turns a denial into its own error and settles the route's owed check.
+export async function authorizeSchedule(
+  trx: TenantDb,
+  ctx: ScheduleActor,
+  { workspaceId, locked, units }: ScheduleScope,
+): Promise<Standing> {
+  const scope = { workspaceId, postId: locked.id, units };
+  ctx.authorize('posts:schedule', scope, { approval: 'approved' });
+  const { principal, accessScope, now } = ctx;
+  if (principal === null) throw new HttpError('internal', 'No principal is bound to this request.');
+  const before = await checkBeforeFreeze(trx, { principal, accessScope, now }, scope);
+  if (before.kind === 'denied') throw denyError(before.code);
+  return before;
+}
+
+export function granted(verdict: SchedulingVerdict): Granted {
+  switch (verdict.kind) {
+    case 'allowed':
+      return verdict;
+    case 'outside_approved_schedule':
+      throw unprocessable([{ path: 'body.scheduleLocal', code: 'outside_approved_schedule' }]);
+    case 'needs_approval':
+      throw new HttpError('approval_required', NEEDS_APPROVAL[verdict.reason]);
+    case 'denied':
+      throw denyError(verdict.code);
+  }
+}
