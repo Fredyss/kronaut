@@ -474,6 +474,31 @@ Verified 2026-11-16 (D1, D3–D11).
   - Kronaut's mapping: `50013` → permanent `missing_permissions`, `50001` → permanent `missing_access` (both say which permissions the bot needs in that channel); 404 or `10003` → `auth_revoked` (the channel is gone, reconnect); 401 → `app_config` `bot_token_invalid` (one token for every channel, so an app incident); a global 429 → `rate_limited` with scope `app`; the rest as for the webhook.
 - **Disconnect.** There's no revoke: the bot stays in the server until its admins remove it.
 
+**Telegram** (Bot API, `api.telegram.org`, provider id `telegram`)
+
+Telegram section checked 2026-12-01 against core.telegram.org (TG1–TG4); the Bot API page names version 10.5, 2026-11-22. Parts of TG1 couldn't be read in full; facts marked **not stated** weren't found in what was read.
+- **Bot and token** (TG1 "Authorizing your bot", TG2). A bot is created with @BotFather, which issues "a unique authentication token", shaped like `123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11`. Every call is `https://api.telegram.org/bot<token>/METHOD_NAME`, HTTPS and UTF-8 only; parameters go as query, form, JSON (not with file uploads) or multipart. Methods are case-insensitive. No `User-Agent` rule and no request timeout are stated.
+  - Kronaut's mapping (ADR-0075): each workspace registers its own bot as a workspace app; the token sits in the URL path, so it must never reach a log, an error message or an audit row.
+- **Bot identity** (TG1 "getMe"). `getMe` takes no parameters and since 10.5 returns `BotFullInfo` (`id`, `username`, `can_join_groups`), split from `User`.
+- **Target chat** (TG1 "getChat", "Chat", "ChatFullInfo"). `chat_id` is "Integer or String": a numeric id or `@username` of a channel. `getChat` returns `ChatFullInfo` with `id`, `type` (`private`, `group`, `supergroup`, `channel`), optional `title`, `username`, `photo` and `has_protected_content`. Chat ids can have up to 52 significant bits, so a signed 64-bit integer or a double holds them. How the numeric id relates to the `-100…` form people see is **not stated**.
+- **Rights** (TG1 "ChatAdministratorRights", "getChatMember"). Posting in a channel is the administrator right `can_post_messages` ("post messages in the channel, approve suggested posts, or access channel statistics; for channels only"). `getChatMember(chat_id, user_id)` returns the member; it "is only guaranteed to work for other users if the bot is an administrator in the chat". That a bot must be admin to post is **not stated** in words; the right is what applies.
+- **Text** (TG1 "sendMessage", "Formatting options", "MessageEntity"). `text` is "1-4096 characters after entities parsing"; captions are "0-1024 characters after entities parsing". Formatting is `parse_mode` (`MarkdownV2`, `HTML`, legacy `Markdown`) or an `entities` list instead. Entity `offset` and `length` are "in UTF-16 code units"; the unit of the 4096/1024 limits is **not stated**.
+  - Kronaut's mapping: `utf16` counting (never under-counts code points), and formatting is sent as `entities` built from the ProseMirror JSON, never as HTML or Markdown.
+- **Send options** (TG1 "sendMessage"). `link_preview_options` (`is_disabled`, `url`, `prefer_small_media`, `prefer_large_media`, `show_above_text`), `disable_notification` ("no sound"), `protect_content` (no forwarding or saving). The answer is the sent `Message` with `message_id` ("unique … inside this chat"), `chat` and `date` (Unix time). No idempotency key exists for sends.
+  - Kronaut's mapping: `verify.mode` `none`. A bot can't read a channel's history through the Bot API, so a lost answer can't be checked and ends `unconfirmed`; it is never auto-retried.
+- **Media** (TG1 "Sending files", "sendPhoto", "sendVideo", "sendMediaGroup").
+  - Three ways to send a file: a `file_id` ("no limits"), an HTTP URL ("5 MB max size for photos and 20 MB max for other types of content"; the file "must have the correct MIME type"), or a multipart upload ("10 MB max size for photos, 50 MB for other files").
+  - Photos: at most 10 MB, width plus height at most 10000, ratio at most 20. Videos: "up to 50 MB".
+  - Albums (`sendMediaGroup`): "must include 2-10 items" of photos, live photos, videos, documents or audio; "Documents and audio files can only be grouped in an album with messages of the same type". Captions are per item; which item shows the album caption is **not stated**. The answer is an array of `Message`.
+  - Kronaut's mapping: multipart upload through egress (the URL limits are lower); videos over 50 MB are blocked in the composer.
+- **Links** (TG3 "Message links"). Public: `https://t.me/<username>/<id>`. Private: `https://t.me/c/<channel>/<id>`, where `channel` is the MTProto channel id; its relation to the Bot API chat id is **not stated** (TG3 points to a conversion page not yet read).
+  - Kronaut's mapping: a post URL only for channels with a `username`; private channels publish without a URL until the live test settles the id form.
+- **Limits** (TG2 "My bot is hitting limits"). "In a single chat, avoid sending more than one message per second"; "In a group, bots are not be able to send more than 20 messages per minute"; about 30 messages per second per bot overall (paid broadcasts raise it). Limits for channels specifically are **not stated**. Flood control answers with `parameters.retry_after`, the seconds to wait (TG1 "ResponseParameters").
+- **Errors** (TG1 "Making requests"). `{ok: false, description, error_code, parameters?}`; `error_code` "contents are subject to change in the future". The Bot API lists no codes; MTProto's page (TG4) gives 400 "The query contains errors", 403 "Privacy violation", 420 flood. `parameters.migrate_to_chat_id` names the supergroup a group moved to.
+  - Kronaut's mapping: 401 → `app_config` `bot_token_invalid` on the workspace app (the token was revoked or is wrong; one token serves all its channels); 403 → `auth_revoked` (the bot was removed or lost the right); 400 with "chat not found" → `auth_revoked`; 429 → `rate_limited` with `retry_after`; other 400 → permanent; 5xx and network errors before the request was sent → transient. **Live-test item:** the descriptions Telegram returns for a removed bot, a revoked token and a missing right.
+- **Edit and delete** (TG1 "deleteMessage", "editMessageText"). A message "can only be deleted if it was sent less than 48 hours ago"; the edit window for channel posts is **not stated**. Kronaut doesn't edit or delete.
+- **Analytics.** No Bot API method returns views or statistics for channel posts, and `Message` has no `views` field (TG1). `capabilities.analytics` is `false`.
+
 **TikTok**
 - **Mandatory UX.** The upload page must:
   - show the creator's nickname, read live from `creator_info`;
@@ -820,3 +845,7 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - GB2 https://developers.google.com/my-business/content/limits
 - GB3 https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts
 - MD1 https://github.com/Medium/medium-api-docs
+- TG1 https://core.telegram.org/bots/api
+- TG2 https://core.telegram.org/bots/faq
+- TG3 https://core.telegram.org/api/links
+- TG4 https://core.telegram.org/api/errors

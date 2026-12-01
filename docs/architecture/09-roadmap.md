@@ -5,7 +5,7 @@
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
 - **Next in Phase 2:** provider setup guides (ADR-0073), then review links or a standing approval for API keys (a human approves once per key, channel and time window, as a new ADR).
 - **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord; webhooks, API keys and MCP. Every provider stays `experimental` until it has run live.
-- **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the developer-app setup wizard; the audit seal job.
+- **Phase 2 still open:** Telegram (ADR-0075, next), TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the developer-app setup wizard; the audit seal job.
 
 **Phase 0: Spine** (gate: **Bluesky + Instagram** image/carousel publish end-to-end, ADR-0017; fallback Bluesky + Mastodon if Meta access is blocked for more than 2 weeks)
 
