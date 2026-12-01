@@ -23,6 +23,7 @@ PRDs and their factory tasks. They work inside the ADRs, the schema and the arch
 
 - `docs/**` and every other path in `protected_paths` are closed to build agents. The runner also always closes `.factory/**`, `.claude/**` and `.git`.
 - **Dependency files** (every `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`) are protected and listed in `dependency_files`: only a task with `dependencies_allowed` may change them, and then only their dependency entries.
+- **A new workspace package** (a new `apps/*/package.json` or `packages/*/package.json`) needs `dependencies_allowed` too, because the globs for both folders are protected. Its spec PR also adds the new manifest's exact path to `dependency_files`, `shared_paths` and `protected_paths`, so later tasks only get to change its dependency entries.
 - **Other shared files stay open** on purpose: migrations and the registry files.
 - **CODEOWNERS** still holds a task that touches a migration, a dependency file or another one-way-door path from ADR-0071 for the maintainer.
 - So any doc, ADR or other protected change a PRD needs is made while writing the spec, in its own PR, and merges before the tasks start.

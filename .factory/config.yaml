@@ -102,6 +102,8 @@ dependency_files:
   - packages/providers/package.json
   - packages/sdk/package.json
   - packages/ui/package.json
+  - "apps/*/package.json"
+  - "packages/*/package.json"
   - pnpm-lock.yaml
   - pnpm-workspace.yaml
 
@@ -177,6 +179,8 @@ protected_paths:
   - packages/providers/package.json
   - packages/sdk/package.json
   - packages/ui/package.json
+  - "apps/*/package.json"
+  - "packages/*/package.json"
   - pnpm-lock.yaml
   - pnpm-workspace.yaml
 
