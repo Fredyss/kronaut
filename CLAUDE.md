@@ -18,8 +18,6 @@ When a task conflicts with 1–3, stop and ask. Don't silently deviate.
 
 ## Clean-room rules (non-negotiable)
 
-- Never read, fetch, paste or adapt source code, translations or assets from any third-party social media scheduler.
-- Build only from this repo's docs and the **current official platform API docs**.
 - Provider limits change. Re-verify `docs/reference/provider-facts.md` against the official docs before building a provider, and record the source URL and the date you checked.
 - Never name other social media schedulers anywhere in the repo: code, docs, commits or comments.
 
