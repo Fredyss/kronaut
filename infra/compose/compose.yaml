@@ -26,7 +26,7 @@ x-instance-env: &instance-env
 services:
   postgres:
     <<: *hardened
-    image: postgres:17.11-alpine3.23@sha256:3a5d537cf82c9dc297fe985add4a7e1111b5c9ec52439073968d0fec9cf1ed08
+    image: postgres:17.12-alpine3.23@sha256:57a828ad76b719bbed499fc30f71754bbe37d78c8c4c990a1a2096380b8d7ca5
     user: "70:70"
     tmpfs: [/tmp, /var/run/postgresql]
     environment:
@@ -120,7 +120,7 @@ services:
 
   cloudflared:
     <<: *hardened
-    image: cloudflare/cloudflared:2026.11.1@sha256:e613aadbc2d9511785d2e67a86b0c8ac18dd63a3f9af0d06faf04cbfdcb35f2d
+    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
     command: [tunnel, run]
     environment:
       TUNNEL_TOKEN_FILE: /run/secrets/cloudflared_token
