@@ -645,6 +645,10 @@ export type ApprovalsDecideResponses = {
             toleranceMin: number | null;
         }>;
         id: string;
+        /**
+         * Whether the caller counts as the requester for self-approval: they opened the request, or they sponsor the API key that did.
+         */
+        isOwnRequest: boolean;
         note: string | null;
         postVersion: number;
         requestedBy: {
@@ -701,6 +705,10 @@ export type ApprovalsWithdrawResponses = {
             toleranceMin: number | null;
         }>;
         id: string;
+        /**
+         * Whether the caller counts as the requester for self-approval: they opened the request, or they sponsor the API key that did.
+         */
+        isOwnRequest: boolean;
         note: string | null;
         postVersion: number;
         requestedBy: {
@@ -3366,6 +3374,10 @@ export type PostsApprovalRequestsResponses = {
                 toleranceMin: number | null;
             }>;
             id: string;
+            /**
+             * Whether the caller counts as the requester for self-approval: they opened the request, or they sponsor the API key that did.
+             */
+            isOwnRequest: boolean;
             note: string | null;
             postVersion: number;
             requestedBy: {

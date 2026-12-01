@@ -234,7 +234,7 @@ The worker writes one `audit_events` row for each transition it makes into `publ
 
 ## Webhook events (ADR-0031)
 
-Events are written in the transaction that makes the change. Each event writes one `webhook_events` row, plus one `webhook_deliveries` row for each enabled endpoint of the workspace whose `events` include its type. The delivery worker, the endpoint API and `webhook.test` follow ADR-0069 (see [Webhook delivery](#webhook-delivery-adr-0068)).
+Events are written in the transaction that makes the change. Each event writes one `webhook_events` row, plus one `webhook_deliveries` row for each enabled endpoint of the workspace whose `events` include its type. The delivery worker, the endpoint API and `webhook.test` follow ADR-0069 (see [Webhook delivery](#webhook-delivery-adr-0069)).
 
 - **`payload`** is the whole envelope, `{id, type, created_at, api_version, workspace_id, data}`, so a resend is byte-identical and reuses the id:
   - `id` is the row id; `created_at` is `occurred_at`;

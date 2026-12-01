@@ -22,4 +22,34 @@
 
 **Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval or an exempt policy grants it; an API key never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
 
-**API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace.
+**API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace. Avoid in user-facing text: grant (the code, the `/grants` routes and ADR-0013 call it an access grant).
+
+**Workspace:** the space one team works in, with its own channels, posts, members and settings. Nothing is shared between workspaces; an agency uses one workspace per client.
+
+**Role:** what a member may do in a workspace: owner, admin, editor, contributor, viewer or client. The right to approve is given to a member separately, on top of the role.
+
+**Step-up:** signing in again with your password before approving, when your last sign-in is more than 12 hours old.
+
+**Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval.
+
+**Agent-written content:** content an agent wrote or changed. A post with it always needs a person's approval before it's scheduled, even after a person edits it.
+
+**Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
+
+**Account group:** a saved set of channels for picking them together in the composer and filtering the calendar. A group never gives anyone access to its channels.
+
+**Queue slot:** a weekly time on one channel's timetable, such as Monday 9:00 in that channel's time zone. "Add to queue" gives each destination the next free slot of its own channel.
+
+**Series:** a post that repeats on a rule, such as every Monday, counted in local time. Each repeat is an ordinary post that is approved and published on its own; only the next one exists at a time.
+
+**Evergreen:** a post marked for reuse. Kronaut copies it into free queue slots of its channels so the queue doesn't run dry, at most once in 30 days per channel.
+
+**RSS feed:** a blog or news feed Kronaut watches. Each new item becomes a post on the feed's channels, either queued or left as a draft.
+
+**Short link:** a shortened link Kronaut puts in place of a link in a post when it's sent, through the workspace's Dub or Kutt account, with UTM tags. It's turned on per channel; if shortening fails, the original link goes out.
+
+**Webhook:** a signed message Kronaut sends to a URL a workspace sets up when a chosen event happens, such as a post being published or approved.
+
+**Verifying:** a destination's state while Kronaut checks whether the network published a post after an unclear answer. Kronaut never sends it again on its own while it checks.
+
+**Unconfirmed:** a destination whose post may or may not have gone out, after checking couldn't tell. Kronaut never sends it again on its own; a person checks the network, then marks it published or sends it again.

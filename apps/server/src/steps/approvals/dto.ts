@@ -1,7 +1,8 @@
-import { encodePublicId } from '@kronaut/core';
+import { encodePublicId, type Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { iso, plainLocal } from '../../base/http/time.ts';
+import { isOwnRequest, requesterSponsor } from './requester.ts';
 
 const Instant = z.iso.datetime();
 
@@ -19,6 +20,11 @@ export const ApprovalRequestSchema = z.object({
     .nullable(),
   note: z.string().nullable(),
   requestedBy: z.object({ kind: z.enum(['user', 'grant']), id: z.string() }),
+  isOwnRequest: z
+    .boolean()
+    .describe(
+      'Whether the caller counts as the requester for self-approval: they opened the request, or they sponsor the API key that did.',
+    ),
   requiredApprovals: z.number().int().positive(),
   postVersion: z.number().int().positive(),
   createdAt: Instant,
@@ -64,6 +70,7 @@ async function loadRequests(trx: TenantDb, workspaceId: string, filter: RequestF
       'created_at',
       'resolved_at',
     ])
+    .select(requesterSponsor)
     .where('workspace_id', '=', workspaceId);
   return await ('postId' in filter
     ? query.where('post_id', '=', filter.postId)
@@ -114,9 +121,14 @@ function requesterOf(row: RequestRow): ApprovalRequestDto['requestedBy'] {
   throw new Error(`approval request ${row.id} has no requester`);
 }
 
+export interface RequestReader {
+  readonly workspaceId: string;
+  readonly viewer: Principal | null;
+}
+
 export async function readRequests(
   trx: TenantDb,
-  workspaceId: string,
+  { workspaceId, viewer }: RequestReader,
   filter: RequestFilter,
 ): Promise<ApprovalRequestDto[]> {
   const rows = await loadRequests(trx, workspaceId, filter);
@@ -132,6 +144,7 @@ export async function readRequests(
       voidReason: row.void_reason,
       note: row.note,
       requestedBy: requesterOf(row),
+      isOwnRequest: isOwnRequest(viewer, row),
       requiredApprovals: row.required_approvals,
       postVersion: row.post_version,
       createdAt: iso(row.created_at),
@@ -158,10 +171,10 @@ export async function readRequests(
 
 export async function readRequest(
   trx: TenantDb,
-  workspaceId: string,
+  reader: RequestReader,
   requestId: string,
 ): Promise<ApprovalRequestDto> {
-  const [request] = await readRequests(trx, workspaceId, { requestId });
+  const [request] = await readRequests(trx, reader, { requestId });
   if (request === undefined) throw new Error(`approval request ${requestId} vanished`);
   return request;
 }

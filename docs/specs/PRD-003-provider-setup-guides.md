@@ -1,6 +1,6 @@
 # PRD-003: In-app setup guides for provider apps (batch 1: Instagram and X)
 
-Status: draft
+Status: done (merged in #172)
 Owner: Frederik Schlentc
 Date: 2026-11-29
 

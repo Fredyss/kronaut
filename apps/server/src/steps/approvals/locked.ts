@@ -7,6 +7,7 @@ import { postUnits } from '../../access/post-access/units.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { type WebhookEventInput, writeWebhookEvent } from '../../identity/webhooks/events.ts';
 import { notifyFor } from '../../records/notifications/write.ts';
+import { requesterSponsor } from './requester.ts';
 
 export const RequestParams = z.object({ workspaceId: z.string(), requestId: z.string() });
 
@@ -25,14 +26,7 @@ function requestRow(trx: TenantDb, workspaceId: string, requestId: string) {
     .selectFrom('approval_requests')
     .select(['id', 'post_id', 'state', 'required_approvals', 'policy_snapshot'])
     .select(['requested_by_user_id', 'requested_by_grant_id'])
-    .select((eb) =>
-      eb
-        .selectFrom('access_grants as g')
-        .select('g.sponsor_user_id')
-        .whereRef('g.workspace_id', '=', 'approval_requests.workspace_id')
-        .whereRef('g.id', '=', 'approval_requests.requested_by_grant_id')
-        .as('requested_by_sponsor_user_id'),
-    )
+    .select(requesterSponsor)
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', requestId);
 }

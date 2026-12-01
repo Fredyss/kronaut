@@ -38,7 +38,7 @@ export function listRoutes(): BoundRoute[] {
           postId,
           units: await postUnits(trx, workspaceId, post),
         });
-        return await readRequests(trx, workspaceId, { postId });
+        return await readRequests(trx, { workspaceId, viewer: ctx.principal }, { postId });
       });
       return { body: { items } };
     }),

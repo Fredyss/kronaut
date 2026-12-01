@@ -89,11 +89,39 @@ test_globs:
 
 dependency_files:
   - package.json
+  - apps/server/package.json
+  - apps/web/package.json
+  - packages/compose/package.json
+  - packages/contract/package.json
+  - packages/core/package.json
+  - packages/credentials/package.json
+  - packages/db/package.json
+  - packages/egress/package.json
+  - packages/i18n/package.json
+  - packages/media/package.json
+  - packages/providers/package.json
+  - packages/sdk/package.json
+  - packages/ui/package.json
+  - "apps/*/package.json"
+  - "packages/*/package.json"
   - pnpm-lock.yaml
   - pnpm-workspace.yaml
 
 shared_paths:
   - package.json
+  - apps/server/package.json
+  - apps/web/package.json
+  - packages/compose/package.json
+  - packages/contract/package.json
+  - packages/core/package.json
+  - packages/credentials/package.json
+  - packages/db/package.json
+  - packages/egress/package.json
+  - packages/i18n/package.json
+  - packages/media/package.json
+  - packages/providers/package.json
+  - packages/sdk/package.json
+  - packages/ui/package.json
   - pnpm-lock.yaml
   - pnpm-workspace.yaml
   - apps/server/src/api-routes.ts
@@ -107,7 +135,8 @@ shared_paths:
 
 protected_paths:
   - .github/**
-  - .claude/settings.json
+  - .claude/**
+  - .devcontainer/**
   - CLAUDE.md
   - biome.json
   - tools/biome/**
@@ -123,11 +152,37 @@ protected_paths:
   - .fallowrc.json
   - .gitleaks.toml
   - .nvmrc
-  - packages/db/schema/v1.sql
+  - docs/**
   - infra/docker/**
   - infra/compose/compose.yaml
   - infra/compose/init-secrets.sh
   - infra/compose/postgres-init/**
+  - packages/db/schema/**
+  - packages/credentials/**
+  - packages/egress/**
+  - apps/server/src/identity/auth/**
+  - apps/server/src/entitlements/**
+  - LICENSE.md
+  - NOTICE
+  - AGENTS.md
+  - package.json
+  - apps/server/package.json
+  - apps/web/package.json
+  - packages/compose/package.json
+  - packages/contract/package.json
+  - packages/core/package.json
+  - packages/credentials/package.json
+  - packages/db/package.json
+  - packages/egress/package.json
+  - packages/i18n/package.json
+  - packages/media/package.json
+  - packages/providers/package.json
+  - packages/sdk/package.json
+  - packages/ui/package.json
+  - "apps/*/package.json"
+  - "packages/*/package.json"
+  - pnpm-lock.yaml
+  - pnpm-workspace.yaml
 
 secrets:
   example_file: infra/compose/.env.example

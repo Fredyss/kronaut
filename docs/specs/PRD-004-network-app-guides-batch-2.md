@@ -1,6 +1,6 @@
 # PRD-004: In-app setup guides for the other eight networks (batch 2)
 
-Status: draft
+Status: done (merged in #178)
 Owner: Frederik Schlentc
 Date: 2026-11-30
 
