@@ -22,8 +22,13 @@ export function requestingUser(row: RequesterRow): string | null {
   return row.requested_by_user_id ?? row.requested_by_sponsor_user_id;
 }
 
-export function isOwnRequest(principal: Principal | null, row: RequesterRow): boolean {
-  if (principal?.kind === 'user') return requestingUser(row) === principal.userId;
+export function openedRequest(principal: Principal | null, row: RequesterRow): boolean {
+  if (principal?.kind === 'user') return row.requested_by_user_id === principal.userId;
   if (principal?.kind === 'grant') return row.requested_by_grant_id === principal.grantId;
   return false;
+}
+
+export function isOwnRequest(principal: Principal | null, row: RequesterRow): boolean {
+  if (principal?.kind === 'user') return requestingUser(row) === principal.userId;
+  return openedRequest(principal, row);
 }

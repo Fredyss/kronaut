@@ -223,6 +223,7 @@ describe('approval panel', () => {
     });
     expect(await screen.findByText(/Requested by an API key/)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull();
   });
 
