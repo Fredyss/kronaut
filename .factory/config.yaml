@@ -127,11 +127,17 @@ protected_paths:
   - .nvmrc
   - docs/adr/**
   - infra/**
-  - packages/db/schema/v1.sql
+  - packages/db/schema/**
   - packages/db/migrations/**
   - packages/credentials/**
   - packages/egress/**
   - apps/server/src/identity/auth/**
+  - apps/server/src/entitlements/**
+  - pnpm-lock.yaml
+  - pnpm-workspace.yaml
+  - LICENSE.md
+  - NOTICE
+  - AGENTS.md
 
 secrets:
   example_file: infra/compose/.env.example
