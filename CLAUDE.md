@@ -2,7 +2,7 @@
 
 A self-hostable social media scheduler. TypeScript on Node 24, Postgres 17 as the only stateful service.
 
-**Status:** Phase 2 in progress; a live Instagram Reels soak runs alongside ([Roadmap](docs/architecture/09-roadmap.md)).
+**Status:** see the Status section of the [Roadmap](docs/architecture/09-roadmap.md).
 
 ## Sources of truth (in priority order)
 
@@ -10,6 +10,9 @@ A self-hostable social media scheduler. TypeScript on Node 24, Postgres 17 as th
 2. `packages/db/schema/v1.sql` plus `packages/db/migrations/` in order: the normative schema. `v1.sql` is the frozen, checksummed baseline (migration 1); never edit it, add a migration instead.
 3. `docs/architecture/`: stack, contracts, pipeline, security, phases and ops. Start at its README.
 4. `docs/reference/`: provider facts and the security and reliability test catalogues.
+5. `docs/specs/`: PRDs and their factory tasks. They work inside 1–3, never against them.
+
+Domain terms (post, destination, channel…) are defined in [Glossary](GLOSSARY.md); use them as written.
 
 When a task conflicts with 1–3, stop and ask. Don't silently deviate.
 
@@ -22,7 +25,7 @@ When a task conflicts with 1–3, stop and ask. Don't silently deviate.
 
 ## Invariants that code must not break
 
-- **Network:** only `packages/egress` may call `fetch` or import undici.
+- **Network:** server-side HTTP and mail go through `packages/egress` only (`fetch`, undici, nodemailer); the browser reaches the API through `packages/sdk`.
 - **Database access:**
   - Use `withTenant()` / `TenantDb` only; never import the raw db.
   - Cross-tenant work goes through the `SECURITY DEFINER` sweep functions.
@@ -43,7 +46,7 @@ When a task conflicts with 1–3, stop and ask. Don't silently deviate.
 - **UI text:** every user-visible string goes through Paraglide in **en, sk and cs**.
   - Count messages use plural variants.
   - Never build date formats by hand.
-  - Write Slovak and Czech strings fresh; never copy them.
+  - Write Slovak and Czech strings fresh; never copy them from other projects or machine-translate them.
 - **Schema changes:** text + CHECK, not pg enums. Migrations are expand/contract, with `lock_timeout`, `CONCURRENTLY` and `NOT VALID` + `VALIDATE`.
 - **Secrets:** never in code, logs, responses or commits. The secret-canary test must stay green.
 
@@ -60,18 +63,19 @@ When a task conflicts with 1–3, stop and ask. Don't silently deviate.
 
 ## Commands
 
-- `pnpm check`: Biome + jscpd (≤ 1% duplication; `pnpm dup` lists the clones) + `tsc -b` + Vitest, including the structure rules in `tools/lint/`. It must pass before any task counts as done.
+- `pnpm check`: Biome + jscpd (≤ 1% duplication; `pnpm dup` lists the clones) + `tsc -b` + Vitest (including the structure rules in `tools/lint/`) + `pnpm licenses:check`. It must pass before any task counts as done.
 - `pnpm format`: apply Biome fixes.
 - `pnpm typecheck`, `pnpm test`, `pnpm lint`: the parts of `check`.
 - `pnpm fallow`: the CI gate for unused code, unused dependencies and import cycles. It fails only on findings the branch adds against `origin/main`; config in `.fallowrc.json`. `pnpm exec fallow dead-code` lists the whole backlog.
+- `pnpm test:db`: the `*.db.test.ts` suite against a testcontainers Postgres (needs Docker). Run it after any schema, migration or SQL change.
+- `pnpm gen:api`: regenerates `packages/contract/openapi.json` and the SDK client. Run it after adding or changing a route, and commit the output.
 - `pnpm test:e2e`: builds the web app, then runs the Playwright smoke suite in `apps/server/e2e/` against the real server and a testcontainers Postgres. It needs Docker and a Chromium from `pnpm --filter @kronaut/server exec playwright install chromium`.
-- Self-hosted stack: [Self-hosting guide](docs/guides/self-hosting.md). Local Postgres only: run `infra/compose/init-secrets.sh`, copy `infra/compose/.env.example` to `.env`, then `docker compose -f infra/compose/compose.yaml up -d postgres`; a host port needs the guide's `compose.override.yaml`. `pnpm test:db` doesn't need it (testcontainers).
-
-- `pnpm licenses:check`: the dependency-license gate, also run by `check`. Policy in `tools/licenses/policy.ts`, mirroring [Licensing](docs/architecture/12-licensing.md). `pnpm licenses:notices <file>` writes `THIRD_PARTY_NOTICES`; the Docker build generates it, and it's never committed.
+- Self-hosted stack: [Self-hosting guide](docs/guides/self-hosting.md). Local Postgres only: run `infra/compose/init-secrets.sh`, copy `infra/compose/.env.example` to `.env`, then `docker compose -f infra/compose/compose.yaml up -d postgres`; a host port needs the guide's `compose.override.yaml`.
+- `pnpm licenses:check`: the dependency-license gate. Policy in `tools/licenses/policy.ts`, mirroring [Licensing](docs/architecture/12-licensing.md). `pnpm licenses:notices <file>` writes `THIRD_PARTY_NOTICES`; the Docker build generates it, and it's never committed.
 - `gh` and `git push`: run each as a single command, with no `cd`, `&&` or redirect; anything else stays in the sandbox and fails. Use `--head <branch>` and absolute paths, for example `gh pr create --base main --head <branch> --title "..." --body-file /abs/path.md`.
 
-Planned: size-limit in `check` (CI runs it separately today).
+Planned: size-limit in `check`; CI runs it separately today as `pnpm --filter @kronaut/web size`.
 
 ## Licence
 
-FSL-1.1-ALv2 (`LICENSE.md`, `NOTICE`), with Frederik Schlentc as licensor. The repo is public; it started as a fresh repo with one squashed commit ([Licensing](docs/architecture/12-licensing.md)). External PRs aren't merged until the CLA bot is set up ([CONTRIBUTING](CONTRIBUTING.md)). Write everything as if it were public: never commit secrets, personal hostnames or IPs.
+FSL-1.1-ALv2 (`LICENSE.md`, `NOTICE`), with Frederik Schlentc as licensor. The repo is public ([Licensing](docs/architecture/12-licensing.md)). External PRs aren't merged until the CLA bot is set up ([CONTRIBUTING](CONTRIBUTING.md)). Write everything as if it were public: never commit secrets, personal hostnames or IPs.
