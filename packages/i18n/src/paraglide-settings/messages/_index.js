@@ -214,6 +214,20 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_ToleranceInputs */
 /** @typedef {{}} Settings_Webhooks_NavInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Active_NoteInputs */
+/** @typedef {{}} Settings_Workspace_Apps_BotInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_Active_NoteInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_ChangedInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_IntroInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_MisconfiguredInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_SaveInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_SavedInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_AdminInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_ChannelInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_Step_CreateInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_TokenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_TakenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_TokenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Token_InvalidInputs */
 /** @typedef {{}} Settings_Workspace_Apps_CallbackInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Callback_HintInputs */
 /** @typedef {{}} Settings_Workspace_Apps_CancelInputs */
@@ -233,12 +247,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_NavInputs */
 /** @typedef {{}} Settings_Workspace_Apps_New_SecretInputs */
+/** @typedef {{}} Settings_Workspace_Apps_New_TokenInputs */
 /** @typedef {{}} Settings_Workspace_Apps_NoneInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Not_SupportedInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Own_HintInputs */
 /** @typedef {{}} Settings_Workspace_Apps_RegisterInputs */
 /** @typedef {{}} Settings_Workspace_Apps_RegisteredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_ReplaceInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Replace_TokenInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Save_SecretInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Secret_ReplacedInputs */
 /** @typedef {{}} Settings_Workspace_Apps_StatusInputs */
@@ -3473,6 +3489,216 @@ export const settings_workspace_apps_active_note = /** @type {((inputs: Settings
 /**
 * | output |
 * | --- |
+* | "Bot" |
+*
+* @param {Settings_Workspace_Apps_BotInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot = /** @type {((inputs?: Settings_Workspace_Apps_BotInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_BotInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot(inputs)
+	return __en.settings_workspace_apps_bot(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut posts to your {provider} channels as this bot." |
+*
+* @param {Settings_Workspace_Apps_Bot_Active_NoteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_active_note = /** @type {((inputs: Settings_Workspace_Apps_Bot_Active_NoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_Active_NoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_active_note(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_active_note(inputs)
+	return __en.settings_workspace_apps_bot_active_note(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This token belongs to another bot. Your channels made the current bot their admin, so disable this app first if you want to switch bots." |
+*
+* @param {Settings_Workspace_Apps_Bot_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_changed = /** @type {((inputs?: Settings_Workspace_Apps_Bot_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_changed(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_changed(inputs)
+	return __en.settings_workspace_apps_bot_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut posts to {provider} channels through your workspace's own bot. Posts appear under the bot's name and picture." |
+*
+* @param {Settings_Workspace_Apps_Bot_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_intro = /** @type {((inputs: Settings_Workspace_Apps_Bot_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_intro(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_intro(inputs)
+	return __en.settings_workspace_apps_bot_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{provider} refused this bot's token. Posting to its channels fails until you paste a new token from @BotFather here." |
+*
+* @param {Settings_Workspace_Apps_Bot_MisconfiguredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_misconfigured = /** @type {((inputs: Settings_Workspace_Apps_Bot_MisconfiguredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_MisconfiguredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_misconfigured(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_misconfigured(inputs)
+	return __en.settings_workspace_apps_bot_misconfigured(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save bot" |
+*
+* @param {Settings_Workspace_Apps_Bot_SaveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_save = /** @type {((inputs?: Settings_Workspace_Apps_Bot_SaveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_SaveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_save(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_save(inputs)
+	return __en.settings_workspace_apps_bot_save(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Bot saved" |
+*
+* @param {Settings_Workspace_Apps_Bot_SavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_saved = /** @type {((inputs?: Settings_Workspace_Apps_Bot_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_saved(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_saved(inputs)
+	return __en.settings_workspace_apps_bot_saved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add the bot to each channel as an administrator with the right to post messages." |
+*
+* @param {Settings_Workspace_Apps_Bot_Step_AdminInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_step_admin = /** @type {((inputs?: Settings_Workspace_Apps_Bot_Step_AdminInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_Step_AdminInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_step_admin(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_step_admin(inputs)
+	return __en.settings_workspace_apps_bot_step_admin(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Then add each channel under Channels." |
+*
+* @param {Settings_Workspace_Apps_Bot_Step_ChannelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_step_channel = /** @type {((inputs?: Settings_Workspace_Apps_Bot_Step_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_Step_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_step_channel(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_step_channel(inputs)
+	return __en.settings_workspace_apps_bot_step_channel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In {provider}, open @BotFather, send /newbot and follow the steps." |
+*
+* @param {Settings_Workspace_Apps_Bot_Step_CreateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_step_create = /** @type {((inputs: Settings_Workspace_Apps_Bot_Step_CreateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_Step_CreateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_step_create(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_step_create(inputs)
+	return __en.settings_workspace_apps_bot_step_create(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the token that @BotFather sends you and paste it below." |
+*
+* @param {Settings_Workspace_Apps_Bot_Step_TokenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_step_token = /** @type {((inputs?: Settings_Workspace_Apps_Bot_Step_TokenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_Step_TokenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_step_token(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_step_token(inputs)
+	return __en.settings_workspace_apps_bot_step_token(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This bot is already registered on this server." |
+*
+* @param {Settings_Workspace_Apps_Bot_TakenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_taken = /** @type {((inputs?: Settings_Workspace_Apps_Bot_TakenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_TakenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_taken(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_taken(inputs)
+	return __en.settings_workspace_apps_bot_taken(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Bot token" |
+*
+* @param {Settings_Workspace_Apps_Bot_TokenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_token = /** @type {((inputs?: Settings_Workspace_Apps_Bot_TokenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_TokenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_token(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_token(inputs)
+	return __en.settings_workspace_apps_bot_token(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Telegram didn't accept this token. Copy it from @BotFather again." |
+*
+* @param {Settings_Workspace_Apps_Bot_Token_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_bot_token_invalid = /** @type {((inputs?: Settings_Workspace_Apps_Bot_Token_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Bot_Token_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_bot_token_invalid(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_bot_token_invalid(inputs)
+	return __en.settings_workspace_apps_bot_token_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Callback URL" |
 *
 * @param {Settings_Workspace_Apps_CallbackInputs} inputs
@@ -3758,6 +3984,21 @@ export const settings_workspace_apps_new_secret = /** @type {((inputs?: Settings
 /**
 * | output |
 * | --- |
+* | "New bot token" |
+*
+* @param {Settings_Workspace_Apps_New_TokenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_new_token = /** @type {((inputs?: Settings_Workspace_Apps_New_TokenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_New_TokenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_new_token(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_new_token(inputs)
+	return __en.settings_workspace_apps_new_token(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "No network on this server takes a workspace's own app." |
 *
 * @param {Settings_Workspace_Apps_NoneInputs} inputs
@@ -3844,6 +4085,21 @@ export const settings_workspace_apps_replace = /** @type {((inputs?: Settings_Wo
 	if (locale === "sk") return __sk.settings_workspace_apps_replace(inputs)
 	if (locale === "cs") return __cs.settings_workspace_apps_replace(inputs)
 	return __en.settings_workspace_apps_replace(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace token" |
+*
+* @param {Settings_Workspace_Apps_Replace_TokenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_apps_replace_token = /** @type {((inputs?: Settings_Workspace_Apps_Replace_TokenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Apps_Replace_TokenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_apps_replace_token(inputs)
+	if (locale === "cs") return __cs.settings_workspace_apps_replace_token(inputs)
+	return __en.settings_workspace_apps_replace_token(inputs)
 });
 /**
 * | output |

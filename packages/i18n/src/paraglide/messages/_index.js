@@ -61,6 +61,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Channels_Brand_ArchivedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Brand_OfInputs */
 /** @typedef {{}} Channels_Brand_SavedInputs */
+/** @typedef {{}} Channels_Chat_Bot_Not_AdminInputs */
+/** @typedef {{}} Channels_Chat_HintInputs */
+/** @typedef {{}} Channels_Chat_LabelInputs */
+/** @typedef {{}} Channels_Chat_No_BotInputs */
+/** @typedef {{}} Channels_Chat_Not_A_ChannelInputs */
+/** @typedef {{}} Channels_Chat_Not_FoundInputs */
+/** @typedef {{}} Channels_Chat_Own_AppsInputs */
+/** @typedef {{}} Channels_Chat_PlaceholderInputs */
 /** @typedef {{}} Channels_Connect_Bad_UrlInputs */
 /** @typedef {{}} Channels_Connect_BodyInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Connect_ButtonInputs */
@@ -79,6 +87,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Channels_Disconnect_DiscordInputs */
 /** @typedef {{}} Channels_Disconnect_Discord_BotInputs */
 /** @typedef {{}} Channels_Disconnect_GoogleInputs */
+/** @typedef {{}} Channels_Disconnect_TelegramInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_DisconnectedInputs */
 /** @typedef {{}} Channels_Empty_BodyInputs */
 /** @typedef {{}} Channels_Empty_TitleInputs */
@@ -353,6 +362,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Provider_LinkedinInputs */
 /** @typedef {{}} Provider_MastodonInputs */
 /** @typedef {{}} Provider_PinterestInputs */
+/** @typedef {{}} Provider_TelegramInputs */
 /** @typedef {{}} Provider_ThreadsInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
@@ -1344,6 +1354,126 @@ export const channels_brand_saved = /** @type {((inputs?: Channels_Brand_SavedIn
 /**
 * | output |
 * | --- |
+* | "Your bot isn't an admin of this channel with the right to post messages. Change that in the channel's settings and try again." |
+*
+* @param {Channels_Chat_Bot_Not_AdminInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_chat_bot_not_admin = /** @type {((inputs?: Channels_Chat_Bot_Not_AdminInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_Bot_Not_AdminInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_chat_bot_not_admin(inputs)
+	if (locale === "cs") return __cs.channels_chat_bot_not_admin(inputs)
+	return __en.channels_chat_bot_not_admin(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "First make your workspace's bot an admin of the channel with the right to post messages." |
+*
+* @param {Channels_Chat_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_chat_hint = /** @type {((inputs?: Channels_Chat_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_chat_hint(inputs)
+	if (locale === "cs") return __cs.channels_chat_hint(inputs)
+	return __en.channels_chat_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Channel username or ID" |
+*
+* @param {Channels_Chat_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_chat_label = /** @type {((inputs?: Channels_Chat_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_chat_label(inputs)
+	if (locale === "cs") return __cs.channels_chat_label(inputs)
+	return __en.channels_chat_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your workspace has no working Telegram bot. An owner or admin can add one in Settings, Own apps." |
+*
+* @param {Channels_Chat_No_BotInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_chat_no_bot = /** @type {((inputs?: Channels_Chat_No_BotInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_No_BotInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_chat_no_bot(inputs)
+	if (locale === "cs") return __cs.channels_chat_no_bot(inputs)
+	return __en.channels_chat_no_bot(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This is a group or a person. Only channels can be added." |
+*
+* @param {Channels_Chat_Not_A_ChannelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_chat_not_a_channel = /** @type {((inputs?: Channels_Chat_Not_A_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_Not_A_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_chat_not_a_channel(inputs)
+	if (locale === "cs") return __cs.channels_chat_not_a_channel(inputs)
+	return __en.channels_chat_not_a_channel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Telegram can't find this channel. Check the username, or add your bot to the channel first." |
+*
+* @param {Channels_Chat_Not_FoundInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_chat_not_found = /** @type {((inputs?: Channels_Chat_Not_FoundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_Not_FoundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_chat_not_found(inputs)
+	if (locale === "cs") return __cs.channels_chat_not_found(inputs)
+	return __en.channels_chat_not_found(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set up the bot" |
+*
+* @param {Channels_Chat_Own_AppsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_chat_own_apps = /** @type {((inputs?: Channels_Chat_Own_AppsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_Own_AppsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_chat_own_apps(inputs)
+	if (locale === "cs") return __cs.channels_chat_own_apps(inputs)
+	return __en.channels_chat_own_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "@yourchannel" |
+*
+* @param {Channels_Chat_PlaceholderInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_chat_placeholder = /** @type {((inputs?: Channels_Chat_PlaceholderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Chat_PlaceholderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_chat_placeholder(inputs)
+	if (locale === "cs") return __cs.channels_chat_placeholder(inputs)
+	return __en.channels_chat_placeholder(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The network returned an unsafe sign-in address, so connecting stopped." |
 *
 * @param {Channels_Connect_Bad_UrlInputs} inputs
@@ -1611,6 +1741,21 @@ export const channels_disconnect_google = /** @type {((inputs?: Channels_Disconn
 	if (locale === "sk") return __sk.channels_disconnect_google(inputs)
 	if (locale === "cs") return __cs.channels_disconnect_google(inputs)
 	return __en.channels_disconnect_google(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut only forgets this channel. To stop the bot from posting, remove it from the channel's admins in Telegram." |
+*
+* @param {Channels_Disconnect_TelegramInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channels_disconnect_telegram = /** @type {((inputs?: Channels_Disconnect_TelegramInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channels_Disconnect_TelegramInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channels_disconnect_telegram(inputs)
+	if (locale === "cs") return __cs.channels_disconnect_telegram(inputs)
+	return __en.channels_disconnect_telegram(inputs)
 });
 /**
 * | output |
@@ -5742,6 +5887,21 @@ export const provider_pinterest = /** @type {((inputs?: Provider_PinterestInputs
 	if (locale === "sk") return __sk.provider_pinterest(inputs)
 	if (locale === "cs") return __cs.provider_pinterest(inputs)
 	return __en.provider_pinterest(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Telegram" |
+*
+* @param {Provider_TelegramInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_telegram = /** @type {((inputs?: Provider_TelegramInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_TelegramInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_telegram(inputs)
+	if (locale === "cs") return __cs.provider_telegram(inputs)
+	return __en.provider_telegram(inputs)
 });
 /**
 * | output |

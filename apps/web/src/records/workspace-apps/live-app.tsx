@@ -1,6 +1,7 @@
 import { Button, ConfirmDelete, SettingsCard, SettingsRow, TextField } from '@kronaut/ui';
 import { type FormEvent, useState } from 'react';
 import { m as settingsText } from '../../i18n/settings.ts';
+import { BotTokenForm } from './bot-token-form.tsx';
 import { workspaceAppErrors } from './errors.ts';
 import type { WorkspaceApp } from './queries.ts';
 import { SECRET_MAX } from './register-form.tsx';
@@ -8,10 +9,11 @@ import { useDisableApp, useReplaceSecret } from './writes.ts';
 
 type Mode = 'view' | 'replace' | 'disable';
 
-interface AppTarget {
+export interface AppTarget {
   readonly workspaceId: string;
   readonly provider: string;
   readonly name: string;
+  readonly bot: boolean;
 }
 
 function SecretForm({ target, onClose }: { readonly target: AppTarget; onClose(): void }) {
@@ -58,7 +60,13 @@ function Actions({
 }) {
   const view = () => onMode('view');
   const disable = useDisableApp(target.workspaceId, target.provider);
-  if (mode === 'replace') return <SecretForm target={target} onClose={view} />;
+  if (mode === 'replace') {
+    return target.bot ? (
+      <BotTokenForm {...target} onClose={view} />
+    ) : (
+      <SecretForm target={target} onClose={view} />
+    );
+  }
   if (mode === 'disable') {
     return (
       <ConfirmDelete
@@ -75,12 +83,41 @@ function Actions({
   return (
     <div className="flex flex-wrap justify-end gap-2">
       <Button type="button" size="sm" variant="outline" onClick={() => onMode('replace')}>
-        {settingsText.settings_workspace_apps_replace()}
+        {target.bot
+          ? settingsText.settings_workspace_apps_replace_token()
+          : settingsText.settings_workspace_apps_replace()}
       </Button>
       <Button type="button" size="sm" variant="outline" onClick={() => onMode('disable')}>
         {settingsText.settings_workspace_apps_disable()}
       </Button>
     </div>
+  );
+}
+
+function appNote({ bot, name }: AppTarget, misconfigured: boolean): string {
+  const provider = { provider: name };
+  if (bot) {
+    return misconfigured
+      ? settingsText.settings_workspace_apps_bot_misconfigured(provider)
+      : settingsText.settings_workspace_apps_bot_active_note(provider);
+  }
+  return misconfigured
+    ? settingsText.settings_workspace_apps_misconfigured(provider)
+    : settingsText.settings_workspace_apps_active_note(provider);
+}
+
+function IdentityRow({ target, app }: { readonly target: AppTarget; readonly app: WorkspaceApp }) {
+  if (target.bot && app.botUsername !== null) {
+    return (
+      <SettingsRow label={settingsText.settings_workspace_apps_bot()}>
+        <span className="break-all font-mono">@{app.botUsername}</span>
+      </SettingsRow>
+    );
+  }
+  return (
+    <SettingsRow label={settingsText.settings_workspace_apps_client_id()}>
+      <span className="break-all font-mono">{app.clientId}</span>
+    </SettingsRow>
   );
 }
 
@@ -98,9 +135,7 @@ export function LiveApp({
       title={target.name}
       footer={<Actions target={target} mode={mode} onMode={setMode} />}
     >
-      <SettingsRow label={settingsText.settings_workspace_apps_client_id()}>
-        <span className="break-all font-mono">{app.clientId}</span>
-      </SettingsRow>
+      <IdentityRow target={target} app={app} />
       <SettingsRow label={settingsText.settings_workspace_apps_status()}>
         <span className={misconfigured ? 'font-medium text-destructive' : undefined}>
           {misconfigured
@@ -115,9 +150,7 @@ export function LiveApp({
             : 'px-6 py-4 text-muted-foreground text-sm'
         }
       >
-        {misconfigured
-          ? settingsText.settings_workspace_apps_misconfigured({ provider: target.name })
-          : settingsText.settings_workspace_apps_active_note({ provider: target.name })}
+        {appNote(target, misconfigured)}
       </p>
     </SettingsCard>
   );

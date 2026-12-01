@@ -53,6 +53,7 @@ const ALL = [
   '0042_webhook_delivery_lease',
   '0043_webhook_delivery_old_index',
   '0044_webhook_delivery_endpoint_index',
+  '0045_workspace_app_bot_token',
 ];
 
 let container: StartedPostgreSqlContainer;

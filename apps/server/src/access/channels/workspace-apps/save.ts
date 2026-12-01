@@ -3,7 +3,11 @@ import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
-import { sealWorkspaceAppSecret } from '../../../infrastructure/credentials/credential-store.ts';
+import {
+  type SealedAppSecret,
+  type SealedBotToken,
+  sealWorkspaceAppSecret,
+} from '../../../infrastructure/credentials/credential-store.ts';
 import { liveWorkspaceApp, type WorkspaceAppRow, workspaceAppById } from './store.ts';
 
 const UNIQUE_VIOLATION = '23505';
@@ -24,6 +28,14 @@ export interface NewWorkspaceApp {
   readonly clientSecret: string;
 }
 
+export type SealedFields = SealedAppSecret | (SealedBotToken & { readonly bot_username: string });
+
+export interface StoredApp {
+  readonly provider: string;
+  readonly clientId: string;
+  seal(id: string): SealedFields;
+}
+
 function appExists(): HttpError {
   return new HttpError('conflict', 'The workspace already has an app for this provider.', {
     details: [{ path: 'body.provider', code: 'workspace_app_exists' }],
@@ -42,7 +54,7 @@ function uniqueViolation(err: unknown): string | null {
 }
 
 // The client secret is sealed and never part of an event; only the provider and client id are recorded.
-async function audit(
+export async function audit(
   trx: TenantDb,
   actor: WorkspaceAppActor,
   row: { readonly action: string; readonly app: WorkspaceAppRow },
@@ -73,9 +85,9 @@ async function audit(
 async function storeApp(
   trx: TenantDb,
   actor: WorkspaceAppActor,
-  input: NewWorkspaceApp,
+  input: StoredApp,
 ): Promise<string> {
-  const { workspaceId, keyring } = actor;
+  const { workspaceId } = actor;
   const disabled = await trx
     .selectFrom('provider_apps')
     .select('id')
@@ -87,11 +99,7 @@ async function storeApp(
     .forUpdate()
     .executeTakeFirst();
   const id = disabled?.id ?? randomUUID();
-  const sealed = sealWorkspaceAppSecret(
-    keyring,
-    { id, provider: input.provider, workspaceId },
-    input.clientSecret,
-  );
+  const sealed = input.seal(id);
   if (disabled !== undefined) {
     await trx
       .updateTable('provider_apps')
@@ -114,26 +122,48 @@ async function storeApp(
   return id;
 }
 
+export async function registerStored(
+  trx: TenantDb,
+  actor: WorkspaceAppActor,
+  stored: StoredApp,
+): Promise<WorkspaceAppRow> {
+  const id = await storeApp(trx, actor, stored);
+  const app = await workspaceAppById(trx, actor.workspaceId, id);
+  await audit(trx, actor, { action: 'provider_app.registered', app });
+  return app;
+}
+
+export function storeConflict(err: unknown, taken: { path: string; code: string }): unknown {
+  const constraint = uniqueViolation(err);
+  if (constraint === null) return err;
+  if (constraint === ACTIVE_INDEX) return appExists();
+  return new HttpError('conflict', 'This client id is already registered on this server.', {
+    details: [taken],
+  });
+}
+
 export async function registerWorkspaceApp(
   actor: WorkspaceAppActor,
   input: NewWorkspaceApp,
 ): Promise<WorkspaceAppRow> {
-  const { workspaceId } = actor;
+  const { workspaceId, keyring } = actor;
+  const stored: StoredApp = {
+    provider: input.provider,
+    clientId: input.clientId,
+    seal: (id) =>
+      sealWorkspaceAppSecret(
+        keyring,
+        { id, provider: input.provider, workspaceId },
+        input.clientSecret,
+      ),
+  };
   try {
     return await actor.ctx.tenant(async (trx) => {
       if ((await liveWorkspaceApp(trx, workspaceId, input.provider)) !== null) throw appExists();
-      const id = await storeApp(trx, actor, input);
-      const app = await workspaceAppById(trx, workspaceId, id);
-      await audit(trx, actor, { action: 'provider_app.registered', app });
-      return app;
+      return await registerStored(trx, actor, stored);
     });
   } catch (err) {
-    const constraint = uniqueViolation(err);
-    if (constraint === null) throw err;
-    if (constraint === ACTIVE_INDEX) throw appExists();
-    throw new HttpError('conflict', 'This client id is already registered on this server.', {
-      details: [{ path: 'body.clientId', code: 'client_id_taken' }],
-    });
+    throw storeConflict(err, { path: 'body.clientId', code: 'client_id_taken' });
   }
 }
 

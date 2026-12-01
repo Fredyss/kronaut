@@ -60,6 +60,9 @@ export function DisconnectConfirm(props: ConfirmProps) {
       {ui.botStays === true ? (
         <p className="text-muted-foreground">{m.channels_disconnect_discord_bot()}</p>
       ) : null}
+      {ui.botAdmin === true ? (
+        <p className="text-muted-foreground">{m.channels_disconnect_telegram()}</p>
+      ) : null}
       {dataRetentionDays === null ? null : (
         <p className="text-muted-foreground">
           {m.channels_disconnect_data({ count: dataRetentionDays })}

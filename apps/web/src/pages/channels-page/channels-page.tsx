@@ -2,7 +2,7 @@ import { channelsConnectStart } from '@kronaut/sdk';
 import { Button, toast } from '@kronaut/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
@@ -30,6 +30,7 @@ const HANDLE_HOST = /^@[^@\s]+@([^@\s]+)$/;
 
 function reconnectRequest({ provider, handle }: Channel): ConnectRequest | null {
   const ui = providerUi(provider);
+  if (ui.chat === true) return null;
   if (ui.instance) {
     const instance = handle === null ? undefined : HANDLE_HOST.exec(handle)?.[1];
     return instance === undefined ? null : { provider, instance };
@@ -87,7 +88,6 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
   const search = route.useSearch();
   const [adding, setAdding] = useState<{ readonly initial: string | null } | null>(null);
 
-  const fieldPrefix = useId();
   const providers = connectable.data?.map((provider) => provider.id);
   const startReconnect = (channel: Channel): (() => void) | null => {
     if (providers === undefined) return null;
@@ -148,12 +148,12 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
       <PendingPick workspaceId={workspaceId} />
       {providers === undefined || adding === null ? null : (
         <AddChannelDialog
+          workspaceId={workspaceId}
           available={providers}
           initial={adding.initial}
           pending={connect.isPending}
           connect={(body) => connect.mutate({ body, fromForm: true })}
           errorFor={errorFor}
-          fieldPrefix={fieldPrefix}
           onClose={() => setAdding(null)}
         />
       )}

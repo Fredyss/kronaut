@@ -212,6 +212,20 @@
 /** @typedef {{}} Settings_ToleranceInputs */
 /** @typedef {{}} Settings_Webhooks_NavInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Active_NoteInputs */
+/** @typedef {{}} Settings_Workspace_Apps_BotInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_Active_NoteInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_ChangedInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_IntroInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_MisconfiguredInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_SaveInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_SavedInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_AdminInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_ChannelInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_Step_CreateInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_TokenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_TakenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_TokenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Token_InvalidInputs */
 /** @typedef {{}} Settings_Workspace_Apps_CallbackInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Callback_HintInputs */
 /** @typedef {{}} Settings_Workspace_Apps_CancelInputs */
@@ -231,12 +245,14 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_NavInputs */
 /** @typedef {{}} Settings_Workspace_Apps_New_SecretInputs */
+/** @typedef {{}} Settings_Workspace_Apps_New_TokenInputs */
 /** @typedef {{}} Settings_Workspace_Apps_NoneInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Not_SupportedInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Own_HintInputs */
 /** @typedef {{}} Settings_Workspace_Apps_RegisterInputs */
 /** @typedef {{}} Settings_Workspace_Apps_RegisteredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_ReplaceInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Replace_TokenInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Save_SecretInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Secret_ReplacedInputs */
 /** @typedef {{}} Settings_Workspace_Apps_StatusInputs */
@@ -1131,6 +1147,62 @@ export const settings_workspace_apps_active_note = /** @type {(inputs: Settings_
 	return /** @type {LocalizedString} */ (`New ${i?.provider} channels connect through this app, and ${i?.provider} bills your developer account.`)
 };
 
+export const settings_workspace_apps_bot = /** @type {(inputs: Settings_Workspace_Apps_BotInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bot`)
+};
+
+export const settings_workspace_apps_bot_active_note = /** @type {(inputs: Settings_Workspace_Apps_Bot_Active_NoteInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut posts to your ${i?.provider} channels as this bot.`)
+};
+
+export const settings_workspace_apps_bot_changed = /** @type {(inputs: Settings_Workspace_Apps_Bot_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This token belongs to another bot. Your channels made the current bot their admin, so disable this app first if you want to switch bots.`)
+};
+
+export const settings_workspace_apps_bot_intro = /** @type {(inputs: Settings_Workspace_Apps_Bot_IntroInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut posts to ${i?.provider} channels through your workspace's own bot. Posts appear under the bot's name and picture.`)
+};
+
+export const settings_workspace_apps_bot_misconfigured = /** @type {(inputs: Settings_Workspace_Apps_Bot_MisconfiguredInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.provider} refused this bot's token. Posting to its channels fails until you paste a new token from @BotFather here.`)
+};
+
+export const settings_workspace_apps_bot_save = /** @type {(inputs: Settings_Workspace_Apps_Bot_SaveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save bot`)
+};
+
+export const settings_workspace_apps_bot_saved = /** @type {(inputs: Settings_Workspace_Apps_Bot_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bot saved`)
+};
+
+export const settings_workspace_apps_bot_step_admin = /** @type {(inputs: Settings_Workspace_Apps_Bot_Step_AdminInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add the bot to each channel as an administrator with the right to post messages.`)
+};
+
+export const settings_workspace_apps_bot_step_channel = /** @type {(inputs: Settings_Workspace_Apps_Bot_Step_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Then add each channel under Channels.`)
+};
+
+export const settings_workspace_apps_bot_step_create = /** @type {(inputs: Settings_Workspace_Apps_Bot_Step_CreateInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`In ${i?.provider}, open @BotFather, send /newbot and follow the steps.`)
+};
+
+export const settings_workspace_apps_bot_step_token = /** @type {(inputs: Settings_Workspace_Apps_Bot_Step_TokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the token that @BotFather sends you and paste it below.`)
+};
+
+export const settings_workspace_apps_bot_taken = /** @type {(inputs: Settings_Workspace_Apps_Bot_TakenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This bot is already registered on this server.`)
+};
+
+export const settings_workspace_apps_bot_token = /** @type {(inputs: Settings_Workspace_Apps_Bot_TokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bot token`)
+};
+
+export const settings_workspace_apps_bot_token_invalid = /** @type {(inputs: Settings_Workspace_Apps_Bot_Token_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Telegram didn't accept this token. Copy it from @BotFather again.`)
+};
+
 export const settings_workspace_apps_callback = /** @type {(inputs: Settings_Workspace_Apps_CallbackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Callback URL`)
 };
@@ -1207,6 +1279,10 @@ export const settings_workspace_apps_new_secret = /** @type {(inputs: Settings_W
 	return /** @type {LocalizedString} */ (`New client secret`)
 };
 
+export const settings_workspace_apps_new_token = /** @type {(inputs: Settings_Workspace_Apps_New_TokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`New bot token`)
+};
+
 export const settings_workspace_apps_none = /** @type {(inputs: Settings_Workspace_Apps_NoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No network on this server takes a workspace's own app.`)
 };
@@ -1229,6 +1305,10 @@ export const settings_workspace_apps_registered = /** @type {(inputs: Settings_W
 
 export const settings_workspace_apps_replace = /** @type {(inputs: Settings_Workspace_Apps_ReplaceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Replace secret`)
+};
+
+export const settings_workspace_apps_replace_token = /** @type {(inputs: Settings_Workspace_Apps_Replace_TokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Replace token`)
 };
 
 export const settings_workspace_apps_save_secret = /** @type {(inputs: Settings_Workspace_Apps_Save_SecretInputs) => LocalizedString} */ () => {

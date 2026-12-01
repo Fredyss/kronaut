@@ -1,0 +1,184 @@
+import {
+  type ChatRuntime,
+  encodePublicId,
+  ProviderFailure,
+  type ProviderManifest,
+} from '@kronaut/core';
+import { createDatabase, type Database } from '@kronaut/db';
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requestAs, type TestRequest } from '../../../base/http/testing.ts';
+import { loadProviderApp } from '../../../infrastructure/credentials/credential-store.ts';
+import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
+import {
+  app,
+  asOwner,
+  BASE,
+  editor,
+  keyring,
+  lines,
+  owner,
+  startConnect,
+  stopConnect,
+  workspaceId,
+} from '../testing.ts';
+
+const TELEGRAM = 'telegram';
+const TOKEN = '111111:CANARY_first_token';
+const ROTATED = '111111:CANARY_rotated_token';
+const OTHER_BOT = '222222:CANARY_other_bot';
+const REVOKED = '333333:CANARY_revoked';
+const BOTS: Readonly<Record<string, { id: string; username: string }>> = {
+  [TOKEN]: { id: '111111', username: 'first_bot' },
+  [ROTATED]: { id: '111111', username: 'first_bot' },
+  [OTHER_BOT]: { id: '222222', username: 'other_bot' },
+};
+
+let test: TestDatabase;
+let root: Database;
+
+const manifest: ProviderManifest = {
+  ...fakeManifest,
+  id: TELEGRAM,
+  workspaceApps: true,
+  auth: { ...fakeManifest.auth, kind: 'bot_token' },
+};
+const runtime: ChatRuntime = {
+  id: TELEGRAM,
+  parseCredentials: (value) => value,
+  connectStart: () => Promise.reject(new Error('not used')),
+  connectFinish: () => Promise.reject(new Error('not used')),
+  publish: () => Promise.reject(new Error('not used')),
+  async identifyBot(_ctx, token) {
+    const bot = BOTS[token];
+    if (bot === undefined)
+      throw new ProviderFailure({ kind: 'app_config', code: 'bot_token_invalid' });
+    return bot;
+  },
+  connectChat: () => Promise.reject(new Error('not used')),
+};
+
+function url(path: string): string {
+  return `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/provider-apps${path}`;
+}
+
+async function call(cookie: string, request: Omit<TestRequest, 'url'> & { path: string }) {
+  const response = await requestAs(app, { cookie }, { ...request, url: url(request.path) });
+  const text = await response.text();
+  expect(text).not.toContain('CANARY');
+  return { status: response.status, json: text === '' ? null : JSON.parse(text) };
+}
+
+function saveToken(botToken: string, cookie = owner) {
+  return call(cookie, { method: 'PUT', path: `/${TELEGRAM}/bot-token`, body: { botToken } });
+}
+
+async function openedToken(): Promise<string | undefined> {
+  const row = await asOwner((trx) =>
+    trx
+      .selectFrom('provider_apps')
+      .select('id')
+      .where('provider', '=', TELEGRAM)
+      .where('status', '<>', 'disabled')
+      .executeTakeFirstOrThrow(),
+  );
+  const stored = await asOwner((trx) =>
+    loadProviderApp(trx, keyring, { id: row.id }, { publicBaseUrl: BASE }),
+  );
+  return stored?.app.botToken;
+}
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  await startConnect(test, { ...runtime, id: FAKE_PROVIDER }, [{ manifest, runtime }]);
+  root = createDatabase({ connectionString: test.ownerUrl });
+});
+
+afterAll(async () => {
+  await root?.destroy();
+  await stopConnect();
+  await test?.stop();
+});
+
+describe('bot token registration', () => {
+  it('lets only owners and admins save a bot, and checks its shape first', async () => {
+    expect((await saveToken(TOKEN, editor)).status).toBe(403);
+    const malformed = await saveToken('not-a-token');
+    expect(malformed.status).toBe(422);
+    expect(malformed.json.error.details[0].path).toBe('body.botToken');
+    const refused = await saveToken(REVOKED);
+    expect(refused.status).toBe(422);
+    expect(refused.json.error.details).toEqual([
+      { path: 'body.botToken', code: 'bot_token_invalid' },
+    ]);
+  });
+
+  it('refuses a client secret for a bot provider and a bot token for a secret provider', async () => {
+    const secret = await call(owner, {
+      method: 'POST',
+      path: '',
+      body: { provider: TELEGRAM, clientId: '111111', clientSecret: 'CANARY_secret' },
+    });
+    expect(secret.json.error.details).toEqual([{ path: 'body.provider', code: 'not_supported' }]);
+    const fake = await call(owner, {
+      method: 'PUT',
+      path: `/${FAKE_PROVIDER}/bot-token`,
+      body: { botToken: TOKEN },
+    });
+    expect(fake.json.error.details).toEqual([{ path: 'params.provider', code: 'not_supported' }]);
+  });
+
+  it('stores the bot id and username, seals the token, and replaces it for the same bot only', async () => {
+    const created = await saveToken(TOKEN);
+    expect(created.status).toBe(200);
+    expect(created.json).toMatchObject({
+      provider: TELEGRAM,
+      clientId: '111111',
+      botUsername: 'first_bot',
+      status: 'active',
+    });
+    expect(await openedToken()).toBe(TOKEN);
+
+    const rotated = await saveToken(ROTATED);
+    expect(rotated.status).toBe(200);
+    expect(await openedToken()).toBe(ROTATED);
+
+    const changed = await saveToken(OTHER_BOT);
+    expect(changed.status).toBe(409);
+    expect(changed.json.error.details).toEqual([{ path: 'body.botToken', code: 'bot_changed' }]);
+    expect(await openedToken()).toBe(ROTATED);
+  });
+
+  it('binds the sealed token to its workspace, so it cannot open as an instance token', async () => {
+    const moved = await root.withActor({ kind: 'cli' }, (trx) =>
+      trx
+        .updateTable('provider_apps')
+        .set({ workspace_id: null })
+        .where('provider', '=', TELEGRAM)
+        .returning('id')
+        .executeTakeFirstOrThrow(),
+    );
+    await expect(
+      root.withActor({ kind: 'cli' }, (trx) =>
+        loadProviderApp(trx, keyring, { id: moved.id }, { publicBaseUrl: BASE }),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it('keeps every token out of responses, audit rows and logs', async () => {
+    const audits = await asOwner((trx) =>
+      trx
+        .selectFrom('audit_events')
+        .select(['action', 'args_summary'])
+        .where('resource_kind', '=', 'provider_app')
+        .orderBy('occurred_at')
+        .execute(),
+    );
+    expect(audits.map((row) => row.action)).toEqual([
+      'provider_app.registered',
+      'provider_app.bot_token_replaced',
+    ]);
+    expect(JSON.stringify(audits)).not.toContain('CANARY');
+    expect(lines.join('\n')).not.toContain('CANARY');
+  });
+});

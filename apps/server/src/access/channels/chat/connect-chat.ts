@@ -1,0 +1,130 @@
+import { defineRoute } from '@kronaut/contract';
+import {
+  type ChatRuntime,
+  type ConnectedAccount,
+  decodePublicId,
+  encodePublicId,
+  isChatRuntime,
+  isProviderFailure,
+} from '@kronaut/core';
+import * as z from 'zod';
+import { HttpError } from '../../../base/http/errors.ts';
+import { bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import type { ProviderEntry } from '../../../base/providers/providers.ts';
+import { persistConnection } from '../connect.ts';
+import { type ChannelRouteDeps, loadApp, providerContext } from '../deps.ts';
+import { markAppMisconfigured } from '../instance-apps.ts';
+import { liveWorkspaceApp } from '../workspace-apps/store.ts';
+
+const PROVIDER = 'telegram';
+const CHAT_MAX = 128;
+const CHAT_CODES: ReadonlySet<string> = new Set([
+  'chat_not_found',
+  'not_a_channel',
+  'bot_not_admin',
+]);
+
+const connectChatRoute = defineRoute({
+  id: 'channels.connect_telegram',
+  method: 'POST',
+  path: '/v1/workspaces/:workspaceId/channels/connect/telegram',
+  auth: 'session',
+  action: 'channels:connect',
+  params: z.object({ workspaceId: z.string() }),
+  body: z.strictObject({ chat: z.string().trim().min(1).max(CHAT_MAX) }),
+  response: z.object({ connected: z.array(z.string()) }),
+  idempotency: true,
+  summary: "Connect a Telegram channel through the workspace's bot",
+  description:
+    "`chat` is the channel's @username, t.me link or numeric id. The workspace's own Telegram bot (Settings → Own apps) must be an administrator of the channel with the right to post messages. 422 on body.chat: chat_not_found, not_a_channel (a group or a person) or bot_not_admin. 422 app_config when the workspace has no working bot. Connecting the same channel again updates it.",
+  tags: ['channels'],
+});
+
+interface ChatTarget {
+  readonly entry: ProviderEntry;
+  readonly runtime: ChatRuntime;
+  readonly workspaceId: string;
+  readonly userId: string;
+}
+
+function appConfig(): HttpError {
+  return new HttpError('unprocessable', 'The workspace has no working Telegram bot.', {
+    details: [{ path: 'body', code: 'app_config' }],
+  });
+}
+
+function chatIssue(code: string): HttpError {
+  return new HttpError('unprocessable', 'The channel cannot be connected.', {
+    details: [{ path: 'body.chat', code }],
+  });
+}
+
+async function workspaceApp(ctx: RequestContext, target: ChatTarget): Promise<string> {
+  const live = await ctx.tenant((trx) =>
+    liveWorkspaceApp(trx, target.workspaceId, target.entry.manifest.id),
+  );
+  if (live === null || live.status !== 'active') throw appConfig();
+  return live.id;
+}
+
+async function lookUp(
+  deps: ChannelRouteDeps,
+  ctx: RequestContext,
+  {
+    target,
+    appId,
+    chat,
+  }: { readonly target: ChatTarget; readonly appId: string; readonly chat: string },
+): Promise<ConnectedAccount<unknown>> {
+  const { entry, runtime, workspaceId } = target;
+  const app = await loadApp(deps, { appId, workspaceId }, { use: 'connect' });
+  if (app === null) throw appConfig();
+  try {
+    return await runtime.connectChat(providerContext(deps, entry, ctx), { app, chat });
+  } catch (err) {
+    if (!isProviderFailure(err)) throw err;
+    const { error } = err;
+    ctx.logger.warn({ kind: error.kind }, 'telegram channel connect failed');
+    if (error.kind === 'app_config') {
+      await markAppMisconfigured(deps.db, { appId, workspaceId });
+      throw appConfig();
+    }
+    if (error.kind === 'permanent' && CHAT_CODES.has(error.code)) throw chatIssue(error.code);
+    if (error.kind === 'permanent') throw chatIssue('provider_rejected');
+    throw new HttpError('unavailable', 'Telegram could not be reached. Try again later.');
+  }
+}
+
+function chatTarget(deps: ChannelRouteDeps, ctx: RequestContext, workspace: string): ChatTarget {
+  const workspaceId = decodePublicId('workspace', workspace);
+  if (workspaceId === null) throw new HttpError('not_found', 'Not found.');
+  ctx.authorize('channels:connect', { workspaceId });
+  if (ctx.session === null) throw new HttpError('internal', 'The route needs a session.');
+  const entry = deps.providers.get(PROVIDER);
+  const runtime = entry?.runtime;
+  if (entry === undefined || runtime === undefined || !isChatRuntime(runtime)) {
+    throw new HttpError('not_found', 'Not found.');
+  }
+  return { entry, runtime, workspaceId, userId: ctx.session.userId };
+}
+
+export function bindConnectChat(deps: ChannelRouteDeps) {
+  return bindRoute(connectChatRoute, async ({ params, body }, ctx) => {
+    const target = chatTarget(deps, ctx, params.workspaceId);
+    const appId = await workspaceApp(ctx, target);
+    const account = await lookUp(deps, ctx, { target, appId, chat: body.chat });
+    const id = await ctx.tenant((trx) =>
+      persistConnection(trx, deps.keyring, {
+        workspaceId: target.workspaceId,
+        userId: target.userId,
+        provider: target.entry.manifest.id,
+        providerAppId: appId,
+        clientKeyId: null,
+        credentialKind: target.entry.manifest.auth.kind,
+        account,
+        requestId: ctx.requestId,
+      }),
+    );
+    return { body: { connected: [encodePublicId('socialAccount', id)] } };
+  });
+}

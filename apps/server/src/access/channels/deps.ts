@@ -1,4 +1,9 @@
-import type { CredentialKind, ProviderApp, ProviderManifest } from '@kronaut/core';
+import {
+  type CredentialKind,
+  isChatRuntime,
+  type ProviderApp,
+  type ProviderManifest,
+} from '@kronaut/core';
 import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
@@ -39,7 +44,9 @@ export function connectsByRedirect(manifest: ProviderManifest): boolean {
 
 export function oauthEntry(providers: ProviderRegistry, id: string): ProviderEntry | undefined {
   const entry = providers.get(id);
-  return entry !== undefined && connectsByRedirect(entry.manifest) ? entry : undefined;
+  const redirects =
+    entry !== undefined && connectsByRedirect(entry.manifest) && !isChatRuntime(entry.runtime);
+  return redirects ? entry : undefined;
 }
 
 export function redirectUri(deps: ChannelRouteDeps, provider: string): string {

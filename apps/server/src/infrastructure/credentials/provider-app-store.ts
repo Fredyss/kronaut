@@ -82,8 +82,12 @@ function secretAad(appId: string, provider: string, workspaceId: string | null):
   return { credentialId: appId, workspaceId: workspaceId ?? NIL_WORKSPACE_ID, provider };
 }
 
-function botTokenAad(appId: string, provider: string): CredentialAad {
-  return { credentialId: appId, workspaceId: NIL_WORKSPACE_ID, provider: `bot_${provider}` };
+function botTokenAad(appId: string, provider: string, workspaceId: string | null): CredentialAad {
+  return {
+    credentialId: appId,
+    workspaceId: workspaceId ?? NIL_WORKSPACE_ID,
+    provider: `bot_${provider}`,
+  };
 }
 
 function currentTenant() {
@@ -135,19 +139,31 @@ export function sealWorkspaceAppSecret(
   return sealedSecret(keyring, secretAad(app.id, app.provider, app.workspaceId), secret);
 }
 
-export function sealBotToken(
-  keyring: Keyring,
-  appId: string,
-  provider: string,
-  token: string,
-): SealedBotToken {
-  const sealed = sealText(keyring, botTokenAad(appId, provider), token);
+function sealedBotToken(keyring: Keyring, aad: CredentialAad, token: string): SealedBotToken {
+  const sealed = sealText(keyring, aad, token);
   return {
     bot_token_ciphertext: sealed.ciphertext,
     bot_token_nonce: sealed.nonce,
     bot_token_wrapped_dek: sealed.wrappedDek,
     bot_token_kek_version: sealed.kekVersion,
   };
+}
+
+export function sealBotToken(
+  keyring: Keyring,
+  appId: string,
+  provider: string,
+  token: string,
+): SealedBotToken {
+  return sealedBotToken(keyring, botTokenAad(appId, provider, null), token);
+}
+
+export function sealWorkspaceBotToken(
+  keyring: Keyring,
+  app: WorkspaceAppRef,
+  token: string,
+): SealedBotToken {
+  return sealedBotToken(keyring, botTokenAad(app.id, app.provider, app.workspaceId), token);
 }
 
 function chooseSigningKey(
@@ -179,7 +195,7 @@ function openAppSecrets(keyring: Keyring, row: AppRow, app: MutableApp): void {
     row.bot_token_wrapped_dek !== null &&
     row.bot_token_kek_version !== null
   ) {
-    app.botToken = openText(keyring, botTokenAad(row.id, row.provider), {
+    app.botToken = openText(keyring, botTokenAad(row.id, row.provider, row.workspace_id), {
       ciphertext: row.bot_token_ciphertext,
       nonce: row.bot_token_nonce,
       wrappedDek: row.bot_token_wrapped_dek,

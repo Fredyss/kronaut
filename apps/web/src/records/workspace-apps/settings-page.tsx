@@ -5,7 +5,8 @@ import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
-import { LiveApp } from './live-app.tsx';
+import { BotTokenForm } from './bot-token-form.tsx';
+import { type AppTarget, LiveApp } from './live-app.tsx';
 import { liveApp, workspaceAppsQuery } from './queries.ts';
 import { RegisterForm } from './register-form.tsx';
 
@@ -28,11 +29,12 @@ function ProviderApps({ workspaceId }: { readonly workspaceId: string }) {
   }
   const data = apps.data;
   return data.supported.map((provider) => {
-    const target = { workspaceId, provider, name: providerUi(provider).name() };
+    const ui = providerUi(provider);
+    const target: AppTarget = { workspaceId, provider, name: ui.name(), bot: ui.chat === true };
     const live = liveApp(data, provider);
     return live === undefined ? (
       <SettingsCard key={provider} title={target.name}>
-        <RegisterForm {...target} />
+        {target.bot ? <BotTokenForm {...target} /> : <RegisterForm {...target} />}
       </SettingsCard>
     ) : (
       <LiveApp key={`${provider}:${live.clientId}`} target={target} app={live} />

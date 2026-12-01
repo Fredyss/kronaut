@@ -3121,6 +3121,100 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/channels/connect/telegram": {
+      "post": {
+        "description": "`chat` is the channel's @username, t.me link or numeric id. The workspace's own Telegram bot (Settings → Own apps) must be an administrator of the channel with the right to post messages. 422 on body.chat: chat_not_found, not_a_channel (a group or a person) or bot_not_admin. 422 app_config when the workspace has no working bot. Connecting the same channel again updates it.",
+        "operationId": "channels.connect_telegram",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "chat": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "chat"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "connected": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "connected"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Connect a Telegram channel through the workspace's bot",
+        "tags": [
+          "channels"
+        ],
+        "x-kronaut-action": "channels:connect",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/channels/providers": {
       "get": {
         "operationId": "channels.providers",
@@ -18497,7 +18591,7 @@
     },
     "/v1/workspaces/{workspaceId}/provider-apps": {
       "get": {
-        "description": "Newest first, disabled apps included. Instance-wide apps are not listed. `supported` lists the providers that take a workspace app on this server. The client secret is write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on body.provider); today that is x_com. Owners and admins only, never an API key.",
+        "description": "Newest first, disabled apps included. Instance-wide apps are not listed. `supported` lists the providers that take a workspace app on this server. Secrets are write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on the provider); today that is x_com with a client secret and telegram with a bot token. Owners and admins only, never an API key.",
         "operationId": "provider_apps.list",
         "parameters": [
           {
@@ -18520,6 +18614,12 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "botUsername": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "clientId": {
                             "type": "string"
                           },
@@ -18548,6 +18648,7 @@
                         "required": [
                           "provider",
                           "clientId",
+                          "botUsername",
                           "status",
                           "createdAt",
                           "updatedAt"
@@ -18599,7 +18700,7 @@
         ]
       },
       "post": {
-        "description": "New connects for the provider use this app instead of the instance app, so its owner pays the provider. Register `/v1/oauth/<provider>/callback` on this server as the app's redirect URI. One live app per provider (409 workspace_app_exists). Registering a client id this workspace disabled earlier reactivates that app with the new secret; a client id registered anywhere else on this server is refused (409 client_id_taken). The client id must match the provider's format (422 invalid on body.clientId). The client secret is write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on body.provider); today that is x_com. Owners and admins only, never an API key.",
+        "description": "New connects for the provider use this app instead of the instance app, so its owner pays the provider. Register `/v1/oauth/<provider>/callback` on this server as the app's redirect URI. One live app per provider (409 workspace_app_exists). Registering a client id this workspace disabled earlier reactivates that app with the new secret; a client id registered anywhere else on this server is refused (409 client_id_taken). The client id must match the provider's format (422 invalid on body.clientId). Secrets are write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on the provider); today that is x_com with a client secret and telegram with a bot token. Owners and admins only, never an API key.",
         "operationId": "provider_apps.register",
         "parameters": [
           {
@@ -18656,6 +18757,12 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "botUsername": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "clientId": {
                       "type": "string"
                     },
@@ -18684,6 +18791,7 @@
                   "required": [
                     "provider",
                     "clientId",
+                    "botUsername",
                     "status",
                     "createdAt",
                     "updatedAt"
@@ -18720,9 +18828,139 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/provider-apps/{provider}/bot-token": {
+      "put": {
+        "description": "For a provider that posts through the workspace's own bot. Kronaut asks the network who the bot is: the app's clientId becomes the bot's id and botUsername its username. The first token registers the app, or reactivates one this workspace disabled earlier for the same bot. A later token replaces the live app's token only for the same bot (409 bot_changed on body.botToken); disable the app to switch bots. A bot registered in another workspace is refused (409 client_id_taken). A token the network refuses is 422 bot_token_invalid on body.botToken. Secrets are write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on the provider); today that is x_com with a client secret and telegram with a bot token. Owners and admins only, never an API key.",
+        "operationId": "provider_apps.save_bot_token",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "botToken": {
+                    "pattern": "^\\d{1,20}:[A-Za-z0-9_-]{1,128}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "botToken"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "botUsername": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "clientId": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "provider": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "active",
+                        "misconfigured",
+                        "disabled"
+                      ],
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "clientId",
+                    "botUsername",
+                    "status",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Register or replace the workspace's bot token",
+        "tags": [
+          "provider-apps"
+        ],
+        "x-kronaut-action": "provider_apps:manage",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/provider-apps/{provider}/disable": {
       "post": {
-        "description": "New connects use the instance app again, if there is one. Channels connected through the disabled app stop publishing and refreshing until they are reconnected. 404 when the workspace has no live app for the provider. The client secret is write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on body.provider); today that is x_com. Owners and admins only, never an API key.",
+        "description": "New connects use the instance app again, if there is one. Channels connected through the disabled app stop publishing and refreshing until they are reconnected. 404 when the workspace has no live app for the provider. Secrets are write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on the provider); today that is x_com with a client secret and telegram with a bot token. Owners and admins only, never an API key.",
         "operationId": "provider_apps.disable",
         "parameters": [
           {
@@ -18784,7 +19022,7 @@
     },
     "/v1/workspaces/{workspaceId}/provider-apps/{provider}/secret": {
       "put": {
-        "description": "Also marks a misconfigured app active again; until then, connects for the provider fail with app_config rather than use the instance app. 404 when the workspace has no live app for the provider. The client secret is write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on body.provider); today that is x_com. Owners and admins only, never an API key.",
+        "description": "Also marks a misconfigured app active again; until then, connects for the provider fail with app_config rather than use the instance app. 404 when the workspace has no live app for the provider. Secrets are write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on the provider); today that is x_com with a client secret and telegram with a bot token. Owners and admins only, never an API key.",
         "operationId": "provider_apps.replace_secret",
         "parameters": [
           {
@@ -18841,6 +19079,12 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "botUsername": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "clientId": {
                       "type": "string"
                     },
@@ -18869,6 +19113,7 @@
                   "required": [
                     "provider",
                     "clientId",
+                    "botUsername",
                     "status",
                     "createdAt",
                     "updatedAt"

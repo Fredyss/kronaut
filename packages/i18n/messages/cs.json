@@ -84,6 +84,15 @@
   "channels_disconnect_google": "Tím se zruší i přístup Kronautu u Googlu. Ostatní kanály YouTube připojené přes stejný účet Google bude potřeba připojit znovu.",
   "channels_disconnect_discord": "Z kanálu na Discordu se tím odebere i webhook Kronautu.",
   "channels_disconnect_discord_bot": "Bot Kronautu zůstane na serveru Discord, dokud ho neodeberete v nastavení serveru.",
+  "channels_chat_label": "Uživatelské jméno nebo ID kanálu",
+  "channels_chat_placeholder": "@vaskanal",
+  "channels_chat_hint": "Nejdřív z bota svého pracovního prostoru udělejte správce kanálu s právem zveřejňovat zprávy.",
+  "channels_chat_not_found": "Telegram tento kanál nenašel. Zkontrolujte uživatelské jméno, nebo nejdřív přidejte do kanálu svého bota.",
+  "channels_chat_not_a_channel": "Tohle je skupina nebo osoba. Přidat jdou jen kanály.",
+  "channels_chat_bot_not_admin": "Váš bot není správcem tohoto kanálu s právem zveřejňovat zprávy. Změňte to v nastavení kanálu a zkuste to znovu.",
+  "channels_chat_no_bot": "Váš pracovní prostor nemá funkčního bota pro Telegram. Vlastník nebo správce ho může přidat v Nastavení, v části Vlastní aplikace.",
+  "channels_chat_own_apps": "Nastavit bota",
+  "channels_disconnect_telegram": "Kronaut na tento kanál jen zapomene. Pokud nechcete, aby bot dál zveřejňoval, odeberte ho v Telegramu ze správců kanálu.",
   "channels_disconnect_data": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -171,6 +180,7 @@
   "provider_mastodon": "Mastodon",
   "provider_pinterest": "Pinterest",
   "provider_threads": "Threads",
+  "provider_telegram": "Telegram",
   "provider_x_com": "X",
   "provider_youtube": "YouTube",
   "compose_image_preview": "Náhled obrázku {position}",

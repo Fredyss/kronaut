@@ -1,0 +1,193 @@
+import {
+  type ChatRuntime,
+  type ConnectedAccount,
+  decodePublicId,
+  encodePublicId,
+  ProviderFailure,
+  type ProviderManifest,
+} from '@kronaut/core';
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requestAs } from '../../../base/http/testing.ts';
+import { loadCredential } from '../../../infrastructure/credentials/credential-store.ts';
+import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
+import {
+  app,
+  asOwner,
+  BASE,
+  GRANT_TOKEN,
+  keyring,
+  lines,
+  owner,
+  start,
+  startConnect,
+  stopConnect,
+  workspaceId,
+} from '../testing.ts';
+
+const TELEGRAM = 'telegram';
+const TOKEN = '444444:CANARY_connect_token';
+const REFUSALS: Readonly<Record<string, string>> = {
+  '@nowhere': 'chat_not_found',
+  '@some_group': 'not_a_channel',
+  '@no_rights': 'bot_not_admin',
+};
+
+let test: TestDatabase;
+let title = 'Kronaut News';
+const seenTokens: (string | undefined)[] = [];
+
+const manifest: ProviderManifest = {
+  ...fakeManifest,
+  id: TELEGRAM,
+  workspaceApps: true,
+  auth: { ...fakeManifest.auth, kind: 'bot_token' },
+};
+
+function channel(botId: string): ConnectedAccount<unknown> {
+  return {
+    credentials: { chatId: '-1001234567890', botId },
+    grantedScopes: [],
+    providerAccountId: '-1001234567890',
+    accountKind: 'channel',
+    displayName: title,
+    handle: '@kronaut_news',
+    profileUrl: 'https://t.me/kronaut_news',
+  };
+}
+
+const runtime: ChatRuntime = {
+  id: TELEGRAM,
+  parseCredentials: (value) => value,
+  connectStart: () => Promise.reject(new Error('not used')),
+  connectFinish: () => Promise.reject(new Error('not used')),
+  publish: () => Promise.reject(new Error('not used')),
+  identifyBot: async () => ({ id: '444444', username: 'news_bot' }),
+  async connectChat(_ctx, { app: bot, chat }) {
+    seenTokens.push(bot.botToken);
+    const refused = REFUSALS[chat];
+    if (refused !== undefined) throw new ProviderFailure({ kind: 'permanent', code: refused });
+    if (chat === '@revoked') {
+      throw new ProviderFailure({ kind: 'app_config', code: 'bot_token_invalid' });
+    }
+    return channel(bot.clientId);
+  },
+};
+
+const PATH = () =>
+  `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/channels/connect/telegram`;
+
+async function connect(chat: string) {
+  const response = await requestAs(
+    app,
+    { cookie: owner },
+    { method: 'POST', url: PATH(), body: { chat } },
+  );
+  const text = await response.text();
+  expect(text).not.toContain('CANARY');
+  return { status: response.status, json: JSON.parse(text) };
+}
+
+async function registerBot(): Promise<void> {
+  const response = await requestAs(
+    app,
+    { cookie: owner },
+    {
+      method: 'PUT',
+      url: `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/provider-apps/${TELEGRAM}/bot-token`,
+      body: { botToken: TOKEN },
+    },
+  );
+  expect(response.status).toBe(200);
+}
+
+function appStatus(): Promise<string> {
+  return asOwner(async (trx) => {
+    const row = await trx
+      .selectFrom('provider_apps')
+      .select('status')
+      .where('provider', '=', TELEGRAM)
+      .executeTakeFirstOrThrow();
+    return row.status;
+  });
+}
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  await startConnect(test, { ...runtime, id: FAKE_PROVIDER }, [{ manifest, runtime }]);
+});
+
+afterAll(async () => {
+  await stopConnect();
+  await test?.stop();
+});
+
+describe('telegram channel connect', () => {
+  it('needs the workspace bot, a session, and never takes the OAuth path', async () => {
+    const none = await connect('@kronaut_news');
+    expect(none.status).toBe(422);
+    expect(none.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
+    const keyed = await requestAs(
+      app,
+      { bearer: GRANT_TOKEN },
+      { method: 'POST', url: PATH(), body: { chat: '@kronaut_news' } },
+    );
+    expect(keyed.status).toBe(401);
+    await registerBot();
+    expect((await start({ cookie: owner }, undefined, TELEGRAM)).status).toBe(404);
+  });
+
+  it('saves the channel with only ids in the credential, and updates it on a reconnect', async () => {
+    const first = await connect('@kronaut_news');
+    expect(first.status).toBe(200);
+    const [publicId] = first.json.connected as string[];
+    const id = decodePublicId('socialAccount', publicId ?? '') ?? '';
+    title = 'Kronaut News Daily';
+    const again = await connect('@kronaut_news');
+    expect(again.json.connected).toEqual([publicId]);
+    expect(seenTokens.at(-1)).toBe(TOKEN);
+
+    const saved = await asOwner(async (trx) => ({
+      account: await trx
+        .selectFrom('social_accounts as a')
+        .innerJoin('provider_apps as p', 'p.id', 'a.provider_app_id')
+        .select(['a.display_name', 'a.handle', 'p.client_id'])
+        .where('a.id', '=', id)
+        .executeTakeFirstOrThrow(),
+      credential: await loadCredential(trx, keyring, {
+        workspaceId,
+        socialAccountId: id,
+        kind: 'bot_token',
+      }),
+    }));
+    expect(saved.account).toEqual({
+      display_name: 'Kronaut News Daily',
+      handle: '@kronaut_news',
+      client_id: '444444',
+    });
+    expect(saved.credential?.value).toEqual({ chatId: '-1001234567890', botId: '444444' });
+  });
+
+  it.each(Object.entries(REFUSALS))('refuses %s with %s', async (chat, code) => {
+    const refused = await connect(chat);
+    expect(refused.status).toBe(422);
+    expect(refused.json.error.details).toEqual([{ path: 'body.chat', code }]);
+  });
+
+  it('marks the bot misconfigured when Telegram refuses its token', async () => {
+    const revoked = await connect('@revoked');
+    expect(revoked.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
+    expect(await appStatus()).toBe('misconfigured');
+    const blocked = await connect('@kronaut_news');
+    expect(blocked.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
+  });
+
+  it('keeps the bot token out of logs and audit rows', async () => {
+    const audits = await asOwner((trx) =>
+      trx.selectFrom('audit_events').select(['action', 'args_summary']).execute(),
+    );
+    expect(audits.map((row) => row.action)).toContain('channel.connected');
+    expect(JSON.stringify(audits)).not.toContain('CANARY');
+    expect(lines.join('\n')).not.toContain('CANARY');
+  });
+});

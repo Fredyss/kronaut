@@ -3,21 +3,23 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { knownProviders, providerUi } from '../../base/providers/ui.ts';
 import { Icon } from '../../base/ui/icon.tsx';
+import { ChatConnectForm } from './chat-connect.tsx';
 import { ConnectForm, type ConnectRequest } from './connect-option.tsx';
+import { OwnAppsLink } from './own-apps-link.tsx';
 
 export interface AddChannelProps {
+  readonly workspaceId: string;
   readonly available: readonly string[];
   readonly initial: string | null;
   readonly pending: boolean;
   readonly connect: (request: ConnectRequest) => void;
   readonly errorFor: (provider: string) => string | null;
-  readonly fieldPrefix: string;
   onClose(): void;
 }
 
 function needsForm(provider: string): boolean {
   const ui = providerUi(provider);
-  return ui.instance || ui.loginHint;
+  return ui.instance || ui.loginHint || ui.chat === true;
 }
 
 interface TileProps {
@@ -59,6 +61,11 @@ function Tile({ provider, available, pending, onPick }: TileProps) {
         )}
       </button>
       {provider === 'youtube' ? <GoogleTerms /> : null}
+      {ui.chat === true && !available ? (
+        <div className="text-center">
+          <OwnAppsLink />
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -98,12 +105,37 @@ function BackIcon() {
   );
 }
 
+function PickedForm(
+  props: AddChannelProps & { readonly picked: string; readonly fieldPrefix: string },
+) {
+  const { picked } = props;
+  if (providerUi(picked).chat === true) {
+    return (
+      <ChatConnectForm
+        workspaceId={props.workspaceId}
+        provider={picked}
+        onConnected={props.onClose}
+      />
+    );
+  }
+  return (
+    <ConnectForm
+      provider={picked}
+      pending={props.pending}
+      connect={props.connect}
+      error={props.errorFor(picked)}
+      fieldPrefix={props.fieldPrefix}
+    />
+  );
+}
+
 export function AddChannelDialog(props: AddChannelProps) {
   const { available, pending, connect, onClose } = props;
   const [picked, setPicked] = useState<string | null>(props.initial);
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const bodyId = useId();
+  const fieldPrefix = useId();
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     return () => opener?.focus();
@@ -176,13 +208,7 @@ export function AddChannelDialog(props: AddChannelProps) {
               <BackIcon />
               {m.channels_all_networks()}
             </Button>
-            <ConnectForm
-              provider={picked}
-              pending={pending}
-              connect={connect}
-              error={props.errorFor(picked)}
-              fieldPrefix={props.fieldPrefix}
-            />
+            <PickedForm {...props} picked={picked} fieldPrefix={fieldPrefix} />
           </div>
         )}
       </div>
