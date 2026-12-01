@@ -1,11 +1,13 @@
 # Build phases
 
-## Status (2026-11-28)
+## Status (2026-12-01)
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
-- **Next in Phase 2:** provider setup guides (ADR-0073), then review links or a standing approval for API keys (a human approves once per key, channel and time window, as a new ADR).
-- **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord; webhooks, API keys and MCP. Every provider stays `experimental` until it has run live.
-- **Phase 2 still open:** Telegram (ADR-0075, next), TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the developer-app setup wizard; the audit seal job.
+- **Next in Phase 2:**
+  1. Review links, or a standing approval for API keys: a human approves once per key, channel and time window. Both need decisions first, as a new ADR.
+  2. Then the TikTok and Google Business Profile providers.
+- **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187); webhooks, API keys and MCP. Every provider stays `experimental` until it has run live.
+- **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the audit seal job.
 
 **Phase 0: Spine** (gate: **Bluesky + Instagram** image/carousel publish end-to-end, ADR-0017; fallback Bluesky + Mastodon if Meta access is blocked for more than 2 weeks)
 
@@ -25,7 +27,7 @@
 - **Ops and tests:** healthchecks, pino, canary + route-enumeration tests.
 - **Measure:** IG container timings and media fetch windows.
 
-**Phase 1: Daily-usable owner MVP** (scope cut in ADR-0052)
+**Phase 1: Daily-usable owner MVP** (scope cut in ADR-0052; done)
 
 - **Done:**
   - calendar drag and undo, with Temporal wall-time math
@@ -34,45 +36,46 @@
   - notifications (in-app + SMTP): failed, needs_reauth, expiring, approval requested, awaiting_manual
   - media validation, re-encode and alt text
   - UI and emails in English, Slovak and Czech
-  - providers: Bluesky, Instagram (feed/carousel), Mastodon, Threads (text, image, carousel)
+  - providers: Bluesky, Instagram (feed/carousel), Mastodon, Threads (text, image, carousel), Facebook Page, LinkedIn personal
+  - editor: per-destination variants, basic previews
   - editor: live text counters and text-limit checks
   - nightly backups with the 7 + 4 rotation and a restore test through quarantine
-- **Remaining for the MVP:**
-  - editor: per-destination variants, basic previews
-  - providers: Facebook Page, LinkedIn personal (Telegram only if it fits in ≤ 2 days)
 - **App reviews:** start the Meta/LinkedIn/TikTok/Google platform reviews **at the Phase 1 release**; reviews take weeks and require a working product.
 
 **Phase 1.1**
 
-- **Video:** Instagram Reels and video for every provider.
-- **Editor:** threads (reply chains) and first comment; the remaining platform-mandated UX.
-- **Media library page.**
-- **Ops:** jobs admin page; DST tests for the calendar; provider API version sunset alarm (LinkedIn).
-- **Languages:** the CLI in English, Slovak and Czech.
-- **AI label:** set `ai_generated` on media and send it to the providers that support it.
+- **Video:** Instagram Reels and video for every provider. Done.
+- **Editor:** threads (reply chains) and first comment: done. The remaining platform-mandated UX: open, it comes with TikTok.
+- **Media library page.** Done.
+- **Ops:** DST tests for the calendar and the provider API version sunset alarm (LinkedIn): done. Jobs admin page: open.
+- **Languages:** the CLI in English, Slovak and Czech. Done.
+- **AI label:** set `ai_generated` on media and send it to the providers that support it. Done (Instagram, Facebook).
 
 **Phase 2: Feature parity**
 
-- **Providers:** YouTube, TikTok (hosted-only in practice), X, Pinterest, LinkedIn Page (CMA, needs a legal org), Google Business Profile, Discord, Reddit. Then the long tail on demand: Lemmy, WordPress, dev.to, Hashnode, Medium, Tumblr, Nostr, Farcaster, Slack…
+- **Providers:**
+  - Done: YouTube, X, Pinterest, Discord, Telegram.
+  - Open: TikTok (hosted-only in practice), Google Business Profile, LinkedIn Page (CMA, needs a legal org), Reddit.
+  - Then the long tail on demand: Lemmy, WordPress, dev.to, Hashnode, Medium, Tumblr, Nostr, Farcaster, Slack…
 - **Planning and content tools:**
-  - Analytics snapshots.
-  - Queue slots / "add to queue".
-  - Recurring/evergreen posts.
-  - Tags, signatures, templates.
-  - Brand UI and account groups.
-  - CSV bulk import.
-  - RSS autopost.
-  - Short-link adapter (Dub/Kutt).
-- **Collaboration:** review links with comments + OTP.
+  - Analytics snapshots: done.
+  - Queue slots / "add to queue": done.
+  - Recurring/evergreen posts: done.
+  - Tags, signatures, templates: done.
+  - Brand UI and account groups: done.
+  - CSV bulk import: done.
+  - RSS autopost: done.
+  - Short-link adapter (Dub/Kutt): done.
+- **Collaboration:** review links with comments + OTP: open.
 - **Integrations:**
-  - Webhooks UI.
-  - Public API + grants UI + per-grant rate limits.
-  - MCP (13 tools).
-  - AI (per-network rewrite, hashtags, alt text, optional image gen).
+  - Webhooks UI: done.
+  - Public API + API keys UI + per-key rate limits: done.
+  - MCP (13 tools): done.
+  - AI (per-network rewrite, hashtags, alt text, optional image gen): open.
 - **Admin:**
-  - Per-provider **developer-app setup wizard** with availability caveats.
-  - Meta data-deletion callback.
-  - Audit seal job.
+  - Per-provider **setup guides** with caveats: done as in-app guides (ADR-0073, ADR-0074). Registering an app stays in the CLI.
+  - Meta data-deletion callback: done.
+  - Audit seal job: open.
 - **Locales:** further locales (pl, de, …) on demand.
 
 **Phase 3: SaaS**

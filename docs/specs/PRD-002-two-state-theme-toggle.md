@@ -1,6 +1,6 @@
 # PRD-002: Two-state theme toggle in the header
 
-Status: draft
+Status: done (merged in #169)
 Owner: Frederik Schlentc
 Date: 2026-11-23
 

@@ -1,6 +1,6 @@
 # PRD-001: Copy link on the post detail page
 
-Status: draft
+Status: done (merged in #141)
 Owner: Frederik Schlentc
 Date: 2026-11-16
 

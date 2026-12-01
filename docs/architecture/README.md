@@ -17,10 +17,15 @@ Go was seriously considered. It saves ~50–70 MB RSS, less than Postgres itself
 
 ## Sources of truth
 
-1. [ADRs](../adr/README.md): one-way decisions. They win on conflict.
-2. [`packages/db/schema/v1.sql`](../../packages/db/schema/v1.sql): the normative v1 schema.
+The same order as in [`CLAUDE.md`](../../CLAUDE.md), highest first:
+
+1. [ADRs](../adr/README.md): one-way decisions. Never edit an accepted ADR; add a new one that supersedes it.
+2. [`packages/db/schema/v1.sql`](../../packages/db/schema/v1.sql) plus [`packages/db/migrations/`](../../packages/db/migrations/) in order: the normative schema. `v1.sql` is the frozen, checksummed baseline (migration 1); never edit it, add a migration instead.
 3. This spec, one chapter per concern.
-4. [Reference](../reference/): provider facts and the test catalogues.
+4. [Reference](../reference/): provider facts and the security and reliability test catalogues.
+5. [Specs](../specs/README.md): PRDs and their factory tasks. They work inside 1–3, never against them.
+
+Domain terms are defined in the [Glossary](../../GLOSSARY.md); use them as written.
 
 ## Chapters
 
@@ -45,5 +50,13 @@ Go was seriously considered. It saves ~50–70 MB RSS, less than Postgres itself
 - [Provider facts](../reference/provider-facts.md)
 - [Security acceptance tests](../reference/security-tests.md)
 - [Reliability test matrix](../reference/reliability-tests.md)
+- [Shortener facts](../reference/shortener-facts.md)
+
+## Guides and specs
+
+- [Self-hosting guide](../guides/self-hosting.md)
+- [Claude Code dev container](../guides/claude-devcontainer.md)
+- [Specs](../specs/README.md): PRDs, factory tasks and how to write them.
+- **AI factory:** [`.factory/config.yaml`](../../.factory/config.yaml) tells the factory which docs bind it, which paths are shared and which it may never change. Merges of agent work follow [ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md).
 
 > **Clean-room rule.** Kronaut is built only from these documents and official platform API documentation. Never read, copy or adapt source code, translations or assets from any third-party social media scheduler. All UI strings, including Slovak and Czech, are written fresh.
