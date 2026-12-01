@@ -60,8 +60,10 @@ function chatIssue(code: string): HttpError {
 }
 
 async function workspaceApp(ctx: RequestContext, target: ChatTarget): Promise<string> {
+  // Unlocked: an idempotent route holds one transaction to the end, and a row lock here would block
+  // markAppMisconfigured, which writes on its own connection so the mark survives the rollback.
   const live = await ctx.tenant((trx) =>
-    liveWorkspaceApp(trx, target.workspaceId, target.entry.manifest.id),
+    liveWorkspaceApp(trx, target.workspaceId, target.entry.manifest.id, { lock: false }),
   );
   if (live === null || live.status !== 'active') throw appConfig();
   return live.id;

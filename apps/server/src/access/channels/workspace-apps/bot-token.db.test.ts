@@ -104,7 +104,7 @@ describe('bot token registration', () => {
   it('lets only owners and admins save a bot, and checks its shape first', async () => {
     expect((await saveToken(TOKEN, editor)).status).toBe(403);
     const malformed = await saveToken('not-a-token');
-    expect(malformed.status).toBe(422);
+    expect(malformed.status).toBe(400);
     expect(malformed.json.error.details[0].path).toBe('body.botToken');
     const refused = await saveToken(REVOKED);
     expect(refused.status).toBe(422);

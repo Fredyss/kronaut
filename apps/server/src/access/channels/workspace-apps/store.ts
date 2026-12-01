@@ -56,6 +56,7 @@ export async function liveWorkspaceApp(
   trx: TenantDb,
   workspaceId: string,
   provider: string,
+  { lock = true }: { readonly lock?: boolean } = {},
 ): Promise<WorkspaceAppRow | null> {
   const row = await trx
     .selectFrom('provider_apps')
@@ -63,7 +64,7 @@ export async function liveWorkspaceApp(
     .where('workspace_id', '=', workspaceId)
     .where('provider', '=', provider)
     .where('status', '<>', 'disabled')
-    .forUpdate()
+    .$if(lock, (query) => query.forUpdate())
     .executeTakeFirst();
   return row ?? null;
 }
