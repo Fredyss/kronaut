@@ -1,96 +1,70 @@
-export type StdinSecret = 'app_secret' | 'client_secret' | 'bot_token';
+import type {
+  ClientSecretRegistration,
+  MetadataUrlRegistration,
+  ProviderRegistration,
+  SecretStdin,
+} from '@kronaut/core';
+import { manifests } from '@kronaut/providers/manifests';
 
-export interface StdinLine {
-  readonly secret: StdinSecret;
-  readonly env: string;
-}
+export type { StdinLine } from '@kronaut/core';
 
-export type StdinShape =
-  | readonly []
-  | readonly [StdinLine & { readonly secret: 'app_secret' }]
-  | readonly [StdinLine & { readonly secret: 'client_secret' }]
-  | readonly [
-      StdinLine & { readonly secret: 'client_secret' },
-      StdinLine & { readonly secret: 'bot_token' },
-    ];
+export type StdinShape = readonly [] | SecretStdin;
 
 export interface RegistrationShape {
   readonly clientIdLabel: string | null;
   readonly stdin: StdinShape;
 }
 
-type SecretStdin = Exclude<StdinShape, readonly []>;
+export type CliRegistration = ClientSecretRegistration | MetadataUrlRegistration;
+export type WorkspaceAppSecret = 'client_secret' | 'bot_token';
 
-interface SecretApp {
-  readonly clientIdLabel: string;
-  readonly clientIdPattern: RegExp;
-  readonly stdin: SecretStdin;
+const REGISTRATIONS: ReadonlyMap<string, ProviderRegistration> = new Map(
+  manifests.map((manifest) => [manifest.id, manifest.registration]),
+);
+
+export function cliRegistration(provider: string): CliRegistration | undefined {
+  const registration = REGISTRATIONS.get(provider);
+  const viaCli = registration?.kind === 'client_secret' || registration?.kind === 'metadata_url';
+  return viaCli ? registration : undefined;
 }
 
-function appSecret(clientIdLabel: string, clientIdPattern: RegExp, env: string): SecretApp {
-  return { clientIdLabel, clientIdPattern, stdin: [{ secret: 'app_secret', env }] };
+export function clientIdValid(provider: string, clientId: string): boolean {
+  const registration = REGISTRATIONS.get(provider);
+  return registration?.kind === 'client_secret' && registration.clientIdPattern.test(clientId);
 }
 
-function clientSecret(clientIdLabel: string, clientIdPattern: RegExp, env: string): SecretApp {
-  return { clientIdLabel, clientIdPattern, stdin: [{ secret: 'client_secret', env }] };
+function shapeOf(registration: CliRegistration): RegistrationShape {
+  return registration.kind === 'client_secret'
+    ? { clientIdLabel: registration.clientIdLabel, stdin: registration.stdin }
+    : { clientIdLabel: null, stdin: [] };
 }
-
-const META_APP_ID = /^\d{1,32}$/;
-const DISCORD_ID = /^\d{17,20}$/;
-
-const SECRET_APPS = {
-  discord: clientSecret('discord client id', DISCORD_ID, 'DISCORD_CLIENT_SECRET'),
-  discord_bot: {
-    clientIdLabel: 'discord client id',
-    clientIdPattern: DISCORD_ID,
-    stdin: [
-      { secret: 'client_secret', env: 'DISCORD_CLIENT_SECRET' },
-      { secret: 'bot_token', env: 'DISCORD_BOT_TOKEN' },
-    ],
-  },
-  facebook: appSecret('meta app id', META_APP_ID, 'META_APP_SECRET'),
-  instagram: appSecret('instagram app id', META_APP_ID, 'INSTAGRAM_APP_SECRET'),
-  linkedin: clientSecret('linkedin client id', /^[A-Za-z0-9]{1,64}$/, 'LINKEDIN_CLIENT_SECRET'),
-  pinterest: clientSecret('pinterest app id', /^\d{1,32}$/, 'PINTEREST_APP_SECRET'),
-  threads: appSecret('threads app id', META_APP_ID, 'THREADS_APP_SECRET'),
-  x_com: clientSecret('x oauth 2.0 client id', /^[A-Za-z0-9_-]{1,128}$/, 'X_CLIENT_SECRET'),
-  youtube: clientSecret(
-    'google client id',
-    /^[0-9]{1,32}-[a-z0-9]{1,64}\.apps\.googleusercontent\.com$/,
-    'GOOGLE_CLIENT_SECRET',
-  ),
-} satisfies Record<string, SecretApp>;
-
-export type SecretAppProvider = keyof typeof SECRET_APPS;
-
-export function isSecretAppProvider(provider: string): provider is SecretAppProvider {
-  return Object.hasOwn(SECRET_APPS, provider);
-}
-
-export function clientIdValid(provider: SecretAppProvider, clientId: string): boolean {
-  return SECRET_APPS[provider].clientIdPattern.test(clientId);
-}
-
-const SHAPES: ReadonlyMap<string, RegistrationShape> = new Map<string, RegistrationShape>([
-  ['bluesky', { clientIdLabel: null, stdin: [] }],
-  ...Object.entries(SECRET_APPS).map(
-    ([provider, { clientIdLabel, stdin }]): [string, RegistrationShape] => [
-      provider,
-      { clientIdLabel, stdin },
-    ],
-  ),
-]);
 
 export function registrationShape(provider: string): RegistrationShape | undefined {
-  return SHAPES.get(provider);
+  const registration = cliRegistration(provider);
+  return registration === undefined ? undefined : shapeOf(registration);
 }
 
 export function registrations(): readonly (readonly [string, RegistrationShape])[] {
-  return [...SHAPES.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return [...REGISTRATIONS.keys()].sort().flatMap((provider) => {
+    const shape = registrationShape(provider);
+    return shape === undefined ? [] : [[provider, shape] as const];
+  });
 }
 
 export function registrableProviders(): readonly string[] {
   return registrations().map(([provider]) => provider);
+}
+
+const WORKSPACE_APP_SECRETS: readonly WorkspaceAppSecret[] = ['client_secret', 'bot_token'];
+
+export function workspaceAppSecrets(): readonly (readonly [string, WorkspaceAppSecret])[] {
+  return WORKSPACE_APP_SECRETS.flatMap((secret) =>
+    manifests
+      .filter((manifest) => manifest.workspaceApps === true)
+      .filter((manifest) => manifest.registration.kind === secret)
+      .map((manifest) => [manifest.id, secret] as const)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
 }
 
 export function registerArgs(provider: string, shape: RegistrationShape): string {
@@ -99,7 +73,7 @@ export function registerArgs(provider: string, shape: RegistrationShape): string
 }
 
 export function registerCommandLine(provider: string): string | null {
-  const shape = SHAPES.get(provider);
+  const shape = registrationShape(provider);
   if (shape === undefined) return null;
   const register = `cli kronaut ${registerArgs(provider, shape)}`;
   if (shape.stdin.length === 0) return `docker compose run --rm ${register}`;

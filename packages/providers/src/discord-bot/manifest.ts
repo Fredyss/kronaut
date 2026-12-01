@@ -12,11 +12,21 @@ export const discordBotManifest: ProviderManifest<DiscordMessageSettings> = {
   apiVersion: { version: 'v10' },
   availability: { state: 'experimental' },
   auth: {
+    connect: 'redirect',
     kind: 'bot_token',
     refresh: 'none',
     warnLeadMs: 0,
     connectPicker: 'kronaut',
     scopes: DISCORD_BOT_SCOPES,
+  },
+  registration: {
+    kind: 'client_secret',
+    clientIdLabel: 'discord client id',
+    clientIdPattern: /^\d{17,20}$/,
+    stdin: [
+      { secret: 'client_secret', env: 'DISCORD_CLIENT_SECRET' },
+      { secret: 'bot_token', env: 'DISCORD_BOT_TOKEN' },
+    ],
   },
   postTypes: [DISCORD_MESSAGE],
   settings: discordMessageSettings,

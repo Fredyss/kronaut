@@ -1,9 +1,4 @@
-import {
-  type CredentialKind,
-  isChatRuntime,
-  type ProviderApp,
-  type ProviderManifest,
-} from '@kronaut/core';
+import type { ProviderApp } from '@kronaut/core';
 import type { Keyring } from '@kronaut/credentials';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
@@ -32,21 +27,9 @@ export interface ChannelRouteDeps {
 export const SYSTEM: Actor = { kind: 'system' };
 export const PROVIDER_ID = /^[a-z0-9_]{2,32}$/;
 
-const REDIRECT_CONNECT_KINDS: ReadonlySet<CredentialKind> = new Set([
-  'oauth',
-  'page_token',
-  'bot_token',
-]);
-
-export function connectsByRedirect(manifest: ProviderManifest): boolean {
-  return REDIRECT_CONNECT_KINDS.has(manifest.auth.kind);
-}
-
 export function oauthEntry(providers: ProviderRegistry, id: string): ProviderEntry | undefined {
   const entry = providers.get(id);
-  const redirects =
-    entry !== undefined && connectsByRedirect(entry.manifest) && !isChatRuntime(entry.runtime);
-  return redirects ? entry : undefined;
+  return entry?.manifest.auth.connect === 'redirect' ? entry : undefined;
 }
 
 export function redirectUri(deps: ChannelRouteDeps, provider: string): string {

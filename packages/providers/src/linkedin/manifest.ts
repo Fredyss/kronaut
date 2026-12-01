@@ -19,11 +19,18 @@ export const linkedinManifest: ProviderManifest<LinkedinSettings> = {
   apiVersion: { version: '202610', sunsetOn: '2027-10-15' },
   availability: { state: 'experimental' },
   auth: {
+    connect: 'redirect',
     kind: 'oauth',
     refresh: 'none',
     accessTtlMs: 60 * DAY_MS,
     warnLeadMs: 7 * DAY_MS,
     scopes: LINKEDIN_SCOPES,
+  },
+  registration: {
+    kind: 'client_secret',
+    clientIdLabel: 'linkedin client id',
+    clientIdPattern: /^[A-Za-z0-9]{1,64}$/,
+    stdin: [{ secret: 'client_secret', env: 'LINKEDIN_CLIENT_SECRET' }],
   },
   postTypes: [
     {

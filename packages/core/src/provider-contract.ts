@@ -7,8 +7,10 @@ import type {
   AnalyticsInput,
   AnalyticsResult,
 } from './provider-analytics.ts';
+import type { ProviderAuth } from './provider-auth.ts';
 import type { RateLimitScope } from './provider-error.ts';
 import type { ProviderHttp } from './provider-http.ts';
+import type { ProviderRegistration } from './provider-registration.ts';
 import type { SetupCaveat } from './setup-caveats.ts';
 
 export type { ImageLimits, MediaLimits, Ratio, VideoLimits } from './media-limits.ts';
@@ -95,16 +97,8 @@ export interface ProviderManifest<S = unknown> {
   readonly id: string;
   readonly apiVersion: { readonly version: string; readonly sunsetOn?: string };
   readonly availability: { readonly state: AvailabilityState; readonly caveatKey?: string };
-  readonly auth: {
-    readonly kind: CredentialKind;
-    readonly refresh: RefreshKind;
-    readonly accessTtlMs?: number;
-    readonly refreshTtlMs?: number;
-    readonly warnLeadMs: number;
-    readonly instanceScoped?: boolean;
-    readonly connectPicker?: 'kronaut';
-    readonly scopes?: readonly string[];
-  };
+  readonly auth: ProviderAuth;
+  readonly registration: ProviderRegistration;
   readonly postTypes: readonly PostTypeSpec[];
   readonly settings: z.ZodType<S>;
   readonly requiredSettings?: readonly string[];

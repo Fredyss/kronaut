@@ -1,5 +1,11 @@
 import { defineRoute } from '@kronaut/contract';
-import { type AccessScope, encodePublicId, PREVIEW_ARCHETYPES } from '@kronaut/core';
+import {
+  type AccessScope,
+  type ConnectPath,
+  encodePublicId,
+  PREVIEW_ARCHETYPES,
+  type ProviderManifest,
+} from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import {
@@ -16,6 +22,7 @@ const Instant = z.iso.datetime();
 
 const CHANNEL_STATUSES = ['active', 'needs_reauth', 'disabled', 'disconnected'] as const;
 const AVAILABILITY = ['stable', 'experimental', 'limited'] as const;
+const CONNECT_PATHS = ['redirect', 'chat'] as const satisfies readonly ConnectPath[];
 const ChannelSchema = z.object({
   id: z.string(),
   provider: z.string(),
@@ -58,6 +65,16 @@ export const channelListRoute = defineRoute({
   tags: ['channels'],
 });
 
+const ConnectableSchema = z.object({
+  id: z.string(),
+  availability: z.enum(AVAILABILITY),
+  connect: z.enum(CONNECT_PATHS),
+  instance: z.boolean(),
+  loginHint: z.boolean(),
+});
+
+export type ConnectableProvider = z.infer<typeof ConnectableSchema>;
+
 export const channelProvidersRoute = defineRoute({
   id: 'channels.providers',
   method: 'GET',
@@ -66,11 +83,22 @@ export const channelProvidersRoute = defineRoute({
   action: 'channels:connect',
   params: z.object({ workspaceId: z.string() }),
   response: z.object({
-    items: z.array(z.object({ id: z.string(), availability: z.enum(AVAILABILITY) })),
+    items: z.array(ConnectableSchema),
   }),
   summary: 'List the providers this server can connect',
+  description:
+    '`connect` is how a channel is added: `redirect` signs in at the provider through `POST …/channels/connect`, `chat` names a chat through `POST …/channels/connect/{provider}`. `instance` means connect start needs the server address; `loginHint` means it takes an optional handle.',
   tags: ['channels'],
 });
+
+export function connectOptions(manifest: ProviderManifest) {
+  const { auth } = manifest;
+  return {
+    connect: auth.connect,
+    instance: auth.instanceScoped === true,
+    loginHint: auth.loginHint === true,
+  };
+}
 
 const insightsCapability = z.looseObject({ insights: z.literal(true) });
 

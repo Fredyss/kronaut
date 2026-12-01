@@ -3,7 +3,7 @@ import * as z from 'zod';
 import { HttpError } from '../../../base/http/errors.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
-import { clientIdValid, isSecretAppProvider } from '../../../base/providers/registration.ts';
+import { clientIdValid } from '../../../base/providers/registration.ts';
 import type { ChannelRouteDeps } from '../deps.ts';
 import { disableWorkspaceApp, registerWorkspaceApp, replaceWorkspaceAppSecret } from './save.ts';
 import { listWorkspaceApps } from './store.ts';
@@ -90,7 +90,7 @@ function supportedProviders(providers: ProviderRegistry): string[] {
 
 function validClientId(provider: string, clientId: string): string {
   const trimmed = clientId.trim();
-  if (!isSecretAppProvider(provider) || !clientIdValid(provider, trimmed)) {
+  if (!clientIdValid(provider, trimmed)) {
     throw new HttpError('unprocessable', 'The client id does not match the provider.', {
       details: [{ path: 'body.clientId', code: 'invalid' }],
     });

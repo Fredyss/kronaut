@@ -24,11 +24,18 @@ export const xManifest: ProviderManifest<XSettings> = {
   apiVersion: { version: '2' },
   availability: { state: 'experimental' },
   auth: {
+    connect: 'redirect',
     kind: 'oauth',
     refresh: 'rotating',
     accessTtlMs: 2 * HOUR_MS,
     warnLeadMs: 24 * HOUR_MS,
     scopes: X_SCOPES,
+  },
+  registration: {
+    kind: 'client_secret',
+    clientIdLabel: 'x oauth 2.0 client id',
+    clientIdPattern: /^[A-Za-z0-9_-]{1,128}$/,
+    stdin: [{ secret: 'client_secret', env: 'X_CLIENT_SECRET' }],
   },
   postTypes: [
     {

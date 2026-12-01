@@ -1,16 +1,14 @@
 import type { Keyring } from '@kronaut/credentials';
-import type { Actor, Database } from '@kronaut/db';
+import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { STATE_TTL_SECONDS } from '../../access/channels/connect.ts';
-import type { SecretAppProvider } from '../../base/providers/registration.ts';
+import { cliRegistration } from '../../base/providers/registration.ts';
 import { sealAppSecret, sealBotToken } from '../../infrastructure/credentials/credential-store.ts';
 import { createSigningKey } from '../../infrastructure/credentials/signing-keys.ts';
 import { CommandError } from './errors.ts';
 
 const CLI: Actor = { kind: 'cli' };
-const BLUESKY = 'bluesky';
-const BLUESKY_METADATA_PATH = '/oauth/bluesky/oauth-client-metadata.json';
 export interface ProviderAppCommandDeps {
   readonly db: Database;
   readonly logger: Logger;
@@ -27,34 +25,60 @@ function foreignKeyViolation(err: unknown): boolean {
   return (err as { code?: unknown }).code === '23503';
 }
 
-export async function registerBluesky(
+function metadataUrl(provider: string, publicUrl: URL): string {
+  const registration = cliRegistration(provider);
+  if (registration?.kind !== 'metadata_url') {
+    throw new Error(`${provider} does not register by metadata URL`);
+  }
+  return new URL(`/oauth/${provider}/${registration.document}`, publicUrl).toString();
+}
+
+function instanceApps(trx: TenantDb, provider: string) {
+  return trx
+    .selectFrom('provider_apps')
+    .select('id')
+    .where('provider', '=', provider)
+    .where('instance_host', '=', '')
+    .where('workspace_id', 'is', null);
+}
+
+async function lockRegistration(trx: TenantDb, provider: string): Promise<void> {
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`provider_app_register:${provider}`}, 0))`.execute(
+    trx,
+  );
+}
+
+function refuseExisting(existing: { readonly id: string } | undefined, provider: string): void {
+  if (existing === undefined) return;
+  const id = existing.id;
+  throw new CommandError((m) => m.provider_app_exists({ provider, id }));
+}
+
+async function insertInstanceApp(
+  trx: TenantDb,
+  provider: string,
+  clientId: string,
+): Promise<string> {
+  const row = await trx
+    .insertInto('provider_apps')
+    .values({ provider, instance_host: '', client_id: clientId })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+export async function registerMetadataApp(
   deps: ProviderAppCommandDeps,
+  provider: string,
   publicUrl: URL,
 ): Promise<string> {
-  const clientId = new URL(BLUESKY_METADATA_PATH, publicUrl).toString();
+  const clientId = metadataUrl(provider, publicUrl);
   const id = await deps.db.withActor(CLI, async (trx) => {
-    await sql`select pg_advisory_xact_lock(hashtextextended(${`provider_app_register:${BLUESKY}`}, 0))`.execute(
-      trx,
-    );
-    const existing = await trx
-      .selectFrom('provider_apps')
-      .select('id')
-      .where('provider', '=', BLUESKY)
-      .where('instance_host', '=', '')
-      .where('workspace_id', 'is', null)
-      .executeTakeFirst();
-    if (existing !== undefined) {
-      const id = existing.id;
-      throw new CommandError((m) => m.provider_app_exists({ provider: BLUESKY, id }));
-    }
-    const row = await trx
-      .insertInto('provider_apps')
-      .values({ provider: BLUESKY, instance_host: '', client_id: clientId })
-      .returning('id')
-      .executeTakeFirstOrThrow();
-    return row.id;
+    await lockRegistration(trx, provider);
+    refuseExisting(await instanceApps(trx, provider).executeTakeFirst(), provider);
+    return await insertInstanceApp(trx, provider, clientId);
   });
-  deps.logger.info({ providerAppId: id, provider: BLUESKY }, 'provider app registered');
+  deps.logger.info({ providerAppId: id, provider }, 'provider app registered');
   return id;
 }
 
@@ -65,42 +89,26 @@ export interface AppSecrets {
 
 export async function registerSecretApp(
   deps: ProviderAppCommandDeps & { readonly keyring: Keyring },
-  provider: SecretAppProvider,
+  provider: string,
   clientId: string,
   secrets: string | AppSecrets,
 ): Promise<string> {
   const { clientSecret, botToken } =
     typeof secrets === 'string' ? { clientSecret: secrets, botToken: undefined } : secrets;
   const id = await deps.db.withActor(CLI, async (trx) => {
-    await sql`select pg_advisory_xact_lock(hashtextextended(${`provider_app_register:${provider}`}, 0))`.execute(
-      trx,
-    );
-    const existing = await trx
-      .selectFrom('provider_apps')
-      .select('id')
-      .where('provider', '=', provider)
-      .where('instance_host', '=', '')
-      .where('workspace_id', 'is', null)
-      .where('status', '=', 'active')
-      .executeTakeFirst();
-    if (existing !== undefined) {
-      const id = existing.id;
-      throw new CommandError((m) => m.provider_app_exists({ provider, id }));
-    }
-    const row = await trx
-      .insertInto('provider_apps')
-      .values({ provider, instance_host: '', client_id: clientId })
-      .returning('id')
-      .executeTakeFirstOrThrow();
+    await lockRegistration(trx, provider);
+    const active = instanceApps(trx, provider).where('status', '=', 'active');
+    refuseExisting(await active.executeTakeFirst(), provider);
+    const appId = await insertInstanceApp(trx, provider, clientId);
     await trx
       .updateTable('provider_apps')
       .set({
-        ...sealAppSecret(deps.keyring, row.id, provider, clientSecret),
-        ...(botToken === undefined ? {} : sealBotToken(deps.keyring, row.id, provider, botToken)),
+        ...sealAppSecret(deps.keyring, appId, provider, clientSecret),
+        ...(botToken === undefined ? {} : sealBotToken(deps.keyring, appId, provider, botToken)),
       })
-      .where('id', '=', row.id)
+      .where('id', '=', appId)
       .execute();
-    return row.id;
+    return appId;
   });
   deps.logger.info({ providerAppId: id, provider }, 'provider app registered');
   return id;

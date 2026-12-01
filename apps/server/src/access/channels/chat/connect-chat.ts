@@ -16,7 +16,6 @@ import { type ChannelRouteDeps, loadApp, providerContext } from '../deps.ts';
 import { markAppMisconfigured } from '../instance-apps.ts';
 import { liveWorkspaceApp } from '../workspace-apps/store.ts';
 
-const PROVIDER = 'telegram';
 const CHAT_MAX = 128;
 const CHAT_CODES: ReadonlySet<string> = new Set([
   'chat_not_found',
@@ -25,18 +24,18 @@ const CHAT_CODES: ReadonlySet<string> = new Set([
 ]);
 
 const connectChatRoute = defineRoute({
-  id: 'channels.connect_telegram',
+  id: 'channels.connect_chat',
   method: 'POST',
-  path: '/v1/workspaces/:workspaceId/channels/connect/telegram',
+  path: '/v1/workspaces/:workspaceId/channels/connect/:provider',
   auth: 'session',
   action: 'channels:connect',
-  params: z.object({ workspaceId: z.string() }),
+  params: z.object({ workspaceId: z.string(), provider: z.string() }),
   body: z.strictObject({ chat: z.string().trim().min(1).max(CHAT_MAX) }),
   response: z.object({ connected: z.array(z.string()) }),
   idempotency: true,
-  summary: "Connect a Telegram channel through the workspace's bot",
+  summary: "Connect a chat channel through the workspace's bot",
   description:
-    "`chat` is the channel's @username, t.me link or numeric id. The workspace's own Telegram bot (Settings → Own apps) must be an administrator of the channel with the right to post messages. 422 on body.chat: chat_not_found, not_a_channel (a group or a person), bot_not_admin, or provider_rejected (Telegram refused the chat for another reason). 422 app_config when the workspace has no working bot. Connecting the same channel again updates it.",
+    "`provider` is a network whose `connect` is `chat` in `GET …/channels/providers`, today telegram; any other provider is 404. `chat` is the channel's @username, t.me link or numeric id. The workspace's own Telegram bot (Settings → Own apps) must be an administrator of the channel with the right to post messages. 422 on body.chat: chat_not_found, not_a_channel (a group or a person), bot_not_admin, or provider_rejected (Telegram refused the chat for another reason). 422 app_config when the workspace has no working bot. Connecting the same channel again updates it.",
   tags: ['channels'],
 });
 
@@ -97,22 +96,34 @@ async function lookUp(
   }
 }
 
-function chatTarget(deps: ChannelRouteDeps, ctx: RequestContext, workspace: string): ChatTarget {
-  const workspaceId = decodePublicId('workspace', workspace);
+interface ChatPath {
+  readonly workspaceId: string;
+  readonly provider: string;
+}
+
+function chatEntry(deps: ChannelRouteDeps, provider: string) {
+  const entry = deps.providers.get(provider);
+  const runtime = entry?.runtime;
+  const chat = entry?.manifest.auth.connect === 'chat';
+  if (entry === undefined || runtime === undefined || !chat || !isChatRuntime(runtime)) {
+    throw new HttpError('not_found', 'Not found.');
+  }
+  return { entry, runtime };
+}
+
+// Before authorization, so an unknown or redirect provider is a 404 for every role, like a path without a route.
+function chatTarget(deps: ChannelRouteDeps, ctx: RequestContext, path: ChatPath): ChatTarget {
+  const { entry, runtime } = chatEntry(deps, path.provider);
+  const workspaceId = decodePublicId('workspace', path.workspaceId);
   if (workspaceId === null) throw new HttpError('not_found', 'Not found.');
   ctx.authorize('channels:connect', { workspaceId });
   if (ctx.session === null) throw new HttpError('internal', 'The route needs a session.');
-  const entry = deps.providers.get(PROVIDER);
-  const runtime = entry?.runtime;
-  if (entry === undefined || runtime === undefined || !isChatRuntime(runtime)) {
-    throw new HttpError('not_found', 'Not found.');
-  }
   return { entry, runtime, workspaceId, userId: ctx.session.userId };
 }
 
 export function bindConnectChat(deps: ChannelRouteDeps) {
   return bindRoute(connectChatRoute, async ({ params, body }, ctx) => {
-    const target = chatTarget(deps, ctx, params.workspaceId);
+    const target = chatTarget(deps, ctx, params);
     const appId = await workspaceApp(ctx, target);
     const account = await lookUp(deps, ctx, { target, appId, chat: body.chat });
     const id = await ctx.tenant((trx) =>

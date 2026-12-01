@@ -5,6 +5,8 @@ import { REPLY_THREAD } from '../_kit/items.ts';
 export const blueskySettings = z.object({});
 export type BlueskySettings = z.infer<typeof blueskySettings>;
 
+export const BLUESKY_CLIENT_METADATA = 'oauth-client-metadata.json';
+
 export const BLUESKY_SCOPES = ['atproto', 'transition:generic'] as const;
 
 export const blueskyManifest: ProviderManifest<BlueskySettings> = {
@@ -12,11 +14,14 @@ export const blueskyManifest: ProviderManifest<BlueskySettings> = {
   apiVersion: { version: '2026-10-23' },
   availability: { state: 'experimental' },
   auth: {
+    connect: 'redirect',
+    loginHint: true,
     kind: 'oauth',
     refresh: 'rotating',
     warnLeadMs: 24 * 60 * 60 * 1000,
     scopes: BLUESKY_SCOPES,
   },
+  registration: { kind: 'metadata_url', document: BLUESKY_CLIENT_METADATA },
   postTypes: [
     {
       id: 'post',

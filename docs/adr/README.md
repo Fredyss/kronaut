@@ -79,6 +79,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0076](0076-telegram-plain-text-until-marks.md) | Telegram sends plain text without `entities` until the ProseMirror schema has marks; `parse_mode` stays banned (amends 0075) |
 | [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059) |
 | [0078](0078-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
+| [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036) |
 
 ## Providers & product
 
@@ -88,7 +89,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0018](0018-phase-1-provider-set.md) | ~~Phase 1 provider set~~ Superseded by 0052 |
 | [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams |
 | [0035](0035-bluesky-confidential-oauth-client.md) | Bluesky confidential OAuth client |
-| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079 |
+| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079 and 0082 |
 | [0037](0037-analytics-snapshots.md) | Analytics snapshots |
 | [0038](0038-localised-provider-errors.md) | Localised provider errors |
 | [0043](0043-effective-provider-availability.md) | Effective provider availability |

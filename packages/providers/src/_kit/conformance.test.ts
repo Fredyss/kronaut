@@ -1,13 +1,26 @@
-import type { ProviderManifest, ProviderRuntime, SetupCaveatKind } from '@kronaut/core';
+import type {
+  ChatRuntime,
+  ProviderManifest,
+  ProviderRuntime,
+  RedirectAuth,
+  SetupCaveatKind,
+} from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import { conformanceProblems } from './conformance.ts';
 
-const MANIFEST: ProviderManifest = {
+const MANIFEST: ProviderManifest & { readonly auth: RedirectAuth } = {
   id: 'example',
   apiVersion: { version: '1' },
   availability: { state: 'experimental' },
-  auth: { kind: 'oauth', refresh: 'rotating', warnLeadMs: 0, scopes: ['read'] },
+  auth: {
+    connect: 'redirect',
+    kind: 'oauth',
+    refresh: 'rotating',
+    warnLeadMs: 0,
+    scopes: ['read'],
+  },
+  registration: { kind: 'metadata_url', document: 'client.json' },
   postTypes: [
     {
       id: 'post',
@@ -208,9 +221,83 @@ describe('conformanceProblems', () => {
     for (const kind of ['page_token', 'bot_token'] as const) {
       const manifest: ProviderManifest = {
         ...MANIFEST,
-        auth: { kind, refresh: 'none', warnLeadMs: 0 },
+        auth: { connect: 'redirect', kind, refresh: 'none', warnLeadMs: 0 },
       };
       expect(conformanceProblems(manifest, RUNTIME)).toEqual([]);
     }
+  });
+
+  it('pairs the chat connect path with a chat runtime, and only with one', () => {
+    const chatRuntime: ChatRuntime = {
+      ...RUNTIME,
+      identifyBot: unused,
+      connectChat: unused,
+    };
+    const chat: ProviderManifest = {
+      ...MANIFEST,
+      auth: { connect: 'chat', kind: 'bot_token', refresh: 'none', warnLeadMs: 0 },
+      registration: { kind: 'bot_token' },
+    };
+    expect(conformanceProblems(chat, chatRuntime)).toEqual([]);
+    expect(conformanceProblems(chat, RUNTIME)).toEqual(['chat connect without a chat runtime']);
+    expect(conformanceProblems(MANIFEST, chatRuntime)).toEqual([
+      'redirect connect with a chat runtime',
+    ]);
+  });
+
+  it('refuses redirect options on a chat provider', () => {
+    const chatRuntime: ChatRuntime = { ...RUNTIME, identifyBot: unused, connectChat: unused };
+    for (const option of [
+      { instanceScoped: true },
+      { connectPicker: 'kronaut' },
+      { loginHint: true },
+    ] as const) {
+      const auth = {
+        connect: 'chat',
+        kind: 'bot_token',
+        refresh: 'none',
+        warnLeadMs: 0,
+        ...option,
+      };
+      const manifest = { ...MANIFEST, auth, registration: { kind: 'bot_token' } };
+      expect(conformanceProblems(manifest as ProviderManifest, chatRuntime)).toContain(
+        'chat connect with instanceScoped, connectPicker or loginHint',
+      );
+    }
+  });
+
+  it('refuses an unknown connect path', () => {
+    const auth = { ...MANIFEST.auth, connect: 'popup' };
+    expect(conformanceProblems({ ...MANIFEST, auth } as ProviderManifest, RUNTIME)).toEqual([
+      'auth connect must be redirect or chat',
+    ]);
+  });
+
+  it('requires a registration of a known kind', () => {
+    const { registration: _registration, ...bare } = MANIFEST;
+    expect(conformanceProblems(bare as ProviderManifest, RUNTIME)).toEqual([
+      'registration must be declared',
+    ]);
+    const unknown = { ...MANIFEST, registration: { kind: 'carrier_pigeon' } };
+    expect(conformanceProblems(unknown as ProviderManifest, RUNTIME)).toEqual([
+      'registration must be declared',
+    ]);
+  });
+
+  it('lets workspace apps register only with a client secret or a bot token', () => {
+    const own: ProviderManifest = { ...MANIFEST, workspaceApps: true };
+    expect(conformanceProblems(own, RUNTIME)).toEqual([
+      'workspaceApps needs a client_secret or bot_token registration',
+    ]);
+    const secret: ProviderManifest = {
+      ...own,
+      registration: {
+        kind: 'client_secret',
+        clientIdLabel: 'example client id',
+        clientIdPattern: /^\w+$/,
+        stdin: [{ secret: 'client_secret', env: 'EXAMPLE_CLIENT_SECRET' }],
+      },
+    };
+    expect(conformanceProblems(secret, RUNTIME)).toEqual([]);
   });
 });
