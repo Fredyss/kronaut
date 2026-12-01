@@ -184,6 +184,18 @@ describe('requesting approval', () => {
     });
   });
 
+  it("leaves the key's sponsor out of the approvers unless self-approval is allowed", async () => {
+    await setPolicy({ allow_self_approval: false });
+    const grant = await insertGrant({ scopes: ['posts:read', 'posts:draft', 'posts:submit'] });
+    const post = await requested(await create(grant, draft()), {}, grant);
+    expect(await notificationsFor(ownerId, 'post.approval_requested', post)).toEqual([]);
+    expect(await notificationsFor(approver.id, 'post.approval_requested', post)).toHaveLength(1);
+
+    await setPolicy({ allow_self_approval: true });
+    const self = await requested(await create(grant, draft()), {}, grant);
+    expect(await notificationsFor(ownerId, 'post.approval_requested', self)).toHaveLength(1);
+  });
+
   it('refuses a post with no draft destination', async () => {
     const created = await create(ownerAuth, draft());
     const post = (await (await scheduleCall(created, { mode: 'asap' })).json()) as PostDto;

@@ -131,6 +131,14 @@ async function approvalTarget(trx: TenantDb, workspaceId: string, requestId: str
         .onRef('d.id', '=', 'ard.destination_id'),
     )
     .select(['r.post_id', 'r.requested_by_user_id', 'd.provider', 'd.social_account_id'])
+    .select((eb) =>
+      eb
+        .selectFrom('access_grants as g')
+        .select('g.sponsor_user_id')
+        .whereRef('g.workspace_id', '=', 'r.workspace_id')
+        .whereRef('g.id', '=', 'r.requested_by_grant_id')
+        .as('requested_by_sponsor_user_id'),
+    )
     .where('r.workspace_id', '=', workspaceId)
     .where('r.id', '=', requestId)
     .orderBy('d.created_at')
@@ -148,7 +156,8 @@ async function notifyApproval(trx: TenantDb, event: WebhookEventInput): Promise<
   let audience: Audience;
   if (event.type === 'post.approval_requested') {
     const policy = await postPolicy(trx, workspaceId, target.post_id);
-    audience = { kind: 'approvers', except: policy.allowSelfApproval ? null : requester };
+    const self = requester ?? target.requested_by_sponsor_user_id;
+    audience = { kind: 'approvers', except: policy.allowSelfApproval ? null : self };
   } else if (requester === null) {
     return;
   } else {
