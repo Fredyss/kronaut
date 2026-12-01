@@ -1,4 +1,4 @@
-# ADR-0079: Checked code structure rules
+# ADR-0080: Checked code structure rules
 
 - **Status:** Accepted
 - **Date:** 2026-12-01

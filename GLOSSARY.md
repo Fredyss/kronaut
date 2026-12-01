@@ -20,6 +20,8 @@
 
 **Approval:** a person's decision that a post may be scheduled as it is. Only people approve; an API key or agent never does.
 
+**Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval or an exempt policy grants it; an API key never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
+
 **API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace. Avoid in user-facing text: grant (the code, the `/grants` routes and ADR-0013 call it an access grant).
 
 **Workspace:** the space one team works in, with its own channels, posts, members and settings. Nothing is shared between workspaces; an agency uses one workspace per client.

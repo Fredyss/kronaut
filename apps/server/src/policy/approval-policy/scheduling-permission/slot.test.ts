@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { withinApprovedSchedule } from './binding.ts';
+import { withinApprovedSchedule } from './slot.ts';
 
 const SLOT = { shownLocal: '2026-11-02 09:00:00', shownTz: 'Europe/Bratislava', toleranceMin: 30 };
 

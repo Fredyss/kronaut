@@ -1,4 +1,4 @@
-# ADR-0077: Egress is the only server-side network path
+# ADR-0078: Egress is the only server-side network path
 
 - **Status:** Accepted
 - **Date:** 2026-12-01

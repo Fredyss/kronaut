@@ -35,8 +35,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0012](0012-agent-authorship-derived-in-the-database.md) | Agent authorship derived in the database |
 | [0016](0016-client-review-links.md) | Client review links; not built yet (Phase 2) |
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
-| [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059 |
-| [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042) |
+| [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077 |
+| [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077 |
 
 ## Publishing pipeline
 
@@ -77,7 +77,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
 | [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067) |
 | [0076](0076-telegram-plain-text-until-marks.md) | Telegram sends plain text without `entities` until the ProseMirror schema has marks; `parse_mode` stays banned (amends 0075) |
-| [0077](0077-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
+| [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059) |
+| [0078](0078-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
 
 ## Providers & product
 
@@ -87,7 +88,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0018](0018-phase-1-provider-set.md) | ~~Phase 1 provider set~~ Superseded by 0052 |
 | [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams |
 | [0035](0035-bluesky-confidential-oauth-client.md) | Bluesky confidential OAuth client |
-| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0078 |
+| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079 |
 | [0037](0037-analytics-snapshots.md) | Analytics snapshots |
 | [0038](0038-localised-provider-errors.md) | Localised provider errors |
 | [0043](0043-effective-provider-availability.md) | Effective provider availability |
@@ -109,14 +110,14 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0066](0066-no-repeat-providers.md) | A provider may forbid repeats and warn on the same text across channels |
 | [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app (supersedes in part 0044, 0049, 0051, 0053). Its grant amendment applies to 0056, which superseded 0044 |
 | [0068](0068-per-provider-analytics-schedule.md) | A provider may set its own analytics schedule |
-| [0078](0078-credential-kinds.md) | Four credential kinds: `oauth`, `page_token`, `bot_token`, and `app_password` reserved (extends 0036) |
+| [0079](0079-credential-kinds.md) | Four credential kinds: `oauth`, `page_token`, `bot_token`, and `app_password` reserved (extends 0036) |
 
 ## Code & process
 
 | ADR | Decision |
 |---|---|
-| [0079](0079-checked-code-structure-rules.md) | Checked code structure rules: tiers, declared feature imports, 25 files per folder, size limits, package boundaries |
-| [0080](0080-fresh-session-review-and-public-route-snapshot.md) | Every PR is reviewed in a fresh session; public routes are a committed snapshot |
+| [0080](0080-checked-code-structure-rules.md) | Checked code structure rules: tiers, declared feature imports, 25 files per folder, size limits, package boundaries |
+| [0081](0081-fresh-session-review-and-public-route-snapshot.md) | Every PR is reviewed in a fresh session; public routes are a committed snapshot |
 
 ## Defaults
 

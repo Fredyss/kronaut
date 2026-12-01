@@ -1,4 +1,4 @@
-# ADR-0080: Fresh-session review and the public-route snapshot
+# ADR-0081: Fresh-session review and the public-route snapshot
 
 - **Status:** Accepted
 - **Date:** 2026-12-01

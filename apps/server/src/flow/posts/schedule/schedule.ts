@@ -1,11 +1,5 @@
 import { CONTENT_HASH_V } from '@kronaut/compose';
-import {
-  type ApprovalStatus,
-  PUBLISH_DEADLINE_MS,
-  type Schedule,
-  type ScopeUnit,
-  toDate,
-} from '@kronaut/core';
+import { type ApprovalStatus, PUBLISH_DEADLINE_MS, type Schedule, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
@@ -16,17 +10,20 @@ import {
   destinationRef,
   type LockedDestination,
 } from '../../../access/post-access/locks.ts';
-import { HttpError } from '../../../base/http/errors.ts';
 import { ExpectedVersion, InstantFields } from '../../../base/http/params.ts';
-import type { RequestContext } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
-import { type Binding, bindingColumns, resolveApproval } from '../../../steps/approvals/binding.ts';
-import { approvalStatus } from '../../../steps/publish/principal.ts';
+import type { Binding } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
+import {
+  checkAfterFreeze,
+  type Standing,
+} from '../../../policy/approval-policy/scheduling-permission/scheduling.ts';
+import { bindingColumns } from '../../../steps/approvals/binding.ts';
 import { type DestinationUpdate, transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, type ProgressReset } from '../draft/destinations.ts';
 import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
+import { granted, type OnDenied } from './permission.ts';
 import { RepeatInput } from './repeat.ts';
 import {
   draftTargets,
@@ -61,25 +58,13 @@ export const ScheduleInput = z.discriminatedUnion('mode', [
 
 type ScheduleBody = z.output<typeof ScheduleInput>;
 
-export type ScheduleActor = Pick<RequestContext, 'principal' | 'now' | 'authorize'>;
-
-export interface ScheduleScope {
-  readonly workspaceId: string;
-  readonly locked: CurrentPost;
-  readonly units: readonly ScopeUnit[];
-}
-
-export interface ScheduleAuth {
-  readonly approval: ApprovalStatus;
-  authorize(approval: ApprovalStatus): void;
-}
-
 export interface ScheduleRun {
   readonly providers: ProviderRegistry;
   readonly now: Temporal.Instant;
   readonly workspaceId: string;
   readonly locked: CurrentPost;
-  readonly auth: ScheduleAuth;
+  readonly permission: Standing;
+  readonly onDenied?: OnDenied;
   readonly body: ScheduleBody;
   readonly only?: ReadonlySet<string>;
   readonly from?: ReadonlySet<string>;
@@ -93,24 +78,6 @@ interface Slot {
   readonly deadline: Temporal.Instant;
   readonly approval: ApprovalStatus;
   readonly binding: Binding | undefined;
-}
-
-// The approval is only known once the content is frozen and hashed, so the role and scope are
-// checked first and the approval again after the freeze, inside the same transaction.
-export async function authorizeSchedule(
-  trx: TenantDb,
-  ctx: ScheduleActor,
-  { workspaceId, locked, units }: ScheduleScope,
-): Promise<ScheduleAuth> {
-  const resource = { workspaceId, postId: locked.id, units };
-  ctx.authorize('posts:schedule', resource, { approval: 'approved' });
-  const approval = await approvalStatus(trx, workspaceId, locked, null);
-  return {
-    approval,
-    authorize(final) {
-      ctx.authorize('posts:schedule', resource, { approval: final });
-    },
-  };
 }
 
 function scheduledColumns(
@@ -150,22 +117,16 @@ interface Prepared {
 
 async function approvalFor(trx: TenantDb, run: ScheduleRun, prepared: Prepared) {
   const { targets, frozen, schedules } = prepared;
-  const resolved = await resolveApproval(trx, {
-    workspaceId: run.workspaceId,
-    postId: run.locked.id,
+  const verdict = await checkAfterFreeze(trx, {
+    before: run.permission,
     targets: targets.map(({ row }) => ({
       id: row.id,
       kept: run.kept?.get(row.id) ?? row.approval_request_id,
     })),
     frozen,
     schedules,
-    fallback: run.auth.approval,
   });
-  run.auth.authorize(resolved.approval);
-  if (resolved.approval !== 'approved' && frozen.some((f) => f.agentAuthored)) {
-    throw new HttpError('approval_required', 'Agent-written content needs an approval.');
-  }
-  return resolved;
+  return granted(verdict, run.onDenied);
 }
 
 export async function scheduleLocked(

@@ -1,4 +1,4 @@
-# ADR-0078: Four credential kinds
+# ADR-0079: Four credential kinds
 
 - **Status:** Accepted
 - **Date:** 2026-12-01
