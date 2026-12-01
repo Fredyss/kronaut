@@ -2,14 +2,13 @@ import { channelsConnectStart } from '@kronaut/sdk';
 import { Button, toast } from '@kronaut/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
-import { AddChannelDialog } from '../../records/channels/add-channel.tsx';
 import { type ConnectRequest, connectError } from '../../records/channels/connect-option.tsx';
 import { useDisconnect } from '../../records/channels/disconnect.tsx';
 import { PickChannels } from '../../records/channels/pick-channels.tsx';
@@ -17,6 +16,12 @@ import { type Channel, channelsQuery, connectableQuery } from '../../records/cha
 import { SearchToasts } from '../../records/channels/search-toasts.tsx';
 import { httpsUrl } from '../../records/posts/destinations.ts';
 import { ChannelList } from './channel-card.tsx';
+
+const AddChannelDialog = lazy(() =>
+  import('../../records/channels/add-channel.tsx').then((module) => ({
+    default: module.AddChannelDialog,
+  })),
+);
 
 export interface ChannelsSearch {
   readonly connected?: string;
@@ -147,15 +152,17 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
       )}
       <PendingPick workspaceId={workspaceId} />
       {providers === undefined || adding === null ? null : (
-        <AddChannelDialog
-          workspaceId={workspaceId}
-          available={providers}
-          initial={adding.initial}
-          pending={connect.isPending}
-          connect={(body) => connect.mutate({ body, fromForm: true })}
-          errorFor={errorFor}
-          onClose={() => setAdding(null)}
-        />
+        <Suspense fallback={null}>
+          <AddChannelDialog
+            workspaceId={workspaceId}
+            available={providers}
+            initial={adding.initial}
+            pending={connect.isPending}
+            connect={(body) => connect.mutate({ body, fromForm: true })}
+            errorFor={errorFor}
+            onClose={() => setAdding(null)}
+          />
+        </Suspense>
       )}
     </section>
   );

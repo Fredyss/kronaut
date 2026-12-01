@@ -65,6 +65,7 @@ const LAZY = {
   'name field JS': ['name-field', '5 KB'],
   'repeat control JS': ['repeat-fieldset', '5 KB'],
   'CSV import JS': ['import-dialog', '10 KB'],
+  'add channel JS': ['add-channel', '5 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
@@ -87,7 +88,7 @@ function sharedLazyChunks(shell) {
 const shell = shellChunks();
 
 export default [
-  { name: 'shell JS', path: shell, limit: '142 KB', gzip: true },
+  { name: 'shell JS', path: shell, limit: '141 KB', gzip: true },
   ...Object.entries(LAZY).map(([name, [names, limit]]) => ({
     name,
     path: namedChunks(names),
