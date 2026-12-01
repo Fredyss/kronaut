@@ -33,11 +33,18 @@ export const youtubeManifest: ProviderManifest<YoutubeSettings> = {
   apiVersion: { version: 'v3' },
   availability: { state: 'experimental' },
   auth: {
+    connect: 'redirect',
     kind: 'oauth',
     refresh: 'reusable',
     accessTtlMs: HOUR_MS,
     warnLeadMs: HOUR_MS / 4,
     scopes: YOUTUBE_SCOPES,
+  },
+  registration: {
+    kind: 'client_secret',
+    clientIdLabel: 'google client id',
+    clientIdPattern: /^[0-9]{1,32}-[a-z0-9]{1,64}\.apps\.googleusercontent\.com$/,
+    stdin: [{ secret: 'client_secret', env: 'GOOGLE_CLIENT_SECRET' }],
   },
   postTypes: [
     {

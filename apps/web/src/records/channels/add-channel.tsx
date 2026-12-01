@@ -6,10 +6,11 @@ import { Icon } from '../../base/ui/icon.tsx';
 import { ChatConnectForm } from './chat-connect.tsx';
 import { ConnectForm, type ConnectRequest } from './connect-option.tsx';
 import { OwnAppsLink } from './own-apps-link.tsx';
+import type { Connectable } from './queries.ts';
 
 export interface AddChannelProps {
   readonly workspaceId: string;
-  readonly available: readonly string[];
+  readonly available: readonly Connectable[];
   readonly initial: string | null;
   readonly pending: boolean;
   readonly connect: (request: ConnectRequest) => void;
@@ -17,9 +18,9 @@ export interface AddChannelProps {
   onClose(): void;
 }
 
-function needsForm(provider: string): boolean {
-  const ui = providerUi(provider);
-  return ui.instance || ui.loginHint || ui.chat === true;
+function needsForm(option: Connectable | undefined): boolean {
+  if (option === undefined) return false;
+  return option.instance || option.loginHint || providerUi(option.id).chat === true;
 }
 
 interface TileProps {
@@ -121,6 +122,7 @@ function PickedForm(
   return (
     <ConnectForm
       provider={picked}
+      instance={props.available.some((option) => option.id === picked && option.instance)}
       pending={props.pending}
       connect={props.connect}
       error={props.errorFor(picked)}
@@ -155,9 +157,10 @@ export function AddChannelDialog(props: AddChannelProps) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
-  const providers = [...new Set([...knownProviders(), ...available])];
+  const ids = available.map((option) => option.id);
+  const providers = [...new Set([...knownProviders(), ...ids])];
   const pick = (provider: string) => {
-    if (needsForm(provider)) setPicked(provider);
+    if (needsForm(available.find((option) => option.id === provider))) setPicked(provider);
     else connect({ provider });
   };
   return (
@@ -191,7 +194,7 @@ export function AddChannelDialog(props: AddChannelProps) {
               <Tile
                 key={provider}
                 provider={provider}
-                available={available.includes(provider)}
+                available={ids.includes(provider)}
                 pending={pending}
                 onPick={pick}
               />

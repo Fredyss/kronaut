@@ -54,6 +54,9 @@ function mount(path: string, authorizationUrls: string[] = [], options: Mount = 
   const providers = (options.providers ?? PROVIDERS).map((id) => ({
     id,
     availability: 'experimental',
+    connect: 'redirect',
+    instance: id === 'mastodon',
+    loginHint: id === 'bluesky',
   }));
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',

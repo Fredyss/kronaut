@@ -6,9 +6,16 @@ import { bindBrand } from './brand.ts';
 import { bindConnectChat } from './chat/connect-chat.ts';
 import { bindConnectCallback } from './connect-callback.ts';
 import { bindConnectStart } from './connect-start.ts';
-import { type ChannelRouteDeps, connectsByRedirect, SYSTEM } from './deps.ts';
+import { type ChannelRouteDeps, SYSTEM } from './deps.ts';
 import { bindDisconnect } from './disconnect-routes.ts';
-import { channelListRoute, channelProvidersRoute, listChannels, readyProviders } from './list.ts';
+import {
+  type ConnectableProvider,
+  channelListRoute,
+  channelProvidersRoute,
+  connectOptions,
+  listChannels,
+  readyProviders,
+} from './list.ts';
 import { bindPublicDocument } from './public-document.ts';
 import { selectionRoutes } from './selection/selection-routes.ts';
 import { bindShortenLinks } from './shorten-links.ts';
@@ -44,11 +51,11 @@ function bindConnectable(deps: ChannelRouteDeps) {
     const ready = await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
       readyProviders(trx, deps.providers, workspaceId),
     );
-    const items: { id: string; availability: 'stable' | 'experimental' | 'limited' }[] = [];
+    const items: ConnectableProvider[] = [];
     for (const { manifest } of deps.providers.list()) {
       const { state } = manifest.availability;
-      if (!connectsByRedirect(manifest) || state === 'unavailable') continue;
-      if (ready.has(manifest.id)) items.push({ id: manifest.id, availability: state });
+      if (state === 'unavailable' || !ready.has(manifest.id)) continue;
+      items.push({ id: manifest.id, availability: state, ...connectOptions(manifest) });
     }
     items.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     return { body: { items } };

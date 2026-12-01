@@ -37,7 +37,13 @@ let test: TestDatabase;
 const picksManifest: ProviderManifest = {
   ...fakeManifest,
   id: FAKE_PICKS,
-  auth: { kind: 'bot_token', refresh: 'none', warnLeadMs: 0, connectPicker: 'kronaut' },
+  auth: {
+    connect: 'redirect',
+    kind: 'bot_token',
+    refresh: 'none',
+    warnLeadMs: 0,
+    connectPicker: 'kronaut',
+  },
 };
 
 const picksRuntime: ProviderRuntime = {

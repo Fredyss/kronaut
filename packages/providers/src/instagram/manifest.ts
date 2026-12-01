@@ -58,11 +58,18 @@ export const instagramManifest: ProviderManifest<InstagramSettings> = {
   apiVersion: { version: 'v26.0' },
   availability: { state: 'experimental' },
   auth: {
+    connect: 'redirect',
     kind: 'oauth',
     refresh: 'self_refresh',
     accessTtlMs: 60 * DAY_MS,
     warnLeadMs: 7 * DAY_MS,
     scopes: INSTAGRAM_SCOPES,
+  },
+  registration: {
+    kind: 'client_secret',
+    clientIdLabel: 'instagram app id',
+    clientIdPattern: /^\d{1,32}$/,
+    stdin: [{ secret: 'app_secret', env: 'INSTAGRAM_APP_SECRET' }],
   },
   postTypes: [
     {

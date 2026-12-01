@@ -1,9 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
   analyticsScheduleOf,
+  type ConnectPath,
+  isChatRuntime,
   type PostTypeSpec,
   type ProviderManifest,
   type ProviderRuntime,
+  type RegistrationKind,
   SETUP_CAVEAT_KINDS,
 } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
@@ -86,6 +89,40 @@ function scopeProblems(manifest: ProviderManifest): string[] {
   return valid ? [] : ['auth scopes must be non-empty and unique'];
 }
 
+const CONNECT_PATHS = { redirect: true, chat: true } satisfies Record<ConnectPath, true>;
+const REGISTRATION_KINDS = {
+  client_secret: true,
+  bot_token: true,
+  on_demand: true,
+  metadata_url: true,
+} satisfies Record<RegistrationKind, true>;
+
+function connectProblems(manifest: ProviderManifest, runtime: ProviderRuntime): string[] {
+  const { auth } = manifest;
+  if (!Object.hasOwn(CONNECT_PATHS, auth.connect)) return ['auth connect must be redirect or chat'];
+  const chat = auth.connect === 'chat';
+  const problems: string[] = [];
+  if (chat !== isChatRuntime(runtime))
+    problems.push(
+      chat ? 'chat connect without a chat runtime' : 'redirect connect with a chat runtime',
+    );
+  const options = [auth.instanceScoped, auth.connectPicker, auth.loginHint];
+  if (chat && options.some((option) => option !== undefined))
+    problems.push('chat connect with instanceScoped, connectPicker or loginHint');
+  return problems;
+}
+
+const WORKSPACE_APP_REGISTRATIONS: ReadonlySet<string> = new Set(['client_secret', 'bot_token']);
+
+function registrationProblems(manifest: ProviderManifest): string[] {
+  const kind: unknown = manifest.registration?.kind;
+  if (typeof kind !== 'string' || !Object.hasOwn(REGISTRATION_KINDS, kind))
+    return ['registration must be declared'];
+  return manifest.workspaceApps === true && !WORKSPACE_APP_REGISTRATIONS.has(kind)
+    ? ['workspaceApps needs a client_secret or bot_token registration']
+    : [];
+}
+
 export function conformanceProblems(
   manifest: ProviderManifest,
   runtime: ProviderRuntime,
@@ -111,5 +148,7 @@ export function conformanceProblems(
   problems.push(...retentionProblems(manifest));
   problems.push(...caveatProblems(manifest));
   problems.push(...scopeProblems(manifest));
+  problems.push(...connectProblems(manifest, runtime));
+  problems.push(...registrationProblems(manifest));
   return problems;
 }

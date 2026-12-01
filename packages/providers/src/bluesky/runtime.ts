@@ -3,10 +3,9 @@ import { postAnalytics, profileMetrics } from './analytics.ts';
 import { connectFinish, connectStart } from './connect.ts';
 import { type BlueskyCredentials, blueskyCredentials, issued } from './credentials.ts';
 import { authServerFor, permanent, resolveDid } from './identity.ts';
-import type { BlueskySettings } from './manifest.ts';
+import { BLUESKY_CLIENT_METADATA, type BlueskySettings } from './manifest.ts';
 import {
   asFailure,
-  CLIENT_METADATA,
   checkedToken,
   clientMetadata,
   postToAs,
@@ -69,5 +68,5 @@ export const blueskyRuntime: ProviderRuntime<BlueskyCredentials, BlueskySettings
   analytics: postAnalytics,
   accountMetrics: profileMetrics,
 
-  publicDocuments: (app) => ({ [CLIENT_METADATA]: clientMetadata(app) }),
+  publicDocuments: (app) => ({ [BLUESKY_CLIENT_METADATA]: clientMetadata(app) }),
 };

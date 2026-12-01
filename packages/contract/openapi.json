@@ -3121,14 +3121,22 @@
         ]
       }
     },
-    "/v1/workspaces/{workspaceId}/channels/connect/telegram": {
+    "/v1/workspaces/{workspaceId}/channels/connect/{provider}": {
       "post": {
-        "description": "`chat` is the channel's @username, t.me link or numeric id. The workspace's own Telegram bot (Settings → Own apps) must be an administrator of the channel with the right to post messages. 422 on body.chat: chat_not_found, not_a_channel (a group or a person), bot_not_admin, or provider_rejected (Telegram refused the chat for another reason). 422 app_config when the workspace has no working bot. Connecting the same channel again updates it.",
-        "operationId": "channels.connect_telegram",
+        "description": "`provider` is a network whose `connect` is `chat` in `GET …/channels/providers`, today telegram; any other provider is 404. `chat` is the channel's @username, t.me link or numeric id. The workspace's own Telegram bot (Settings → Own apps) must be an administrator of the channel with the right to post messages. 422 on body.chat: chat_not_found, not_a_channel (a group or a person), bot_not_admin, or provider_rejected (Telegram refused the chat for another reason). 422 app_config when the workspace has no working bot. Connecting the same channel again updates it.",
+        "operationId": "channels.connect_chat",
         "parameters": [
           {
             "in": "path",
             "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "provider",
             "required": true,
             "schema": {
               "type": "string"
@@ -3205,7 +3213,7 @@
             "session": []
           }
         ],
-        "summary": "Connect a Telegram channel through the workspace's bot",
+        "summary": "Connect a chat channel through the workspace's bot",
         "tags": [
           "channels"
         ],
@@ -3217,6 +3225,7 @@
     },
     "/v1/workspaces/{workspaceId}/channels/providers": {
       "get": {
+        "description": "`connect` is how a channel is added: `redirect` signs in at the provider through `POST …/channels/connect`, `chat` names a chat through `POST …/channels/connect/{provider}`. `instance` means connect start needs the server address; `loginHint` means it takes an optional handle.",
         "operationId": "channels.providers",
         "parameters": [
           {
@@ -3247,13 +3256,29 @@
                             ],
                             "type": "string"
                           },
+                          "connect": {
+                            "enum": [
+                              "redirect",
+                              "chat"
+                            ],
+                            "type": "string"
+                          },
                           "id": {
                             "type": "string"
+                          },
+                          "instance": {
+                            "type": "boolean"
+                          },
+                          "loginHint": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
                           "id",
-                          "availability"
+                          "availability",
+                          "connect",
+                          "instance",
+                          "loginHint"
                         ],
                         "type": "object"
                       },

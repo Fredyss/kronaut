@@ -21,7 +21,6 @@ const ASSERTION_TTL_S = 60;
 
 export const SCOPE = BLUESKY_SCOPES.join(' ');
 export const CALLBACK_PATH = '/v1/oauth/bluesky/callback';
-export const CLIENT_METADATA = 'oauth-client-metadata.json';
 
 const ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
 const ERROR_CODE = /^[a-z_]{1,64}$/;

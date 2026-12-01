@@ -19,8 +19,6 @@ export interface PublishMedia {
 export interface ProviderUi {
   name(): string;
   readonly badge: string;
-  readonly loginHint: boolean;
-  readonly instance: boolean;
   readonly chat?: boolean;
   readonly followers?: boolean;
   readonly insights?: boolean;
@@ -45,8 +43,6 @@ function imagePost(max: number | null) {
 const DISCORD: Omit<ProviderUi, 'name'> = {
   badge: 'bg-indigo-600',
   followers: false,
-  loginHint: false,
-  instance: false,
   maxImageBytes: 20 * 1024 * 1024,
   imageTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
   publishType: ({ images }) =>
@@ -57,8 +53,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   bluesky: {
     name: () => m.provider_bluesky(),
     badge: 'bg-sky-600',
-    loginHint: true,
-    instance: false,
     followers: true,
     maxImageBytes: 2_000_000,
     imageTypes: ['image/jpeg', 'image/png', 'image/webp'],
@@ -69,8 +63,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   facebook: {
     name: () => m.provider_facebook(),
     badge: 'bg-blue-600',
-    loginHint: false,
-    instance: false,
     insights: true,
     maxImageBytes: 10_000_000,
     imageTypes: ['image/jpeg', 'image/png'],
@@ -80,8 +72,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   instagram: {
     name: () => m.provider_instagram(),
     badge: 'bg-rose-600',
-    loginHint: false,
-    instance: false,
     followers: true,
     insights: true,
     maxImageBytes: 8_000_000,
@@ -95,8 +85,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   linkedin: {
     name: () => m.provider_linkedin(),
     badge: 'bg-sky-700',
-    loginHint: false,
-    instance: false,
     maxImageBytes: 8_000_000,
     imageTypes: ['image/jpeg', 'image/png'],
     publishType: (media) =>
@@ -105,8 +93,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   mastodon: {
     name: () => m.provider_mastodon(),
     badge: 'bg-violet-600',
-    loginHint: false,
-    instance: true,
     followers: true,
     maxImageBytes: 16_000_000,
     imageTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif'],
@@ -116,8 +102,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   pinterest: {
     name: () => m.provider_pinterest(),
     badge: 'bg-red-700',
-    loginHint: false,
-    instance: false,
     maxImageBytes: 8_000_000,
     maxTotalImageBytes: 8_000_000,
     imageTypes: ['image/jpeg', 'image/png'],
@@ -131,8 +115,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   threads: {
     name: () => m.provider_threads(),
     badge: 'bg-foreground',
-    loginHint: false,
-    instance: false,
     followers: true,
     insights: true,
     maxImageBytes: 8_000_000,
@@ -143,8 +125,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   telegram: {
     name: () => m.provider_telegram(),
     badge: 'bg-sky-500',
-    loginHint: false,
-    instance: false,
     chat: true,
     botAdmin: true,
     maxImageBytes: 10_000_000,
@@ -158,8 +138,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
   x_com: {
     name: () => m.provider_x_com(),
     badge: 'bg-foreground',
-    loginHint: false,
-    instance: false,
     maxImageBytes: 5_000_000,
     imageTypes: ['image/jpeg', 'image/png', 'image/webp'],
     publishType: (media) =>
@@ -170,8 +148,6 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
     badge: 'bg-red-600',
     followers: true,
     googleGrant: true,
-    loginHint: false,
-    instance: false,
     maxImageBytes: 0,
     imageTypes: [],
     publishType: ({ video }) =>
@@ -189,8 +165,6 @@ export function providerUi(id: string): ProviderUi {
     known ?? {
       name: () => id,
       badge: 'bg-muted-foreground',
-      loginHint: false,
-      instance: false,
       maxImageBytes: 0,
       imageTypes: [],
       publishType: () => ({ kind: 'unsupported' }),

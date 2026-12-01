@@ -492,15 +492,16 @@ describe('channel listing', () => {
   });
 
   it('lists the connectable providers only to a member who can connect, skipping an app whose key is not active', async () => {
+    const REDIRECT = { connect: 'redirect', instance: false, loginHint: false };
     const response = await get('/providers', { cookie: owner });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       items: [
-        { id: 'bluesky', availability: 'experimental' },
-        { id: FAKE_PROVIDER, availability: 'stable' },
-        { id: 'mastodon', availability: 'experimental' },
-        { id: 'threads', availability: 'experimental' },
-        { id: 'youtube', availability: 'experimental' },
+        { id: 'bluesky', availability: 'experimental', ...REDIRECT, loginHint: true },
+        { id: FAKE_PROVIDER, availability: 'stable', ...REDIRECT },
+        { id: 'mastodon', availability: 'experimental', ...REDIRECT, instance: true },
+        { id: 'threads', availability: 'experimental', ...REDIRECT },
+        { id: 'youtube', availability: 'experimental', ...REDIRECT },
       ],
     });
     expect((await get('/providers', { cookie: viewer })).status).toBe(403);

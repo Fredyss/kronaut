@@ -27,11 +27,18 @@ export const threadsManifest: ProviderManifest<ThreadsSettings> = {
   apiVersion: { version: 'v1.0' },
   availability: { state: 'experimental' },
   auth: {
+    connect: 'redirect',
     kind: 'oauth',
     refresh: 'self_refresh',
     accessTtlMs: 60 * DAY_MS,
     warnLeadMs: 7 * DAY_MS,
     scopes: THREADS_SCOPES,
+  },
+  registration: {
+    kind: 'client_secret',
+    clientIdLabel: 'threads app id',
+    clientIdPattern: /^\d{1,32}$/,
+    stdin: [{ secret: 'app_secret', env: 'THREADS_APP_SECRET' }],
   },
   postTypes: [
     {

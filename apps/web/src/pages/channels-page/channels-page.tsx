@@ -12,7 +12,12 @@ import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
 import { type ConnectRequest, connectError } from '../../records/channels/connect-option.tsx';
 import { useDisconnect } from '../../records/channels/disconnect.tsx';
 import { PickChannels } from '../../records/channels/pick-channels.tsx';
-import { type Channel, channelsQuery, connectableQuery } from '../../records/channels/queries.ts';
+import {
+  type Channel,
+  type Connectable,
+  channelsQuery,
+  connectableQuery,
+} from '../../records/channels/queries.ts';
 import { SearchToasts } from '../../records/channels/search-toasts.tsx';
 import { httpsUrl } from '../../records/posts/destinations.ts';
 import { ChannelList } from './channel-card.tsx';
@@ -33,14 +38,27 @@ const route = getRouteApi('/app/channels');
 
 const HANDLE_HOST = /^@[^@\s]+@([^@\s]+)$/;
 
-function reconnectRequest({ provider, handle }: Channel): ConnectRequest | null {
-  const ui = providerUi(provider);
-  if (ui.chat === true) return null;
-  if (ui.instance) {
-    const instance = handle === null ? undefined : HANDLE_HOST.exec(handle)?.[1];
-    return instance === undefined ? null : { provider, instance };
-  }
-  return ui.loginHint && handle !== null ? { provider, loginHint: handle } : { provider };
+function instanceRequest(provider: string, handle: string | null): ConnectRequest | null {
+  const instance = handle === null ? undefined : HANDLE_HOST.exec(handle)?.[1];
+  return instance === undefined ? null : { provider, instance };
+}
+
+type ConnectFields = Pick<Connectable, 'instance' | 'loginHint'>;
+
+const NO_FIELDS: ConnectFields = { instance: false, loginHint: false };
+
+function reconnectRequest({ provider, handle }: Channel, fields: ConnectFields) {
+  if (fields.instance) return instanceRequest(provider, handle);
+  return fields.loginHint && handle !== null ? { provider, loginHint: handle } : { provider };
+}
+
+function reconnectFor(
+  channel: Channel,
+  connectable: readonly Connectable[],
+): ConnectRequest | null {
+  if (providerUi(channel.provider).chat === true) return null;
+  const fields = connectable.find((option) => option.id === channel.provider) ?? NO_FIELDS;
+  return reconnectRequest(channel, fields);
 }
 
 interface ConnectAttempt {
@@ -93,10 +111,10 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
   const search = route.useSearch();
   const [adding, setAdding] = useState<{ readonly initial: string | null } | null>(null);
 
-  const providers = connectable.data?.map((provider) => provider.id);
+  const providers = connectable.data;
   const startReconnect = (channel: Channel): (() => void) | null => {
     if (providers === undefined) return null;
-    const request = reconnectRequest(channel);
+    const request = reconnectFor(channel, providers);
     if (request !== null) return () => connect.mutate({ body: request, fromForm: false });
     return () => setAdding({ initial: channel.provider });
   };

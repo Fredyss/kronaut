@@ -1,6 +1,7 @@
 import {
   analyticsChannelMetrics,
   type ChannelsListResponse,
+  type ChannelsProvidersResponse,
   type Client,
   channelsList,
   channelsProviders,
@@ -8,6 +9,7 @@ import {
 import { queryOptions } from '@tanstack/react-query';
 
 export type Channel = ChannelsListResponse['items'][number];
+export type Connectable = ChannelsProvidersResponse['items'][number];
 
 export function channelsKey(workspaceId: string) {
   return ['channels', workspaceId] as const;

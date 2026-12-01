@@ -1,4 +1,4 @@
-import { channelsConnectTelegram } from '@kronaut/sdk';
+import { channelsConnectChat } from '@kronaut/sdk';
 import { Button, Input, Label, toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useId, useRef } from 'react';
@@ -39,7 +39,7 @@ export interface ChatConnectProps {
   onConnected(): void;
 }
 
-function useConnectChat({ workspaceId, onConnected }: ChatConnectProps) {
+function useConnectChat({ workspaceId, provider, onConnected }: ChatConnectProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const keyed = useRef<Keyed | null>(null);
@@ -47,8 +47,8 @@ function useConnectChat({ workspaceId, onConnected }: ChatConnectProps) {
     mutationFn: async (chat: string) => {
       keyed.current = keyFor(keyed.current, chat);
       const headers = idempotency(keyed.current);
-      const path = { workspaceId };
-      return (await channelsConnectTelegram({ client, path, body: { chat }, headers })).data;
+      const path = { workspaceId, provider };
+      return (await channelsConnectChat({ client, path, body: { chat }, headers })).data;
     },
     onSuccess: async () => {
       toast(m.channels_connected());

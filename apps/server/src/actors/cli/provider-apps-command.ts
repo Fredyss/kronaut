@@ -1,12 +1,7 @@
 import { parseArgs } from 'node:util';
+import type { ClientSecretRegistration } from '@kronaut/core';
 import { parseBaseUrl, parseUuid, requireEnv } from '../../base/config/config.ts';
-import {
-  clientIdValid,
-  isSecretAppProvider,
-  registrationShape,
-  type SecretAppProvider,
-  type StdinShape,
-} from '../../base/providers/registration.ts';
+import { cliRegistration, type StdinShape } from '../../base/providers/registration.ts';
 import { keyring, positionals, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';
 import {
@@ -16,7 +11,7 @@ import {
   deleteKey,
   listKeys,
   type ProviderAppCommandDeps,
-  registerBluesky,
+  registerMetadataApp,
   registerSecretApp,
 } from './provider-apps.ts';
 
@@ -89,25 +84,25 @@ async function readStdinSecrets(stdin: StdinShape): Promise<AppSecrets> {
   }
 }
 
-async function registerWithoutSecrets(): Promise<void> {
+async function registerWithoutSecrets(provider: string): Promise<void> {
   const publicUrl = parseBaseUrl(
     'KRONAUT_PUBLIC_URL',
     requireEnv(process.env, 'KRONAUT_PUBLIC_URL'),
   );
-  const id = await withOperator((deps) => registerBluesky(deps, publicUrl));
+  const id = await withOperator((deps) => registerMetadataApp(deps, provider, publicUrl));
   process.stdout.write(`${id}\n`);
 }
 
 async function registerWithSecrets(
-  provider: SecretAppProvider,
+  provider: string,
   clientId: string | undefined,
-  stdin: StdinShape,
+  registration: ClientSecretRegistration,
 ): Promise<void> {
-  if (clientId === undefined || !clientIdValid(provider, clientId)) {
+  if (clientId === undefined || !registration.clientIdPattern.test(clientId)) {
     const option = `--client-id <${provider} app id>`;
     throw new UsageError((m) => m.option_required({ option }));
   }
-  const secrets = await readStdinSecrets(stdin);
+  const secrets = await readStdinSecrets(registration.stdin);
   const ring = keyring();
   const id = await withOperator((deps) =>
     registerSecretApp({ ...deps, keyring: ring }, provider, clientId, secrets),
@@ -126,16 +121,14 @@ async function registerCommand(args: readonly string[]): Promise<void> {
   if (provider === undefined || extra.length > 0)
     throw new UsageError((m) => m.expected_one_provider({}));
   const clientId = values['client-id']?.trim();
-  const shape = registrationShape(provider);
-  if (shape === undefined) throw new UsageError((m) => m.provider_unsupported({}));
-  if (shape.clientIdLabel === null && clientId !== undefined)
-    throw new UsageError((m) => m.bluesky_client_id({}));
-  if (shape.stdin.length === 0) {
-    await registerWithoutSecrets();
+  const registration = cliRegistration(provider);
+  if (registration === undefined) throw new UsageError((m) => m.provider_unsupported({}));
+  if (registration.kind === 'client_secret') {
+    await registerWithSecrets(provider, clientId, registration);
     return;
   }
-  if (!isSecretAppProvider(provider)) throw new UsageError((m) => m.provider_unsupported({}));
-  await registerWithSecrets(provider, clientId, shape.stdin);
+  if (clientId !== undefined) throw new UsageError((m) => m.bluesky_client_id({}));
+  await registerWithoutSecrets(provider);
 }
 
 export async function providerAppCommand(args: readonly string[]): Promise<void> {

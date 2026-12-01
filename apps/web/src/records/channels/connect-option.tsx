@@ -119,10 +119,6 @@ function HandleForm({ provider, pending, connect }: OptionProps) {
   );
 }
 
-export function ConnectForm(props: OptionProps) {
-  return providerUi(props.provider).instance ? (
-    <ServerForm {...props} />
-  ) : (
-    <HandleForm {...props} />
-  );
+export function ConnectForm(props: OptionProps & { readonly instance: boolean }) {
+  return props.instance ? <ServerForm {...props} /> : <HandleForm {...props} />;
 }

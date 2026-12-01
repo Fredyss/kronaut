@@ -41,7 +41,7 @@ const manifest: ProviderManifest = {
   ...fakeManifest,
   id: TELEGRAM,
   workspaceApps: true,
-  auth: { ...fakeManifest.auth, kind: 'bot_token' },
+  auth: { connect: 'chat', kind: 'bot_token', refresh: 'none', warnLeadMs: 0 },
 };
 const runtime: ChatRuntime = {
   id: TELEGRAM,

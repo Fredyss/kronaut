@@ -980,7 +980,7 @@ export type ChannelsConnectStartResponses = {
 
 export type ChannelsConnectStartResponse = ChannelsConnectStartResponses[keyof ChannelsConnectStartResponses];
 
-export type ChannelsConnectTelegramData = {
+export type ChannelsConnectChatData = {
     body: {
         chat: string;
     };
@@ -989,21 +989,22 @@ export type ChannelsConnectTelegramData = {
     };
     path: {
         workspaceId: string;
+        provider: string;
     };
     query?: never;
-    url: '/v1/workspaces/{workspaceId}/channels/connect/telegram';
+    url: '/v1/workspaces/{workspaceId}/channels/connect/{provider}';
 };
 
-export type ChannelsConnectTelegramErrors = {
+export type ChannelsConnectChatErrors = {
     /**
      * Error
      */
     default: ApiError;
 };
 
-export type ChannelsConnectTelegramError = ChannelsConnectTelegramErrors[keyof ChannelsConnectTelegramErrors];
+export type ChannelsConnectChatError = ChannelsConnectChatErrors[keyof ChannelsConnectChatErrors];
 
-export type ChannelsConnectTelegramResponses = {
+export type ChannelsConnectChatResponses = {
     /**
      * OK
      */
@@ -1012,7 +1013,7 @@ export type ChannelsConnectTelegramResponses = {
     };
 };
 
-export type ChannelsConnectTelegramResponse = ChannelsConnectTelegramResponses[keyof ChannelsConnectTelegramResponses];
+export type ChannelsConnectChatResponse = ChannelsConnectChatResponses[keyof ChannelsConnectChatResponses];
 
 export type ChannelsProvidersData = {
     body?: never;
@@ -1039,7 +1040,10 @@ export type ChannelsProvidersResponses = {
     200: {
         items: Array<{
             availability: 'stable' | 'experimental' | 'limited';
+            connect: 'redirect' | 'chat';
             id: string;
+            instance: boolean;
+            loginHint: boolean;
         }>;
     };
 };

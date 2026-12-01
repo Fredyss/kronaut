@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clientIdValid,
-  isSecretAppProvider,
+  cliRegistration,
   type RegistrationShape,
   registerCommandLine,
   registrableProviders,
@@ -154,7 +154,7 @@ describe('client ids', () => {
   it.each(['bluesky', 'mastodon', 'constructor', '__proto__', ''])(
     'has no secret app for %j',
     (provider) => {
-      expect(isSecretAppProvider(provider)).toBe(false);
+      expect(cliRegistration(provider)?.kind).not.toBe('client_secret');
     },
   );
 });

@@ -53,12 +53,19 @@ export const pinterestManifest: ProviderManifest<PinterestSettings> = {
   apiVersion: { version: 'v5' },
   availability: { state: 'experimental', caveatKey: 'pinterest_business_accounts' },
   auth: {
+    connect: 'redirect',
     kind: 'oauth',
     refresh: 'rotating',
     accessTtlMs: 30 * DAY_MS,
     refreshTtlMs: 60 * DAY_MS,
     warnLeadMs: DAY_MS,
     scopes: PINTEREST_SCOPES,
+  },
+  registration: {
+    kind: 'client_secret',
+    clientIdLabel: 'pinterest app id',
+    clientIdPattern: /^\d{1,32}$/,
+    stdin: [{ secret: 'client_secret', env: 'PINTEREST_APP_SECRET' }],
   },
   postTypes: [
     {

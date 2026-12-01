@@ -27,7 +27,19 @@ export const facebookManifest: ProviderManifest<FacebookSettings> = {
   id: 'facebook',
   apiVersion: { version: 'v26.0' },
   availability: { state: 'experimental' },
-  auth: { kind: 'page_token', refresh: 'none', warnLeadMs: 7 * DAY_MS, scopes: FACEBOOK_SCOPES },
+  auth: {
+    connect: 'redirect',
+    kind: 'page_token',
+    refresh: 'none',
+    warnLeadMs: 7 * DAY_MS,
+    scopes: FACEBOOK_SCOPES,
+  },
+  registration: {
+    kind: 'client_secret',
+    clientIdLabel: 'meta app id',
+    clientIdPattern: /^\d{1,32}$/,
+    stdin: [{ secret: 'app_secret', env: 'META_APP_SECRET' }],
+  },
   postTypes: [
     {
       id: 'post',

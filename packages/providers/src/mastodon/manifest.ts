@@ -26,12 +26,14 @@ export const mastodonManifest: ProviderManifest<MastodonSettings> = {
   apiVersion: { version: '2026-10-26' },
   availability: { state: 'experimental' },
   auth: {
+    connect: 'redirect',
     kind: 'oauth',
     refresh: 'none',
     instanceScoped: true,
     warnLeadMs: 0,
     scopes: MASTODON_SCOPES,
   },
+  registration: { kind: 'on_demand' },
   postTypes: [
     {
       id: 'post',

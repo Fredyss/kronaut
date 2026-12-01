@@ -5,7 +5,7 @@ import type { TestDatabase } from '@kronaut/db/testing';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { persistConnection } from '../src/access/channels/connect.ts';
-import { registerBluesky } from '../src/actors/cli/provider-apps.ts';
+import { registerMetadataApp } from '../src/actors/cli/provider-apps.ts';
 import { createOwner } from '../src/actors/cli/users.ts';
 import type { Env } from '../src/base/config/config.ts';
 import { purposeKey } from '../src/base/crypto/crypto.ts';
@@ -33,7 +33,7 @@ export async function seed({ test, secret, publicUrl, env, logger }: SeedInput):
       },
       { ...OWNER, timezone: TIME_ZONE },
     );
-    const providerAppId = await registerBluesky({ db: operator, logger }, publicUrl);
+    const providerAppId = await registerMetadataApp({ db: operator, logger }, 'bluesky', publicUrl);
     await db.withTenant(owner.workspaceId, { kind: 'user', id: owner.userId }, (trx) =>
       persistConnection(trx, keyringFromEnv(env), {
         workspaceId: owner.workspaceId,

@@ -5,7 +5,8 @@ import type { DraftItem, DraftMedia, IssueCode } from './validate.ts';
 const BASE = {
   apiVersion: { version: 'test' },
   availability: { state: 'stable' },
-  auth: { kind: 'oauth', refresh: 'none', warnLeadMs: 0 },
+  auth: { connect: 'redirect', kind: 'oauth', refresh: 'none', warnLeadMs: 0 },
+  registration: { kind: 'on_demand' },
   settings: z.object({}),
   cost: { model: 'free' },
   verify: { mode: 'none', windowMs: 0 },

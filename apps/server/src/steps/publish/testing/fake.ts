@@ -11,6 +11,7 @@ import type {
   ProviderState,
   PublishItem,
   PublishOutcome,
+  RedirectAuth,
   RefreshKind,
   VerifyMode,
   VerifyOutcome,
@@ -106,11 +107,12 @@ export interface FakeProvider {
   requireSettings(keys: readonly string[]): void;
 }
 
-export const fakeManifest: ProviderManifest = {
+export const fakeManifest: ProviderManifest & { readonly auth: RedirectAuth } = {
   id: FAKE_PROVIDER,
   apiVersion: { version: '1' },
   availability: { state: 'stable' },
-  auth: { kind: 'oauth', refresh: 'none', warnLeadMs: 0 },
+  auth: { connect: 'redirect', kind: 'oauth', refresh: 'none', warnLeadMs: 0 },
+  registration: { kind: 'on_demand' },
   postTypes: [
     {
       id: 'post',
@@ -167,7 +169,8 @@ export function fakeProvider(): FakeProvider {
       return fakeManifest.postTypes.map((postType) => ({ ...postType, ...chain }));
     },
     get auth() {
-      return { kind: fakeManifest.auth.kind, refresh: auth.refresh, warnLeadMs: auth.warnLeadMs };
+      const { connect, kind } = fakeManifest.auth;
+      return { connect, kind, refresh: auth.refresh, warnLeadMs: auth.warnLeadMs };
     },
     get verify() {
       return { mode: config.mode, windowMs: config.windowMs };
