@@ -118,23 +118,22 @@ protected_paths:
   - tsconfig*.json
   - "**/tsconfig*.json"
   - vitest*.config.ts
-  - "**/package.json"
   - apps/server/e2e/playwright.config.ts
   - apps/web/.size-limit.js
   - .jscpd.json
   - .fallowrc.json
   - .gitleaks.toml
   - .nvmrc
-  - docs/adr/**
-  - infra/**
+  - docs/**
+  - infra/docker/**
+  - infra/compose/compose.yaml
+  - infra/compose/init-secrets.sh
+  - infra/compose/postgres-init/**
   - packages/db/schema/**
-  - packages/db/migrations/**
   - packages/credentials/**
   - packages/egress/**
   - apps/server/src/identity/auth/**
   - apps/server/src/entitlements/**
-  - pnpm-lock.yaml
-  - pnpm-workspace.yaml
   - LICENSE.md
   - NOTICE
   - AGENTS.md

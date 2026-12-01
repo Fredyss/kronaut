@@ -21,7 +21,8 @@ PRDs and their factory tasks. They work inside the ADRs, the schema and the arch
 
 ## Docs change at spec time
 
-- `docs/**`, `.factory/**` and every path in `protected_paths` are closed to build agents.
+- `docs/**` and every other path in `protected_paths` are closed to build agents. The runner also always closes `.factory/**`, `.claude/**` and `.git`.
+- Shared files stay open on purpose: migrations, `package.json` and the lockfile (only with `dependencies_allowed`), and the registry files. A task that touches a migration, a dependency file or another one-way-door path from ADR-0071 still waits for the maintainer through CODEOWNERS.
 - So any doc, ADR or other protected change a PRD needs is made while writing the spec, in its own PR, and merges before the tasks start.
 
 ## Translations
