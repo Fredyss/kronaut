@@ -9,10 +9,13 @@ import { openValue, sealValue } from './credential-seal.ts';
 
 export {
   loadProviderApp,
+  type SealedAppSecret,
+  type SealedBotToken,
   type SigningKeyRequest,
   sealAppSecret,
   sealBotToken,
   sealWorkspaceAppSecret,
+  sealWorkspaceBotToken,
 } from './provider-app-store.ts';
 
 export interface CredentialWrite {

@@ -3,6 +3,7 @@ import { HttpError } from '../../base/http/errors.ts';
 import { grantLacks, hidesGroups } from '../../base/http/grant-scopes.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { bindBrand } from './brand.ts';
+import { bindConnectChat } from './chat/connect-chat.ts';
 import { bindConnectCallback } from './connect-callback.ts';
 import { bindConnectStart } from './connect-start.ts';
 import { type ChannelRouteDeps, connectsByRedirect, SYSTEM } from './deps.ts';
@@ -12,6 +13,7 @@ import { bindPublicDocument } from './public-document.ts';
 import { selectionRoutes } from './selection/selection-routes.ts';
 import { bindShortenLinks } from './shorten-links.ts';
 import { bindSignature } from './signature.ts';
+import { botTokenRoutes } from './workspace-apps/bot-token-routes.ts';
 import { workspaceAppRoutes } from './workspace-apps/workspace-app-routes.ts';
 
 export type { ChannelRouteDeps } from './deps.ts';
@@ -57,6 +59,7 @@ export function channelRoutes(deps: ChannelRouteDeps): BoundRoute[] {
   return [
     bindConnectStart(deps),
     bindConnectCallback(deps),
+    bindConnectChat(deps),
     bindPublicDocument(deps),
     bindList(deps),
     bindConnectable(deps),
@@ -66,5 +69,6 @@ export function channelRoutes(deps: ChannelRouteDeps): BoundRoute[] {
     bindBrand(),
     ...selectionRoutes(deps),
     ...workspaceAppRoutes(deps),
+    ...botTokenRoutes(deps),
   ];
 }

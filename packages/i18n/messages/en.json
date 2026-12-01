@@ -82,6 +82,15 @@
   "channels_disconnect_google": "This also revokes Kronaut's access at Google. Other YouTube channels connected with the same Google account will need to reconnect.",
   "channels_disconnect_discord": "This also removes Kronaut's webhook from the Discord channel.",
   "channels_disconnect_discord_bot": "Kronaut's bot stays in the Discord server until you remove it in the server settings.",
+  "channels_chat_label": "Channel username or ID",
+  "channels_chat_placeholder": "@yourchannel",
+  "channels_chat_hint": "First make your workspace's bot an admin of the channel with the right to post messages.",
+  "channels_chat_not_found": "Telegram can't find this channel. Check the username, or add your bot to the channel first.",
+  "channels_chat_not_a_channel": "This is a group or a person. Only channels can be added.",
+  "channels_chat_bot_not_admin": "Your bot isn't an admin of this channel with the right to post messages. Change that in the channel's settings and try again.",
+  "channels_chat_no_bot": "Your workspace has no working Telegram bot. An owner or admin can add one in Settings, Own apps.",
+  "channels_chat_own_apps": "Set up the bot",
+  "channels_disconnect_telegram": "Kronaut only forgets this channel. To stop the bot from posting, remove it from the channel's admins in Telegram.",
   "channels_disconnect_data": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -161,6 +170,7 @@
   "provider_mastodon": "Mastodon",
   "provider_pinterest": "Pinterest",
   "provider_threads": "Threads",
+  "provider_telegram": "Telegram",
   "provider_x_com": "X",
   "provider_youtube": "YouTube",
   "compose_image_preview": "Preview of image {position}",

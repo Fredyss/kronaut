@@ -1,37 +1,26 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
 import { HttpError } from '../../../base/http/errors.ts';
-import { pathId } from '../../../base/http/params.ts';
-import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { clientIdValid, isSecretAppProvider } from '../../../base/providers/registration.ts';
 import type { ChannelRouteDeps } from '../deps.ts';
+import { disableWorkspaceApp, registerWorkspaceApp, replaceWorkspaceAppSecret } from './save.ts';
+import { listWorkspaceApps } from './store.ts';
 import {
-  disableWorkspaceApp,
-  registerWorkspaceApp,
-  replaceWorkspaceAppSecret,
-  type WorkspaceAppActor,
-} from './save.ts';
-import { listWorkspaceApps, type WorkspaceAppRow } from './store.ts';
+  actorOf,
+  itemOf,
+  PATH,
+  ProviderParams,
+  RULES,
+  supportedEntry,
+  WorkspaceAppSchema,
+} from './workspace-app-http.ts';
 
-const PATH = '/v1/workspaces/:workspaceId/provider-apps';
 const SECRET = /^[\x21-\x7e]{1,512}$/;
-const PROVIDER = /^[a-z0-9_]{2,32}$/;
 
 const WorkspaceParams = z.object({ workspaceId: z.string() });
-const ProviderParams = z.object({ workspaceId: z.string(), provider: z.string() });
 const ClientSecret = z.string().trim().regex(SECRET);
-
-const WorkspaceAppSchema = z.object({
-  provider: z.string(),
-  clientId: z.string(),
-  status: z.enum(['active', 'misconfigured', 'disabled']),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-});
-
-const RULES =
-  "The client secret is write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on body.provider); today that is x_com. Owners and admins only, never an API key.";
 
 const listRoute = defineRoute({
   id: 'provider_apps.list',
@@ -92,37 +81,6 @@ const disableRoute = defineRoute({
   tags: ['provider-apps'],
 });
 
-function itemOf(row: WorkspaceAppRow) {
-  return WorkspaceAppSchema.parse({
-    provider: row.provider,
-    clientId: row.client_id,
-    status: row.status,
-    createdAt: row.created_at.toISOString(),
-    updatedAt: row.updated_at.toISOString(),
-  });
-}
-
-function actorOf(
-  deps: ChannelRouteDeps,
-  ctx: RequestContext,
-  workspace: string,
-): WorkspaceAppActor {
-  const workspaceId = pathId('workspace', workspace);
-  ctx.authorize('provider_apps:manage', { workspaceId });
-  if (ctx.session === null) throw new HttpError('internal', 'The route needs a session.');
-  return { ctx, keyring: deps.keyring, workspaceId, userId: ctx.session.userId };
-}
-
-function supportedProvider(providers: ProviderRegistry, provider: string, path: string): string {
-  const entry = PROVIDER.test(provider) ? providers.get(provider) : undefined;
-  if (entry?.manifest.workspaceApps !== true) {
-    throw new HttpError('unprocessable', 'This provider does not take a workspace app.', {
-      details: [{ path, code: 'not_supported' }],
-    });
-  }
-  return provider;
-}
-
 function supportedProviders(providers: ProviderRegistry): string[] {
   return providers
     .list()
@@ -149,7 +107,8 @@ export function workspaceAppRoutes(deps: ChannelRouteDeps): BoundRoute[] {
     }),
     bindRoute(registerRoute, async ({ params, body }, ctx) => {
       const actor = actorOf(deps, ctx, params.workspaceId);
-      const provider = supportedProvider(deps.providers, body.provider, 'body.provider');
+      const { provider } = body;
+      supportedEntry(deps.providers, { provider, path: 'body.provider', shape: 'client_secret' });
       const clientId = validClientId(provider, body.clientId);
       const row = await registerWorkspaceApp(actor, {
         provider,
@@ -160,13 +119,15 @@ export function workspaceAppRoutes(deps: ChannelRouteDeps): BoundRoute[] {
     }),
     bindRoute(replaceSecretRoute, async ({ params, body }, ctx) => {
       const actor = actorOf(deps, ctx, params.workspaceId);
-      const provider = supportedProvider(deps.providers, params.provider, 'params.provider');
+      const { provider } = params;
+      supportedEntry(deps.providers, { provider, path: 'params.provider', shape: 'client_secret' });
       const row = await replaceWorkspaceAppSecret(actor, provider, body.clientSecret);
       return { body: itemOf(row) };
     }),
     bindRoute(disableRoute, async ({ params }, ctx) => {
       const actor = actorOf(deps, ctx, params.workspaceId);
-      const provider = supportedProvider(deps.providers, params.provider, 'params.provider');
+      const { provider } = params;
+      supportedEntry(deps.providers, { provider, path: 'params.provider', shape: 'any' });
       await disableWorkspaceApp(actor, provider);
       return { body: undefined };
     }),

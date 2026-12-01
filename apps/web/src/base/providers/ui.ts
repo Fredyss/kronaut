@@ -21,11 +21,13 @@ export interface ProviderUi {
   readonly badge: string;
   readonly loginHint: boolean;
   readonly instance: boolean;
+  readonly chat?: boolean;
   readonly followers?: boolean;
   readonly insights?: boolean;
   readonly googleGrant?: boolean;
   readonly removesWebhook?: boolean;
   readonly botStays?: boolean;
+  readonly botAdmin?: boolean;
   readonly maxImageBytes: number;
   readonly maxTotalImageBytes?: number;
   readonly imageTypes: readonly string[];
@@ -137,6 +139,18 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
     imageTypes: ['image/jpeg', 'image/png'],
     publishType: (media) =>
       media.video ? { kind: 'ok', publishType: 'video' } : imagePost(20)(media),
+  },
+  telegram: {
+    name: () => m.provider_telegram(),
+    badge: 'bg-sky-500',
+    loginHint: false,
+    instance: false,
+    chat: true,
+    botAdmin: true,
+    maxImageBytes: 0,
+    imageTypes: [],
+    publishType: ({ images, video }) =>
+      images > 0 || video ? { kind: 'unsupported' } : { kind: 'ok', publishType: 'message' },
   },
   x_com: {
     name: () => m.provider_x_com(),

@@ -25,6 +25,18 @@ describe('workspaceAppErrors', () => {
     ).toEqual({ clientSecret: settingsText.settings_workspace_apps_client_secret_invalid() });
   });
 
+  it('shows a refused, malformed or changed bot token at the token field', () => {
+    const invalid = settingsText.settings_workspace_apps_bot_token_invalid();
+    for (const code of ['invalid_format', 'bot_token_invalid']) {
+      expect(workspaceAppErrors(failed(422, 'unprocessable', ['body.botToken', code]))).toEqual({
+        botToken: invalid,
+      });
+    }
+    expect(workspaceAppErrors(failed(409, 'conflict', ['body.botToken', 'bot_changed']))).toEqual({
+      botToken: settingsText.settings_workspace_apps_bot_changed(),
+    });
+  });
+
   it('shows an existing app and an unsupported provider for the whole form', () => {
     expect(
       workspaceAppErrors(failed(409, 'conflict', ['body.provider', 'workspace_app_exists'])),

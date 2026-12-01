@@ -45,6 +45,7 @@ const PROVIDERS = {
   linkedin: 'provider_linkedin',
   mastodon: 'provider_mastodon',
   pinterest: 'provider_pinterest',
+  telegram: 'provider_telegram',
   threads: 'provider_threads',
   x_com: 'provider_x_com',
   youtube: 'provider_youtube',

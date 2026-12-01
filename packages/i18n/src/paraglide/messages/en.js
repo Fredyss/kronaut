@@ -59,6 +59,14 @@
 /** @typedef {{}} Channels_Brand_ArchivedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Brand_OfInputs */
 /** @typedef {{}} Channels_Brand_SavedInputs */
+/** @typedef {{}} Channels_Chat_Bot_Not_AdminInputs */
+/** @typedef {{}} Channels_Chat_HintInputs */
+/** @typedef {{}} Channels_Chat_LabelInputs */
+/** @typedef {{}} Channels_Chat_No_BotInputs */
+/** @typedef {{}} Channels_Chat_Not_A_ChannelInputs */
+/** @typedef {{}} Channels_Chat_Not_FoundInputs */
+/** @typedef {{}} Channels_Chat_Own_AppsInputs */
+/** @typedef {{}} Channels_Chat_PlaceholderInputs */
 /** @typedef {{}} Channels_Connect_Bad_UrlInputs */
 /** @typedef {{}} Channels_Connect_BodyInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Connect_ButtonInputs */
@@ -77,6 +85,7 @@
 /** @typedef {{}} Channels_Disconnect_DiscordInputs */
 /** @typedef {{}} Channels_Disconnect_Discord_BotInputs */
 /** @typedef {{}} Channels_Disconnect_GoogleInputs */
+/** @typedef {{}} Channels_Disconnect_TelegramInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_DisconnectedInputs */
 /** @typedef {{}} Channels_Empty_BodyInputs */
 /** @typedef {{}} Channels_Empty_TitleInputs */
@@ -351,6 +360,7 @@
 /** @typedef {{}} Provider_LinkedinInputs */
 /** @typedef {{}} Provider_MastodonInputs */
 /** @typedef {{}} Provider_PinterestInputs */
+/** @typedef {{}} Provider_TelegramInputs */
 /** @typedef {{}} Provider_ThreadsInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
@@ -681,6 +691,38 @@ export const channels_brand_saved = /** @type {(inputs: Channels_Brand_SavedInpu
 	return /** @type {LocalizedString} */ (`Channel moved to another brand`)
 };
 
+export const channels_chat_bot_not_admin = /** @type {(inputs: Channels_Chat_Bot_Not_AdminInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your bot isn't an admin of this channel with the right to post messages. Change that in the channel's settings and try again.`)
+};
+
+export const channels_chat_hint = /** @type {(inputs: Channels_Chat_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`First make your workspace's bot an admin of the channel with the right to post messages.`)
+};
+
+export const channels_chat_label = /** @type {(inputs: Channels_Chat_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Channel username or ID`)
+};
+
+export const channels_chat_no_bot = /** @type {(inputs: Channels_Chat_No_BotInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your workspace has no working Telegram bot. An owner or admin can add one in Settings, Own apps.`)
+};
+
+export const channels_chat_not_a_channel = /** @type {(inputs: Channels_Chat_Not_A_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This is a group or a person. Only channels can be added.`)
+};
+
+export const channels_chat_not_found = /** @type {(inputs: Channels_Chat_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Telegram can't find this channel. Check the username, or add your bot to the channel first.`)
+};
+
+export const channels_chat_own_apps = /** @type {(inputs: Channels_Chat_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Set up the bot`)
+};
+
+export const channels_chat_placeholder = /** @type {(inputs: Channels_Chat_PlaceholderInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`@yourchannel`)
+};
+
 export const channels_connect_bad_url = /** @type {(inputs: Channels_Connect_Bad_UrlInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The network returned an unsafe sign-in address, so connecting stopped.`)
 };
@@ -753,6 +795,10 @@ export const channels_disconnect_discord_bot = /** @type {(inputs: Channels_Disc
 
 export const channels_disconnect_google = /** @type {(inputs: Channels_Disconnect_GoogleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This also revokes Kronaut's access at Google. Other YouTube channels connected with the same Google account will need to reconnect.`)
+};
+
+export const channels_disconnect_telegram = /** @type {(inputs: Channels_Disconnect_TelegramInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut only forgets this channel. To stop the bot from posting, remove it from the channel's admins in Telegram.`)
 };
 
 export const channels_disconnected = /** @type {(inputs: Channels_DisconnectedInputs) => LocalizedString} */ (i) => {
@@ -1882,6 +1928,10 @@ export const provider_mastodon = /** @type {(inputs: Provider_MastodonInputs) =>
 
 export const provider_pinterest = /** @type {(inputs: Provider_PinterestInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pinterest`)
+};
+
+export const provider_telegram = /** @type {(inputs: Provider_TelegramInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Telegram`)
 };
 
 export const provider_threads = /** @type {(inputs: Provider_ThreadsInputs) => LocalizedString} */ () => {

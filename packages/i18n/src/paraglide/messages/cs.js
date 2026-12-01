@@ -59,6 +59,14 @@
 /** @typedef {{}} Channels_Brand_ArchivedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Brand_OfInputs */
 /** @typedef {{}} Channels_Brand_SavedInputs */
+/** @typedef {{}} Channels_Chat_Bot_Not_AdminInputs */
+/** @typedef {{}} Channels_Chat_HintInputs */
+/** @typedef {{}} Channels_Chat_LabelInputs */
+/** @typedef {{}} Channels_Chat_No_BotInputs */
+/** @typedef {{}} Channels_Chat_Not_A_ChannelInputs */
+/** @typedef {{}} Channels_Chat_Not_FoundInputs */
+/** @typedef {{}} Channels_Chat_Own_AppsInputs */
+/** @typedef {{}} Channels_Chat_PlaceholderInputs */
 /** @typedef {{}} Channels_Connect_Bad_UrlInputs */
 /** @typedef {{}} Channels_Connect_BodyInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_Connect_ButtonInputs */
@@ -77,6 +85,7 @@
 /** @typedef {{}} Channels_Disconnect_DiscordInputs */
 /** @typedef {{}} Channels_Disconnect_Discord_BotInputs */
 /** @typedef {{}} Channels_Disconnect_GoogleInputs */
+/** @typedef {{}} Channels_Disconnect_TelegramInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Channels_DisconnectedInputs */
 /** @typedef {{}} Channels_Empty_BodyInputs */
 /** @typedef {{}} Channels_Empty_TitleInputs */
@@ -351,6 +360,7 @@
 /** @typedef {{}} Provider_LinkedinInputs */
 /** @typedef {{}} Provider_MastodonInputs */
 /** @typedef {{}} Provider_PinterestInputs */
+/** @typedef {{}} Provider_TelegramInputs */
 /** @typedef {{}} Provider_ThreadsInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
@@ -685,6 +695,38 @@ export const channels_brand_saved = /** @type {(inputs: Channels_Brand_SavedInpu
 	return /** @type {LocalizedString} */ (`Kanál teď patří k jiné značce`)
 };
 
+export const channels_chat_bot_not_admin = /** @type {(inputs: Channels_Chat_Bot_Not_AdminInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Váš bot není správcem tohoto kanálu s právem zveřejňovat zprávy. Změňte to v nastavení kanálu a zkuste to znovu.`)
+};
+
+export const channels_chat_hint = /** @type {(inputs: Channels_Chat_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejdřív z bota svého pracovního prostoru udělejte správce kanálu s právem zveřejňovat zprávy.`)
+};
+
+export const channels_chat_label = /** @type {(inputs: Channels_Chat_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uživatelské jméno nebo ID kanálu`)
+};
+
+export const channels_chat_no_bot = /** @type {(inputs: Channels_Chat_No_BotInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Váš pracovní prostor nemá funkčního bota pro Telegram. Vlastník nebo správce ho může přidat v Nastavení, v části Vlastní aplikace.`)
+};
+
+export const channels_chat_not_a_channel = /** @type {(inputs: Channels_Chat_Not_A_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tohle je skupina nebo osoba. Přidat jdou jen kanály.`)
+};
+
+export const channels_chat_not_found = /** @type {(inputs: Channels_Chat_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Telegram tento kanál nenašel. Zkontrolujte uživatelské jméno, nebo nejdřív přidejte do kanálu svého bota.`)
+};
+
+export const channels_chat_own_apps = /** @type {(inputs: Channels_Chat_Own_AppsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavit bota`)
+};
+
+export const channels_chat_placeholder = /** @type {(inputs: Channels_Chat_PlaceholderInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`@vaskanal`)
+};
+
 export const channels_connect_bad_url = /** @type {(inputs: Channels_Connect_Bad_UrlInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Síť vrátila nebezpečnou přihlašovací adresu, proto se připojování zastavilo.`)
 };
@@ -759,6 +801,10 @@ export const channels_disconnect_discord_bot = /** @type {(inputs: Channels_Disc
 
 export const channels_disconnect_google = /** @type {(inputs: Channels_Disconnect_GoogleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tím se zruší i přístup Kronautu u Googlu. Ostatní kanály YouTube připojené přes stejný účet Google bude potřeba připojit znovu.`)
+};
+
+export const channels_disconnect_telegram = /** @type {(inputs: Channels_Disconnect_TelegramInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut na tento kanál jen zapomene. Pokud nechcete, aby bot dál zveřejňoval, odeberte ho v Telegramu ze správců kanálu.`)
 };
 
 export const channels_disconnected = /** @type {(inputs: Channels_DisconnectedInputs) => LocalizedString} */ (i) => {
@@ -1912,6 +1958,10 @@ export const provider_mastodon = /** @type {(inputs: Provider_MastodonInputs) =>
 
 export const provider_pinterest = /** @type {(inputs: Provider_PinterestInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pinterest`)
+};
+
+export const provider_telegram = /** @type {(inputs: Provider_TelegramInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Telegram`)
 };
 
 export const provider_threads = /** @type {(inputs: Provider_ThreadsInputs) => LocalizedString} */ () => {

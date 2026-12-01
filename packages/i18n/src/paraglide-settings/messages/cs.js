@@ -212,6 +212,20 @@
 /** @typedef {{}} Settings_ToleranceInputs */
 /** @typedef {{}} Settings_Webhooks_NavInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Active_NoteInputs */
+/** @typedef {{}} Settings_Workspace_Apps_BotInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_Active_NoteInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_ChangedInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_IntroInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_MisconfiguredInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_SaveInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_SavedInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_AdminInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_ChannelInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Bot_Step_CreateInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Step_TokenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_TakenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_TokenInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Bot_Token_InvalidInputs */
 /** @typedef {{}} Settings_Workspace_Apps_CallbackInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Callback_HintInputs */
 /** @typedef {{}} Settings_Workspace_Apps_CancelInputs */
@@ -231,12 +245,14 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_NavInputs */
 /** @typedef {{}} Settings_Workspace_Apps_New_SecretInputs */
+/** @typedef {{}} Settings_Workspace_Apps_New_TokenInputs */
 /** @typedef {{}} Settings_Workspace_Apps_NoneInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Not_SupportedInputs */
 /** @typedef {{ provider: NonNullable<unknown> }} Settings_Workspace_Apps_Own_HintInputs */
 /** @typedef {{}} Settings_Workspace_Apps_RegisterInputs */
 /** @typedef {{}} Settings_Workspace_Apps_RegisteredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_ReplaceInputs */
+/** @typedef {{}} Settings_Workspace_Apps_Replace_TokenInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Save_SecretInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Secret_ReplacedInputs */
 /** @typedef {{}} Settings_Workspace_Apps_StatusInputs */
@@ -1143,6 +1159,62 @@ export const settings_workspace_apps_active_note = /** @type {(inputs: Settings_
 	return /** @type {LocalizedString} */ (`Nové kanály sítě ${i?.provider} se připojují přes tuto aplikaci a síť ${i?.provider} účtuje vašemu vývojářskému účtu.`)
 };
 
+export const settings_workspace_apps_bot = /** @type {(inputs: Settings_Workspace_Apps_BotInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bot`)
+};
+
+export const settings_workspace_apps_bot_active_note = /** @type {(inputs: Settings_Workspace_Apps_Bot_Active_NoteInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut zveřejňuje do vašich kanálů sítě ${i?.provider} jako tento bot.`)
+};
+
+export const settings_workspace_apps_bot_changed = /** @type {(inputs: Settings_Workspace_Apps_Bot_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento token patří jinému botovi. Vaše kanály si za správce vybraly současného bota, takže pokud chcete bota vyměnit, nejdřív tuto aplikaci vypněte.`)
+};
+
+export const settings_workspace_apps_bot_intro = /** @type {(inputs: Settings_Workspace_Apps_Bot_IntroInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut zveřejňuje do kanálů sítě ${i?.provider} přes vlastního bota vašeho pracovního prostoru. Příspěvky se zobrazí pod jménem a obrázkem bota.`)
+};
+
+export const settings_workspace_apps_bot_misconfigured = /** @type {(inputs: Settings_Workspace_Apps_Bot_MisconfiguredInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Síť ${i?.provider} odmítla token tohoto bota. Dokud sem nevložíte nový token od @BotFather, zveřejňování do jeho kanálů selže.`)
+};
+
+export const settings_workspace_apps_bot_save = /** @type {(inputs: Settings_Workspace_Apps_Bot_SaveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uložit bota`)
+};
+
+export const settings_workspace_apps_bot_saved = /** @type {(inputs: Settings_Workspace_Apps_Bot_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bot je uložený`)
+};
+
+export const settings_workspace_apps_bot_step_admin = /** @type {(inputs: Settings_Workspace_Apps_Bot_Step_AdminInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidejte bota do každého kanálu jako správce s právem zveřejňovat zprávy.`)
+};
+
+export const settings_workspace_apps_bot_step_channel = /** @type {(inputs: Settings_Workspace_Apps_Bot_Step_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pak přidejte každý kanál v části Kanály.`)
+};
+
+export const settings_workspace_apps_bot_step_create = /** @type {(inputs: Settings_Workspace_Apps_Bot_Step_CreateInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`V síti ${i?.provider} otevřete @BotFather, pošlete mu /newbot a postupujte podle kroků.`)
+};
+
+export const settings_workspace_apps_bot_step_token = /** @type {(inputs: Settings_Workspace_Apps_Bot_Step_TokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkopírujte token, který vám @BotFather pošle, a vložte ho níže.`)
+};
+
+export const settings_workspace_apps_bot_taken = /** @type {(inputs: Settings_Workspace_Apps_Bot_TakenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento bot je na tomto serveru už zaregistrovaný.`)
+};
+
+export const settings_workspace_apps_bot_token = /** @type {(inputs: Settings_Workspace_Apps_Bot_TokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Token bota`)
+};
+
+export const settings_workspace_apps_bot_token_invalid = /** @type {(inputs: Settings_Workspace_Apps_Bot_Token_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Telegram tento token nepřijal. Zkopírujte ho od @BotFather znovu.`)
+};
+
 export const settings_workspace_apps_callback = /** @type {(inputs: Settings_Workspace_Apps_CallbackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Adresa zpětného volání`)
 };
@@ -1219,6 +1291,10 @@ export const settings_workspace_apps_new_secret = /** @type {(inputs: Settings_W
 	return /** @type {LocalizedString} */ (`Nový tajný klíč klienta`)
 };
 
+export const settings_workspace_apps_new_token = /** @type {(inputs: Settings_Workspace_Apps_New_TokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nový token bota`)
+};
+
 export const settings_workspace_apps_none = /** @type {(inputs: Settings_Workspace_Apps_NoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Na tomto serveru žádná síť vlastní aplikaci pracovního prostoru nepřijímá.`)
 };
@@ -1241,6 +1317,10 @@ export const settings_workspace_apps_registered = /** @type {(inputs: Settings_W
 
 export const settings_workspace_apps_replace = /** @type {(inputs: Settings_Workspace_Apps_ReplaceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nahradit tajný klíč`)
+};
+
+export const settings_workspace_apps_replace_token = /** @type {(inputs: Settings_Workspace_Apps_Replace_TokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahradit token`)
 };
 
 export const settings_workspace_apps_save_secret = /** @type {(inputs: Settings_Workspace_Apps_Save_SecretInputs) => LocalizedString} */ () => {

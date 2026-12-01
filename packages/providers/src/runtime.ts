@@ -7,6 +7,7 @@ import { instagramRuntime } from './instagram/runtime.ts';
 import { linkedinRuntime } from './linkedin/runtime.ts';
 import { mastodonRuntime } from './mastodon/runtime.ts';
 import { pinterestRuntime } from './pinterest/runtime.ts';
+import { telegramRuntime } from './telegram/runtime.ts';
 import { threadsRuntime } from './threads/runtime.ts';
 import { xRuntime } from './x-com/runtime.ts';
 import { youtubeRuntime } from './youtube/runtime.ts';
@@ -20,6 +21,7 @@ export const runtimes: readonly ProviderRuntime[] = [
   linkedinRuntime,
   mastodonRuntime,
   pinterestRuntime,
+  telegramRuntime,
   threadsRuntime,
   xRuntime,
   youtubeRuntime,

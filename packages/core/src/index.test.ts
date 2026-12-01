@@ -35,6 +35,7 @@ it('re-exports the public runtime names of every module', () => {
     'encodePublicId',
     'formatRule',
     'isAction',
+    'isChatRuntime',
     'isCreditsDepleted',
     'isGrantableScope',
     'isProviderFailure',

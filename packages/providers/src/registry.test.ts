@@ -1,3 +1,4 @@
+import { isChatRuntime } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
 import { conformanceProblems } from './_kit/conformance.ts';
 import { scriptedHttp, testBaseContext } from './_kit/testing.ts';
@@ -126,12 +127,20 @@ describe('provider registry', () => {
     expect(manualOnly.map((manifest) => manifest.id)).toEqual(['pinterest']);
   });
 
-  it('marks only x_com as no-repeats, duplicate-text warning and workspace apps', () => {
+  it('marks x_com as no-repeats and duplicate-text warning, and x_com and telegram as workspace apps', () => {
     const ids = (flag: 'noRepeats' | 'warnDuplicateText' | 'workspaceApps') =>
       manifests.filter((manifest) => manifest[flag] === true).map((manifest) => manifest.id);
     expect(ids('noRepeats')).toEqual(['x_com']);
     expect(ids('warnDuplicateText')).toEqual(['x_com']);
-    expect(ids('workspaceApps')).toEqual(['x_com']);
+    expect(ids('workspaceApps')).toEqual(['telegram', 'x_com']);
+  });
+
+  it('connects only telegram by chat, through a workspace bot', () => {
+    const chat = runtimes.filter((runtime) => isChatRuntime(runtime));
+    expect(chat.map((runtime) => runtime.id)).toEqual(['telegram']);
+    const manifest = manifests.find((entry) => entry.id === 'telegram');
+    expect(manifest?.auth.kind).toBe('bot_token');
+    expect(manifest?.workspaceApps).toBe(true);
   });
 
   it('declares setup caveats for exactly the providers with a setup limit', () => {

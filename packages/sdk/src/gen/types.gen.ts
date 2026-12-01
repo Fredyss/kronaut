@@ -980,6 +980,40 @@ export type ChannelsConnectStartResponses = {
 
 export type ChannelsConnectStartResponse = ChannelsConnectStartResponses[keyof ChannelsConnectStartResponses];
 
+export type ChannelsConnectTelegramData = {
+    body: {
+        chat: string;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/channels/connect/telegram';
+};
+
+export type ChannelsConnectTelegramErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ChannelsConnectTelegramError = ChannelsConnectTelegramErrors[keyof ChannelsConnectTelegramErrors];
+
+export type ChannelsConnectTelegramResponses = {
+    /**
+     * OK
+     */
+    200: {
+        connected: Array<string>;
+    };
+};
+
+export type ChannelsConnectTelegramResponse = ChannelsConnectTelegramResponses[keyof ChannelsConnectTelegramResponses];
+
 export type ChannelsProvidersData = {
     body?: never;
     path: {
@@ -4599,6 +4633,7 @@ export type ProviderAppsListResponses = {
      */
     200: {
         items: Array<{
+            botUsername: string | null;
             clientId: string;
             createdAt: string;
             provider: string;
@@ -4641,6 +4676,7 @@ export type ProviderAppsRegisterResponses = {
      * OK
      */
     201: {
+        botUsername: string | null;
         clientId: string;
         createdAt: string;
         provider: string;
@@ -4650,6 +4686,46 @@ export type ProviderAppsRegisterResponses = {
 };
 
 export type ProviderAppsRegisterResponse = ProviderAppsRegisterResponses[keyof ProviderAppsRegisterResponses];
+
+export type ProviderAppsSaveBotTokenData = {
+    body: {
+        botToken: string;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        provider: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/provider-apps/{provider}/bot-token';
+};
+
+export type ProviderAppsSaveBotTokenErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ProviderAppsSaveBotTokenError = ProviderAppsSaveBotTokenErrors[keyof ProviderAppsSaveBotTokenErrors];
+
+export type ProviderAppsSaveBotTokenResponses = {
+    /**
+     * OK
+     */
+    200: {
+        botUsername: string | null;
+        clientId: string;
+        createdAt: string;
+        provider: string;
+        status: 'active' | 'misconfigured' | 'disabled';
+        updatedAt: string;
+    };
+};
+
+export type ProviderAppsSaveBotTokenResponse = ProviderAppsSaveBotTokenResponses[keyof ProviderAppsSaveBotTokenResponses];
 
 export type ProviderAppsDisableData = {
     body?: never;
@@ -4711,6 +4787,7 @@ export type ProviderAppsReplaceSecretResponses = {
      * OK
      */
     200: {
+        botUsername: string | null;
         clientId: string;
         createdAt: string;
         provider: string;

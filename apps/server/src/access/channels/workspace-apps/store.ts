@@ -6,12 +6,21 @@ export interface WorkspaceAppRow {
   readonly id: string;
   readonly provider: string;
   readonly client_id: string;
+  readonly bot_username: string | null;
   readonly status: string;
   readonly created_at: Date;
   readonly updated_at: Date;
 }
 
-const COLUMNS = ['id', 'provider', 'client_id', 'status', 'created_at', 'updated_at'] as const;
+const COLUMNS = [
+  'id',
+  'provider',
+  'client_id',
+  'bot_username',
+  'status',
+  'created_at',
+  'updated_at',
+] as const;
 
 // A live workspace app decides who pays: a misconfigured one fails the connect rather than binding the channel to
 // the instance app.
@@ -47,6 +56,7 @@ export async function liveWorkspaceApp(
   trx: TenantDb,
   workspaceId: string,
   provider: string,
+  { lock = true }: { readonly lock?: boolean } = {},
 ): Promise<WorkspaceAppRow | null> {
   const row = await trx
     .selectFrom('provider_apps')
@@ -54,7 +64,7 @@ export async function liveWorkspaceApp(
     .where('workspace_id', '=', workspaceId)
     .where('provider', '=', provider)
     .where('status', '<>', 'disabled')
-    .forUpdate()
+    .$if(lock, (query) => query.forUpdate())
     .executeTakeFirst();
   return row ?? null;
 }

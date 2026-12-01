@@ -1,4 +1,10 @@
-import { providerAppsDisable, providerAppsRegister, providerAppsReplaceSecret } from '@kronaut/sdk';
+import {
+  type Client,
+  providerAppsDisable,
+  providerAppsRegister,
+  providerAppsReplaceSecret,
+  providerAppsSaveBotToken,
+} from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
@@ -59,22 +65,49 @@ export function useRegisterApp(workspaceId: string, provider: string) {
   });
 }
 
-export function useReplaceSecret(workspaceId: string, provider: string, onDone: () => void) {
+interface AppWrite {
+  send(client: Client, value: string): Promise<WorkspaceApp>;
+  saved(): string;
+  onDone(): void;
+}
+
+function useSaveApp(workspaceId: string, write: AppWrite) {
   const client = useApiClient();
   const cache = useAppsCache(workspaceId);
   return useMutation({
-    mutationFn: async (clientSecret: string) => {
-      const path = { workspaceId, provider };
+    mutationFn: (value: string) => write.send(client, value),
+    onSuccess: (app) => {
+      cache.saved(app);
+      toast(write.saved());
+      write.onDone();
+    },
+    onSettled: cache.refetch,
+  });
+}
+
+export function useReplaceSecret(workspaceId: string, provider: string, onDone: () => void) {
+  const path = { workspaceId, provider };
+  return useSaveApp(workspaceId, {
+    send: async (client, clientSecret) => {
       const body = { clientSecret: clientSecret.trim() };
       const headers = idempotency(keyFor(null, `${workspaceId}:${provider}`));
       return (await providerAppsReplaceSecret({ client, path, body, headers })).data;
     },
-    onSuccess: (app) => {
-      cache.saved(app);
-      toast(settingsText.settings_workspace_apps_secret_replaced());
-      onDone();
+    saved: () => settingsText.settings_workspace_apps_secret_replaced(),
+    onDone,
+  });
+}
+
+export function useSaveBotToken(workspaceId: string, provider: string, onDone: () => void) {
+  const path = { workspaceId, provider };
+  return useSaveApp(workspaceId, {
+    send: async (client, botToken) => {
+      const body = { botToken: botToken.trim() };
+      const headers = idempotency(keyFor(null, `${workspaceId}:${provider}:bot`));
+      return (await providerAppsSaveBotToken({ client, path, body, headers })).data;
     },
-    onSettled: cache.refetch,
+    saved: () => settingsText.settings_workspace_apps_bot_saved(),
+    onDone,
   });
 }
 

@@ -65,6 +65,7 @@ const LAZY = {
   'name field JS': ['name-field', '5 KB'],
   'repeat control JS': ['repeat-fieldset', '5 KB'],
   'CSV import JS': ['import-dialog', '10 KB'],
+  'add channel JS': ['add-channel', '5 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 

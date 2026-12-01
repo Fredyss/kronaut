@@ -49,7 +49,9 @@ INSERT INTO expected_app VALUES
   ('organizations', 'SELECT,UPDATE(name)'),
   ('provider_app_incidents', 'INSERT,SELECT,UPDATE'),
   ('provider_app_keys', 'SELECT'),
-  ('provider_apps', 'INSERT,SELECT,UPDATE(client_secret_ciphertext),UPDATE(client_secret_nonce),'
+  ('provider_apps', 'INSERT,SELECT,UPDATE(bot_token_ciphertext),UPDATE(bot_token_kek_version),'
+                    'UPDATE(bot_token_nonce),UPDATE(bot_token_wrapped_dek),UPDATE(bot_username),'
+                    'UPDATE(client_secret_ciphertext),UPDATE(client_secret_nonce),'
                     'UPDATE(client_secret_wrapped_dek),UPDATE(kek_version),UPDATE(last_verified_at),UPDATE(status)'),
   ('rate_buckets', 'INSERT,SELECT,UPDATE'),
   ('security_events', 'INSERT,SELECT'),
