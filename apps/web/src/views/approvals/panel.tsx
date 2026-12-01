@@ -23,20 +23,21 @@ interface Viewer {
   readonly brandIds: readonly (string | null)[];
 }
 
-function isRequester(request: ApprovalRequest, me: Me): boolean {
+function openedByMe(request: ApprovalRequest, me: Me): boolean {
   return request.requestedBy.kind === 'user' && request.requestedBy.id === me.user.id;
 }
 
 function OpenActions({ scope, request, viewer }: Actions) {
-  const own = isRequester(request, viewer.me);
   const selfAllowed =
     viewer.policy !== undefined &&
     policyForBrands(viewer.policy, viewer.brandIds).allowSelfApproval;
-  const canDecide = viewer.canApprove && (!own || selfAllowed);
+  const canDecide = viewer.canApprove && (!request.isOwnRequest || selfAllowed);
   return (
     <>
       {canDecide ? <DecideActions scope={scope} requestId={request.id} /> : null}
-      {own ? <WithdrawAction scope={scope} requestId={request.id} /> : null}
+      {openedByMe(request, viewer.me) ? (
+        <WithdrawAction scope={scope} requestId={request.id} />
+      ) : null}
     </>
   );
 }

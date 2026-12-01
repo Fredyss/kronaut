@@ -16,6 +16,7 @@ import {
   lockRequest,
   RequestParams,
 } from './locked.ts';
+import { requestingUser } from './requester.ts';
 
 const DECISION_UNIQUE = 'approval_decisions_workspace_id_request_id_user_id_key';
 
@@ -59,11 +60,6 @@ function snapshotAllowsSelf(snapshot: unknown): boolean {
   );
 }
 
-// A key acts for its sponsor, so its sponsor approving the key's request is self-approval.
-function requesterOf(request: LockedRequest): string | null {
-  return request.requested_by_user_id ?? request.requested_by_sponsor_user_id;
-}
-
 function isDuplicate(err: unknown): boolean {
   const { code, constraint } = err as { code?: unknown; constraint?: unknown };
   return code === '23505' && constraint === DECISION_UNIQUE;
@@ -104,7 +100,7 @@ async function qualifyingApprovals(trx: TenantDb, d: Deciding): Promise<number> 
     query = query.where((eb) =>
       eb.or([
         eb('approver_kind', '=', 'reviewer'),
-        eb('user_id', 'is distinct from', requesterOf(d.request)),
+        eb('user_id', 'is distinct from', requestingUser(d.request)),
       ]),
     );
   }
@@ -139,7 +135,7 @@ export function decideRoutes(): BoundRoute[] {
           'approvals:decide',
           { workspaceId, postId: locked.id, units },
           {
-            isRequester: requesterOf(request) === user.userId,
+            isRequester: requestingUser(request) === user.userId,
             allowSelfApproval: allowSelf,
           },
         );
@@ -149,7 +145,7 @@ export function decideRoutes(): BoundRoute[] {
         const deciding = { workspaceId, request, policy, allowSelf };
         await insertDecision(trx, deciding, user, body.decision);
         await settle(trx, deciding, body.decision);
-        return await readRequest(trx, workspaceId, requestId);
+        return await readRequest(trx, { workspaceId, viewer: ctx.principal }, requestId);
       });
       return { body: request };
     }),

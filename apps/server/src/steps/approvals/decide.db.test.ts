@@ -24,6 +24,7 @@ import {
   openRequestOf,
   type PolicyChange,
   reauthenticatedHoursAgo,
+  requestsOf,
   setPolicy,
   webhookEventsOf,
 } from './testing.ts';
@@ -113,6 +114,9 @@ describe('deciding', () => {
   it("treats a key's sponsor as the requester of the key's request", async () => {
     const grant = await insertGrant({ scopes: ['posts:read', 'posts:draft', 'posts:submit'] });
     const post = await requested(await create(grant, draft()), {}, grant);
+    expect((await requestsOf(post)).map((r) => r.isOwnRequest)).toEqual([true]);
+    expect((await requestsOf(post, first.auth)).map((r) => r.isOwnRequest)).toEqual([false]);
+    expect((await requestsOf(post, grant)).map((r) => r.isOwnRequest)).toEqual([true]);
     const response = await decideCall(await openRequestOf(post), 'approve', ownerAuth);
     expect(response.status).toBe(403);
     expect((await errorOf(response)).message).toBe('You cannot decide your own approval request.');

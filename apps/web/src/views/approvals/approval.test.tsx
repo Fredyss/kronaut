@@ -52,6 +52,7 @@ function request(state: string, by: string, decisions: Decision[] = [], bound = 
     voidReason: null,
     note: 'Please check the link',
     requestedBy: { kind: 'user', id: by },
+    isOwnRequest: by === 'usr_1',
     requiredApprovals: 2,
     postVersion: 4,
     createdAt: '2026-10-24T07:30:00.000Z',
@@ -211,6 +212,19 @@ describe('approval panel', () => {
     await waitFor(() =>
       expect(writes().map((c) => c.path)).toEqual([`${BASE}/approval-requests/req_1/withdraw`]),
     );
+  });
+
+  it('hides every action from the sponsor of the key that opened the request', async () => {
+    const opened = { ...request('open', 'usr_2'), requestedBy: { kind: 'grant', id: 'grant_1' } };
+    mount({
+      canApprove: true,
+      summary: 'in_review',
+      requests: () => [{ ...opened, isOwnRequest: true }],
+    });
+    expect(await screen.findByText(/Requested by an API key/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull();
   });
 
   it('schedules an approved, time-bound post at the approved time', async () => {

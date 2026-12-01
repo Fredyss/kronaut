@@ -1685,6 +1685,10 @@
                     "id": {
                       "type": "string"
                     },
+                    "isOwnRequest": {
+                      "description": "Whether the caller counts as the requester for self-approval: they opened the request, or they sponsor the API key that did.",
+                      "type": "boolean"
+                    },
                     "note": {
                       "type": [
                         "string",
@@ -1768,6 +1772,7 @@
                     "voidReason",
                     "note",
                     "requestedBy",
+                    "isOwnRequest",
                     "requiredApprovals",
                     "postVersion",
                     "createdAt",
@@ -1938,6 +1943,10 @@
                     "id": {
                       "type": "string"
                     },
+                    "isOwnRequest": {
+                      "description": "Whether the caller counts as the requester for self-approval: they opened the request, or they sponsor the API key that did.",
+                      "type": "boolean"
+                    },
                     "note": {
                       "type": [
                         "string",
@@ -2021,6 +2030,7 @@
                     "voidReason",
                     "note",
                     "requestedBy",
+                    "isOwnRequest",
                     "requiredApprovals",
                     "postVersion",
                     "createdAt",
@@ -12438,6 +12448,10 @@
                           "id": {
                             "type": "string"
                           },
+                          "isOwnRequest": {
+                            "description": "Whether the caller counts as the requester for self-approval: they opened the request, or they sponsor the API key that did.",
+                            "type": "boolean"
+                          },
                           "note": {
                             "type": [
                               "string",
@@ -12521,6 +12535,7 @@
                           "voidReason",
                           "note",
                           "requestedBy",
+                          "isOwnRequest",
                           "requiredApprovals",
                           "postVersion",
                           "createdAt",
