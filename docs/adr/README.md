@@ -77,6 +77,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
 | [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067) |
 | [0076](0076-telegram-plain-text-until-marks.md) | Telegram sends plain text without `entities` until the ProseMirror schema has marks; `parse_mode` stays banned (amends 0075) |
+| [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059) |
 
 ## Providers & product
 
