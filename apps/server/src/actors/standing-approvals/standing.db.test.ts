@@ -184,6 +184,13 @@ describe('scheduling under a standing approval', () => {
     expect(edited.status).toBe(200);
     const after = (await edited.json()) as PostDto;
     expect((await scheduleAt(after, key, inMinutes(120))).status).toBe(403);
+    const own = await keyPost(key);
+    const rewritten = await call('PATCH', `posts/${own.id}`, key.auth, {
+      expectedVersion: own.version,
+      items: [{ doc: doc('rewritten by the same key') }],
+    });
+    const ownAfter = (await rewritten.json()) as PostDto;
+    expect((await scheduleAt(ownAfter, key, inMinutes(120))).status).toBe(200);
   });
 
   it("sends the key's post back to draft when a person moves it", async () => {

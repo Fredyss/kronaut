@@ -22,7 +22,15 @@ async function loadSource(trx: TenantDb, input: CloneInput) {
   const { workspaceId, sourceId: postId, accountId } = input;
   const post = await trx
     .selectFrom('posts')
-    .select(['title', 'brand_id', 'location_id', 'campaign_id', 'agent_dirty'])
+    .select([
+      'title',
+      'brand_id',
+      'location_id',
+      'campaign_id',
+      'agent_dirty',
+      'other_key_edited',
+      'created_by_grant_id',
+    ])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', postId)
     .executeTakeFirstOrThrow();
@@ -122,6 +130,15 @@ function scheduleOf(at: CloneInput['at']) {
   } as const;
 }
 
+// A copy keeps who wrote the content, so a key can't launder another key's text by duplicating it (ADR-0084).
+function otherKeyWrote(
+  post: { readonly other_key_edited: boolean; readonly created_by_grant_id: string | null },
+  ownerGrantId: string | null,
+): boolean {
+  const author = post.created_by_grant_id;
+  return post.other_key_edited || (author !== null && author !== ownerGrantId);
+}
+
 export async function clonePost(
   trx: TenantDb,
   deps: { readonly providers: ProviderRegistry; readonly acting: Pick<OwnerActing, 'authorize'> },
@@ -143,6 +160,7 @@ export async function clonePost(
       ...scheduleOf(input.at),
       series_id: input.seriesId,
       agent_dirty: tainted(source),
+      other_key_edited: otherKeyWrote(post, owner.owner_grant_id),
     },
     ignoreGroupPicks: true,
     authorize: (units) => deps.acting.authorize('posts:draft', { workspaceId, units }),

@@ -59,10 +59,9 @@ export async function revokeStanding(
   if (row.revoked_at !== null) return;
   const userId = ctx.session?.userId;
   if (userId === undefined) throw new HttpError('internal', 'The route needs a session.');
-  // Posts are locked before the standing approval, the order scheduling and the claim use; the
-  // second pass catches a post the key scheduled in between.
-  const scope = { kind: 'standing', standingId: id } as const;
-  await endCover(trx, ctx, workspaceId, scope);
+  // Posts are locked before the standing approval, the order scheduling and the claim use. A post the
+  // key schedules while this runs is voided at its claim, which sees the revoke.
+  await endCover(trx, ctx, workspaceId, { kind: 'standing', standingId: id });
   const updated = await trx
     .updateTable('standing_approvals')
     .set({ revoked_at: sql<Date>`now()`, revoked_by_user_id: userId })
@@ -71,7 +70,6 @@ export async function revokeStanding(
     .where('revoked_at', 'is', null)
     .executeTakeFirst();
   if (updated.numUpdatedRows === 0n) return;
-  await endCover(trx, ctx, workspaceId, scope);
   const accountId = row.social_account_id;
   await auditStanding(trx, ctx, {
     workspaceId,

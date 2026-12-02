@@ -34,6 +34,14 @@ GRANT SELECT, INSERT, UPDATE ON standing_approvals TO kronaut_app;
 -- A standing approval covers posts its key writes (ADR-0084), so the post remembers another key's write.
 ALTER TABLE posts ADD COLUMN other_key_edited boolean NOT NULL DEFAULT false;
 
+CREATE FUNCTION trg_other_key_edited_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'other_key_edited is never cleared' USING ERRCODE = 'KR005';
+END $$;
+CREATE TRIGGER trg_other_key_edited_guard BEFORE UPDATE OF other_key_edited ON posts
+  FOR EACH ROW WHEN (OLD.other_key_edited AND NOT NEW.other_key_edited)
+  EXECUTE FUNCTION trg_other_key_edited_guard();
+
 CREATE FUNCTION mark_agent_write(ws uuid, post uuid) RETURNS void LANGUAGE sql AS $$
   UPDATE public.posts SET agent_dirty = true,
          other_key_edited = other_key_edited OR created_by_grant_id IS DISTINCT FROM public.app_actor_id('grant')
