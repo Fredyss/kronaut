@@ -27,7 +27,7 @@ The rule that must survive is that only people approve. What can change is when 
 
 **One at a time:** a key has at most one unrevoked standing approval per channel. Two keys on one channel each have their own, and their caps add up; the channel's settings show them together.
 
-**The cap counts** the destinations bound to this standing approval whose scheduled time falls on the same calendar day in the workspace's time zone, in every state but `draft` and `canceled`. A failed one counts; a canceled one frees its place, since nothing went out. Scheduling and the claim both ask whether the count, with this destination in it, is within the cap. The destination being scheduled or moved is the one refused.
+**The cap counts** the destinations bound to this standing approval whose scheduled time falls on the same calendar day in the workspace's time zone, in every state but `draft` and `canceled`. A failed one counts; a canceled one frees its place, since nothing went out. Scheduling and the claim both ask whether the count, with this destination in it, is within the cap. The destination being scheduled or moved is the one refused: a scheduling by the key fails, and a move by the key to a time that leaves the window or breaks the cap doesn't happen, so the destination keeps its old time and its cover.
 
 **It does not look at the content.** That is the point, and the risk. In place of the content hash, the destination is bound to the standing approval's id and the key. No time is stored in the binding: the window and the cap are worked out from the destination's current scheduled time each time they are checked.
 
@@ -49,7 +49,6 @@ The window is compared with the scheduled time only, never with the clock. A pos
 **What else ends its cover of a destination:**
 - **A change to its content or its time by anyone but that key.** The key's own later edits and moves stay covered, while the checks above still hold.
 - **Revoking it, or revoking its key.** Destinations still scheduled under it lose their cover at once, not only at their claim, so the calendar doesn't show posts that won't go out.
-- **A move by the key** to a time that leaves the window or breaks the cap.
 
 **A destination that loses its cover goes to `draft` with the reason `approval_voided`,** the same state, reason and transition as a post whose approved content changed ([ADR-0007](0007-eleven-destination-states.md) stays as it is). That holds for every way the cover ends. No approval request is opened for it: a request needs a requester, and the key may be the thing that was revoked. The granter and the key's sponsor are notified.
 
@@ -58,7 +57,7 @@ The window is compared with the scheduled time only, never with the clock. A pos
 **Revoking is the only brake.** Whoever wants the agent stopped on a channel revokes the standing approval. The screens where a person edits, unschedules or cancels a post scheduled under a standing approval say so and offer the revoke there.
 
 **Who may revoke one** is wider than who may grant, because stopping is always safe:
-- Any member who may edit or cancel posts on that channel: everyone who can meet such a post in an editing screen can also pull the brake. Owners and admins, the granter and the key's sponsor are among them or added to them.
+- Any member who may cancel posts on that channel (`posts:cancel`), so a brake never stops more than its holder could stop post by post. Owners and admins, the granter and the key's sponsor are among them or added to them. A contributor, who may edit drafts but not cancel, is not: they ask someone who can.
 - In a session, without step-up. A brake doesn't ask for a password first.
 - Never an API key, not even the one it covers: keys get no route to standing approvals at all.
 - The audit event names who revoked it, and the granter and the key's sponsor are notified.
