@@ -6,6 +6,7 @@ import type { Temporal } from 'temporal-polyfill';
 export type CoverProblem =
   | 'mismatch'
   | 'revoked'
+  | 'author'
   | 'key_inactive'
   | 'granter'
   | 'policy'

@@ -129,6 +129,7 @@ async function approvalFor(trx: TenantDb, run: ScheduleRun, prepared: Prepared) 
     })),
     frozen,
     schedules,
+    standingAllowed: run.body.mode === 'instant' && run.body.repeat === undefined,
   });
   return granted(verdict, run.onDenied);
 }

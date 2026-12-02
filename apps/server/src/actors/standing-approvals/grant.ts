@@ -38,6 +38,10 @@ async function liveKey(trx: TenantDb, workspaceId: string, grantId: string) {
   return key;
 }
 
+function windowStart(now: Temporal.Instant, start: Temporal.Instant | undefined) {
+  return start === undefined || Temporal.Instant.compare(start, now) < 0 ? now : start;
+}
+
 function checkWindow(now: Temporal.Instant, start: Temporal.Instant, end: Temporal.Instant): void {
   const latest = now.add({ hours: 24 * WINDOW_MAX_DAYS });
   if (Temporal.Instant.compare(end, start) <= 0) {
@@ -89,7 +93,7 @@ export async function grantStanding(
   if (policy.mode === 'required' && policy.requiredApprovals > 1) {
     throw unprocessable([{ path: 'body.channelId', code: 'policy_needs_more_approvals' }]);
   }
-  const start = input.windowStart ?? ctx.now;
+  const start = windowStart(ctx.now, input.windowStart);
   checkWindow(ctx.now, start, input.windowEnd);
   await refuseLive(trx, input);
   const dailyCap = input.dailyCap ?? DAILY_CAP_DEFAULT;

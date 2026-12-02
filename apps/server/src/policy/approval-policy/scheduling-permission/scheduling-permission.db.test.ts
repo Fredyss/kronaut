@@ -174,6 +174,7 @@ describe('checkAfterFreeze', () => {
           },
         ],
         schedules: new Map([[id, { local, tz: TZ, at: local.toZonedDateTime(TZ).toInstant() }]]),
+        standingAllowed: false,
       }),
     );
   }
@@ -218,6 +219,7 @@ describe('checkAfterFreeze', () => {
         targets: [{ id, accountId: decodePublicId('socialAccount', accountA) ?? '', kept: null }],
         frozen: [{ id, contentHash: OTHER_HASH, agentAuthored: true }],
         schedules: new Map(),
+        standingAllowed: false,
       }),
     );
     expect(verdict).toEqual({ kind: 'needs_approval', reason: 'agent_content' });

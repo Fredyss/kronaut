@@ -88,10 +88,13 @@ function claimStanding(scope: ClaimScope) {
   };
 }
 
+// Once the main item is live a draft would hide it, so the rest of the chain stops as blocked instead.
 async function voidStanding(scope: ClaimScope, standingId: string): Promise<ClaimResult> {
   const { trx, job, post, dest } = scope;
   const parties = await standingParties(trx, job.workspaceId, standingId);
-  const settled = await settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
+  const settled = dest.main_confirmed
+    ? await settle(scope, 'blocked', 'policy_denied')
+    : await settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
   await notifyStanding(trx, {
     workspaceId: job.workspaceId,
     kind: 'standing_approval.voided',

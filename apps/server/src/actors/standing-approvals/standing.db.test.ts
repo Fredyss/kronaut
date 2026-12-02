@@ -61,6 +61,11 @@ async function newKey(): Promise<Key> {
   return { auth, id: row.id, publicId: encodePublicId('grant', row.id) };
 }
 
+function tomorrowAt(hour: number): string {
+  const day = Temporal.Now.plainDateISO(TZ).add({ days: 1 });
+  return day.toPlainDateTime({ hour }).toString();
+}
+
 function inDays(days: number): string {
   return Temporal.Now.instant()
     .add({ hours: 24 * days })
@@ -150,9 +155,26 @@ describe('scheduling under a standing approval', () => {
     const outside = Temporal.PlainDateTime.from(inMinutes(120)).add({ days: 5 }).toString();
     expect((await scheduleAt(late, key, outside)).status).toBe(403);
     const first = await keyPost(key);
-    expect((await scheduleAt(first, key, inMinutes(120))).status).toBe(200);
+    expect((await scheduleAt(first, key, tomorrowAt(10))).status).toBe(200);
     const second = await keyPost(key);
-    expect((await scheduleAt(second, key, inMinutes(121))).status).toBe(403);
+    expect((await scheduleAt(second, key, tomorrowAt(11))).status).toBe(403);
+  });
+
+  it('does not cover publishing at once', async () => {
+    const key = await newKey();
+    await granted(key);
+    const post = await keyPost(key);
+    expect((await scheduleCall(post, { mode: 'asap' }, key.auth)).status).toBe(403);
+  });
+
+  it("covers only the key's own posts", async () => {
+    const key = await newKey();
+    const other = await newKey();
+    await granted(key);
+    const theirs = await keyPost(other);
+    expect((await scheduleAt(theirs, key, inMinutes(120))).status).toBe(403);
+    const persons = await create(ownerAuth, draft());
+    expect((await scheduleAt(persons, key, inMinutes(120))).status).toBe(403);
   });
 
   it("sends the key's post back to draft when a person moves it", async () => {

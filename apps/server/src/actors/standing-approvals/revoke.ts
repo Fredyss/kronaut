@@ -9,13 +9,12 @@ import { standingParties } from '../../policy/approval-policy/scheduling-permiss
 import { notifyStanding } from '../../records/notifications/write.ts';
 import { auditStanding } from './audit.ts';
 
-async function lockStanding(trx: TenantDb, workspaceId: string, id: string) {
+async function readStanding(trx: TenantDb, workspaceId: string, id: string) {
   const row = await trx
     .selectFrom('standing_approvals')
     .select(['id', 'social_account_id', 'revoked_at'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', id)
-    .forUpdate()
     .executeTakeFirst();
   if (row === undefined) throw new HttpError('not_found', 'Not found.');
   return row;
@@ -53,20 +52,26 @@ export async function revokeStanding(
   id: string,
 ): Promise<void> {
   ctx.authorize('channels:read', { workspaceId });
-  const row = await lockStanding(trx, workspaceId, id);
+  const row = await readStanding(trx, workspaceId, id);
   if (!(await mayRevoke(trx, ctx, workspaceId, row))) {
     throw new HttpError('forbidden', 'You may not revoke this standing approval.');
   }
   if (row.revoked_at !== null) return;
   const userId = ctx.session?.userId;
   if (userId === undefined) throw new HttpError('internal', 'The route needs a session.');
-  await trx
+  // Posts are locked before the standing approval, the order scheduling and the claim use; the
+  // second pass catches a post the key scheduled in between.
+  const scope = { kind: 'standing', standingId: id } as const;
+  await endCover(trx, ctx, workspaceId, scope);
+  const updated = await trx
     .updateTable('standing_approvals')
     .set({ revoked_at: sql<Date>`now()`, revoked_by_user_id: userId })
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', id)
-    .execute();
-  await endCover(trx, ctx, workspaceId, { kind: 'standing', standingId: id });
+    .where('revoked_at', 'is', null)
+    .executeTakeFirst();
+  if (updated.numUpdatedRows === 0n) return;
+  await endCover(trx, ctx, workspaceId, scope);
   const accountId = row.social_account_id;
   await auditStanding(trx, ctx, {
     workspaceId,

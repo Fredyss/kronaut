@@ -35,6 +35,7 @@ export interface AfterFreezeInput {
   readonly targets: readonly FreezeTarget[];
   readonly frozen: readonly FrozenContent[];
   readonly schedules: ReadonlyMap<string, Pick<Schedule, 'local' | 'tz' | 'at'>>;
+  readonly standingAllowed: boolean;
 }
 
 export type SchedulingVerdict =
@@ -94,7 +95,7 @@ async function resolveApproval(
 
 async function coverOf(trx: TenantDb, input: AfterFreezeInput) {
   const { principal } = input.before.actor;
-  if (principal.kind !== 'grant') return undefined;
+  if (principal.kind !== 'grant' || !input.standingAllowed) return undefined;
   const targets = input.targets.flatMap(({ id, accountId }) => {
     const at = input.schedules.get(id)?.at;
     return at === undefined ? [] : [{ id, accountId, at }];

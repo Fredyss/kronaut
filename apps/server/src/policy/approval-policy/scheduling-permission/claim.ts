@@ -64,7 +64,8 @@ export async function checkClaimAccess(
 ): Promise<ClaimAccess> {
   const { workspaceId, postId, bound, account, standing } = input;
   if (standing !== null && !(await standingHolds(trx, workspaceId, standing))) return VOIDED;
-  if (bound === null) return POLICY_DENIED;
+  const lost = standing === null ? POLICY_DENIED : VOIDED;
+  if (bound === null) return lost;
   const approval =
     standing === null
       ? await approvalStatus(trx, workspaceId, postId, input.approvalRequestId)
@@ -76,7 +77,7 @@ export async function checkClaimAccess(
   };
   const actor = { ...bound, now: input.now };
   const decision = decideSchedule(actor, { workspaceId, postId, units: [unit] }, approval);
-  return decision.kind === 'allow' ? ALLOWED : POLICY_DENIED;
+  return decision.kind === 'allow' ? ALLOWED : lost;
 }
 
 export async function checkClaimContent(

@@ -56,6 +56,13 @@ BEGIN
     RETURN 'mismatch';
   END IF;
   IF s.revoked_at IS NOT NULL THEN RETURN 'revoked'; END IF;
+  -- It covers posts this key writes: a person may edit one, another key may not.
+  IF NOT EXISTS (SELECT 1 FROM public.posts p WHERE p.workspace_id = ws AND p.id = d.post_id
+                    AND p.created_by_grant_id = api_key)
+     OR EXISTS (SELECT 1 FROM public.post_revisions r WHERE r.workspace_id = ws AND r.post_id = d.post_id
+                   AND r.created_by_grant_id IS DISTINCT FROM api_key AND r.created_by_grant_id IS NOT NULL) THEN
+    RETURN 'author';
+  END IF;
   SELECT g.sponsor_user_id INTO sponsor FROM public.access_grants g
    WHERE g.workspace_id = ws AND g.id = api_key AND g.kind = 'api_key' AND g.revoked_at IS NULL
      AND (g.expires_at IS NULL OR g.expires_at > now());
@@ -218,10 +225,13 @@ BEGIN
     IF app_actor() LIKE 'user:%' THEN
       RAISE EXCEPTION 'a person cannot schedule under a standing approval' USING ERRCODE = 'KR006';
     END IF;
-    problem := public.standing_cover_problem(NEW.workspace_id, NEW.standing_approval_id,
-      coalesce(app_actor_id('grant'), OLD.scheduled_by_grant_id), NEW.id, NEW.scheduled_at);
-    IF problem IS NOT NULL THEN
-      RAISE EXCEPTION 'standing approval does not cover this destination: %', problem USING ERRCODE = 'KR004';
+    -- A system move of a scheduled row (new tzdata) keeps the wall time; its claim checks the new instant.
+    IF app_actor() LIKE 'grant:%' OR NEW.state = 'publishing' THEN
+      problem := public.standing_cover_problem(NEW.workspace_id, NEW.standing_approval_id,
+        coalesce(app_actor_id('grant'), OLD.scheduled_by_grant_id), NEW.id, NEW.scheduled_at);
+      IF problem IS NOT NULL THEN
+        RAISE EXCEPTION 'standing approval does not cover this destination: %', problem USING ERRCODE = 'KR004';
+      END IF;
     END IF;
   END IF;
 
