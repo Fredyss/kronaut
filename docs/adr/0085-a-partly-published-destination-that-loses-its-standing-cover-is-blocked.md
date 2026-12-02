@@ -19,7 +19,7 @@ When the main item is already live, `draft` is wrong: the post is public on the 
 
 - Nothing more goes out for it. The live main item stays as it is.
 - The granter and the key's sponsor get the `standing_approval.voided` notice, worded so it fits both outcomes: the post lost its standing approval and won't go out unless it is scheduled again. For a blocked one, that means the rest of it.
-- It keeps its binding while `blocked`, and after a cancel. It counts toward that day's cap, like a failed one, since something went out; canceling it doesn't free its place. That holds for any canceled destination with an item that went out or may have (`confirmed` or `unconfirmed`), which amends ADR-0084's "a canceled one frees its place".
+- It keeps its binding while `blocked`, and after a cancel. It counts toward that day's cap, like a failed one, since something went out; canceling it doesn't free its place. That holds for any canceled destination with an item that went out or may have (`sending`, `confirmed` or `unconfirmed`), which amends ADR-0084's "a canceled one frees its place".
 - **The ways out:** the key sends it again at a set time (`instant`; ADR-0084 doesn't cover publishing at once) and every check of ADR-0084 holds at that moment, or the key or a person cancels it. A person's send-again needs an approval, and a person can't request one from `blocked`, because an approval request starts from a draft; that is how any agent-written destination blocked by a tightened policy behaves today.
 
 A destination whose main item isn't live yet goes to `draft`/`approval_voided`, as ADR-0084 says. Items go out in order, so "its main item is live" and "any of its items is live" mean the same.
