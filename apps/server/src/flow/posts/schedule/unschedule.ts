@@ -17,7 +17,7 @@ import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/h
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
 import { transition } from '../../../steps/publish/transition.ts';
-import { discardPublishProgress, refuseLive } from '../draft/destinations.ts';
+import { discardPublishProgress, refuseLive } from '../draft/progress.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { UNFROZEN } from './freeze.ts';
 

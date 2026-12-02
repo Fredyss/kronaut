@@ -8,6 +8,7 @@ export const APPROVAL_UNBOUND: UpdateObject<DB, 'post_destinations'> = {
   approved_scheduled_local: null,
   approved_scheduled_tz: null,
   approved_tolerance_min: null,
+  standing_approval_id: null,
 };
 
 export interface Binding {

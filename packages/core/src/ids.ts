@@ -20,6 +20,7 @@ export const ID_PREFIXES = {
   rssFeed: 'rss',
   webhookEndpoint: 'whk',
   webhookDelivery: 'whd',
+  standingApproval: 'sapr',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

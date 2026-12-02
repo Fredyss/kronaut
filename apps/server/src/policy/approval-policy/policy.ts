@@ -18,7 +18,7 @@ export interface PolicyRow {
   readonly reschedule_tolerance_min: number;
 }
 
-export const STRICTEST_POLICY: EffectivePolicy = {
+const STRICTEST_POLICY: EffectivePolicy = {
   id: null,
   version: null,
   mode: 'required',
@@ -133,4 +133,22 @@ export function policySnapshot(policy: EffectivePolicy): string {
     allow_self_approval: policy.allowSelfApproval,
     reschedule_tolerance_min: policy.rescheduleToleranceMin,
   });
+}
+
+export async function channelPolicy(
+  trx: TenantDb,
+  workspaceId: string,
+  brandId: string | null,
+): Promise<EffectivePolicy> {
+  const rows = await trx
+    .selectFrom('approval_policies')
+    .select(POLICY_COLUMNS)
+    .where('workspace_id', '=', workspaceId)
+    .where((eb) =>
+      brandId === null
+        ? eb('brand_id', 'is', null)
+        : eb.or([eb('brand_id', 'is', null), eb('brand_id', '=', brandId)]),
+    )
+    .execute();
+  return combinePolicies([brandId], rows);
 }

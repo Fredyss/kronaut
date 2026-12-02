@@ -21,10 +21,11 @@ import {
 } from '../../../policy/approval-policy/scheduling-permission/scheduling.ts';
 import { bindingColumns } from '../../../steps/approvals/binding.ts';
 import { type DestinationUpdate, transition } from '../../../steps/publish/transition.ts';
-import { discardPublishProgress, type ProgressReset } from '../draft/destinations.ts';
+import { discardPublishProgress, type ProgressReset } from '../draft/progress.ts';
 import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
 import { granted, type OnDenied } from './permission.ts';
 import { RepeatInput } from './repeat.ts';
+import { recordStandingUse } from './standing-use.ts';
 import {
   draftTargets,
   earliest,
@@ -78,16 +79,18 @@ interface Slot {
   readonly deadline: Temporal.Instant;
   readonly approval: ApprovalStatus;
   readonly binding: Binding | undefined;
+  readonly standingId: string | undefined;
 }
 
 function scheduledColumns(
   { locked }: ScheduleRun,
   f: Frozen,
-  { schedule, version, deadline, approval, binding }: Slot,
+  { schedule, version, deadline, approval, binding, standingId }: Slot,
 ): DestinationUpdate {
   return {
     ...FRESH_PUBLISH,
     ...bindingColumns(binding),
+    standing_approval_id: standingId ?? null,
     frozen_at: sql<Date>`now()`,
     frozen_post_version: version,
     content_hash: f.contentHash,
@@ -121,10 +124,13 @@ async function approvalFor(trx: TenantDb, run: ScheduleRun, prepared: Prepared) 
     before: run.permission,
     targets: targets.map(({ row }) => ({
       id: row.id,
+      accountId: row.social_account_id,
       kept: run.kept?.get(row.id) ?? row.approval_request_id,
     })),
     frozen,
     schedules,
+    standingAllowed:
+      run.body.mode === 'queue' || (run.body.mode === 'instant' && run.body.repeat === undefined),
   });
   return granted(verdict, run.onDenied);
 }
@@ -143,7 +149,11 @@ export async function scheduleLocked(
   const set = postSchedule(body.mode, earliest(schedules));
   const version = await bumpPost(trx, workspaceId, postId, set);
   const frozen = await freezeTargets(trx, run, version, targets);
-  const { approval, bindings } = await approvalFor(trx, run, { targets, frozen, schedules });
+  const { approval, bindings, standing } = await approvalFor(trx, run, {
+    targets,
+    frozen,
+    schedules,
+  });
   await resetProgress(
     trx,
     workspaceId,
@@ -156,13 +166,18 @@ export async function scheduleLocked(
       throw new Error(`destination ${row.id} was not frozen and timed`);
     }
     const deadline = schedule.at.add({ milliseconds: PUBLISH_DEADLINE_MS });
-    const binding = bindings.get(row.id);
+    const slot = { schedule, version, deadline, approval };
+    const bound = { binding: bindings.get(row.id), standingId: standing.get(row.id) };
     await transition(trx, destinationRef(workspaceId, postId, row, version), {
       state: 'scheduled',
       reason: null,
-      set: scheduledColumns(run, f, { schedule, version, deadline, approval, binding }),
+      set: scheduledColumns(run, f, { ...slot, ...bound }),
     });
     await enqueuePublish(trx, { workspaceId, id: row.id }, schedule.at);
+    if (bound.standingId !== undefined) {
+      const use = { workspaceId, postId, postVersion: version, row, standingId: bound.standingId };
+      await recordStandingUse(trx, use);
+    }
   }
   await recordPostSettlement(trx, workspaceId, postId);
   return version;

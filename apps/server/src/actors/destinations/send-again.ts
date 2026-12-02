@@ -6,7 +6,7 @@ import { unprocessable } from '../../base/http/issues.ts';
 import { InstantFields } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { PostRouteDeps } from '../../flow/posts/deps.ts';
-import { restartPublishProgress } from '../../flow/posts/draft/destinations.ts';
+import { restartPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { authorizeSchedule } from '../../flow/posts/schedule/permission.ts';
 import {
