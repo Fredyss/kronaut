@@ -20,8 +20,14 @@ The rule that must survive is that only people approve. What can change is when 
 **What one standing approval covers,** all of it required:
 - **One API key.** Not its sponsor, not other keys of the same sponsor.
 - **One channel.** A post for three channels needs a standing approval on each; a destination without one goes through the normal approval.
-- **One time window,** at most 90 days long. The destination's scheduled time must lie inside it.
-- **A daily cap:** the most destinations it may cover per channel per day, counted by the UTC date of the scheduled time. The granter sets it; the default and the maximum are tuning values.
+- **One time window.** It starts when it is granted or later and ends at most 90 days after it is granted. The destination's scheduled time must lie inside it.
+- **A daily cap,** set by the granter; the default and the maximum are tuning values.
+
+**It can't be changed once granted.** To move the window or the cap, a person revokes it and grants a new one, with step-up and an audit event again. So no chain of extensions keeps one open past 90 days without a person deciding each time.
+
+**One at a time:** a key has at most one unrevoked standing approval per channel. Two keys on one channel each have their own, and their caps add up; the channel's settings show them together.
+
+**The cap counts** the destinations bound to this standing approval whose scheduled time falls on the same calendar day in the workspace's time zone, in every state but `draft` and `canceled`. A failed one counts; a canceled one frees its place, since nothing went out. Scheduling and the claim both ask whether the count, with this destination in it, is within the cap. The destination being scheduled or moved is the one refused.
 
 **It does not look at the content.** That is the point, and the risk. In place of the content hash, the destination is bound to the standing approval's id, the key and the scheduled time.
 
@@ -31,14 +37,21 @@ The rule that must survive is that only people approve. What can change is when 
 - Never an API key, an MCP tool or an agent. There is no route a key can call to grant, extend or widen one, and `approvals:decide` stays never grantable.
 - It counts as one approval by its granter. Where the policy asks for more than one approval, a standing approval is not enough and the post goes through the normal approval.
 
-**When it is checked,** live, both times:
-- **At scheduling:** the standing approval is live (not revoked, not expired, its key not revoked), the scheduled time is inside the window, and the day's cap isn't used up.
-- **At the claim,** just before publishing: the same again. Tightening applies at the claim, as for policies ([ADR-0042](0042-approval-policy-defaults.md)).
+**What is checked,** live, at scheduling and again at the claim just before publishing. Failing any one ends the cover:
+- The standing approval is not revoked.
+- Its key is not revoked or expired, and the sponsor's current role still allows scheduling, as for any request by a key.
+- **The granter still qualifies:** still a member who may approve and reaches the channel. A granter who left or lost the right no longer stands behind it.
+- **The post's live policy still fits:** the combined policy of all the post's destinations ([ADR-0059](0059-approval-policy-from-the-destinations-brands.md)) asks for no more than one approval, and allows self-approval when the granter is the key's sponsor. There is no snapshot to fall back on; only the live policy counts.
+- The scheduled time is inside the window, and the cap holds.
 
-**What ends its cover of a destination:**
-- **A content change by anyone but that key.** The key's own later edits stay covered. A change by a person or another key drops the binding, and the destination needs a normal approval.
-- **Revoking it, or revoking its key.** Nothing more publishes under it: the claim refuses, and destinations still scheduled under it go back to waiting for approval at once, so the calendar doesn't show posts that won't go out.
+The window is compared with the scheduled time only, never with the clock. A post scheduled inside the window that publishes after its end, because of a retry or a wait, is still covered.
+
+**What else ends its cover of a destination:**
+- **A content change by anyone but that key.** The key's own later edits stay covered.
+- **Revoking it, or revoking its key.** Destinations still scheduled under it lose their cover at once, not only at their claim, so the calendar doesn't show posts that won't go out.
 - **A changed scheduled time** that leaves the window or breaks the cap.
+
+**A destination that loses its cover goes to `draft` with the reason `approval_voided`,** the same state, reason and transition as a post whose approved content changed ([ADR-0007](0007-eleven-destination-states.md) stays as it is). That holds for every way the cover ends. No approval request is opened for it: a request needs a requester, and the key may be the thing that was revoked. The granter and the key's sponsor are notified, and the post needs a normal approval to go out.
 
 **The database stays the backstop.** `CHECK agent_content → approval_required` stays. The destination guard accepts either a person's approval of the content, as now, or a binding to a live standing approval for that key and channel. A rule `authorize()` enforces is also enforced there.
 
