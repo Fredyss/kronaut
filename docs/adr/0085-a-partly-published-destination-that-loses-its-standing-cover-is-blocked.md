@@ -15,14 +15,14 @@ When the main item is already live, `draft` is wrong: the post is public on the 
 
 ## Decision
 
-**A destination with a live item that loses its standing cover goes to `blocked` with the reason `policy_denied`,** however the cover ends: at the claim, on a revoke of the standing approval or its key, or on another's move. That is what any destination does today when its scheduler loses the right to publish.
+**A destination whose main item is live and that loses its standing cover goes to `blocked` with the reason `policy_denied`,** however the cover ends. A revoke of the standing approval or its key, or another's move, does it at once for a `scheduled` destination; one waiting between items of a thread is stopped at its next claim. That is what any destination does today when its scheduler loses the right to publish.
 
 - Nothing more goes out for it. The live main item stays as it is.
-- The granter and the key's sponsor get the `standing_approval.voided` notice, worded so it fits both outcomes: the post lost its standing approval and won't go out unless it is scheduled again.
-- It keeps its binding while `blocked`. It counts toward that day's cap, like a failed one, since something went out.
-- **The ways out:** the key sends it again and every check of ADR-0084 holds at that moment, or a person cancels it. A person can't approve it from `blocked`, because an approval request starts from a draft; that is how any agent-written destination blocked by a tightened policy behaves today.
+- The granter and the key's sponsor get the `standing_approval.voided` notice, worded so it fits both outcomes: the post lost its standing approval and won't go out unless it is scheduled again. For a blocked one, that means the rest of it.
+- It keeps its binding while `blocked`, and after a cancel. It counts toward that day's cap, like a failed one, since something went out; canceling it doesn't free its place.
+- **The ways out:** the key sends it again at a set time (`instant`; ADR-0084 doesn't cover publishing at once) and every check of ADR-0084 holds at that moment, or the key or a person cancels it. A person's send-again needs an approval, and a person can't request one from `blocked`, because an approval request starts from a draft; that is how any agent-written destination blocked by a tightened policy behaves today.
 
-A destination with no live item goes to `draft`/`approval_voided`, as ADR-0084 says.
+A destination whose main item isn't live yet goes to `draft`/`approval_voided`, as ADR-0084 says. Items go out in order, so "its main item is live" and "any of its items is live" mean the same.
 
 ## Options considered
 
@@ -33,6 +33,6 @@ A destination with no live item goes to `draft`/`approval_voided`, as ADR-0084 s
 
 ## Consequences
 
-- Revoking stops a half-published thread where it is, and the revoke itself always succeeds. To finish the rest, the key sends it again under a standing approval that still holds; otherwise a person cancels it.
+- Revoking stops a half-published thread where it is (at once, or at its next claim if it is waiting between items), and the revoke itself always succeeds. To finish the rest, the key sends it again under a standing approval that still holds; otherwise the key or a person cancels it.
 - The calendar shows such a destination as blocked, not as a draft, so the live main item stays visible.
 - Revisit when: a destination state or reason for "stopped after a partial publish" is added for other causes.
