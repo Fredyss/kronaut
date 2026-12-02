@@ -2,10 +2,10 @@
 
 One row per task, factory-built or interactive, added when the task merges or is abandoned. The rule and the decision it feeds are in the AI-factory repo, `docs/handoff.md` ("Measurement").
 
-- **Built by:** `factory` or `interactive`.
+- **Built by:** `factory` or `interactive`. A task the factory started and a session finished is `factory`, with `paused` in Rounds.
 - **Factory commit:** `git -C <factory checkout> rev-parse HEAD` at the run; `-` for interactive.
 - **Implementer model:** the model the code step ran on; `default` while the factory can't set one per role.
-- **Rounds:** how many rounds the task took before its review passed.
+- **Rounds:** how many rounds the factory ran, whether or not the review passed. Add `paused` when the task stopped at the round limit or on another pause, for example `3 paused`; `-` for interactive.
 - **Owner minutes:** spec / review / rework.
 - **Cost:** from the board for factory runs, from `/cost` for interactive ones.
 - **Ended:** `merged as is`, `merged after rework` or `abandoned`.

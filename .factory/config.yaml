@@ -189,6 +189,7 @@ secrets:
 
 limits:
   max_rounds: 3
+  max_rounds_high_risk: 5
 
 risk:
   high_paths:
