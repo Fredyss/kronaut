@@ -71,7 +71,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070 |
 | [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database |
 | [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040) |
-| [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet |
+| [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet. Planning flow steps 1 and 2 amended by 0083 |
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070) |
 | [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074 |
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
@@ -119,6 +119,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 |---|---|
 | [0080](0080-checked-code-structure-rules.md) | Checked code structure rules: tiers, declared feature imports, 25 files per folder, size limits, package boundaries |
 | [0081](0081-fresh-session-review-and-public-route-snapshot.md) | Every PR is reviewed in a fresh session; public routes are a committed snapshot |
+| [0083](0083-goal-driven-planning.md) | Goal-driven planning: the goal is a file, a maintainer's `goal` issue is the intake, the committed spec is the contract (amends the planning flow of 0071) |
 
 ## Defaults
 
