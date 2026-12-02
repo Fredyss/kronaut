@@ -27,7 +27,7 @@ The rule that must survive is that only people approve. What can change is when 
 
 **One at a time:** a key has at most one unrevoked standing approval per channel. Two keys on one channel each have their own, and their caps add up; the channel's settings show them together.
 
-**The cap counts** the destinations bound to this standing approval whose scheduled time falls on the same calendar day in the workspace's time zone, in every state but `draft` and `canceled`. A failed one counts; a canceled one frees its place, since nothing went out. Scheduling and the claim both ask whether the count, with this destination in it, is within the cap. The destination being scheduled or moved is the one refused: a scheduling by the key fails, and a move by the key to a time that leaves the window or breaks the cap doesn't happen, so the destination keeps its old time and its cover.
+**The cap counts** the destinations bound to this standing approval whose scheduled time falls on the same calendar day in the workspace's time zone, in every state but `draft` and `canceled`. A failed one counts; a canceled one frees its place, since nothing went out. Scheduling and the claim both ask whether the count, with this destination in it, is within the cap. The destination being scheduled or moved is the one refused.
 
 **It does not look at the content.** That is the point, and the risk. In place of the content hash, the destination is bound to the standing approval's id and the key. No time is stored in the binding: the window and the cap are worked out from the destination's current scheduled time each time they are checked.
 
@@ -37,7 +37,7 @@ The rule that must survive is that only people approve. What can change is when 
 - Never an API key, an MCP tool or an agent. There is no route a key can call to grant, extend or widen one, and `approvals:decide` stays never grantable.
 - It counts as one approval by its granter. Where the policy asks for more than one approval, a standing approval is not enough and the post goes through the normal approval.
 
-**What is checked,** live, at scheduling and again at the claim just before publishing. Failing any one ends the cover:
+**What is checked,** live, when the key schedules or moves a destination and again at the claim just before publishing. When the key schedules or moves, failing any one refuses that call: nothing changes, and a moved destination keeps its old time and its cover. At the claim, failing any one ends the cover:
 - The standing approval is not revoked.
 - Its key is not revoked or expired, and the sponsor's current role still allows scheduling, as for any request by a key.
 - **The granter still qualifies:** still a member who may approve and reaches the channel. A granter who left or lost the right no longer stands behind it.
@@ -54,10 +54,10 @@ The window is compared with the scheduled time only, never with the clock. A pos
 
 **The cover is given when the key schedules, and nothing is remembered after it ends.** A destination back in `draft` goes out again in one of two ways: a person approves it, or the key schedules it again and every check above holds at that moment. So a person's edit, unschedule or cancel doesn't lock the post away from the key. It stops that one scheduling; the key can schedule the post again, or write a new one with the same content.
 
-**Revoking is the only brake.** Whoever wants the agent stopped on a channel revokes the standing approval. The screens where a person edits, unschedules or cancels a post scheduled under a standing approval say so and offer the revoke there.
+**Revoking is the only brake.** Whoever wants the agent stopped on a channel revokes the standing approval. The screens where a person moves, unschedules or cancels a post scheduled under a standing approval say so and offer the revoke there.
 
 **Who may revoke one** is wider than who may grant, because stopping is always safe:
-- Any member who may cancel posts on that channel (`posts:cancel`), so a brake never stops more than its holder could stop post by post. Owners and admins, the granter and the key's sponsor are among them or added to them. A contributor, who may edit drafts but not cancel, is not: they ask someone who can.
+- Any member who may cancel posts on that channel (`posts:cancel`): the same people who can stop such a post today. Owners and admins are among them; the granter and the key's sponsor are added whatever their role. A contributor, who may edit drafts but not cancel, is not: they ask someone who can.
 - In a session, without step-up. A brake doesn't ask for a password first.
 - Never an API key, not even the one it covers: keys get no route to standing approvals at all.
 - The audit event names who revoked it, and the granter and the key's sponsor are notified.
@@ -86,7 +86,7 @@ The window is compared with the scheduled time only, never with the clock. A pos
 - An agent with a standing approval works end to end without a person, on the channels and days a person chose.
 - **The cost:** on a covered channel, a leaked key or a misled agent can publish up to the cap each day until someone revokes it. The cap, the window, the per-post notification and the revoke that stops scheduled posts are what bound that. Canceling one post doesn't: the key can schedule it again.
 - **Changing a cap or a window empties the queue:** the revoke sends everything scheduled under the old one to `draft`, and the agent has to schedule those posts again under the new one. No person has to approve them one by one.
-- **A person's edit, unschedule or cancel is not a brake.** The key can schedule that post again or write a new one. The only brake is the revoke, so it has to be within reach wherever a person meets such a post.
+- **A person's edit, unschedule or cancel is not a brake.** The key can schedule that post again or write a new one. The only brake is the revoke, so it has to be within reach wherever a person who may revoke meets such a post.
 - "An approval covers exactly the frozen content" now has one named exception. The glossary's Approval and Scheduling permission entries change with the build.
 - A new approval source goes in `policy/approval-policy/scheduling-permission/`, which every scheduling flow and the claim already read.
 - A schema change: a table for standing approvals and a binding on the destination, as an expand migration.
