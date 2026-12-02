@@ -106,6 +106,29 @@ function bindingOf(post: PostDto) {
   );
 }
 
+function markLive(post: PostDto) {
+  return owner.withActor(SYSTEM, async (trx) => {
+    const dest = await trx
+      .selectFrom('post_destinations')
+      .select('id')
+      .where('post_id', '=', internal(post.id))
+      .executeTakeFirstOrThrow();
+    await trx
+      .insertInto('destination_items')
+      .values({
+        workspace_id: workspaceId,
+        destination_id: dest.id,
+        position: 0,
+        role: 'main',
+        state: 'confirmed',
+        remote_id: 'live-1',
+        send_started_at: new Date(),
+        confirmed_at: new Date(),
+      })
+      .execute();
+  });
+}
+
 describe('granting', () => {
   it('is refused to an API key, even the one it would cover', async () => {
     const key = await newKey();
@@ -157,6 +180,25 @@ describe('scheduling under a standing approval', () => {
     expect((await scheduleAt(late, key, outside)).status).toBe(403);
     const first = await keyPost(key);
     expect((await scheduleAt(first, key, tomorrowAt(10))).status).toBe(200);
+    const second = await keyPost(key);
+    expect((await scheduleAt(second, key, tomorrowAt(11))).status).toBe(403);
+  });
+
+  it('keeps counting a canceled post that already went out toward the cap', async () => {
+    const key = await newKey();
+    await granted(key, { dailyCap: 1 });
+    const first = await keyPost(key);
+    const response = await scheduleAt(first, key, tomorrowAt(10));
+    expect(response.status).toBe(200);
+    await markLive(first);
+    const scheduled = (await response.json()) as PostDto;
+    const canceled = await call('POST', `posts/${first.id}/cancel`, ownerAuth, {
+      expectedVersion: scheduled.version,
+    });
+    expect(canceled.status).toBe(200);
+    const kept = await bindingOf(first);
+    expect(kept.state).toBe('canceled');
+    expect(kept.standing_approval_id).not.toBeNull();
     const second = await keyPost(key);
     expect((await scheduleAt(second, key, tomorrowAt(11))).status).toBe(403);
   });
@@ -236,26 +278,7 @@ describe('ending the cover', () => {
     const standing = await granted(key);
     const post = await keyPost(key);
     expect((await scheduleAt(post, key, inMinutes(120))).status).toBe(200);
-    await owner.withActor(SYSTEM, async (trx) => {
-      const dest = await trx
-        .selectFrom('post_destinations')
-        .select('id')
-        .where('post_id', '=', internal(post.id))
-        .executeTakeFirstOrThrow();
-      await trx
-        .insertInto('destination_items')
-        .values({
-          workspace_id: workspaceId,
-          destination_id: dest.id,
-          position: 0,
-          role: 'main',
-          state: 'confirmed',
-          remote_id: 'live-1',
-          send_started_at: new Date(),
-          confirmed_at: new Date(),
-        })
-        .execute();
-    });
+    await markLive(post);
     const revoked = await call('POST', `standing-approvals/${standing.id}/revoke`, ownerAuth);
     expect(revoked.status).toBe(204);
     const kept = await bindingOf(post);

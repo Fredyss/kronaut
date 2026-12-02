@@ -121,7 +121,7 @@ BEGIN
   SELECT timezone INTO tz FROM public.workspaces WHERE id = ws;
   SELECT count(*) INTO used FROM public.post_destinations pd
    WHERE pd.workspace_id = ws AND pd.standing_approval_id = standing AND pd.id <> dest
-     AND pd.state NOT IN ('draft','canceled')
+     AND pd.state <> 'draft'
      AND (pd.scheduled_at AT TIME ZONE tz)::date = (at AT TIME ZONE tz)::date;
   IF used >= s.daily_cap THEN RETURN 'cap'; END IF;
   RETURN NULL;
@@ -175,7 +175,7 @@ ALTER TABLE post_destinations ADD CONSTRAINT fk_dest_standing
 ALTER TABLE post_destinations VALIDATE CONSTRAINT fk_dest_standing;
 
 ALTER TABLE post_destinations ADD CONSTRAINT ck_dest_standing_shape CHECK (standing_approval_id IS NULL
-  OR (approval_request_id IS NULL AND scheduled_by_grant_id IS NOT NULL AND state NOT IN ('draft','canceled')))
+  OR (approval_request_id IS NULL AND (state = 'canceled' OR (scheduled_by_grant_id IS NOT NULL AND state <> 'draft'))))
   NOT VALID;
 ALTER TABLE post_destinations VALIDATE CONSTRAINT ck_dest_standing_shape;
 
@@ -268,7 +268,11 @@ BEGIN
      IS DISTINCT FROM (OLD.settings, OLD.variant_id, OLD.publish_type, OLD.skip_signature) THEN
     PERFORM public.mark_agent_write(NEW.workspace_id, NEW.post_id);
   END IF;
-  -- Nothing is remembered after the cover ends, so every path to draft or canceled drops the binding.
-  IF NEW.state IN ('draft','canceled') THEN NEW.standing_approval_id := NULL; END IF;
+  -- A canceled destination that already went out keeps its binding, so it still counts toward the cap (ADR-0085).
+  IF NEW.state = 'draft' OR (NEW.state = 'canceled' AND NOT EXISTS (
+       SELECT 1 FROM public.destination_items i
+        WHERE i.workspace_id = NEW.workspace_id AND i.destination_id = NEW.id AND i.state = 'confirmed')) THEN
+    NEW.standing_approval_id := NULL;
+  END IF;
   RETURN NEW;
 END $$;
