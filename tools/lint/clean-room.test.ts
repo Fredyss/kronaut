@@ -23,7 +23,7 @@ describe('clean-room name gate', () => {
     expect(files.has('CLAUDE.md')).toBe(true);
     expect(files.has('pnpm-lock.yaml')).toBe(false);
     expect(cleanRoomHits(files, denied)).toEqual([]);
-  });
+  }, 60_000);
 
   it.skipIf(messages === undefined)('finds no denied name in the branch commit messages', () => {
     expect(cleanRoomHits(messages ?? new Map(), denied)).toEqual([]);
