@@ -276,7 +276,7 @@ BEGIN
     RAISE EXCEPTION 'a canceled destination that may have gone out stays canceled' USING ERRCODE = 'KR006';
   END IF;
   -- A canceled destination that may have gone out keeps its binding, so it still counts toward the cap (ADR-0085).
-  -- It is judged once, on the cancel. A sending item outside publishing is known unsent, so it doesn't count.
+  -- It is judged once, on the cancel. A sending item on a cancelable destination is known unsent, so it doesn't count.
   IF NEW.state = 'draft' OR (NEW.state = 'canceled' AND OLD.state <> 'canceled' AND NOT EXISTS (
        SELECT 1 FROM public.destination_items i
         WHERE i.workspace_id = NEW.workspace_id AND i.destination_id = NEW.id
