@@ -31,6 +31,28 @@ CREATE POLICY tenant_isolation ON standing_approvals USING (workspace_id = app_w
 
 GRANT SELECT, INSERT, UPDATE ON standing_approvals TO kronaut_app;
 
+-- A standing approval covers posts its key writes (ADR-0084), so the post remembers another key's write.
+ALTER TABLE posts ADD COLUMN other_key_edited boolean NOT NULL DEFAULT false;
+
+CREATE FUNCTION mark_agent_write(ws uuid, post uuid) RETURNS void LANGUAGE sql AS $$
+  UPDATE public.posts SET agent_dirty = true,
+         other_key_edited = other_key_edited OR created_by_grant_id IS DISTINCT FROM public.app_actor_id('grant')
+   WHERE workspace_id = ws AND id = post
+$$;
+
+CREATE OR REPLACE FUNCTION trg_mark_agent_dirty() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE r record := coalesce(NEW, OLD); p uuid;
+BEGIN
+  IF coalesce(current_setting('app.actor', true), '') NOT LIKE 'grant:%' THEN RETURN NULL; END IF;
+  IF TG_TABLE_NAME = 'item_media' THEN
+    SELECT post_id INTO p FROM public.variant_items WHERE workspace_id = r.workspace_id AND id = r.item_id;
+  ELSE
+    p := r.post_id;
+  END IF;
+  PERFORM public.mark_agent_write(r.workspace_id, p);
+  RETURN NULL;
+END $$;
+
 CREATE FUNCTION standing_granter_qualifies(ws uuid, granter uuid, account uuid) RETURNS boolean
 LANGUAGE sql STABLE AS $$
   SELECT EXISTS (
@@ -58,9 +80,7 @@ BEGIN
   IF s.revoked_at IS NOT NULL THEN RETURN 'revoked'; END IF;
   -- It covers posts this key writes: a person may edit one, another key may not.
   IF NOT EXISTS (SELECT 1 FROM public.posts p WHERE p.workspace_id = ws AND p.id = d.post_id
-                    AND p.created_by_grant_id = api_key)
-     OR EXISTS (SELECT 1 FROM public.post_revisions r WHERE r.workspace_id = ws AND r.post_id = d.post_id
-                   AND r.created_by_grant_id IS DISTINCT FROM api_key AND r.created_by_grant_id IS NOT NULL) THEN
+                    AND p.created_by_grant_id = api_key AND NOT p.other_key_edited) THEN
     RETURN 'author';
   END IF;
   SELECT g.sponsor_user_id INTO sponsor FROM public.access_grants g
@@ -165,7 +185,7 @@ BEGIN
       RAISE EXCEPTION 'destinations are inserted as unbound drafts at version 1' USING ERRCODE = 'KR001';
     END IF;
     IF app_actor() LIKE 'grant:%' THEN
-      UPDATE public.posts SET agent_dirty = true WHERE workspace_id = NEW.workspace_id AND id = NEW.post_id;
+      PERFORM public.mark_agent_write(NEW.workspace_id, NEW.post_id);
     END IF;
     RETURN NEW;
   END IF;
@@ -226,7 +246,8 @@ BEGIN
       RAISE EXCEPTION 'a person cannot schedule under a standing approval' USING ERRCODE = 'KR006';
     END IF;
     -- A system move of a scheduled row (new tzdata) keeps the wall time; its claim checks the new instant.
-    IF app_actor() LIKE 'grant:%' OR NEW.state = 'publishing' THEN
+    IF app_actor() LIKE 'grant:%' OR OLD.state IS DISTINCT FROM 'scheduled' OR NEW.state <> 'scheduled'
+       OR NEW.standing_approval_id IS DISTINCT FROM OLD.standing_approval_id THEN
       problem := public.standing_cover_problem(NEW.workspace_id, NEW.standing_approval_id,
         coalesce(app_actor_id('grant'), OLD.scheduled_by_grant_id), NEW.id, NEW.scheduled_at);
       IF problem IS NOT NULL THEN
@@ -237,7 +258,7 @@ BEGIN
 
   IF app_actor() LIKE 'grant:%' AND (NEW.settings, NEW.variant_id, NEW.publish_type, NEW.skip_signature)
      IS DISTINCT FROM (OLD.settings, OLD.variant_id, OLD.publish_type, OLD.skip_signature) THEN
-    UPDATE public.posts SET agent_dirty = true WHERE workspace_id = NEW.workspace_id AND id = NEW.post_id;
+    PERFORM public.mark_agent_write(NEW.workspace_id, NEW.post_id);
   END IF;
   -- Nothing is remembered after the cover ends, so every path to draft or canceled drops the binding.
   IF NEW.state IN ('draft','canceled') THEN NEW.standing_approval_id := NULL; END IF;

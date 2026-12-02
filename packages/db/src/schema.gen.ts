@@ -681,6 +681,7 @@ export interface Posts {
   id: Generated<string>;
   location_id: string | null;
   origin: string;
+  other_key_edited: Generated<boolean>;
   publish_summary: Generated<string>;
   schedule_local: string | null;
   schedule_mode: Generated<string>;

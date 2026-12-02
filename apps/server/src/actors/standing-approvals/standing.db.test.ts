@@ -9,6 +9,7 @@ import {
   accountA,
   call,
   create,
+  doc,
   draft,
   inMinutes,
   insertGrant,
@@ -175,6 +176,14 @@ describe('scheduling under a standing approval', () => {
     expect((await scheduleAt(theirs, key, inMinutes(120))).status).toBe(403);
     const persons = await create(ownerAuth, draft());
     expect((await scheduleAt(persons, key, inMinutes(120))).status).toBe(403);
+    const mine = await keyPost(key);
+    const edited = await call('PATCH', `posts/${mine.id}`, other.auth, {
+      expectedVersion: mine.version,
+      items: [{ doc: doc('rewritten by another key') }],
+    });
+    expect(edited.status).toBe(200);
+    const after = (await edited.json()) as PostDto;
+    expect((await scheduleAt(after, key, inMinutes(120))).status).toBe(403);
   });
 
   it("sends the key's post back to draft when a person moves it", async () => {

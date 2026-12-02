@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import { auditActor, writeDestinationAudit } from '../../../access/audit/write.ts';
 import {
   destinationRef,
@@ -105,6 +106,10 @@ export async function endCover(
   workspaceId: string,
   scope: CoverScope,
 ): Promise<void> {
+  // Ends of cover take posts in different orders across passes, so they run one at a time per workspace.
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`standing_end:${workspaceId}`}, 0))`.execute(
+    trx,
+  );
   const ids = await scopedIds(trx, workspaceId, scope);
   for (const postId of await coveredPosts(trx, workspaceId, ids)) {
     await lockCurrent(trx, workspaceId, postId);
