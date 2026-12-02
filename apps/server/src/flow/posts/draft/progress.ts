@@ -14,7 +14,7 @@ export async function liveDestinations(
 ): Promise<ReadonlySet<string>> {
   if (destinationIds.length === 0) return new Set();
   // Under a standing approval an item that may have gone out also holds the cap place (ADR-0085);
-  // a canceled row that kept its binding did so for such an item, which the cancel may have failed since.
+  // a canceled row that kept its binding did so for such an item.
   const rows = await trx
     .selectFrom('destination_items as i')
     .innerJoin('post_destinations as d', (join) =>
@@ -28,7 +28,7 @@ export async function liveDestinations(
       eb.or([
         eb('i.state', '=', 'confirmed'),
         eb.and([
-          eb.or([eb('i.state', 'in', ['sending', 'unconfirmed']), eb('d.state', '=', 'canceled')]),
+          eb.or([eb('i.state', '=', 'unconfirmed'), eb('d.state', '=', 'canceled')]),
           eb('d.standing_approval_id', 'is not', null),
         ]),
       ]),
