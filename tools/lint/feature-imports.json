@@ -15,7 +15,7 @@
   "server/actors/destinations -> access/post-access/locks.ts",
   "server/actors/destinations -> access/post-access/reads.ts",
   "server/actors/destinations -> access/post-access/units.ts",
-  "server/actors/destinations -> flow/posts/draft/destinations.ts",
+  "server/actors/destinations -> flow/posts/draft/progress.ts",
   "server/actors/destinations -> flow/posts/read/dto.ts",
   "server/actors/destinations -> flow/posts/schedule/cancel-locked.ts",
   "server/actors/destinations -> flow/posts/schedule/permission.ts",

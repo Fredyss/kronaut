@@ -14,7 +14,7 @@ import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
 import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../../records/notifications/write.ts';
 import { type TransitionTo, transition } from '../../../steps/publish/transition.ts';
-import { discardPublishProgress, liveDestinations } from '../draft/destinations.ts';
+import { discardPublishProgress, liveDestinations } from '../draft/progress.ts';
 import { UNFROZEN } from './freeze.ts';
 
 export type CoverScope =

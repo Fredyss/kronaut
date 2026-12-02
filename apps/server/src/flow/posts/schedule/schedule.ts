@@ -21,7 +21,7 @@ import {
 } from '../../../policy/approval-policy/scheduling-permission/scheduling.ts';
 import { bindingColumns } from '../../../steps/approvals/binding.ts';
 import { type DestinationUpdate, transition } from '../../../steps/publish/transition.ts';
-import { discardPublishProgress, type ProgressReset } from '../draft/destinations.ts';
+import { discardPublishProgress, type ProgressReset } from '../draft/progress.ts';
 import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
 import { granted, type OnDenied } from './permission.ts';
 import { RepeatInput } from './repeat.ts';
