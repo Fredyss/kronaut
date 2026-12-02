@@ -276,7 +276,7 @@ BEGIN
   IF NEW.state = 'draft' OR (NEW.state = 'canceled' AND NOT EXISTS (
        SELECT 1 FROM public.destination_items i
         WHERE i.workspace_id = NEW.workspace_id AND i.destination_id = NEW.id
-          AND i.state IN ('confirmed','unconfirmed'))) THEN
+          AND i.state IN ('sending','confirmed','unconfirmed'))) THEN
     NEW.standing_approval_id := NULL;
   END IF;
   RETURN NEW;

@@ -154,6 +154,7 @@ describe('granting', () => {
 
   it("lists only a restricted member's channels", async () => {
     await granted(await newKey());
+    const theirs = await granted(await newKey(), { channelId: accountB });
     const memberId = await createUser('standing-scoped');
     await owner.withActor(CLI, async (trx) => {
       await trx
@@ -176,7 +177,8 @@ describe('granting', () => {
     });
     const listed = await call('GET', 'standing-approvals', await login('standing-scoped'));
     expect(listed.status).toBe(200);
-    expect(((await listed.json()) as { items: unknown[] }).items).toEqual([]);
+    const { items } = (await listed.json()) as { items: { id: string }[] };
+    expect(items.map((item) => item.id)).toEqual([theirs.id]);
     const all = await call('GET', 'standing-approvals', ownerAuth);
     expect(((await all.json()) as { items: unknown[] }).items.length).toBeGreaterThan(0);
   });

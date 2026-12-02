@@ -37,7 +37,7 @@ const listRoute = defineRoute({
   }),
   response: z.object({ items: z.array(StandingApprovalSchema) }),
   summary: 'List standing approvals',
-  description: `Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. \`used\` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that already went out still counts. A member limited to some channels sees only those. ${RULES}`,
+  description: `Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. \`used\` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. ${RULES}`,
   tags: ['standing-approvals'],
 });
 

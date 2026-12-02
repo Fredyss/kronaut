@@ -52,8 +52,9 @@ interface Covered {
   readonly standingId: string;
 }
 
-async function covered(options: { readonly thread?: boolean } = {}): Promise<Covered> {
-  const items = options.thread === true ? [{ role: 'thread' as const, text: 'Ďalej' }] : [];
+async function covered(options: { readonly betweenItems?: boolean } = {}): Promise<Covered> {
+  const between = options.betweenItems === true;
+  const items = between ? [{ role: 'thread' as const, text: 'Ďalej' }] : [];
   const seeded = await seed({ items });
   return await owner.withActor(SYSTEM, async (trx) => {
     await sql`set local session_replication_role = replica`.execute(trx);
@@ -94,6 +95,7 @@ async function covered(options: { readonly thread?: boolean } = {}): Promise<Cov
         scheduled_by_user_id: null,
         scheduled_by_grant_id: key.id,
         standing_approval_id: standing.id,
+        ...(between ? { state: 'retry_wait', state_reason: 'chain_next' } : {}),
       })
       .where('id', '=', seeded.destinationId)
       .execute();
@@ -177,8 +179,8 @@ describe('a standing approval at the claim', () => {
     expect(await voidedNotices(cover)).toHaveLength(1);
   });
 
-  it('stops it as blocked, binding kept, once its main item is live', async () => {
-    const cover = await covered({ thread: true });
+  it('stops a thread waiting between items as blocked, binding kept', async () => {
+    const cover = await covered({ betweenItems: true });
     await markMainLive(cover);
     await revokeStanding(cover);
     const calls = fake.calls.length;
