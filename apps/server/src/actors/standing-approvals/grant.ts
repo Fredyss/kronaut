@@ -117,7 +117,7 @@ export async function grantStanding(
     accountId,
     args: {
       grant_id: grantId,
-      window_start: storedStart.toISOString(),
+      window_start: Temporal.Instant.fromEpochMilliseconds(storedStart.getTime()).toString(),
       window_end: input.windowEnd.toString(),
       daily_cap: dailyCap,
     },
