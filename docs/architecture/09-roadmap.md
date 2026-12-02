@@ -5,7 +5,8 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 ## Status (2026-12-01)
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
-- **Waiting on a decision:** review links, and a standing approval for API keys (a human approves once per key, channel and time window). Each needs a new ADR first.
+- **Decided, not built:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)).
+- **Waiting on a decision:** review links. They need a new ADR first.
 - **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187); webhooks, API keys and MCP. Every provider stays `experimental` until it has run live.
 - **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the audit seal job.
 

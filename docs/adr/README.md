@@ -30,13 +30,14 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 
 | ADR | Decision |
 |---|---|
-| [0010](0010-per-destination-content-hash-and-canonicalisation.md) | Per-destination content hash and canonicalisation |
+| [0010](0010-per-destination-content-hash-and-canonicalisation.md) | Per-destination content hash and canonicalisation; amended by 0084 (a standing approval binds no content hash) |
 | [0011](0011-schedule-bound-as-columns.md) | Schedule bound as columns |
 | [0012](0012-agent-authorship-derived-in-the-database.md) | Agent authorship derived in the database |
 | [0016](0016-client-review-links.md) | Client review links; not built yet (Phase 2) |
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
 | [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077 |
 | [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077 |
+| [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; not built yet (amends 0010, 0027) |
 
 ## Publishing pipeline
 
@@ -63,7 +64,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0019](0019-entitlements-boundary.md) | Entitlements boundary; planned |
 | [0021](0021-credential-envelope-encryption.md) | Credential envelope encryption |
 | [0026](0026-principal-types.md) | Principal types |
-| [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary |
+| [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`) |
 | [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag |
 | [0029](0029-single-authorization-function.md) | Single authorization function |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 |
