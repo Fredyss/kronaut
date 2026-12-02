@@ -38,6 +38,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077 |
 | [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077 |
 | [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; not built yet (amends 0010, 0027) |
+| [0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md) | A partly published destination that loses its standing cover goes to `blocked`, not `draft` (amends 0084) |
 
 ## Publishing pipeline
 
