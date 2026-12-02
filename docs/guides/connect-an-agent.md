@@ -31,7 +31,7 @@ Open **Settings → API keys** and select **Create API key**.
   | See posts | connect at all, check and preview drafts, read the result |
   | See channels, See brands, See groups | find where it can post |
   | Create and edit drafts | write and change drafts |
-  | Upload media | add an image or a video from a link |
+  | Upload media, See media | add an image or a video from a link and get its id back |
   | Submit posts for approval | ask you to approve |
   | Schedule posts | schedule a post you approved |
   | Cancel scheduled posts | take a scheduled post back |
@@ -90,7 +90,7 @@ curl -sS https://kronaut.example.com/v1/workspaces/ws_…/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-It answers with the tools the key may use. `401` means the key is wrong or revoked, `403` the address or the Cloudflare policy.
+It answers with the tools the key may use. `401` means the key is wrong or revoked. `403` means the key lacks See posts, its owner left the workspace, or the address or the Cloudflare policy is wrong.
 
 ## 4. Let the agent write a post
 
@@ -105,7 +105,7 @@ What it does, tool by tool:
 
 ## 5. Approve
 
-The post shows **Waiting for approval**. Other people who may approve get a notification; you don't get one for a request your own key made, so ask the agent to tell you when it has asked. Open the post, read it under **Approval** and select **Approve**. Approving asks for your password again when you signed in more than 12 hours ago.
+The post shows **Waiting for approval**. Everyone who may approve it gets a notification. That includes you for your own key's request while your workspace allows approving your own requests; when it doesn't, only the other approvers are notified. Open the post, read it under **Approval** and select **Approve**. Approving asks for your password again when you signed in more than 12 hours ago.
 
 - **Your approval covers exactly that text, those channels and that time.** If the agent changes any of them afterwards, it has to ask again.
 - **Working alone:** you can approve your own agent's posts only while your workspace allows approving your own requests. A new single-person workspace does.
@@ -132,8 +132,8 @@ The MCP tools cover the main path. An agent that can make HTTP requests reaches 
 
 | What the agent gets | What it means |
 |---|---|
-| `approval_required` | Nobody approved this version yet, or it changed since. |
-| `scope_missing`, or a tool is not listed | The key lacks that permission. Create a new key; a key's permissions can't be changed. |
+| `approval_required` | Nobody approved this version yet, or it changed since. `approval.postVersion` lower than the post's `version` means an edit came after the approval: ask again. |
+| `forbidden` with `scope_missing` in its details, or a tool is not listed | The key lacks that permission. Create a new key; a key's permissions can't be changed. |
 | `rate_limited` | Too many requests for this key. The answer says how long to wait. |
 | `idempotency_key_required` | The agent left out the `idempotencyKey` a writing tool needs. Sending the same one again repeats nothing. |
-| `403` on every request | The wrong address, or Cloudflare refused the service token. |
+| `403` on every request | The key lacks See posts, its owner left the workspace, the address is wrong, or Cloudflare refused the service token. |

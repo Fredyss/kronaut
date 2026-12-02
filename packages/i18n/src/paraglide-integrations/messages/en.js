@@ -280,7 +280,7 @@ export const integrations_api_keys_keep = /** @type {(inputs: Integrations_Api_K
 };
 
 export const integrations_api_keys_mcp_hint = /** @type {(inputs: Integrations_Api_Keys_Mcp_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`An agent that speaks MCP connects to this address with one of your API keys.`)
+	return /** @type {LocalizedString} */ (`An agent that speaks MCP connects to this address with one of your API keys. It works only on Kronaut's public address: if you opened this page through a local or private one, use the public one instead.`)
 };
 
 export const integrations_api_keys_mcp_title = /** @type {(inputs: Integrations_Api_Keys_Mcp_TitleInputs) => LocalizedString} */ () => {

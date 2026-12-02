@@ -7,11 +7,12 @@ export const PostApprovalSchema = z
   .object({
     requestId: z.string(),
     state: z.enum(['open', 'approved', 'rejected', 'voided', 'withdrawn', 'revoked']),
+    postVersion: z.number().int(),
     resolvedAt: z.iso.datetime().nullable(),
   })
   .nullable()
   .describe(
-    "The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.",
+    "The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.",
   );
 
 export async function loadApproval(
@@ -21,7 +22,7 @@ export async function loadApproval(
 ): Promise<z.output<typeof PostApprovalSchema>> {
   const row = await trx
     .selectFrom('approval_requests')
-    .select(['id', 'state', 'resolved_at'])
+    .select(['id', 'state', 'post_version', 'resolved_at'])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', '=', postId)
     .orderBy('created_at', 'desc')
@@ -32,6 +33,7 @@ export async function loadApproval(
   return PostApprovalSchema.parse({
     requestId: encodePublicId('approvalRequest', row.id),
     state: row.state,
+    postVersion: row.post_version,
     resolvedAt: iso(row.resolved_at),
   });
 }

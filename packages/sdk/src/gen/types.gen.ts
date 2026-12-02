@@ -3005,9 +3005,10 @@ export type PostsCreateResponses = {
      */
     201: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -3139,9 +3140,10 @@ export type PostsGetResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -3281,9 +3283,10 @@ export type PostsUpdateResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -3462,9 +3465,10 @@ export type PostsRequestApprovalResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -3570,9 +3574,10 @@ export type PostsCancelResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -3679,9 +3684,10 @@ export type DestinationsCancelResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -3788,9 +3794,10 @@ export type DestinationsMarkPublishedResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -3907,9 +3914,10 @@ export type DestinationsSendAgainResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -4013,9 +4021,10 @@ export type PostsDuplicateResponses = {
      */
     201: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -4328,9 +4337,10 @@ export type PostsRescheduleResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -4456,9 +4466,10 @@ export type PostsScheduleResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
@@ -4643,9 +4654,10 @@ export type PostsUnscheduleResponses = {
      */
     200: {
         /**
-         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.
          */
         approval: {
+            postVersion: number;
             requestId: string;
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';

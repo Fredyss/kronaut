@@ -120,7 +120,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'schedule_approved_post',
     description:
-      'Schedule a post that a human has approved: approval.state from get_publish_status is approved. A post without an approval is refused. body is the posts.schedule request body, with expectedVersion.',
+      'Schedule a post that a human has approved: approval.state from get_publish_status is approved and approval.postVersion equals the post version. An edit after the approval needs a new request_approval; a post without a current approval is refused. body is the posts.schedule request body, with expectedVersion.',
     route: 'posts.schedule',
     keyed: 'required',
     readOnly: false,
