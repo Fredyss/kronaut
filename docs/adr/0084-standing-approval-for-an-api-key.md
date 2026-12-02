@@ -68,7 +68,7 @@ The window is compared with the scheduled time only, never with the clock. A pos
 **Every use is visible:**
 - Audit events for granting and revoking, and each scheduling under it is recorded with `standing` as its approval source and the standing approval's id.
 - The granter and the key's sponsor are notified of each post scheduled under it.
-- The channel's settings and the key's page list live standing approvals with their window, cap and use.
+- The channel's settings and the key's page list live standing approvals with their window, cap and use, and offer the revoke there to everyone who may revoke, so a granter or sponsor who can't cancel posts still reaches the brake.
 
 **Not covered:** a series the key creates (each repeat is scheduled on its own and checked on its own), publishing at once, and review links.
 
