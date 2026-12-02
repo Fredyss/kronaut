@@ -1,11 +1,14 @@
 import type { DestinationState, StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import { Temporal } from 'temporal-polyfill';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import {
   checkClaimAccess,
   checkClaimContent,
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
+import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
+import { notifyStanding } from '../../../records/notifications/write.ts';
 import { currentLaterItem, failedReason, failLaterItem } from '../chain-step.ts';
 import { prepareInput, type Ready, readResolved } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
@@ -74,6 +77,34 @@ function fail(scope: ClaimScope, code: string, message: string | null = null) {
   });
 }
 
+function claimStanding(scope: ClaimScope) {
+  const { job, dest } = scope;
+  if (dest.standing_approval_id === null || dest.scheduled_at === null) return null;
+  return {
+    standingId: dest.standing_approval_id,
+    grantId: dest.scheduled_by_grant_id,
+    destinationId: job.id,
+    scheduledAt: Temporal.Instant.fromEpochMilliseconds(dest.scheduled_at.getTime()),
+  };
+}
+
+async function voidStanding(scope: ClaimScope, standingId: string): Promise<ClaimResult> {
+  const { trx, job, post, dest } = scope;
+  const parties = await standingParties(trx, job.workspaceId, standingId);
+  const settled = await settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
+  await notifyStanding(trx, {
+    workspaceId: job.workspaceId,
+    kind: 'standing_approval.voided',
+    dedupeKey: `standing_voided:${job.id}:${dest.version}`,
+    provider: dest.provider,
+    socialAccountId: dest.social_account_id,
+    postId: post.id,
+    destinationId: job.id,
+    userIds: [parties.granterId, parties.sponsorId],
+  });
+  return settled;
+}
+
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {
   const { deps, trx, job, post, dest } = scope;
   if (dest.delivery_mode === 'reminder') return settle(scope, 'awaiting_manual', null);
@@ -96,10 +127,14 @@ export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Acce
     postId: post.id,
     bound: await schedulerPrincipal(trx, job.workspaceId, scheduler, now),
     approvalRequestId: dest.approval_request_id,
+    standing: claimStanding(scope),
     account: { id: account.id, brandId: account.brand_id, locationId: account.location_id },
     now,
   });
-  if (access.kind === 'policy_denied') return settle(scope, 'blocked', 'policy_denied');
+  if (access.kind === 'approval_voided' && dest.standing_approval_id !== null) {
+    return voidStanding(scope, dest.standing_approval_id);
+  }
+  if (access.kind !== 'allowed') return settle(scope, 'blocked', 'policy_denied');
   return { kind: 'access', account };
 }
 

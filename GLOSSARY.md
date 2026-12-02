@@ -20,7 +20,9 @@
 
 **Approval:** a person's decision that a post may be scheduled as it is. Only people approve; an API key or agent never does.
 
-**Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval or an exempt policy grants it; an API key never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
+**Standing approval:** a person's approval given ahead of time for one API key, one channel and a time window, with a daily cap. Posts that key schedules there need no approval of each one; it doesn't look at the content, and only revoking it stops the key.
+
+**Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval, a standing approval for the key, or an exempt policy grants it; an API key never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
 
 **API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace. Avoid in user-facing text: grant (the code, the `/grants` routes and ADR-0013 call it an access grant).
 
@@ -30,7 +32,7 @@
 
 **Step-up:** signing in again with your password before approving, when your last sign-in is more than 12 hours old.
 
-**Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval.
+**Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
 **Agent-written content:** content an agent wrote or changed. A post with it always needs a person's approval before it's scheduled, even after a person edits it.
 

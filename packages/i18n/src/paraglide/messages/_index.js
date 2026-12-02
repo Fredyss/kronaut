@@ -295,6 +295,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_UnconfirmedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Notifications_ButtonInputs */
 /** @typedef {{}} Notifications_EmptyInputs */
@@ -4869,6 +4872,51 @@ export const notification_rejected = /** @type {((inputs?: Notification_Rejected
 	if (locale === "sk") return __sk.notification_rejected(inputs)
 	if (locale === "cs") return __cs.notification_rejected(inputs)
 	return __en.notification_rejected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A standing approval for {account} was revoked" |
+*
+* @param {Notification_Standing_RevokedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_standing_revoked = /** @type {((inputs: Notification_Standing_RevokedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Standing_RevokedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_standing_revoked(inputs)
+	if (locale === "cs") return __cs.notification_standing_revoked(inputs)
+	return __en.notification_standing_revoked(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An API key scheduled a post for {account} under your standing approval" |
+*
+* @param {Notification_Standing_UsedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_standing_used = /** @type {((inputs: Notification_Standing_UsedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Standing_UsedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_standing_used(inputs)
+	if (locale === "cs") return __cs.notification_standing_used(inputs)
+	return __en.notification_standing_used(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A post for {account} lost its standing approval and went back to drafts" |
+*
+* @param {Notification_Standing_VoidedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_standing_voided = /** @type {((inputs: Notification_Standing_VoidedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Standing_VoidedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_standing_voided(inputs)
+	if (locale === "cs") return __cs.notification_standing_voided(inputs)
+	return __en.notification_standing_voided(inputs)
 });
 /**
 * | output |

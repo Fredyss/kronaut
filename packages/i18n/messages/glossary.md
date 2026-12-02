@@ -13,6 +13,7 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | scheduled | naplánovaný | naplánovaný | |
 | approval | schválenie | schválení | The step before a post can be scheduled. |
 | approve | schváliť | schválit | |
+| standing approval | trvalé schválenie | trvalé schválení | A person's approval ahead of time for one API key, one channel and a time window. |
 | workspace | pracovný priestor | pracovní prostor | Holds channels, posts and members. |
 | sign in / sign out | prihlásiť sa / odhlásiť sa | přihlásit se / odhlásit se | |
 | password | heslo | heslo | |

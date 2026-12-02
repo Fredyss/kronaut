@@ -293,6 +293,9 @@
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_UnconfirmedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Notifications_ButtonInputs */
 /** @typedef {{}} Notifications_EmptyInputs */
@@ -1662,6 +1665,18 @@ export const notification_needs_reauth = /** @type {(inputs: Notification_Needs_
 
 export const notification_rejected = /** @type {(inputs: Notification_RejectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Váš příspěvek byl zamítnut`)
+};
+
+export const notification_standing_revoked = /** @type {(inputs: Notification_Standing_RevokedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Trvalé schválení pro kanál ${i?.account} bylo zrušeno`)
+};
+
+export const notification_standing_used = /** @type {(inputs: Notification_Standing_UsedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Klíč API naplánoval příspěvek do kanálu ${i?.account} na základě vašeho trvalého schválení`)
+};
+
+export const notification_standing_voided = /** @type {(inputs: Notification_Standing_VoidedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Příspěvek pro kanál ${i?.account} ztratil trvalé schválení a vrátil se mezi koncepty`)
 };
 
 export const notification_unconfirmed = /** @type {(inputs: Notification_UnconfirmedInputs) => LocalizedString} */ (i) => {

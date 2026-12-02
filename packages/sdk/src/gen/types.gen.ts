@@ -5383,6 +5383,130 @@ export type SeriesStopResponses = {
 
 export type SeriesStopResponse = SeriesStopResponses[keyof SeriesStopResponses];
 
+export type StandingApprovalsListData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: {
+        channel?: string;
+        grant?: string;
+        live?: 'true' | 'false';
+    };
+    url: '/v1/workspaces/{workspaceId}/standing-approvals';
+};
+
+export type StandingApprovalsListErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type StandingApprovalsListError = StandingApprovalsListErrors[keyof StandingApprovalsListErrors];
+
+export type StandingApprovalsListResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            channelId: string;
+            createdAt: string;
+            dailyCap: number;
+            grantId: string;
+            grantedBy: string;
+            id: string;
+            revokedAt: string | null;
+            revokedBy: string | null;
+            used: number;
+            windowEnd: string;
+            windowStart: string;
+        }>;
+    };
+};
+
+export type StandingApprovalsListResponse = StandingApprovalsListResponses[keyof StandingApprovalsListResponses];
+
+export type StandingApprovalsGrantData = {
+    body: {
+        channelId: string;
+        dailyCap?: number;
+        grantId: string;
+        windowEnd: string;
+        windowStart?: string;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/standing-approvals';
+};
+
+export type StandingApprovalsGrantErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type StandingApprovalsGrantError = StandingApprovalsGrantErrors[keyof StandingApprovalsGrantErrors];
+
+export type StandingApprovalsGrantResponses = {
+    /**
+     * OK
+     */
+    201: {
+        channelId: string;
+        createdAt: string;
+        dailyCap: number;
+        grantId: string;
+        grantedBy: string;
+        id: string;
+        revokedAt: string | null;
+        revokedBy: string | null;
+        used: number;
+        windowEnd: string;
+        windowStart: string;
+    };
+};
+
+export type StandingApprovalsGrantResponse = StandingApprovalsGrantResponses[keyof StandingApprovalsGrantResponses];
+
+export type StandingApprovalsRevokeData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        standingApprovalId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/standing-approvals/{standingApprovalId}/revoke';
+};
+
+export type StandingApprovalsRevokeErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type StandingApprovalsRevokeError = StandingApprovalsRevokeErrors[keyof StandingApprovalsRevokeErrors];
+
+export type StandingApprovalsRevokeResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type StandingApprovalsRevokeResponse = StandingApprovalsRevokeResponses[keyof StandingApprovalsRevokeResponses];
+
 export type SystemStatusData = {
     body?: never;
     path: {

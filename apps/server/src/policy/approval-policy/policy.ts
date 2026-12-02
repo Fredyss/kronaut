@@ -134,3 +134,21 @@ export function policySnapshot(policy: EffectivePolicy): string {
     reschedule_tolerance_min: policy.rescheduleToleranceMin,
   });
 }
+
+export async function channelPolicy(
+  trx: TenantDb,
+  workspaceId: string,
+  brandId: string | null,
+): Promise<EffectivePolicy> {
+  const rows = await trx
+    .selectFrom('approval_policies')
+    .select(POLICY_COLUMNS)
+    .where('workspace_id', '=', workspaceId)
+    .where((eb) =>
+      brandId === null
+        ? eb('brand_id', 'is', null)
+        : eb.or([eb('brand_id', 'is', null), eb('brand_id', '=', brandId)]),
+    )
+    .execute();
+  return combinePolicies([brandId], rows);
+}

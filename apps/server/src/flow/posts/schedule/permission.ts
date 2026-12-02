@@ -24,6 +24,7 @@ export type OnDenied = (code: DenyCode) => Error;
 export interface Granted {
   readonly approval: ApprovalStatus;
   readonly bindings: ReadonlyMap<string, Binding>;
+  readonly standing: ReadonlyMap<string, string>;
 }
 
 const NEEDS_APPROVAL = {

@@ -165,7 +165,7 @@ describe('checkAfterFreeze', () => {
     return await tenant((trx) =>
       checkAfterFreeze(trx, {
         before: standing,
-        targets: [{ id, kept: null }],
+        targets: [{ id, accountId: decodePublicId('socialAccount', accountA) ?? '', kept: null }],
         frozen: [
           {
             id,
@@ -173,7 +173,7 @@ describe('checkAfterFreeze', () => {
             agentAuthored: frozen.agentAuthored ?? false,
           },
         ],
-        schedules: new Map([[id, { local, tz: TZ }]]),
+        schedules: new Map([[id, { local, tz: TZ, at: local.toZonedDateTime(TZ).toInstant() }]]),
       }),
     );
   }
@@ -215,7 +215,7 @@ describe('checkAfterFreeze', () => {
     const verdict = await tenant((trx) =>
       checkAfterFreeze(trx, {
         before: standing,
-        targets: [{ id, kept: null }],
+        targets: [{ id, accountId: decodePublicId('socialAccount', accountA) ?? '', kept: null }],
         frozen: [{ id, contentHash: OTHER_HASH, agentAuthored: true }],
         schedules: new Map(),
       }),
@@ -265,6 +265,7 @@ describe('claim checks', () => {
         postId: internal(post.id),
         bound: lost ? null : { principal: actor.principal, accessScope: actor.accessScope },
         approvalRequestId,
+        standing: null,
         account: account(post),
         now: NOW,
       });

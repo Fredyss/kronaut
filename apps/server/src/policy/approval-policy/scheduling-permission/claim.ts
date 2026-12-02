@@ -4,6 +4,7 @@ import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import type { Bound } from '../../../base/http/caller/principal.ts';
 import { decideSchedule } from './decide.ts';
+import { coverProblem } from './standing.ts';
 import { approvalStatus } from './status.ts';
 
 export interface ClaimAccessInput {
@@ -11,6 +12,7 @@ export interface ClaimAccessInput {
   readonly postId: string;
   readonly bound: Bound<Principal> | null;
   readonly approvalRequestId: string | null;
+  readonly standing: ClaimStanding | null;
   readonly account: {
     readonly id: string;
     readonly brandId: string | null;
@@ -19,7 +21,17 @@ export interface ClaimAccessInput {
   readonly now: Temporal.Instant;
 }
 
-export type ClaimAccess = { readonly kind: 'allowed' } | { readonly kind: 'policy_denied' };
+export interface ClaimStanding {
+  readonly standingId: string;
+  readonly grantId: string | null;
+  readonly destinationId: string;
+  readonly scheduledAt: Temporal.Instant;
+}
+
+export type ClaimAccess =
+  | { readonly kind: 'allowed' }
+  | { readonly kind: 'policy_denied' }
+  | { readonly kind: 'approval_voided' };
 
 export interface ClaimContentInput {
   readonly workspaceId: string;
@@ -32,15 +44,31 @@ export type ClaimContent = { readonly kind: 'allowed' } | { readonly kind: 'appr
 
 const ALLOWED = { kind: 'allowed' } as const;
 const POLICY_DENIED: ClaimAccess = { kind: 'policy_denied' };
-const VOIDED: ClaimContent = { kind: 'approval_voided' };
+const VOIDED = { kind: 'approval_voided' } as const;
+
+async function standingHolds(trx: TenantDb, workspaceId: string, standing: ClaimStanding) {
+  if (standing.grantId === null) return false;
+  const problem = await coverProblem(trx, {
+    workspaceId,
+    standingId: standing.standingId,
+    grantId: standing.grantId,
+    destinationId: standing.destinationId,
+    at: standing.scheduledAt,
+  });
+  return problem === null;
+}
 
 export async function checkClaimAccess(
   trx: TenantDb,
   input: ClaimAccessInput,
 ): Promise<ClaimAccess> {
-  const { workspaceId, postId, bound, account } = input;
+  const { workspaceId, postId, bound, account, standing } = input;
+  if (standing !== null && !(await standingHolds(trx, workspaceId, standing))) return VOIDED;
   if (bound === null) return POLICY_DENIED;
-  const approval = await approvalStatus(trx, workspaceId, postId, input.approvalRequestId);
+  const approval =
+    standing === null
+      ? await approvalStatus(trx, workspaceId, postId, input.approvalRequestId)
+      : 'approved';
   const unit = {
     ...(account.brandId === null ? {} : { brandId: account.brandId }),
     ...(account.locationId === null ? {} : { locationId: account.locationId }),

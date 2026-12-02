@@ -13,7 +13,8 @@ const APPROVAL_KINDS: ReadonlySet<string> = new Set([
 type Audience =
   | { readonly kind: 'watchers' }
   | { readonly kind: 'approvers'; readonly except: string | null }
-  | { readonly kind: 'user'; readonly userId: string };
+  | { readonly kind: 'user'; readonly userId: string }
+  | { readonly kind: 'users'; readonly userIds: readonly string[] };
 
 export interface NotificationPayload {
   readonly provider: string;
@@ -88,6 +89,7 @@ async function insertForMembers(trx: TenantDb, n: Notification): Promise<void> {
         .where('m.workspace_id', '=', workspaceId)
         .where((w) => {
           if (audience.kind === 'user') return w('m.user_id', '=', audience.userId);
+          if (audience.kind === 'users') return w('m.user_id', 'in', audience.userIds);
           if (audience.kind === 'approvers') {
             return w.and([
               w('m.can_approve', '=', true),
@@ -172,6 +174,31 @@ async function notifyApproval(trx: TenantDb, event: WebhookEventInput): Promise<
     destinationId: null,
     incidentId: null,
     audience,
+  });
+}
+
+export interface StandingNotice {
+  readonly workspaceId: string;
+  readonly kind:
+    | 'standing_approval.used'
+    | 'standing_approval.voided'
+    | 'standing_approval.revoked';
+  readonly dedupeKey: string;
+  readonly provider: string;
+  readonly socialAccountId: string;
+  readonly postId: string | null;
+  readonly destinationId: string | null;
+  readonly userIds: readonly string[];
+}
+
+export async function notifyStanding(trx: TenantDb, notice: StandingNotice): Promise<void> {
+  const { provider, socialAccountId, userIds, ...rest } = notice;
+  if (userIds.length === 0) return;
+  await insertForMembers(trx, {
+    ...rest,
+    payload: { provider, socialAccountId, reason: null },
+    incidentId: null,
+    audience: { kind: 'users', userIds: [...new Set(userIds)] },
   });
 }
 
