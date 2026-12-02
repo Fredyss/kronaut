@@ -1813,7 +1813,7 @@ export const standingApprovalsGrant = <ThrowOnError extends boolean = true>(opti
 /**
  * Revoke a standing approval
  *
- * Every destination still scheduled under it goes back to draft at once (approval_voided); one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the key's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).
+ * Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the key's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).
  */
 export const standingApprovalsRevoke = <ThrowOnError extends boolean = true>(options: Options<StandingApprovalsRevokeData, ThrowOnError>): RequestResult<StandingApprovalsRevokeResponses, StandingApprovalsRevokeErrors, ThrowOnError> => (options.client ?? client).post<StandingApprovalsRevokeResponses, StandingApprovalsRevokeErrors, ThrowOnError>({
     security: [{

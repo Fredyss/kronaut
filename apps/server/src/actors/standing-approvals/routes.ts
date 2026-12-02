@@ -74,7 +74,7 @@ const revokeRoute = defineRoute({
   status: 204,
   idempotency: true,
   summary: 'Revoke a standing approval',
-  description: `Every destination still scheduled under it goes back to draft at once (approval_voided); one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the key's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. ${RULES}`,
+  description: `Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the key's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. ${RULES}`,
   tags: ['standing-approvals'],
 });
 

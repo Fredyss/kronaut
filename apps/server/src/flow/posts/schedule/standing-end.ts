@@ -59,10 +59,11 @@ export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void
     const parties = await standingParties(trx, workspaceId, standingId);
     const ref = destinationRef(workspaceId, postId, row, row.frozen_post_version);
     // A destination with a live item stops where it is (ADR-0085); a draft would hide it.
+    const blocked = live.has(row.id);
     await transition(
       trx,
       ref,
-      live.has(row.id)
+      blocked
         ? { state: 'blocked', reason: 'policy_denied' }
         : { state: 'draft', reason: 'approval_voided', set: UNFROZEN },
     );
@@ -72,9 +73,9 @@ export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void
       actor,
       post: { workspaceId, postId },
       row,
-      action: 'destination.approval_voided',
+      action: blocked ? 'destination.blocked' : 'destination.approval_voided',
       postVersion: row.frozen_post_version,
-      errorCode: 'approval_voided',
+      errorCode: blocked ? 'policy_denied' : 'approval_voided',
       correlationId,
       args: { approval_source: 'standing', standing_approval_id: standingId },
     });

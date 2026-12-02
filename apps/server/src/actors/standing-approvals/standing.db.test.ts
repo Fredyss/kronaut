@@ -258,10 +258,9 @@ describe('ending the cover', () => {
     });
     const revoked = await call('POST', `standing-approvals/${standing.id}/revoke`, ownerAuth);
     expect(revoked.status).toBe(204);
-    expect(await bindingOf(post)).toMatchObject({
-      state: 'blocked',
-      state_reason: 'policy_denied',
-    });
+    const kept = await bindingOf(post);
+    expect(kept).toMatchObject({ state: 'blocked', state_reason: 'policy_denied' });
+    expect(kept.standing_approval_id).not.toBeNull();
   });
 
   it('voids scheduled posts at once when the key is revoked', async () => {

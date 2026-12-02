@@ -183,15 +183,7 @@ export async function refuseLive(
   workspaceId: string,
   destinationIds: readonly string[],
 ): Promise<void> {
-  if (destinationIds.length === 0) return;
-  const live = await trx
-    .selectFrom('destination_items')
-    .select('destination_id')
-    .where('workspace_id', '=', workspaceId)
-    .where('destination_id', 'in', destinationIds)
-    .where('state', '=', 'confirmed')
-    .executeTakeFirst();
-  if (live !== undefined) {
+  if ((await liveDestinations(trx, workspaceId, destinationIds)).size > 0) {
     throw new HttpError('destination_live', 'Part of this destination is already live.');
   }
 }
