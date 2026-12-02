@@ -188,7 +188,7 @@ secrets:
   example_file: infra/compose/.env.example
 
 limits:
-  max_rounds: 5
+  max_rounds: 3
 
 risk:
   high_paths:
