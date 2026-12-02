@@ -16,7 +16,7 @@ type Audience =
   | { readonly kind: 'user'; readonly userId: string }
   | { readonly kind: 'users'; readonly userIds: readonly string[] };
 
-export interface NotificationPayload {
+interface NotificationPayload {
   readonly provider: string;
   readonly socialAccountId: string;
   readonly state?: string;

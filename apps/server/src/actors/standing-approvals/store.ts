@@ -70,7 +70,7 @@ function iso(date: Date): string {
   return date.toISOString();
 }
 
-export function standingDto(row: Row): StandingApprovalDto {
+function standingDto(row: Row): StandingApprovalDto {
   return {
     id: encodePublicId('standingApproval', row.id),
     grantId: encodePublicId('grant', row.grant_id),

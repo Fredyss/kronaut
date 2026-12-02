@@ -250,12 +250,18 @@ describe('ending the cover', () => {
           position: 0,
           role: 'main',
           state: 'confirmed',
+          remote_id: 'live-1',
+          send_started_at: new Date(),
+          confirmed_at: new Date(),
         })
         .execute();
     });
     const revoked = await call('POST', `standing-approvals/${standing.id}/revoke`, ownerAuth);
     expect(revoked.status).toBe(204);
-    expect(await bindingOf(post)).toMatchObject({ state: 'blocked', state_reason: 'policy_denied' });
+    expect(await bindingOf(post)).toMatchObject({
+      state: 'blocked',
+      state_reason: 'policy_denied',
+    });
   });
 
   it('voids scheduled posts at once when the key is revoked', async () => {
