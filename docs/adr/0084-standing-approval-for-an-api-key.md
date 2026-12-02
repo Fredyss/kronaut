@@ -23,7 +23,7 @@ The rule that must survive is that only people approve. What can change is when 
 - **One time window.** It starts when it is granted or later and ends at most 90 days after it is granted. The destination's scheduled time must lie inside it.
 - **A daily cap,** set by the granter; the default and the maximum are tuning values.
 
-**It can't be changed once granted.** To move the window or the cap, a person revokes it and grants a new one, with step-up and an audit event again. So no chain of extensions keeps one open past 90 days without a person deciding each time.
+**It can't be changed once granted.** To move the window or the cap, a person revokes it and grants a new one; the new grant needs step-up and writes its audit event like the first. So no chain of extensions keeps one open past 90 days without a person deciding each time.
 
 **One at a time:** a key has at most one unrevoked standing approval per channel. Two keys on one channel each have their own, and their caps add up; the channel's settings show them together.
 
@@ -55,7 +55,14 @@ The window is compared with the scheduled time only, never with the clock. A pos
 
 **The cover is given when the key schedules, and nothing is remembered after it ends.** A destination back in `draft` goes out again in one of two ways: a person approves it, or the key schedules it again and every check above holds at that moment. So a person's edit, unschedule or cancel doesn't lock the post away from the key. It stops that one scheduling; the key can schedule the post again, or write a new one with the same content.
 
-**Revoking is the only brake.** Whoever wants the agent stopped on a channel revokes the standing approval, or the key. The screens where a person edits, unschedules or cancels a post scheduled under a standing approval say so and offer the revoke there.
+**Revoking is the only brake.** Whoever wants the agent stopped on a channel revokes the standing approval. The screens where a person edits, unschedules or cancels a post scheduled under a standing approval say so and offer the revoke there.
+
+**Who may revoke one** is wider than who may grant, because stopping is always safe:
+- Any member who may edit or cancel posts on that channel: everyone who can meet such a post in an editing screen can also pull the brake. Owners and admins, the granter and the key's sponsor are among them or added to them.
+- In a session, without step-up. A brake doesn't ask for a password first.
+- Never an API key, not even the one it covers: keys get no route to standing approvals at all.
+- The audit event names who revoked it, and the granter and the key's sponsor are notified.
+- Revoking the key itself stays with owners and admins ([ADR-0070](0070-api-key-management-and-rate-limits.md)) and ends the cover the same way.
 
 **The database stays the backstop.** `CHECK agent_content → approval_required` stays. The destination guard accepts either a person's approval of the content, as now, or a binding to a live standing approval for that key and channel. A rule `authorize()` enforces is also enforced there.
 
