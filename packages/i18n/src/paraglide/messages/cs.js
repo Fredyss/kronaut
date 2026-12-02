@@ -1676,7 +1676,7 @@ export const notification_standing_used = /** @type {(inputs: Notification_Stand
 };
 
 export const notification_standing_voided = /** @type {(inputs: Notification_Standing_VoidedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Příspěvek pro kanál ${i?.account} ztratil trvalé schválení a vrátil se mezi koncepty`)
+	return /** @type {LocalizedString} */ (`Příspěvek pro kanál ${i?.account} ztratil trvalé schválení a nevyjde, dokud ho někdo znovu nenaplánuje`)
 };
 
 export const notification_unconfirmed = /** @type {(inputs: Notification_UnconfirmedInputs) => LocalizedString} */ (i) => {

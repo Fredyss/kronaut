@@ -14,7 +14,7 @@ import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
 import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../../records/notifications/write.ts';
 import { transition } from '../../../steps/publish/transition.ts';
-import { discardPublishProgress } from '../draft/destinations.ts';
+import { discardPublishProgress, liveDestinations } from '../draft/destinations.ts';
 import { UNFROZEN } from './freeze.ts';
 
 export type CoverScope =
@@ -48,15 +48,24 @@ export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void
   if (rows.length === 0) return;
   const actor = await auditActor(trx, workspaceId, ctx);
   const correlationId = randomUUID();
+  const live = await liveDestinations(
+    trx,
+    workspaceId,
+    rows.map((row) => row.id),
+  );
   for (const row of rows) {
     const standingId = row.standing_approval_id;
     if (standingId === null) continue;
     const parties = await standingParties(trx, workspaceId, standingId);
-    await transition(trx, destinationRef(workspaceId, postId, row, row.frozen_post_version), {
-      state: 'draft',
-      reason: 'approval_voided',
-      set: UNFROZEN,
-    });
+    const ref = destinationRef(workspaceId, postId, row, row.frozen_post_version);
+    // A destination with a live item stops where it is (ADR-0085); a draft would hide it.
+    await transition(
+      trx,
+      ref,
+      live.has(row.id)
+        ? { state: 'blocked', reason: 'policy_denied' }
+        : { state: 'draft', reason: 'approval_voided', set: UNFROZEN },
+    );
     await dequeuePublish(trx, row.id);
     await writeDestinationAudit(trx, {
       ctx,
@@ -83,7 +92,7 @@ export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void
   await discardPublishProgress(
     trx,
     workspaceId,
-    rows.map((row) => row.id),
+    rows.filter((row) => !live.has(row.id)).map((row) => row.id),
   );
   await recordPostSettlement(trx, workspaceId, postId);
 }

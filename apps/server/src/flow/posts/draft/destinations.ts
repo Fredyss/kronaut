@@ -161,6 +161,23 @@ export type ProgressReset = (
   destinationIds: readonly string[],
 ) => Promise<void>;
 
+export async function liveDestinations(
+  trx: TenantDb,
+  workspaceId: string,
+  destinationIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (destinationIds.length === 0) return new Set();
+  const rows = await trx
+    .selectFrom('destination_items')
+    .select('destination_id')
+    .distinct()
+    .where('workspace_id', '=', workspaceId)
+    .where('destination_id', 'in', destinationIds)
+    .where('state', '=', 'confirmed')
+    .execute();
+  return new Set(rows.map((row) => row.destination_id));
+}
+
 export async function refuseLive(
   trx: TenantDb,
   workspaceId: string,

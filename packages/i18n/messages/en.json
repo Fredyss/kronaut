@@ -372,7 +372,7 @@
   "notification_approved": "Your post was approved",
   "notification_rejected": "Your post was rejected",
   "notification_standing_used": "An API key scheduled a post for {account} under your standing approval",
-  "notification_standing_voided": "A post for {account} lost its standing approval and went back to drafts",
+  "notification_standing_voided": "A post for {account} lost its standing approval and won't go out unless it's scheduled again",
   "notification_standing_revoked": "A standing approval for {account} was revoked",
   "notification_generic": "Something needs your attention",
   "email_post": "Post: {excerpt}",

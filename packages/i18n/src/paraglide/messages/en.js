@@ -1656,7 +1656,7 @@ export const notification_standing_used = /** @type {(inputs: Notification_Stand
 };
 
 export const notification_standing_voided = /** @type {(inputs: Notification_Standing_VoidedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`A post for ${i?.account} lost its standing approval and went back to drafts`)
+	return /** @type {LocalizedString} */ (`A post for ${i?.account} lost its standing approval and won't go out unless it's scheduled again`)
 };
 
 export const notification_unconfirmed = /** @type {(inputs: Notification_UnconfirmedInputs) => LocalizedString} */ (i) => {

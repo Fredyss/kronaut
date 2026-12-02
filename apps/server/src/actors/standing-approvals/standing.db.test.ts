@@ -231,6 +231,33 @@ describe('ending the cover', () => {
     expect((await scheduleAt(voided, key, inMinutes(120))).status).toBe(403);
   });
 
+  it('stops a destination with a live item as blocked instead of voiding it', async () => {
+    const key = await newKey();
+    const standing = await granted(key);
+    const post = await keyPost(key);
+    expect((await scheduleAt(post, key, inMinutes(120))).status).toBe(200);
+    await owner.withActor(SYSTEM, async (trx) => {
+      const dest = await trx
+        .selectFrom('post_destinations')
+        .select('id')
+        .where('post_id', '=', internal(post.id))
+        .executeTakeFirstOrThrow();
+      await trx
+        .insertInto('destination_items')
+        .values({
+          workspace_id: workspaceId,
+          destination_id: dest.id,
+          position: 0,
+          role: 'main',
+          state: 'confirmed',
+        })
+        .execute();
+    });
+    const revoked = await call('POST', `standing-approvals/${standing.id}/revoke`, ownerAuth);
+    expect(revoked.status).toBe(204);
+    expect(await bindingOf(post)).toMatchObject({ state: 'blocked', state_reason: 'policy_denied' });
+  });
+
   it('voids scheduled posts at once when the key is revoked', async () => {
     const key = await newKey();
     await granted(key);

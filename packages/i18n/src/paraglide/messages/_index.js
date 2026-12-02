@@ -4906,7 +4906,7 @@ export const notification_standing_used = /** @type {((inputs: Notification_Stan
 /**
 * | output |
 * | --- |
-* | "A post for {account} lost its standing approval and went back to drafts" |
+* | "A post for {account} lost its standing approval and won't go out unless it's scheduled again" |
 *
 * @param {Notification_Standing_VoidedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
