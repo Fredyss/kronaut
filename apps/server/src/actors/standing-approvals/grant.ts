@@ -97,7 +97,7 @@ export async function grantStanding(
   checkWindow(ctx.now, start, input.windowEnd);
   await refuseLive(trx, input);
   const dailyCap = input.dailyCap ?? DAILY_CAP_DEFAULT;
-  const { id } = await trx
+  const { id, window_start: storedStart } = await trx
     .insertInto('standing_approvals')
     .values({
       workspace_id: workspaceId,
@@ -108,7 +108,7 @@ export async function grantStanding(
       window_end: toDate(input.windowEnd),
       daily_cap: dailyCap,
     })
-    .returning('id')
+    .returning(['id', 'window_start'])
     .executeTakeFirstOrThrow();
   await auditStanding(trx, ctx, {
     workspaceId,
@@ -117,7 +117,7 @@ export async function grantStanding(
     accountId,
     args: {
       grant_id: grantId,
-      window_start: start.toString(),
+      window_start: storedStart.toISOString(),
       window_end: input.windowEnd.toString(),
       daily_cap: dailyCap,
     },
