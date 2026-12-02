@@ -1,6 +1,6 @@
 # ADR-0083: Goal-driven planning with goal issues
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-02
 - **Deciders:** Frederik Schlentc
 - **Area:** Code & process
