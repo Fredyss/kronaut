@@ -29,6 +29,7 @@ export const PostStatusResult = z.object({
   scheduleMode: Text,
   scheduleLocal: Maybe,
   scheduleTz: Maybe,
+  approval: z.object({ requestId: Text, state: Text }).nullable(),
   destinations: z.array(DestinationStatus),
 });
 

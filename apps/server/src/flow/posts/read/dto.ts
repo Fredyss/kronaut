@@ -4,6 +4,7 @@ import * as z from 'zod';
 import { hidesGroups } from '../../../base/http/grant-scopes.ts';
 import { iso, plainLocal } from '../../../base/http/time.ts';
 import { loadPostTags, PostTagSchema, tagFields } from '../../../steps/tags/read.ts';
+import { loadApproval, PostApprovalSchema } from './approval-read.ts';
 import { loadDestinations } from './destinations-read.ts';
 
 const JsonObject = z.record(z.string(), z.unknown());
@@ -66,6 +67,7 @@ export const PostSchema = z.object({
     'completed_failed',
     'canceled',
   ]),
+  approval: PostApprovalSchema,
   items: z.array(PostItemSchema),
   variants: z.array(PostVariantSchema),
   destinations: z.array(PostDestinationSchema),
@@ -223,6 +225,7 @@ async function findPost(
     evergreen: post.evergreen,
     tags: tags.map(tagFields),
     publishSummary: post.publish_summary,
+    approval: await loadApproval(trx, workspaceId, postId),
     items,
     variants,
     destinations,

@@ -29,6 +29,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Api_Keys_Expiry_In_PastInputs */
 /** @typedef {{}} Integrations_Api_Keys_IntroInputs */
 /** @typedef {{}} Integrations_Api_Keys_KeepInputs */
+/** @typedef {{}} Integrations_Api_Keys_Mcp_HintInputs */
+/** @typedef {{}} Integrations_Api_Keys_Mcp_TitleInputs */
 /** @typedef {{}} Integrations_Api_Keys_MoreInputs */
 /** @typedef {{}} Integrations_Api_Keys_NameInputs */
 /** @typedef {{}} Integrations_Api_Keys_Name_HintInputs */
@@ -584,6 +586,36 @@ export const integrations_api_keys_keep = /** @type {((inputs?: Integrations_Api
 	if (locale === "sk") return __sk.integrations_api_keys_keep(inputs)
 	if (locale === "cs") return __cs.integrations_api_keys_keep(inputs)
 	return __en.integrations_api_keys_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An agent that speaks MCP connects to this address with one of your API keys." |
+*
+* @param {Integrations_Api_Keys_Mcp_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_mcp_hint = /** @type {((inputs?: Integrations_Api_Keys_Mcp_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_Mcp_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_mcp_hint(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_mcp_hint(inputs)
+	return __en.integrations_api_keys_mcp_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "MCP address" |
+*
+* @param {Integrations_Api_Keys_Mcp_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_api_keys_mcp_title = /** @type {((inputs?: Integrations_Api_Keys_Mcp_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Api_Keys_Mcp_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_api_keys_mcp_title(inputs)
+	if (locale === "cs") return __cs.integrations_api_keys_mcp_title(inputs)
+	return __en.integrations_api_keys_mcp_title(inputs)
 });
 /**
 * | output |

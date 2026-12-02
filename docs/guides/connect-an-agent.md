@@ -1,0 +1,139 @@
+# Connect an agent
+
+From a running server to a post your own agent wrote, you approved and Kronaut published. It takes a server set up as in the [Self-hosting guide](self-hosting.md) and about fifteen minutes.
+
+**What an agent can and can't do:** with an API key it reads your channels and brands, writes drafts, adds media, asks for approval, schedules approved posts and reads the results. It never approves, connects a channel or changes a setting. Those stay with a signed-in person.
+
+## 1. Connect a first channel
+
+Bluesky is the shortest: it needs no developer app.
+
+1. **Register it once,** in the folder with `compose.yaml`:
+
+   ```sh
+   docker compose run --rm cli kronaut provider-app register bluesky
+   ```
+
+   `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number.
+2. **Connect:** sign in, open **Channels**, select **Add channel**, then **Connect Bluesky**. You can enter your handle (`yourname.bsky.social`) or leave it empty. You sign in on Bluesky and come back with the channel connected.
+
+Any other network works the same once its app is registered ([Self-hosting guide, §5](self-hosting.md#5-provider-apps)).
+
+## 2. Create an API key
+
+Open **Settings → API keys** and select **Create API key**.
+
+- **Name:** the agent that will use it.
+- **What the key may do,** for the whole job:
+
+  | Tick | The agent can then |
+  |---|---|
+  | See posts | connect at all, check and preview drafts, read the result |
+  | See channels, See brands, See groups | find where it can post |
+  | Create and edit drafts | write and change drafts |
+  | Upload media | add an image or a video from a link |
+  | Submit posts for approval | ask you to approve |
+  | Schedule posts | schedule a post you approved |
+  | Cancel scheduled posts | take a scheduled post back |
+  | See analytics | read a post's numbers |
+
+  An agent sees only the tools its key allows. Leave a permission out and the tool isn't offered.
+- **Access:** the whole workspace, or only the brands and channels you choose.
+
+The key starts with `kro_` and is shown once. A key never gets more than your own role allows.
+
+## 3. Point the agent at Kronaut
+
+The same page shows the **MCP address** of the workspace:
+
+```
+https://kronaut.example.com/v1/workspaces/ws_…/mcp
+```
+
+Give the agent that address and these headers:
+
+| Header | Value |
+|---|---|
+| `Authorization` | `Bearer kro_…` |
+| `CF-Access-Client-Id`, `CF-Access-Client-Secret` | your Cloudflare service token, when Access protects the server ([Self-hosting guide, §3](self-hosting.md)) |
+
+Most MCP clients take a remote server as an address plus headers. In a client that reads a JSON file it looks like this; the key names differ from client to client, so check your client's own documentation:
+
+```json
+{
+  "mcpServers": {
+    "kronaut": {
+      "url": "https://kronaut.example.com/v1/workspaces/ws_…/mcp",
+      "headers": {
+        "Authorization": "Bearer kro_…",
+        "CF-Access-Client-Id": "…",
+        "CF-Access-Client-Secret": "…"
+      }
+    }
+  }
+}
+```
+
+- **Only the public address works.** A LAN address, a Tailscale name or `localhost` gets 403, also from the same machine.
+- **No sign-in window:** the key is the whole login. There is no OAuth step yet.
+- **Keep the key out of chat.** Put it in the client's configuration or a secret store, never in a prompt.
+
+**Check it without an agent:**
+
+```sh
+curl -sS https://kronaut.example.com/v1/workspaces/ws_…/mcp \
+  -H "Authorization: Bearer $KRONAUT_API_KEY" \
+  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+It answers with the tools the key may use. `401` means the key is wrong or revoked, `403` the address or the Cloudflare policy.
+
+## 4. Let the agent write a post
+
+Ask it in plain words, for example: "Draft a post for my Bluesky channel about our new opening hours and ask me to approve it for tomorrow at 9:00."
+
+What it does, tool by tool:
+
+1. `list_channels` and `get_brand_context`: where it can post, and your signatures and templates.
+2. `draft_campaign`: one draft with a destination on each channel. `add_media_from_url` first when the post has an image or a video; the link must be `https`.
+3. `validate_draft` and `preview_post`: what each network would refuse, and the text as it would go out.
+4. `request_approval`, with the time it should go out.
+
+## 5. Approve
+
+The post shows **Waiting for approval**. Other people who may approve get a notification; you don't get one for a request your own key made, so ask the agent to tell you when it has asked. Open the post, read it under **Approval** and select **Approve**. Approving asks for your password again when you signed in more than 12 hours ago.
+
+- **Your approval covers exactly that text, those channels and that time.** If the agent changes any of them afterwards, it has to ask again.
+- **Working alone:** you can approve your own agent's posts only while your workspace allows approving your own requests. A new single-person workspace does.
+
+## 6. Schedule and check
+
+The agent can't see your click directly. It reads the post again with `get_publish_status`, where `approval.state` turns from `open` to `approved` or `rejected`.
+
+1. `schedule_approved_post`: refused with `approval_required` until you approved.
+2. `get_publish_status`: each destination's state and, once published, its link.
+3. `get_post_metrics`: the numbers, once the network has them.
+
+`cancel_scheduled_post` takes a scheduled post back.
+
+## What goes through the API only
+
+The MCP tools cover the main path. An agent that can make HTTP requests reaches the rest with the same key, as described in the OpenAPI document (`packages/contract/openapi.json`):
+
+- uploading an image or a video file it holds itself, without a public link
+- tags, moving a scheduled post to another time, and unscheduling
+- the history of a post's approval requests
+
+## When something fails
+
+| What the agent gets | What it means |
+|---|---|
+| `approval_required` | Nobody approved this version yet, or it changed since. |
+| `scope_missing`, or a tool is not listed | The key lacks that permission. Create a new key; a key's permissions can't be changed. |
+| `rate_limited` | Too many requests for this key. The answer says how long to wait. |
+| `idempotency_key_required` | The agent left out the `idempotencyKey` a writing tool needs. Sending the same one again repeats nothing. |
+| `403` on every request | The wrong address, or Cloudflare refused the service token. |

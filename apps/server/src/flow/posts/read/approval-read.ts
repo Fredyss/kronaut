@@ -1,0 +1,37 @@
+import { encodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
+import * as z from 'zod';
+import { iso } from '../../../base/http/time.ts';
+
+export const PostApprovalSchema = z
+  .object({
+    requestId: z.string(),
+    state: z.enum(['open', 'approved', 'rejected', 'voided', 'withdrawn', 'revoked']),
+    resolvedAt: z.iso.datetime().nullable(),
+  })
+  .nullable()
+  .describe(
+    "The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.",
+  );
+
+export async function loadApproval(
+  trx: TenantDb,
+  workspaceId: string,
+  postId: string,
+): Promise<z.output<typeof PostApprovalSchema>> {
+  const row = await trx
+    .selectFrom('approval_requests')
+    .select(['id', 'state', 'resolved_at'])
+    .where('workspace_id', '=', workspaceId)
+    .where('post_id', '=', postId)
+    .orderBy('created_at', 'desc')
+    .orderBy('id', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  if (row === undefined) return null;
+  return PostApprovalSchema.parse({
+    requestId: encodePublicId('approvalRequest', row.id),
+    state: row.state,
+    resolvedAt: iso(row.resolved_at),
+  });
+}

@@ -3004,6 +3004,14 @@ export type PostsCreateResponses = {
      * OK
      */
     201: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -3130,6 +3138,14 @@ export type PostsGetResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -3264,6 +3280,14 @@ export type PostsUpdateResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -3437,6 +3461,14 @@ export type PostsRequestApprovalResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -3537,6 +3569,14 @@ export type PostsCancelResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -3638,6 +3678,14 @@ export type DestinationsCancelResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -3739,6 +3787,14 @@ export type DestinationsMarkPublishedResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -3850,6 +3906,14 @@ export type DestinationsSendAgainResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -3948,6 +4012,14 @@ export type PostsDuplicateResponses = {
      * OK
      */
     201: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -4255,6 +4327,14 @@ export type PostsRescheduleResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -4375,6 +4455,14 @@ export type PostsScheduleResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
@@ -4554,6 +4642,14 @@ export type PostsUnscheduleResponses = {
      * OK
      */
     200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart.
+         */
+        approval: {
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
         createdAt: string;
         destinations: Array<{
             accountId: string;
