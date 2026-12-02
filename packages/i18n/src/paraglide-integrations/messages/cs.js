@@ -284,7 +284,7 @@ export const integrations_api_keys_keep = /** @type {(inputs: Integrations_Api_K
 };
 
 export const integrations_api_keys_mcp_hint = /** @type {(inputs: Integrations_Api_Keys_Mcp_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Agent, který používá MCP, se k této adrese připojuje jedním z vašich API klíčů. Tato adresa funguje jen na veřejné adrese Kronautu: pokud jste tuto stránku otevřeli přes lokální nebo soukromou adresu, použijte místo ní veřejnou.`)
+	return /** @type {LocalizedString} */ (`Agent, který používá MCP, se k této adrese připojuje jedním z vašich API klíčů. Musí to být veřejná adresa Kronautu: pokud jste tuto stránku otevřeli přes lokální nebo soukromou adresu, použijte místo ní veřejnou.`)
 };
 
 export const integrations_api_keys_mcp_title = /** @type {(inputs: Integrations_Api_Keys_Mcp_TitleInputs) => LocalizedString} */ () => {
