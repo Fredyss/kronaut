@@ -39,7 +39,8 @@ export async function coverProblem(trx: TenantDb, check: CoverCheck): Promise<Co
       ${check.grantId}::uuid, ${check.destinationId}::uuid, ${toDate(check.at)}) as problem`.execute(
     trx,
   );
-  return rows[0]?.problem ?? 'mismatch';
+  const row = rows[0];
+  return row === undefined ? 'mismatch' : row.problem;
 }
 
 // Every target must be covered: a post that is only partly covered goes through the normal approval.

@@ -227,7 +227,8 @@ describe('ending the cover', () => {
       state: 'draft',
       state_reason: 'approval_voided',
     });
-    expect((await scheduleAt(post, key, inMinutes(120))).status).toBe(403);
+    const voided = (await (await call('GET', `posts/${post.id}`, ownerAuth)).json()) as PostDto;
+    expect((await scheduleAt(voided, key, inMinutes(120))).status).toBe(403);
   });
 
   it('voids scheduled posts at once when the key is revoked', async () => {
