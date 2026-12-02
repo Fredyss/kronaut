@@ -272,6 +272,9 @@ BEGIN
      AND NEW.standing_approval_id IS NOT NULL THEN
     RAISE EXCEPTION 'a canceled destination cannot take a standing approval' USING ERRCODE = 'KR006';
   END IF;
+  IF OLD.state = 'canceled' AND OLD.standing_approval_id IS NOT NULL AND NEW.state = 'draft' THEN
+    RAISE EXCEPTION 'a canceled destination that may have gone out stays canceled' USING ERRCODE = 'KR006';
+  END IF;
   -- A canceled destination that may have gone out keeps its binding, so it still counts toward the cap (ADR-0085).
   IF NEW.state = 'draft' OR (NEW.state = 'canceled' AND NOT EXISTS (
        SELECT 1 FROM public.destination_items i

@@ -111,7 +111,7 @@ function bindingOf(post: PostDto) {
   );
 }
 
-function markLive(post: PostDto, state: 'confirmed' | 'unconfirmed' = 'confirmed') {
+function markLive(post: PostDto, state: 'confirmed' | 'unconfirmed' | 'sending' = 'confirmed') {
   return owner.withActor(SYSTEM, async (trx) => {
     const dest = await trx
       .selectFrom('post_destinations')
@@ -239,26 +239,29 @@ describe('scheduling under a standing approval', () => {
     expect((await scheduleAt(second, key, tomorrowAt(11))).status).toBe(403);
   });
 
-  it('keeps a canceled post that may have gone out from being edited back into a draft', async () => {
-    const key = await newKey();
-    await granted(key, { dailyCap: 1 });
-    const first = await keyPost(key);
-    const response = await scheduleAt(first, key, tomorrowAt(10));
-    await markLive(first, 'unconfirmed');
-    const scheduled = (await response.json()) as PostDto;
-    const canceled = await call('POST', `posts/${first.id}/cancel`, ownerAuth, {
-      expectedVersion: scheduled.version,
-    });
-    const after = (await canceled.json()) as PostDto;
-    const edited = await call('PATCH', `posts/${first.id}`, key.auth, {
-      expectedVersion: after.version,
-      ...draft(),
-    });
-    expect((await errorOf(edited)).code).toBe('destination_live');
-    expect((await bindingOf(first)).standing_approval_id).not.toBeNull();
-    const second = await keyPost(key);
-    expect((await scheduleAt(second, key, tomorrowAt(11))).status).toBe(403);
-  });
+  it.each(['unconfirmed', 'sending'] as const)(
+    'keeps a canceled post with a %s item from being edited back into a draft',
+    async (state) => {
+      const key = await newKey();
+      await granted(key, { dailyCap: 1 });
+      const first = await keyPost(key);
+      const response = await scheduleAt(first, key, tomorrowAt(10));
+      await markLive(first, state);
+      const scheduled = (await response.json()) as PostDto;
+      const canceled = await call('POST', `posts/${first.id}/cancel`, ownerAuth, {
+        expectedVersion: scheduled.version,
+      });
+      const after = (await canceled.json()) as PostDto;
+      const edited = await call('PATCH', `posts/${first.id}`, key.auth, {
+        expectedVersion: after.version,
+        ...draft(),
+      });
+      expect((await errorOf(edited)).code).toBe('destination_live');
+      expect((await bindingOf(first)).standing_approval_id).not.toBeNull();
+      const second = await keyPost(key);
+      expect((await scheduleAt(second, key, tomorrowAt(11))).status).toBe(403);
+    },
+  );
 
   it('does not cover publishing at once', async () => {
     const key = await newKey();
