@@ -71,7 +71,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070 |
 | [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database |
 | [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040) |
-| [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet |
+| [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet. Planning flow steps 1 and 2 amended by 0083 (Proposed) |
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070) |
 | [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074 |
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |

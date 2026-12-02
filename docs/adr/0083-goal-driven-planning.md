@@ -28,10 +28,12 @@ GitHub issues were considered as the place for tasks. The repository is public, 
 
 **Who decides what, while planning and building:**
 - **Two-way doors:** the planner or builder decides and lists each decision in the PR.
-- **One-way doors:** the maintainer decides, before the work starts. These are everything an ADR covers, the paths in [ADR-0071](0071-deterministic-merge-gate-for-agent-work.md), and anything that changes what a customer's post does once published.
+- **One-way doors:** the maintainer decides, before the work starts. These are everything an ADR covers, the paths in [ADR-0071](0071-deterministic-merge-gate-for-agent-work.md), the [Security](../architecture/06-security.md) chapter, and anything that changes what a customer's post does once published.
 - A plan that needs a one-way-door change proposes the new ADR in its own PR and waits for it. It never works around an accepted ADR.
 
-**Merging is unchanged.** ADR-0071 stays as written: a task PR may auto-merge into `feature/*` under its gate, and the maintainer reviews and merges every PR into `main`. The gate starts strict and is widened only by a new ADR, on evidence from merged work.
+**This amends steps 1 and 2 of ADR-0071's planning flow.** There the maintainer settled every open decision before a spec existed. Now the maintainer settles the one-way doors before the spec, and approves the rest by merging the spec PR. Steps 3 and 4 stand.
+
+**Merging is unchanged.** ADR-0071's merge gate stays as written: a task PR may auto-merge into `feature/*` under its gate, and the maintainer reviews and merges every PR into `main`. The gate starts strict and is widened only by a new ADR, on evidence from merged work.
 
 ## Options considered
 
