@@ -1,0 +1,194 @@
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  CLI,
+  fake,
+  fixture,
+  owner,
+  publish,
+  SYSTEM,
+  seed,
+  startHarness,
+  stopHarness,
+  workspaceId,
+} from '../testing/harness.ts';
+import type { Seeded } from '../testing.ts';
+
+let test: TestDatabase;
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  await startHarness(test, 'ws-claim-standing');
+});
+
+afterAll(async () => {
+  await stopHarness();
+  await test?.stop();
+});
+
+beforeEach(async () => {
+  await setPolicy({ required_approvals: 1 });
+});
+
+function setPolicy(change: { readonly required_approvals: number }) {
+  return owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('approval_policies')
+      .set({
+        mode: change.required_approvals > 1 ? 'required' : 'none',
+        required_approvals: change.required_approvals,
+        allow_self_approval: true,
+      })
+      .where('workspace_id', '=', workspaceId)
+      .where('brand_id', 'is', null)
+      .execute(),
+  );
+}
+
+interface Covered {
+  readonly seeded: Seeded;
+  readonly keyId: string;
+  readonly standingId: string;
+}
+
+async function covered(options: { readonly thread?: boolean } = {}): Promise<Covered> {
+  const items = options.thread === true ? [{ role: 'thread' as const, text: 'Ďalej' }] : [];
+  const seeded = await seed({ items });
+  return await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    const key = await trx
+      .insertInto('access_grants')
+      .values({
+        workspace_id: workspaceId,
+        kind: 'api_key',
+        name: 'Agent',
+        sponsor_user_id: fixture.ownerUserId,
+        scopes: ['posts:read', 'posts:draft', 'posts:schedule'],
+        resource_scope: 'workspace',
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const standing = await trx
+      .insertInto('standing_approvals')
+      .values({
+        workspace_id: workspaceId,
+        grant_id: key.id,
+        social_account_id: seeded.accountId,
+        granted_by_user_id: fixture.ownerUserId,
+        created_at: sql<Date>`now() - interval '1 hour'`,
+        window_start: sql<Date>`now() - interval '1 hour'`,
+        window_end: sql<Date>`now() + interval '1 day'`,
+        daily_cap: 5,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .updateTable('posts')
+      .set({ created_by_grant_id: key.id })
+      .where('id', '=', seeded.postId)
+      .execute();
+    await trx
+      .updateTable('post_destinations')
+      .set({
+        scheduled_by_user_id: null,
+        scheduled_by_grant_id: key.id,
+        standing_approval_id: standing.id,
+      })
+      .where('id', '=', seeded.destinationId)
+      .execute();
+    return { seeded, keyId: key.id, standingId: standing.id };
+  });
+}
+
+function revokeStanding(cover: Covered) {
+  return owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await trx
+      .updateTable('standing_approvals')
+      .set({ revoked_at: sql<Date>`now()`, revoked_by_user_id: fixture.ownerUserId })
+      .where('id', '=', cover.standingId)
+      .execute();
+  });
+}
+
+function markMainLive(cover: Covered) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .insertInto('destination_items')
+      .values({
+        workspace_id: workspaceId,
+        destination_id: cover.seeded.destinationId,
+        position: 0,
+        role: 'main',
+        state: 'confirmed',
+        remote_id: 'live-main',
+        send_started_at: new Date(),
+        confirmed_at: new Date(),
+      })
+      .execute(),
+  );
+}
+
+function destination(cover: Covered) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('post_destinations')
+      .select(['state', 'state_reason', 'standing_approval_id'])
+      .where('id', '=', cover.seeded.destinationId)
+      .executeTakeFirstOrThrow(),
+  );
+}
+
+function voidedNotices(cover: Covered) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('notifications')
+      .select('id')
+      .where('user_id', '=', fixture.ownerUserId)
+      .where('kind', '=', 'standing_approval.voided')
+      .where('post_id', '=', cover.seeded.postId)
+      .execute(),
+  );
+}
+
+describe('a standing approval at the claim', () => {
+  it('publishes a destination its cover still holds for', async () => {
+    const cover = await covered();
+    fake.script({ kind: 'publish', remoteId: 'r-standing' });
+    await publish(cover.seeded);
+    expect((await destination(cover)).state).toBe('published');
+  });
+
+  it.each([
+    ['revoked', revokeStanding],
+    ['the policy now asks for two approvals', () => setPolicy({ required_approvals: 2 })],
+  ])('sends it back to draft when %s, without calling the network', async (_, lose) => {
+    const cover = await covered();
+    await lose(cover);
+    const calls = fake.calls.length;
+    await publish(cover.seeded);
+    expect(await destination(cover)).toEqual({
+      state: 'draft',
+      state_reason: 'approval_voided',
+      standing_approval_id: null,
+    });
+    expect(fake.calls.length).toBe(calls);
+    expect(await voidedNotices(cover)).toHaveLength(1);
+  });
+
+  it('stops it as blocked, binding kept, once its main item is live', async () => {
+    const cover = await covered({ thread: true });
+    await markMainLive(cover);
+    await revokeStanding(cover);
+    const calls = fake.calls.length;
+    await publish(cover.seeded);
+    expect(await destination(cover)).toEqual({
+      state: 'blocked',
+      state_reason: 'policy_denied',
+      standing_approval_id: cover.standingId,
+    });
+    expect(fake.calls.length).toBe(calls);
+    expect(await voidedNotices(cover)).toHaveLength(1);
+  });
+});

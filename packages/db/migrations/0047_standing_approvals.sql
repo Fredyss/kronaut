@@ -268,10 +268,15 @@ BEGIN
      IS DISTINCT FROM (OLD.settings, OLD.variant_id, OLD.publish_type, OLD.skip_signature) THEN
     PERFORM public.mark_agent_write(NEW.workspace_id, NEW.post_id);
   END IF;
-  -- A canceled destination that already went out keeps its binding, so it still counts toward the cap (ADR-0085).
+  IF NEW.state = 'canceled' AND NEW.standing_approval_id IS DISTINCT FROM OLD.standing_approval_id
+     AND NEW.standing_approval_id IS NOT NULL THEN
+    RAISE EXCEPTION 'a canceled destination cannot take a standing approval' USING ERRCODE = 'KR006';
+  END IF;
+  -- A canceled destination that may have gone out keeps its binding, so it still counts toward the cap (ADR-0085).
   IF NEW.state = 'draft' OR (NEW.state = 'canceled' AND NOT EXISTS (
        SELECT 1 FROM public.destination_items i
-        WHERE i.workspace_id = NEW.workspace_id AND i.destination_id = NEW.id AND i.state = 'confirmed')) THEN
+        WHERE i.workspace_id = NEW.workspace_id AND i.destination_id = NEW.id
+          AND i.state IN ('confirmed','unconfirmed'))) THEN
     NEW.standing_approval_id := NULL;
   END IF;
   RETURN NEW;

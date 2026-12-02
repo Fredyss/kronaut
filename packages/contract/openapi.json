@@ -21399,7 +21399,7 @@
     },
     "/v1/workspaces/{workspaceId}/standing-approvals": {
       "get": {
-        "description": "Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. `used` counts the destinations scheduled under it that are not back in draft or canceled. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).",
+        "description": "Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that already went out still counts. A member limited to some channels sees only those. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).",
         "operationId": "standing_approvals.list",
         "parameters": [
           {

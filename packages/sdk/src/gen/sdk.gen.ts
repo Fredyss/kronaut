@@ -1779,7 +1779,7 @@ export const seriesStop = <ThrowOnError extends boolean = true>(options: Options
 /**
  * List standing approvals
  *
- * Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. `used` counts the destinations scheduled under it that are not back in draft or canceled. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).
+ * Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that already went out still counts. A member limited to some channels sees only those. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).
  */
 export const standingApprovalsList = <ThrowOnError extends boolean = true>(options: Options<StandingApprovalsListData, ThrowOnError>): RequestResult<StandingApprovalsListResponses, StandingApprovalsListErrors, ThrowOnError> => (options.client ?? client).get<StandingApprovalsListResponses, StandingApprovalsListErrors, ThrowOnError>({
     security: [{

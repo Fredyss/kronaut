@@ -70,6 +70,7 @@
   "server/actors/series -> steps/approvals/locked.ts",
   "server/actors/standing-approvals -> access/audit/write.ts",
   "server/actors/standing-approvals -> access/channels/channel-ref.ts",
+  "server/actors/standing-approvals -> access/post-access/reads.ts",
   "server/actors/standing-approvals -> flow/posts/schedule/standing-end.ts",
   "server/actors/standing-approvals -> policy/approval-policy/policy.ts",
   "server/actors/standing-approvals -> policy/approval-policy/scheduling-permission/standing.ts",

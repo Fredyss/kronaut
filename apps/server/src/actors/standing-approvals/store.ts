@@ -1,7 +1,8 @@
-import { encodePublicId } from '@kronaut/core';
+import { type AccessScope, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
+import { accountInScope } from '../../access/post-access/reads.ts';
 
 export const DAILY_CAP_DEFAULT = 3;
 export const DAILY_CAP_MAX = 20;
@@ -29,6 +30,7 @@ export interface StandingFilter {
   readonly grantId?: string;
   readonly channelId?: string;
   readonly liveOnly?: boolean;
+  readonly scope?: AccessScope | null;
 }
 
 function listQuery(trx: TenantDb, filter: StandingFilter) {
@@ -61,6 +63,18 @@ function listQuery(trx: TenantDb, filter: StandingFilter) {
     query = query.where('s.social_account_id', '=', filter.channelId);
   }
   if (filter.liveOnly === true) query = query.where('s.revoked_at', 'is', null);
+  const { scope } = filter;
+  if (scope !== undefined && scope !== null) {
+    query = query.where(({ exists, selectFrom }) =>
+      exists(
+        selectFrom('social_accounts as a')
+          .select(sql`1`.as('one'))
+          .whereRef('a.workspace_id', '=', 's.workspace_id')
+          .whereRef('a.id', '=', 's.social_account_id')
+          .where(accountInScope(scope)),
+      ),
+    );
+  }
   return query.orderBy('s.created_at', 'desc').orderBy('s.id', 'desc');
 }
 

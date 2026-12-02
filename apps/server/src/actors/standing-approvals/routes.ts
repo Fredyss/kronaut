@@ -37,7 +37,7 @@ const listRoute = defineRoute({
   }),
   response: z.object({ items: z.array(StandingApprovalSchema) }),
   summary: 'List standing approvals',
-  description: `Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. \`used\` counts the destinations scheduled under it that are not back in draft or canceled. ${RULES}`,
+  description: `Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. \`used\` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that already went out still counts. A member limited to some channels sees only those. ${RULES}`,
   tags: ['standing-approvals'],
 });
 
@@ -96,7 +96,7 @@ export function standingApprovalRoutes(): BoundRoute[] {
   return [
     bindRoute(listRoute, async ({ params, query }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      ctx.authorize('channels:read', { workspaceId });
+      const decision = ctx.authorize('channels:read', { workspaceId });
       const channelId = optionalId('socialAccount', query.channel);
       const grantId = optionalId('grant', query.grant);
       const items = await ctx.tenant((trx) =>
@@ -105,6 +105,7 @@ export function standingApprovalRoutes(): BoundRoute[] {
           ...(channelId === undefined ? {} : { channelId }),
           ...(grantId === undefined ? {} : { grantId }),
           liveOnly: query.live === 'true',
+          scope: decision.kind === 'allow_scoped' ? decision.scope : null,
         }),
       );
       return { body: { items } };

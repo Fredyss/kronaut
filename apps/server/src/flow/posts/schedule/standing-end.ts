@@ -13,7 +13,7 @@ import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
 import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../../records/notifications/write.ts';
-import { transition } from '../../../steps/publish/transition.ts';
+import { type TransitionTo, transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, liveDestinations } from '../draft/destinations.ts';
 import { UNFROZEN } from './freeze.ts';
 
@@ -27,6 +27,20 @@ export interface CoverEnd {
   readonly postId: string;
   readonly rows: readonly LockedDestination[];
 }
+
+interface Outcome {
+  readonly change: TransitionTo & { readonly reason: string };
+  readonly action: string;
+}
+
+const BLOCKED: Outcome = {
+  change: { state: 'blocked', reason: 'policy_denied' },
+  action: 'destination.blocked',
+};
+const VOIDED: Outcome = {
+  change: { state: 'draft', reason: 'approval_voided', set: UNFROZEN },
+  action: 'destination.approval_voided',
+};
 
 // Retrying destinations keep their binding until the claim, which checks the cover again and voids it there.
 async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet<string>) {
@@ -59,23 +73,17 @@ export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void
     const parties = await standingParties(trx, workspaceId, standingId);
     const ref = destinationRef(workspaceId, postId, row, row.frozen_post_version);
     // A destination with a live item stops where it is (ADR-0085); a draft would hide it.
-    const blocked = live.has(row.id);
-    await transition(
-      trx,
-      ref,
-      blocked
-        ? { state: 'blocked', reason: 'policy_denied' }
-        : { state: 'draft', reason: 'approval_voided', set: UNFROZEN },
-    );
+    const outcome = live.has(row.id) ? BLOCKED : VOIDED;
+    await transition(trx, ref, outcome.change);
     await dequeuePublish(trx, row.id);
     await writeDestinationAudit(trx, {
       ctx,
       actor,
       post: { workspaceId, postId },
       row,
-      action: blocked ? 'destination.blocked' : 'destination.approval_voided',
+      action: outcome.action,
       postVersion: row.frozen_post_version,
-      errorCode: blocked ? 'policy_denied' : 'approval_voided',
+      errorCode: outcome.change.reason,
       correlationId,
       args: { approval_source: 'standing', standing_approval_id: standingId },
     });

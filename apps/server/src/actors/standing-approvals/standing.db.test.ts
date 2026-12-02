@@ -1,4 +1,4 @@
-import { encodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
@@ -7,13 +7,17 @@ import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
   accountA,
+  accountB,
+  CLI,
   call,
   create,
+  createUser,
   doc,
   draft,
   inMinutes,
   insertGrant,
   internal,
+  login,
   owner,
   ownerAuth,
   ownerId,
@@ -146,6 +150,35 @@ describe('granting', () => {
       204,
     );
     await granted(key);
+  });
+
+  it("lists only a restricted member's channels", async () => {
+    await granted(await newKey());
+    const memberId = await createUser('standing-scoped');
+    await owner.withActor(CLI, async (trx) => {
+      await trx
+        .insertInto('memberships')
+        .values({
+          workspace_id: workspaceId,
+          user_id: memberId,
+          role: 'viewer',
+          resource_scope: 'restricted',
+        })
+        .execute();
+      await trx
+        .insertInto('access_scopes')
+        .values({
+          workspace_id: workspaceId,
+          user_id: memberId,
+          social_account_id: decodePublicId('socialAccount', accountB) ?? '',
+        })
+        .execute();
+    });
+    const listed = await call('GET', 'standing-approvals', await login('standing-scoped'));
+    expect(listed.status).toBe(200);
+    expect(((await listed.json()) as { items: unknown[] }).items).toEqual([]);
+    const all = await call('GET', 'standing-approvals', ownerAuth);
+    expect(((await all.json()) as { items: unknown[] }).items.length).toBeGreaterThan(0);
   });
 
   it('refuses a window past 90 days and a policy that asks for two approvals', async () => {
