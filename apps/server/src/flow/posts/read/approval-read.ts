@@ -12,7 +12,7 @@ export const PostApprovalSchema = z
   })
   .nullable()
   .describe(
-    "The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request covers: an approval covers the draft only while it equals the post's version, and any edit after it needs a new request.",
+    "The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request was made at. Equal to the post's version, nothing has happened since; lower, the post was edited, scheduled, unscheduled or canceled since. Only an edit that changes the content or the destinations voids the approval: scheduling then answers approval_required, and a new request is needed.",
   );
 
 export async function loadApproval(

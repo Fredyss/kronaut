@@ -110,7 +110,7 @@
   "integrations_api_keys_intro": "S API kľúčmi môžu vaše vlastné skripty a nástroje pracovať s Kronaut API v tomto pracovnom priestore. Kľúč nikdy nemôže schvaľovať príspevky, pripájať kanály ani meniť nastavenia.",
   "integrations_api_keys_empty": "Zatiaľ tu nie sú žiadne API kľúče.",
   "integrations_api_keys_mcp_title": "MCP adresa",
-  "integrations_api_keys_mcp_hint": "Agent, ktorý používa MCP, sa na túto adresu pripája jedným z vašich API kľúčov. Funguje len na verejnej adrese Kronautu: ak ste túto stránku otvorili cez miestnu alebo súkromnú adresu, použite namiesto nej verejnú.",
+  "integrations_api_keys_mcp_hint": "Agent, ktorý používa MCP, sa na túto adresu pripája jedným z vašich API kľúčov. Táto adresa funguje len na verejnej adrese Kronautu: ak ste túto stránku otvorili cez lokálnu alebo súkromnú adresu, použite namiesto nej verejnú.",
   "integrations_api_keys_add": "Vytvoriť API kľúč",
   "integrations_api_keys_name": "Názov",
   "integrations_api_keys_name_hint": "Aby ste kľúče od seba rozlíšili, napríklad podľa nástroja, ktorý ho používa.",

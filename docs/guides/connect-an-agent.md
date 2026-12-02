@@ -132,7 +132,7 @@ The MCP tools cover the main path. An agent that can make HTTP requests reaches 
 
 | What the agent gets | What it means |
 |---|---|
-| `approval_required` | Nobody approved this version yet, or it changed since. `approval.postVersion` lower than the post's `version` means an edit came after the approval: ask again. |
+| `approval_required` | Nobody approved this version yet, or it was edited since. When `approval.state` is still `approved`, an edit came after the approval: ask again with `request_approval`. |
 | `forbidden` with `scope_missing` in its details, or a tool is not listed | The key lacks that permission. Create a new key; a key's permissions can't be changed. |
 | `rate_limited` | Too many requests for this key. The answer says how long to wait. |
 | `idempotency_key_required` | The agent left out the `idempotencyKey` a writing tool needs. Sending the same one again repeats nothing. |

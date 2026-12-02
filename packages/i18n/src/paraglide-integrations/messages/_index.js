@@ -590,7 +590,7 @@ export const integrations_api_keys_keep = /** @type {((inputs?: Integrations_Api
 /**
 * | output |
 * | --- |
-* | "An agent that speaks MCP connects to this address with one of your API keys. It works only on Kronaut's public address: if you opened this page through a loc..." |
+* | "An agent that speaks MCP connects to this address with one of your API keys. It works only as Kronaut's public address: if you opened this page through a loc..." |
 *
 * @param {Integrations_Api_Keys_Mcp_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
