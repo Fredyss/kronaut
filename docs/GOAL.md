@@ -19,7 +19,7 @@ Business owners and anyone else who wants their posts planned without learning t
 ## Done for the first release
 
 - Outcome 1 holds on `main` and is proven by one agent run, from a draft to a live post, on at least two networks.
-- Outcome 3 is built.
+- Outcome 3 is built ([ADR-0084](adr/0084-standing-approval-for-an-api-key.md)).
 - The self-hosting guide gets a new owner from an empty server to that agent run.
 
 Outcomes 4 and 5 come after the first release.
@@ -34,6 +34,5 @@ Outcomes 4 and 5 come after the first release.
 
 These belong to the maintainer and block the outcome they name:
 
-- **Outcome 3:** the standing-approval rules, as an ADR.
 - **Outcome 4:** what a brand's style holds and how an image is put together from it.
 - **Outcome 5:** whether Kronaut gets an assistant of its own. [ADR-0039](adr/0039-server-side-ai-has-zero-tools.md) allows one that returns drafts only; anything more needs a new ADR.
