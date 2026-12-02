@@ -37,7 +37,7 @@ The rule that must survive is that only people approve. What can change is when 
 - Never an API key, an MCP tool or an agent. There is no route a key can call to grant, extend or widen one, and `approvals:decide` stays never grantable.
 - It counts as one approval by its granter. Where the policy asks for more than one approval, a standing approval is not enough and the post goes through the normal approval.
 
-**What is checked,** live, when the key schedules or moves a destination and again at the claim just before publishing. When the key schedules or moves, failing any one refuses that call: nothing changes, and a moved destination keeps its old time and its cover. At the claim, failing any one ends the cover. Apart from a revoke of it or of its key, the cover ends only there, whatever the cause:
+**What is checked,** live, when the key schedules or moves a destination and again at the claim just before publishing. When the key schedules or moves, failing any one refuses that call: nothing changes, and a moved destination keeps its old time and its cover. At the claim, failing any one ends the cover. The checks:
 - The standing approval is not revoked.
 - Its key is not revoked or expired, and the sponsor's current role still allows scheduling, as for any request by a key.
 - **The granter still qualifies:** still a member who may approve and reaches the channel. A granter who left or lost the right no longer stands behind it.
@@ -49,6 +49,8 @@ The window is compared with the scheduled time only, never with the clock. A pos
 **What else ends its cover of a destination:**
 - **A change to its content or its time by anyone but that key.** The key's own later edits and moves stay covered, while the checks above still hold.
 - **Revoking it, or revoking its key.** Destinations still scheduled under it lose their cover at once, not only at their claim, so the calendar doesn't show posts that won't go out.
+
+Nothing else ends the cover before the claim. A granter who leaves, a key that expires or a policy that tightens is caught there, post by post.
 
 **A destination that loses its cover goes to `draft` with the reason `approval_voided`,** the same state, reason and transition as a post whose approved content changed ([ADR-0007](0007-eleven-destination-states.md) stays as it is). That holds for every way the cover ends. No approval request is opened for it: a request needs a requester, and the key may be the thing that was revoked. The granter and the key's sponsor are notified.
 
