@@ -1192,6 +1192,35 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "destinations": {
             "items": {
               "additionalProperties": false,
@@ -1325,6 +1354,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
           "scheduleMode",
           "scheduleLocal",
           "scheduleTz",
+          "approval",
           "destinations",
         ],
         "type": "object",
@@ -1560,6 +1590,35 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "destinations": {
             "items": {
               "additionalProperties": false,
@@ -1693,6 +1752,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
           "scheduleMode",
           "scheduleLocal",
           "scheduleTz",
+          "approval",
           "destinations",
         ],
         "type": "object",
@@ -2125,6 +2185,35 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "destinations": {
             "items": {
               "additionalProperties": false,
@@ -2258,6 +2347,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
           "scheduleMode",
           "scheduleLocal",
           "scheduleTz",
+          "approval",
           "destinations",
         ],
         "type": "object",
@@ -2269,7 +2359,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "idempotentHint": true,
         "readOnlyHint": false,
       },
-      "description": "Schedule a post that a human has approved. A post without an approval is refused. body is the posts.schedule request body, with expectedVersion.",
+      "description": "Schedule a post that a human has approved: approval.state from get_publish_status is approved. An edit of the content or the destinations after the approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. A post without an approval is refused. body is the posts.schedule request body, with expectedVersion.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -2444,6 +2534,35 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "destinations": {
             "items": {
               "additionalProperties": false,
@@ -2577,6 +2696,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
           "scheduleMode",
           "scheduleLocal",
           "scheduleTz",
+          "approval",
           "destinations",
         ],
         "type": "object",
@@ -2586,7 +2706,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
       "annotations": {
         "readOnlyHint": true,
       },
-      "description": "A post's state and the state of each destination.",
+      "description": "A post's state and the state of each destination. approval is the post's newest approval request: after request_approval its state goes from open to approved or rejected.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -2605,6 +2725,35 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "destinations": {
             "items": {
               "additionalProperties": false,
@@ -2738,6 +2887,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
           "scheduleMode",
           "scheduleLocal",
           "scheduleTz",
+          "approval",
           "destinations",
         ],
         "type": "object",
@@ -2787,6 +2937,35 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "destinations": {
             "items": {
               "additionalProperties": false,
@@ -2920,6 +3099,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
           "scheduleMode",
           "scheduleLocal",
           "scheduleTz",
+          "approval",
           "destinations",
         ],
         "type": "object",

@@ -27,6 +27,8 @@
 /** @typedef {{}} Integrations_Api_Keys_Expiry_In_PastInputs */
 /** @typedef {{}} Integrations_Api_Keys_IntroInputs */
 /** @typedef {{}} Integrations_Api_Keys_KeepInputs */
+/** @typedef {{}} Integrations_Api_Keys_Mcp_HintInputs */
+/** @typedef {{}} Integrations_Api_Keys_Mcp_TitleInputs */
 /** @typedef {{}} Integrations_Api_Keys_MoreInputs */
 /** @typedef {{}} Integrations_Api_Keys_NameInputs */
 /** @typedef {{}} Integrations_Api_Keys_Name_HintInputs */
@@ -279,6 +281,14 @@ export const integrations_api_keys_intro = /** @type {(inputs: Integrations_Api_
 
 export const integrations_api_keys_keep = /** @type {(inputs: Integrations_Api_Keys_KeepInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ponechať kľúč`)
+};
+
+export const integrations_api_keys_mcp_hint = /** @type {(inputs: Integrations_Api_Keys_Mcp_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agent, ktorý používa MCP, sa na túto adresu pripája jedným z vašich API kľúčov. Musí to byť verejná adresa Kronautu: ak ste túto stránku otvorili cez lokálnu alebo súkromnú adresu, použite namiesto nej verejnú.`)
+};
+
+export const integrations_api_keys_mcp_title = /** @type {(inputs: Integrations_Api_Keys_Mcp_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`MCP adresa`)
 };
 
 export const integrations_api_keys_more = /** @type {(inputs: Integrations_Api_Keys_MoreInputs) => LocalizedString} */ () => {

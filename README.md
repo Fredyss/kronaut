@@ -2,7 +2,7 @@
 
 Self-hostable social media scheduler. Plan, approve and publish posts to many networks from one calendar. Agents can draft and schedule through MCP, but they never publish without approval.
 
-> **Status:** pre-alpha, not ready for production use. Providers: Bluesky, Mastodon, Instagram (feed, carousel, Reels), Facebook, Threads, LinkedIn, YouTube, X, Pinterest and Discord, plus webhooks, a REST API with API keys, and MCP. Every provider is `experimental` until it has run live; the first live soak is Instagram Reels ([Roadmap](docs/architecture/09-roadmap.md)).
+> **Status:** pre-alpha, not ready for production use. Providers: Bluesky, Mastodon, Instagram (feed, carousel, Reels), Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord and Telegram, plus webhooks, a REST API with API keys, and MCP. Every provider is `experimental` until it has run live; the first live soak is Instagram Reels ([Roadmap](docs/architecture/09-roadmap.md)).
 
 ## Design goals
 
@@ -24,6 +24,7 @@ pnpm check
 ## Documentation
 
 - [Self-hosting guide](docs/guides/self-hosting.md)
+- [Connect an agent](docs/guides/connect-an-agent.md)
 - [Claude Code dev container](docs/guides/claude-devcontainer.md)
 - [Architecture](docs/architecture/README.md)
 - [Architecture decision records](docs/adr/README.md)

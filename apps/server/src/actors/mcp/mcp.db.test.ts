@@ -274,8 +274,20 @@ describe('mcp tools', () => {
       idempotencyKey: randomUUID(),
     });
     expect(requested.isError).toBeUndefined();
-    await decided(await openRequestOf({ id: postId } as PostDto), 'approve', approver.auth);
+    expect(drafted.structuredContent.approval).toBeNull();
+    const request = await openRequestOf({ id: postId } as PostDto);
+    expect(requested.structuredContent.approval).toEqual({
+      requestId: request.id,
+      state: 'open',
+      postVersion: requested.structuredContent.version,
+    });
+    await decided(request, 'approve', approver.auth);
     const status = await callTool(agent, 'get_publish_status', { postId });
+    expect(status.structuredContent.approval).toEqual({
+      requestId: request.id,
+      state: 'approved',
+      postVersion: status.structuredContent.version,
+    });
     const scheduled = await callTool(agent, 'schedule_approved_post', {
       postId,
       body: { expectedVersion: status.structuredContent.version, mode: 'asap' },

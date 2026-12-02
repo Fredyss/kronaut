@@ -120,7 +120,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'schedule_approved_post',
     description:
-      'Schedule a post that a human has approved. A post without an approval is refused. body is the posts.schedule request body, with expectedVersion.',
+      'Schedule a post that a human has approved: approval.state from get_publish_status is approved. An edit of the content or the destinations after the approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. A post without an approval is refused. body is the posts.schedule request body, with expectedVersion.',
     route: 'posts.schedule',
     keyed: 'required',
     readOnly: false,
@@ -129,7 +129,8 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   },
   {
     name: 'get_publish_status',
-    description: "A post's state and the state of each destination.",
+    description:
+      "A post's state and the state of each destination. approval is the post's newest approval request: after request_approval its state goes from open to approved or rejected.",
     route: 'posts.get',
     keyed: 'none',
     readOnly: true,

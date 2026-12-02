@@ -55,6 +55,7 @@ Domain terms are defined in the [Glossary](../../GLOSSARY.md); use them as writt
 ## Guides and specs
 
 - [Self-hosting guide](../guides/self-hosting.md)
+- [Connect an agent](../guides/connect-an-agent.md): from a running server to a post an agent wrote and a person approved.
 - [Claude Code dev container](../guides/claude-devcontainer.md)
 - [Specs](../specs/README.md): PRDs, factory tasks and how to write them.
 - **AI factory:** [`.factory/config.yaml`](../../.factory/config.yaml) tells the factory which docs bind it, which paths are shared and which it may never change. Merges of agent work follow [ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md).

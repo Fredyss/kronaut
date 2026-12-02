@@ -5,6 +5,7 @@ import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   call,
   create,
+  doc,
   draft,
   errorOf,
   insertGrant,
@@ -57,12 +58,51 @@ async function opened(policy: PolicyChange = {}): Promise<[PostDto, ApprovalRequ
   return [post, await openRequestOf(post)];
 }
 
-async function summaryOf(post: PostDto): Promise<string> {
+async function readBack(post: PostDto): Promise<PostDto> {
   const response = await call('GET', `posts/${post.id}`, ownerAuth);
-  return ((await response.json()) as PostDto).publishSummary;
+  return (await response.json()) as PostDto;
+}
+
+async function summaryOf(post: PostDto): Promise<string> {
+  return (await readBack(post)).publishSummary;
 }
 
 describe('deciding', () => {
+  it("shows the newest request's state on the post", async () => {
+    expect((await create(ownerAuth, draft())).approval).toBeNull();
+    const [post, request] = await opened();
+    expect(post.approval).toEqual({
+      requestId: request.id,
+      state: 'open',
+      postVersion: post.version,
+      resolvedAt: null,
+    });
+    await decided(request, 'approve', first.auth);
+    expect((await readBack(post)).approval).toMatchObject({
+      requestId: request.id,
+      state: 'approved',
+      resolvedAt: expect.any(String),
+    });
+    const [rejectedPost, rejected] = await opened();
+    await decided(rejected, 'reject', first.auth);
+    expect((await readBack(rejectedPost)).approval).toMatchObject({ state: 'rejected' });
+  });
+
+  it('shows that an edit after the approval leaves it behind the post', async () => {
+    const [post, request] = await opened();
+    await decided(request, 'approve', first.auth);
+    const approved = await readBack(post);
+    expect(approved.approval?.postVersion).toBe(approved.version);
+    const edited = await call('PATCH', `posts/${post.id}`, ownerAuth, {
+      expectedVersion: approved.version,
+      items: [{ doc: doc('Opravené') }],
+    });
+    expect(edited.status).toBe(200);
+    const after = await readBack(post);
+    expect(after.approval).toMatchObject({ state: 'approved', postVersion: approved.version });
+    expect(after.version).toBeGreaterThan(approved.version);
+  });
+
   it('approves with one approval and tells the requester', async () => {
     const [post, request] = await opened();
     const result = await decided(request, 'approve', first.auth);

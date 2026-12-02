@@ -99,6 +99,7 @@ curl -sS https://kronaut.example.com/v1/workspaces/ws_…/posts/post_… \
 ```
 
 - **What the token grants:** nothing in Kronaut by itself. Cloudflare swaps it for an assertion whose identity is the token's Client ID (`common_name`, with no email), and Kronaut checks only its signature, issuer, audience and expiry. The API key decides what the request may do. Without a key the request is unauthenticated (401), and session-only routes, such as approving posts, connecting channels and changing the approval policy, answer 401 even with a key.
+- **Agents:** [Connect an agent](connect-an-agent.md) walks from a first channel to a published post.
 - **MCP:** the client URL is `https://kronaut.example.com/v1/workspaces/<ws_… id>/mcp`, with the same three headers. The host must be the host of `KRONAUT_PUBLIC_URL`; a LAN address, a Tailscale name or `localhost` gets 403, and a proxy must pass the public `Host` on ([ADR-0072](../adr/0072-mcp-transport-and-auth.md)).
 - **Results on a local machine:** webhook endpoints must be `https` URLs on port 443 with a public address, so a laptop or a LAN host can't receive them. Poll `GET /v1/workspaces/<ws_… id>/posts/<post id>` instead.
 - **Keep both secrets out of scripts:** read them from the environment or a secret store, and rotate the service token before its duration ends.

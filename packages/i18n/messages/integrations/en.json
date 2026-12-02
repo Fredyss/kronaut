@@ -105,6 +105,8 @@
   "integrations_api_keys_title": "API keys",
   "integrations_api_keys_intro": "API keys let your own scripts and tools use the Kronaut API for this workspace. A key can never approve posts, connect channels or change settings.",
   "integrations_api_keys_empty": "No API keys yet.",
+  "integrations_api_keys_mcp_title": "MCP address",
+  "integrations_api_keys_mcp_hint": "An agent that speaks MCP connects to this address with one of your API keys. It works only as Kronaut's public address: if you opened this page through a local or private address, use the public one instead.",
   "integrations_api_keys_add": "Create API key",
   "integrations_api_keys_name": "Name",
   "integrations_api_keys_name_hint": "So you can tell your keys apart, for example the name of the tool that uses it.",

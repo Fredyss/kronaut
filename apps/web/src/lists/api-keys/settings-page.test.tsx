@@ -96,6 +96,12 @@ function mount(keys: Row[]) {
 }
 
 describe('API key settings', () => {
+  it("shows the workspace's MCP address", async () => {
+    mount([]);
+    const address = await screen.findByText(/\/v1\/workspaces\/ws_1\/mcp$/);
+    expect(address.textContent).toBe(`${window.location.origin}/v1/workspaces/ws_1/mcp`);
+  });
+
   it('creates a key in a modal and shows its token once', async () => {
     const calls = mount([]);
     fireEvent.click(await screen.findByRole('button', { name: 'Create API key' }));
