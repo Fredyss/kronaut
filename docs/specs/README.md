@@ -2,6 +2,10 @@
 
 PRDs and their factory tasks. They work inside the ADRs, the schema and the architecture chapters, never against them ([Sources of truth](../architecture/README.md#sources-of-truth)). The AI factory reads them through [`.factory/config.yaml`](../../.factory/config.yaml).
 
+## Where a spec comes from
+
+The maintainer states an outcome as a GitHub issue labelled `goal`. A planner turns it into a PRD and tasks in a spec PR, and the build reads only what that PR committed ([ADR-0083](../adr/0083-goal-driven-planning.md)).
+
 ## Files
 
 - **PRD:** `docs/specs/PRD-NNN-<slug>.md`, numbered in order. The line under the title is `Status: draft` while it's open and `Status: done (merged in #NNN)` once its tasks are on `main`.

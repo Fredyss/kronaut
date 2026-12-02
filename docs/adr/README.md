@@ -119,6 +119,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 |---|---|
 | [0080](0080-checked-code-structure-rules.md) | Checked code structure rules: tiers, declared feature imports, 25 files per folder, size limits, package boundaries |
 | [0081](0081-fresh-session-review-and-public-route-snapshot.md) | Every PR is reviewed in a fresh session; public routes are a committed snapshot |
+| [0083](0083-goal-driven-planning.md) | Goal-driven planning: the goal is a file, a maintainer's `goal` issue is the intake, the committed spec is the contract. Proposed |
 
 ## Defaults
 

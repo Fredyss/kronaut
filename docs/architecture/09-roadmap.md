@@ -1,5 +1,7 @@
 # Build phases
 
+The order of work comes from the [Goal](../GOAL.md), not from the phase lists below. The phases record what exists; "Feature parity" is the old name of Phase 2 and no longer a target.
+
 ## Status (2026-12-01)
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
