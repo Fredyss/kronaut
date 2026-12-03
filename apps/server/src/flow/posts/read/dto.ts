@@ -42,6 +42,7 @@ const PostDestinationSchema = z.object({
   sourceGroupId: z.string().nullable(),
   signature: JsonObject.nullable(),
   signatureHeld: z.boolean(),
+  standingApprovalId: z.string().nullable(),
 });
 
 const PostVariantSchema = z.object({ items: z.array(PostItemSchema) });
@@ -101,6 +102,7 @@ export const PostSummarySchema = PostSchema.pick({
       publishedAt: true,
       remoteUrl: true,
       lastErrorCode: true,
+      standingApprovalId: true,
     }),
   ),
 });
