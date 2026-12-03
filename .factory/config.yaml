@@ -34,7 +34,7 @@ reference_feature:
 
 commands:
   check: pnpm check
-  install: pnpm install --frozen-lockfile
+  install: pnpm install --frozen-lockfile --ignore-pnpmfile
   typecheck: pnpm typecheck
   lint: pnpm lint
   test: pnpm test
@@ -135,6 +135,8 @@ shared_paths:
 
 protected_paths:
   - .github/**
+  - ".pnpmfile.*"
+  - "**/.npmrc"
   - .claude/**
   - .devcontainer/**
   - CLAUDE.md
@@ -186,6 +188,20 @@ protected_paths:
 
 secrets:
   example_file: infra/compose/.env.example
+
+models:
+  test_author: opus
+  implementer: sonnet
+  tidy: sonnet
+  reviewer: opus
+  security_reviewer: opus
+  high_risk:
+    implementer: opus
+
+delivery:
+  mode: task
+  feature_branch_prefix: feature/
+  auto_merge: false
 
 limits:
   max_rounds: 3
