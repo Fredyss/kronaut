@@ -67,10 +67,7 @@ const LAZY = {
   'CSV import JS': ['import-dialog', '10 KB'],
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],
-  'standing approvals shared JS': [
-    ['standing-row', 'revoke-button', 'notice', 'reauthenticate'],
-    '6 KB',
-  ],
+  'standing approvals shared JS': [['standing', 'reauthenticate'], '6 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
@@ -95,7 +92,7 @@ function sharedLazyChunks(shell) {
 const shell = shellChunks();
 
 export default [
-  { name: 'shell JS', path: shell, limit: '142 KB', gzip: true },
+  { name: 'shell JS', path: shell, limit: '141 KB', gzip: true },
   // size-limit fails on an empty path; only a budget set up before its factory task merges may match nothing yet.
   ...Object.entries(LAZY)
     .map(([name, [names, limit]]) => ({ name, path: namedChunks(names), limit, gzip: true }))
