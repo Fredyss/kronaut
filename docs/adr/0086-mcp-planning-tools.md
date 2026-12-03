@@ -52,7 +52,7 @@ Since ADR-0084, a key with a standing approval schedules without a person's appr
 
 - `schedule_approved_post` says that a post needs a person's approval, or the key needs a live standing approval for each channel and a scheduled time inside its window and cap. It also says that `mode: "queue"` takes the channel's next free slots.
 - `reschedule_post` says that a move goes through the same approval or standing-approval checks as scheduling, and that moving a post another key scheduled under its standing approval ends that cover: those destinations go back to draft instead of moving, and the call still succeeds (ADR-0084).
-- `list_posts` says that `posts.list` doesn't page: a range answered with `truncated: true`, or a result over 512 KiB, needs a narrower `from` and `to`; a draft list with `truncated: true` holds the newest 100, and `tag`, `brand` or `group` narrow it.
+- `list_posts` says that `posts.list` doesn't page: a range answered with `truncated: true`, or a result over 512 KiB, needs a narrower `from` and `to`; a draft list with `truncated: true` holds the newest `limit` posts (default 50, at most 100), so the agent raises `limit` first and then narrows with `tag`, `brand` or `group`.
 - `unschedule_post` says that the post goes back to draft.
 
 **Media upload stays REST only.** `media.upload` takes the image as base64 in JSON. A model would have to write the whole file into the tool arguments, and the MCP body stays capped at 1 MiB (ADR-0072). An agent that has files uses the REST route with the same key. An agent that has links uses `add_media_from_url`.
