@@ -114,7 +114,7 @@ The post shows **Waiting for approval**. Everyone who may approve it gets a noti
 
 The agent can't see your click directly. It reads the post again with `get_publish_status`, where `approval.state` turns from `open` to `approved` or `rejected`.
 
-1. `schedule_approved_post`: refused with `approval_required` until you approved.
+1. `schedule_approved_post`: refused with `approval_required` until you approved, unless the key has a standing approval for that channel and the time falls inside its window and daily cap.
 2. `get_publish_status`: each destination's state and, once published, its link.
 3. `get_post_metrics`: the numbers, once the network has them.
 
