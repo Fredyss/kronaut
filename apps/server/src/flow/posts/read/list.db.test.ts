@@ -156,6 +156,7 @@ describe('posts.list', () => {
       'publishedAt',
       'remoteUrl',
       'scheduledAt',
+      'standingApprovalId',
       'state',
     ]);
   });

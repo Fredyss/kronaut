@@ -89,6 +89,7 @@ describe('destinations.needs_action', () => {
       deliveryMode: 'auto',
       scheduledAt: unconfirmed?.post.destinations[0]?.scheduledAt,
       remoteUrl: null,
+      standingApprovalId: null,
       updatedAt: expect.any(String),
     });
   });
