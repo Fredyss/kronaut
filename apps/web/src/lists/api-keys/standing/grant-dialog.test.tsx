@@ -35,7 +35,7 @@ function apiKey(id: string, name: string, extra: Row = {}): Row {
     kind: 'api_key',
     name,
     status: 'active',
-    scopes: ['posts:read'],
+    scopes: ['posts:read', 'posts:schedule'],
     resourceScope: 'workspace',
     access: null,
     tokenPrefix: `kro_${id}`,
@@ -203,18 +203,20 @@ function grantPosts(posts: Post[]) {
 }
 
 describe('API key standing approvals', () => {
-  it('offers a grant only on active keys', async () => {
+  it('offers a grant only on active keys that can schedule', async () => {
     mount({
       keys: [
         apiKey('grt_1', 'CI bot'),
         apiKey('grt_2', 'Old bot', { status: 'revoked', revokedAt: STAMP }),
         apiKey('grt_3', 'Past bot', { status: 'expired', expiresAt: STAMP }),
+        apiKey('grt_4', 'Reader', { scopes: ['posts:read'] }),
       ],
     });
     const name = 'Grant standing approval';
     expect(within(await row('CI bot')).getByRole('button', { name })).toBeDefined();
     expect(within(await row('Old bot')).queryByRole('button', { name })).toBeNull();
     expect(within(await row('Past bot')).queryByRole('button', { name })).toBeNull();
+    expect(within(await row('Reader')).queryByRole('button', { name })).toBeNull();
   });
 
   it("lists each key's live standing approvals under it from one request", async () => {

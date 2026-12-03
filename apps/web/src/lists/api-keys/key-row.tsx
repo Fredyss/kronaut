@@ -125,7 +125,9 @@ export function KeyRow({ workspaceId, apiKey, approvals, channels }: KeyRowProps
       className={`flex flex-wrap items-center gap-3 px-6 py-3 ${live ? '' : 'text-muted-foreground opacity-70'}`}
     >
       <Details apiKey={apiKey} />
-      {live ? <GrantButton workspaceId={workspaceId} apiKey={apiKey} /> : null}
+      {live && apiKey.scopes.includes('posts:schedule') ? (
+        <GrantButton workspaceId={workspaceId} apiKey={apiKey} />
+      ) : null}
       {apiKey.status === 'revoked' ? null : (
         <Button
           type="button"
