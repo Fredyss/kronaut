@@ -67,10 +67,7 @@ const LAZY = {
   'CSV import JS': ['import-dialog', '10 KB'],
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],
-  'standing approvals shared JS': [
-    ['standing-row', 'revoke-button', 'notice', 'reauthenticate'],
-    '6 KB',
-  ],
+  'standing approvals shared JS': [['standing', 'reauthenticate'], '6 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
