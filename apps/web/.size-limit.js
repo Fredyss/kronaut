@@ -70,7 +70,9 @@ const LAZY = {
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
-const ASSET_FILES = readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
+const PENDING = new Set(['standing approvals JS']);
+
+const ASSET_FILES =readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
 
 // A glob like post-*.js would also catch post-media-*.js, so match the chunk name exactly.
 function namedChunks(names) {
@@ -90,10 +92,10 @@ const shell = shellChunks();
 
 export default [
   { name: 'shell JS', path: shell, limit: '141 KB', gzip: true },
-  // size-limit fails on an empty path, so a budget whose chunk isn't built yet is skipped; a renamed chunk falls into shared lazy JS.
+  // size-limit fails on an empty path; only a budget set up before its factory task merges may match nothing yet.
   ...Object.entries(LAZY)
     .map(([name, [names, limit]]) => ({ name, path: namedChunks(names), limit, gzip: true }))
-    .filter((check) => check.path.length > 0),
+    .filter((check) => check.path.length > 0 || !PENDING.has(check.name)),
   { name: 'shared lazy JS', path: sharedLazyChunks(shell), limit: '32 KB', gzip: true },
   { name: 'CSS', path: `${ASSETS}/*.css`, limit: '25 KB', gzip: true },
 ];
