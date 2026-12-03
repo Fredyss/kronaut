@@ -41,16 +41,18 @@ Since ADR-0084, a key with a standing approval schedules without a person's appr
 
 **Untrusted text** keeps ADR-0030's envelope:
 
-- `list_posts` wraps each post's `title` and `excerpt` with source `post`.
-- `list_media` wraps `altText` with source `post`, since a workspace member wrote it.
-- The others return no free text.
+- `list_posts` wraps each post's `title` and `excerpt` with source `post`. The excerpt is post text. ADR-0072 says tools return a post's status without its text, and this is the one exception: an agent planning a week needs to tell its posts apart. Like all post text, the excerpt is wrapped.
+- `list_media` wraps `altText` with source `post`. Members write alt text, but it can be pasted or come from an import and goes into posts, so it is wrapped as saved texts are (ADR-0072).
+- `reschedule_post` and `unschedule_post` return the post status through the same presenter as the other post tools (`postStatus`): ids, version, the wrapped title, schedule and destination states, without the post's text.
+- `get_channel_queue` and `get_channel_metrics` return times and numbers only.
 
-**Annotations:** the four reads get `readOnlyHint`. `reschedule_post` and `unschedule_post` get `readOnlyHint: false`, `idempotentHint: true` and no `destructiveHint`, because a person or the key can schedule the post again. `cancel_scheduled_post` stays the only destructive tool.
+**Annotations:** the four reads get `readOnlyHint: true`. `reschedule_post` and `unschedule_post` get `readOnlyHint: false`, `destructiveHint: false` (set explicitly, as for every write today, since MCP clients assume a write without the hint is destructive) and `idempotentHint: true`, because a person or the key can schedule the post again. `cancel_scheduled_post` stays the only destructive tool.
 
 **Descriptions say what the routes do now:**
 
 - `schedule_approved_post` says that a post needs a person's approval, or the key needs a live standing approval for each channel and a scheduled time inside its window and cap. It also says that `mode: "queue"` takes the channel's next free slots.
-- `reschedule_post` says that a move goes through the same approval or standing-approval checks as scheduling.
+- `reschedule_post` says that a move goes through the same approval or standing-approval checks as scheduling, and that moving a post another key scheduled under its standing approval ends that cover (ADR-0084).
+- `list_posts` says that a range answered with `truncated: true`, or a result over 512 KiB, needs a narrower `from` and `to`; `posts.list` doesn't page.
 - `unschedule_post` says that the post goes back to draft.
 
 **Media upload stays REST only.** `media.upload` takes the image as base64 in JSON. A model would have to write the whole file into the tool arguments, and the MCP body stays capped at 1 MiB (ADR-0072). An agent that has files uses the REST route with the same key. An agent that has links uses `add_media_from_url`.
@@ -67,5 +69,6 @@ Since ADR-0084, a key with a standing approval schedules without a person's appr
 
 - An agent on MCP can plan a week: read what is scheduled, find free queue slots, reuse library media, move its own posts and read the result. It does all of this inside the same approval and standing-approval checks as REST.
 - `tools/list` grows from 13 to 19 tools, and its snapshot test changes with it.
+- `tools/list` shows a tool from the key's scopes and its sponsor's role, not its resource access (ADR-0072). So a restricted key sees `list_media` although `media.list` refuses it (`forbidden`), and a key without `groups:read` gets 403 from `list_posts` with `query.group`. Both come back as the route's error.
 - The [Security](../architecture/06-security.md) chapter lists the 19 tools and drops the "no query schema" limit.
 - Revisit when: an agent needs tags or saved-text writes, a tool needs its own media upload path (for example a signed upload link), or MCP OAuth (Phase 3) changes who can call.
