@@ -1,7 +1,10 @@
 import { Button } from '@kronaut/ui';
 import { useId } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import { providerUi } from '../../base/providers/ui.ts';
 import { m as composeText } from '../../i18n/compose.ts';
+import { coveredBy } from '../../records/standing-approvals/covered.ts';
+import { StandingNotice } from '../../records/standing-approvals/notice.tsx';
 import { EditNotes } from './edit-notes.tsx';
 import { Failure } from './submit/failure.tsx';
 import type { OpenedCompose, useComposeForm } from './use-compose-form.ts';
@@ -42,14 +45,25 @@ function SubmitRow({
   );
 }
 
+function channelName({ post, channels }: OpenedCompose, accountId: string): string {
+  const displayName = channels.find((channel) => channel.id === accountId)?.displayName;
+  if (displayName !== undefined) return displayName;
+  const destination = post.destinations.find((d) => d.accountId === accountId);
+  return destination === undefined ? accountId : providerUi(destination.provider).name();
+}
+
 function WhenSection({
+  workspaceId,
   form,
   role,
   opened,
+  onReload,
 }: {
+  readonly workspaceId: string;
   readonly form: FormState;
   readonly role: string;
   readonly opened: OpenedCompose | undefined;
+  readonly onReload: (() => void) | undefined;
 }) {
   const { when, pending, approval, queue, repeat } = form;
   const dateId = useId();
@@ -74,19 +88,29 @@ function WhenSection({
         }
       />
       {opened === undefined ? null : (
-        <EditNotes form={opened} mode={when.mode} selected={form.selected} />
+        <>
+          <StandingNotice
+            workspaceId={workspaceId}
+            covered={coveredBy(opened.post.destinations)}
+            channelName={(accountId) => channelName(opened, accountId)}
+            onRevoked={onReload}
+          />
+          <EditNotes form={opened} mode={when.mode} selected={form.selected} />
+        </>
       )}
     </div>
   );
 }
 
 export function ComposeBar({
+  workspaceId,
   form,
   role,
   opened,
   limitsId,
   onReload,
 }: {
+  readonly workspaceId: string;
   readonly form: FormState;
   readonly role: string;
   readonly opened: OpenedCompose | undefined;
@@ -109,7 +133,13 @@ export function ComposeBar({
         </div>
       )}
       <div className="flex min-h-0 flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <WhenSection form={form} role={role} opened={opened} />
+        <WhenSection
+          workspaceId={workspaceId}
+          form={form}
+          role={role}
+          opened={opened}
+          onReload={onReload}
+        />
         <SubmitRow
           label={submitLabel(when.mode, pending, approval.requesting)}
           disabled={pending || blocked || form.tags.creating}

@@ -422,6 +422,7 @@
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
 /** @typedef {{}} Standing_KeepInputs */
+/** @typedef {{}} Standing_NoticeInputs */
 /** @typedef {{}} Standing_RevokeInputs */
 /** @typedef {{}} Standing_Revoke_BodyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Standing_Revoke_NamedInputs */
@@ -2201,6 +2202,10 @@ export const settings_title = /** @type {(inputs: Settings_TitleInputs) => Local
 
 export const standing_keep = /** @type {(inputs: Standing_KeepInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Keep`)
+};
+
+export const standing_notice = /** @type {(inputs: Standing_NoticeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Scheduled by an API key under a standing approval. If you move, unschedule or cancel it, the key can schedule it again.`)
 };
 
 export const standing_revoke = /** @type {(inputs: Standing_RevokeInputs) => LocalizedString} */ () => {

@@ -6,6 +6,8 @@ import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m as inboxText } from '../../i18n/inbox.ts';
 import { httpsUrl, stateLabel } from '../../records/posts/destinations.ts';
+import { coveredBy } from '../../records/standing-approvals/covered.ts';
+import { StandingNotice } from '../../records/standing-approvals/notice.tsx';
 import type { NeedsActionItem } from './queries.ts';
 import { RECONNECT, reasonLabel } from './reasons.ts';
 import { RowActions } from './row-actions.tsx';
@@ -77,6 +79,11 @@ export function InboxRow({ workspaceId, item, formats }: RowProps) {
         </Link>
       ) : null}
       <RowActions workspaceId={workspaceId} item={item} describedBy={headingId} />
+      <StandingNotice
+        workspaceId={workspaceId}
+        covered={coveredBy([item])}
+        channelName={() => item.accountLabel}
+      />
     </li>
   );
 }

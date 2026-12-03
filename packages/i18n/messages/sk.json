@@ -731,5 +731,6 @@
   "standing_revoke_title": "Zrušiť toto trvalé schválenie?",
   "standing_revoke_body": "Všetky príspevky, ktoré sú podľa neho ešte naplánované, sa vrátia medzi koncepty. Kým niekto neudelí nové, kľúč nemôže na tomto kanáli plánovať bez schválenia.",
   "standing_keep": "Ponechať",
-  "standing_revoked": "Trvalé schválenie je zrušené."
+  "standing_revoked": "Trvalé schválenie je zrušené.",
+  "standing_notice": "Naplánoval to API kľúč na základe trvalého schválenia. Ak to presuniete, odplánujete alebo zrušíte, kľúč to môže naplánovať znova."
 }

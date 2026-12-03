@@ -692,5 +692,6 @@
   "standing_revoke_title": "Revoke this standing approval?",
   "standing_revoke_body": "Every post still scheduled under it goes back to draft. The key can't schedule on this channel without an approval until someone grants a new one.",
   "standing_keep": "Keep",
-  "standing_revoked": "Standing approval revoked."
+  "standing_revoked": "Standing approval revoked.",
+  "standing_notice": "Scheduled by an API key under a standing approval. If you move, unschedule or cancel it, the key can schedule it again."
 }
