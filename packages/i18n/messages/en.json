@@ -663,5 +663,34 @@
   "group_filter_gone": "Selected group",
   "channels_groups_of": "Groups of {name}",
   "channels_groups_edit": "Groups",
-  "channels_groups_edit_of": "Change the groups of {name}"
+  "channels_groups_edit_of": "Change the groups of {name}",
+  "standing_row_title": "API key standing approval",
+  "standing_row_until": "Until {date}",
+  "standing_row_cap": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Daily cap {count}",
+        "countPlural=*": "Daily cap {count}"
+      }
+    }
+  ],
+  "standing_row_used": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} scheduled so far",
+        "countPlural=*": "{count} scheduled so far"
+      }
+    }
+  ],
+  "standing_revoke": "Revoke standing approval",
+  "standing_revoke_short": "Revoke",
+  "standing_revoke_named": "Revoke standing approval for {channel}",
+  "standing_revoke_title": "Revoke this standing approval?",
+  "standing_revoke_body": "Every post still scheduled under it goes back to draft. The key can't schedule on this channel without an approval until someone grants a new one.",
+  "standing_keep": "Keep",
+  "standing_revoked": "Standing approval revoked."
 }

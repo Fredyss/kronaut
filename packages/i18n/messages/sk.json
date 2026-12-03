@@ -698,5 +698,38 @@
   "group_filter_gone": "Vybraná skupina",
   "channels_groups_of": "Skupiny kanála {name}",
   "channels_groups_edit": "Skupiny",
-  "channels_groups_edit_of": "Upraviť skupiny kanála {name}"
+  "channels_groups_edit_of": "Upraviť skupiny kanála {name}",
+  "standing_row_title": "Trvalé schválenie pre API kľúč",
+  "standing_row_until": "Platí do {date}",
+  "standing_row_cap": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Denný limit: {count}",
+        "countPlural=few": "Denný limit: {count}",
+        "countPlural=many": "Denný limit: {count}",
+        "countPlural=*": "Denný limit: {count}"
+      }
+    }
+  ],
+  "standing_row_used": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Zatiaľ naplánovaný {count}",
+        "countPlural=few": "Zatiaľ naplánované {count}",
+        "countPlural=many": "Zatiaľ naplánovaných {count}",
+        "countPlural=*": "Zatiaľ naplánovaných {count}"
+      }
+    }
+  ],
+  "standing_revoke": "Zrušiť trvalé schválenie",
+  "standing_revoke_short": "Zrušiť",
+  "standing_revoke_named": "Zrušiť trvalé schválenie pre {channel}",
+  "standing_revoke_title": "Zrušiť toto trvalé schválenie?",
+  "standing_revoke_body": "Všetky príspevky, ktoré sú podľa neho ešte naplánované, sa vrátia medzi koncepty. Kým niekto neudelí nové, kľúč nemôže na tomto kanáli plánovať bez schválenia.",
+  "standing_keep": "Ponechať",
+  "standing_revoked": "Trvalé schválenie je zrušené."
 }
