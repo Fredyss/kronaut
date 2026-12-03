@@ -71,7 +71,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 - **Integrations:**
   - Webhooks UI: done.
   - Public API + API keys UI + per-key rate limits: done.
-  - MCP (13 tools): done.
+  - MCP (13 tools): done. Six planning tools (ADR-0086): open.
   - AI (per-network rewrite, hashtags, alt text, optional image gen): open.
 - **Admin:**
   - Per-provider **setup guides** with caveats: done as in-app guides (ADR-0073, ADR-0074). Registering an app stays in the CLI.

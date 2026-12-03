@@ -66,8 +66,11 @@ const LAZY = {
   'repeat control JS': ['repeat-fieldset', '5 KB'],
   'CSV import JS': ['import-dialog', '10 KB'],
   'add channel JS': ['add-channel', '5 KB'],
+  'standing approvals JS': ['channel-section', '5 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
+
+const PENDING = new Set(['standing approvals JS']);
 
 const ASSET_FILES = readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
 
@@ -89,12 +92,10 @@ const shell = shellChunks();
 
 export default [
   { name: 'shell JS', path: shell, limit: '141 KB', gzip: true },
-  ...Object.entries(LAZY).map(([name, [names, limit]]) => ({
-    name,
-    path: namedChunks(names),
-    limit,
-    gzip: true,
-  })),
+  // size-limit fails on an empty path; only a budget set up before its factory task merges may match nothing yet.
+  ...Object.entries(LAZY)
+    .map(([name, [names, limit]]) => ({ name, path: namedChunks(names), limit, gzip: true }))
+    .filter((check) => check.path.length > 0 || !PENDING.has(check.name)),
   { name: 'shared lazy JS', path: sharedLazyChunks(shell), limit: '32 KB', gzip: true },
   { name: 'CSS', path: `${ASSETS}/*.css`, limit: '25 KB', gzip: true },
 ];
