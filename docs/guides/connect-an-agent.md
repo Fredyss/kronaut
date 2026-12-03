@@ -114,7 +114,10 @@ The post shows **Waiting for approval**. Everyone who may approve it gets a noti
 
 The agent can't see your click directly. It reads the post again with `get_publish_status`, where `approval.state` turns from `open` to `approved` or `rejected`.
 
-1. `schedule_approved_post`: refused with `approval_required` until you approved. A key with a standing approval on each of the post's channels skips that: it schedules without `request_approval`, as long as the time is inside the approval's window and the day is under its cap. Publishing at once and repeating posts always need your approval. A standing approval also stops covering when the person who granted it may no longer approve, or the approval policy now asks for more than one approval ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)).
+1. `schedule_approved_post`: refused with `approval_required` until you approved, unless a standing approval covers the post ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)):
+   - **It covers** a post the key wrote itself, when every channel of the post has a standing approval for that key, the time is inside its window and the day is under its cap. The agent then schedules without `request_approval`.
+   - **It never covers** publishing at once, repeating posts, or a post with an open approval request: that one gets `conflict` until you decide the request.
+   - **It ends** when you revoke it or the key, when the person who granted it may no longer approve, or when the approval policy asks for more than one approval or, for a standing approval on your own key, no longer allows approving your own requests.
 2. `get_publish_status`: each destination's state and, once published, its link.
 3. `get_post_metrics`: the numbers, once the network has them.
 
@@ -132,7 +135,7 @@ The MCP tools cover the main path. An agent that can make HTTP requests reaches 
 
 | What the agent gets | What it means |
 |---|---|
-| `approval_required` | Nobody approved this version yet, or it was edited since, and no standing approval covers it. When `approval.state` is still `approved`, an edit came after the approval: ask again with `request_approval`. |
+| `approval_required` | No standing approval covers the post, and nobody approved this version yet or it was edited since. When `approval.state` is still `approved`, an edit came after the approval: ask again with `request_approval`. |
 | `forbidden` with `scope_missing` in its details, or a tool is not listed | The key lacks that permission. Create a new key; a key's permissions can't be changed. |
 | `rate_limited` | Too many requests for this key. The answer says how long to wait. |
 | `idempotency_key_required` | The agent left out the `idempotencyKey` a writing tool needs. Sending the same one again repeats nothing. |
