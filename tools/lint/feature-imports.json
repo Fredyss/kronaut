@@ -222,6 +222,7 @@
   "web/pages/channels-page -> records/groups/queries.ts",
   "web/pages/channels-page -> records/posts/destinations.ts",
   "web/pages/channels-page -> records/posts/queries.ts",
+  "web/pages/channels-page -> records/standing-approvals/channel-section.tsx",
   "web/pages/groups-page -> i18n/settings.ts",
   "web/pages/groups-page -> records/channels/queries.ts",
   "web/pages/groups-page -> records/groups/members.ts",

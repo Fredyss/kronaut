@@ -25,6 +25,12 @@ const QueueEditor = lazy(() =>
   })),
 );
 
+const ChannelStandingApprovals = lazy(() =>
+  import('../../records/standing-approvals/channel-section.tsx').then((module) => ({
+    default: module.ChannelStandingApprovals,
+  })),
+);
+
 interface CardProps {
   readonly channel: Channel;
   readonly onReconnect: (() => void) | null;
@@ -86,7 +92,7 @@ function CardActions({ channel, onReconnect, onDisconnect, pending, ...rest }: A
   );
 }
 
-function ChannelCard(props: CardProps) {
+function ChannelCard(props: CardProps & { readonly workspaceId: string }) {
   const { channel, onDisconnect, disconnecting, queueWorkspace, metricsWorkspace } = props;
   const { onAddInsights } = props;
   const { locale } = useLocale();
@@ -156,6 +162,9 @@ function ChannelCard(props: CardProps) {
           />
         </Suspense>
       )}
+      <Suspense fallback={null}>
+        <ChannelStandingApprovals workspaceId={props.workspaceId} channelId={channel.id} />
+      </Suspense>
     </li>
   );
 }
@@ -166,11 +175,11 @@ interface ChannelListProps {
   cardFor(channel: Channel): CardProps;
 }
 
-function Cards({ channels, cardFor }: Omit<ChannelListProps, 'workspaceId'>) {
+function Cards({ channels, workspaceId, cardFor }: ChannelListProps) {
   return (
     <ul className="flex flex-col gap-3">
       {channels.map((channel) => (
-        <ChannelCard key={channel.id} {...cardFor(channel)} />
+        <ChannelCard key={channel.id} {...cardFor(channel)} workspaceId={workspaceId} />
       ))}
     </ul>
   );
@@ -180,7 +189,7 @@ export function ChannelList({ channels, workspaceId, cardFor }: ChannelListProps
   const client = useApiClient();
   const brands = useQuery(brandsQuery(client, workspaceId)).data;
   if (brands === undefined || brands.length === 0) {
-    return <Cards channels={channels} cardFor={cardFor} />;
+    return <Cards channels={channels} workspaceId={workspaceId} cardFor={cardFor} />;
   }
   return (
     <div className="flex flex-col gap-6">
@@ -189,7 +198,7 @@ export function ChannelList({ channels, workspaceId, cardFor }: ChannelListProps
           <h2 className="font-medium text-muted-foreground text-sm">
             {brand === null ? m.brand_none() : brand.name}
           </h2>
-          <Cards channels={items} cardFor={cardFor} />
+          <Cards channels={items} workspaceId={workspaceId} cardFor={cardFor} />
         </section>
       ))}
     </div>

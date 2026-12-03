@@ -423,6 +423,17 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ date: NonNullable<unknown> }} Series_UntilInputs */
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
+/** @typedef {{}} Standing_KeepInputs */
+/** @typedef {{}} Standing_RevokeInputs */
+/** @typedef {{}} Standing_Revoke_BodyInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Standing_Revoke_NamedInputs */
+/** @typedef {{}} Standing_Revoke_ShortInputs */
+/** @typedef {{}} Standing_Revoke_TitleInputs */
+/** @typedef {{}} Standing_RevokedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
+/** @typedef {{}} Standing_Row_TitleInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Tags_CreateInputs */
 /** @typedef {{}} Tags_ExistsInputs */
@@ -6814,6 +6825,173 @@ export const settings_title = /** @type {((inputs?: Settings_TitleInputs, option
 	if (locale === "sk") return __sk.settings_title(inputs)
 	if (locale === "cs") return __cs.settings_title(inputs)
 	return __en.settings_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep" |
+*
+* @param {Standing_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_keep = /** @type {((inputs?: Standing_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_keep(inputs)
+	if (locale === "cs") return __cs.standing_keep(inputs)
+	return __en.standing_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke standing approval" |
+*
+* @param {Standing_RevokeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_revoke = /** @type {((inputs?: Standing_RevokeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_RevokeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_revoke(inputs)
+	if (locale === "cs") return __cs.standing_revoke(inputs)
+	return __en.standing_revoke(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Every post still scheduled under it goes back to draft. The key can't schedule on this channel without an approval until someone grants a new one." |
+*
+* @param {Standing_Revoke_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_revoke_body = /** @type {((inputs?: Standing_Revoke_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Revoke_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_revoke_body(inputs)
+	if (locale === "cs") return __cs.standing_revoke_body(inputs)
+	return __en.standing_revoke_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke standing approval for {channel}" |
+*
+* @param {Standing_Revoke_NamedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_revoke_named = /** @type {((inputs: Standing_Revoke_NamedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Revoke_NamedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_revoke_named(inputs)
+	if (locale === "cs") return __cs.standing_revoke_named(inputs)
+	return __en.standing_revoke_named(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke" |
+*
+* @param {Standing_Revoke_ShortInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_revoke_short = /** @type {((inputs?: Standing_Revoke_ShortInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Revoke_ShortInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_revoke_short(inputs)
+	if (locale === "cs") return __cs.standing_revoke_short(inputs)
+	return __en.standing_revoke_short(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke this standing approval?" |
+*
+* @param {Standing_Revoke_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_revoke_title = /** @type {((inputs?: Standing_Revoke_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Revoke_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_revoke_title(inputs)
+	if (locale === "cs") return __cs.standing_revoke_title(inputs)
+	return __en.standing_revoke_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Standing approval revoked." |
+*
+* @param {Standing_RevokedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_revoked = /** @type {((inputs?: Standing_RevokedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_RevokedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_revoked(inputs)
+	if (locale === "cs") return __cs.standing_revoked(inputs)
+	return __en.standing_revoked(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "Daily cap {count}" |
+* | * | "Daily cap {count}" |
+*
+* @param {Standing_Row_CapInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_row_cap = /** @type {((inputs: Standing_Row_CapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Row_CapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_row_cap(inputs)
+	if (locale === "cs") return __cs.standing_row_cap(inputs)
+	return __en.standing_row_cap(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "API key standing approval" |
+*
+* @param {Standing_Row_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_row_title = /** @type {((inputs?: Standing_Row_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Row_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_row_title(inputs)
+	if (locale === "cs") return __cs.standing_row_title(inputs)
+	return __en.standing_row_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Until {date}" |
+*
+* @param {Standing_Row_UntilInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_row_until = /** @type {((inputs: Standing_Row_UntilInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Row_UntilInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_row_until(inputs)
+	if (locale === "cs") return __cs.standing_row_until(inputs)
+	return __en.standing_row_until(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} scheduled so far" |
+* | * | "{count} scheduled so far" |
+*
+* @param {Standing_Row_UsedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_row_used = /** @type {((inputs: Standing_Row_UsedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_Row_UsedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_row_used(inputs)
+	if (locale === "cs") return __cs.standing_row_used(inputs)
+	return __en.standing_row_used(inputs)
 });
 /**
 * | output |
