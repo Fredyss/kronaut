@@ -52,8 +52,17 @@ export async function adoptVoided(s: Submitter, error: unknown): Promise<boolean
   if (!(error instanceof SubmitError) || errorCode(error.cause) !== 'conflict') return false;
   const fresh = await refresh(s, current.post).catch(() => null);
   if (fresh === null || fresh.version !== current.post.version || isScheduled(fresh)) return false;
+  if (!voided(current.post, fresh)) return false;
   current.post = fresh;
   return true;
+}
+
+function voided(before: Post, after: Post): boolean {
+  return before.destinations.every((was) => {
+    if (was.state !== 'scheduled') return true;
+    const now = after.destinations.find((destination) => destination.id === was.id);
+    return now?.state === 'draft' && now.stateReason === 'approval_voided';
+  });
 }
 
 function tagStep(s: Submitter, when: ComposeWhen): SubmitStep {

@@ -17,7 +17,13 @@ interface Sent {
 type Stub = (sent: Sent) => Response | undefined;
 
 function opened(state: string, version = 3) {
-  const destination = { accountId: 'acct_a', variant: null, state };
+  const destination = {
+    id: 'dest_a',
+    accountId: 'acct_a',
+    variant: null,
+    state,
+    stateReason: null,
+  };
   return { id: 'post_1', version, publishSummary: 'draft', destinations: [destination], tags: [] };
 }
 
@@ -32,11 +38,17 @@ function ended() {
   return Response.json({ error: { code: 'conflict', message: '' } }, { status: 409 });
 }
 
-const voidedOn =
-  (step: string): Stub =>
+function voidedPost() {
+  const post = opened('draft');
+  const destinations = post.destinations.map((d) => ({ ...d, stateReason: 'approval_voided' }));
+  return { ...post, destinations };
+}
+
+const conflictOn =
+  (step: string, server: unknown): Stub =>
   ({ line }) => {
     if (line.endsWith(step)) return ended();
-    return line.startsWith('GET') ? Response.json(opened('draft', 3)) : undefined;
+    return line.startsWith('GET') ? Response.json(server) : undefined;
   };
 
 function input(text: string, extra: Partial<ComposeInput> = {}): ComposeInput {
@@ -161,7 +173,7 @@ describe('saving an opened post', () => {
   });
 
   it('saves on the server copy when an ended standing approval left nothing to unschedule', async () => {
-    const { submit, sent, lines } = harness('scheduled', voidedOn('/unschedule'));
+    const { submit, sent, lines } = harness('scheduled', conflictOn('/unschedule', voidedPost()));
     await submit(input('Edited'));
     expect(lines()).toEqual([
       `POST ${POST_PATH}/unschedule`,
@@ -172,10 +184,11 @@ describe('saving an opened post', () => {
     expect(sent[2]?.body.expectedVersion).toBe(3);
   });
 
-  it('stops on that conflict when the post changed too', async () => {
-    const { submit, lines } = harness('scheduled', ({ line }) =>
-      line.endsWith('/unschedule') ? ended() : undefined,
-    );
+  it.each([
+    ['the post changed too', opened('draft', 5)],
+    ['it was published meanwhile', opened('published')],
+  ])('stops on that conflict when %s', async (_, server) => {
+    const { submit, lines } = harness('scheduled', conflictOn('/unschedule', server));
     const error = await submit(input('Edited')).catch((caught: unknown) => caught);
     expect(error).toMatchObject({ step: 'unschedule', cause: { code: 'conflict' } });
     expect(lines()).toEqual([`POST ${POST_PATH}/unschedule`, `GET ${POST_PATH}`]);
@@ -290,7 +303,7 @@ describe('changing only the time of a scheduled post', () => {
   });
 
   it('schedules the new time when an ended standing approval left nothing to move', async () => {
-    const { submit, lines } = harness('scheduled', voidedOn('/reschedule'), FIXED);
+    const { submit, lines } = harness('scheduled', conflictOn('/reschedule', voidedPost()), FIXED);
     await submit(input('Hello', { when: moved }));
     expect(lines()).toEqual([
       `POST ${POST_PATH}/reschedule`,
