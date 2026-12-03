@@ -84,6 +84,7 @@ export function ComposeForm(props: ComposeFormProps) {
         </div>
       </div>
       <ComposeBar
+        workspaceId={workspaceId}
         form={form}
         role={role}
         opened={start.opened}

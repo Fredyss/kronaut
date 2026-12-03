@@ -424,6 +424,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
 /** @typedef {{}} Standing_KeepInputs */
+/** @typedef {{}} Standing_NoticeInputs */
 /** @typedef {{}} Standing_RevokeInputs */
 /** @typedef {{}} Standing_Revoke_BodyInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Standing_Revoke_NamedInputs */
@@ -6840,6 +6841,21 @@ export const standing_keep = /** @type {((inputs?: Standing_KeepInputs, options?
 	if (locale === "sk") return __sk.standing_keep(inputs)
 	if (locale === "cs") return __cs.standing_keep(inputs)
 	return __en.standing_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Scheduled by an API key under a standing approval. If you move, unschedule or cancel it, the key can schedule it again." |
+*
+* @param {Standing_NoticeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const standing_notice = /** @type {((inputs?: Standing_NoticeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Standing_NoticeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.standing_notice(inputs)
+	if (locale === "cs") return __cs.standing_notice(inputs)
+	return __en.standing_notice(inputs)
 });
 /**
 * | output |
