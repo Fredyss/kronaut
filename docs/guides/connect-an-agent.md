@@ -114,7 +114,7 @@ The post shows **Waiting for approval**. Everyone who may approve it gets a noti
 
 The agent can't see your click directly. It reads the post again with `get_publish_status`, where `approval.state` turns from `open` to `approved` or `rejected`.
 
-1. `schedule_approved_post`: refused with `approval_required` until you approved, unless the key has a standing approval for that channel and the time falls inside its window and daily cap.
+1. `schedule_approved_post`: refused with `approval_required` until you approved. A key with a standing approval on each of the post's channels skips that: it schedules without `request_approval`, as long as the time is inside the approval's window and the day is under its cap. Publishing at once and repeating posts always need your approval.
 2. `get_publish_status`: each destination's state and, once published, its link.
 3. `get_post_metrics`: the numbers, once the network has them.
 
@@ -132,7 +132,7 @@ The MCP tools cover the main path. An agent that can make HTTP requests reaches 
 
 | What the agent gets | What it means |
 |---|---|
-| `approval_required` | Nobody approved this version yet, or it was edited since. When `approval.state` is still `approved`, an edit came after the approval: ask again with `request_approval`. |
+| `approval_required` | Nobody approved this version yet, or it was edited since, and no standing approval covers it. When `approval.state` is still `approved`, an edit came after the approval: ask again with `request_approval`. |
 | `forbidden` with `scope_missing` in its details, or a tool is not listed | The key lacks that permission. Create a new key; a key's permissions can't be changed. |
 | `rate_limited` | Too many requests for this key. The answer says how long to wait. |
 | `idempotency_key_required` | The agent left out the `idempotencyKey` a writing tool needs. Sending the same one again repeats nothing. |
