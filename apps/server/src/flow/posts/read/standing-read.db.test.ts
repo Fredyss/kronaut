@@ -201,6 +201,9 @@ describe('standingApprovalId on post reads', () => {
       scheduleTz: TZ,
     });
     expect(moved.status).toBe(200);
+    const read = await call('GET', `posts/${post.id}`, ownerAuth);
+    const { destinations } = (await read.json()) as PostDto;
+    expect(destinations[0]).toMatchObject({ state: 'draft', stateReason: 'approval_voided' });
     expect(await standingInGet(post)).toEqual([null]);
     expect(await standingInList(post, 'unscheduled=true')).toEqual([null]);
   });
