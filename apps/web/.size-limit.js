@@ -72,7 +72,7 @@ const LAZY = {
 
 const PENDING = new Set(['standing approvals JS']);
 
-const ASSET_FILES =readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
+const ASSET_FILES = readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
 
 // A glob like post-*.js would also catch post-media-*.js, so match the chunk name exactly.
 function namedChunks(names) {
