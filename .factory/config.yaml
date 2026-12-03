@@ -34,7 +34,7 @@ reference_feature:
 
 commands:
   check: pnpm check
-  install: pnpm install --frozen-lockfile
+  install: pnpm install --frozen-lockfile --ignore-pnpmfile
   typecheck: pnpm typecheck
   lint: pnpm lint
   test: pnpm test
@@ -135,8 +135,8 @@ shared_paths:
 
 protected_paths:
   - .github/**
-  - .pnpmfile.cjs
-  - .npmrc
+  - ".pnpmfile.*"
+  - "**/.npmrc"
   - .claude/**
   - .devcontainer/**
   - CLAUDE.md
