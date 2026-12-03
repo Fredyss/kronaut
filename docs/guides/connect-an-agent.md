@@ -115,11 +115,11 @@ The post shows **Waiting for approval**. Everyone who may approve it gets a noti
 The agent can't see your click directly. It reads the post again with `get_publish_status`, where `approval.state` turns from `open` to `approved` or `rejected`.
 
 1. `schedule_approved_post`: refused with `approval_required` until you approved, unless a standing approval covers the post ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)):
-   - **It covers** a post the key wrote itself, when every channel of the post has a standing approval for that key, the time is inside its window and the day is under its cap. The agent then schedules without `request_approval`.
-   - **It never covers** publishing at once, repeating posts, or a post with an open approval request: that one gets `conflict` until the request is decided or withdrawn.
+   - **It covers** a post the key wrote itself and no other key has edited, when every channel of the post has a standing approval for that key, the time is inside its window and the day is under its cap. The agent then schedules without `request_approval`.
+   - **It never covers** publishing at once, repeating posts, or a post with an open approval request: that one gets `conflict` until the request is closed.
    - **It ends** when it is revoked, or when the key is revoked or expires.
    - **It stops covering** while the person who granted it may not approve, or while the approval policy asks for more than one approval. A standing approval you granted on your own key also stops covering while your workspace doesn't allow approving your own requests.
-   - **A scheduled post loses it** when these checks fail at publish time, or when someone else edits or moves it: it goes back to draft (`approval_voided` in `get_publish_status`), and the agent schedules it again or asks for approval. If part of it is already published, it goes to blocked (`policy_denied`) instead; don't schedule it again.
+   - **A scheduled post loses it** when it is revoked or the key is, when these checks fail at publish time, or when someone else moves the post. The destination goes back to draft (`approval_voided` in `get_publish_status`), and the agent schedules it again or asks for approval. If part of that destination (the first item of a thread, say) may already be out, it goes to blocked (`policy_denied`) instead; don't schedule it again.
 2. `get_publish_status`: each destination's state and, once published, its link.
 3. `get_post_metrics`: the numbers, once the network has them.
 
