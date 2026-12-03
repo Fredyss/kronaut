@@ -116,8 +116,9 @@ The agent can't see your click directly. It reads the post again with `get_publi
 
 1. `schedule_approved_post`: refused with `approval_required` until you approved, unless a standing approval covers the post ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)):
    - **It covers** a post the key wrote itself, when every channel of the post has a standing approval for that key, the time is inside its window and the day is under its cap. The agent then schedules without `request_approval`.
-   - **It never covers** publishing at once, repeating posts, or a post with an open approval request: that one gets `conflict` until you decide the request.
-   - **It ends** when you revoke it or the key, when the person who granted it may no longer approve, or when the approval policy asks for more than one approval or, for a standing approval on your own key, no longer allows approving your own requests.
+   - **It never covers** publishing at once, repeating posts, or a post with an open approval request: that one gets `conflict` until the request is decided or withdrawn.
+   - **It ends** when it is revoked, or when the key is revoked or expires.
+   - **It stops covering** while the person who granted it may not approve, or while the approval policy asks for more than one approval. A standing approval you granted on your own key also stops covering while your workspace doesn't allow approving your own requests.
 2. `get_publish_status`: each destination's state and, once published, its link.
 3. `get_post_metrics`: the numbers, once the network has them.
 
