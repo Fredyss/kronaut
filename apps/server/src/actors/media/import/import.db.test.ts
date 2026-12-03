@@ -6,7 +6,7 @@ import { createHttpClient, EgressError } from '@kronaut/egress';
 import { runOnce } from 'graphile-worker';
 import { sql } from 'kysely';
 import pino from 'pino';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectError } from '../../../base/http/testing.ts';
 import { installJobQueue, jobLogger } from '../../../infrastructure/jobs/job-queue.ts';
 import { JOBS } from '../../../infrastructure/jobs/jobs.ts';
@@ -435,8 +435,12 @@ describe('secrecy of the URL', () => {
 
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.join('')).not.toContain(CANARY);
-    const [entry] = await queued(JOBS.mediaImport, job.id);
-    expect(entry?.last_error).toContain('fetch_failed');
+    // runOnce returns before graphile-worker's un-awaited failJob has written last_error
+    const entry = await vi.waitFor(async () => {
+      const [row] = await queued(JOBS.mediaImport, job.id);
+      expect(row?.last_error).toContain('fetch_failed');
+      return row;
+    });
     expect(JSON.stringify(entry)).not.toContain(CANARY);
     expect(await importRow(fx.db, job)).toMatchObject({ state: 'fetching' });
   });
