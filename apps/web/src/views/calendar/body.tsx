@@ -62,6 +62,7 @@ export function CalendarBody(props: BodyProps) {
         {calendarText.calendar_move_hint()}
       </p>
       <UndoNotice
+        workspaceId={workspaceId}
         moved={moved}
         when={moved === null ? '' : formats.stamp.format(new Date(moved.at))}
         onUndo={moves.undo}

@@ -34,6 +34,7 @@
   "calendar_move_hint": "Klávesou Shift se šipkami posunete příspěvek o den nebo o týden. Všechny jeho kanály se přesunou společně.",
   "calendar_moved": "Přesunuto na {when}",
   "calendar_undo": "Vrátit zpět",
+  "calendar_moved_standing": "API klíč může tento příspěvek znovu naplánovat.",
   "calendar_move_in_past": "Tento čas už uplynul. Vyberte pozdější den.",
   "calendar_move_changed": "Příspěvek mezitím upravil někdo jiný. Kalendář teď ukazuje jeho aktuální verzi.",
   "calendar_move_approval": "Než příspěvek přesunete, musí být schválený.",
