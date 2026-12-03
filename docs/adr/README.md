@@ -68,13 +68,13 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`) |
 | [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag |
 | [0029](0029-single-authorization-function.md) | Single authorization function |
-| [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 |
+| [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086 |
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools |
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070 |
 | [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database |
 | [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040) |
 | [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet. Planning flow steps 1 and 2 amended by 0083 |
-| [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070) |
+| [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070); amended by 0086 (query passthrough) |
 | [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074 |
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
 | [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067) |
@@ -82,6 +82,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059) |
 | [0078](0078-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
 | [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036) |
+| [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072) |
 
 ## Providers & product
 
