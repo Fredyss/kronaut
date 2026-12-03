@@ -62,6 +62,7 @@
      | `instance_state.publishing_paused` | no-op: the job ends and the row stays put |
      | `delivery_mode = 'reminder'` | `awaiting_manual` |
      | account `needs_reauth` / `disconnected` / `disabled` | `blocked/account_needs_reauth` / `account_disconnected` / `account_disabled` |
+     | bound to a standing approval (`standing_approval_id` set) and its cover no longer holds, or the key may no longer schedule ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)) | `draft/approval_voided`; `blocked/policy_denied` once the main item is live ([ADR-0085](../adr/0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md)) |
      | `authorize()` is not allow | `blocked/policy_denied` |
      | bound to a request (`approval_request_id` set) and the payload about to be sent, re-hashed from the frozen revision, ≠ `approval_request_destinations.content_hash` | `draft/approval_voided` |
      | `validate()` errors not in `preflight_acked_codes` | `failed/permanent_error`, `last_error_code = 'preflight_invalid'` |

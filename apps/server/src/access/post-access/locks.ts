@@ -75,6 +75,8 @@ export function destinationRows(trx: TenantDb, workspaceId: string, postId: stri
       'frozen_post_version',
       'frozen_signature',
       'approval_request_id',
+      'standing_approval_id',
+      'scheduled_by_grant_id',
       'cancel_requested_at',
     ])
     .where('workspace_id', '=', workspaceId)

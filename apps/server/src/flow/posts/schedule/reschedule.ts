@@ -1,4 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
+import type { Principal } from '@kronaut/core';
 import * as z from 'zod';
 import {
   checkVersion,
@@ -15,6 +16,7 @@ import type { PostRouteDeps } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { authorizeSchedule } from './permission.ts';
 import { ScheduleCommon, type ScheduleRun, scheduleLocked } from './schedule.ts';
+import { endCoverLocked } from './standing-end.ts';
 import { authorizeUnschedule, unscheduleLocked } from './unschedule.ts';
 
 const IN_FLIGHT: ReadonlySet<string> = new Set(['publishing', 'verifying', 'retry_wait']);
@@ -47,6 +49,20 @@ function checkReschedulable(rows: readonly LockedDestination[]): void {
   }
 }
 
+// Only the key a standing approval covers may move its posts; anyone else's move ends the cover (ADR-0084).
+function lostCover(
+  principal: Principal | null,
+  rows: readonly LockedDestination[],
+): readonly LockedDestination[] {
+  const key = principal?.kind === 'grant' ? principal.grantId : null;
+  return rows.filter(
+    (row) =>
+      row.state === 'scheduled' &&
+      row.standing_approval_id !== null &&
+      row.scheduled_by_grant_id !== key,
+  );
+}
+
 function keptBindings(rows: readonly LockedDestination[]): ReadonlyMap<string, string> {
   return new Map(
     rows.flatMap((row) =>
@@ -68,8 +84,14 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
         authorizeUnschedule(ctx, workspaceId, postId, units);
         const permission = await authorizeSchedule(trx, ctx, { workspaceId, locked, units });
         checkVersion(locked, body.expectedVersion);
-        const rows = await lockDestinations(trx, workspaceId, postId);
-        checkReschedulable(rows);
+        const locks = await lockDestinations(trx, workspaceId, postId);
+        checkReschedulable(locks);
+        const lost = lostCover(ctx.principal, locks);
+        await endCoverLocked(trx, { ctx, workspaceId, postId, rows: lost });
+        const rows = locks.filter((row) => !lost.includes(row));
+        if (!rows.some((row) => row.state === 'scheduled')) {
+          return await readPost(trx, workspaceId, postId, ctx.principal);
+        }
         const moved = await unscheduleLocked(trx, workspaceId, postId, rows);
         const drafts = await destinationRows(trx, workspaceId, postId).execute();
         const run: ScheduleRun = {

@@ -70,6 +70,8 @@ function selectClaimable(trx: TenantDb, job: DestinationJob) {
       'scheduled_by_user_id',
       'scheduled_by_grant_id',
       'approval_request_id',
+      'standing_approval_id',
+      'scheduled_at',
       'preflight_acked_codes',
       'attempt_count',
       'provider_state',

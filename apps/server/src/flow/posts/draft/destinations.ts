@@ -5,10 +5,10 @@ import * as z from 'zod';
 import { recomputePostBrand } from '../../../access/channels/post-brand.ts';
 import type { PostRef } from '../../../access/post-access/locks.ts';
 import { scopeUnit } from '../../../access/post-access/units.ts';
-import { HttpError } from '../../../base/http/errors.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import type { Resolving } from '../deps.ts';
 import { UNFROZEN } from '../schedule/freeze.ts';
+import { discardPublishProgress, refuseLive } from './progress.ts';
 import { type GroupPick, type GroupPicking, resolveSourceGroups } from './source-groups.ts';
 
 const DestinationInput = z.object({
@@ -153,59 +153,6 @@ export async function resolveDestinations(
   }
   const units = rows.map((row) => scopeUnit(row.id, row.brand_id, row.location_id));
   return { destinations, units };
-}
-
-export type ProgressReset = (
-  trx: TenantDb,
-  workspaceId: string,
-  destinationIds: readonly string[],
-) => Promise<void>;
-
-export async function refuseLive(
-  trx: TenantDb,
-  workspaceId: string,
-  destinationIds: readonly string[],
-): Promise<void> {
-  if (destinationIds.length === 0) return;
-  const live = await trx
-    .selectFrom('destination_items')
-    .select('destination_id')
-    .where('workspace_id', '=', workspaceId)
-    .where('destination_id', 'in', destinationIds)
-    .where('state', '=', 'confirmed')
-    .executeTakeFirst();
-  if (live !== undefined) {
-    throw new HttpError('destination_live', 'Part of this destination is already live.');
-  }
-}
-
-export async function discardPublishProgress(
-  trx: TenantDb,
-  workspaceId: string,
-  destinationIds: readonly string[],
-): Promise<void> {
-  if (destinationIds.length === 0) return;
-  await refuseLive(trx, workspaceId, destinationIds);
-  await trx
-    .deleteFrom('destination_items')
-    .where('workspace_id', '=', workspaceId)
-    .where('destination_id', 'in', destinationIds)
-    .execute();
-}
-
-export async function restartPublishProgress(
-  trx: TenantDb,
-  workspaceId: string,
-  destinationIds: readonly string[],
-): Promise<void> {
-  if (destinationIds.length === 0) return;
-  await trx
-    .updateTable('destination_items')
-    .set({ state: 'pending' })
-    .where('workspace_id', '=', workspaceId)
-    .where('destination_id', 'in', destinationIds)
-    .where('state', 'not in', ['confirmed', 'skipped'])
-    .execute();
 }
 
 function selectionOf(sourceGroupId: string | null) {

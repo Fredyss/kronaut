@@ -57,6 +57,7 @@ describe('ID_PREFIXES', () => {
       rssFeed: 'rss',
       webhookEndpoint: 'whk',
       webhookDelivery: 'whd',
+      standingApproval: 'sapr',
     });
   });
 

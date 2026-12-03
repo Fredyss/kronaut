@@ -11,6 +11,9 @@ import { API_KEY, GRANT_COLUMNS, type ListedGrant } from './store.ts';
 
 type Ctx = Pick<RequestContext, 'tenant' | 'requestId' | 'logger'>;
 
+// Revoking a key ends what it was covered for elsewhere (ADR-0084); the owner of that cover passes this in.
+export type KeyRevoked = (trx: TenantDb, grantId: string) => Promise<void>;
+
 export interface GrantActor {
   readonly ctx: Ctx;
   readonly grantKey: Uint8Array;
@@ -155,7 +158,11 @@ export async function createGrant(actor: GrantActor, input: NewGrant): Promise<C
   return { grant: { row, keyId: minted.keyId, access: input.access }, token: minted.token };
 }
 
-export async function revokeGrant(actor: GrantActor, grantId: string): Promise<void> {
+export async function revokeGrant(
+  actor: GrantActor,
+  grantId: string,
+  onRevoked: KeyRevoked,
+): Promise<void> {
   const { workspaceId } = actor;
   await actor.ctx.tenant(async (trx) => {
     const grant = await trx
@@ -181,6 +188,7 @@ export async function revokeGrant(actor: GrantActor, grantId: string): Promise<v
       .where('grant_id', '=', grantId)
       .where('revoked_at', 'is', null)
       .execute();
+    await onRevoked(trx, grantId);
     await audit(trx, actor, { action: 'grant.revoked', grantId, args: { kind: grant.kind } });
   });
 }

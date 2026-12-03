@@ -15,6 +15,7 @@ import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';
 import { postImportRoutes } from './actors/post-import/routes.ts';
 import { rssFeedRoutes } from './actors/rss-feeds/routes.ts';
 import { seriesRoutes } from './actors/series/routes.ts';
+import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
@@ -22,6 +23,7 @@ import type { BoundRoute } from './base/http/request.ts';
 import { systemRoutes } from './base/http/system-routes.ts';
 import type { ProviderRegistry } from './base/providers/providers.ts';
 import { postRoutes } from './flow/posts/routes.ts';
+import { endCover } from './flow/posts/schedule/standing-end.ts';
 import { authenticate } from './identity/auth/authenticate.ts';
 import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
 import { passwordChangeRoutes } from './identity/auth/password-change.ts';
@@ -101,7 +103,12 @@ export function apiRoutes({
     ...analyticsRoutes(),
     ...shortLinkRoutes({ keyring, http: shortenerHttp }),
     ...notificationRoutes(),
-    ...grantRoutes({ grantKey: http.keys.grant }),
+    ...grantRoutes({
+      grantKey: http.keys.grant,
+      onRevoked: (trx, ctx, workspaceId, grantId) =>
+        endCover(trx, ctx, workspaceId, { kind: 'grant', grantId }),
+    }),
+    ...standingApprovalRoutes(),
     ...webhookRoutes({ keyring }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),
     ...systemProviderAppRoutes({

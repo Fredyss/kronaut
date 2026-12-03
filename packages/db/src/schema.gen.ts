@@ -633,6 +633,7 @@ export interface PostDestinations {
   skip_signature: Generated<boolean>;
   social_account_id: string;
   source_group_id: string | null;
+  standing_approval_id: string | null;
   state: Generated<string>;
   state_reason: string | null;
   tz_resolution: string | null;
@@ -680,6 +681,7 @@ export interface Posts {
   id: Generated<string>;
   location_id: string | null;
   origin: string;
+  other_key_edited: Generated<boolean>;
   publish_summary: Generated<string>;
   schedule_local: string | null;
   schedule_mode: Generated<string>;
@@ -974,6 +976,20 @@ export interface SocialAccounts {
   workspace_id: string;
 }
 
+export interface StandingApprovals {
+  created_at: Generated<Timestamp>;
+  daily_cap: number;
+  grant_id: string;
+  granted_by_user_id: string;
+  id: Generated<string>;
+  revoked_at: Timestamp | null;
+  revoked_by_user_id: string | null;
+  social_account_id: string;
+  window_end: Timestamp;
+  window_start: Timestamp;
+  workspace_id: string;
+}
+
 export interface Tags {
   color: string;
   created_at: Generated<Timestamp>;
@@ -1160,6 +1176,7 @@ export interface DB {
   sessions: Sessions;
   short_links: ShortLinks;
   social_accounts: SocialAccounts;
+  standing_approvals: StandingApprovals;
   tags: Tags;
   usage_counters: UsageCounters;
   users: Users;

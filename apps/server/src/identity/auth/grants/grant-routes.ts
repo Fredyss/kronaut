@@ -1,5 +1,6 @@
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId, GRANTABLE_SCOPES } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { HttpError } from '../../../base/http/errors.ts';
 import { pathId } from '../../../base/http/params.ts';
@@ -116,7 +117,19 @@ function bodyOf(ctx: RequestContext, grant: ListedGrant) {
   return GrantSchema.parse(grantDto(grant, ctx.now));
 }
 
-export function grantRoutes({ grantKey }: { readonly grantKey: Uint8Array }): BoundRoute[] {
+export type GrantRevokedHook = (
+  trx: TenantDb,
+  ctx: RequestContext,
+  workspaceId: string,
+  grantId: string,
+) => Promise<void>;
+
+export interface GrantRouteDeps {
+  readonly grantKey: Uint8Array;
+  readonly onRevoked: GrantRevokedHook;
+}
+
+export function grantRoutes({ grantKey, onRevoked }: GrantRouteDeps): BoundRoute[] {
   return [
     bindRoute(listRoute, async ({ params, query }, ctx) => {
       const { workspaceId } = actorOf(grantKey, ctx, params.workspaceId);
@@ -142,7 +155,9 @@ export function grantRoutes({ grantKey }: { readonly grantKey: Uint8Array }): Bo
     }),
     bindRoute(revokeRoute, async ({ params }, ctx) => {
       const actor = actorOf(grantKey, ctx, params.workspaceId);
-      await revokeGrant(actor, pathId('grant', params.grantId));
+      const ended = (trx: TenantDb, grantId: string) =>
+        onRevoked(trx, ctx, actor.workspaceId, grantId);
+      await revokeGrant(actor, pathId('grant', params.grantId), ended);
       return { body: undefined };
     }),
   ];

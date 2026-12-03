@@ -17,7 +17,8 @@ import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { cancelLocked } from './cancel-locked.ts';
 
-// unconfirmed may already be live, and a canceled row can go back to draft without a duplicate check.
+// unconfirmed may already be live, and a canceled row with no standing binding can go back to draft
+// without a duplicate check.
 export const CANCELABLE: ReadonlySet<string> = new Set(
   DESTINATION_STATES.filter(
     (state) =>
