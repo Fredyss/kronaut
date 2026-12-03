@@ -42,6 +42,7 @@ function destinationRows(trx: TenantDb, workspaceId: string, postId: string) {
       'd.skip_signature',
       'd.source_group_id',
       'd.frozen_signature',
+      'd.standing_approval_id',
       'ard.destination_id as requested_id',
       'ard.frozen_signature as requested_signature',
     ])
@@ -80,5 +81,9 @@ export async function loadDestinations(
       hideGroups || d.source_group_id === null ? null : encodePublicId('group', d.source_group_id),
     signature: d.requested_id === null ? d.frozen_signature : d.requested_signature,
     signatureHeld: d.state !== 'draft' || d.requested_id !== null,
+    standingApprovalId:
+      d.standing_approval_id === null
+        ? null
+        : encodePublicId('standingApproval', d.standing_approval_id),
   }));
 }
