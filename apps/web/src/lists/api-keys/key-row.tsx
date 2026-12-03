@@ -3,8 +3,12 @@ import { useState } from 'react';
 import { useLocale } from '../../base/locale/context.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
+import type { Channel } from '../../records/channels/queries.ts';
+import type { StandingApproval } from '../../records/standing-approvals/queries.ts';
 import { type ApiKey, DEFAULT_RATE_LIMIT } from './queries.ts';
 import { scopeLabel } from './scopes.ts';
+import { GrantStandingDialog } from './standing/grant-dialog.tsx';
+import { KeyStandingApprovals } from './standing/key-standing.tsx';
 import { useRevokeApiKey } from './writes.ts';
 
 const STATUS: Readonly<Record<ApiKey['status'], () => string>> = {
@@ -90,9 +94,29 @@ function Details({ apiKey }: { readonly apiKey: ApiKey }) {
 interface KeyRowProps {
   readonly workspaceId: string;
   readonly apiKey: ApiKey;
+  readonly approvals: readonly StandingApproval[];
+  readonly channels: readonly Channel[];
 }
 
-export function KeyRow({ workspaceId, apiKey }: KeyRowProps) {
+function GrantButton({ workspaceId, apiKey }: Pick<KeyRowProps, 'workspaceId' | 'apiKey'>) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
+        {integrationsText.integrations_standing_grant()}
+      </Button>
+      {open ? (
+        <GrantStandingDialog
+          workspaceId={workspaceId}
+          apiKey={apiKey}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function KeyRow({ workspaceId, apiKey, approvals, channels }: KeyRowProps) {
   const revoke = useRevokeApiKey(workspaceId, apiKey.id);
   const [asking, setAsking] = useState(false);
   const live = apiKey.status === 'active';
@@ -101,6 +125,7 @@ export function KeyRow({ workspaceId, apiKey }: KeyRowProps) {
       className={`flex flex-wrap items-center gap-3 px-6 py-3 ${live ? '' : 'text-muted-foreground opacity-70'}`}
     >
       <Details apiKey={apiKey} />
+      {live ? <GrantButton workspaceId={workspaceId} apiKey={apiKey} /> : null}
       {apiKey.status === 'revoked' ? null : (
         <Button
           type="button"
@@ -123,6 +148,12 @@ export function KeyRow({ workspaceId, apiKey }: KeyRowProps) {
           onConfirm={() => revoke.mutate(undefined, { onSettled: () => setAsking(false) })}
         />
       ) : null}
+      <KeyStandingApprovals
+        workspaceId={workspaceId}
+        apiKey={apiKey}
+        approvals={approvals}
+        channels={channels}
+      />
     </li>
   );
 }

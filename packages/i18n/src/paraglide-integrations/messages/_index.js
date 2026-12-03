@@ -79,6 +79,20 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
+/** @typedef {{}} Integrations_Standing_CapInputs */
+/** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
+/** @typedef {{}} Integrations_Standing_ChannelInputs */
+/** @typedef {{}} Integrations_Standing_Channel_MissingInputs */
+/** @typedef {{}} Integrations_Standing_ChooseInputs */
+/** @typedef {{}} Integrations_Standing_Date_FarInputs */
+/** @typedef {{}} Integrations_Standing_Date_PastInputs */
+/** @typedef {{}} Integrations_Standing_DuplicateInputs */
+/** @typedef {{}} Integrations_Standing_EndsInputs */
+/** @typedef {{}} Integrations_Standing_ExplanationInputs */
+/** @typedef {{}} Integrations_Standing_GrantInputs */
+/** @typedef {{}} Integrations_Standing_GrantedInputs */
+/** @typedef {{}} Integrations_Standing_PolicyInputs */
+/** @typedef {{}} Integrations_Standing_SubmitInputs */
 /** @typedef {{}} Integrations_Webhooks_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_AttemptsInputs */
 /** @typedef {{}} Integrations_Webhooks_CancelInputs */
@@ -1338,6 +1352,216 @@ export const integrations_secret_done = /** @type {((inputs?: Integrations_Secre
 	if (locale === "sk") return __sk.integrations_secret_done(inputs)
 	if (locale === "cs") return __cs.integrations_secret_done(inputs)
 	return __en.integrations_secret_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Daily cap" |
+*
+* @param {Integrations_Standing_CapInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_cap = /** @type {((inputs?: Integrations_Standing_CapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_CapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_cap(inputs)
+	if (locale === "cs") return __cs.integrations_standing_cap(inputs)
+	return __en.integrations_standing_cap(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Pick a whole number from 1 to 20." |
+*
+* @param {Integrations_Standing_Cap_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_cap_invalid = /** @type {((inputs?: Integrations_Standing_Cap_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_Cap_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_cap_invalid(inputs)
+	if (locale === "cs") return __cs.integrations_standing_cap_invalid(inputs)
+	return __en.integrations_standing_cap_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Channel" |
+*
+* @param {Integrations_Standing_ChannelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_channel = /** @type {((inputs?: Integrations_Standing_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_channel(inputs)
+	if (locale === "cs") return __cs.integrations_standing_channel(inputs)
+	return __en.integrations_standing_channel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Pick a channel." |
+*
+* @param {Integrations_Standing_Channel_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_channel_missing = /** @type {((inputs?: Integrations_Standing_Channel_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_Channel_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_channel_missing(inputs)
+	if (locale === "cs") return __cs.integrations_standing_channel_missing(inputs)
+	return __en.integrations_standing_channel_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose a channel" |
+*
+* @param {Integrations_Standing_ChooseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_choose = /** @type {((inputs?: Integrations_Standing_ChooseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_ChooseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_choose(inputs)
+	if (locale === "cs") return __cs.integrations_standing_choose(inputs)
+	return __en.integrations_standing_choose(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Pick a date within the next 90 days." |
+*
+* @param {Integrations_Standing_Date_FarInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_date_far = /** @type {((inputs?: Integrations_Standing_Date_FarInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_Date_FarInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_date_far(inputs)
+	if (locale === "cs") return __cs.integrations_standing_date_far(inputs)
+	return __en.integrations_standing_date_far(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Pick a date from today on." |
+*
+* @param {Integrations_Standing_Date_PastInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_date_past = /** @type {((inputs?: Integrations_Standing_Date_PastInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_Date_PastInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_date_past(inputs)
+	if (locale === "cs") return __cs.integrations_standing_date_past(inputs)
+	return __en.integrations_standing_date_past(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This key already has a standing approval on this channel. Revoke it first." |
+*
+* @param {Integrations_Standing_DuplicateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_duplicate = /** @type {((inputs?: Integrations_Standing_DuplicateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_DuplicateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_duplicate(inputs)
+	if (locale === "cs") return __cs.integrations_standing_duplicate(inputs)
+	return __en.integrations_standing_duplicate(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Ends" |
+*
+* @param {Integrations_Standing_EndsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_ends = /** @type {((inputs?: Integrations_Standing_EndsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_EndsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_ends(inputs)
+	if (locale === "cs") return __cs.integrations_standing_ends(inputs)
+	return __en.integrations_standing_ends(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Posts this key writes for this channel, scheduled before the end date, go out without an approval of each one, up to the daily cap. Revoke it to stop them." |
+*
+* @param {Integrations_Standing_ExplanationInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_explanation = /** @type {((inputs?: Integrations_Standing_ExplanationInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_ExplanationInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_explanation(inputs)
+	if (locale === "cs") return __cs.integrations_standing_explanation(inputs)
+	return __en.integrations_standing_explanation(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Grant standing approval" |
+*
+* @param {Integrations_Standing_GrantInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_grant = /** @type {((inputs?: Integrations_Standing_GrantInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_GrantInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_grant(inputs)
+	if (locale === "cs") return __cs.integrations_standing_grant(inputs)
+	return __en.integrations_standing_grant(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Standing approval granted." |
+*
+* @param {Integrations_Standing_GrantedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_granted = /** @type {((inputs?: Integrations_Standing_GrantedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_GrantedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_granted(inputs)
+	if (locale === "cs") return __cs.integrations_standing_granted(inputs)
+	return __en.integrations_standing_granted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This channel's approval policy asks for more than one approval, so a standing approval can't cover it." |
+*
+* @param {Integrations_Standing_PolicyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_policy = /** @type {((inputs?: Integrations_Standing_PolicyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_PolicyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_policy(inputs)
+	if (locale === "cs") return __cs.integrations_standing_policy(inputs)
+	return __en.integrations_standing_policy(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Grant" |
+*
+* @param {Integrations_Standing_SubmitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_standing_submit = /** @type {((inputs?: Integrations_Standing_SubmitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Standing_SubmitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_standing_submit(inputs)
+	if (locale === "cs") return __cs.integrations_standing_submit(inputs)
+	return __en.integrations_standing_submit(inputs)
 });
 /**
 * | output |
