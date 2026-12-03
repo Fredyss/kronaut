@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COLD, channel, mount, post, warmUp } from './testing.tsx';
+import { COLD, channel, mount, type Override, post, warmUp } from './testing.tsx';
 
 vi.mock('./content/editor.tsx', async () => ({
   default: (await import('./testing.tsx')).MockEditor,
@@ -66,12 +66,42 @@ const STANDING = {
   revokedBy: null,
 };
 
-function open(first: unknown, reloaded: unknown = first, url = `/compose?post=${POST_ID}`) {
-  return mount((call, count) => {
+function voided() {
+  const base = opened([null, null]);
+  const destinations = base.destinations.map((destination) => ({
+    ...destination,
+    state: 'draft',
+    stateReason: 'approval_voided',
+  }));
+  return { ...base, publishSummary: 'draft', destinations };
+}
+
+function ended() {
+  return Response.json({ error: { code: 'conflict', message: '' } }, { status: 409 });
+}
+
+function standingApi(): Override {
+  let revoked = false;
+  return (call) => {
     if (call.path === LIST_PATH && call.method === 'GET') {
-      return Response.json({ items: [STANDING] });
+      return Response.json({ items: revoked ? [] : [STANDING] });
     }
-    if (call.path === REVOKE_PATH) return new Response(null, { status: 204 });
+    if (call.path !== REVOKE_PATH) return undefined;
+    revoked = true;
+    return new Response(null, { status: 204 });
+  };
+}
+
+function open(
+  first: unknown,
+  reloaded: unknown = first,
+  url = `/compose?post=${POST_ID}`,
+  override: Override = () => undefined,
+) {
+  const standing = standingApi();
+  return mount((call, count) => {
+    const replaced = override(call, count) ?? standing(call, count);
+    if (replaced !== undefined) return replaced;
     if (call.path.endsWith('/channels')) return Response.json({ items: CHANNELS });
     if (call.path === POST_PATH && call.method === 'GET') {
       return Response.json(count === 1 ? first : reloaded);
@@ -81,6 +111,12 @@ function open(first: unknown, reloaded: unknown = first, url = `/compose?post=${
     }
     return undefined;
   }, url);
+}
+
+async function revoke() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Revoke standing approval' }));
+  const confirm = screen.getByRole('alertdialog', { name: 'Revoke this standing approval?' });
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Revoke' }));
 }
 
 warmUp(async () => {
@@ -113,14 +149,47 @@ describe('composer standing approval notice', () => {
 
   it('revokes without touching the post or its schedule, then reloads the opened post', async () => {
     const { calls, mutations } = open(opened(['sa_1', 'sa_1']), opened([null, null]));
-    fireEvent.click(await screen.findByRole('button', { name: 'Revoke standing approval' }));
-    const confirm = screen.getByRole('alertdialog', { name: 'Revoke this standing approval?' });
-    fireEvent.click(within(confirm).getByRole('button', { name: 'Revoke' }));
+    await revoke();
     await waitFor(() =>
       expect(calls.filter((c) => c.path === POST_PATH && c.method === 'GET')).toHaveLength(2),
     );
     await waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
     expect(mutations().map((c) => `${c.method} ${c.path}`)).toEqual([`POST ${REVOKE_PATH}`]);
+  });
+
+  it('keeps unsaved edits through a revoke and saves them on the voided post', async () => {
+    const { calls, mutations } = open(opened(['sa_1', 'sa_1']), voided(), undefined, (call) => {
+      if (call.path === `${POST_PATH}/unschedule`) return ended();
+      if (call.method === 'PATCH') return Response.json({ ...voided(), version: 3 });
+      if (call.path === `${POST_PATH}/schedule`) return Response.json(opened([null, null]));
+      return undefined;
+    });
+    fireEvent.change(await screen.findByLabelText('Text', {}, COLD), { target: { value: 'Mine' } });
+    await revoke();
+    await waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
+    expect((screen.getByLabelText('Text') as HTMLTextAreaElement).value).toBe('Mine');
+    expect(calls.filter((c) => c.path === POST_PATH && c.method === 'GET')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule' }));
+    await waitFor(() =>
+      expect(mutations().map((c) => `${c.method} ${c.path}`)).toEqual([
+        `POST ${REVOKE_PATH}`,
+        `POST ${POST_PATH}/unschedule`,
+        `PATCH ${POST_PATH}`,
+        `POST ${POST_PATH}/schedule`,
+      ]),
+    );
+    expect(JSON.stringify(mutations()[2]?.body)).toContain('Mine');
+  });
+
+  it('offers a reload when the post changed after its standing approval ended', async () => {
+    open(opened(['sa_1', 'sa_1']), { ...voided(), version: 9 }, undefined, (call) =>
+      call.path === `${POST_PATH}/unschedule` ? ended() : undefined,
+    );
+    fireEvent.change(await screen.findByLabelText('Text', {}, COLD), { target: { value: 'Mine' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Schedule' }));
+    await screen.findByText(/This post changed after you opened it/);
+    screen.getByRole('button', { name: 'Reload the post' });
   });
 
   it.each([

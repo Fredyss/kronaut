@@ -16,6 +16,7 @@ import { type DraftBody, draftBody } from './draft-body.ts';
 import { SubmitError, type SubmitTarget } from './submit-error.ts';
 import { type UploadCache, uploadMedia } from './submit-media.ts';
 import {
+  adoptVoided,
   isScheduled,
   moveOpened,
   refresh,
@@ -265,6 +266,7 @@ export function createSubmitter(client: Client, workspaceId: string, opened?: Op
     try {
       return await publish(s, input);
     } catch (error) {
+      if (await adoptVoided(s, error)) return await submit(input);
       if (error instanceof SubmitError) error.unscheduled = s.unscheduled;
       throw error;
     }

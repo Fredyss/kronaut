@@ -28,6 +28,17 @@ function conflict() {
   return Response.json({ error }, { status: 409 });
 }
 
+function ended() {
+  return Response.json({ error: { code: 'conflict', message: '' } }, { status: 409 });
+}
+
+const voidedOn =
+  (step: string): Stub =>
+  ({ line }) => {
+    if (line.endsWith(step)) return ended();
+    return line.startsWith('GET') ? Response.json(opened('draft', 3)) : undefined;
+  };
+
 function input(text: string, extra: Partial<ComposeInput> = {}): ComposeInput {
   const paragraph = { type: 'paragraph' as const, content: [{ type: 'text' as const, text }] };
   return {
@@ -149,6 +160,27 @@ describe('saving an opened post', () => {
     expect(lines()).toEqual([`POST ${POST_PATH}/unschedule`]);
   });
 
+  it('saves on the server copy when an ended standing approval left nothing to unschedule', async () => {
+    const { submit, sent, lines } = harness('scheduled', voidedOn('/unschedule'));
+    await submit(input('Edited'));
+    expect(lines()).toEqual([
+      `POST ${POST_PATH}/unschedule`,
+      `GET ${POST_PATH}`,
+      `PATCH ${POST_PATH}`,
+      `POST ${POST_PATH}/schedule`,
+    ]);
+    expect(sent[2]?.body.expectedVersion).toBe(3);
+  });
+
+  it('stops on that conflict when the post changed too', async () => {
+    const { submit, lines } = harness('scheduled', ({ line }) =>
+      line.endsWith('/unschedule') ? ended() : undefined,
+    );
+    const error = await submit(input('Edited')).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ step: 'unschedule', cause: { code: 'conflict' } });
+    expect(lines()).toEqual([`POST ${POST_PATH}/unschedule`, `GET ${POST_PATH}`]);
+  });
+
   it('continues from the draft after a failure, without unscheduling twice', async () => {
     let failing = true;
     const { submit, sent, lines } = harness('scheduled', ({ line }) => {
@@ -255,6 +287,16 @@ describe('changing only the time of a scheduled post', () => {
     const { submit, lines } = harness('scheduled', undefined, queued);
     await submit(input('Hello', { when: moved }));
     expect(lines()).toEqual([`POST ${POST_PATH}/reschedule`]);
+  });
+
+  it('schedules the new time when an ended standing approval left nothing to move', async () => {
+    const { submit, lines } = harness('scheduled', voidedOn('/reschedule'), FIXED);
+    await submit(input('Hello', { when: moved }));
+    expect(lines()).toEqual([
+      `POST ${POST_PATH}/reschedule`,
+      `GET ${POST_PATH}`,
+      `POST ${POST_PATH}/schedule`,
+    ]);
   });
 
   it('keeps the unschedule flow when the content changed too', async () => {

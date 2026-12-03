@@ -58,6 +58,11 @@ function failureHeadline(error: SubmitError, nameOf: ChannelName): string {
   return apiErrorMessage(cause instanceof ApiRequestError ? cause.code : 'unavailable');
 }
 
+// Only a scheduled post is unscheduled, so a conflict there means it stopped being scheduled meanwhile.
+function postChanged(error: SubmitError, code: string | null): boolean {
+  return code === 'version_conflict' || (code === 'conflict' && error.step === 'unschedule');
+}
+
 function uploadReason(error: SubmitError): string | null {
   if (error.step !== 'upload' || error.cause instanceof MarkedImageError) return null;
   const status = errorStatus(error.cause);
@@ -78,7 +83,7 @@ export function Failure({
   const details = refusedForApproval(error.cause) ? [] : errorDetails(error.cause);
   const reason = uploadReason(error);
   const code = error.cause instanceof ApiRequestError ? error.cause.code : null;
-  const changed = onReload !== undefined && code === 'version_conflict';
+  const changed = onReload !== undefined && postChanged(error, code);
   const nameOf: ChannelName = (target) =>
     channels.find((channel) => channel.id === target?.accountId)?.displayName ?? null;
   const channelName = (path: string): string | null => {
