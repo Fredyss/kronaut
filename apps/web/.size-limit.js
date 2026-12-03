@@ -67,10 +67,14 @@ const LAZY = {
   'CSV import JS': ['import-dialog', '10 KB'],
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],
+  'standing approvals shared JS': [
+    ['standing-row', 'revoke-button', 'notice', 'reauthenticate'],
+    '6 KB',
+  ],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
-const PENDING = new Set(['standing approvals JS']);
+const PENDING = new Set(['standing approvals JS', 'standing approvals shared JS']);
 
 const ASSET_FILES = readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
 
