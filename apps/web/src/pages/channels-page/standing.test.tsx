@@ -145,9 +145,10 @@ describe('standing approvals on the channels page', () => {
   it('keeps the approval when the confirm is dismissed with Keep', async () => {
     const { revokes } = mount();
     const confirm = await openConfirm();
-    expect(within(card('Channel A')).getByRole('button', { name: 'Revoke' })).toBeDefined();
+    expect(within(card('Channel A')).getAllByRole('button', { name: 'Revoke' })).toHaveLength(2);
     fireEvent.click(within(confirm).getByRole('button', { name: 'Keep' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(within(card('Channel A')).getAllByRole('button', { name: 'Revoke' })).toHaveLength(1);
     expect(revokes).toEqual([]);
     expect(screen.getByText('API key standing approval')).toBeDefined();
   });
