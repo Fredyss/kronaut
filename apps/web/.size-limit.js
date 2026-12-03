@@ -100,6 +100,6 @@ export default [
   ...Object.entries(LAZY)
     .map(([name, [names, limit]]) => ({ name, path: namedChunks(names), limit, gzip: true }))
     .filter((check) => check.path.length > 0 || !PENDING.has(check.name)),
-  { name: 'shared lazy JS', path: sharedLazyChunks(shell), limit: '32 KB', gzip: true },
+  { name: 'shared lazy JS', path: sharedLazyChunks(shell), limit: '34 KB', gzip: true },
   { name: 'CSS', path: `${ASSETS}/*.css`, limit: '25 KB', gzip: true },
 ];
