@@ -114,7 +114,7 @@ The post shows **Waiting for approval**. Everyone who may approve it gets a noti
 
 The agent can't see your click directly. It reads the post again with `get_publish_status`, where `approval.state` turns from `open` to `approved` or `rejected`.
 
-1. `schedule_approved_post`: refused with `approval_required` until you approved. A key with a standing approval on each of the post's channels skips that: it schedules without `request_approval`, as long as the time is inside the approval's window and the day is under its cap. Publishing at once and repeating posts always need your approval.
+1. `schedule_approved_post`: refused with `approval_required` until you approved. A key with a standing approval on each of the post's channels skips that: it schedules without `request_approval`, as long as the time is inside the approval's window and the day is under its cap. Publishing at once and repeating posts always need your approval. A standing approval also stops covering when the person who granted it may no longer approve, or the approval policy now asks for more than one approval ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)).
 2. `get_publish_status`: each destination's state and, once published, its link.
 3. `get_post_metrics`: the numbers, once the network has them.
 
