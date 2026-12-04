@@ -38,7 +38,7 @@ export function UndoNotice({ workspaceId, moved, when, onUndo, onDismiss }: Undo
           role="status"
           className="pointer-events-auto flex w-full max-w-sm flex-wrap items-center gap-3 rounded-lg border bg-popover p-4 text-popover-foreground text-sm shadow-lg"
         >
-          <div className="flex-1">
+          <div className={moved.covered.length === 0 ? 'flex-1' : 'basis-full'}>
             <p>{calendarText.calendar_moved({ when })}</p>
             {moved.covered.length === 0 ? null : <p>{calendarText.calendar_moved_standing()}</p>}
           </div>
