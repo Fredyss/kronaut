@@ -43,6 +43,7 @@ const NeedsActionItemSchema = z.object({
   scheduledAt: Instant.nullable(),
   remoteUrl: z.string().nullable(),
   updatedAt: Instant,
+  standingApprovalId: z.string().nullable(),
 });
 
 const NeedsActionSchema = z.object({
@@ -139,6 +140,7 @@ async function loadAttention(
       'd.scheduled_at',
       'd.remote_url',
       'd.updated_at',
+      'd.standing_approval_id',
     ])
     .orderBy('d.updated_at', 'desc')
     .orderBy('d.id', 'desc')
@@ -178,6 +180,10 @@ async function listNeedsAction(
       scheduledAt: iso(row.scheduled_at),
       remoteUrl: row.remote_url,
       updatedAt: iso(row.updated_at),
+      standingApprovalId:
+        row.standing_approval_id === null
+          ? null
+          : encodePublicId('standingApproval', row.standing_approval_id),
     });
   });
   return { items, total: Number(total), truncated: Number(total) > items.length };

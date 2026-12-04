@@ -1,10 +1,10 @@
-import { approvalsDecide, authReauthenticate } from '@kronaut/sdk';
+import { approvalsDecide } from '@kronaut/sdk';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
-import { ME_KEY } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
 import { denyCode, refreshApproval } from './queries.ts';
 
 export interface PostScope {
@@ -35,17 +35,6 @@ export function useApprovalCall({ workspaceId, postId }: PostScope) {
 }
 
 export type Decision = 'approve' | 'reject' | 'request_changes';
-
-function useReauthenticate() {
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (password: string) =>
-      (await authReauthenticate({ client, body: { password } })).data,
-    meta: { authAttempt: true },
-    onError: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
-  });
-}
 
 export function useDecide(scope: PostScope, requestId: string) {
   const client = useApiClient();

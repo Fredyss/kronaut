@@ -1,5 +1,6 @@
 import { postsGet, postsReschedule, postsTagsReplace, postsUnschedule } from '@kronaut/sdk';
 import { Temporal } from 'temporal-polyfill';
+import { errorCode } from '../../../base/api/errors.ts';
 import { idempotency, keyFor } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import type { ComposeInput, ComposeWhen, ScheduleWhen, Submitter } from './submit.ts';
@@ -41,6 +42,27 @@ export async function refresh(s: Submitter, post: Post): Promise<Post> {
   });
   s.stale = false;
   return data;
+}
+
+// Ending a standing approval voids its scheduled destinations without a new post version, so the
+// opened copy still looks scheduled and its unschedule or reschedule meets a conflict.
+export async function adoptVoided(s: Submitter, error: unknown): Promise<boolean> {
+  const current = s.draft;
+  if (!s.opened || current === null || !isScheduled(current.post)) return false;
+  if (!(error instanceof SubmitError) || errorCode(error.cause) !== 'conflict') return false;
+  const fresh = await refresh(s, current.post).catch(() => null);
+  if (fresh === null || fresh.version !== current.post.version || isScheduled(fresh)) return false;
+  if (!voided(current.post, fresh)) return false;
+  current.post = fresh;
+  return true;
+}
+
+function voided(before: Post, after: Post): boolean {
+  return before.destinations.every((was) => {
+    if (was.state !== 'scheduled') return true;
+    const now = after.destinations.find((destination) => destination.id === was.id);
+    return now?.state === 'draft' && now.stateReason === 'approval_voided';
+  });
 }
 
 function tagStep(s: Submitter, when: ComposeWhen): SubmitStep {

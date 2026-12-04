@@ -421,6 +421,18 @@
 /** @typedef {{ date: NonNullable<unknown> }} Series_UntilInputs */
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
+/** @typedef {{}} Standing_KeepInputs */
+/** @typedef {{}} Standing_NoticeInputs */
+/** @typedef {{}} Standing_RevokeInputs */
+/** @typedef {{}} Standing_Revoke_BodyInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Standing_Revoke_NamedInputs */
+/** @typedef {{}} Standing_Revoke_ShortInputs */
+/** @typedef {{}} Standing_Revoke_TitleInputs */
+/** @typedef {{}} Standing_RevokedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
+/** @typedef {{}} Standing_Row_TitleInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Tags_CreateInputs */
 /** @typedef {{}} Tags_ExistsInputs */
@@ -2186,6 +2198,58 @@ export const settings_save = /** @type {(inputs: Settings_SaveInputs) => Localiz
 
 export const settings_title = /** @type {(inputs: Settings_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Settings`)
+};
+
+export const standing_keep = /** @type {(inputs: Standing_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep`)
+};
+
+export const standing_notice = /** @type {(inputs: Standing_NoticeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Scheduled by an API key under a standing approval. If you move, unschedule or cancel it, the key can schedule it again.`)
+};
+
+export const standing_revoke = /** @type {(inputs: Standing_RevokeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoke standing approval`)
+};
+
+export const standing_revoke_body = /** @type {(inputs: Standing_Revoke_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Every post still scheduled under it goes back to draft. The key can't schedule on this channel without an approval until someone grants a new one.`)
+};
+
+export const standing_revoke_named = /** @type {(inputs: Standing_Revoke_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Revoke standing approval for ${i?.channel}`)
+};
+
+export const standing_revoke_short = /** @type {(inputs: Standing_Revoke_ShortInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoke`)
+};
+
+export const standing_revoke_title = /** @type {(inputs: Standing_Revoke_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoke this standing approval?`)
+};
+
+export const standing_revoked = /** @type {(inputs: Standing_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Standing approval revoked.`)
+};
+
+export const standing_row_cap = /** @type {(inputs: Standing_Row_CapInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Daily cap ${i?.count}`);
+	return /** @type {LocalizedString} */ (`Daily cap ${i?.count}`)
+};
+
+export const standing_row_title = /** @type {(inputs: Standing_Row_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`API key standing approval`)
+};
+
+export const standing_row_until = /** @type {(inputs: Standing_Row_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Until ${i?.date}`)
+};
+
+export const standing_row_used = /** @type {(inputs: Standing_Row_UsedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} scheduled so far`);
+	return /** @type {LocalizedString} */ (`${i?.count} scheduled so far`)
 };
 
 export const tags_add = /** @type {(inputs: Tags_AddInputs) => LocalizedString} */ () => {

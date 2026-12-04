@@ -34,6 +34,7 @@
   "calendar_move_hint": "Príspevok posuniete o deň alebo o týždeň klávesom Shift so šípkami. Všetky jeho kanály sa presunú spolu.",
   "calendar_moved": "Presunuté na {when}",
   "calendar_undo": "Vrátiť späť",
+  "calendar_moved_standing": "API kľúč môže tento príspevok znova naplánovať.",
   "calendar_move_in_past": "Tento čas už uplynul. Vyberte neskorší deň.",
   "calendar_move_changed": "Príspevok medzitým zmenil niekto iný. Kalendár teraz zobrazuje jeho aktuálnu verziu.",
   "calendar_move_approval": "Pred presunutím musí byť príspevok schválený.",

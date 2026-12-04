@@ -5,6 +5,8 @@ import { useApiClient } from '../../base/api/client.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { LoadState } from '../../base/ui/load-state.tsx';
 import { m as integrationsText } from '../../i18n/integrations.ts';
+import { channelsQuery } from '../../records/channels/queries.ts';
+import { standingApprovalsQuery } from '../../records/standing-approvals/queries.ts';
 import { CreateDialog } from './create-dialog.tsx';
 import { KeyRow } from './key-row.tsx';
 import { McpAddress } from './mcp-address.tsx';
@@ -55,6 +57,8 @@ function OpenDialog({
 function KeyList({ workspaceId }: { readonly workspaceId: string }) {
   const client = useApiClient();
   const keys = useInfiniteQuery(apiKeysQuery(client, workspaceId));
+  const approvals = useQuery(standingApprovalsQuery(client, workspaceId)).data ?? [];
+  const channels = useQuery(channelsQuery(client, workspaceId)).data ?? [];
   if (keys.data === undefined) return <LoadState failed={keys.isError} />;
   const items = keys.data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
@@ -68,7 +72,13 @@ function KeyList({ workspaceId }: { readonly workspaceId: string }) {
     <SettingsCard title={integrationsText.integrations_api_keys_title()}>
       <ul className="flex flex-col divide-y">
         {items.map((apiKey) => (
-          <KeyRow key={apiKey.id} workspaceId={workspaceId} apiKey={apiKey} />
+          <KeyRow
+            key={apiKey.id}
+            workspaceId={workspaceId}
+            apiKey={apiKey}
+            approvals={approvals}
+            channels={channels}
+          />
         ))}
       </ul>
       {keys.hasNextPage ? (

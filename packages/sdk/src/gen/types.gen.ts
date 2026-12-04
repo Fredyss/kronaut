@@ -2581,6 +2581,7 @@ export type DestinationsNeedsActionResponses = {
             reason: string | null;
             remoteUrl: string | null;
             scheduledAt: string | null;
+            standingApprovalId: string | null;
             state: 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual';
             updatedAt: string;
             version: number;
@@ -2919,6 +2920,7 @@ export type PostsListResponses = {
                 publishedAt: string | null;
                 remoteUrl: string | null;
                 scheduledAt: string | null;
+                standingApprovalId: string | null;
                 state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             }>;
             excerpt: string;
@@ -3033,6 +3035,7 @@ export type PostsCreateResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -3168,6 +3171,7 @@ export type PostsGetResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -3311,6 +3315,7 @@ export type PostsUpdateResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -3493,6 +3498,7 @@ export type PostsRequestApprovalResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -3602,6 +3608,7 @@ export type PostsCancelResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -3712,6 +3719,7 @@ export type DestinationsCancelResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -3822,6 +3830,7 @@ export type DestinationsMarkPublishedResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -3942,6 +3951,7 @@ export type DestinationsSendAgainResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -4049,6 +4059,7 @@ export type PostsDuplicateResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -4365,6 +4376,7 @@ export type PostsRescheduleResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -4494,6 +4506,7 @@ export type PostsScheduleResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;
@@ -4682,6 +4695,7 @@ export type PostsUnscheduleResponses = {
             signatureHeld: boolean;
             skipSignature: boolean;
             sourceGroupId: string | null;
+            standingApprovalId: string | null;
             state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             stateReason: string | null;
             variant: number | null;

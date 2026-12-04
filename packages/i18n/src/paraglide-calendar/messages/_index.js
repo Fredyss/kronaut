@@ -78,6 +78,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_Move_ReapprovalInputs */
 /** @typedef {{}} Calendar_Move_UnavailableInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Calendar_MovedInputs */
+/** @typedef {{}} Calendar_Moved_StandingInputs */
 /** @typedef {{}} Calendar_NavigationInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Calendar_New_Post_AtInputs */
 /** @typedef {{}} Calendar_Next_DayInputs */
@@ -1272,6 +1273,21 @@ export const calendar_moved = /** @type {((inputs: Calendar_MovedInputs, options
 	if (locale === "sk") return __sk.calendar_moved(inputs)
 	if (locale === "cs") return __cs.calendar_moved(inputs)
 	return __en.calendar_moved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The API key can schedule this post again." |
+*
+* @param {Calendar_Moved_StandingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_moved_standing = /** @type {((inputs?: Calendar_Moved_StandingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Moved_StandingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_moved_standing(inputs)
+	if (locale === "cs") return __cs.calendar_moved_standing(inputs)
+	return __en.calendar_moved_standing(inputs)
 });
 /**
 * | output |

@@ -421,6 +421,18 @@
 /** @typedef {{ date: NonNullable<unknown> }} Series_UntilInputs */
 /** @typedef {{}} Settings_SaveInputs */
 /** @typedef {{}} Settings_TitleInputs */
+/** @typedef {{}} Standing_KeepInputs */
+/** @typedef {{}} Standing_NoticeInputs */
+/** @typedef {{}} Standing_RevokeInputs */
+/** @typedef {{}} Standing_Revoke_BodyInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Standing_Revoke_NamedInputs */
+/** @typedef {{}} Standing_Revoke_ShortInputs */
+/** @typedef {{}} Standing_Revoke_TitleInputs */
+/** @typedef {{}} Standing_RevokedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
+/** @typedef {{}} Standing_Row_TitleInputs */
+/** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Tags_CreateInputs */
 /** @typedef {{}} Tags_ExistsInputs */
@@ -2219,6 +2231,62 @@ export const settings_save = /** @type {(inputs: Settings_SaveInputs) => Localiz
 
 export const settings_title = /** @type {(inputs: Settings_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nastavenia`)
+};
+
+export const standing_keep = /** @type {(inputs: Standing_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ponechať`)
+};
+
+export const standing_notice = /** @type {(inputs: Standing_NoticeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Naplánoval to API kľúč na základe trvalého schválenia. Ak to presuniete, odplánujete alebo zrušíte, kľúč to môže naplánovať znova.`)
+};
+
+export const standing_revoke = /** @type {(inputs: Standing_RevokeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušiť trvalé schválenie`)
+};
+
+export const standing_revoke_body = /** @type {(inputs: Standing_Revoke_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Všetky príspevky, ktoré sú podľa neho ešte naplánované, sa vrátia medzi koncepty. Kým niekto neudelí nové, kľúč nemôže na tomto kanáli plánovať bez schválenia.`)
+};
+
+export const standing_revoke_named = /** @type {(inputs: Standing_Revoke_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Zrušiť trvalé schválenie pre ${i?.channel}`)
+};
+
+export const standing_revoke_short = /** @type {(inputs: Standing_Revoke_ShortInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušiť`)
+};
+
+export const standing_revoke_title = /** @type {(inputs: Standing_Revoke_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušiť toto trvalé schválenie?`)
+};
+
+export const standing_revoked = /** @type {(inputs: Standing_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trvalé schválenie je zrušené.`)
+};
+
+export const standing_row_cap = /** @type {(inputs: Standing_Row_CapInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Denný limit: ${i?.count}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Denný limit: ${i?.count}`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Denný limit: ${i?.count}`);
+	return /** @type {LocalizedString} */ (`Denný limit: ${i?.count}`)
+};
+
+export const standing_row_title = /** @type {(inputs: Standing_Row_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trvalé schválenie pre API kľúč`)
+};
+
+export const standing_row_until = /** @type {(inputs: Standing_Row_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Platí do ${i?.date}`)
+};
+
+export const standing_row_used = /** @type {(inputs: Standing_Row_UsedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Zatiaľ naplánovaný ${i?.count}`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Zatiaľ naplánované ${i?.count}`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Zatiaľ naplánovaných ${i?.count}`);
+	return /** @type {LocalizedString} */ (`Zatiaľ naplánovaných ${i?.count}`)
 };
 
 export const tags_add = /** @type {(inputs: Tags_AddInputs) => LocalizedString} */ () => {

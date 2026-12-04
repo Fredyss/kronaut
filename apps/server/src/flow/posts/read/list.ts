@@ -134,6 +134,7 @@ async function loadDestinations(trx: TenantDb, workspaceId: string, ids: readonl
       'published_at',
       'remote_url',
       'last_error_code',
+      'standing_approval_id',
     ])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', 'in', ids)
@@ -173,6 +174,10 @@ function summaryOf(post: PostRow, { main, destinations, tags }: SummaryParts): P
       publishedAt: iso(d.published_at),
       remoteUrl: d.remote_url,
       lastErrorCode: d.last_error_code,
+      standingApprovalId:
+        d.standing_approval_id === null
+          ? null
+          : encodePublicId('standingApproval', d.standing_approval_id),
     })),
   });
 }

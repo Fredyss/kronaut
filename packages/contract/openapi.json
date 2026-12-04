@@ -8954,6 +8954,12 @@
                               }
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "unconfirmed",
@@ -8990,7 +8996,8 @@
                           "deliveryMode",
                           "scheduledAt",
                           "remoteUrl",
-                          "updatedAt"
+                          "updatedAt",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -10201,6 +10208,12 @@
                                     }
                                   ]
                                 },
+                                "standingApprovalId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
                                 "state": {
                                   "enum": [
                                     "draft",
@@ -10227,7 +10240,8 @@
                                 "scheduledAt",
                                 "publishedAt",
                                 "remoteUrl",
-                                "lastErrorCode"
+                                "lastErrorCode",
+                                "standingApprovalId"
                               ],
                               "type": "object"
                             },
@@ -10766,6 +10780,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -10824,7 +10844,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -11376,6 +11397,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -11434,7 +11461,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -12135,6 +12163,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -12193,7 +12227,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -13059,6 +13094,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -13117,7 +13158,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -13635,6 +13677,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -13693,7 +13741,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -14219,6 +14268,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -14277,7 +14332,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -14803,6 +14859,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -14861,7 +14923,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -15444,6 +15507,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -15502,7 +15571,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -16000,6 +16070,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -16058,7 +16134,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -17316,6 +17393,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -17374,7 +17457,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -18028,6 +18112,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -18086,7 +18176,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },
@@ -18884,6 +18975,12 @@
                               "null"
                             ]
                           },
+                          "standingApprovalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "state": {
                             "enum": [
                               "draft",
@@ -18942,7 +19039,8 @@
                           "skipSignature",
                           "sourceGroupId",
                           "signature",
-                          "signatureHeld"
+                          "signatureHeld",
+                          "standingApprovalId"
                         ],
                         "type": "object"
                       },

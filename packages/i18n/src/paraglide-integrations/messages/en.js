@@ -77,6 +77,20 @@
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
+/** @typedef {{}} Integrations_Standing_CapInputs */
+/** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
+/** @typedef {{}} Integrations_Standing_ChannelInputs */
+/** @typedef {{}} Integrations_Standing_Channel_MissingInputs */
+/** @typedef {{}} Integrations_Standing_ChooseInputs */
+/** @typedef {{}} Integrations_Standing_Date_FarInputs */
+/** @typedef {{}} Integrations_Standing_Date_PastInputs */
+/** @typedef {{}} Integrations_Standing_DuplicateInputs */
+/** @typedef {{}} Integrations_Standing_EndsInputs */
+/** @typedef {{}} Integrations_Standing_ExplanationInputs */
+/** @typedef {{}} Integrations_Standing_GrantInputs */
+/** @typedef {{}} Integrations_Standing_GrantedInputs */
+/** @typedef {{}} Integrations_Standing_PolicyInputs */
+/** @typedef {{}} Integrations_Standing_SubmitInputs */
 /** @typedef {{}} Integrations_Webhooks_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_AttemptsInputs */
 /** @typedef {{}} Integrations_Webhooks_CancelInputs */
@@ -481,6 +495,62 @@ export const integrations_read_only = /** @type {(inputs: Integrations_Read_Only
 
 export const integrations_secret_done = /** @type {(inputs: Integrations_Secret_DoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Done`)
+};
+
+export const integrations_standing_cap = /** @type {(inputs: Integrations_Standing_CapInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Daily cap`)
+};
+
+export const integrations_standing_cap_invalid = /** @type {(inputs: Integrations_Standing_Cap_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pick a whole number from 1 to 20.`)
+};
+
+export const integrations_standing_channel = /** @type {(inputs: Integrations_Standing_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Channel`)
+};
+
+export const integrations_standing_channel_missing = /** @type {(inputs: Integrations_Standing_Channel_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pick a channel.`)
+};
+
+export const integrations_standing_choose = /** @type {(inputs: Integrations_Standing_ChooseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Choose a channel`)
+};
+
+export const integrations_standing_date_far = /** @type {(inputs: Integrations_Standing_Date_FarInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pick a date within the next 90 days.`)
+};
+
+export const integrations_standing_date_past = /** @type {(inputs: Integrations_Standing_Date_PastInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pick a date from today on.`)
+};
+
+export const integrations_standing_duplicate = /** @type {(inputs: Integrations_Standing_DuplicateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This key already has a standing approval on this channel. Revoke it first.`)
+};
+
+export const integrations_standing_ends = /** @type {(inputs: Integrations_Standing_EndsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ends`)
+};
+
+export const integrations_standing_explanation = /** @type {(inputs: Integrations_Standing_ExplanationInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Posts this key writes for this channel, scheduled before the end date, go out without an approval of each one, up to the daily cap. Revoke it to stop them.`)
+};
+
+export const integrations_standing_grant = /** @type {(inputs: Integrations_Standing_GrantInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Grant standing approval`)
+};
+
+export const integrations_standing_granted = /** @type {(inputs: Integrations_Standing_GrantedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Standing approval granted.`)
+};
+
+export const integrations_standing_policy = /** @type {(inputs: Integrations_Standing_PolicyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This channel's approval policy asks for more than one approval, so a standing approval can't cover it.`)
+};
+
+export const integrations_standing_submit = /** @type {(inputs: Integrations_Standing_SubmitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Grant`)
 };
 
 export const integrations_webhooks_add = /** @type {(inputs: Integrations_Webhooks_AddInputs) => LocalizedString} */ () => {

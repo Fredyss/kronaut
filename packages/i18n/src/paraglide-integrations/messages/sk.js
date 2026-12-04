@@ -77,6 +77,20 @@
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
+/** @typedef {{}} Integrations_Standing_CapInputs */
+/** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
+/** @typedef {{}} Integrations_Standing_ChannelInputs */
+/** @typedef {{}} Integrations_Standing_Channel_MissingInputs */
+/** @typedef {{}} Integrations_Standing_ChooseInputs */
+/** @typedef {{}} Integrations_Standing_Date_FarInputs */
+/** @typedef {{}} Integrations_Standing_Date_PastInputs */
+/** @typedef {{}} Integrations_Standing_DuplicateInputs */
+/** @typedef {{}} Integrations_Standing_EndsInputs */
+/** @typedef {{}} Integrations_Standing_ExplanationInputs */
+/** @typedef {{}} Integrations_Standing_GrantInputs */
+/** @typedef {{}} Integrations_Standing_GrantedInputs */
+/** @typedef {{}} Integrations_Standing_PolicyInputs */
+/** @typedef {{}} Integrations_Standing_SubmitInputs */
 /** @typedef {{}} Integrations_Webhooks_AddInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Integrations_Webhooks_AttemptsInputs */
 /** @typedef {{}} Integrations_Webhooks_CancelInputs */
@@ -489,6 +503,62 @@ export const integrations_read_only = /** @type {(inputs: Integrations_Read_Only
 
 export const integrations_secret_done = /** @type {(inputs: Integrations_Secret_DoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Hotovo`)
+};
+
+export const integrations_standing_cap = /** @type {(inputs: Integrations_Standing_CapInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Denný limit`)
+};
+
+export const integrations_standing_cap_invalid = /** @type {(inputs: Integrations_Standing_Cap_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zadajte celé číslo od 1 do 20.`)
+};
+
+export const integrations_standing_channel = /** @type {(inputs: Integrations_Standing_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanál`)
+};
+
+export const integrations_standing_channel_missing = /** @type {(inputs: Integrations_Standing_Channel_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte kanál.`)
+};
+
+export const integrations_standing_choose = /** @type {(inputs: Integrations_Standing_ChooseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte kanál`)
+};
+
+export const integrations_standing_date_far = /** @type {(inputs: Integrations_Standing_Date_FarInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte dátum v rámci najbližších 90 dní.`)
+};
+
+export const integrations_standing_date_past = /** @type {(inputs: Integrations_Standing_Date_PastInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte dátum od dneška.`)
+};
+
+export const integrations_standing_duplicate = /** @type {(inputs: Integrations_Standing_DuplicateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento kľúč už má na tomto kanáli trvalé schválenie. Najprv ho zrušte.`)
+};
+
+export const integrations_standing_ends = /** @type {(inputs: Integrations_Standing_EndsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Končí`)
+};
+
+export const integrations_standing_explanation = /** @type {(inputs: Integrations_Standing_ExplanationInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevky, ktoré tento kľúč napíše pre tento kanál a ktoré sú naplánované pred dátumom ukončenia, vyjdú bez schválenia každého z nich, až do denného limitu. Zastavíte ich zrušením schválenia.`)
+};
+
+export const integrations_standing_grant = /** @type {(inputs: Integrations_Standing_GrantInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Udeliť trvalé schválenie`)
+};
+
+export const integrations_standing_granted = /** @type {(inputs: Integrations_Standing_GrantedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trvalé schválenie je udelené.`)
+};
+
+export const integrations_standing_policy = /** @type {(inputs: Integrations_Standing_PolicyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pravidlá schvaľovania tohto kanála vyžadujú viac ako jedno schválenie, preto ho trvalé schválenie nemôže pokryť.`)
+};
+
+export const integrations_standing_submit = /** @type {(inputs: Integrations_Standing_SubmitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Udeliť`)
 };
 
 export const integrations_webhooks_add = /** @type {(inputs: Integrations_Webhooks_AddInputs) => LocalizedString} */ () => {

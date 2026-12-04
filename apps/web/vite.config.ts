@@ -69,6 +69,12 @@ export default defineConfig({
               name: 'data',
               test: /\/src\/(base\/api\/|records\/posts\/(?:destinations|queries|summary)\.ts|records\/analytics\/roles\.ts|(?:[^/]+\/)?[^/]+\/queries\.ts)/,
             },
+            // Each lazy chunk adds an entry to the shell's preload map. A group takes in its dependencies by default, which here pulled 22 kB of shared code in.
+            {
+              name: 'standing',
+              test: /\/src\/records\/standing-approvals\/(?:covered|notice|revoke-button|standing-row|writes)\.tsx?$/,
+              includeDependenciesRecursively: false,
+            },
           ],
         },
         chunkFileNames: (chunk) =>
