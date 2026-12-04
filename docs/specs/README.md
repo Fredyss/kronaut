@@ -22,6 +22,13 @@ The maintainer states an outcome as a GitHub issue labelled `goal`. A planner tu
 - **Dependencies:** a task that adds or upgrades a package sets `dependencies_allowed: true` and names it in `new_dependencies`. Only then may it touch a `package.json` (any of them; each is listed by its exact path in `dependency_files`), `pnpm-lock.yaml` or `pnpm-workspace.yaml`, and only their dependency entries.
 - **`registry_entries`:** every entry the task adds to or removes from a registry file in `shared_paths`, with the file, the entry and the reason. Here the registry files are `tools/lint/feature-imports.json` (imports between features) and `apps/server/src/base/http/public-routes.json` (the public route snapshot). The registry file must also be in `touches`. A new import between features is a design decision: name it here, never leave it to the builder.
 - Quote YAML list items that contain a colon.
+- **Code facts:** check every error code, HTTP status, field name, helper name and export, file path and signature that a criterion or `if_unsure` names against `main` before the spec is called ready. Reading the spec again isn't a check. For example, a request that fails the `params`, `query` or `body` schema declared in `defineRoute` answers 400 `invalid_request`, but a handler check that throws `invalid()` or `unprocessable()` (`apps/server/src/base/http/issues.ts`) answers 422 `unprocessable`, even when it parses with a schema of its own, as `posts.list` does.
+- **Snapshots:** `__snapshots__/*.snap` files are not in `test_globs`, so the red (Tests) phase may not change them. A task that changes one lists the file in `touches` and says in `if_unsure` that the green (Code) phase updates it with `pnpm exec vitest run -u <test file>`.
+
+## Before a run
+
+- `feature/prd-NNN` exists on origin, created from `main`. Task delivery builds on it, and the run stops without it.
+- With `delivery.auto_merge: false`, each task's pull request into `feature/prd-NNN` stays open for the maintainer to merge, and the maintainer merges `feature/prd-NNN` into `main` at the end.
 
 ## Docs change at spec time
 
