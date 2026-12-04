@@ -29,7 +29,7 @@ import {
 } from '../../flow/posts/testing.ts';
 import { addMember, decided, openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
 import { publishDeps, runPublish } from '../../steps/publish/task.ts';
-import { callTool } from './testing.ts';
+import { callTool, codeOf } from './testing.ts';
 
 interface Destination {
   readonly id: string;
@@ -193,6 +193,18 @@ describe('an agent run over MCP', () => {
 
   it('does the same run under a standing approval, without request_approval', async () => {
     await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: true });
+    const drafted = await planAndDraft();
+    const refused = await callTool(agent, 'schedule_approved_post', {
+      postId: drafted.id,
+      body: {
+        expectedVersion: drafted.version,
+        mode: 'instant',
+        scheduleLocal: inMinutes(120),
+        scheduleTz: TZ,
+      },
+      idempotencyKey: randomUUID(),
+    });
+    expect(codeOf(refused)).toBe('approval_required');
     const granted = await call('POST', 'standing-approvals', ownerAuth, {
       grantId: grantPublicId,
       channelId: accountA,
@@ -201,7 +213,6 @@ describe('an agent run over MCP', () => {
         .toString(),
     });
     expect(granted.status).toBe(201);
-    const drafted = await planAndDraft();
     await scheduleFindMove(drafted.id);
     await publishAndCheck(drafted.id, 'r-agent-standing');
   });
