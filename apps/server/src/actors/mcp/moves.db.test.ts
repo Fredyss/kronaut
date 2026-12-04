@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -167,6 +168,20 @@ describe('reschedule_post', () => {
     const after = await restPost(post.id);
     expect(after.scheduleLocal).toBe(post.scheduleLocal);
     expect(after.destinations[0]?.scheduledAt).toBe(post.destinations[0]?.scheduledAt);
+  });
+});
+
+describe('moves on a post the key cannot see', () => {
+  it('answers not_found for reschedule_post and unschedule_post', async () => {
+    const postId = encodePublicId('post', randomUUID());
+    const body = { expectedVersion: 1, scheduleLocal: inMinutes(180), scheduleTz: TZ };
+    for (const [name, args] of [
+      ['reschedule_post', { postId, body }],
+      ['unschedule_post', { postId, body: { expectedVersion: 1 } }],
+    ] as const) {
+      const result = await callTool(agent, name, { ...args, idempotencyKey: randomUUID() });
+      expect(codeOf(result)).toBe('not_found');
+    }
   });
 });
 

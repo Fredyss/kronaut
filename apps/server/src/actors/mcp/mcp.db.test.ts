@@ -308,6 +308,13 @@ describe('mcp tools', () => {
       ['preview_post', { postId: post.id }],
       ['validate_draft', { postId: post.id }],
       ['get_post_metrics', { postId: post.id }],
+      ['list_posts', { query: { unscheduled: 'true' } }],
+      ['list_media', {}],
+      ['get_channel_queue', { channelId: accountA }],
+      [
+        'get_channel_metrics',
+        { channelId: accountA, query: { from: '2026-11-10', to: '2026-11-20' } },
+      ],
       ['get_publish_status', { postId: 'post_missing' }],
     ] as const) {
       outputs.push(JSON.stringify(await callTool(agent, name, args)));
