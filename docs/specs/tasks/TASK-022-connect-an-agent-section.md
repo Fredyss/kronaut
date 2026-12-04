@@ -38,7 +38,7 @@ if_unsure:
   - "agentConfig inserts the address as given, without validation."
   - Write the clipboard call in mcp-address.tsx with toast from @kronaut/ui; don't import lists/system's CopyButton (same tier).
   - The client buttons are Button from @kronaut/ui with type="button" and aria-pressed, inside a div role="group" with aria-label "Agent client"; the checkbox is a native input type="checkbox" with a label.
-  - The code block is <pre className="whitespace-pre-wrap break-all font-mono text-sm"><code>…</code></pre>.
+  - The code block is <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm"><code>…</code></pre>.
   - Put the client group and the Cloudflare checkbox in client-picker.tsx if mcp-address.tsx would pass 200 lines; otherwise don't create it.
   - "connect-agent.test.tsx renders <McpAddress workspaceId=\"ws_1\" /> together with <Toaster dismissLabel=\"Dismiss\" /> (no app, no QueryClient), as settings-page.test.tsx renders its toaster, and stubs navigator.clipboard.writeText; afterEach clicks every Dismiss button, cleans up and restores the clipboard, as lists/system/provider-apps/guide.test.tsx does, and each copy action has its own test; settings-page.test.tsx stays unchanged."
   - If a size budget in apps/web/.size-limit.js fails, stop and report it; the budget file is protected.

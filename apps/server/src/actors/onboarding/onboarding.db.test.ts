@@ -152,6 +152,7 @@ async function agentGrantId(): Promise<string> {
       .select('id')
       .where('workspace_id', '=', workspaceId)
       .where('kind', '=', 'api_key')
+      .where(sql<boolean>`'posts:submit' = any(scopes)`)
       .executeTakeFirstOrThrow(),
   );
   return encodePublicId('grant', row.id);
@@ -207,7 +208,7 @@ describe('GET /onboarding', () => {
   it("counts an agent's post scheduled under a standing approval as approved", async () => {
     const post = await create(agent, draft());
     expect(await progressOf()).toMatchObject({ agentDraft: true, agentApproved: false });
-    const grant = await call('POST', 'standing-approvals', ownerAuth, {
+    const grant = await call('POST', 'standing-approvals', approver.auth, {
       grantId: await agentGrantId(),
       channelId: accountA,
       windowEnd: Temporal.Now.instant()
@@ -225,6 +226,7 @@ describe('GET /onboarding', () => {
     const canceled = await call('POST', `posts/${post.id}/cancel`, ownerAuth, {
       expectedVersion: ((await scheduled.json()) as PostDto).version,
     });
+    expect(canceled.status).toBe(200);
     const edited = await call('PATCH', `posts/${post.id}`, agent, {
       expectedVersion: ((await canceled.json()) as PostDto).version,
       ...draft(),
