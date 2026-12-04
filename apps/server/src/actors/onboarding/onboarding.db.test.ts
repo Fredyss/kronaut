@@ -4,7 +4,7 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { provisionTestWorkspace, requestAs } from '../../base/http/testing.ts';
+import { grantKeyId, provisionTestWorkspace, requestAs } from '../../base/http/testing.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
@@ -152,7 +152,7 @@ async function agentGrantId(): Promise<string> {
       .selectFrom('grant_tokens')
       .select('grant_id')
       .where('workspace_id', '=', workspaceId)
-      .where('key_id', '=', ('bearer' in agent ? agent.bearer : '').split('_')[1] ?? '')
+      .where('key_id', '=', grantKeyId('bearer' in agent ? agent.bearer : ''))
       .executeTakeFirstOrThrow(),
   );
   return encodePublicId('grant', row.grant_id);
