@@ -1,4 +1,8 @@
 # libzstd1 in the distroless base: Debian fixed it in 1.5.7+dfsg-1+deb13u1, distroless had not shipped it on 2026-11-25
 CVE-2026-124851 exp:2026-12-09
-# cross-spawn 7.0.6 via @modelcontextprotocol/sdk: the injection needs Windows batch files and the image is Linux; 7.1.0 clears minimumReleaseAge on 2026-12-05, then the override replaces this entry
+# cross-spawn 7.0.6 via @modelcontextprotocol/sdk: the injection needs Windows batch files and the image is Linux; 7.1.0 clears minimumReleaseAge on 2026-12-05, then the override replaces these entries. The advisory is now listed as 137198.
 CVE-2026-137199 exp:2026-12-06
+CVE-2026-137198 exp:2026-12-06
+# libssl3t64 in the distroless base: Debian fixed both in 3.5.10-1~deb13u1, distroless still shipped 3.5.9 on 2026-12-04. Both are QUIC denial of service; Node links its own OpenSSL and the pg tools carry upgraded copies.
+CVE-2026-107494 exp:2026-12-11
+CVE-2026-124709 exp:2026-12-11
