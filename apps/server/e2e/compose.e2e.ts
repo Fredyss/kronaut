@@ -43,6 +43,7 @@ test('schedules a post a week ahead and keeps it after a reload', async ({ page 
   await expect(chip).toContainText(en.provider_bluesky({}));
   await page.reload();
   await expect(chip).toContainText(en.destination_state_scheduled({}));
+  await page.waitForLoadState('networkidle');
 
   await page
     .getByRole('button', { name: calendarEn.calendar_entry_options({ text: TEXT }) })

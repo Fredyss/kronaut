@@ -4,7 +4,7 @@ import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { OnboardingSchema, readProgress } from './progress.ts';
 
-export const onboardingRoute = defineRoute({
+const onboardingRoute = defineRoute({
   id: 'onboarding.get',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/onboarding',

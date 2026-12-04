@@ -54,7 +54,7 @@ function region(): Promise<HTMLElement> {
 }
 
 async function toolbarShown(): Promise<void> {
-  await screen.findByRole('button', { name: 'Today' });
+  await screen.findByRole('link', { name: 'Today' });
 }
 
 function step(list: HTMLElement, label: string): HTMLElement {

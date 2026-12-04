@@ -1,7 +1,7 @@
 import { type Client, onboardingGet } from '@kronaut/sdk';
 import { queryOptions } from '@tanstack/react-query';
 
-export function onboardingKey(workspaceId: string) {
+function onboardingKey(workspaceId: string) {
   return ['onboarding', workspaceId] as const;
 }
 
