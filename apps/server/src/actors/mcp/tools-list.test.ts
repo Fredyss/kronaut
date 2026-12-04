@@ -129,9 +129,15 @@ describe('mcp tools/list', () => {
     const client = await connected(() => forbidden);
     const { tools: listed } = await client.listTools();
     expect(listed.map((tool) => tool.name).slice(-3)).toEqual(QUERY_TOOLS);
-    for (const [name, description, ids, keys] of [
-      ['list_media', LIST_MEDIA_DESCRIPTION, [], ['cursor', 'kind', 'limit']],
-      ['get_channel_metrics', CHANNEL_METRICS_DESCRIPTION, ['channelId'], ['from', 'to']],
+    const text = { type: 'string' };
+    for (const [name, description, ids, queryProperties] of [
+      [
+        'list_media',
+        LIST_MEDIA_DESCRIPTION,
+        [],
+        { kind: { type: 'string', enum: ['image', 'video'] }, cursor: text, limit: text },
+      ],
+      ['get_channel_metrics', CHANNEL_METRICS_DESCRIPTION, ['channelId'], { from: text, to: text }],
     ] as const) {
       const tool = listed.find((candidate) => candidate.name === name);
       expect(tool?.description).toBe(description);
@@ -141,9 +147,7 @@ describe('mcp tools/list', () => {
       expect(tool?.inputSchema.required ?? []).toEqual(ids);
       const query = properties.query as { type: string; properties: Record<string, unknown> };
       expect(query.type).toBe('object');
-      expect(Object.keys(query.properties).sort()).toEqual(keys);
-      for (const value of Object.values(query.properties))
-        expect(value).toEqual({ type: 'string' });
+      expect(query.properties).toEqual(queryProperties);
     }
   });
 
