@@ -149,7 +149,7 @@ No new tables, columns or migrations. The route reads existing data:
 - `social_accounts.status` (`<> 'disconnected'`),
 - `access_grants` (`kind = 'api_key'`, `revoked_at IS NULL`, `expires_at` null or in the future),
 - `posts.created_by_grant_id` joined to an `api_key` grant, including soft-deleted posts,
-- `approval_requests.state = 'approved'` for such a post, `post_destinations.standing_approval_id IS NOT NULL` for such a post,
+- `approval_requests.state = 'approved'` for such a post, an `audit_events` row `destination.scheduled` with `args_summary.approval_source = 'standing'` for such a post (it outlives a later unschedule, so the step stays done),
 - `post_destinations.state = 'published'` for such a post.
 
 The browser keeps the hidden flag in `localStorage` under `kronaut:onboarding-hidden:<workspaceId>:<userId>` with the value `1`.

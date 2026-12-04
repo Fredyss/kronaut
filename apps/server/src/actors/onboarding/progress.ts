@@ -66,11 +66,12 @@ export async function readProgress(
           ),
           eb.exists(
             eb
-              .selectFrom('post_destinations as d')
+              .selectFrom('audit_events as e')
               .select(sql`1`.as('one'))
-              .whereRef('d.workspace_id', '=', 'p.workspace_id')
-              .whereRef('d.post_id', '=', 'p.id')
-              .where('d.standing_approval_id', 'is not', null),
+              .whereRef('e.workspace_id', '=', 'p.workspace_id')
+              .whereRef('e.post_id', '=', 'p.id')
+              .where('e.action', '=', 'destination.scheduled')
+              .where(sql<boolean>`e.args_summary ->> 'approval_source' = 'standing'`),
           ),
         ]),
       )

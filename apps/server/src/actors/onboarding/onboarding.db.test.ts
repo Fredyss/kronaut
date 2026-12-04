@@ -205,7 +205,7 @@ describe('GET /onboarding', () => {
     expect(await progressOf()).toEqual({ ...NONE, channel: true, apiKey: true });
   });
 
-  it("counts an agent's post scheduled under a standing approval as approved", async () => {
+  it("keeps an agent's post scheduled under a standing approval as approved, even after it goes back to a draft", async () => {
     const post = await create(agent, draft());
     expect(await progressOf()).toMatchObject({ agentDraft: true, agentApproved: false });
     const grant = await call('POST', 'standing-approvals', approver.auth, {
@@ -232,6 +232,10 @@ describe('GET /onboarding', () => {
       ...draft(),
     });
     expect(edited.status).toBe(200);
+    expect(await progressOf()).toMatchObject({ agentApproved: true });
+    await owner.withActor(CLI, (trx) =>
+      trx.deleteFrom('audit_events').where('post_id', '=', internal(post.id)).execute(),
+    );
     expect(await progressOf()).toMatchObject({ agentApproved: false });
   });
 
