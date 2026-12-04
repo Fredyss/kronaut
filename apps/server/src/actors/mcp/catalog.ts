@@ -131,7 +131,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'schedule_approved_post',
     description:
-      'Schedule a post that a human has approved: approval.state from get_publish_status is approved. An edit of the content or the destinations after the approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. A post without an approval is refused. body is the posts.schedule request body, with expectedVersion.',
+      'Schedule a post. It needs a person\'s approval (approval.state from get_publish_status is approved), or a live standing approval of this key for each channel whose window and daily cap cover the scheduled time. An edit of the content or the destinations after an approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. mode "queue" takes each channel\'s next free queue slot (see get_channel_queue). body is the posts.schedule request body, with expectedVersion.',
     route: 'posts.schedule',
     keyed: 'required',
     readOnly: false,
@@ -177,6 +177,36 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
     readOnly: true,
     present: postList,
     output: postListResult,
+  },
+  {
+    name: 'get_channel_queue',
+    description:
+      'A channel\'s weekly queue slots and the next free slots that schedule_approved_post with mode "queue" would take. A channel without slots has a null timezone.',
+    route: 'channels.queue',
+    keyed: 'none',
+    readOnly: true,
+    present: asIs,
+    output: routeResult,
+  },
+  {
+    name: 'reschedule_post',
+    description:
+      "Move a scheduled post to a new time. body is the posts.reschedule request body, with expectedVersion. The move is checked like scheduling: it needs the post's approval, or a live standing approval of this key for each channel that covers the new time. Moving a post that another key scheduled under its standing approval ends that cover: those destinations go back to draft instead of moving, and the call still succeeds.",
+    route: 'posts.reschedule',
+    keyed: 'required',
+    readOnly: false,
+    present: postStatus,
+    output: fixed(PostStatusResult),
+  },
+  {
+    name: 'unschedule_post',
+    description:
+      'Take a scheduled post back to draft. body is { expectedVersion }. Scheduling it again needs a new approval, or a live standing approval of this key.',
+    route: 'posts.unschedule',
+    keyed: 'required',
+    readOnly: false,
+    present: postStatus,
+    output: fixed(PostStatusResult),
   },
   {
     name: 'list_media',

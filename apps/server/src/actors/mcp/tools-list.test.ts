@@ -79,6 +79,40 @@ const LIST_MEDIA_DESCRIPTION =
 const CHANNEL_METRICS_DESCRIPTION =
   "A channel's daily follower counts. query.from and query.to are UTC dates (default the last 30 days, at most 366); a day is listed only when the count changed, and before is the count in effect at the start.";
 
+const QUEUE_DESCRIPTION =
+  'A channel\'s weekly queue slots and the next free slots that schedule_approved_post with mode "queue" would take. A channel without slots has a null timezone.';
+
+const RESCHEDULE_DESCRIPTION =
+  "Move a scheduled post to a new time. body is the posts.reschedule request body, with expectedVersion. The move is checked like scheduling: it needs the post's approval, or a live standing approval of this key for each channel that covers the new time. Moving a post that another key scheduled under its standing approval ends that cover: those destinations go back to draft instead of moving, and the call still succeeds.";
+
+const UNSCHEDULE_DESCRIPTION =
+  'Take a scheduled post back to draft. body is { expectedVersion }. Scheduling it again needs a new approval, or a live standing approval of this key.';
+
+const SCHEDULE_DESCRIPTION =
+  'Schedule a post. It needs a person\'s approval (approval.state from get_publish_status is approved), or a live standing approval of this key for each channel whose window and daily cap cover the scheduled time. An edit of the content or the destinations after an approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. mode "queue" takes each channel\'s next free queue slot (see get_channel_queue). body is the posts.schedule request body, with expectedVersion.';
+
+const ORDER = [
+  'get_brand_context',
+  'list_channels',
+  'list_account_groups',
+  'draft_campaign',
+  'update_draft',
+  'add_media_from_url',
+  'validate_draft',
+  'preview_post',
+  'request_approval',
+  'schedule_approved_post',
+  'get_publish_status',
+  'cancel_scheduled_post',
+  'get_post_metrics',
+  'list_posts',
+  'get_channel_queue',
+  'reschedule_post',
+  'unschedule_post',
+  'list_media',
+  'get_channel_metrics',
+];
+
 const QUERY_TOOLS = ['list_posts', 'list_media', 'get_channel_metrics'];
 
 const forbidden: RouteReply = {
@@ -93,7 +127,7 @@ describe('mcp tools/list', () => {
   it('matches the committed contract', async () => {
     const client = await connected(() => forbidden);
     const listed = await client.listTools();
-    expect(listed.tools.map((tool) => tool.name)).toHaveLength(16);
+    expect(listed.tools.map((tool) => tool.name)).toEqual(ORDER);
     expect(listed).toMatchSnapshot();
   });
 
@@ -128,7 +162,7 @@ describe('mcp tools/list', () => {
   it('lists list_media and get_channel_metrics last, read-only, with their query keys', async () => {
     const client = await connected(() => forbidden);
     const { tools: listed } = await client.listTools();
-    expect(listed.map((tool) => tool.name).slice(-3)).toEqual(QUERY_TOOLS);
+    expect(listed.map((tool) => tool.name).slice(-2)).toEqual(QUERY_TOOLS.slice(1));
     const text = { type: 'string' };
     for (const [name, description, ids, queryProperties] of [
       [
@@ -156,7 +190,8 @@ describe('mcp tools/list', () => {
     const { tools: listed } = await client.listTools();
     const hinted = (hint: 'readOnlyHint' | 'destructiveHint' | 'idempotentHint') =>
       listed.filter((tool) => tool.annotations?.[hint] === true).map((tool) => tool.name);
-    expect(hinted('readOnlyHint')).toHaveLength(10);
+    expect(hinted('readOnlyHint')).toHaveLength(11);
+    expect(hinted('readOnlyHint')).toContain('get_channel_queue');
     expect(hinted('destructiveHint')).toEqual(['cancel_scheduled_post']);
     expect(hinted('idempotentHint')).toEqual([
       'draft_campaign',
@@ -164,7 +199,28 @@ describe('mcp tools/list', () => {
       'add_media_from_url',
       'request_approval',
       'schedule_approved_post',
+      'reschedule_post',
+      'unschedule_post',
     ]);
+  });
+
+  it('lists the queue and the two moves with their descriptions, hints and arguments', async () => {
+    const client = await connected(() => forbidden);
+    const { tools: listed } = await client.listTools();
+    const keyed = ['postId', 'body', 'idempotencyKey'];
+    const move = { readOnlyHint: false, destructiveHint: false, idempotentHint: true };
+    for (const [name, description, annotations, required] of [
+      ['get_channel_queue', QUEUE_DESCRIPTION, { readOnlyHint: true }, ['channelId']],
+      ['reschedule_post', RESCHEDULE_DESCRIPTION, move, keyed],
+      ['unschedule_post', UNSCHEDULE_DESCRIPTION, move, keyed],
+      ['schedule_approved_post', SCHEDULE_DESCRIPTION, move, keyed],
+    ] as const) {
+      const tool = listed.find((candidate) => candidate.name === name);
+      expect(tool?.description).toBe(description);
+      expect(tool?.annotations).toEqual(annotations);
+      expect(tool?.inputSchema.required).toEqual(required);
+      expect(Object.keys(tool?.inputSchema.properties ?? {}).sort()).toEqual([...required].sort());
+    }
   });
 
   it('lists each brand, archived or not, and the channels without a brand', async () => {
