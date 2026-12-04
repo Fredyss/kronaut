@@ -118,7 +118,7 @@ describe('mcp endpoint', () => {
   });
 
   it("lists only the tools the key's scopes allow, and refuses the others", async () => {
-    expect(await listTools(agent)).toHaveLength(14);
+    expect(await listTools(agent)).toHaveLength(16);
     const reader = await insertGrant({ scopes: ['posts:read'] });
     expect((await listTools(reader)).sort()).toEqual([
       'get_publish_status',
@@ -136,7 +136,7 @@ describe('mcp endpoint', () => {
   it("lists only what the sponsor's current role allows", async () => {
     const sponsor = await addMember('mcp-sponsor', false);
     const sponsored = await insertGrant({ scopes: ALL_SCOPES, sponsorUserId: sponsor.id });
-    expect(await listTools(sponsored)).toHaveLength(14);
+    expect(await listTools(sponsored)).toHaveLength(16);
     await owner.withActor(CLI, (trx) =>
       trx
         .updateTable('memberships')
@@ -146,7 +146,7 @@ describe('mcp endpoint', () => {
         .execute(),
     );
     const listed = await listTools(sponsored);
-    expect(listed).toHaveLength(12);
+    expect(listed).toHaveLength(14);
     expect(listed).not.toContain('schedule_approved_post');
     expect(listed).not.toContain('cancel_scheduled_post');
   });
