@@ -1,6 +1,6 @@
 # PRD-005: Standing approval screens
 
-Status: draft
+Status: done (merged in #222)
 Owner: Frederik Schlentc
 Date: 2026-12-03
 
