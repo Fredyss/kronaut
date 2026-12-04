@@ -67,6 +67,7 @@ beforeAll(async () => {
   agent = await insertGrant({
     scopes: ['posts:read', 'posts:draft', 'posts:submit', 'posts:schedule'],
   });
+  fresh = await provisionTestWorkspace(db, ownerId, 'ws-onboarding-fresh');
 });
 
 afterAll(async () => {
@@ -148,14 +149,13 @@ async function internalAiPost(): Promise<void> {
 async function agentGrantId(): Promise<string> {
   const row = await owner.withActor(SYSTEM, (trx) =>
     trx
-      .selectFrom('access_grants')
-      .select('id')
+      .selectFrom('grant_tokens')
+      .select('grant_id')
       .where('workspace_id', '=', workspaceId)
-      .where('kind', '=', 'api_key')
-      .where(sql<boolean>`'posts:submit' = any(scopes)`)
+      .where('key_id', '=', ('bearer' in agent ? agent.bearer : '').split('_')[1] ?? '')
       .executeTakeFirstOrThrow(),
   );
-  return encodePublicId('grant', row.id);
+  return encodePublicId('grant', row.grant_id);
 }
 
 function setKeys(change: { revoked_at?: Date | null; expires_at?: Date | null }) {
@@ -171,7 +171,6 @@ function setKeys(change: { revoked_at?: Date | null; expires_at?: Date | null })
 
 describe('GET /onboarding', () => {
   it('answers all false for a fresh workspace, and follows its channel', async () => {
-    fresh = await provisionTestWorkspace(db, ownerId, 'ws-onboarding-fresh');
     expect(await progressOf(fresh)).toEqual(NONE);
     const channel = await insertAccount('Onboarding fresh', fresh);
     expect(await progressOf(fresh)).toEqual({ ...NONE, channel: true });
@@ -253,14 +252,15 @@ describe('GET /onboarding', () => {
     expect(await progressOf()).toMatchObject({ agentApproved: true, agentPublished: false });
     await published(post, agent, 'r-onboarding-agent');
     expect(await progressOf()).toMatchObject({ agentPublished: true });
-    await owner.withActor({ kind: 'user', id: ownerId }, (trx) =>
+    const revoked = await owner.withActor({ kind: 'user', id: ownerId }, (trx) =>
       trx
         .updateTable('approval_requests')
         .set({ state: 'revoked' })
         .where('post_id', '=', internal(post.id))
         .where('state', '=', 'approved')
-        .execute(),
+        .executeTakeFirstOrThrow(),
     );
+    expect(revoked.numUpdatedRows).toBe(1n);
     expect(await progressOf()).toMatchObject({ agentApproved: true });
     expect(await progressOf(fresh)).toEqual(NONE);
   });

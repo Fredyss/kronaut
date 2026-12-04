@@ -86,6 +86,17 @@ const CHANNELS = [
   channel('acct_b', 'threads', 'Ada on Threads'),
 ];
 
+const FIXED: Readonly<Record<string, () => object>> = {
+  '/v1/me': me,
+  '/v1/workspaces/ws_1/onboarding': () => ({
+    channel: true,
+    apiKey: true,
+    agentDraft: true,
+    agentApproved: true,
+    agentPublished: true,
+  }),
+};
+
 function fakeServer(post: Summary, options: ServerOptions = {}) {
   const reschedules: string[] = [];
   const writes: string[] = [];
@@ -132,7 +143,8 @@ function fakeServer(post: Summary, options: ServerOptions = {}) {
     const request = input as Request;
     const url = new URL(request.url);
     const path = url.pathname;
-    if (path === '/v1/me') return Response.json(me());
+    const fixed = FIXED[path];
+    if (fixed !== undefined) return Response.json(fixed());
     if (path === '/v1/workspaces/ws_1/posts/post_1/reschedule') return reschedule(request);
     if (request.method !== 'GET') return write(request, path);
     if (path === '/v1/workspaces/ws_1/channels') {

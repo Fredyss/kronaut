@@ -61,7 +61,6 @@ async function toolbarShown(): Promise<void> {
 warmUp(async () => {
   mount('owner');
   await region();
-  cleanup();
 });
 
 function step(list: HTMLElement, label: string): HTMLElement {
