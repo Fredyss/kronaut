@@ -34,7 +34,7 @@ reference_feature:
 
 commands:
   check: pnpm check
-  install: pnpm install --frozen-lockfile --ignore-pnpmfile
+  install: pnpm install --frozen-lockfile --ignore-pnpmfile --store-dir "$FACTORY_INSTALL_CACHE" --package-import-method=copy
   typecheck: pnpm typecheck
   lint: pnpm lint
   test: pnpm test
@@ -226,6 +226,10 @@ risk:
     - apps/server/src/steps/publish/**
     - apps/server/src/steps/approvals/**
   max_diff_lines: 400
+
+sandbox:
+  install_domains:
+    - registry.npmjs.org
 
 host_commands:
   check: pnpm check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow && gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts=origin/main..HEAD . && pnpm test:db && pnpm test:e2e
