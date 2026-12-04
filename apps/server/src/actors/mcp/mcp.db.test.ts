@@ -317,7 +317,11 @@ describe('mcp tools', () => {
       ],
       ['get_publish_status', { postId: 'post_missing' }],
     ] as const) {
-      outputs.push(JSON.stringify(await callTool(agent, name, args)));
+      const result = await callTool(agent, name, args);
+      if (!('postId' in args && args.postId === 'post_missing')) {
+        expect(result.isError, name).toBeUndefined();
+      }
+      outputs.push(JSON.stringify(result));
     }
     const secret = 'bearer' in agent ? agent.bearer : '';
     for (const output of outputs) {

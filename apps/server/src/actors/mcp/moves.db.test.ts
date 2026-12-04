@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,7 +26,7 @@ import {
   openRequestOf,
   setPolicy,
 } from '../../steps/approvals/testing.ts';
-import { callTool, codeOf } from './testing.ts';
+import { callTool, codeOf, foreignPost } from './testing.ts';
 
 interface Destination {
   readonly state: string;
@@ -171,13 +170,14 @@ describe('reschedule_post', () => {
   });
 });
 
-describe('moves on a post the key cannot see', () => {
+describe("TEN-01: moves on another workspace's post", () => {
   it('answers not_found for reschedule_post and unschedule_post', async () => {
-    const postId = encodePublicId('post', randomUUID());
-    const body = { expectedVersion: 1, scheduleLocal: inMinutes(180), scheduleTz: TZ };
+    const { post } = await foreignPost();
+    const postId = post.id;
+    const body = { expectedVersion: post.version, scheduleLocal: inMinutes(180), scheduleTz: TZ };
     for (const [name, args] of [
       ['reschedule_post', { postId, body }],
-      ['unschedule_post', { postId, body: { expectedVersion: 1 } }],
+      ['unschedule_post', { postId, body: { expectedVersion: post.version } }],
     ] as const) {
       const result = await callTool(agent, name, { ...args, idempotencyKey: randomUUID() });
       expect(codeOf(result)).toBe('not_found');
