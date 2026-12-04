@@ -2,11 +2,13 @@ import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
+import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { provisionTestWorkspace, requestAs } from '../../base/http/testing.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
+  accountA,
   app,
   BASE,
   CLI,
@@ -143,6 +145,18 @@ async function internalAiPost(): Promise<void> {
   });
 }
 
+async function agentGrantId(): Promise<string> {
+  const row = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('access_grants')
+      .select('id')
+      .where('workspace_id', '=', workspaceId)
+      .where('kind', '=', 'api_key')
+      .executeTakeFirstOrThrow(),
+  );
+  return encodePublicId('grant', row.id);
+}
+
 function setKeys(change: { revoked_at?: Date | null; expires_at?: Date | null }) {
   return owner.withActor(CLI, (trx) =>
     trx
@@ -188,6 +202,35 @@ describe('GET /onboarding', () => {
     await published(await approved(post, ownerAuth), ownerAuth, 'r-onboarding-person');
     await internalAiPost();
     expect(await progressOf()).toEqual({ ...NONE, channel: true, apiKey: true });
+  });
+
+  it("counts an agent's post scheduled under a standing approval as approved", async () => {
+    const post = await create(agent, draft());
+    expect(await progressOf()).toMatchObject({ agentDraft: true, agentApproved: false });
+    const grant = await call('POST', 'standing-approvals', ownerAuth, {
+      grantId: await agentGrantId(),
+      channelId: accountA,
+      windowEnd: Temporal.Now.instant()
+        .add({ hours: 24 * 7 })
+        .toString(),
+    });
+    expect(grant.status).toBe(201);
+    const scheduled = await scheduleCall(
+      post,
+      { mode: 'instant', scheduleLocal: inMinutes(120), scheduleTz: TZ },
+      agent,
+    );
+    expect(scheduled.status).toBe(200);
+    expect(await progressOf()).toMatchObject({ agentApproved: true });
+    const canceled = await call('POST', `posts/${post.id}/cancel`, ownerAuth, {
+      expectedVersion: ((await scheduled.json()) as PostDto).version,
+    });
+    const edited = await call('PATCH', `posts/${post.id}`, agent, {
+      expectedVersion: ((await canceled.json()) as PostDto).version,
+      ...draft(),
+    });
+    expect(edited.status).toBe(200);
+    expect(await progressOf()).toMatchObject({ agentApproved: false });
   });
 
   it("follows an agent's draft, even deleted, then its approval and publish", async () => {
