@@ -93,7 +93,7 @@ function WhenSection({
             workspaceId={workspaceId}
             covered={coveredBy(opened.post.destinations)}
             channelName={(accountId) => channelName(opened, accountId)}
-            onRevoked={onReload}
+            onRevoked={form.dirty ? undefined : onReload}
           />
           <EditNotes form={opened} mode={when.mode} selected={form.selected} />
         </>
