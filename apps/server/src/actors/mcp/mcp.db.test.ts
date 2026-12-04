@@ -1,8 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { decodePublicId, encodePublicId } from '@kronaut/core';
+import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { provisionTestWorkspace, requestAs } from '../../base/http/testing.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   type Auth,
@@ -17,7 +16,6 @@ import {
   draft,
   errorOf,
   inMinutes,
-  insertAccount,
   insertGrant,
   internal,
   keyring,
@@ -31,6 +29,15 @@ import {
 } from '../../flow/posts/testing.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
 import { addMember, decided, openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
+import {
+  callTool,
+  codeOf,
+  foreignPost as foreignPostOf,
+  headersFor,
+  listTools,
+  mcpUrl,
+  rpc,
+} from './testing.ts';
 
 const ALL_SCOPES = [
   'brands:read',
@@ -46,80 +53,18 @@ const ALL_SCOPES = [
   'analytics:read',
 ];
 
-interface ToolResult {
-  readonly isError?: boolean;
-  readonly structuredContent: Record<string, unknown>;
-  readonly content: readonly { readonly text: string }[];
-}
-
-interface ToolError {
-  readonly code?: string;
-  readonly details?: unknown;
-}
-
 let test: TestDatabase;
 let agent: Auth;
 let otherWorkspace: string;
 let foreignPost: PostDto;
-let serial = 0;
-
-function mcpUrl(ws: string = workspaceId): string {
-  return `${BASE}/v1/workspaces/${encodePublicId('workspace', ws)}/mcp`;
-}
-
-function headersFor(auth: Auth): Record<string, string> {
-  const credential =
-    'bearer' in auth ? { authorization: `Bearer ${auth.bearer}` } : { cookie: auth.cookie };
-  return {
-    ...credential,
-    accept: 'application/json, text/event-stream',
-    'content-type': 'application/json',
-    'mcp-protocol-version': '2025-06-18',
-  };
-}
-
-function rpc(auth: Auth, method: string, params: object, extra: Record<string, string> = {}) {
-  serial += 1;
-  return app.request(mcpUrl(), {
-    method: 'POST',
-    headers: { ...headersFor(auth), ...extra },
-    body: JSON.stringify({ jsonrpc: '2.0', id: serial, method, params }),
-  });
-}
-
-async function listTools(auth: Auth): Promise<string[]> {
-  const response = await rpc(auth, 'tools/list', {});
-  expect(response.status).toBe(200);
-  const body = (await response.json()) as { result: { tools: { name: string }[] } };
-  return body.result.tools.map((tool) => tool.name);
-}
-
-async function callTool(auth: Auth, name: string, args: object): Promise<ToolResult> {
-  const response = await rpc(auth, 'tools/call', { name, arguments: args });
-  expect(response.status).toBe(200);
-  const body = (await response.json()) as { result: ToolResult };
-  return body.result;
-}
-
-function codeOf(result: ToolResult): string | undefined {
-  expect(result.isError).toBe(true);
-  const body = JSON.parse(result.content[0]?.text ?? '{}') as { error?: ToolError };
-  return body.error?.code;
-}
 
 beforeAll(async () => {
   test = await startTestDatabase();
   await startPosts(test);
   agent = await insertGrant({ scopes: ALL_SCOPES });
-  otherWorkspace = await provisionTestWorkspace(db, ownerId, 'ws-mcp-other');
-  const otherAccount = await insertAccount('Other', otherWorkspace);
-  const response = await requestAs(app, ownerAuth, {
-    method: 'POST',
-    url: `${BASE}/v1/workspaces/${encodePublicId('workspace', otherWorkspace)}/posts`,
-    body: draft(otherAccount),
-  });
-  expect(response.status).toBe(201);
-  foreignPost = (await response.json()) as PostDto;
+  const foreign = await foreignPostOf();
+  otherWorkspace = foreign.workspaceId;
+  foreignPost = foreign.post;
 });
 
 afterAll(async () => {
@@ -173,10 +118,11 @@ describe('mcp endpoint', () => {
   });
 
   it("lists only the tools the key's scopes allow, and refuses the others", async () => {
-    expect(await listTools(agent)).toHaveLength(13);
+    expect(await listTools(agent)).toHaveLength(14);
     const reader = await insertGrant({ scopes: ['posts:read'] });
     expect((await listTools(reader)).sort()).toEqual([
       'get_publish_status',
+      'list_posts',
       'preview_post',
       'validate_draft',
     ]);
@@ -190,7 +136,7 @@ describe('mcp endpoint', () => {
   it("lists only what the sponsor's current role allows", async () => {
     const sponsor = await addMember('mcp-sponsor', false);
     const sponsored = await insertGrant({ scopes: ALL_SCOPES, sponsorUserId: sponsor.id });
-    expect(await listTools(sponsored)).toHaveLength(13);
+    expect(await listTools(sponsored)).toHaveLength(14);
     await owner.withActor(CLI, (trx) =>
       trx
         .updateTable('memberships')
@@ -200,7 +146,7 @@ describe('mcp endpoint', () => {
         .execute(),
     );
     const listed = await listTools(sponsored);
-    expect(listed).toHaveLength(11);
+    expect(listed).toHaveLength(12);
     expect(listed).not.toContain('schedule_approved_post');
     expect(listed).not.toContain('cancel_scheduled_post');
   });
