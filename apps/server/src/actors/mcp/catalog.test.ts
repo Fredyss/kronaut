@@ -26,6 +26,9 @@ const MATRIX = [
   ['cancel_scheduled_post', 'posts.cancel', 'posts:cancel', 'generated'],
   ['get_post_metrics', 'analytics.post_metrics', 'analytics:read', 'none'],
   ['list_posts', 'posts.list', 'posts:read', 'none'],
+  ['get_channel_queue', 'channels.queue', 'channels:read', 'none'],
+  ['reschedule_post', 'posts.reschedule', 'posts:schedule', 'required'],
+  ['unschedule_post', 'posts.unschedule', 'posts:schedule', 'required'],
   ['list_media', 'media.list', 'media:read', 'none'],
   ['get_channel_metrics', 'analytics.channel_metrics', 'analytics:read', 'none'],
 ];
@@ -45,7 +48,14 @@ const ADR_0030 = [
   'cancel_scheduled_post',
   'get_post_metrics',
 ];
-const ADR_0086 = ['list_posts', 'list_media', 'get_channel_metrics'];
+const ADR_0086 = [
+  'list_posts',
+  'get_channel_queue',
+  'reschedule_post',
+  'unschedule_post',
+  'list_media',
+  'get_channel_metrics',
+];
 const FROZEN = [...ADR_0030, ...ADR_0086];
 const STARRED = [
   'draft_campaign',
@@ -53,6 +63,8 @@ const STARRED = [
   'add_media_from_url',
   'request_approval',
   'schedule_approved_post',
+  'reschedule_post',
+  'unschedule_post',
 ];
 
 describe('mcp tool catalog', () => {
