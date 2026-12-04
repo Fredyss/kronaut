@@ -52,7 +52,7 @@ function inbox(items: unknown[], afterRevoke: unknown[] = items) {
         revokedAt: null,
         revokedBy: null,
       };
-      return Response.json({ items: [standing] });
+      return Response.json({ items: revoked ? [] : [standing] });
     }
     if (call.path === `${LIST_PATH}/sa_1/revoke`) {
       revoked = true;
@@ -91,7 +91,7 @@ describe('inbox standing approval notice', () => {
   });
 
   it('revokes sa_1 from the row after the confirm and shows what the revoke blocked', async () => {
-    const blocked = { ...failed('dst_b', null), state: 'blocked', reason: 'policy_denied' };
+    const blocked = { ...failed('dst_b', 'sa_1'), state: 'blocked', reason: 'policy_denied' };
     const { mutations } = inbox([failed('dst_s', 'sa_1')], [failed('dst_s', 'sa_1'), blocked]);
     const li = await row('Hello dst_s');
     fireEvent.click(await within(li).findByRole('button', { name: 'Revoke standing approval' }));
@@ -101,6 +101,8 @@ describe('inbox standing approval notice', () => {
     await waitFor(() =>
       expect(mutations().map((c) => c.path)).toEqual([`${LIST_PATH}/sa_1/revoke`]),
     );
-    expect(await row('Hello dst_b')).toBeDefined();
+    const now = await row('Hello dst_b');
+    await waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
+    expect(within(now).queryByText(NOTICE)).toBeNull();
   });
 });
