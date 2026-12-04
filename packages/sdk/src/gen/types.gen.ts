@@ -2751,6 +2751,39 @@ export type NotificationsMarkReadResponses = {
 
 export type NotificationsMarkReadResponse = NotificationsMarkReadResponses[keyof NotificationsMarkReadResponses];
 
+export type OnboardingGetData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/onboarding';
+};
+
+export type OnboardingGetErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type OnboardingGetError = OnboardingGetErrors[keyof OnboardingGetErrors];
+
+export type OnboardingGetResponses = {
+    /**
+     * OK
+     */
+    200: {
+        agentApproved: boolean;
+        agentDraft: boolean;
+        agentPublished: boolean;
+        apiKey: boolean;
+        channel: boolean;
+    };
+};
+
+export type OnboardingGetResponse = OnboardingGetResponses[keyof OnboardingGetResponses];
+
 export type PostsImportData = {
     body: {
         rows: Array<{

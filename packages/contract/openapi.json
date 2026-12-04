@@ -9537,6 +9537,82 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/onboarding": {
+      "get": {
+        "description": "channel is true while the workspace has a channel that is not disconnected. apiKey is true while it has an API key that is neither revoked nor expired. agentDraft is true once an API key ever created a post, even a deleted one. agentApproved is true once such a post has an approved approval request or a destination scheduled under a standing approval. agentPublished is true once a destination of such a post was published. Owners and admins only; session only.",
+        "operationId": "onboarding.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agentApproved": {
+                      "type": "boolean"
+                    },
+                    "agentDraft": {
+                      "type": "boolean"
+                    },
+                    "agentPublished": {
+                      "type": "boolean"
+                    },
+                    "apiKey": {
+                      "type": "boolean"
+                    },
+                    "channel": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "channel",
+                    "apiKey",
+                    "agentDraft",
+                    "agentApproved",
+                    "agentPublished"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Read the workspace's first-run progress",
+        "tags": [
+          "onboarding"
+        ],
+        "x-kronaut-action": "grants:manage",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/post-imports": {
       "post": {
         "description": "Creates one post per row, in order, and schedules it at a local time in a time zone or at the next free slot of each channel queue. When approval is needed, the post stays a draft and an approval request opens instead, bound to the row time if it has one; a queue row is then scheduled by hand after approval. All rows succeed or none: 422 lists every problem with a path under body.rows.<index>.",
