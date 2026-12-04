@@ -18,7 +18,7 @@ const LABEL: Record<OnboardingStep, () => string> = {
   agentPublished: calendarText.onboarding_agent_published,
 };
 
-const LINK: Record<OnboardingStep, string | null> = {
+const LINK: Record<OnboardingStep, '/channels' | '/settings/api-keys' | '/inbox' | null> = {
   channel: '/channels',
   apiKey: '/settings/api-keys',
   agentDraft: '/settings/api-keys',

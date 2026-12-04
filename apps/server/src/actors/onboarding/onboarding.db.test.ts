@@ -55,6 +55,7 @@ const NONE = {
 let test: TestDatabase;
 let approver: Member;
 let agent: Auth;
+let fresh: string;
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -155,7 +156,7 @@ function setKeys(change: { revoked_at?: Date | null; expires_at?: Date | null })
 
 describe('GET /onboarding', () => {
   it('answers all false for a fresh workspace, and follows its channel', async () => {
-    const fresh = await provisionTestWorkspace(db, ownerId, 'ws-onboarding-fresh');
+    fresh = await provisionTestWorkspace(db, ownerId, 'ws-onboarding-fresh');
     expect(await progressOf(fresh)).toEqual(NONE);
     const channel = await insertAccount('Onboarding fresh', fresh);
     expect(await progressOf(fresh)).toEqual({ ...NONE, channel: true });
@@ -203,6 +204,7 @@ describe('GET /onboarding', () => {
     expect(await progressOf()).toMatchObject({ agentApproved: true, agentPublished: false });
     await published(post, agent, 'r-onboarding-agent');
     expect(await progressOf()).toMatchObject({ agentPublished: true });
+    expect(await progressOf(fresh)).toEqual(NONE);
   });
 
   it('turns apiKey off when every key is expired or revoked', async () => {

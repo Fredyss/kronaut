@@ -4,6 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { hiddenKey } from '../../records/onboarding/hidden.ts';
 
 afterEach(() => {
@@ -50,12 +51,18 @@ function mount(role: string, answer: Answer = { status: 200, body: ONLY_CHANNEL 
 }
 
 function region(): Promise<HTMLElement> {
-  return screen.findByRole('region', { name: 'Get your agent posting' });
+  return screen.findByRole('region', { name: 'Get your agent posting' }, COLD);
 }
 
 async function toolbarShown(): Promise<void> {
-  await screen.findByRole('link', { name: 'Today' });
+  await screen.findByRole('link', { name: 'Today' }, COLD);
 }
+
+warmUp(async () => {
+  mount('owner');
+  await region();
+  cleanup();
+});
 
 function step(list: HTMLElement, label: string): HTMLElement {
   const item = within(list)

@@ -232,10 +232,10 @@
       "declarations": ["input done", "local donePlural = done: plural"],
       "selectors": ["donePlural"],
       "match": {
-        "donePlural=one": "{done} z 5 hotový",
-        "donePlural=few": "{done} z 5 hotové",
-        "donePlural=many": "{done} z 5 hotového",
-        "donePlural=*": "{done} z 5 hotových"
+        "donePlural=one": "Hotovo: {done} z 5",
+        "donePlural=few": "Hotovo: {done} z 5",
+        "donePlural=many": "Hotovo: {done} z 5",
+        "donePlural=*": "Hotovo: {done} z 5"
       }
     }
   ],
@@ -243,7 +243,7 @@
   "onboarding_api_key": "Vytvorte API kľúč",
   "onboarding_agent_draft": "Nechajte agenta napísať koncept",
   "onboarding_agent_approved": "Schváľte príspevok agenta",
-  "onboarding_agent_published": "Pozrite si ho zverejnený",
+  "onboarding_agent_published": "Pozrite si zverejnený príspevok",
   "onboarding_done": "Hotovo",
   "onboarding_hide": "Skryť"
 }

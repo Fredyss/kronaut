@@ -581,7 +581,7 @@ export const onboarding_agent_draft = /** @type {(inputs: Onboarding_Agent_Draft
 };
 
 export const onboarding_agent_published = /** @type {(inputs: Onboarding_Agent_PublishedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pozrite si ho zverejnený`)
+	return /** @type {LocalizedString} */ (`Pozrite si zverejnený príspevok`)
 };
 
 export const onboarding_api_key = /** @type {(inputs: Onboarding_Api_KeyInputs) => LocalizedString} */ () => {
@@ -594,10 +594,10 @@ export const onboarding_channel = /** @type {(inputs: Onboarding_ChannelInputs) 
 
 export const onboarding_count = /** @type {(inputs: Onboarding_CountInputs) => LocalizedString} */ (i) => {
 	const donePlural = __paraglideRegistry.plural("sk", i?.done, {}, true);
-	if (donePlural === "one") return /** @type {LocalizedString} */ (`${i?.done} z 5 hotový`);
-	if (donePlural === "few") return /** @type {LocalizedString} */ (`${i?.done} z 5 hotové`);
-	if (donePlural === "many") return /** @type {LocalizedString} */ (`${i?.done} z 5 hotového`);
-	return /** @type {LocalizedString} */ (`${i?.done} z 5 hotových`)
+	if (donePlural === "one") return /** @type {LocalizedString} */ (`Hotovo: ${i?.done} z 5`);
+	if (donePlural === "few") return /** @type {LocalizedString} */ (`Hotovo: ${i?.done} z 5`);
+	if (donePlural === "many") return /** @type {LocalizedString} */ (`Hotovo: ${i?.done} z 5`);
+	return /** @type {LocalizedString} */ (`Hotovo: ${i?.done} z 5`)
 };
 
 export const onboarding_done = /** @type {(inputs: Onboarding_DoneInputs) => LocalizedString} */ () => {
