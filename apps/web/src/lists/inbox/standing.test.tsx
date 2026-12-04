@@ -101,8 +101,7 @@ describe('inbox standing approval notice', () => {
     await waitFor(() =>
       expect(mutations().map((c) => c.path)).toEqual([`${LIST_PATH}/sa_1/revoke`]),
     );
-    const now = await row('Hello dst_b');
+    expect(await row('Hello dst_b')).toBeDefined();
     await waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
-    expect(within(now).queryByText(NOTICE)).toBeNull();
   });
 });

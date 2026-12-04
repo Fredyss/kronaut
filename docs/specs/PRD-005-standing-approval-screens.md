@@ -123,7 +123,7 @@ None.
 | Notice + revoke button in the composer and inbox; after a drag, the button sits in the calendar's existing moved notice | Owner's choice 2026-12-03 (toast action); the moved notice is that toast already, so the shared toast in packages/ui stays as it is |
 | The moved notice's revoke has no confirm | Revoke is the brake and always safe (ADR-0084); the notice closes after 8 seconds, so a confirm would vanish with it |
 | Default window 30 days, default cap 3 | Server default cap is 3; 30 days is a third of the maximum, so a forgotten one ends |
-| End date picked as a day, sent as the start of the next day in the viewer's zone, latest today + 89 | People think in days; matches the key expiry field; stays inside the server's 90 days from now |
+| End date picked as a day, sent as the start of the next day in the viewer's zone, latest today + 89, and never past 90 × 24 h from now (a DST fall-back makes the last day an hour longer) | People think in days; matches the key expiry field; stays inside the server's 90 days from now |
 | No key name outside the API keys page | Key list is limited to who manages keys (ADR-0070) |
 | `standingApprovalId` visible to API keys too | The id grants nothing; agents benefit from knowing the cover |
 | Revoke button shown to every viewer | ADR-0084: the brake must reach the granter and the sponsor whatever their role; the list doesn't name the sponsor, so only the server can judge |

@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { Temporal } from 'temporal-polyfill';
+import { describe, expect, it, vi } from 'vitest';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { ApiKey } from '../queries.ts';
-import { type GrantProblem, grantProblem, keyChannels } from './grant-form.ts';
+import { type GrantProblem, grantProblem, keyChannels, windowEndOf } from './grant-form.ts';
+
+vi.mock('../../../base/locale/browser.ts', () => ({ browserTimeZone: () => 'Europe/Bratislava' }));
 
 const TODAY = '2026-03-10';
 const LAST_DAY = '2026-06-07';
@@ -82,5 +85,24 @@ describe('keyChannels', () => {
     ],
   ])('%s', (_name, resourceScope, access, expected) => {
     expect(ids(keyChannels(key(resourceScope, access), CHANNELS))).toEqual(expected);
+  });
+});
+
+describe('windowEndOf', () => {
+  it.each([
+    [
+      'sends the start of the next local day',
+      '2027-09-01T08:00:00Z',
+      '2027-09-30',
+      '2027-10-01T00:00:00+02:00',
+    ],
+    [
+      'stops at 90 × 24 h from now when a fall-back makes the last day longer',
+      '2027-08-31T22:30:00Z',
+      '2027-11-29',
+      '2027-11-29T23:30:00+01:00',
+    ],
+  ])('%s', (_name, now, endDate, expected) => {
+    expect(windowEndOf(endDate, Temporal.Instant.from(now))).toBe(expected);
   });
 });

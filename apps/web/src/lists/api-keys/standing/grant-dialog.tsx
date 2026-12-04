@@ -37,7 +37,7 @@ function useGrantForm(workspaceId: string, grantId: string, onClose: () => void)
     grant.mutate({
       grantId,
       channelId: draft.channelId,
-      windowEnd: windowEndOf(draft.endDate),
+      windowEnd: windowEndOf(draft.endDate, Temporal.Now.instant()),
       dailyCap: Number(draft.dailyCap.trim()),
     });
   };

@@ -6,6 +6,7 @@ import type { ApiKey } from '../queries.ts';
 export type GrantProblem = 'channel' | 'date_past' | 'date_far' | 'cap';
 
 const LAST_DAY_AHEAD = 89;
+const WINDOW_MAX_HOURS = 24 * 90;
 const DAILY_CAP_MAX = 20;
 
 interface GrantInput {
@@ -49,9 +50,14 @@ export function keyChannels(apiKey: ApiKey, channels: readonly Channel[]): Chann
   );
 }
 
-export function windowEndOf(endDate: string): string {
-  return Temporal.PlainDate.from(endDate)
-    .add({ days: 1 })
-    .toZonedDateTime(browserTimeZone())
-    .toString({ timeZoneName: 'never' });
+// The server allows 90 × 24 h from now; across a DST fall-back the next local midnight lies up to an hour past it.
+export function windowEndOf(endDate: string, now: Temporal.Instant): string {
+  const timeZone = browserTimeZone();
+  const end = Temporal.PlainDate.from(endDate).add({ days: 1 }).toZonedDateTime(timeZone);
+  const latest = now
+    .add({ hours: WINDOW_MAX_HOURS })
+    .toZonedDateTimeISO(timeZone)
+    .round({ smallestUnit: 'minute', roundingMode: 'floor' });
+  const sent = Temporal.ZonedDateTime.compare(end, latest) > 0 ? latest : end;
+  return sent.toString({ timeZoneName: 'never' });
 }
