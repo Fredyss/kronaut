@@ -75,6 +75,15 @@ function mount(url: string, items: unknown[]) {
       const request = input as Request;
       const path = new URL(request.url);
       if (path.pathname === '/v1/me') return Response.json(ME);
+      if (path.pathname === '/v1/workspaces/ws_1/onboarding') {
+        return Response.json({
+          channel: true,
+          apiKey: true,
+          agentDraft: true,
+          agentApproved: true,
+          agentPublished: true,
+        });
+      }
       if (path.pathname.endsWith('/reschedule')) {
         reschedules.push(await request.json());
         return Response.json({ error: { code: 'conflict', message: '' } }, { status: 409 });

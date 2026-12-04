@@ -178,6 +178,10 @@ export function randomGrantToken(): string {
   return `kro_${randomBytes(8).toString('hex')}_${randomBytes(24).toString('base64url')}`;
 }
 
+export function grantKeyId(token: string): string {
+  return token.split('_')[1] ?? '';
+}
+
 export async function insertTestGrant(
   trx: TenantDb,
   key: Uint8Array,
@@ -202,7 +206,7 @@ export async function insertTestGrant(
       workspace_id: grant.workspaceId,
       grant_id: id,
       kind: 'key',
-      key_id: token.split('_')[1] ?? '',
+      key_id: grantKeyId(token),
       token_hash: hashGrantToken(key, token),
       hash_key_version: 1,
     })

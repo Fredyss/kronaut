@@ -1,6 +1,22 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Claude_DesktopInputs */
+/** @typedef {{}} Integrations_Agent_ClientsInputs */
+/** @typedef {{}} Integrations_Agent_CloudflareInputs */
+/** @typedef {{}} Integrations_Agent_CodexInputs */
+/** @typedef {{}} Integrations_Agent_CopiedInputs */
+/** @typedef {{}} Integrations_Agent_Copy_AddressInputs */
+/** @typedef {{}} Integrations_Agent_Copy_ConfigInputs */
+/** @typedef {{}} Integrations_Agent_Copy_FailedInputs */
+/** @typedef {{}} Integrations_Agent_CursorInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
+/** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
+/** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
+/** @typedef {{}} Integrations_Agent_PlaceholderInputs */
+/** @typedef {{}} Integrations_Agent_UploadInputs */
 /** @typedef {{}} Integrations_Api_Keys_AccessInputs */
 /** @typedef {{}} Integrations_Api_Keys_Access_BrandsInputs */
 /** @typedef {{}} Integrations_Api_Keys_Access_ChannelsInputs */
@@ -179,6 +195,246 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | output |
+* | --- |
+* | "Claude Code" |
+*
+* @param {Integrations_Agent_Claude_CodeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_claude_code = /** @type {((inputs?: Integrations_Agent_Claude_CodeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Claude_CodeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_claude_code(inputs)
+	if (locale === "cs") return __cs.integrations_agent_claude_code(inputs)
+	return __en.integrations_agent_claude_code(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Claude Desktop" |
+*
+* @param {Integrations_Agent_Claude_DesktopInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_claude_desktop = /** @type {((inputs?: Integrations_Agent_Claude_DesktopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Claude_DesktopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_claude_desktop(inputs)
+	if (locale === "cs") return __cs.integrations_agent_claude_desktop(inputs)
+	return __en.integrations_agent_claude_desktop(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Agent client" |
+*
+* @param {Integrations_Agent_ClientsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_clients = /** @type {((inputs?: Integrations_Agent_ClientsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_ClientsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_clients(inputs)
+	if (locale === "cs") return __cs.integrations_agent_clients(inputs)
+	return __en.integrations_agent_clients(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "My server is behind Cloudflare Access" |
+*
+* @param {Integrations_Agent_CloudflareInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_cloudflare = /** @type {((inputs?: Integrations_Agent_CloudflareInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_CloudflareInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_cloudflare(inputs)
+	if (locale === "cs") return __cs.integrations_agent_cloudflare(inputs)
+	return __en.integrations_agent_cloudflare(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Codex" |
+*
+* @param {Integrations_Agent_CodexInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_codex = /** @type {((inputs?: Integrations_Agent_CodexInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_CodexInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_codex(inputs)
+	if (locale === "cs") return __cs.integrations_agent_codex(inputs)
+	return __en.integrations_agent_codex(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copied." |
+*
+* @param {Integrations_Agent_CopiedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_copied = /** @type {((inputs?: Integrations_Agent_CopiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_CopiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_copied(inputs)
+	if (locale === "cs") return __cs.integrations_agent_copied(inputs)
+	return __en.integrations_agent_copied(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy address" |
+*
+* @param {Integrations_Agent_Copy_AddressInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_copy_address = /** @type {((inputs?: Integrations_Agent_Copy_AddressInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Copy_AddressInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_copy_address(inputs)
+	if (locale === "cs") return __cs.integrations_agent_copy_address(inputs)
+	return __en.integrations_agent_copy_address(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy configuration" |
+*
+* @param {Integrations_Agent_Copy_ConfigInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_copy_config = /** @type {((inputs?: Integrations_Agent_Copy_ConfigInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Copy_ConfigInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_copy_config(inputs)
+	if (locale === "cs") return __cs.integrations_agent_copy_config(inputs)
+	return __en.integrations_agent_copy_config(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Couldn't copy. Select the text and copy it yourself." |
+*
+* @param {Integrations_Agent_Copy_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_copy_failed = /** @type {((inputs?: Integrations_Agent_Copy_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Copy_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_copy_failed(inputs)
+	if (locale === "cs") return __cs.integrations_agent_copy_failed(inputs)
+	return __en.integrations_agent_copy_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cursor and other clients" |
+*
+* @param {Integrations_Agent_CursorInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_cursor = /** @type {((inputs?: Integrations_Agent_CursorInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_CursorInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_cursor(inputs)
+	if (locale === "cs") return __cs.integrations_agent_cursor(inputs)
+	return __en.integrations_agent_cursor(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Run this in a terminal. It adds Kronaut to Claude Code in the current project." |
+*
+* @param {Integrations_Agent_Hint_Claude_CodeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_claude_code = /** @type {((inputs?: Integrations_Agent_Hint_Claude_CodeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_Claude_CodeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_claude_code(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_claude_code(inputs)
+	return __en.integrations_agent_hint_claude_code(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In Claude, open Customize → Connectors and add a custom connector with this address. Choose \"No sign in\" and add the request header Authorization with the va..." |
+*
+* @param {Integrations_Agent_Hint_Claude_DesktopInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_claude_desktop = /** @type {((inputs?: Integrations_Agent_Hint_Claude_DesktopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_Claude_DesktopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_claude_desktop(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_claude_desktop(inputs)
+	return __en.integrations_agent_hint_claude_desktop(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add this to ~/.codex/config.toml and set KRONAUT_API_KEY to your API key in the shell that starts Codex. With Cloudflare Access, also set CF_ACCESS_CLIENT_ID..." |
+*
+* @param {Integrations_Agent_Hint_CodexInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_codex = /** @type {((inputs?: Integrations_Agent_Hint_CodexInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_CodexInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_codex(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_codex(inputs)
+	return __en.integrations_agent_hint_codex(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In Cursor, save this as .cursor/mcp.json in your project or as ~/.cursor/mcp.json. Other clients that read MCP JSON take the same url and headers." |
+*
+* @param {Integrations_Agent_Hint_CursorInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_cursor = /** @type {((inputs?: Integrations_Agent_Hint_CursorInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_CursorInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_cursor(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_cursor(inputs)
+	return __en.integrations_agent_hint_cursor(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace <your API key> with a key from the list above. A key is shown only once, when you create it." |
+*
+* @param {Integrations_Agent_PlaceholderInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_placeholder = /** @type {((inputs?: Integrations_Agent_PlaceholderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_PlaceholderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_placeholder(inputs)
+	if (locale === "cs") return __cs.integrations_agent_placeholder(inputs)
+	return __en.integrations_agent_placeholder(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "MCP adds media only from a link. To upload files it holds, an agent calls the REST API with the same key." |
+*
+* @param {Integrations_Agent_UploadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_upload = /** @type {((inputs?: Integrations_Agent_UploadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_UploadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_upload(inputs)
+	if (locale === "cs") return __cs.integrations_agent_upload(inputs)
+	return __en.integrations_agent_upload(inputs)
+});
 /**
 * | output |
 * | --- |
@@ -619,7 +875,7 @@ export const integrations_api_keys_mcp_hint = /** @type {((inputs?: Integrations
 /**
 * | output |
 * | --- |
-* | "MCP address" |
+* | "Connect an agent" |
 *
 * @param {Integrations_Api_Keys_Mcp_TitleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -1,4 +1,20 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Claude_DesktopInputs */
+/** @typedef {{}} Integrations_Agent_ClientsInputs */
+/** @typedef {{}} Integrations_Agent_CloudflareInputs */
+/** @typedef {{}} Integrations_Agent_CodexInputs */
+/** @typedef {{}} Integrations_Agent_CopiedInputs */
+/** @typedef {{}} Integrations_Agent_Copy_AddressInputs */
+/** @typedef {{}} Integrations_Agent_Copy_ConfigInputs */
+/** @typedef {{}} Integrations_Agent_Copy_FailedInputs */
+/** @typedef {{}} Integrations_Agent_CursorInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
+/** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
+/** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
+/** @typedef {{}} Integrations_Agent_PlaceholderInputs */
+/** @typedef {{}} Integrations_Agent_UploadInputs */
 /** @typedef {{}} Integrations_Api_Keys_AccessInputs */
 /** @typedef {{}} Integrations_Api_Keys_Access_BrandsInputs */
 /** @typedef {{}} Integrations_Api_Keys_Access_ChannelsInputs */
@@ -177,6 +193,70 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
+export const integrations_agent_claude_code = /** @type {(inputs: Integrations_Agent_Claude_CodeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Claude Code`)
+};
+
+export const integrations_agent_claude_desktop = /** @type {(inputs: Integrations_Agent_Claude_DesktopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Claude Desktop`)
+};
+
+export const integrations_agent_clients = /** @type {(inputs: Integrations_Agent_ClientsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agent client`)
+};
+
+export const integrations_agent_cloudflare = /** @type {(inputs: Integrations_Agent_CloudflareInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`My server is behind Cloudflare Access`)
+};
+
+export const integrations_agent_codex = /** @type {(inputs: Integrations_Agent_CodexInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Codex`)
+};
+
+export const integrations_agent_copied = /** @type {(inputs: Integrations_Agent_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copied.`)
+};
+
+export const integrations_agent_copy_address = /** @type {(inputs: Integrations_Agent_Copy_AddressInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy address`)
+};
+
+export const integrations_agent_copy_config = /** @type {(inputs: Integrations_Agent_Copy_ConfigInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy configuration`)
+};
+
+export const integrations_agent_copy_failed = /** @type {(inputs: Integrations_Agent_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Couldn't copy. Select the text and copy it yourself.`)
+};
+
+export const integrations_agent_cursor = /** @type {(inputs: Integrations_Agent_CursorInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cursor and other clients`)
+};
+
+export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Run this in a terminal. It adds Kronaut to Claude Code in the current project.`)
+};
+
+export const integrations_agent_hint_claude_desktop = /** @type {(inputs: Integrations_Agent_Hint_Claude_DesktopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Claude, open Customize → Connectors and add a custom connector with this address. Choose "No sign in" and add the request header Authorization with the value "Bearer" followed by your API key. If Claude refuses a header, put this configuration in claude_desktop_config.json instead.`)
+};
+
+export const integrations_agent_hint_codex = /** @type {(inputs: Integrations_Agent_Hint_CodexInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add this to ~/.codex/config.toml and set KRONAUT_API_KEY to your API key in the shell that starts Codex. With Cloudflare Access, also set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET.`)
+};
+
+export const integrations_agent_hint_cursor = /** @type {(inputs: Integrations_Agent_Hint_CursorInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Cursor, save this as .cursor/mcp.json in your project or as ~/.cursor/mcp.json. Other clients that read MCP JSON take the same url and headers.`)
+};
+
+export const integrations_agent_placeholder = /** @type {(inputs: Integrations_Agent_PlaceholderInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Replace <your API key> with a key from the list above. A key is shown only once, when you create it.`)
+};
+
+export const integrations_agent_upload = /** @type {(inputs: Integrations_Agent_UploadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`MCP adds media only from a link. To upload files it holds, an agent calls the REST API with the same key.`)
+};
+
 export const integrations_api_keys_access = /** @type {(inputs: Integrations_Api_Keys_AccessInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Access`)
 };
@@ -298,7 +378,7 @@ export const integrations_api_keys_mcp_hint = /** @type {(inputs: Integrations_A
 };
 
 export const integrations_api_keys_mcp_title = /** @type {(inputs: Integrations_Api_Keys_Mcp_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`MCP address`)
+	return /** @type {LocalizedString} */ (`Connect an agent`)
 };
 
 export const integrations_api_keys_more = /** @type {(inputs: Integrations_Api_Keys_MoreInputs) => LocalizedString} */ () => {

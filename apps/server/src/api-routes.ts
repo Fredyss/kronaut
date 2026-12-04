@@ -12,6 +12,7 @@ import { mediaRoutes } from './actors/media/routes.ts';
 import type { Staging } from './actors/media/staging.ts';
 import { MEDIA_BODY_LIMITS, uploadRoutes } from './actors/media/video/upload-routes.ts';
 import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';
+import { onboardingRoutes } from './actors/onboarding/routes.ts';
 import { postImportRoutes } from './actors/post-import/routes.ts';
 import { rssFeedRoutes } from './actors/rss-feeds/routes.ts';
 import { seriesRoutes } from './actors/series/routes.ts';
@@ -109,6 +110,7 @@ export function apiRoutes({
         endCover(trx, ctx, workspaceId, { kind: 'grant', grantId }),
     }),
     ...standingApprovalRoutes(),
+    ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),
     ...systemProviderAppRoutes({

@@ -103,6 +103,15 @@
 /** @typedef {{}} Home_Empty_BodyInputs */
 /** @typedef {{}} Home_Empty_TitleInputs */
 /** @typedef {{}} Nav_New_PostInputs */
+/** @typedef {{}} Onboarding_Agent_ApprovedInputs */
+/** @typedef {{}} Onboarding_Agent_DraftInputs */
+/** @typedef {{}} Onboarding_Agent_PublishedInputs */
+/** @typedef {{}} Onboarding_Api_KeyInputs */
+/** @typedef {{}} Onboarding_ChannelInputs */
+/** @typedef {{ done: NonNullable<unknown> }} Onboarding_CountInputs */
+/** @typedef {{}} Onboarding_DoneInputs */
+/** @typedef {{}} Onboarding_HideInputs */
+/** @typedef {{}} Onboarding_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Posts_ScheduledInputs */
 import * as __paraglideRegistry from "../registry.js"
 
@@ -561,6 +570,46 @@ export const home_empty_title = /** @type {(inputs: Home_Empty_TitleInputs) => L
 
 export const nav_new_post = /** @type {(inputs: Nav_New_PostInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nový príspevok`)
+};
+
+export const onboarding_agent_approved = /** @type {(inputs: Onboarding_Agent_ApprovedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schváľte príspevok agenta`)
+};
+
+export const onboarding_agent_draft = /** @type {(inputs: Onboarding_Agent_DraftInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nechajte agenta napísať koncept`)
+};
+
+export const onboarding_agent_published = /** @type {(inputs: Onboarding_Agent_PublishedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pozrite si zverejnený príspevok`)
+};
+
+export const onboarding_api_key = /** @type {(inputs: Onboarding_Api_KeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvorte API kľúč`)
+};
+
+export const onboarding_channel = /** @type {(inputs: Onboarding_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pripojte kanál`)
+};
+
+export const onboarding_count = /** @type {(inputs: Onboarding_CountInputs) => LocalizedString} */ (i) => {
+	const donePlural = __paraglideRegistry.plural("sk", i?.done, {}, true);
+	if (donePlural === "one") return /** @type {LocalizedString} */ (`Hotovo: ${i?.done} z 5`);
+	if (donePlural === "few") return /** @type {LocalizedString} */ (`Hotovo: ${i?.done} z 5`);
+	if (donePlural === "many") return /** @type {LocalizedString} */ (`Hotovo: ${i?.done} z 5`);
+	return /** @type {LocalizedString} */ (`Hotovo: ${i?.done} z 5`)
+};
+
+export const onboarding_done = /** @type {(inputs: Onboarding_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hotovo`)
+};
+
+export const onboarding_hide = /** @type {(inputs: Onboarding_HideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skryť`)
+};
+
+export const onboarding_title = /** @type {(inputs: Onboarding_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nech váš agent začne publikovať`)
 };
 
 export const posts_scheduled = /** @type {(inputs: Posts_ScheduledInputs) => LocalizedString} */ (i) => {

@@ -43,10 +43,11 @@ test('schedules a post a week ahead and keeps it after a reload', async ({ page 
   await expect(chip).toContainText(en.provider_bluesky({}));
   await page.reload();
   await expect(chip).toContainText(en.destination_state_scheduled({}));
-
-  await page
-    .getByRole('button', { name: calendarEn.calendar_entry_options({ text: TEXT }) })
-    .click();
+  const firstOptions = page.getByRole('button', {
+    name: calendarEn.calendar_entry_options({ text: TEXT }),
+  });
+  await firstOptions.scrollIntoViewIfNeeded();
+  await firstOptions.click();
   await page.getByRole('menuitem', { name: en.post_action_edit({}) }).click();
   const dialog = page.getByRole('dialog', { name: en.post_edit_title({}) });
   const editor = dialog.getByRole('textbox', { name: composeEn.compose_text_label({}) });

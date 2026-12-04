@@ -225,5 +225,25 @@
       }
     }
   ],
-  "calendar_import_error_media_rate_limited": "Práve sa importuje príliš veľa odkazov na médiá. Ak chcete pokračovať, vyberte súbor znova neskôr."
+  "calendar_import_error_media_rate_limited": "Práve sa importuje príliš veľa odkazov na médiá. Ak chcete pokračovať, vyberte súbor znova neskôr.",
+  "onboarding_title": "Nech váš agent začne publikovať",
+  "onboarding_count": [
+    {
+      "declarations": ["input done", "local donePlural = done: plural"],
+      "selectors": ["donePlural"],
+      "match": {
+        "donePlural=one": "Hotovo: {done} z 5",
+        "donePlural=few": "Hotovo: {done} z 5",
+        "donePlural=many": "Hotovo: {done} z 5",
+        "donePlural=*": "Hotovo: {done} z 5"
+      }
+    }
+  ],
+  "onboarding_channel": "Pripojte kanál",
+  "onboarding_api_key": "Vytvorte API kľúč",
+  "onboarding_agent_draft": "Nechajte agenta napísať koncept",
+  "onboarding_agent_approved": "Schváľte príspevok agenta",
+  "onboarding_agent_published": "Pozrite si zverejnený príspevok",
+  "onboarding_done": "Hotovo",
+  "onboarding_hide": "Skryť"
 }

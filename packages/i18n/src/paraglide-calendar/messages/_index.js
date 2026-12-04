@@ -105,6 +105,15 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Home_Empty_BodyInputs */
 /** @typedef {{}} Home_Empty_TitleInputs */
 /** @typedef {{}} Nav_New_PostInputs */
+/** @typedef {{}} Onboarding_Agent_ApprovedInputs */
+/** @typedef {{}} Onboarding_Agent_DraftInputs */
+/** @typedef {{}} Onboarding_Agent_PublishedInputs */
+/** @typedef {{}} Onboarding_Api_KeyInputs */
+/** @typedef {{}} Onboarding_ChannelInputs */
+/** @typedef {{ done: NonNullable<unknown> }} Onboarding_CountInputs */
+/** @typedef {{}} Onboarding_DoneInputs */
+/** @typedef {{}} Onboarding_HideInputs */
+/** @typedef {{}} Onboarding_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Posts_ScheduledInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
@@ -1678,6 +1687,142 @@ export const nav_new_post = /** @type {((inputs?: Nav_New_PostInputs, options?: 
 	if (locale === "sk") return __sk.nav_new_post(inputs)
 	if (locale === "cs") return __cs.nav_new_post(inputs)
 	return __en.nav_new_post(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Approve your agent's post" |
+*
+* @param {Onboarding_Agent_ApprovedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_agent_approved = /** @type {((inputs?: Onboarding_Agent_ApprovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_Agent_ApprovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_agent_approved(inputs)
+	if (locale === "cs") return __cs.onboarding_agent_approved(inputs)
+	return __en.onboarding_agent_approved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Let your agent write a draft" |
+*
+* @param {Onboarding_Agent_DraftInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_agent_draft = /** @type {((inputs?: Onboarding_Agent_DraftInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_Agent_DraftInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_agent_draft(inputs)
+	if (locale === "cs") return __cs.onboarding_agent_draft(inputs)
+	return __en.onboarding_agent_draft(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "See it published" |
+*
+* @param {Onboarding_Agent_PublishedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_agent_published = /** @type {((inputs?: Onboarding_Agent_PublishedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_Agent_PublishedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_agent_published(inputs)
+	if (locale === "cs") return __cs.onboarding_agent_published(inputs)
+	return __en.onboarding_agent_published(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Create an API key" |
+*
+* @param {Onboarding_Api_KeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_api_key = /** @type {((inputs?: Onboarding_Api_KeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_Api_KeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_api_key(inputs)
+	if (locale === "cs") return __cs.onboarding_api_key(inputs)
+	return __en.onboarding_api_key(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connect a channel" |
+*
+* @param {Onboarding_ChannelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_channel = /** @type {((inputs?: Onboarding_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_channel(inputs)
+	if (locale === "cs") return __cs.onboarding_channel(inputs)
+	return __en.onboarding_channel(inputs)
+});
+/**
+* | donePlural | output |
+* | --- | --- |
+* | "one" | "{done} of 5 done" |
+* | * | "{done} of 5 done" |
+*
+* @param {Onboarding_CountInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_count = /** @type {((inputs: Onboarding_CountInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_CountInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_count(inputs)
+	if (locale === "cs") return __cs.onboarding_count(inputs)
+	return __en.onboarding_count(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Done" |
+*
+* @param {Onboarding_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_done = /** @type {((inputs?: Onboarding_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_done(inputs)
+	if (locale === "cs") return __cs.onboarding_done(inputs)
+	return __en.onboarding_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Hide" |
+*
+* @param {Onboarding_HideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_hide = /** @type {((inputs?: Onboarding_HideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_HideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_hide(inputs)
+	if (locale === "cs") return __cs.onboarding_hide(inputs)
+	return __en.onboarding_hide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Get your agent posting" |
+*
+* @param {Onboarding_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_title = /** @type {((inputs?: Onboarding_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_title(inputs)
+	if (locale === "cs") return __cs.onboarding_title(inputs)
+	return __en.onboarding_title(inputs)
 });
 /**
 * | countPlural | output |

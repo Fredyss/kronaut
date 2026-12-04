@@ -203,5 +203,23 @@
       }
     }
   ],
-  "calendar_import_error_media_rate_limited": "Too many media links are being imported right now. Pick the file again later to continue."
+  "calendar_import_error_media_rate_limited": "Too many media links are being imported right now. Pick the file again later to continue.",
+  "onboarding_title": "Get your agent posting",
+  "onboarding_count": [
+    {
+      "declarations": ["input done", "local donePlural = done: plural"],
+      "selectors": ["donePlural"],
+      "match": {
+        "donePlural=one": "{done} of 5 done",
+        "donePlural=*": "{done} of 5 done"
+      }
+    }
+  ],
+  "onboarding_channel": "Connect a channel",
+  "onboarding_api_key": "Create an API key",
+  "onboarding_agent_draft": "Let your agent write a draft",
+  "onboarding_agent_approved": "Approve your agent's post",
+  "onboarding_agent_published": "See it published",
+  "onboarding_done": "Done",
+  "onboarding_hide": "Hide"
 }
