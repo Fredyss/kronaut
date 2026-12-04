@@ -78,6 +78,17 @@ const PostItem = z.looseObject({
 });
 const Posts = z.looseObject({ items: z.array(PostItem) });
 
+const MediaItem = z.looseObject({ altText: z.string().nullable() });
+const Media = z.looseObject({ items: z.array(MediaItem) });
+
+export function mediaList(body: unknown): unknown {
+  const list = Media.parse(body);
+  return {
+    ...list,
+    items: list.items.map((item) => ({ ...item, altText: maybeUntrusted('post', item.altText) })),
+  };
+}
+
 export function postList(body: unknown): unknown {
   const list = Posts.parse(body);
   return {
