@@ -1,6 +1,6 @@
 # PRD-006: MCP planning tools
 
-Status: draft
+Status: done (merged in #233)
 Owner: Frederik Schlentc
 Date: 2026-12-03
 
