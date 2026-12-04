@@ -1,4 +1,4 @@
-import { buttonVariants } from '@kronaut/ui';
+import { buttonVariants, cn } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
@@ -93,7 +93,10 @@ function RevokeButtons({
     <button
       key={standingApprovalId}
       type="button"
-      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      className={cn(
+        buttonVariants({ variant: 'outline', size: 'sm' }),
+        'h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left',
+      )}
       onClick={() => onRevoke(standingApprovalId)}
     >
       {moved.covered.length > 1

@@ -20,7 +20,13 @@ export function RevokeStandingButton({
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <Button type="button" size="sm" variant="outline" onClick={() => setAsking(true)}>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-left"
+        onClick={() => setAsking(true)}
+      >
         {label ?? m.standing_revoke()}
       </Button>
       {asking ? (
