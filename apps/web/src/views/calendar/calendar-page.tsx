@@ -6,6 +6,7 @@ import { meQuery } from '../../base/api/me.ts';
 import { browserLanguage, browserTimeZone, firstDayOfWeek } from '../../base/locale/browser.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { useFormats } from '../../base/locale/formats.ts';
+import { OnboardingChecklist } from '../../records/onboarding/checklist.tsx';
 import { CalendarBody } from './body.tsx';
 import { CalendarSidebar } from './sidebar.tsx';
 import { currentInstant, parseDate, today, visibleRange } from './time.ts';
@@ -17,7 +18,8 @@ export function CalendarPage() {
   const client = useApiClient();
   const { locale } = useLocale();
   const search = route.useSearch();
-  const workspace = useQuery(meQuery(client)).data?.workspaces[0];
+  const me = useQuery(meQuery(client)).data;
+  const workspace = me?.workspaces[0];
   const [timeZone] = useState(browserTimeZone);
   const formats = useFormats(locale, timeZone);
   const view = search.view ?? 'week';
@@ -30,6 +32,13 @@ export function CalendarPage() {
     <div className="flex w-full flex-1 flex-col md:flex-row">
       <CalendarSidebar workspaceId={workspace?.id} />
       <section className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
+        {workspace === undefined || me === undefined ? null : (
+          <OnboardingChecklist
+            workspaceId={workspace.id}
+            userId={me.user.id}
+            role={workspace.role}
+          />
+        )}
         <CalendarToolbar
           view={view}
           current={current}

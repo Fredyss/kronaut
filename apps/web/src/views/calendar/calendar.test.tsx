@@ -21,6 +21,14 @@ vi.mock('../../base/locale/browser.ts', async (importOriginal) => ({
 
 afterEach(cleanup);
 
+const ALL_DONE = {
+  channel: true,
+  apiKey: true,
+  agentDraft: true,
+  agentApproved: true,
+  agentPublished: true,
+};
+
 function me(locale: string) {
   return {
     user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale },
@@ -66,6 +74,7 @@ function mount(locale: string, url: string, items: unknown[]) {
     fetch: async (input) => {
       const request = new URL((input as Request).url);
       if (request.pathname === '/v1/me') return Response.json(me(locale));
+      if (request.pathname === '/v1/workspaces/ws_1/onboarding') return Response.json(ALL_DONE);
       if (request.pathname === '/v1/workspaces/ws_1/posts') {
         const from = request.searchParams.get('from');
         const to = request.searchParams.get('to');
@@ -210,6 +219,7 @@ function mountMoving(server: ReturnType<typeof fakeServer>) {
       if (handled !== undefined) return await handled;
       const path = new URL(request.url);
       if (path.pathname === '/v1/me') return Response.json(me('en'));
+      if (path.pathname === '/v1/workspaces/ws_1/onboarding') return Response.json(ALL_DONE);
       const ranged = path.searchParams.has('from');
       return Response.json({ items: ranged ? server.items() : [], truncated: false });
     },

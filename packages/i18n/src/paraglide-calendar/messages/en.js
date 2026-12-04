@@ -103,6 +103,15 @@
 /** @typedef {{}} Home_Empty_BodyInputs */
 /** @typedef {{}} Home_Empty_TitleInputs */
 /** @typedef {{}} Nav_New_PostInputs */
+/** @typedef {{}} Onboarding_Agent_ApprovedInputs */
+/** @typedef {{}} Onboarding_Agent_DraftInputs */
+/** @typedef {{}} Onboarding_Agent_PublishedInputs */
+/** @typedef {{}} Onboarding_Api_KeyInputs */
+/** @typedef {{}} Onboarding_ChannelInputs */
+/** @typedef {{ done: NonNullable<unknown> }} Onboarding_CountInputs */
+/** @typedef {{}} Onboarding_DoneInputs */
+/** @typedef {{}} Onboarding_HideInputs */
+/** @typedef {{}} Onboarding_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Posts_ScheduledInputs */
 import * as __paraglideRegistry from "../registry.js"
 
@@ -541,6 +550,44 @@ export const home_empty_title = /** @type {(inputs: Home_Empty_TitleInputs) => L
 
 export const nav_new_post = /** @type {(inputs: Nav_New_PostInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`New post`)
+};
+
+export const onboarding_agent_approved = /** @type {(inputs: Onboarding_Agent_ApprovedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Approve your agent's post`)
+};
+
+export const onboarding_agent_draft = /** @type {(inputs: Onboarding_Agent_DraftInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Let your agent write a draft`)
+};
+
+export const onboarding_agent_published = /** @type {(inputs: Onboarding_Agent_PublishedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`See it published`)
+};
+
+export const onboarding_api_key = /** @type {(inputs: Onboarding_Api_KeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Create an API key`)
+};
+
+export const onboarding_channel = /** @type {(inputs: Onboarding_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Connect a channel`)
+};
+
+export const onboarding_count = /** @type {(inputs: Onboarding_CountInputs) => LocalizedString} */ (i) => {
+	const donePlural = __paraglideRegistry.plural("en", i?.done, {}, true);
+	if (donePlural === "one") return /** @type {LocalizedString} */ (`${i?.done} of 5 done`);
+	return /** @type {LocalizedString} */ (`${i?.done} of 5 done`)
+};
+
+export const onboarding_done = /** @type {(inputs: Onboarding_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Done`)
+};
+
+export const onboarding_hide = /** @type {(inputs: Onboarding_HideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hide`)
+};
+
+export const onboarding_title = /** @type {(inputs: Onboarding_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Get your agent posting`)
 };
 
 export const posts_scheduled = /** @type {(inputs: Posts_ScheduledInputs) => LocalizedString} */ (i) => {
