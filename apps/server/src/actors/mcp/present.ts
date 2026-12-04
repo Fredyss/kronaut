@@ -69,3 +69,35 @@ export function preview(body: unknown) {
 export function asIs(body: unknown): unknown {
   return body;
 }
+
+const Tag = z.looseObject({ name: z.string() });
+const PostItem = z.looseObject({
+  title: z.string().nullable(),
+  excerpt: z.string(),
+  tags: z.array(Tag),
+});
+const Posts = z.looseObject({ items: z.array(PostItem) });
+
+const MediaItem = z.looseObject({ altText: z.string().nullable() });
+const Media = z.looseObject({ items: z.array(MediaItem) });
+
+export function mediaList(body: unknown): unknown {
+  const list = Media.parse(body);
+  return {
+    ...list,
+    items: list.items.map((item) => ({ ...item, altText: maybeUntrusted('post', item.altText) })),
+  };
+}
+
+export function postList(body: unknown): unknown {
+  const list = Posts.parse(body);
+  return {
+    ...list,
+    items: list.items.map((post) => ({
+      ...post,
+      title: maybeUntrusted('post', post.title),
+      excerpt: untrusted('post', post.excerpt),
+      tags: post.tags.map((tag) => ({ ...tag, name: untrusted('post', tag.name) })),
+    })),
+  };
+}

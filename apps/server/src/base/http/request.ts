@@ -38,6 +38,7 @@ export interface Via {
 export interface RouteCall {
   readonly route: Route;
   readonly params: Readonly<Record<string, string>>;
+  readonly query?: Readonly<Record<string, string>>;
   readonly body?: unknown;
   readonly idempotencyKey?: string;
   readonly idempotencyRetentionMs?: number;

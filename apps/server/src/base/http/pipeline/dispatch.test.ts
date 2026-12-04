@@ -10,9 +10,10 @@ const route = {
   path: '/v1/workspaces/:workspaceId/posts/:postId/metrics',
 } as unknown as Route;
 
-function caller(seen: string[]) {
+function caller(seen: string[], urls: URL[] = []) {
   return {
     reenter: (arrival: Arrival) => {
+      urls.push(new URL(arrival.request.url));
       seen.push(new URL(arrival.request.url).pathname);
       return Promise.resolve(Response.json({ ok: true }));
     },
@@ -45,5 +46,24 @@ describe('dispatchRoute', () => {
     });
     expect(reply.status).toBe(200);
     expect(seen).toEqual(['/v1/workspaces/w/posts/..%2Fx/metrics']);
+  });
+
+  it('sends the query as encoded search parameters, and none without a query', async () => {
+    const urls: URL[] = [];
+    const query = { from: 'a b', tag: 'x&y=z' };
+    await dispatchRoute(caller([], urls), {
+      route,
+      params: { workspaceId: 'w', postId: 'p' },
+      query,
+    });
+    await dispatchRoute(caller([], urls), { route, params: { workspaceId: 'w', postId: 'p' } });
+    const [withQuery, without] = urls;
+    expect(withQuery?.pathname).toBe('/v1/workspaces/w/posts/p/metrics');
+    expect([...(withQuery?.searchParams ?? [])]).toEqual([
+      ['from', 'a b'],
+      ['tag', 'x&y=z'],
+    ]);
+    expect(without?.pathname).toBe('/v1/workspaces/w/posts/p/metrics');
+    expect(without?.search).toBe('');
   });
 });

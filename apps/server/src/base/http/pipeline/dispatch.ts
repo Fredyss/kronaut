@@ -44,6 +44,7 @@ function innerRequest(caller: Caller, call: RouteCall): Request {
   const path = routePath(call);
   const url = new URL(path, caller.origin);
   if (url.pathname !== path) throw new Error(`route ${call.route.id}: path resolved elsewhere`);
+  for (const [name, value] of Object.entries(call.query ?? {})) url.searchParams.set(name, value);
   const headers = new Headers();
   for (const name of FORWARDED) {
     const value = caller.request.headers.get(name);

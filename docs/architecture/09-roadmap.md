@@ -6,7 +6,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
 - **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (PRD-005). That builds Outcome 3.
-- **Next:** MCP planning tools (PRD-006), then the Connect-an-agent screen with a first-run checklist (PRD-007).
+- **Next:** the Connect-an-agent screen with a first-run checklist (PRD-007).
 - **Waiting on a decision:** review links. They need a new ADR first.
 - **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187); webhooks, API keys and MCP. Every provider stays `experimental` until it has run live.
 - **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the audit seal job.
@@ -72,7 +72,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 - **Integrations:**
   - Webhooks UI: done.
   - Public API + API keys UI + per-key rate limits: done.
-  - MCP (13 tools): done. Six planning tools (ADR-0086): open.
+  - MCP (19 tools, with the six planning tools of ADR-0086): done.
   - AI (per-network rewrite, hashtags, alt text, optional image gen): open.
 - **Admin:**
   - Per-provider **setup guides** with caveats: done as in-app guides (ADR-0073, ADR-0074). Registering an app stays in the CLI.

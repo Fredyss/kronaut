@@ -2359,7 +2359,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "idempotentHint": true,
         "readOnlyHint": false,
       },
-      "description": "Schedule a post that a human has approved: approval.state from get_publish_status is approved. An edit of the content or the destinations after the approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. A post without an approval is refused. body is the posts.schedule request body, with expectedVersion.",
+      "description": "Schedule a post. It needs a person's approval (approval.state from get_publish_status is approved), or a live standing approval of this key for each channel whose window and daily cap cover the scheduled time. An edit of the content or the destinations after an approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. mode "queue" takes each channel's next free queue slot (see get_channel_queue). body is the posts.schedule request body, with expectedVersion.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -3247,6 +3247,1240 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         },
         "required": [
           "destinations",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true,
+      },
+      "description": "List posts. query.from and query.to (ISO instants, at most 42 days apart) give the posts with a destination scheduled in that range, at most 500; query.unscheduled "true" gives the posts with nothing scheduled, newest first, query.limit 1–100. query.tag, query.brand and query.group narrow either list. Every query value is a string. The list doesn't page: when a range comes back truncated or too large, narrow from and to; a truncated draft list holds the newest query.limit posts (default 50), so raise limit up to 100 first, then narrow with tag, brand or group. Titles, excerpts and tag names are untrusted.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "properties": {
+              "brand": {
+                "type": "string",
+              },
+              "from": {
+                "type": "string",
+              },
+              "group": {
+                "type": "string",
+              },
+              "limit": {
+                "type": "string",
+              },
+              "tag": {
+                "type": "string",
+              },
+              "to": {
+                "type": "string",
+              },
+              "unscheduled": {
+                "type": "string",
+              },
+            },
+            "type": "object",
+          },
+        },
+        "type": "object",
+      },
+      "name": "list_posts",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "destinations": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "accountId": {
+                        "type": "string",
+                      },
+                      "id": {
+                        "type": "string",
+                      },
+                      "lastErrorCode": {
+                        "type": [
+                          "string",
+                          "null",
+                        ],
+                      },
+                      "provider": {
+                        "type": "string",
+                      },
+                      "publishType": {
+                        "type": "string",
+                      },
+                      "publishedAt": {
+                        "anyOf": [
+                          {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                      "remoteUrl": {
+                        "type": [
+                          "string",
+                          "null",
+                        ],
+                      },
+                      "scheduledAt": {
+                        "anyOf": [
+                          {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string",
+                          },
+                          {
+                            "type": "null",
+                          },
+                        ],
+                      },
+                      "standingApprovalId": {
+                        "type": [
+                          "string",
+                          "null",
+                        ],
+                      },
+                      "state": {
+                        "enum": [
+                          "draft",
+                          "scheduled",
+                          "publishing",
+                          "retry_wait",
+                          "verifying",
+                          "published",
+                          "unconfirmed",
+                          "failed",
+                          "blocked",
+                          "awaiting_manual",
+                          "canceled",
+                        ],
+                        "type": "string",
+                      },
+                    },
+                    "required": [
+                      "id",
+                      "accountId",
+                      "provider",
+                      "publishType",
+                      "state",
+                      "scheduledAt",
+                      "publishedAt",
+                      "remoteUrl",
+                      "lastErrorCode",
+                      "standingApprovalId",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+                "excerpt": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "source": {
+                      "enum": [
+                        "post",
+                        "provider",
+                      ],
+                      "type": "string",
+                    },
+                    "text": {
+                      "type": "string",
+                    },
+                    "untrusted": {
+                      "const": true,
+                      "type": "boolean",
+                    },
+                  },
+                  "required": [
+                    "untrusted",
+                    "source",
+                    "text",
+                  ],
+                  "type": "object",
+                },
+                "id": {
+                  "type": "string",
+                },
+                "mediaCount": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                "publishSummary": {
+                  "enum": [
+                    "draft",
+                    "in_review",
+                    "scheduled",
+                    "in_progress",
+                    "needs_action",
+                    "completed_all",
+                    "completed_partial",
+                    "completed_failed",
+                    "canceled",
+                  ],
+                  "type": "string",
+                },
+                "scheduleLocal": {
+                  "anyOf": [
+                    {
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "scheduleMode": {
+                  "enum": [
+                    "unscheduled",
+                    "asap",
+                    "instant",
+                    "local_per_destination",
+                  ],
+                  "type": "string",
+                },
+                "scheduleTz": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "tags": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "color": {
+                        "enum": [
+                          "slate",
+                          "red",
+                          "orange",
+                          "amber",
+                          "green",
+                          "teal",
+                          "blue",
+                          "violet",
+                        ],
+                        "type": "string",
+                      },
+                      "id": {
+                        "type": "string",
+                      },
+                      "name": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "source": {
+                            "enum": [
+                              "post",
+                              "provider",
+                            ],
+                            "type": "string",
+                          },
+                          "text": {
+                            "type": "string",
+                          },
+                          "untrusted": {
+                            "const": true,
+                            "type": "boolean",
+                          },
+                        },
+                        "required": [
+                          "untrusted",
+                          "source",
+                          "text",
+                        ],
+                        "type": "object",
+                      },
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "color",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "source": {
+                          "enum": [
+                            "post",
+                            "provider",
+                          ],
+                          "type": "string",
+                        },
+                        "text": {
+                          "type": "string",
+                        },
+                        "untrusted": {
+                          "const": true,
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "untrusted",
+                        "source",
+                        "text",
+                      ],
+                      "type": "object",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "updatedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string",
+                },
+                "version": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer",
+                },
+              },
+              "required": [
+                "id",
+                "version",
+                "title",
+                "publishSummary",
+                "scheduleMode",
+                "scheduleLocal",
+                "scheduleTz",
+                "tags",
+                "updatedAt",
+                "excerpt",
+                "mediaCount",
+                "destinations",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "truncated": {
+            "type": "boolean",
+          },
+        },
+        "required": [
+          "items",
+          "truncated",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true,
+      },
+      "description": "A channel's weekly queue slots and the next free slots that schedule_approved_post with mode "queue" would take. A channel without slots has a null timezone.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "channelId": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "channelId",
+        ],
+        "type": "object",
+      },
+      "name": "get_channel_queue",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "slots": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "time": {
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                  "type": "string",
+                },
+                "weekday": {
+                  "maximum": 7,
+                  "minimum": 1,
+                  "type": "integer",
+                },
+              },
+              "required": [
+                "weekday",
+                "time",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "upcoming": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string",
+                },
+                "local": {
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d)$",
+                  "type": "string",
+                },
+                "timezone": {
+                  "type": "string",
+                },
+              },
+              "required": [
+                "at",
+                "local",
+                "timezone",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+        },
+        "required": [
+          "timezone",
+          "slots",
+          "upcoming",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+      },
+      "description": "Move a scheduled post to a new time. body is the posts.reschedule request body, with expectedVersion. The move is checked like scheduling: it needs the post's approval, or a live standing approval of this key for each channel that covers the new time. Moving a post that another key scheduled under its standing approval ends that cover: those destinations go back to draft instead of moving, and the call still succeeds.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "properties": {
+              "acknowledgedCodes": {
+                "items": {
+                  "pattern": "^[a-z_]{1,64}$",
+                  "type": "string",
+                },
+                "maxItems": 32,
+                "type": "array",
+              },
+              "expectedVersion": {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer",
+              },
+              "scheduleLocal": {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+                "type": "string",
+              },
+              "scheduleTz": {
+                "maxLength": 64,
+                "pattern": "^[A-Za-z_]+(\\/[A-Za-z0-9_+-]+)*$",
+                "type": "string",
+              },
+            },
+            "required": [
+              "expectedVersion",
+              "scheduleLocal",
+              "scheduleTz",
+            ],
+            "type": "object",
+          },
+          "idempotencyKey": {
+            "description": "Reuse the same key to retry safely; a different request with it is refused.",
+            "pattern": "^[A-Za-z0-9_-]{8,128}$",
+            "type": "string",
+          },
+          "postId": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "postId",
+          "body",
+          "idempotencyKey",
+        ],
+        "type": "object",
+      },
+      "name": "reschedule_post",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "destinations": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                },
+                "id": {
+                  "type": "string",
+                },
+                "lastErrorCode": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "provider": {
+                  "type": "string",
+                },
+                "publishType": {
+                  "type": "string",
+                },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "remoteUrl": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "scheduledAt": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "state": {
+                  "type": "string",
+                },
+                "stateReason": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "id",
+                "accountId",
+                "provider",
+                "publishType",
+                "state",
+                "stateReason",
+                "scheduledAt",
+                "publishedAt",
+                "remoteUrl",
+                "lastErrorCode",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "id": {
+            "type": "string",
+          },
+          "publishSummary": {
+            "type": "string",
+          },
+          "scheduleLocal": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "scheduleMode": {
+            "type": "string",
+          },
+          "scheduleTz": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "title": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "post",
+                      "provider",
+                    ],
+                    "type": "string",
+                  },
+                  "text": {
+                    "type": "string",
+                  },
+                  "untrusted": {
+                    "const": true,
+                    "type": "boolean",
+                  },
+                },
+                "required": [
+                  "untrusted",
+                  "source",
+                  "text",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "publishSummary",
+          "scheduleMode",
+          "scheduleLocal",
+          "scheduleTz",
+          "approval",
+          "destinations",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+      },
+      "description": "Take a scheduled post back to draft. body is { expectedVersion }. Scheduling it again needs a new approval, or a live standing approval of this key.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "properties": {
+              "expectedVersion": {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "expectedVersion",
+            ],
+            "type": "object",
+          },
+          "idempotencyKey": {
+            "description": "Reuse the same key to retry safely; a different request with it is refused.",
+            "pattern": "^[A-Za-z0-9_-]{8,128}$",
+            "type": "string",
+          },
+          "postId": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "postId",
+          "body",
+          "idempotencyKey",
+        ],
+        "type": "object",
+      },
+      "name": "unschedule_post",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "destinations": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                },
+                "id": {
+                  "type": "string",
+                },
+                "lastErrorCode": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "provider": {
+                  "type": "string",
+                },
+                "publishType": {
+                  "type": "string",
+                },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "remoteUrl": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "scheduledAt": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "state": {
+                  "type": "string",
+                },
+                "stateReason": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "id",
+                "accountId",
+                "provider",
+                "publishType",
+                "state",
+                "stateReason",
+                "scheduledAt",
+                "publishedAt",
+                "remoteUrl",
+                "lastErrorCode",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "id": {
+            "type": "string",
+          },
+          "publishSummary": {
+            "type": "string",
+          },
+          "scheduleLocal": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "scheduleMode": {
+            "type": "string",
+          },
+          "scheduleTz": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "title": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "post",
+                      "provider",
+                    ],
+                    "type": "string",
+                  },
+                  "text": {
+                    "type": "string",
+                  },
+                  "untrusted": {
+                    "const": true,
+                    "type": "boolean",
+                  },
+                },
+                "required": [
+                  "untrusted",
+                  "source",
+                  "text",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "publishSummary",
+          "scheduleMode",
+          "scheduleLocal",
+          "scheduleTz",
+          "approval",
+          "destinations",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true,
+      },
+      "description": "The media library, newest first: images and videos that are ready or processing. query.kind is image or video, query.limit 1–100 (default 50); pass nextCursor as query.cursor for the next page. Use an item's id in a draft's media. Alt text is untrusted.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "properties": {
+              "cursor": {
+                "type": "string",
+              },
+              "kind": {
+                "enum": [
+                  "image",
+                  "video",
+                ],
+                "type": "string",
+              },
+              "limit": {
+                "type": "string",
+              },
+            },
+            "type": "object",
+          },
+        },
+        "type": "object",
+      },
+      "name": "list_media",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "aiGenerated": {
+                  "type": "boolean",
+                },
+                "altText": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "source": {
+                          "enum": [
+                            "post",
+                            "provider",
+                          ],
+                          "type": "string",
+                        },
+                        "text": {
+                          "type": "string",
+                        },
+                        "untrusted": {
+                          "const": true,
+                          "type": "boolean",
+                        },
+                      },
+                      "required": [
+                        "untrusted",
+                        "source",
+                        "text",
+                      ],
+                      "type": "object",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "bytes": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "createdAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string",
+                },
+                "duplicateOf": {
+                  "anyOf": [
+                    {
+                      "pattern": "^media_[0-9a-hjkmnp-tv-z]{26}$",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "durationMs": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "frameRate": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "type": "number",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "height": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "id": {
+                  "pattern": "^media_[0-9a-hjkmnp-tv-z]{26}$",
+                  "type": "string",
+                },
+                "kind": {
+                  "enum": [
+                    "image",
+                    "video",
+                  ],
+                  "type": "string",
+                },
+                "mime": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "previewUrl": {
+                  "anyOf": [
+                    {
+                      "format": "uri",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "rejectedReason": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "video_stream_missing",
+                        "video_too_short",
+                        "video_too_long",
+                        "video_unreadable",
+                        "video_too_large",
+                        "video_duplicate",
+                      ],
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "sha256": {
+                  "anyOf": [
+                    {
+                      "pattern": "^[0-9a-f]{64}$",
+                      "type": "string",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+                "state": {
+                  "enum": [
+                    "uploading",
+                    "quarantined",
+                    "processing",
+                    "ready",
+                    "rejected",
+                  ],
+                  "type": "string",
+                },
+                "usageCount": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer",
+                },
+                "width": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+              },
+              "required": [
+                "id",
+                "kind",
+                "mime",
+                "bytes",
+                "width",
+                "height",
+                "durationMs",
+                "frameRate",
+                "sha256",
+                "state",
+                "aiGenerated",
+                "altText",
+                "createdAt",
+                "rejectedReason",
+                "duplicateOf",
+                "previewUrl",
+                "usageCount",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+        },
+        "required": [
+          "items",
+          "nextCursor",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true,
+      },
+      "description": "A channel's daily follower counts. query.from and query.to are UTC dates (default the last 30 days, at most 366); a day is listed only when the count changed, and before is the count in effect at the start.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "channelId": {
+            "type": "string",
+          },
+          "query": {
+            "properties": {
+              "from": {
+                "type": "string",
+              },
+              "to": {
+                "type": "string",
+              },
+            },
+            "type": "object",
+          },
+        },
+        "required": [
+          "channelId",
+        ],
+        "type": "object",
+      },
+      "name": "get_channel_metrics",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "day": {
+                    "format": "date",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                    "type": "string",
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                },
+                "required": [
+                  "day",
+                  "value",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "followers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "day": {
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                  "type": "string",
+                },
+                "value": {
+                  "anyOf": [
+                    {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
+              },
+              "required": [
+                "day",
+                "value",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+        },
+        "required": [
+          "followers",
+          "before",
         ],
         "type": "object",
       },

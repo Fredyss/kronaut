@@ -16,6 +16,7 @@ export type Keyed = 'required' | 'generated' | 'none';
 
 export interface ToolArgs {
   readonly params: Readonly<Record<string, string>>;
+  readonly query: Readonly<Record<string, string>> | undefined;
   readonly body: unknown;
   readonly idempotencyKey: string | undefined;
 }
@@ -58,16 +59,24 @@ function pathParams(route: Route): Record<string, z.ZodType> {
 function inputShape(route: Route, keyed: Keyed): Record<string, z.ZodType> {
   return {
     ...pathParams(route),
+    ...(route.query === undefined ? {} : { query: route.query.optional() }),
     ...(route.body === undefined ? {} : { body: route.body }),
     ...(keyed === 'required' ? { idempotencyKey: IdempotencyKey } : {}),
     ...(keyed === 'generated' ? { idempotencyKey: IdempotencyKey.optional() } : {}),
   };
 }
 
+function queryEnvelope(query: z.ZodObject): z.ZodObject {
+  return z.strictObject(
+    Object.fromEntries(Object.keys(query.shape).map((n) => [n, z.string().optional()])),
+  );
+}
+
 function envelopeShape(route: Route, keyed: Keyed): Record<string, z.ZodType> {
   const strings = Object.fromEntries(Object.keys(pathParams(route)).map((n) => [n, z.string()]));
   return {
     ...strings,
+    ...(route.query === undefined ? {} : { query: queryEnvelope(route.query).optional() }),
     ...(route.body === undefined ? {} : { body: z.unknown() }),
     ...(keyed === 'none' ? {} : { idempotencyKey: z.string().optional() }),
   };
@@ -88,11 +97,6 @@ export function buildTool(definition: ToolDefinition, routes: ReadonlyMap<string
   const route = routes.get(definition.route);
   if (route === undefined) {
     throw new Error(`mcp tool ${definition.name}: no route ${definition.route}`);
-  }
-  if (route.query !== undefined) {
-    throw new Error(
-      `mcp tool ${definition.name}: route ${route.id} takes a query, which tools do not pass yet`,
-    );
   }
   const scope = route.action;
   if (scope === null || !isGrantableScope(scope)) {
@@ -120,7 +124,8 @@ export function toolArgs(tool: Tool, parsed: Record<string, unknown>): ToolArgs 
   }
   const given = typeof parsed.idempotencyKey === 'string' ? parsed.idempotencyKey : undefined;
   const idempotencyKey = tool.keyed === 'generated' && given === undefined ? randomUUID() : given;
-  return { params, body: parsed.body, idempotencyKey };
+  const query = parsed.query as Readonly<Record<string, string>> | undefined;
+  return { params, query, body: parsed.body, idempotencyKey };
 }
 
 export function runTool(tool: Tool, invoke: Invoke, args: ToolArgs): Promise<RouteReply> {
