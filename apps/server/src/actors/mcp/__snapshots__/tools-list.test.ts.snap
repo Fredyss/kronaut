@@ -2359,7 +2359,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "idempotentHint": true,
         "readOnlyHint": false,
       },
-      "description": "Schedule a post that a human has approved: approval.state from get_publish_status is approved. An edit of the content or the destinations after the approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. A post without an approval is refused. body is the posts.schedule request body, with expectedVersion.",
+      "description": "Schedule a post. It needs a person's approval (approval.state from get_publish_status is approved), or a live standing approval of this key for each channel whose window and daily cap cover the scheduled time. An edit of the content or the destinations after an approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. mode "queue" takes each channel's next free queue slot (see get_channel_queue). body is the posts.schedule request body, with expectedVersion.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -3585,6 +3585,537 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "required": [
           "items",
           "truncated",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true,
+      },
+      "description": "A channel's weekly queue slots and the next free slots that schedule_approved_post with mode "queue" would take. A channel without slots has a null timezone.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "channelId": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "channelId",
+        ],
+        "type": "object",
+      },
+      "name": "get_channel_queue",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "slots": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "time": {
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                  "type": "string",
+                },
+                "weekday": {
+                  "maximum": 7,
+                  "minimum": 1,
+                  "type": "integer",
+                },
+              },
+              "required": [
+                "weekday",
+                "time",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "timezone": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "upcoming": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "type": "string",
+                },
+                "local": {
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d)$",
+                  "type": "string",
+                },
+                "timezone": {
+                  "type": "string",
+                },
+              },
+              "required": [
+                "at",
+                "local",
+                "timezone",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+        },
+        "required": [
+          "timezone",
+          "slots",
+          "upcoming",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+      },
+      "description": "Move a scheduled post to a new time. body is the posts.reschedule request body, with expectedVersion. The move is checked like scheduling: it needs the post's approval, or a live standing approval of this key for each channel that covers the new time. Moving a post that another key scheduled under its standing approval ends that cover: those destinations go back to draft instead of moving, and the call still succeeds.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "properties": {
+              "acknowledgedCodes": {
+                "items": {
+                  "pattern": "^[a-z_]{1,64}$",
+                  "type": "string",
+                },
+                "maxItems": 32,
+                "type": "array",
+              },
+              "expectedVersion": {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer",
+              },
+              "scheduleLocal": {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+                "type": "string",
+              },
+              "scheduleTz": {
+                "maxLength": 64,
+                "pattern": "^[A-Za-z_]+(\\/[A-Za-z0-9_+-]+)*$",
+                "type": "string",
+              },
+            },
+            "required": [
+              "expectedVersion",
+              "scheduleLocal",
+              "scheduleTz",
+            ],
+            "type": "object",
+          },
+          "idempotencyKey": {
+            "description": "Reuse the same key to retry safely; a different request with it is refused.",
+            "pattern": "^[A-Za-z0-9_-]{8,128}$",
+            "type": "string",
+          },
+          "postId": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "postId",
+          "body",
+          "idempotencyKey",
+        ],
+        "type": "object",
+      },
+      "name": "reschedule_post",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "destinations": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                },
+                "id": {
+                  "type": "string",
+                },
+                "lastErrorCode": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "provider": {
+                  "type": "string",
+                },
+                "publishType": {
+                  "type": "string",
+                },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "remoteUrl": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "scheduledAt": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "state": {
+                  "type": "string",
+                },
+                "stateReason": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "id",
+                "accountId",
+                "provider",
+                "publishType",
+                "state",
+                "stateReason",
+                "scheduledAt",
+                "publishedAt",
+                "remoteUrl",
+                "lastErrorCode",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "id": {
+            "type": "string",
+          },
+          "publishSummary": {
+            "type": "string",
+          },
+          "scheduleLocal": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "scheduleMode": {
+            "type": "string",
+          },
+          "scheduleTz": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "title": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "post",
+                      "provider",
+                    ],
+                    "type": "string",
+                  },
+                  "text": {
+                    "type": "string",
+                  },
+                  "untrusted": {
+                    "const": true,
+                    "type": "boolean",
+                  },
+                },
+                "required": [
+                  "untrusted",
+                  "source",
+                  "text",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "publishSummary",
+          "scheduleMode",
+          "scheduleLocal",
+          "scheduleTz",
+          "approval",
+          "destinations",
+        ],
+        "type": "object",
+      },
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+      },
+      "description": "Take a scheduled post back to draft. body is { expectedVersion }. Scheduling it again needs a new approval, or a live standing approval of this key.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "properties": {
+              "expectedVersion": {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "expectedVersion",
+            ],
+            "type": "object",
+          },
+          "idempotencyKey": {
+            "description": "Reuse the same key to retry safely; a different request with it is refused.",
+            "pattern": "^[A-Za-z0-9_-]{8,128}$",
+            "type": "string",
+          },
+          "postId": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "postId",
+          "body",
+          "idempotencyKey",
+        ],
+        "type": "object",
+      },
+      "name": "unschedule_post",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "postVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer",
+                  },
+                  "requestId": {
+                    "type": "string",
+                  },
+                  "state": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "requestId",
+                  "state",
+                  "postVersion",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "destinations": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                },
+                "id": {
+                  "type": "string",
+                },
+                "lastErrorCode": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "provider": {
+                  "type": "string",
+                },
+                "publishType": {
+                  "type": "string",
+                },
+                "publishedAt": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "remoteUrl": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "scheduledAt": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+                "state": {
+                  "type": "string",
+                },
+                "stateReason": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "id",
+                "accountId",
+                "provider",
+                "publishType",
+                "state",
+                "stateReason",
+                "scheduledAt",
+                "publishedAt",
+                "remoteUrl",
+                "lastErrorCode",
+              ],
+              "type": "object",
+            },
+            "type": "array",
+          },
+          "id": {
+            "type": "string",
+          },
+          "publishSummary": {
+            "type": "string",
+          },
+          "scheduleLocal": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "scheduleMode": {
+            "type": "string",
+          },
+          "scheduleTz": {
+            "type": [
+              "string",
+              "null",
+            ],
+          },
+          "title": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "post",
+                      "provider",
+                    ],
+                    "type": "string",
+                  },
+                  "text": {
+                    "type": "string",
+                  },
+                  "untrusted": {
+                    "const": true,
+                    "type": "boolean",
+                  },
+                },
+                "required": [
+                  "untrusted",
+                  "source",
+                  "text",
+                ],
+                "type": "object",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer",
+          },
+        },
+        "required": [
+          "id",
+          "version",
+          "title",
+          "publishSummary",
+          "scheduleMode",
+          "scheduleLocal",
+          "scheduleTz",
+          "approval",
+          "destinations",
         ],
         "type": "object",
       },
