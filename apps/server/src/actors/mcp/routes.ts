@@ -44,6 +44,7 @@ function invoker(ctx: RequestContext, workspaceId: string, routes: Map<string, R
       return ctx.dispatch({
         route,
         params: { ...args.params, workspaceId },
+        ...(args.query === undefined ? {} : { query: args.query }),
         body: args.body,
         ...(args.idempotencyKey === undefined ? {} : { idempotencyKey: args.idempotencyKey }),
         idempotencyRetentionMs: MCP_IDEMPOTENCY_RETENTION_MS,
