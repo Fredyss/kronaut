@@ -84,7 +84,10 @@
       "gh run rerun *",
       "gh api *",
       "git push origin *",
-      "git fetch origin *"
+      "git fetch origin *",
+      "gh pr ready *",
+      "gh run watch *",
+      "gh run download *"
     ],
     "filesystem": {
       "denyRead": [
