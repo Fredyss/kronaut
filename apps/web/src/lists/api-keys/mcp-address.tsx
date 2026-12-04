@@ -85,7 +85,7 @@ export function McpAddress({ workspaceId }: { readonly workspaceId: string }) {
           {integrationsText.integrations_agent_cloudflare()}
         </label>
         <p className="text-muted-foreground text-sm">{CLIENT_HINT[client]()}</p>
-        <pre className="whitespace-pre-wrap break-all font-mono text-sm">
+        <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm">
           <code>{config}</code>
         </pre>
         <Button
