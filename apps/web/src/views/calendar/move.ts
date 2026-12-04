@@ -13,6 +13,7 @@ import {
   type PostSummary,
   postsKey,
 } from '../../records/posts/queries.ts';
+import { type Covered, coveredBy } from '../../records/standing-approvals/covered.ts';
 import { currentInstant, today } from './time.ts';
 
 const ATTEMPTS = 2;
@@ -33,6 +34,7 @@ export interface Moved {
   readonly post: PostSummary;
   readonly back: Target;
   readonly at: string;
+  readonly covered: readonly Covered[];
 }
 
 export function isMovable(post: PostSummary): post is MovablePost {
@@ -120,6 +122,7 @@ function merged(post: PostSummary, server: Post): PostSummary {
             publishedAt: next.publishedAt,
             remoteUrl: next.remoteUrl,
             lastErrorCode: next.lastErrorCode,
+            standingApprovalId: next.standingApprovalId,
           };
     }),
   };
@@ -204,6 +207,7 @@ export function useMove(workspaceId: string) {
   const send = useCallback(
     async (post: PostSummary, target: Target, options: MoveOptions) => {
       setMoved(null);
+      const covered = coveredBy(post.destinations.filter((d) => d.state === 'scheduled'));
       setPending((current) => new Set(current).add(post.id));
       await queryClient.cancelQueries({ queryKey: rangeKey(workspaceId) });
       const snapshot = queryClient.getQueriesData<PostList>({ queryKey: rangeKey(workspaceId) });
@@ -220,6 +224,7 @@ export function useMove(workspaceId: string) {
             post: result,
             back: options.back,
             at: instantOf(target),
+            covered,
           });
         }
       } catch (error) {

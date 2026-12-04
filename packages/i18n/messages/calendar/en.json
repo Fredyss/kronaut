@@ -32,6 +32,7 @@
   "calendar_move_hint": "Shift and the arrow keys move this post by a day or a week. All of its channels move together.",
   "calendar_moved": "Moved to {when}",
   "calendar_undo": "Undo",
+  "calendar_moved_standing": "The API key can schedule this post again.",
   "calendar_move_in_past": "That time has already passed. Pick a later day.",
   "calendar_move_changed": "Someone else changed this post in the meantime. The calendar now shows the latest version.",
   "calendar_move_approval": "This post needs an approval before it can be moved.",

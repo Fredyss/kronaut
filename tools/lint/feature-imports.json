@@ -296,5 +296,7 @@
   "web/views/calendar -> records/posts/permissions.ts",
   "web/views/calendar -> records/posts/post-editable.ts",
   "web/views/calendar -> records/posts/queries.ts",
+  "web/views/calendar -> records/standing-approvals/covered.ts",
+  "web/views/calendar -> records/standing-approvals/writes.ts",
   "web/views/evergreen -> records/posts/queries.ts"
 ]

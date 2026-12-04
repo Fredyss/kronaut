@@ -76,6 +76,7 @@
 /** @typedef {{}} Calendar_Move_ReapprovalInputs */
 /** @typedef {{}} Calendar_Move_UnavailableInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Calendar_MovedInputs */
+/** @typedef {{}} Calendar_Moved_StandingInputs */
 /** @typedef {{}} Calendar_NavigationInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Calendar_New_Post_AtInputs */
 /** @typedef {{}} Calendar_Next_DayInputs */
@@ -432,6 +433,10 @@ export const calendar_move_unavailable = /** @type {(inputs: Calendar_Move_Unava
 
 export const calendar_moved = /** @type {(inputs: Calendar_MovedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Moved to ${i?.when}`)
+};
+
+export const calendar_moved_standing = /** @type {(inputs: Calendar_Moved_StandingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The API key can schedule this post again.`)
 };
 
 export const calendar_navigation = /** @type {(inputs: Calendar_NavigationInputs) => LocalizedString} */ () => {
