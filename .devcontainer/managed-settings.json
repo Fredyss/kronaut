@@ -15,7 +15,7 @@
       "Bash(gh auth:*)",
       "Bash(git push -*)",
       "Bash(git push * -*)",
-      "Bash(git push *:*)",
+      "Bash(git push *:**)",
       "Bash(git push *+*)",
       "Bash(git push * main)",
       "Bash(git push * main *)",
