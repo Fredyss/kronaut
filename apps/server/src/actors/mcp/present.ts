@@ -69,3 +69,24 @@ export function preview(body: unknown) {
 export function asIs(body: unknown): unknown {
   return body;
 }
+
+const Tag = z.looseObject({ name: z.string() });
+const PostItem = z.looseObject({
+  title: z.string().nullable(),
+  excerpt: z.string(),
+  tags: z.array(Tag),
+});
+const Posts = z.looseObject({ items: z.array(PostItem) });
+
+export function postList(body: unknown): unknown {
+  const list = Posts.parse(body);
+  return {
+    ...list,
+    items: list.items.map((post) => ({
+      ...post,
+      title: maybeUntrusted('post', post.title),
+      excerpt: untrusted('post', post.excerpt),
+      tags: post.tags.map((tag) => ({ ...tag, name: untrusted('post', tag.name) })),
+    })),
+  };
+}

@@ -54,7 +54,12 @@ function ungranted(reply: RouteReply): boolean {
   return denial.success && denial.data.error.details.some((d) => UNGRANTED.has(d.code));
 }
 
-const NO_ARGS: ToolArgs = { params: {}, body: undefined, idempotencyKey: undefined };
+const NO_ARGS: ToolArgs = {
+  params: {},
+  query: undefined,
+  body: undefined,
+  idempotencyKey: undefined,
+};
 
 export async function gatherBrandContext(invoke: Invoke): Promise<RouteReply> {
   const brands = await invoke('brands.list', NO_ARGS);

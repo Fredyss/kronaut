@@ -107,6 +107,20 @@ export function channelsResult(response: z.ZodType): ResultSchema {
   return z.object({ items: z.array(channel) });
 }
 
+export function postListResult(response: z.ZodType): ResultSchema {
+  const post = itemsElement(response);
+  const tags = post.shape.tags;
+  if (!(tags instanceof z.ZodArray && tags.element instanceof z.ZodObject)) {
+    throw new Error('mcp: the route does not answer posts with tags');
+  }
+  const item = post.extend({
+    title: UntrustedText.nullable(),
+    excerpt: UntrustedText,
+    tags: z.array(tags.element.extend({ name: UntrustedText })),
+  });
+  return routeResult(response).extend({ items: z.array(item) });
+}
+
 export function routeResult(response: z.ZodType): ResultSchema {
   if (response instanceof z.ZodObject) return response;
   throw new Error('mcp: the route does not answer an object');
