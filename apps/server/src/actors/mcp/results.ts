@@ -121,6 +121,11 @@ export function postListResult(response: z.ZodType): ResultSchema {
   return routeResult(response).extend({ items: z.array(item) });
 }
 
+export function mediaListResult(response: z.ZodType): ResultSchema {
+  const item = itemsElement(response).extend({ altText: UntrustedText.nullable() });
+  return routeResult(response).extend({ items: z.array(item) });
+}
+
 export function routeResult(response: z.ZodType): ResultSchema {
   if (response instanceof z.ZodObject) return response;
   throw new Error('mcp: the route does not answer an object');
