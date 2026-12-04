@@ -253,6 +253,15 @@ describe('GET /onboarding', () => {
     expect(await progressOf()).toMatchObject({ agentApproved: true, agentPublished: false });
     await published(post, agent, 'r-onboarding-agent');
     expect(await progressOf()).toMatchObject({ agentPublished: true });
+    await owner.withActor({ kind: 'user', id: ownerId }, (trx) =>
+      trx
+        .updateTable('approval_requests')
+        .set({ state: 'revoked' })
+        .where('post_id', '=', internal(post.id))
+        .where('state', '=', 'approved')
+        .execute(),
+    );
+    expect(await progressOf()).toMatchObject({ agentApproved: true });
     expect(await progressOf(fresh)).toEqual(NONE);
   });
 

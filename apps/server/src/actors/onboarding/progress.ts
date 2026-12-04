@@ -62,7 +62,7 @@ export async function readProgress(
               .select(sql`1`.as('one'))
               .whereRef('r.workspace_id', '=', 'p.workspace_id')
               .whereRef('r.post_id', '=', 'p.id')
-              .where('r.state', '=', 'approved'),
+              .where('r.state', 'in', ['approved', 'revoked']),
           ),
           eb.exists(
             eb
