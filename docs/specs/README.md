@@ -27,8 +27,10 @@ The maintainer states an outcome as a GitHub issue labelled `goal`. A planner tu
 
 ## Before a run
 
-- `feature/prd-NNN` exists on origin, created from `main`. Task delivery builds on it, and the run stops without it.
-- With `delivery.auto_merge: false`, each task's pull request into `feature/prd-NNN` stays open for the maintainer to merge, and the maintainer merges `feature/prd-NNN` into `main` at the end.
+- `factory check PRD-NNN --spec <branch> --host-gates` passes. `host_commands.required` is set, so every check and run needs `--host-gates`.
+- `delivery.mode: prd` builds every task of a PRD on one branch and opens one pull request into `main`, with the spec and the code. The maintainer reviews and merges that one.
+- Under `delivery.mode: task`, task pull requests target `feature/prd-NNN`, which the run creates from `main` when it's missing. With `delivery.auto_merge: false`, each one waits for the maintainer, who merges `feature/prd-NNN` into `main` at the end.
+- Switch the mode only between PRDs. Under `prd` mode a build starts from the spec commit and rebases onto `main`, so code already on `feature/prd-NNN` is not in it.
 
 ## Docs change at spec time
 

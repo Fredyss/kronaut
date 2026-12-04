@@ -199,7 +199,7 @@ models:
     implementer: opus
 
 delivery:
-  mode: task
+  mode: prd
   feature_branch_prefix: feature/
   auto_merge: false
 
