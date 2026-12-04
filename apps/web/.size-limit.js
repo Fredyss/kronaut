@@ -71,7 +71,7 @@ const LAZY = {
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
-const PENDING = new Set(['standing approvals JS', 'standing approvals shared JS']);
+const PENDING = new Set();
 
 const ASSET_FILES = readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
 
