@@ -26,6 +26,7 @@ export function useRevokeStanding(workspaceId: string) {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: standingApprovalsKey(workspaceId) });
       void queryClient.invalidateQueries({ queryKey: ['posts', workspaceId] });
+      void queryClient.invalidateQueries({ queryKey: ['needs-action', workspaceId] });
     },
   });
 }

@@ -31,10 +31,12 @@ function failed(id: string, standingApprovalId: string | null) {
   };
 }
 
-function inbox(items: unknown[]) {
+function inbox(items: unknown[], afterRevoke: unknown[] = items) {
+  let revoked = false;
   return mount((call) => {
     if (call.path === '/v1/workspaces/ws_1/needs-action') {
-      return Response.json({ items, total: items.length, truncated: false });
+      const shown = revoked ? afterRevoke : items;
+      return Response.json({ items: shown, total: shown.length, truncated: false });
     }
     if (call.path === LIST_PATH) {
       const standing = {
@@ -52,7 +54,10 @@ function inbox(items: unknown[]) {
       };
       return Response.json({ items: [standing] });
     }
-    if (call.path === `${LIST_PATH}/sa_1/revoke`) return new Response(null, { status: 204 });
+    if (call.path === `${LIST_PATH}/sa_1/revoke`) {
+      revoked = true;
+      return new Response(null, { status: 204 });
+    }
     return undefined;
   }, '/inbox');
 }
@@ -85,8 +90,9 @@ describe('inbox standing approval notice', () => {
     expect(screen.getAllByText(NOTICE)).toHaveLength(1);
   });
 
-  it('revokes sa_1 from the row after the confirm', async () => {
-    const { mutations } = inbox([failed('dst_s', 'sa_1')]);
+  it('revokes sa_1 from the row after the confirm and shows what the revoke blocked', async () => {
+    const blocked = { ...failed('dst_b', null), state: 'blocked', reason: 'policy_denied' };
+    const { mutations } = inbox([failed('dst_s', 'sa_1')], [failed('dst_s', 'sa_1'), blocked]);
     const li = await row('Hello dst_s');
     fireEvent.click(await within(li).findByRole('button', { name: 'Revoke standing approval' }));
     expect(mutations()).toEqual([]);
@@ -95,5 +101,6 @@ describe('inbox standing approval notice', () => {
     await waitFor(() =>
       expect(mutations().map((c) => c.path)).toEqual([`${LIST_PATH}/sa_1/revoke`]),
     );
+    expect(await row('Hello dst_b')).toBeDefined();
   });
 });
