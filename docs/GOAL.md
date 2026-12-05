@@ -28,10 +28,16 @@ Outcomes 4 and 5 come after the first release.
 
 A line above is done only when evidence from outside the repository backs it. A merged PR or a green test run is not proof.
 
-- **The agent run:** one fixed brief, run 10 times through MCP by each of two agents from different vendors, passes at least 9 times for each agent. A pass goes from reading the brand context through drafting, attaching media, approval by a standing approval, scheduling and publishing, to reading the result back. The logs of every run are kept, failures included.
+- **The agent run:**
+  - Two agents from different vendors, each connecting to MCP with its own API key, run one fixed brief 10 times. Every run posts to the same two or more networks.
+  - A run passes when the agent reads the brand context, drafts, attaches media, schedules a few minutes ahead under a standing approval (it doesn't cover publishing at once), every destination reaches `published`, and the agent reads the result back. A script judges each pass from Kronaut's API and the networks, not from the agent's own report.
+  - Each agent passes at least 9 of its 10 runs. A run refused by the daily cap counts as failed, so the cap is set to cover the runs.
+  - The brief makes each post's text unique per run, so a network's duplicate check doesn't decide the result.
+  - One more run per agent asks a person to approve a single post instead, and passes the same way.
+  - The logs of every run, failures included, are kept where a reviewer can read them, with every key and token removed.
 - **A live post:** each network in the run has a permalink that opens while logged out, recorded with its date.
-- **Staying live:** a daily post to a test account on each of those networks runs 7 days in a row with no `failed` and no `unconfirmed` destination.
-- **Self-hosting:** someone who didn't write the guide, or a fresh agent in a clean machine, gets from an empty server to the agent run with the guide alone and no help. Each place they get stuck is fixed in the guide.
+- **Staying live:** on each of those networks, one post a day to a test account reaches `published`, 7 days in a row. If it goes through a standing approval, it uses its own API key, so it never takes the runs' cap.
+- **Self-hosting:** someone who didn't write the guide gets from an empty server to the agent run with the guide alone and no help from its authors. An agent in a clean machine may do the server steps for them, but registering the network apps, connecting the channels and granting the standing approval stay with a person, since no agent may do them. Each place the run gets stuck is fixed in the guide, and the test runs again until it gets through.
 
 Proof runs use test accounts only, never a production account.
 
