@@ -35,7 +35,7 @@ A line above is done only when evidence from outside the repository backs it. A 
   - The brief makes each post's text unique per run, so a network's duplicate check doesn't decide the result.
   - One more run per agent uses a key with no standing approval on those channels. The agent asks a person to approve a single post, and the run passes only if the post publishes under that person's approval.
   - The logs of every run, failures included, are kept where a reviewer can read them, with every key and token removed.
-- **A live post:** each network in the run has a permalink that opens while logged out, recorded with its date.
+- **A live post:** each network in the run has a permalink that opens while logged out, recorded with its date. So the run uses networks and post types whose public posts give one; one that doesn't can't serve as a proof network.
 - **Staying live:** on each of those networks, one post a day to a test account reaches `published`, 7 days in a row. If it goes through a standing approval, it uses its own API key, so it never takes the runs' cap.
 - **Self-hosting:** someone who didn't write the guide gets from an empty server to the agent run with the guide alone and no help from its authors. An agent in a clean machine may do the server steps for them, but registering the network apps, connecting the channels and granting the standing approval stay with a person, since no agent may do them. Each place the run gets stuck is fixed in the guide, and the test runs again until it gets through.
 
