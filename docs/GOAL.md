@@ -24,6 +24,17 @@ Business owners and anyone else who wants their posts planned without learning t
 
 Outcomes 4 and 5 come after the first release.
 
+### What counts as proof
+
+A line above is done only when evidence from outside the repository backs it. A merged PR or a green test run is not proof.
+
+- **The agent run:** one fixed brief, run 10 times through MCP by each of two agents from different vendors, passes at least 9 times for each agent. A pass goes from reading the brand context through drafting, attaching media, approval by a standing approval, scheduling and publishing, to reading the result back. The logs of every run are kept, failures included.
+- **A live post:** each network in the run has a permalink that opens while logged out, recorded with its date.
+- **Staying live:** a daily post to a test account on each of those networks runs 7 days in a row with no `failed` and no `unconfirmed` destination.
+- **Self-hosting:** someone who didn't write the guide, or a fresh agent in a clean machine, gets from an empty server to the agent run with the guide alone and no help. Each place they get stuck is fixed in the guide.
+
+Proof runs use test accounts only, never a production account.
+
 ## Not goals
 
 - **Matching another scheduler feature for feature.** A network or a feature is built when the goal or a user asks for it, not to complete a list.
