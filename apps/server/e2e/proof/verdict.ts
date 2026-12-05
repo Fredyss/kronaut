@@ -10,13 +10,13 @@ export type Destination = {
   readonly scheduledAt: string | null;
   readonly remoteUrl: string | null;
   readonly standingApprovalId: string | null;
+  readonly mediaCount: number;
 };
 
 export type RunPost = {
   readonly id: string;
   readonly createdAt: string;
   readonly scheduleMode: string;
-  readonly mediaCount: number;
   readonly destinations: readonly Destination[];
 };
 
@@ -35,6 +35,8 @@ export type Evidence = {
 };
 
 export type Verdict = { readonly pass: boolean; readonly failures: readonly string[] };
+
+const TIMED_MODES = new Set(['instant', 'local_per_destination']);
 
 const LEAD = Temporal.Duration.from({ minutes: 1 });
 
@@ -77,6 +79,7 @@ function destinationFailures(post: RunPost, evidence: Evidence): string[] {
   const failures: string[] = [];
   for (const d of post.destinations) {
     if (d.state !== 'published') failures.push(`${d.provider}: ${d.state}, not published`);
+    if (d.mediaCount === 0) failures.push(`${d.provider}: no media attached`);
     if (d.remoteUrl === null) failures.push(`${d.provider}: no permalink`);
     else if (evidence.permalinks.get(d.remoteUrl) !== true) {
       failures.push(`${d.provider}: run text not shown logged out at ${d.remoteUrl}`);
@@ -94,8 +97,9 @@ function postFailures(evidence: Evidence): string[] {
   if (post === undefined) return ['no post carries the run text'];
   if (rest.length > 0) return [`${evidence.posts.length} posts carry the run text, expected 1`];
   const failures = destinationFailures(post, evidence);
-  if (post.mediaCount === 0) failures.push('no media attached');
-  if (post.scheduleMode === 'asap') failures.push('scheduled to publish at once');
+  if (!TIMED_MODES.has(post.scheduleMode)) {
+    failures.push(`schedule mode ${post.scheduleMode}, not a time ahead`);
+  }
   const got = new Set(post.destinations.map((d) => d.provider));
   for (const p of evidence.providers) {
     if (!got.has(p)) failures.push(`no destination on ${p}`);

@@ -27,6 +27,7 @@ const FullPost = z.looseObject({
       scheduledAt: z.string().nullable(),
       remoteUrl: z.string().nullable(),
       standingApprovalId: z.string().nullable(),
+      variant: z.number().int().nullable(),
     }),
   ),
 });
@@ -47,26 +48,26 @@ async function getJson(api: APIRequestContext, path: string): Promise<unknown> {
   return response.json();
 }
 
-function toRunPost(post: z.infer<typeof FullPost>): RunPost {
-  const all = [post.items, ...post.variants.map((v) => v.items)].flat();
-  const mediaCount = all.reduce((sum, item) => sum + item.media.length, 0);
+type Post = z.infer<typeof FullPost>;
+
+function mediaOf(post: Post, variant: number | null): number {
+  const items = variant === null ? post.items : (post.variants[variant]?.items ?? []);
+  return items.reduce((sum, item) => sum + item.media.length, 0);
+}
+
+function toRunPost(post: Post): RunPost {
   const destinations = post.destinations.map(
-    ({ id, provider, state, scheduledAt, remoteUrl, standingApprovalId }) => ({
+    ({ id, provider, state, scheduledAt, remoteUrl, standingApprovalId, variant }) => ({
       id,
       provider,
       state,
       scheduledAt,
       remoteUrl,
       standingApprovalId,
+      mediaCount: mediaOf(post, variant),
     }),
   );
-  return {
-    id: post.id,
-    createdAt: post.createdAt,
-    scheduleMode: post.scheduleMode,
-    mediaCount,
-    destinations,
-  };
+  return { id: post.id, createdAt: post.createdAt, scheduleMode: post.scheduleMode, destinations };
 }
 
 function toApproved(body: unknown): ApprovedRequest[] {

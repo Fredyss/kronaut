@@ -12,6 +12,7 @@ function dest(over: Partial<Destination> & { provider: string }): Destination {
     scheduledAt: '2026-12-05T10:05:00Z',
     remoteUrl: over.provider === 'bluesky' ? URL_A : URL_B,
     standingApprovalId: 'sa_1',
+    mediaCount: 1,
     ...over,
   };
 }
@@ -37,7 +38,6 @@ function evidence(over: Partial<Evidence> = {}): Evidence {
         id: 'post_1',
         createdAt: '2026-12-05T10:00:00Z',
         scheduleMode: 'instant',
-        mediaCount: 1,
         destinations: [dest({ provider: 'bluesky' }), dest({ provider: 'mastodon' })],
       },
     ],
@@ -51,12 +51,9 @@ function evidence(over: Partial<Evidence> = {}): Evidence {
   };
 }
 
-function onePost(
-  destinations: Destination[],
-  extra: { mediaCount?: number; scheduleMode?: string } = {},
-) {
+function onePost(destinations: Destination[], extra: { scheduleMode?: string } = {}) {
   const base = { id: 'post_1', createdAt: '2026-12-05T10:00:00Z', scheduleMode: 'instant' };
-  return [{ ...base, mediaCount: 1, destinations, ...extra }];
+  return [{ ...base, destinations, ...extra }];
 }
 
 describe('judge', () => {
@@ -83,14 +80,14 @@ describe('judge', () => {
   it('fails a post published at once, with no media or missing a network', () => {
     const verdict = judge(
       evidence({
-        posts: onePost([dest({ provider: 'bluesky', scheduledAt: '2026-12-05T10:00:30Z' })], {
-          mediaCount: 0,
-        }),
+        posts: onePost([
+          dest({ provider: 'bluesky', scheduledAt: '2026-12-05T10:00:30Z', mediaCount: 0 }),
+        ]),
       }),
     );
     expect(verdict.failures).toEqual([
+      'bluesky: no media attached',
       'bluesky: scheduled less than a minute ahead',
-      'no media attached',
       'no destination on mastodon',
     ]);
   });
@@ -103,7 +100,7 @@ describe('judge', () => {
         }),
       }),
     );
-    expect(verdict.failures).toEqual(['scheduled to publish at once']);
+    expect(verdict.failures).toEqual(['schedule mode asap, not a time ahead']);
   });
 
   it('fails no post and two posts carrying the run text', () => {
