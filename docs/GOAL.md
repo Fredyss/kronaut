@@ -18,7 +18,7 @@ Business owners and anyone else who wants their posts planned without learning t
 
 ## Done for the first release
 
-- Outcome 1 holds on `main` and is proven by one agent run, from a draft to a live post, on at least two networks.
+- Outcome 1 holds on `main` and is proven by the agent run below, from a draft to a live post, on at least two networks.
 - Outcome 3 is built ([ADR-0084](adr/0084-standing-approval-for-an-api-key.md)).
 - The self-hosting guide gets a new owner from an empty server to that agent run.
 
@@ -30,14 +30,14 @@ A line above is done only when evidence from outside the repository backs it. A 
 
 - **The agent run:**
   - Two agents from different vendors, each connecting to MCP with its own API key, run one fixed brief 10 times. Every run posts to the same two or more networks.
-  - A run passes when the agent reads the brand context, drafts, attaches media, schedules a few minutes ahead under a standing approval (it doesn't cover publishing at once), every destination reaches `published`, and the agent reads the result back. A script judges each pass from Kronaut's API and the networks, not from the agent's own report.
+  - A run passes when the agent reads the brand context, drafts, attaches media, schedules a few minutes ahead under a standing approval (it doesn't cover publishing at once), every destination reaches `published`, and the agent reads the result back. A script judges each pass from Kronaut's API and a logged-out fetch of each post's permalink, not from the agent's own report, so it works where a network's API can't read a post back.
   - Each agent passes at least 9 of its 10 runs. A run refused by the daily cap counts as failed, so the cap is set to cover the runs.
   - The brief makes each post's text unique per run, so a network's duplicate check doesn't decide the result.
-  - One more run per agent uses a key with no standing approval on those channels. The agent asks a person to approve a single post, and the run passes only if the post publishes under that person's approval.
+  - One more run per agent uses a key with no standing approval on those channels. The agent asks a person to approve a single post. The run passes as above, except that every destination publishes under that person's approval instead of a standing approval, and the script checks which approval covered each one.
   - The logs of every run, failures included, are kept where a reviewer can read them, with every key and token removed.
 - **A live post:** each network in the run has a permalink that opens while logged out, recorded with its date. So the run uses networks and post types whose public posts give one; one that doesn't can't serve as a proof network.
-- **Staying live:** on each of those networks, one post a day to a test account reaches `published`, 7 days in a row. If it goes through a standing approval, it uses its own API key, so it never takes the runs' cap.
-- **Self-hosting:** someone who didn't write the guide gets from an empty server to the agent run with the guide alone and no help from its authors. An agent in a clean machine may do the server steps for them, but registering the network apps, connecting the channels and granting the standing approval stay with a person, since no agent may do them. Each place the run gets stuck is fixed in the guide, and the test runs again until it gets through.
+- **Staying live:** on each of those networks, one post a day to a test account, with text unique to its day, reaches `published`, 7 days in a row. If it goes through a standing approval, it uses its own API key, so it never takes the runs' cap.
+- **Self-hosting:** someone who didn't write the guide gets from an empty server to the agent run with the guide alone and no help from its authors. An agent in a clean machine may do the server steps for them, but registering the network apps, connecting the channels and granting the standing approval stay with a person, since no agent may do them. Each place the run gets stuck is fixed in the guide. The test then starts again from an empty server with someone who hasn't tried it before, until a run gets through.
 
 Proof runs use test accounts only, never a production account.
 
