@@ -33,7 +33,7 @@ A line above is done only when evidence from outside the repository backs it. A 
   - A run passes when the agent reads the brand context, drafts, attaches media, schedules a few minutes ahead under a standing approval (it doesn't cover publishing at once), every destination reaches `published`, and the agent reads the result back. A script judges each pass from Kronaut's API and the networks, not from the agent's own report.
   - Each agent passes at least 9 of its 10 runs. A run refused by the daily cap counts as failed, so the cap is set to cover the runs.
   - The brief makes each post's text unique per run, so a network's duplicate check doesn't decide the result.
-  - One more run per agent asks a person to approve a single post instead, and passes the same way.
+  - One more run per agent uses a key with no standing approval on those channels. The agent asks a person to approve a single post, and the run passes only if the post publishes under that person's approval.
   - The logs of every run, failures included, are kept where a reviewer can read them, with every key and token removed.
 - **A live post:** each network in the run has a permalink that opens while logged out, recorded with its date.
 - **Staying live:** on each of those networks, one post a day to a test account reaches `published`, 7 days in a row. If it goes through a standing approval, it uses its own API key, so it never takes the runs' cap.
