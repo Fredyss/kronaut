@@ -15,7 +15,6 @@ const Items = z.array(z.looseObject({ role: z.string(), media: z.array(z.unknown
 
 const FullPost = z.looseObject({
   id: z.string(),
-  createdAt: z.string(),
   scheduleMode: z.string(),
   items: Items,
   variants: z.array(z.looseObject({ items: Items })),
@@ -25,6 +24,7 @@ const FullPost = z.looseObject({
       provider: z.string(),
       state: z.string(),
       scheduledAt: z.string().nullable(),
+      frozenAt: z.string().nullable(),
       remoteUrl: z.string().nullable(),
       standingApprovalId: z.string().nullable(),
       variant: z.number().int().nullable(),
@@ -57,17 +57,18 @@ function mediaOf(post: Post, variant: number | null): number {
 
 function toRunPost(post: Post): RunPost {
   const destinations = post.destinations.map(
-    ({ id, provider, state, scheduledAt, remoteUrl, standingApprovalId, variant }) => ({
+    ({ id, provider, state, scheduledAt, frozenAt, remoteUrl, standingApprovalId, variant }) => ({
       id,
       provider,
       state,
       scheduledAt,
+      frozenAt,
       remoteUrl,
       standingApprovalId,
       mediaCount: mediaOf(post, variant),
     }),
   );
-  return { id: post.id, createdAt: post.createdAt, scheduleMode: post.scheduleMode, destinations };
+  return { id: post.id, scheduleMode: post.scheduleMode, destinations };
 }
 
 function toApproved(body: unknown): ApprovedRequest[] {

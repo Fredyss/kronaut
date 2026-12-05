@@ -3052,6 +3052,10 @@ export type PostsCreateResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -3188,6 +3192,10 @@ export type PostsGetResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -3332,6 +3340,10 @@ export type PostsUpdateResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -3515,6 +3527,10 @@ export type PostsRequestApprovalResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -3625,6 +3641,10 @@ export type PostsCancelResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -3736,6 +3756,10 @@ export type DestinationsCancelResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -3847,6 +3871,10 @@ export type DestinationsMarkPublishedResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -3968,6 +3996,10 @@ export type DestinationsSendAgainResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -4076,6 +4108,10 @@ export type PostsDuplicateResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -4393,6 +4429,10 @@ export type PostsRescheduleResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -4523,6 +4563,10 @@ export type PostsScheduleResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;
@@ -4712,6 +4756,10 @@ export type PostsUnscheduleResponses = {
         destinations: Array<{
             accountId: string;
             deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
             provider: string;

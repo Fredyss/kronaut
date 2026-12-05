@@ -226,3 +226,22 @@ describe('standingApprovalId in needs-action', () => {
     expect(await standingInGet(post)).toEqual([standing.id]);
   });
 });
+
+describe('frozenAt on post reads', () => {
+  it('is null for a draft and the time of the schedule call once scheduled', async () => {
+    const drafted = await create(ownerAuth, draft());
+    const before = Temporal.Now.instant();
+    const post = await scheduled(await create(ownerAuth, draft()));
+    const after = Temporal.Now.instant();
+    const frozen = async (p: PostDto) => {
+      const response = await call('GET', `posts/${p.id}`, ownerAuth);
+      const body = (await response.json()) as { destinations: { frozenAt: string | null }[] };
+      return body.destinations.map((d) => d.frozenAt);
+    };
+    expect(await frozen(drafted)).toEqual([null]);
+    const [at] = await frozen(post);
+    const instant = Temporal.Instant.from(at ?? '');
+    expect(Temporal.Instant.compare(instant, before.subtract({ seconds: 1 }))).toBe(1);
+    expect(Temporal.Instant.compare(instant, after.add({ seconds: 1 }))).toBe(-1);
+  });
+});

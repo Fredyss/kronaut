@@ -49,7 +49,7 @@ Use `--mode person` for the person-approved run. Give `--since` in UTC with a `Z
 A run passes when all of these hold:
 
 - Exactly one post carries the token, with a destination on every network in `--providers`, and each destination's own text has media attached.
-- The post was scheduled for a time, not to publish at once. Every destination is `published`, was scheduled at least a minute after the post was created, and its permalink shows the token to a logged-out browser.
+- The post was scheduled for a time, not to publish at once. Every destination is `published`, was scheduled for at least a minute after the schedule call (the destination's `frozenAt`), and its permalink shows the token to a logged-out browser.
 - Standing runs: every destination went out under a standing approval. Person runs: none did, and an approved request with a person's decision binds each one.
 - The log shows `get_brand_context`, `draft_campaign` and `schedule_approved_post` (plus `request_approval` for a person run), and a `get_publish_status` after the last schedule. The log has no timestamps, so this checks call order only; read the log to see that the agent kept checking until each destination published.
 

@@ -10,6 +10,7 @@ function dest(over: Partial<Destination> & { provider: string }): Destination {
     id: `dst_${over.provider}`,
     state: 'published',
     scheduledAt: '2026-12-05T10:05:00Z',
+    frozenAt: '2026-12-05T10:00:00Z',
     remoteUrl: over.provider === 'bluesky' ? URL_A : URL_B,
     standingApprovalId: 'sa_1',
     mediaCount: 1,
@@ -36,7 +37,6 @@ function evidence(over: Partial<Evidence> = {}): Evidence {
     posts: [
       {
         id: 'post_1',
-        createdAt: '2026-12-05T10:00:00Z',
         scheduleMode: 'instant',
         destinations: [dest({ provider: 'bluesky' }), dest({ provider: 'mastodon' })],
       },
@@ -52,7 +52,7 @@ function evidence(over: Partial<Evidence> = {}): Evidence {
 }
 
 function onePost(destinations: Destination[], extra: { scheduleMode?: string } = {}) {
-  const base = { id: 'post_1', createdAt: '2026-12-05T10:00:00Z', scheduleMode: 'instant' };
+  const base = { id: 'post_1', scheduleMode: 'instant' };
   return [{ ...base, destinations, ...extra }];
 }
 
@@ -101,6 +101,21 @@ describe('judge', () => {
       }),
     );
     expect(verdict.failures).toEqual(['schedule mode asap, not a time ahead']);
+  });
+
+  it('fails an instant schedule at the time of the call, however long ago the post was drafted', () => {
+    const verdict = judge(
+      evidence({
+        mode: 'person',
+        posts: onePost([
+          dest({ provider: 'bluesky', standingApprovalId: null, frozenAt: '2026-12-05T10:04:30Z' }),
+          dest({ provider: 'mastodon', standingApprovalId: null }),
+        ]),
+        approved: [{ destinationIds: ['dst_bluesky', 'dst_mastodon'], approvedBy: 'user_1' }],
+        calls: calls('request_approval', ...FULL.map((c) => c.name)),
+      }),
+    );
+    expect(verdict.failures).toEqual(['bluesky: scheduled less than a minute ahead']);
   });
 
   it('fails no post and two posts carrying the run text', () => {
