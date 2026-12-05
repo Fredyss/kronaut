@@ -1,4 +1,5 @@
 import { type APIRequestContext, request } from '@playwright/test';
+import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { ApprovedRequest, RunPost } from './verdict.ts';
 
@@ -10,11 +11,14 @@ export type ApiConfig = {
 
 const ListPage = z.object({ items: z.array(z.object({ id: z.string() })) });
 
+const Items = z.array(z.looseObject({ role: z.string(), media: z.array(z.unknown()) }));
+
 const FullPost = z.looseObject({
   id: z.string(),
   createdAt: z.string(),
-  items: z.array(z.looseObject({ role: z.string(), media: z.array(z.unknown()) })),
-  variants: z.unknown(),
+  scheduleMode: z.string(),
+  items: Items,
+  variants: z.array(z.looseObject({ items: Items })),
   destinations: z.array(
     z.looseObject({
       id: z.string(),
@@ -37,8 +41,6 @@ const Requests = z.object({
   ),
 });
 
-const DAY_MS = 86_400_000;
-
 async function getJson(api: APIRequestContext, path: string): Promise<unknown> {
   const response = await api.get(path);
   if (!response.ok()) throw new Error(`GET ${path} answered ${response.status()}`);
@@ -46,7 +48,8 @@ async function getJson(api: APIRequestContext, path: string): Promise<unknown> {
 }
 
 function toRunPost(post: z.infer<typeof FullPost>): RunPost {
-  const mediaCount = post.items.reduce((sum, item) => sum + item.media.length, 0);
+  const all = [post.items, ...post.variants.map((v) => v.items)].flat();
+  const mediaCount = all.reduce((sum, item) => sum + item.media.length, 0);
   const destinations = post.destinations.map(
     ({ id, provider, state, scheduledAt, remoteUrl, standingApprovalId }) => ({
       id,
@@ -57,7 +60,13 @@ function toRunPost(post: z.infer<typeof FullPost>): RunPost {
       standingApprovalId,
     }),
   );
-  return { id: post.id, createdAt: post.createdAt, mediaCount, destinations };
+  return {
+    id: post.id,
+    createdAt: post.createdAt,
+    scheduleMode: post.scheduleMode,
+    mediaCount,
+    destinations,
+  };
 }
 
 function toApproved(body: unknown): ApprovedRequest[] {
@@ -78,8 +87,12 @@ export async function readRun(config: ApiConfig, token: string, since: string): 
   });
   try {
     const base = `/v1/workspaces/${config.workspaceId}/posts`;
-    const to = new Date(Date.parse(since) + DAY_MS).toISOString();
-    const page = ListPage.parse(await getJson(api, `${base}?from=${since}&to=${to}`));
+    const from = Temporal.Instant.from(since);
+    const window = new URLSearchParams({
+      from: from.toString(),
+      to: from.add({ hours: 24 }).toString(),
+    });
+    const page = ListPage.parse(await getJson(api, `${base}?${window}`));
     const posts: RunPost[] = [];
     const approved: ApprovedRequest[] = [];
     for (const { id } of page.items) {

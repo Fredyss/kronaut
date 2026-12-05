@@ -1,11 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readRun } from './api.ts';
+import { type ApiConfig, readRun } from './api.ts';
 import { showsLoggedOut } from './permalink.ts';
 import { redact } from './redact.ts';
 import { toolCalls } from './transcript.ts';
-import { judge, type Mode } from './verdict.ts';
+import { judge, type Mode, type RunPost, type Verdict } from './verdict.ts';
 
 const ENV = ['KRONAUT_URL', 'KRONAUT_WORKSPACE', 'KRONAUT_JUDGE_KEY'] as const;
 
@@ -42,18 +42,33 @@ function options() {
   return { token, since, mode: mode as Mode, providers: providers.split(','), log, out };
 }
 
+type Opts = ReturnType<typeof options>;
+type Outcome = { verdict: Verdict; posts: readonly RunPost[] };
+
+async function evaluate(opts: Opts, api: ApiConfig, raw: string): Promise<Outcome> {
+  try {
+    const run = await readRun(api, opts.token, opts.since);
+    const urls = run.posts.flatMap((p) => p.destinations.flatMap((d) => d.remoteUrl ?? []));
+    const permalinks = await showsLoggedOut(urls, opts.token);
+    return {
+      verdict: judge({ ...opts, ...run, calls: toolCalls(raw), permalinks }),
+      posts: run.posts,
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { verdict: { pass: false, failures: [`not judged: ${reason}`] }, posts: [] };
+  }
+}
+
 async function main(): Promise<boolean> {
   const opts = options();
   const [baseUrl, workspaceId, key] = ENV.map(env) as [string, string, string];
-  const raw = await readFile(opts.log, 'utf8');
-  const run = await readRun({ baseUrl, workspaceId, key }, opts.token, opts.since);
-  const urls = run.posts.flatMap((p) => p.destinations.flatMap((d) => d.remoteUrl ?? []));
-  const permalinks = await showsLoggedOut(urls, opts.token);
-  const verdict = judge({ ...opts, ...run, calls: toolCalls(raw), permalinks });
   const secrets = [key, process.env.KRONAUT_AGENT_KEY ?? ''];
+  const raw = await readFile(opts.log, 'utf8');
   await mkdir(opts.out, { recursive: true });
   await writeFile(join(opts.out, `${opts.token}.jsonl`), redact(raw, secrets));
-  const record = { token: opts.token, mode: opts.mode, ...verdict, posts: run.posts };
+  const { verdict, posts } = await evaluate(opts, { baseUrl, workspaceId, key }, raw);
+  const record = { run: opts.token, mode: opts.mode, ...verdict, posts };
   await writeFile(
     join(opts.out, `${opts.token}.verdict.json`),
     redact(JSON.stringify(record, null, 2), secrets),

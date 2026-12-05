@@ -1,3 +1,4 @@
+import { Temporal } from 'temporal-polyfill';
 import type { ToolCall } from './transcript.ts';
 
 export type Mode = 'standing' | 'person';
@@ -14,6 +15,7 @@ export type Destination = {
 export type RunPost = {
   readonly id: string;
   readonly createdAt: string;
+  readonly scheduleMode: string;
   readonly mediaCount: number;
   readonly destinations: readonly Destination[];
 };
@@ -34,7 +36,7 @@ export type Evidence = {
 
 export type Verdict = { readonly pass: boolean; readonly failures: readonly string[] };
 
-const LEAD_MS = 60_000;
+const LEAD = Temporal.Duration.from({ minutes: 1 });
 
 function firstIndex(calls: readonly ToolCall[], name: string): number {
   return calls.find((c) => c.name === name)?.index ?? -1;
@@ -65,8 +67,10 @@ function approvalFailure(d: Destination, mode: Mode, approved: readonly Approved
 
 function leadFailure(d: Destination, createdAt: string): string | null {
   if (d.scheduledAt === null) return `${d.provider}: not scheduled ahead`;
-  const lead = Date.parse(d.scheduledAt) - Date.parse(createdAt);
-  return lead >= LEAD_MS ? null : `${d.provider}: scheduled less than a minute ahead`;
+  const lead = Temporal.Instant.from(createdAt).until(Temporal.Instant.from(d.scheduledAt));
+  return Temporal.Duration.compare(lead, LEAD) >= 0
+    ? null
+    : `${d.provider}: scheduled less than a minute ahead`;
 }
 
 function destinationFailures(post: RunPost, evidence: Evidence): string[] {
@@ -91,6 +95,7 @@ function postFailures(evidence: Evidence): string[] {
   if (rest.length > 0) return [`${evidence.posts.length} posts carry the run text, expected 1`];
   const failures = destinationFailures(post, evidence);
   if (post.mediaCount === 0) failures.push('no media attached');
+  if (post.scheduleMode === 'asap') failures.push('scheduled to publish at once');
   const got = new Set(post.destinations.map((d) => d.provider));
   for (const p of evidence.providers) {
     if (!got.has(p)) failures.push(`no destination on ${p}`);

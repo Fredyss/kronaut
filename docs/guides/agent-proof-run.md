@@ -44,13 +44,13 @@ node apps/server/e2e/proof/judge.ts \
   --log run.jsonl --out proof-logs/claude
 ```
 
-Use `--mode person` for the person-approved run. The script prints `PASS` or `FAIL` with each reason and exits 1 on a fail. It writes two files into `--out`: the agent's log and the verdict, both with every `kro_` key, bearer token, secret field and the two keys from the environment removed. Keep every run's files, failures included, where a reviewer can read them.
+Use `--mode person` for the person-approved run. Give `--since` in UTC with a `Z`. The script prints `PASS` or `FAIL` with each reason and exits 1 on a fail. It writes the agent's log into `--out` first, then the verdict; a run it can't judge (the API or the browser fails) is a `FAIL` with the reason. Both files have every `kro_` key, bearer token, secret field and the two keys from the environment removed. Keep every run's files, failures included, where a reviewer can read them.
 
 A run passes when all of these hold:
 
 - Exactly one post carries the token, with media attached and a destination on every network in `--providers`.
-- Every destination is `published`, was scheduled at least a minute after the post was created, and its permalink shows the token to a logged-out browser.
+- The post was scheduled for a time, not to publish at once. Every destination is `published`, was scheduled at least a minute after the post was created, and its permalink shows the token to a logged-out browser.
 - Standing runs: every destination went out under a standing approval. Person runs: none did, and an approved request with a person's decision binds each one.
-- The log shows `get_brand_context`, `draft_campaign` and `schedule_approved_post` (plus `request_approval` for a person run), and a `get_publish_status` after the last schedule.
+- The log shows `get_brand_context`, `draft_campaign` and `schedule_approved_post` (plus `request_approval` for a person run), and a `get_publish_status` after the last schedule. The log has no timestamps, so this checks call order only; read the log to see that the agent kept checking until each destination published.
 
 Each agent needs at least 9 passes in its 10 standing runs, and a pass in its person run.

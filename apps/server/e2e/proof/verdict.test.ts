@@ -36,6 +36,7 @@ function evidence(over: Partial<Evidence> = {}): Evidence {
       {
         id: 'post_1',
         createdAt: '2026-12-05T10:00:00Z',
+        scheduleMode: 'instant',
         mediaCount: 1,
         destinations: [dest({ provider: 'bluesky' }), dest({ provider: 'mastodon' })],
       },
@@ -50,10 +51,12 @@ function evidence(over: Partial<Evidence> = {}): Evidence {
   };
 }
 
-function onePost(destinations: Destination[], extra: { mediaCount?: number } = {}) {
-  return [
-    { id: 'post_1', createdAt: '2026-12-05T10:00:00Z', mediaCount: 1, destinations, ...extra },
-  ];
+function onePost(
+  destinations: Destination[],
+  extra: { mediaCount?: number; scheduleMode?: string } = {},
+) {
+  const base = { id: 'post_1', createdAt: '2026-12-05T10:00:00Z', scheduleMode: 'instant' };
+  return [{ ...base, mediaCount: 1, destinations, ...extra }];
 }
 
 describe('judge', () => {
@@ -90,6 +93,17 @@ describe('judge', () => {
       'no media attached',
       'no destination on mastodon',
     ]);
+  });
+
+  it('fails a post scheduled to publish at once, even minutes after it was drafted', () => {
+    const verdict = judge(
+      evidence({
+        posts: onePost([dest({ provider: 'bluesky' }), dest({ provider: 'mastodon' })], {
+          scheduleMode: 'asap',
+        }),
+      }),
+    );
+    expect(verdict.failures).toEqual(['scheduled to publish at once']);
   });
 
   it('fails no post and two posts carrying the run text', () => {
