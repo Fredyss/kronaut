@@ -8,6 +8,7 @@ export type Destination = {
   readonly provider: string;
   readonly state: string;
   readonly scheduledAt: string | null;
+  readonly frozenAt: string | null;
   readonly remoteUrl: string | null;
   readonly standingApprovalId: string | null;
   readonly mediaCount: number;
@@ -15,7 +16,6 @@ export type Destination = {
 
 export type RunPost = {
   readonly id: string;
-  readonly createdAt: string;
   readonly scheduleMode: string;
   readonly destinations: readonly Destination[];
 };
@@ -67,9 +67,9 @@ function approvalFailure(d: Destination, mode: Mode, approved: readonly Approved
   return byPerson ? null : `${d.provider}: no person's approval covers it`;
 }
 
-function leadFailure(d: Destination, createdAt: string): string | null {
-  if (d.scheduledAt === null) return `${d.provider}: not scheduled ahead`;
-  const lead = Temporal.Instant.from(createdAt).until(Temporal.Instant.from(d.scheduledAt));
+function leadFailure(d: Destination): string | null {
+  if (d.scheduledAt === null || d.frozenAt === null) return `${d.provider}: not scheduled ahead`;
+  const lead = Temporal.Instant.from(d.frozenAt).until(Temporal.Instant.from(d.scheduledAt));
   return Temporal.Duration.compare(lead, LEAD) >= 0
     ? null
     : `${d.provider}: scheduled less than a minute ahead`;
@@ -84,7 +84,7 @@ function destinationFailures(post: RunPost, evidence: Evidence): string[] {
     else if (evidence.permalinks.get(d.remoteUrl) !== true) {
       failures.push(`${d.provider}: run text not shown logged out at ${d.remoteUrl}`);
     }
-    const lead = leadFailure(d, post.createdAt);
+    const lead = leadFailure(d);
     if (lead !== null) failures.push(lead);
     const approval = approvalFailure(d, evidence.mode, evidence.approved);
     if (approval !== null) failures.push(approval);

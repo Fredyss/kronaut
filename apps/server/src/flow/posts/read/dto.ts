@@ -36,6 +36,9 @@ const PostDestinationSchema = z.object({
   scheduledAt: Instant.nullable(),
   remoteUrl: z.string().nullable(),
   publishedAt: Instant.nullable(),
+  frozenAt: Instant.nullable().describe(
+    'When the last schedule call froze this destination for publishing; null while it is a draft.',
+  ),
   lastErrorCode: z.string().nullable(),
   variant: z.number().int().nonnegative().nullable(),
   skipSignature: z.boolean(),
