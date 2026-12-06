@@ -1,9 +1,5 @@
 # libzstd1 in the distroless base: Debian fixed it in 1.5.7+dfsg-1+deb13u1, distroless had not shipped it on 2026-11-25
 CVE-2026-124851 exp:2026-12-09
-# cross-spawn 7.0.6 via @modelcontextprotocol/sdk: the injection needs Windows batch files and the image is Linux; 7.1.0 clears minimumReleaseAge on 2026-12-05, then the override replaces this entry
-CVE-2026-137199 exp:2026-12-06
-# cross-spawn 7.0.6, a second advisory (published 2026-12-04): backslashes before a double quote let arguments through cmd.exe, so it needs Windows too; 7.1.0 fixes it, and the same override replaces this entry
-CVE-2026-137198 exp:2026-12-06
 # libssl3t64 in the distroless base: Debian fixed both in 3.5.10-1~deb13u1, distroless still pinned 3.5.9 on 2026-12-04. Both are QUIC denial of service, and nothing in Kronaut uses QUIC.
 CVE-2026-107494 exp:2026-12-11
 CVE-2026-124709 exp:2026-12-11
