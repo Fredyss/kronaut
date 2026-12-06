@@ -49,12 +49,13 @@ ADR-0063 keeps per-account options in the stored `capabilities` and rejects load
   - For `schedule`, `content_hash` must equal the destination's current frozen `content_hash`.
   - Write order, in one transaction: on approve, the consent rows go in after the decision is inserted and before the request is settled, since settling may close it; on schedule, after the freeze.
 - `forbid_update` on `UPDATE`. The app role gets `SELECT` and `INSERT` only, with the same row-level security as the other tenant tables. Rows go away only with their destination.
-- **Consent goes stale by itself.** Only a row whose `content_hash` and `content_hash_v` equal the hash recomputed from the destination's current content counts. That is the comparison the approval check makes at the claim (`checkClaimContent`). Any change to the text, media, settings or signature changes the hash, so no clearing logic is needed. A new `CONTENT_HASH_V` also makes old consents stale; a person consents again.
+- **Consent goes stale by itself.** Only a row whose `content_hash` and `content_hash_v` equal the hash recomputed from the destination's current content counts. The approval check at the claim (`checkClaimContent`) recomputes the hash the same way; the consent check also compares the version and runs for unbound destinations too. Any change to the text, media, settings or signature changes the hash, so no clearing logic is needed. A new `CONTENT_HASH_V` also makes old consents stale; a person consents again.
 
 **Which consent counts**, at schedule and again at the claim:
 - A destination bound to an approval request (`approval_request_id`): the newest row from that request with a matching hash.
 - An unbound destination: the newest `schedule` row with a matching hash.
-- In both cases a row created before the destination's last failed publish attempt doesn't count. A failure such as `privacy_level_option_mismatch` therefore always needs fresh consent.
+- In both cases a row created before the destination's last `publish_attempts` row with `outcome = 'permanent'` doesn't count. A permanent failure such as `privacy_level_option_mismatch` therefore always needs fresh consent. Transient outcomes (`retry_not_sent`, `rate_limited`, `interrupted`) don't touch consent, so automatic retries go on.
+- A consent provider never binds or rebinds a destination to an approved request whose consent no longer counts (`bindings.ts` skips it), so a stale approval can't be picked up again on a same-hash reschedule.
 
 **A person consents in one of two acts.** Consent isn't a separate permission; it is whoever may already do the act.
 - **Approving** (`approvals.decide`, session only): `approvals:decide` on the post's channels, with the self-approval rules of ADR-0077 and the 12 h recent-authentication rule of [Security](../architecture/06-security.md).
@@ -98,7 +99,9 @@ The panel follows K1. It appears in the composer when a person schedules, and on
 - For a destination an approval binds, the composer shows the approver's choices read-only.
 
 **At publish the provider reads `creator_info` again** before it sends anything:
-- If the consented privacy level is no longer offered, the destination fails permanently with TikTok's own `privacy_level_option_mismatch`. Its consent no longer counts (above), so it needs fresh consent before it is sent again. An unbound destination gets it from a person's `destinations.send_again` with `consent`. A bound one is unscheduled back to `draft`, which ends its binding, and goes through a new approval, or a person schedules it with `consent`.
+- If the consented privacy level is no longer offered, the destination fails permanently with TikTok's own `privacy_level_option_mismatch`. Its consent no longer counts (above), so it needs fresh consent before it is sent again.
+  - Unbound: a person's `destinations.send_again` carries `consent`.
+  - Bound: for a consent provider, `destinations.send_again` on a `failed` destination whose consent no longer counts moves it to `draft` (`unscheduled`) and clears its binding; the database already allows `failed` → `draft`. From there a person schedules it with `consent`, where the policy lets them, or asks for a new approval and the approver chooses again.
 - If the creator has since disabled comments, duets or stitches, the post goes out with that interaction disabled. That is stricter than what the person allowed and matches the creator's own account setting, so it doesn't fail.
 - If the video is longer than `max_video_post_duration_sec`, it fails permanently with the existing `duration_too_long` (`@kronaut/compose`). The composer's validation checks the same limit beforehand.
 - TikTok's other refusals map as the provider's error table says. `spam_risk_too_many_posts` is a daily rate limit. Bans and spam refusals are permanent.
