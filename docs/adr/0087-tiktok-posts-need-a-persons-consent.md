@@ -5,7 +5,8 @@
 - **Deciders:** Frederik Schlentc
 - **Area:** Content & approval
 - **Spec:** [Provider contract](../architecture/03-provider-contract.md), [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md)
-- **Amends:** [ADR-0084](0084-standing-approval-for-an-api-key.md) (no standing approval on a channel that needs consent), [ADR-0063](0063-per-account-setting-options.md) (a live options hook beside the stored one), [ADR-0043](0043-effective-provider-availability.md) (TikTok is built for self-hosters too, not hosted-only)
+- **Amends:** [ADR-0084](0084-standing-approval-for-an-api-key.md) (no standing approval on a channel that needs consent), [ADR-0063](0063-per-account-setting-options.md) (a live options hook beside the stored one), [ADR-0043](0043-effective-provider-availability.md) (TikTok is built for self-hosters too, not hosted-only), [ADR-0064](0064-manual-only-providers.md) (a CSV import can't schedule to a provider that needs consent)
+- **Extends:** [ADR-0036](0036-provider-manifest-contract.md) (manifest fields `consentSettings` and `liveAccountOptions`)
 
 ## Context
 
@@ -35,22 +36,25 @@ ADR-0063 keeps per-account options in the stored `capabilities` and rejects load
 **Consent is stored in a new insert-only table, `destination_consents`.** A new migration in the TikTok provider build PR adds it. The migration is expand-only (a new table, nothing existing changes) and sets `lock_timeout`, as every migration does.
 - Columns:
   - `workspace_id`, `id` (uuidv7), primary key `(workspace_id, id)`.
-  - `destination_id`, with a foreign key to `post_destinations` `ON DELETE CASCADE`.
+  - `destination_id`, with a composite foreign key `(workspace_id, destination_id)` to `post_destinations` `ON DELETE CASCADE`.
   - `content_hash`, `content_hash_v`: the destination's frozen hash the person consented to.
   - `settings jsonb`: the choices, parsed by the manifest's `consentSettings`.
   - `via text NOT NULL CHECK (via IN ('approve','schedule'))`.
   - `request_id`, with a foreign key `(workspace_id, request_id, destination_id)` to `approval_request_destinations`. `CHECK ((via = 'approve') = (request_id IS NOT NULL))`.
   - `user_id NOT NULL REFERENCES users`, `created_at`.
-  - An index on `(workspace_id, destination_id, content_hash, created_at DESC)`.
+  - An index on `(workspace_id, destination_id, content_hash, created_at DESC)`, and one on `(workspace_id, request_id, destination_id)` for the foreign key.
+  - A partial `UNIQUE (workspace_id, request_id, destination_id, user_id) WHERE via = 'approve'`: one row per approver and request, so a later insert can't replace a choice without a new decision.
 - A `BEFORE INSERT` trigger refuses any actor but `user:` and requires `user_id = app_actor_id('user')`; this is the database backstop that no key or reviewer writes consent.
   - For `approve`, the request must be open and hold an approve decision by that user, and `content_hash` must equal the request's hash for that destination.
   - For `schedule`, `content_hash` must equal the destination's current frozen `content_hash`.
+  - Write order, in one transaction: on approve, the consent rows go in after the decision is inserted and before the request is settled, since settling may close it; on schedule, after the freeze.
 - `forbid_update` on `UPDATE`. The app role gets `SELECT` and `INSERT` only, with the same row-level security as the other tenant tables. Rows go away only with their destination.
-- **Consent goes stale by itself.** Only a row whose `content_hash` equals the destination's frozen hash counts. Any change to the text, media, settings or signature changes the hash, so no clearing logic is needed. A new `CONTENT_HASH_V` also makes old consents stale; a person consents again.
+- **Consent goes stale by itself.** Only a row whose `content_hash` and `content_hash_v` equal the hash recomputed from the destination's current content counts. That is the comparison the approval check makes at the claim (`checkClaimContent`). Any change to the text, media, settings or signature changes the hash, so no clearing logic is needed. A new `CONTENT_HASH_V` also makes old consents stale; a person consents again.
 
 **Which consent counts**, at schedule and again at the claim:
 - A destination bound to an approval request (`approval_request_id`): the newest row from that request with a matching hash.
 - An unbound destination: the newest `schedule` row with a matching hash.
+- In both cases a row created before the destination's last failed publish attempt doesn't count. A failure such as `privacy_level_option_mismatch` therefore always needs fresh consent.
 
 **A person consents in one of two acts.** Consent isn't a separate permission; it is whoever may already do the act.
 - **Approving** (`approvals.decide`, session only): `approvals:decide` on the post's channels, with the self-approval rules of ADR-0077 and the 12 h recent-authentication rule of [Security](../architecture/06-security.md).
@@ -94,7 +98,7 @@ The panel follows K1. It appears in the composer when a person schedules, and on
 - For a destination an approval binds, the composer shows the approver's choices read-only.
 
 **At publish the provider reads `creator_info` again** before it sends anything:
-- If the consented privacy level is no longer offered, the destination fails permanently with TikTok's own `privacy_level_option_mismatch`. It needs fresh consent before it is sent again: a person's `destinations.send_again` carries it, or, when an approval bound the destination, a new approval does.
+- If the consented privacy level is no longer offered, the destination fails permanently with TikTok's own `privacy_level_option_mismatch`. Its consent no longer counts (above), so it needs fresh consent before it is sent again. An unbound destination gets it from a person's `destinations.send_again` with `consent`. A bound one is unscheduled back to `draft`, which ends its binding, and goes through a new approval, or a person schedules it with `consent`.
 - If the creator has since disabled comments, duets or stitches, the post goes out with that interaction disabled. That is stricter than what the person allowed and matches the creator's own account setting, so it doesn't fail.
 - If the video is longer than `max_video_post_duration_sec`, it fails permanently with the existing `duration_too_long` (`@kronaut/compose`). The composer's validation checks the same limit beforehand.
 - TikTok's other refusals map as the provider's error table says. `spam_risk_too_many_posts` is a daily rate limit. Bans and spam refusals are permanent.
@@ -116,7 +120,7 @@ No new error code or destination state is added. The new detail values are the `
 
 ## Consequences
 
-- TikTok posts always pass through a person. An agent's campaign that includes TikTok waits at `draft` with an open approval request, which `get_publish_status` already shows; one approval is enough. The [Connect an agent](../guides/connect-an-agent.md) guide says so.
+- TikTok posts always pass through a person. An agent's campaign that includes TikTok waits at `draft` with an open approval request, which `get_publish_status` already shows. It needs no approval beyond what the policy asks for. A policy that relies on review-link reviewers can't approve TikTok, since they can't consent. The [Connect an agent](../guides/connect-an-agent.md) guide says so.
 - The schema grows by one table, added with the TikTok provider. [Data model](../architecture/04-data-model.md) gains it in that PR. `approvals.decide`, `posts.schedule`, `posts.reschedule` and `destinations.send_again` gain an optional `consent` body field, so `pnpm gen:api` runs in that PR too.
 - A CSV import that would schedule to TikTok is refused; such posts are imported under an approval policy or scheduled one by one.
 - Unaudited TikTok apps post as "Only me", from private accounts, with at most 5 posting users per app in 24 hours (K1, K2). The audit policy was read in November 2026 and could not be re-read on 2026-12-06 (the page answered 401). It refused "a utility tool" for accounts "you or your team manages", so most self-hosted installs will probably stay private-only. The manifest's `availability.caveatKey` ([ADR-0036](0036-provider-manifest-contract.md)) says so on the channel.
