@@ -1,12 +1,14 @@
 import { type APIRequestContext, request } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import { type AccessToken, apiHeaders, ConfigError, isAccessLogin } from './headers.ts';
 import type { ApprovedRequest, RunPost } from './verdict.ts';
 
 export type ApiConfig = {
   readonly baseUrl: string;
   readonly workspaceId: string;
   readonly key: string;
+  readonly access: AccessToken | null;
 };
 
 const ListPage = z.object({ items: z.array(z.object({ id: z.string() })) });
@@ -44,6 +46,11 @@ const Requests = z.object({
 
 async function getJson(api: APIRequestContext, path: string): Promise<unknown> {
   const response = await api.get(path);
+  if (isAccessLogin(response.url(), response.headers()['content-type'] ?? '')) {
+    throw new ConfigError(
+      `GET ${path} reached the Cloudflare Access login page; set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET`,
+    );
+  }
   if (!response.ok()) throw new Error(`GET ${path} answered ${response.status()}`);
   return response.json();
 }
@@ -85,7 +92,7 @@ export type RunRecord = { readonly posts: RunPost[]; readonly approved: Approved
 export async function readRun(config: ApiConfig, token: string, since: string): Promise<RunRecord> {
   const api = await request.newContext({
     baseURL: config.baseUrl,
-    extraHTTPHeaders: { authorization: `Bearer ${config.key}` },
+    extraHTTPHeaders: apiHeaders(config.key, config.access),
   });
   try {
     const base = `/v1/workspaces/${config.workspaceId}/posts`;

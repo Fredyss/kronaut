@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { type ApiConfig, readRun } from './api.ts';
+import { accessFromEnv, ConfigError } from './headers.ts';
 import { showsLoggedOut } from './permalink.ts';
 import { redact } from './redact.ts';
 import { toolCalls } from './transcript.ts';
@@ -55,6 +56,7 @@ async function evaluate(opts: Opts, api: ApiConfig, raw: string): Promise<Outcom
       posts: run.posts,
     };
   } catch (error) {
+    if (error instanceof ConfigError) throw error;
     const reason = error instanceof Error ? error.message : String(error);
     return { verdict: { pass: false, failures: [`not judged: ${reason}`] }, posts: [] };
   }
@@ -63,11 +65,17 @@ async function evaluate(opts: Opts, api: ApiConfig, raw: string): Promise<Outcom
 async function main(): Promise<boolean> {
   const opts = options();
   const [baseUrl, workspaceId, key] = ENV.map(env) as [string, string, string];
-  const secrets = [key, process.env.KRONAUT_AGENT_KEY ?? ''];
+  const access = accessFromEnv(process.env);
+  const secrets = [
+    key,
+    process.env.KRONAUT_AGENT_KEY ?? '',
+    access?.clientId ?? '',
+    access?.clientSecret ?? '',
+  ];
   const raw = await readFile(opts.log, 'utf8');
   await mkdir(opts.out, { recursive: true });
   await writeFile(join(opts.out, `${opts.token}.jsonl`), redact(raw, secrets));
-  const { verdict, posts } = await evaluate(opts, { baseUrl, workspaceId, key }, raw);
+  const { verdict, posts } = await evaluate(opts, { baseUrl, workspaceId, key, access }, raw);
   const record = { run: opts.token, mode: opts.mode, ...verdict, posts };
   await writeFile(
     join(opts.out, `${opts.token}.verdict.json`),
@@ -78,4 +86,10 @@ async function main(): Promise<boolean> {
   return verdict.pass;
 }
 
-process.exitCode = (await main()) ? 0 : 1;
+try {
+  process.exitCode = (await main()) ? 0 : 1;
+} catch (error) {
+  if (!(error instanceof ConfigError)) throw error;
+  process.stderr.write(`config error, run not judged: ${error.message}\n`);
+  process.exitCode = 2;
+}
