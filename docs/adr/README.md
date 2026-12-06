@@ -37,8 +37,9 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
 | [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077 |
 | [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077 |
-| [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; server built, web screens next (amends 0010, 0027); amended by 0085, 0087 (never covers TikTok) |
+| [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; server built, web screens next (amends 0010, 0027); amended by 0085 and by 0087 (no standing approval on a TikTok channel) |
 | [0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md) | A partly published destination that loses its standing cover goes to `blocked`, not `draft`; a canceled destination that may have gone out still counts toward the daily cap (amends 0084) |
+| [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's act: only a person writes its TikTok settings and schedules or approves it; no standing approval on TikTok, `manualOnly`, `creator_info` read live (amends 0063, 0084) |
 
 ## Publishing pipeline
 
@@ -83,7 +84,6 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0078](0078-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
 | [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036) |
 | [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072) |
-| [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's consent in a session (privacy, interactions, disclosure, read live from `creator_info`); keys can't set it and standing approval never covers TikTok (amends 0063, 0084) |
 
 ## Providers & product
 
@@ -109,7 +109,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0060](0060-provider-data-retention.md) | Provider data retention |
 | [0061](0061-instance-bot-token.md) | The instance bot token is a second app secret |
 | [0062](0062-kronaut-picker-for-providers-without-one.md) | Kronaut picks the channels when the network's dialog can't (extends 0053) |
-| [0063](0063-per-account-setting-options.md) | A provider may offer per-account options for a post setting; amended by 0087 (TikTok reads its options live) |
+| [0063](0063-per-account-setting-options.md) | A provider may offer per-account options for a post setting; amended by 0087 (a live options hook for TikTok) |
 | [0064](0064-manual-only-providers.md) | A provider may require that a person chooses each post |
 | [0065](0065-pinterest-analytics-storage.md) | Kronaut stores Pinterest analytics despite the no-storage guideline |
 | [0066](0066-no-repeat-providers.md) | A provider may forbid repeats and warn on the same text across channels |

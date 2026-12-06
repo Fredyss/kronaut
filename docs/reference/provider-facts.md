@@ -506,7 +506,7 @@ Telegram section checked 2026-12-01 against core.telegram.org (TG1–TG4); the B
 
 **TikTok**
 
-TikTok section re-checked 2026-12-06 against K1–K10 (pages updated 25–30 Nov 2026). The audit application page answered 401 and is unread. Kronaut's consent rules are ADR-0087.
+TikTok section re-checked 2026-12-06 against K1–K10 (pages updated 25–30 Nov 2026). The audit application page answered 401 and is unread, so the audit bullet below is from the November 2026 check. Bullets without a K tag are from that check too. Kronaut's consent rules are ADR-0087.
 - **Unaudited clients** (K1, K2). All posts are `SELF_ONLY`, at most 5 users may post per 24 h, and each posting account must be private (`unaudited_client_can_only_post_to_private_accounts`). Each creator can post "typically around 15" times a day, shared across all clients.
 - **Login** (K3, K8–K10). Authorize at `https://www.tiktok.com/v2/auth/authorize/` (`client_key`, comma-separated `scope`, `response_type=code`, `redirect_uri`, `state`). Exchange the code with `POST https://open.tiktokapis.com/v2/oauth/token/`, form-encoded, with `client_secret`, server side only. PKCE is required only for mobile and desktop apps; for web it is unstated. Redirect URIs must be https, static, under 512 characters, at most 10. Scopes: `user.info.basic` (default) and `video.publish`.
   - Access token: the text says 2 h, but the sample says `expires_in` 86400. Kronaut trusts `expires_in`.
@@ -525,7 +525,6 @@ TikTok section re-checked 2026-12-06 against K1–K10 (pages updated 25–30 Nov
 - **URL ownership** (K4). `PULL_FROM_URL` needs a domain verified by a DNS signature, or a URL prefix, added to the app in the developer portal. Otherwise the answer is 403 `url_ownership_unverified`. The URL must be https with no redirect, and the download times out after 1 h.
 - **Error codes** (K2). The error is in `error.code` (`ok` on success): 400 `invalid_param`; 401 `access_token_invalid`, `scope_not_authorized`; 403 `spam_risk_too_many_posts`, `spam_risk_user_banned_from_posting`, `reached_active_user_cap`, `unaudited_client_can_only_post_to_private_accounts`, `url_ownership_unverified`, `privacy_level_option_mismatch`; 429 `rate_limit_exceeded`; 5xx `internal_error`.
 
-Earlier notes (2026-11):
 - **Mandatory UX.** The upload page must:
   - show the creator's nickname, read live from `creator_info`;
   - offer privacy as a **manual choice with no default**, limited to `privacy_level_options`;
@@ -534,13 +533,13 @@ Earlier notes (2026-11):
   - show the music-usage consent text;
   - support commercial-disclosure toggles, where branded content cannot be private.
 
-  Content must be sent only after the user's express consent. A "schedule now, decide privacy later" flow is non-compliant.
+  Content must be sent only after the user's express consent. A "schedule now, decide privacy later" flow is non-compliant. The guidelines don't mention scheduling itself; Kronaut has the person choose when scheduling or approving (ADR-0087).
 - **Audit policy.** "A utility tool to help upload contents to the account(s) you or your team manages" is **not acceptable**, and neither is copying content from other platforms. Also, `client_secret` must not be embedded in open source.
 - **Rate limits.** Init 6/min, status fetch 30/min per token.
 - **Video.** MP4/WebM/MOV, 23–60fps, 360–4096px, ≤4GB, ≤10 min sent (the user's cap may be lower).
   - Chunks 5–64MB, ≤1,000, sequential.
 - **Photos.** Up to 35 per post, JPEG/WebP ≤1080p/20MB, through PULL_FROM_URL only.
-- **PULL_FROM_URL.** Requires a **verified domain or URL prefix**, https with no redirects. The guidelines say servers should not use FILE_UPLOAD.
+- **PULL_FROM_URL.** Requires a **verified domain or URL prefix**, https with no redirects. The guidelines say servers should not use FILE_UPLOAD for files they already host. `FILE_UPLOAD` still works without a verified domain, which a self-hoster may not have.
 - **Status.** `PUBLISH_COMPLETE` and `FAILED` carry a `fail_reason`. `publicaly_available_post_id` appears only for **public posts that passed moderation**, so SELF_ONLY posts never get a post id.
 - **Error codes.** `spam_risk_too_many_posts` maps to `rate_limited` (daily). `reached_active_user_cap` and `unaudited_client...` map to `app_config`. `privacy_level_option_mismatch` is permanent.
 
