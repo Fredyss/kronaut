@@ -23,11 +23,3 @@ export function apiHeaders(key: string, access: AccessToken | null): Record<stri
   }
   return headers;
 }
-
-export const PERMALINK_CONTEXT = Object.freeze({});
-
-export function isAccessLogin(url: string, contentType: string): boolean {
-  const host = URL.parse(url)?.hostname ?? '';
-  if (host === 'cloudflareaccess.com' || host.endsWith('.cloudflareaccess.com')) return true;
-  return url.includes('/cdn-cgi/access/') || contentType.toLowerCase().startsWith('text/html');
-}

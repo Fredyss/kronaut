@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  accessFromEnv,
-  apiHeaders,
-  ConfigError,
-  isAccessLogin,
-  PERMALINK_CONTEXT,
-} from './headers.ts';
+import { accessFromEnv, apiHeaders, ConfigError } from './access.ts';
+import { isAccessLogin } from './api.ts';
 import { redact } from './redact.ts';
 
 const ACCESS = { clientId: 'id-0123456789.access', clientSecret: 'secret-0123456789abcdef' };
@@ -34,17 +29,24 @@ describe('header split', () => {
       'cf-access-client-secret': ACCESS.clientSecret,
     });
     expect(apiHeaders('kro_k', null)).toEqual({ authorization: 'Bearer kro_k' });
-    expect(PERMALINK_CONTEXT).toEqual({});
   });
 });
 
 describe('isAccessLogin', () => {
-  it('spots the Access login page but not the API JSON', () => {
-    const login = 'https://team.cloudflareaccess.com/cdn-cgi/access/login/kronaut.example.com';
-    expect(isAccessLogin(login, 'text/html; charset=utf-8')).toBe(true);
-    expect(isAccessLogin('https://kronaut.example.com/cdn-cgi/access/login', '')).toBe(true);
-    expect(isAccessLogin('https://kronaut.example.com/v1/x', 'text/html')).toBe(true);
-    expect(isAccessLogin('https://kronaut.example.com/v1/x', 'application/json')).toBe(false);
+  const api = 'https://kronaut.example.com/v1/workspaces/ws_1/posts';
+  const login = 'https://team.cloudflareaccess.com/cdn-cgi/access/login/kronaut.example.com';
+
+  it('spots a redirect to the Access login and an Access page', () => {
+    expect(isAccessLogin(302, login, api)).toBe(true);
+    expect(isAccessLogin(302, '/cdn-cgi/access/login/kronaut.example.com', api)).toBe(true);
+    expect(isAccessLogin(200, undefined, login)).toBe(true);
+  });
+
+  it('leaves other answers, HTML errors and other redirects alone', () => {
+    expect(isAccessLogin(200, undefined, api)).toBe(false);
+    expect(isAccessLogin(502, undefined, api)).toBe(false);
+    expect(isAccessLogin(302, 'https://kronaut.example.com/login', api)).toBe(false);
+    expect(isAccessLogin(200, login, api)).toBe(false);
   });
 });
 

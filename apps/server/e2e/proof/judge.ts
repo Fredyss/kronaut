@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { accessFromEnv, ConfigError } from './access.ts';
 import { type ApiConfig, readRun } from './api.ts';
-import { accessFromEnv, ConfigError } from './headers.ts';
 import { showsLoggedOut } from './permalink.ts';
 import { redact } from './redact.ts';
 import { toolCalls } from './transcript.ts';

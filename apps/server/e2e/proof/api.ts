@@ -1,7 +1,7 @@
 import { type APIRequestContext, request } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { type AccessToken, apiHeaders, ConfigError, isAccessLogin } from './headers.ts';
+import { type AccessToken, apiHeaders, ConfigError } from './access.ts';
 import type { ApprovedRequest, RunPost } from './verdict.ts';
 
 export type ApiConfig = {
@@ -44,9 +44,23 @@ const Requests = z.object({
   ),
 });
 
+function isAccessPage(url: URL): boolean {
+  const host = url.hostname;
+  const accessHost = host === 'cloudflareaccess.com' || host.endsWith('.cloudflareaccess.com');
+  return accessHost || url.pathname.startsWith('/cdn-cgi/access/');
+}
+
+export function isAccessLogin(status: number, location: string | undefined, url: string): boolean {
+  const here = URL.parse(url);
+  if (here !== null && isAccessPage(here)) return true;
+  if (status < 300 || status >= 400 || location === undefined) return false;
+  const target = URL.parse(location, url);
+  return target !== null && isAccessPage(target);
+}
+
 async function getJson(api: APIRequestContext, path: string): Promise<unknown> {
   const response = await api.get(path);
-  if (isAccessLogin(response.url(), response.headers()['content-type'] ?? '')) {
+  if (isAccessLogin(response.status(), response.headers().location, response.url())) {
     throw new ConfigError(
       `GET ${path} reached the Cloudflare Access login page; set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET`,
     );
@@ -93,6 +107,7 @@ export async function readRun(config: ApiConfig, token: string, since: string): 
   const api = await request.newContext({
     baseURL: config.baseUrl,
     extraHTTPHeaders: apiHeaders(config.key, config.access),
+    maxRedirects: 0,
   });
   try {
     const base = `/v1/workspaces/${config.workspaceId}/posts`;
