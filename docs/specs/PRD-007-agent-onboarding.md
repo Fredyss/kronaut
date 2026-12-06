@@ -1,6 +1,6 @@
 # PRD-007: Agent onboarding
 
-Status: draft
+Status: done (merged in #234)
 Owner: Frederik Schlentc
 Date: 2026-12-03
 
