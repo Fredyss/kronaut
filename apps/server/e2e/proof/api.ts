@@ -51,11 +51,15 @@ function isAccessPage(url: URL): boolean {
 }
 
 export function isAccessLogin(status: number, location: string | undefined, url: string): boolean {
-  const here = URL.parse(url);
-  if (here !== null && isAccessPage(here)) return true;
   if (status < 300 || status >= 400 || location === undefined) return false;
   const target = URL.parse(location, url);
   return target !== null && isAccessPage(target);
+}
+
+export function refusal(path: string, status: number): string {
+  const refused = `GET ${path} answered ${status}`;
+  if (status !== 401 && status !== 403) return refused;
+  return `${refused}; behind Cloudflare Access, check CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and the Access policy, else the judge key and ACCESS_AUD`;
 }
 
 async function getJson(api: APIRequestContext, path: string): Promise<unknown> {
@@ -65,7 +69,7 @@ async function getJson(api: APIRequestContext, path: string): Promise<unknown> {
       `GET ${path} reached the Cloudflare Access login page; set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET`,
     );
   }
-  if (!response.ok()) throw new Error(`GET ${path} answered ${response.status()}`);
+  if (!response.ok()) throw new Error(refusal(path, response.status()));
   return response.json();
 }
 
