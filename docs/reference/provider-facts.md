@@ -505,6 +505,26 @@ Telegram section checked 2026-12-01 against core.telegram.org (TG1–TG4); the B
 - **Analytics.** No Bot API method returns views or statistics for channel posts, and `Message` has no `views` field (TG1). `capabilities.analytics` is `false`.
 
 **TikTok**
+
+TikTok section re-checked 2026-12-06 against K1–K10 (pages updated 25–30 Nov 2026). The audit application page answered 401 and is unread, so the audit bullet below is from the November 2026 check. Bullets without a K tag are from that check too. Kronaut's consent rules are ADR-0087.
+- **Unaudited clients** (K1, K2). All posts are `SELF_ONLY`, at most 5 users may post per 24 h, and each posting account must be private (`unaudited_client_can_only_post_to_private_accounts`). Each creator can post "typically around 15" times a day, shared across all clients.
+- **Login** (K3, K8–K10). Authorize at `https://www.tiktok.com/v2/auth/authorize/` (`client_key`, comma-separated `scope`, `response_type=code`, `redirect_uri`, `state`). Exchange the code with `POST https://open.tiktokapis.com/v2/oauth/token/`, form-encoded, with `client_secret`, server side only. PKCE is required only for mobile and desktop apps; for web it is unstated. Redirect URIs must be https, static, under 512 characters, at most 10. Scopes: `user.info.basic` (default) and `video.publish`.
+  - Access token: the text says 2 h, but the sample says `expires_in` 86400. Kronaut trusts `expires_in`.
+  - Refresh token: 180 days. Every refresh returns a new one and invalidates the old one at once (rotating).
+  - Revoke: `POST https://open.tiktokapis.com/v2/oauth/revoke/` with `client_key`, `client_secret`, `token`.
+  - OAuth errors are `{error, error_description, log_id}`.
+- **creator_info** (K7). `POST /v2/post/publish/creator_info/query/` (`video.publish`), 20/min per user token. It returns `creator_nickname`, `creator_username`, `creator_avatar_url` (2 h TTL), `privacy_level_options`, `comment_disabled`, `duet_disabled`, `stitch_disabled` and `max_video_post_duration_sec`.
+  - A public account gets `PUBLIC_TO_EVERYONE`, `MUTUAL_FOLLOW_FRIENDS`, `SELF_ONLY`. A private account gets `FOLLOWER_OF_CREATOR`, `MUTUAL_FOLLOW_FRIENDS`, `SELF_ONLY`.
+- **Video init** (K2, K4). `POST /v2/post/publish/video/init/`, 6/min per user token.
+  - `post_info`: `privacy_level` (required, one of the creator's options), `title` (≤ 2,200 UTF-16 units), `disable_comment`, `disable_duet`, `disable_stitch`, `video_cover_timestamp_ms`, `brand_content_toggle`, `brand_organic_toggle`, `is_aigc`.
+  - `source_info`: `FILE_UPLOAD` (`video_size`, `chunk_size`, `total_chunk_count` = floor(size / chunk)) gives an `upload_url` valid 1 h. Upload with PUT and `Content-Range`, in order. The answer is 206 per chunk and 201 when complete; 403 means the URL expired, 416 a wrong range, and a 5xx is retried. Chunks are 5–64 MB and the last may be up to 128 MB. A file under 5 MB is one chunk.
+- **Photo init** (K6). `POST /v2/post/publish/content/init/`, `media_type` `PHOTO`, `post_mode` `DIRECT_POST`, `PULL_FROM_URL` only, `photo_cover_index` required. `title` ≤ 90 and `description` ≤ 4,000 UTF-16 units. There are no duet or stitch fields.
+- **Status** (K5). `POST /v2/post/publish/status/fetch/`, 30/min. The status is one of `PROCESSING_UPLOAD`, `PROCESSING_DOWNLOAD`, `SEND_TO_USER_INBOX`, `PUBLISH_COMPLETE` or `FAILED`.
+  - `fail_reason` values: `file_format_check_failed`, `duration_check_failed`, `frame_rate_check_failed`, `picture_size_check_failed`, `internal` (retryable), `video_pull_failed`, `photo_pull_failed`, `publish_cancelled`, `auth_removed`, `spam_risk_too_many_posts`, `spam_risk_user_banned_from_posting`, `spam_risk_text`, `spam_risk`.
+  - The docs give no URL format for a post link built from `publicaly_available_post_id`.
+- **URL ownership** (K4). `PULL_FROM_URL` needs a domain verified by a DNS signature, or a URL prefix, added to the app in the developer portal. Otherwise the answer is 403 `url_ownership_unverified`. The URL must be https with no redirect, and the download times out after 1 h.
+- **Error codes** (K2). The error is in `error.code` (`ok` on success): 400 `invalid_param`; 401 `access_token_invalid`, `scope_not_authorized`; 403 `spam_risk_too_many_posts`, `spam_risk_user_banned_from_posting`, `reached_active_user_cap`, `unaudited_client_can_only_post_to_private_accounts`, `url_ownership_unverified`, `privacy_level_option_mismatch`; 429 `rate_limit_exceeded`; 5xx `internal_error`.
+
 - **Mandatory UX.** The upload page must:
   - show the creator's nickname, read live from `creator_info`;
   - offer privacy as a **manual choice with no default**, limited to `privacy_level_options`;
@@ -513,13 +533,13 @@ Telegram section checked 2026-12-01 against core.telegram.org (TG1–TG4); the B
   - show the music-usage consent text;
   - support commercial-disclosure toggles, where branded content cannot be private.
 
-  Content must be sent only after the user's express consent. A "schedule now, decide privacy later" flow is non-compliant.
+  Content must be sent only after the user's express consent. Kronaut reads this as ruling out a "schedule now, decide privacy later" flow; that is Kronaut's reading, not TikTok's wording. The guidelines don't mention scheduling itself; Kronaut has the person choose when scheduling or approving (ADR-0087).
 - **Audit policy.** "A utility tool to help upload contents to the account(s) you or your team manages" is **not acceptable**, and neither is copying content from other platforms. Also, `client_secret` must not be embedded in open source.
 - **Rate limits.** Init 6/min, status fetch 30/min per token.
 - **Video.** MP4/WebM/MOV, 23–60fps, 360–4096px, ≤4GB, ≤10 min sent (the user's cap may be lower).
   - Chunks 5–64MB, ≤1,000, sequential.
 - **Photos.** Up to 35 per post, JPEG/WebP ≤1080p/20MB, through PULL_FROM_URL only.
-- **PULL_FROM_URL.** Requires a **verified domain or URL prefix**, https with no redirects. The guidelines say servers should not use FILE_UPLOAD.
+- **PULL_FROM_URL.** Requires a **verified domain or URL prefix**, https with no redirects. The guidelines say servers should not use FILE_UPLOAD for files they already host. `FILE_UPLOAD` still works without a verified domain, which a self-hoster may not have.
 - **Status.** `PUBLISH_COMPLETE` and `FAILED` carry a `fail_reason`. `publicaly_available_post_id` appears only for **public posts that passed moderation**, so SELF_ONLY posts never get a post id.
 - **Error codes.** `spam_risk_too_many_posts` maps to `rate_limited` (daily). `reached_active_user_cap` and `unaudited_client...` map to `app_config`. `privacy_level_option_mismatch` is permanent.
 
@@ -814,6 +834,10 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - K4 https://developers.tiktok.com/doc/content-posting-api-media-transfer-guide
 - K5 https://developers.tiktok.com/doc/content-posting-api-reference-get-video-status
 - K6 https://developers.tiktok.com/doc/content-posting-api-reference-photo-post
+- K7 https://developers.tiktok.com/doc/content-posting-api-reference-query-creator-info
+- K8 https://developers.tiktok.com/doc/login-kit-web
+- K9 https://developers.tiktok.com/docs/en/oauth-refresh-a-user-access-token
+- K10 https://developers.tiktok.com/docs/en/oauth-revoke-a-user-access-token
 - X1 https://docs.x.com/x-api/getting-started/pricing
 - X2 https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code
 - X3 https://docs.x.com/x-api/fundamentals/rate-limits

@@ -27,7 +27,7 @@ The licensor is currently **Frederik Schlentc (personal)**. Before the repo goes
 - [ ] Have a lawyer review the FSL choice and the clean-room statement in `NOTICE`.
 - [ ] A legal organisation is needed for LinkedIn Community Management API (Pages) and Meta business verification on the hosted apps. Factor this into the company decision.
 - [ ] Get a legal view on audit retention when a workspace is deleted. The current default deletes the workspace's audit rows with it ([ADR defaults](../adr/README.md#defaults)).
-- [ ] TikTok audit terms vs self-host: confirm the hosted-only stance (ADR-0043).
+- [ ] TikTok audit terms vs self-host: Kronaut builds TikTok for self-hosters too, private-only until audited (ADR-0087). Confirm that a self-hoster's own app may apply for the audit.
 - [x] Generate `THIRD_PARTY_NOTICES`.
 - [x] Add `SECURITY.md` (private vulnerability reporting) and `CONTRIBUTING.md`.
 - [x] Publish as a **fresh public repo** with one squashed commit under the GitHub noreply email, so the private history (and the personal email in old commits) stays private. Rename this repo to `kronaut-private` first.

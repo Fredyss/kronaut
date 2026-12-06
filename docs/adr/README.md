@@ -37,8 +37,9 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
 | [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077 |
 | [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077 |
-| [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; server built, web screens next (amends 0010, 0027); amended by 0085 |
+| [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; server built, web screens next (amends 0010, 0027); amended by 0085 and by 0087 (no standing approval on a channel that needs consent, such as TikTok) |
 | [0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md) | A partly published destination that loses its standing cover goes to `blocked`, not `draft`; a canceled destination that may have gone out still counts toward the daily cap (amends 0084) |
+| [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's consent: the TikTok choices (privacy, interactions, disclosure) leave `settings` and the hash and are stored per content hash in the insert-only `destination_consents`, written only with a person's approve decision or schedule; no standing approval, `manualOnly`, `creator_info` read live; built for self-hosters too (amends 0043, 0063, 0064, 0084; extends 0036) |
 
 ## Publishing pipeline
 
@@ -92,10 +93,10 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0018](0018-phase-1-provider-set.md) | ~~Phase 1 provider set~~ Superseded by 0052 |
 | [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams |
 | [0035](0035-bluesky-confidential-oauth-client.md) | Bluesky confidential OAuth client |
-| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079 and 0082 |
+| [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079, 0082 and 0087 |
 | [0037](0037-analytics-snapshots.md) | Analytics snapshots |
 | [0038](0038-localised-provider-errors.md) | Localised provider errors |
-| [0043](0043-effective-provider-availability.md) | Effective provider availability |
+| [0043](0043-effective-provider-availability.md) | Effective provider availability; amended by 0087 (TikTok is not hosted-only) |
 | [0047](0047-bluesky-client-signing-keys.md) | ~~Bluesky client signing keys~~ Superseded by 0050 |
 | [0049](0049-oauth-channel-connect-flow.md) | ~~OAuth channel connect flow~~ Superseded by 0053: read [0053](0053-multi-account-channel-connect.md). App selection partly superseded by 0067 |
 | [0050](0050-bluesky-client-signing-keys-revised.md) | Bluesky client signing keys (revised). `client_key_id` is already in the frozen `v1.sql`; any later change comes through a migration |
@@ -108,8 +109,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0060](0060-provider-data-retention.md) | Provider data retention |
 | [0061](0061-instance-bot-token.md) | The instance bot token is a second app secret |
 | [0062](0062-kronaut-picker-for-providers-without-one.md) | Kronaut picks the channels when the network's dialog can't (extends 0053) |
-| [0063](0063-per-account-setting-options.md) | A provider may offer per-account options for a post setting |
-| [0064](0064-manual-only-providers.md) | A provider may require that a person chooses each post |
+| [0063](0063-per-account-setting-options.md) | A provider may offer per-account options for a post setting; amended by 0087 (a live options hook for TikTok) |
+| [0064](0064-manual-only-providers.md) | A provider may require that a person chooses each post; amended by 0087 (no CSV import scheduling to a consent provider) |
 | [0065](0065-pinterest-analytics-storage.md) | Kronaut stores Pinterest analytics despite the no-storage guideline |
 | [0066](0066-no-repeat-providers.md) | A provider may forbid repeats and warn on the same text across channels |
 | [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app (supersedes in part 0044, 0049, 0051, 0053). Its grant amendment applies to 0056, which superseded 0044 |

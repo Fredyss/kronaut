@@ -120,6 +120,7 @@ The agent can't see your click directly. It reads the post again with `get_publi
    - **It ends** when it is revoked, or when the key is revoked or expires.
    - **It stops covering** while the person who granted it may not approve, or while the approval policy asks for more than one approval. A standing approval you granted on your own key also stops covering while your workspace doesn't allow approving your own requests.
    - **A scheduled post loses it** when it is revoked or the key is, when these checks fail at publish time, or when someone else moves the post. The destination goes back to draft (`approval_voided` in `get_publish_status`), and the agent schedules it again or asks for approval. If part of that destination (the first item of a thread, say) may already be out, it goes to blocked (`policy_denied`) instead; don't schedule it again.
+   - **TikTok is never covered** ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)). The agent may draft a TikTok post and ask for approval as usual, but it can't choose privacy, comments, duet, stitch or disclosure: the person who approves chooses them in Kronaut. Once approved, the agent schedules it with `schedule_approved_post`. Until then the destination stays a draft.
 2. `get_publish_status`: each destination's state and, once published, its link.
 3. `get_post_metrics`: the numbers, once the network has them.
 
