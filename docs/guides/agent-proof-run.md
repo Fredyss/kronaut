@@ -38,13 +38,17 @@ KRONAUT_URL=https://kronaut.example.com \
 KRONAUT_WORKSPACE=ws_… \
 KRONAUT_JUDGE_KEY=kro_… \
 KRONAUT_AGENT_KEY=kro_… \
+CF_ACCESS_CLIENT_ID=… \
+CF_ACCESS_CLIENT_SECRET=… \
 node apps/server/e2e/proof/judge.ts \
   --token kp-20261205-claude-01 --since 2026-12-05T10:00:00Z \
   --mode standing --providers bluesky,mastodon \
   --log run.jsonl --out proof-logs/claude
 ```
 
-Use `--mode person` for the person-approved run. Give `--since` in UTC with a `Z`. The script prints `PASS` or `FAIL` with each reason and exits 1 on a fail. It writes the agent's log into `--out` first, then the verdict; a run it can't judge (the API or the browser fails) is a `FAIL` with the reason. Both files have every `kro_` key, bearer token, secret field and the two keys from the environment removed. Keep every run's files, failures included, where a reviewer can read them.
+When Cloudflare Access protects the server, as in the [Self-hosting guide](self-hosting.md), set `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` to its service token; leave both out when nothing guards the API. The judge sends them, with the judge key, only to Kronaut's API. The API requests follow no redirect, so the token never reaches another host. Each permalink opens in a fresh browser context with no headers, key or cookie, so it stays logged out. When the API redirects to the Access login page, or only one of the two is set, the judge prints `config error`, exits 2 and judges nothing; fix the setting and judge the run again. A wrong or expired token gets `401` or `403` instead of the redirect on newer Cloudflare accounts (strict service-token authentication); the judge then records the run as not judged and names the settings to check.
+
+Use `--mode person` for the person-approved run. Give `--since` in UTC with a `Z`. The script prints `PASS` or `FAIL` with each reason and exits 1 on a fail. It writes the agent's log into `--out` first, then the verdict; a run it can't judge (the API or the browser fails) is a `FAIL` with the reason. Both files have every `kro_` key, bearer token, secret field, Access header and the keys and Access values from the environment removed. Keep every run's files, failures included, where a reviewer can read them.
 
 A run passes when all of these hold:
 
