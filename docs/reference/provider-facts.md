@@ -533,7 +533,7 @@ TikTok section re-checked 2026-12-06 against K1–K10 (pages updated 25–30 Nov
   - show the music-usage consent text;
   - support commercial-disclosure toggles, where branded content cannot be private.
 
-  Content must be sent only after the user's express consent. A "schedule now, decide privacy later" flow is non-compliant. The guidelines don't mention scheduling itself; Kronaut has the person choose when scheduling or approving (ADR-0087).
+  Content must be sent only after the user's express consent. Kronaut reads this as ruling out a "schedule now, decide privacy later" flow; that is Kronaut's reading, not TikTok's wording. The guidelines don't mention scheduling itself; Kronaut has the person choose when scheduling or approving (ADR-0087).
 - **Audit policy.** "A utility tool to help upload contents to the account(s) you or your team manages" is **not acceptable**, and neither is copying content from other platforms. Also, `client_secret` must not be embedded in open source.
 - **Rate limits.** Init 6/min, status fetch 30/min per token.
 - **Video.** MP4/WebM/MOV, 23–60fps, 360–4096px, ≤4GB, ≤10 min sent (the user's cap may be lower).

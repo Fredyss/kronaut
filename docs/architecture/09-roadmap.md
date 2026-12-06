@@ -58,7 +58,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 
 - **Providers:**
   - Done: YouTube, X, Pinterest, Discord, Telegram.
-  - Open: TikTok (hosted-only in practice), Google Business Profile, LinkedIn Page (CMA, needs a legal org), Reddit.
+  - Open: TikTok (private-only until the app passes TikTok's audit, ADR-0087), Google Business Profile, LinkedIn Page (CMA, needs a legal org), Reddit.
   - Then the long tail on demand: Lemmy, WordPress, dev.to, Hashnode, Medium, Tumblr, Nostr, Farcaster, Slack…
 - **Planning and content tools:**
   - Analytics snapshots: done.
