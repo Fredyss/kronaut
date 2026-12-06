@@ -66,7 +66,7 @@ async function getJson(api: APIRequestContext, path: string): Promise<unknown> {
   const response = await api.get(path);
   if (isAccessLogin(response.status(), response.headers().location, response.url())) {
     throw new ConfigError(
-      `GET ${path} reached the Cloudflare Access login page; set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET`,
+      `GET ${path} reached the Cloudflare Access login page; check that CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET are set and valid`,
     );
   }
   if (!response.ok()) throw new Error(refusal(path, response.status()));
