@@ -15,7 +15,7 @@ function scope(changed: boolean) {
     when: { mode: 'instant' },
     requesting: false,
     edited: { post: approved, changed },
-    refused: false,
+    failure: null,
   } as unknown as Parameters<typeof consentMode>[0];
 }
 

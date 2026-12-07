@@ -5,6 +5,7 @@ import { providerUi } from '../../../base/providers/ui.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import type { Plan } from '../submit/plan.ts';
+import { consentMissing, type SubmitError } from '../submit/submit-error.ts';
 import type { Mode } from '../when/when.ts';
 
 type ConsentMode = 'none' | 'panels' | 'approver' | 'bound';
@@ -22,7 +23,7 @@ interface ConsentScope {
   readonly when: { readonly mode: Mode };
   readonly requesting: boolean;
   readonly edited: { readonly post: Post; readonly changed: boolean } | undefined;
-  readonly refused: boolean;
+  readonly failure: SubmitError | null;
 }
 
 function consentChannels({ plan, list }: ConsentScope): Channel[] {
@@ -48,9 +49,10 @@ export function consentMode(scope: ConsentScope, channels: readonly Channel[], r
 
 export function useComposeConsent(workspaceId: string, scope: ConsentScope): ComposeConsent {
   const [refused, setRefused] = useState(false);
-  if (scope.refused && !refused) setRefused(true);
+  const refusedNow = consentMissing(scope.failure);
+  if (refusedNow && !refused) setRefused(true);
   const channels = consentChannels(scope);
-  const mode: ConsentMode = consentMode(scope, channels, refused || scope.refused);
+  const mode: ConsentMode = consentMode(scope, channels, refused || refusedNow);
   const shown = mode === 'panels' ? channels : [];
   const { entries, given } = useConsents(
     workspaceId,

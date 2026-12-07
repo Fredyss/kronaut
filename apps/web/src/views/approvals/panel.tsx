@@ -38,7 +38,9 @@ function OpenActions({ scope, post, request, viewer }: Actions) {
       {canDecide ? (
         <DecideActions
           key={request.id}
-          scope={scope} source={{ request, post, channels: viewer.channels }} />
+          scope={scope}
+          source={{ request, post, channels: viewer.channels }}
+        />
       ) : null}
       {openedByMe(request, viewer.me) ? (
         <WithdrawAction scope={scope} requestId={request.id} />

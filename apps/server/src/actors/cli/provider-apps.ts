@@ -224,7 +224,13 @@ export async function listKeys(deps: ProviderAppCommandDeps, appId: string): Pro
   return rows.map((row) => ({ kid: row.kid, status: row.status, createdAt: row.created_at }));
 }
 
-export const REVIEW_STATES = ['unknown', 'development', 'in_review', 'approved', 'limited'] as const;
+export const REVIEW_STATES = [
+  'unknown',
+  'development',
+  'in_review',
+  'approved',
+  'limited',
+] as const;
 export type ReviewState = (typeof REVIEW_STATES)[number];
 
 export async function setReviewState(
@@ -245,6 +251,9 @@ export async function setReviewState(
     if (row === undefined) throw new CommandError((m) => m.provider_app_missing({ provider }));
     return row.id;
   });
-  deps.logger.info({ providerAppId: id, provider, reviewState: state }, 'provider app review state set');
+  deps.logger.info(
+    { providerAppId: id, provider, reviewState: state },
+    'provider app review state set',
+  );
   return id;
 }
