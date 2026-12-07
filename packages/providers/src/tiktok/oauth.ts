@@ -172,6 +172,8 @@ export async function revokeGrant(
     fresh = await refreshAccess(ctx, input);
   } catch (error) {
     if (error instanceof ProviderFailure && error.error.kind === 'auth_revoked') return;
+    // A refused client rotates nothing, so the operator sees the broken app config as it is.
+    if (error instanceof ProviderFailure && error.error.kind === 'app_config') throw error;
     throw final(error);
   }
   await revokeFresh(ctx, grant(fresh.credentials.accessToken));
