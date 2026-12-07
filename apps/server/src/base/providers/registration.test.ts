@@ -41,6 +41,10 @@ const EXPECTED: Readonly<Record<string, RegistrationShape>> = {
     clientIdLabel: 'threads app id',
     stdin: [{ secret: 'app_secret', env: 'THREADS_APP_SECRET' }],
   },
+  tiktok: {
+    clientIdLabel: 'tiktok client key',
+    stdin: [{ secret: 'client_secret', env: 'TIKTOK_CLIENT_SECRET' }],
+  },
   x_com: {
     clientIdLabel: 'x oauth 2.0 client id',
     stdin: [{ secret: 'client_secret', env: 'X_CLIENT_SECRET' }],
@@ -54,7 +58,7 @@ const EXPECTED: Readonly<Record<string, RegistrationShape>> = {
 const COMPOSE = 'docker compose run --rm -T cli kronaut provider-app register';
 
 describe('registrableProviders', () => {
-  it('lists the ten CLI-registrable providers sorted by id', () => {
+  it('lists the eleven CLI-registrable providers sorted by id', () => {
     expect(registrableProviders()).toEqual([
       'bluesky',
       'discord',
@@ -64,6 +68,7 @@ describe('registrableProviders', () => {
       'linkedin',
       'pinterest',
       'threads',
+      'tiktok',
       'x_com',
       'youtube',
     ]);
@@ -116,6 +121,10 @@ describe('registerCommandLine', () => {
       `printf '%s' "$THREADS_APP_SECRET" | ${COMPOSE} threads --client-id <threads app id>`,
     ],
     [
+      'tiktok',
+      `printf '%s' "$TIKTOK_CLIENT_SECRET" | ${COMPOSE} tiktok --client-id <tiktok client key>`,
+    ],
+    [
       'youtube',
       `printf '%s' "$GOOGLE_CLIENT_SECRET" | ${COMPOSE} youtube --client-id <google client id>`,
     ],
@@ -144,6 +153,7 @@ describe('client ids', () => {
     ['linkedin', 'Ab12cd34', 'ab-12'],
     ['pinterest', '1234567', 'p1234'],
     ['threads', '1234567890', '12 34'],
+    ['tiktok', 'awabc123XYZ', 'aw-abc'],
     ['x_com', 'aB-1_c', 'a b'],
     ['youtube', '123-abc.apps.googleusercontent.com', '123-ABC.apps.googleusercontent.com'],
   ] as const)('accepts and rejects a %s client id', (provider, valid, invalid) => {

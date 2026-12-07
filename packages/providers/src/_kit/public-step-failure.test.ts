@@ -18,6 +18,7 @@ import { bodyFailure as pinterestFailure } from '../pinterest/errors.ts';
 import { runtimes } from '../runtime.ts';
 import { callBot } from '../telegram/api.ts';
 import { graph as threadsGraph } from '../threads/graph.ts';
+import { callApi as tiktokCall } from '../tiktok/api.ts';
 import { failureFromBody as xFailure } from '../x-com/errors.ts';
 import { failureFromBody as youtubeFailure } from '../youtube/errors.ts';
 import { bodyText, callJson, isSuccess } from './call.ts';
@@ -98,6 +99,11 @@ const PROVIDERS: Readonly<Record<string, Provider>> = {
   threads: {
     method: 'GET',
     call: (ctx, effect) => threadsGraph.call(ctx, { effect, url: new URL(URL_), schema: anything }),
+  },
+  tiktok: {
+    method: 'POST',
+    call: (ctx, effect) =>
+      tiktokCall(ctx, effect, { path: '/step/', token: 't', schema: anything }),
   },
   x_com: {
     method: 'GET',

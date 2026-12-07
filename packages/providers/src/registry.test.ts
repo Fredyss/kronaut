@@ -54,6 +54,7 @@ const DECLARED_SCOPES: readonly (readonly [string, readonly string[]])[] = [
       'threads_manage_insights',
     ],
   ],
+  ['tiktok', ['user.info.basic', 'video.publish']],
   ['x_com', ['tweet.read', 'tweet.write', 'users.read', 'media.write', 'offline.access']],
   [
     'youtube',
@@ -122,9 +123,16 @@ describe('provider registry', () => {
     for (const list of Object.values(problems)) expect(list).toEqual([]);
   });
 
-  it('marks only pinterest as manual-only', () => {
+  it('marks only pinterest and tiktok as manual-only', () => {
     const manualOnly = manifests.filter((manifest) => manifest.manualOnly === true);
-    expect(manualOnly.map((manifest) => manifest.id)).toEqual(['pinterest']);
+    expect(manualOnly.map((manifest) => manifest.id)).toEqual(['pinterest', 'tiktok']);
+  });
+
+  it('asks only tiktok for consent read against live account options', () => {
+    const consent = manifests.filter((manifest) => manifest.consentSettings !== undefined);
+    const live = runtimes.filter((runtime) => runtime.liveAccountOptions !== undefined);
+    expect(consent.map((manifest) => manifest.id)).toEqual(['tiktok']);
+    expect(live.map((runtime) => runtime.id)).toEqual(['tiktok']);
   });
 
   it('marks x_com as no-repeats and duplicate-text warning, and x_com and telegram as workspace apps', () => {
@@ -165,6 +173,7 @@ describe('provider registry', () => {
       ],
       ['pinterest', [{ kind: 'trial_access', checked: CHECKED }]],
       ['threads', [{ kind: 'app_review', checked: CHECKED }]],
+      ['tiktok', [{ kind: 'trial_access', checked: '2026-12-07' }]],
       ['x_com', [{ kind: 'paid_usage', checked: '2026-11-23' }]],
       [
         'youtube',
