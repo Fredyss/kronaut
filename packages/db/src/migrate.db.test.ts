@@ -57,6 +57,7 @@ const ALL = [
   '0046_sponsor_self_approval_guard',
   '0047_standing_approvals',
   '0048_dest_standing_index',
+  '0049_destination_consents',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -314,7 +315,7 @@ describe('migrate', () => {
     expect(rows[0]).toEqual({ publish_summary: 'completed_all', settle_seq: 1 });
   });
 
-  it('produces a schema that passes the privilege, workspace app, agent-dirty, approval, scheduler and summary test scripts', async () => {
+  it('produces a schema that passes the privilege, workspace app, agent-dirty, approval, scheduler, summary and consent test scripts', async () => {
     const url = await freshDatabase('scripts');
     await migrate({ connectionString: url });
     await runScript(url, 'privileges.sql');
@@ -325,6 +326,7 @@ describe('migrate', () => {
     await runScript(url, 'approval-tolerance.sql');
     await runScript(url, 'scheduled-by.sql');
     await runScript(url, 'publish-summary.sql');
+    await runScript(url, 'destination-consents.sql');
   });
 
   it('gives a database migrated from scratch the notification email column and index', async () => {
