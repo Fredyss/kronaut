@@ -44,7 +44,7 @@ export function tiktokError(status: number, code: string, url: string, method = 
   return { method, url, status, json: { error: { code, message: code, log_id: 'log-2' } } };
 }
 
-export const PUBLIC_CREATOR = {
+const PUBLIC_CREATOR = {
   creator_avatar_url: 'https://p16.tiktokcdn.example/avatar.jpeg',
   creator_username: 'kronaut.test',
   creator_nickname: 'Kronaut Test',
@@ -102,7 +102,7 @@ function clip(size: number, extra: Partial<MediaRef> = {}): MediaRef {
   };
 }
 
-export function input(options: RunOptions = {}): PublishInput<TiktokCredentials, TiktokSettings> {
+function input(options: RunOptions = {}): PublishInput<TiktokCredentials, TiktokSettings> {
   return {
     destinationId: 'dest-1',
     attemptNo: 1,

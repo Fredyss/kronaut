@@ -5,7 +5,7 @@ import { unexpectedResponse } from '../_kit/failure.ts';
 import { send } from '../_kit/http.ts';
 import { apiError, safeCode } from './errors.ts';
 
-export const API_BASE = 'https://open.tiktokapis.com/v2';
+const API_BASE = 'https://open.tiktokapis.com/v2';
 
 const envelope = z.looseObject({
   data: z.unknown().optional(),

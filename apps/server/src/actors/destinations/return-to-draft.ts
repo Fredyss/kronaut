@@ -43,7 +43,7 @@ async function refuseMaybeLive(trx: TenantDb, workspaceId: string, row: LockedDe
     .select('position')
     .where('workspace_id', '=', workspaceId)
     .where('destination_id', '=', row.id)
-    .where('state', 'in', ['confirmed', 'unconfirmed'])
+    .where('state', 'in', ['sending', 'confirmed', 'unconfirmed'])
     .executeTakeFirst();
   if (live !== undefined) {
     throw new HttpError('destination_live', 'Part of this destination went out, or may have.');

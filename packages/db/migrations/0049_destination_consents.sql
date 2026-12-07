@@ -38,7 +38,8 @@ BEGIN
   END IF;
   IF NEW.via = 'approve' THEN
     IF NOT EXISTS (SELECT 1 FROM public.approval_requests r
-                    WHERE r.workspace_id = NEW.workspace_id AND r.id = NEW.request_id AND r.state = 'open')
+                    WHERE r.workspace_id = NEW.workspace_id AND r.id = NEW.request_id AND r.state = 'open'
+                      AND r.content_hash_v = NEW.content_hash_v)
        OR NOT EXISTS (SELECT 1 FROM public.approval_decisions d
                        WHERE d.workspace_id = NEW.workspace_id AND d.request_id = NEW.request_id
                          AND d.user_id = NEW.user_id AND d.decision = 'approve')
@@ -53,7 +54,7 @@ BEGIN
                        AND pd.content_hash = NEW.content_hash AND pd.content_hash_v = NEW.content_hash_v) THEN
     RAISE EXCEPTION 'consent by schedule must match the frozen content' USING ERRCODE = 'KR004';
   END IF;
-  NEW.created_at := now();
+  NEW.created_at := clock_timestamp();
   RETURN NEW;
 END $$;
 CREATE TRIGGER trg_destination_consent_guard BEFORE INSERT ON destination_consents

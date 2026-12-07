@@ -23,7 +23,7 @@ import { requestingUser } from './requester.ts';
 
 const DECISION_UNIQUE = 'approval_decisions_workspace_id_request_id_user_id_key';
 
-export const decideRoute = defineRoute({
+const decideRoute = defineRoute({
   id: 'approvals.decide',
   method: 'POST',
   path: '/v1/workspaces/:workspaceId/approval-requests/:requestId/decisions',
