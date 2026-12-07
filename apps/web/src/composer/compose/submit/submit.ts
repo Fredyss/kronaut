@@ -13,6 +13,7 @@ import type { Repeat } from '../../../content/series/rule-text.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
 import type { Destination, Post } from '../../../records/posts/queries.ts';
 import { approvalBody } from './approval-body.ts';
+import { consentBody } from './consent-body.ts';
 import { type DraftBody, draftBody } from './draft-body.ts';
 import { SubmitError, type SubmitTarget } from './submit-error.ts';
 import { type UploadCache, uploadMedia } from './submit-media.ts';
@@ -193,16 +194,6 @@ async function updateDraft(
     if (errorStatus(error) === 409 && !s.opened) s.stale = true;
     throw new SubmitError('update', error, accounts);
   }
-}
-
-function consentBody(post: Post, given: ComposeInput['consent']) {
-  if (given === undefined || given.size === 0) return {};
-  const consent: Record<string, TiktokConsent> = {};
-  for (const [accountId, value] of given) {
-    const destination = post.destinations.find((d) => d.accountId === accountId);
-    if (destination !== undefined) consent[destination.id] = value;
-  }
-  return { consent };
 }
 
 async function finish(

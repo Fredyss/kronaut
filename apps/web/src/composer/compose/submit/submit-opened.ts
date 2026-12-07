@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import { errorCode } from '../../../base/api/errors.ts';
 import { idempotency, keyFor } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
+import { consentBody } from './consent-body.ts';
 import type { ComposeInput, ComposeWhen, ScheduleWhen, Submitter } from './submit.ts';
 import {
   refusedForApproval,
@@ -128,13 +129,19 @@ export async function settlePending(
   }
 }
 
-async function reschedule(
-  s: Submitter,
-  post: Post,
-  { scheduleLocal, scheduleTz }: Extract<ScheduleWhen, { mode: 'instant' }>,
-  accounts: Targets,
-): Promise<Post> {
-  const body = { expectedVersion: post.version, scheduleLocal, scheduleTz };
+interface Move {
+  readonly when: Extract<ScheduleWhen, { mode: 'instant' }>;
+  readonly consent: ComposeInput['consent'];
+}
+
+async function reschedule(s: Submitter, post: Post, move: Move, accounts: Targets): Promise<Post> {
+  const { scheduleLocal, scheduleTz } = move.when;
+  const body = {
+    expectedVersion: post.version,
+    scheduleLocal,
+    scheduleTz,
+    ...consentBody(post, move.consent),
+  };
   s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, reschedule: body }));
   try {
     const { data } = await postsReschedule({
@@ -153,7 +160,7 @@ async function reschedule(
 
 export async function moveOpened(
   s: Submitter,
-  { when, request }: ComposeInput,
+  { when, request, consent }: ComposeInput,
   fingerprint: string,
   accounts: Targets,
 ): Promise<Post | null> {
@@ -163,6 +170,6 @@ export async function moveOpened(
   if (sameWhen(current.post, when)) return current.post;
   if (when.mode !== 'instant') return null;
   if (request !== null && s.refusedMove === when.scheduleLocal) return null;
-  current.post = await reschedule(s, current.post, when, accounts);
+  current.post = await reschedule(s, current.post, { when, consent }, accounts);
   return current.post;
 }

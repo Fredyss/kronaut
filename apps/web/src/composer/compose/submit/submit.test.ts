@@ -295,6 +295,19 @@ describe('changing only the time of a scheduled post', () => {
     ]);
   });
 
+  it('sends the TikTok consent with a reschedule, keyed by destination', async () => {
+    const consent = {
+      privacyLevel: 'SELF_ONLY',
+      allowComment: false,
+      allowDuet: false,
+      allowStitch: false,
+      disclosure: { yourBrand: false, brandedContent: false },
+    } as const;
+    const { submit, sent } = harness('scheduled', undefined, FIXED);
+    await submit({ ...input('Hello', { when: moved }), consent: new Map([['acct_a', consent]]) });
+    expect(sent[0]?.body).toMatchObject({ consent: { dest_a: consent } });
+  });
+
   it('reschedules a queue post given a fixed time', async () => {
     const queued = { scheduleMode: 'local_per_destination' };
     const { submit, lines } = harness('scheduled', undefined, queued);
