@@ -1,0 +1,108 @@
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import {
+  errorOf,
+  fake,
+  grantAuth,
+  owner,
+  SYSTEM,
+  startPosts,
+  stopPosts,
+  workspaceId,
+} from '../../flow/posts/testing.ts';
+import { ConsentTestSettings } from '../../policy/approval-policy/consent/testing.ts';
+import { act, auditsOf, destinationRow, type InState, ok, postIn } from './testing.ts';
+
+let test: TestDatabase;
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  await startPosts(test);
+});
+
+afterAll(async () => {
+  await stopPosts();
+  await test?.stop();
+});
+
+afterEach(() => {
+  fake.requireConsent(undefined);
+});
+
+function returnToDraft(target: InState) {
+  return act(target, 'return-to-draft', {}, grantAuth);
+}
+
+async function failedWithConsent(): Promise<InState> {
+  const target = await postIn('failed');
+  fake.requireConsent(ConsentTestSettings);
+  return target;
+}
+
+function frozenColumns(destinationId: string) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('post_destinations')
+      .select(['state_reason', 'frozen_at', 'content_hash', 'approval_request_id', 'run_at'])
+      .where('id', '=', destinationId)
+      .executeTakeFirstOrThrow(),
+  );
+}
+
+function markItem(target: InState, state: 'confirmed' | 'unconfirmed') {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .insertInto('destination_items')
+      .values({
+        workspace_id: workspaceId,
+        destination_id: target.destinationId,
+        position: 0,
+        role: 'main',
+        state,
+        send_started_at: new Date(),
+        remote_id: state === 'confirmed' ? 'r-1' : null,
+      })
+      .execute(),
+  );
+}
+
+describe('destinations.return_to_draft', () => {
+  it('takes a failed consent destination back to an unscheduled draft', async () => {
+    const target = await failedWithConsent();
+    const post = await ok(await returnToDraft(target));
+    expect(post.destinations[0]?.state).toBe('draft');
+    expect(await frozenColumns(target.destinationId)).toEqual({
+      state_reason: 'unscheduled',
+      frozen_at: null,
+      content_hash: null,
+      approval_request_id: null,
+      run_at: null,
+    });
+    const actions = (await auditsOf(target.destinationId)).map((a) => a.action);
+    expect(actions).toContain('destination.returned_to_draft');
+  });
+
+  it('refuses a provider that needs no consent', async () => {
+    const target = await postIn('failed');
+    const response = await returnToDraft(target);
+    expect(response.status).toBe(409);
+    expect((await destinationRow(target.destinationId)).state).toBe('failed');
+  });
+
+  it('refuses a destination that is not failed', async () => {
+    const target = await postIn('blocked');
+    fake.requireConsent(ConsentTestSettings);
+    expect((await returnToDraft(target)).status).toBe(409);
+  });
+
+  it.each(['confirmed', 'unconfirmed'] as const)(
+    'refuses a destination with a %s item',
+    async (state) => {
+      const target = await failedWithConsent();
+      await markItem(target, state);
+      const response = await returnToDraft(target);
+      expect(response.status).toBe(409);
+      expect((await errorOf(response)).code).toBe('destination_live');
+    },
+  );
+});
