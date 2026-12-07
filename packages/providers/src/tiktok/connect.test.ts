@@ -251,6 +251,14 @@ describe('tiktok refresh and revoke', () => {
     expect(error).toEqual({ kind: 'permanent', code: 'revoke_failed', detail: 'transient' });
   });
 
+  it('fails for good when the refresh connection drops, since TikTok may have rotated the token', async () => {
+    const { error } = await revoke([
+      oauthError('invalid_request', 400, REVOKE_URL),
+      { method: 'POST', url: TOKEN_URL, error: egressError('timeout') },
+    ]);
+    expect(error).toEqual({ kind: 'permanent', code: 'revoke_failed', detail: 'transient' });
+  });
+
   it('is done when the grant is already gone', async () => {
     const { error } = await revoke([
       oauthError('invalid_request', 400, REVOKE_URL),
