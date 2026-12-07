@@ -81,7 +81,7 @@ SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000000b1', true
 SELECT pg_temp.must_fail('a person cannot write consent in another person''s name',
   $$SELECT pg_temp.consent('schedule', NULL, '01900000-0000-7000-8000-0000000000b2', 'ab', 1::smallint)$$, 'KR006');
 SELECT pg_temp.must_fail('an approve row names its request',
-  $$SELECT pg_temp.consent('approve', NULL, '01900000-0000-7000-8000-0000000000b1', 'ab', 1::smallint)$$, '23514');
+  $$SELECT pg_temp.consent('approve', NULL, '01900000-0000-7000-8000-0000000000b1', 'ab', 1::smallint)$$, 'KR004');
 SELECT pg_temp.must_fail('a schedule row names no request',
   $$SELECT pg_temp.consent('schedule', '01900000-0000-7000-8000-000000000201',
                            '01900000-0000-7000-8000-0000000000b1', 'ab', 1::smallint)$$, '23514');

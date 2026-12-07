@@ -102,7 +102,7 @@ describe('channels.live_options', () => {
     live.push(new ProviderFailure({ kind: 'transient', detail: 'down' }));
     const response = await read();
     expect(response.status).toBe(503);
-    expect(((await response.json()) as { code: string }).code).toBe('unavailable');
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe('unavailable');
   });
 
   it('limits reads per account', async () => {
