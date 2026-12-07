@@ -20,11 +20,6 @@ export const ERROR_KINDS = Object.keys(SAMPLES) as readonly ErrorKind[];
 
 export type KindTable<T> = { readonly [K in ErrorKind]: T };
 
-export function everyKind<T>(outcome: T): KindTable<T> {
-  return Object.fromEntries(ERROR_KINDS.map((kind) => [kind, outcome])) as KindTable<T>;
-}
-
-// The egress fails at request `at` and at every request after it, so a step that retries sees an outage.
 export function failingAt(
   script: readonly ScriptedExchange[],
   at: number,

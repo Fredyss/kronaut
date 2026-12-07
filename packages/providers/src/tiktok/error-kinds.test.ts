@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ERROR_KINDS,
-  everyKind,
   failingAt,
   type KindTable,
-  passedThrough,
   probeOutcome,
   type RevokeOutcome,
   revokeThrough,
@@ -42,11 +40,33 @@ const revoke = (script: readonly ScriptedExchange[]) =>
     }),
   );
 
+const PASSED_THROUGH: KindTable<RevokeOutcome> = {
+  transient: 'retried',
+  ambiguous: 'retried',
+  permanent: 'refused',
+  duplicate: 'refused',
+  rate_limited: 'retried',
+  auth_expired: 'refused',
+  auth_revoked: 'refused',
+  app_config: 'refused',
+};
+
 // From the refresh on, the stored refresh token may be spent, so no failure there may be retried.
+const AFTER_REFRESH: KindTable<RevokeOutcome> = {
+  transient: 'refused',
+  ambiguous: 'refused',
+  permanent: 'refused',
+  duplicate: 'refused',
+  rate_limited: 'refused',
+  auth_expired: 'refused',
+  auth_revoked: 'refused',
+  app_config: 'refused',
+};
+
 const REVOKE_TABLE: readonly (readonly [string, number, KindTable<RevokeOutcome>])[] = [
-  ['the stored token', 0, passedThrough()],
-  ['the refresh', 1, { ...everyKind<RevokeOutcome>('refused'), auth_revoked: 'revoked' }],
-  ['the fresh token', 2, everyKind<RevokeOutcome>('refused')],
+  ['the stored token', 0, PASSED_THROUGH],
+  ['the refresh', 1, { ...AFTER_REFRESH, auth_revoked: 'revoked' }],
+  ['the fresh token', 2, AFTER_REFRESH],
 ];
 
 describe.each(REVOKE_TABLE)('tiktok revoke failing at %s', (_, at, table) => {
