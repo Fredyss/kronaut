@@ -122,27 +122,33 @@ async function revokeToken(ctx: BaseContext, grant: TokenGrant): Promise<TokenEr
 }
 
 const FRESH_REVOKE_ATTEMPTS = 3;
-const RETRY_FRESH_REVOKE: ReadonlySet<string> = new Set(['transient', 'rate_limited']);
+
+function reasonOf(error: unknown): string {
+  if (!(error instanceof ProviderFailure)) return 'unexpected_error';
+  return error.error.kind === 'permanent' ? error.error.code : error.error.kind;
+}
+
+// Once a refresh may have rotated the stored refresh token away, a retried job would read the spent
+// token as "already revoked". So from the refresh on, every failure ends permanent: the job doesn't retry it.
+function final(error: unknown): ProviderFailure {
+  return permanent('revoke_failed', reasonOf(error));
+}
 
 async function revokeOnce(ctx: BaseContext, grant: TokenGrant): Promise<ProviderFailure | null> {
   try {
     const failed = await revokeToken(ctx, grant);
     return failed === undefined ? null : tokenFailure(failed, 'revoke_failed');
   } catch (error) {
-    if (error instanceof ProviderFailure) return error;
-    throw error;
+    return error instanceof ProviderFailure ? error : final(error);
   }
 }
 
-// The refresh rotated the stored refresh token away, so a retried job would read the spent token as
-// "already revoked". Retry here, and end with a failure the job doesn't retry.
 async function revokeFresh(ctx: BaseContext, grant: TokenGrant): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     const failure = await revokeOnce(ctx, grant);
     if (failure === null) return;
-    if (!RETRY_FRESH_REVOKE.has(failure.error.kind) || attempt >= FRESH_REVOKE_ATTEMPTS) {
-      throw permanent('revoke_failed');
-    }
+    if (failure.error.kind !== 'transient' || attempt >= FRESH_REVOKE_ATTEMPTS)
+      throw final(failure);
   }
 }
 
@@ -166,7 +172,7 @@ export async function revokeGrant(
     fresh = await refreshAccess(ctx, input);
   } catch (error) {
     if (error instanceof ProviderFailure && error.error.kind === 'auth_revoked') return;
-    throw error;
+    throw final(error);
   }
   await revokeFresh(ctx, grant(fresh.credentials.accessToken));
 }

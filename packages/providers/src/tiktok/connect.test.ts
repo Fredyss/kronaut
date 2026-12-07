@@ -239,8 +239,16 @@ describe('tiktok refresh and revoke', () => {
       oauthError('server_error', 500, REVOKE_URL),
       oauthError('rate_limit_exceeded', 429, REVOKE_URL),
     ]);
-    expect(error).toEqual({ kind: 'permanent', code: 'revoke_failed' });
+    expect(error).toEqual({ kind: 'permanent', code: 'revoke_failed', detail: 'transient' });
     expect(calls).toHaveLength(5);
+  });
+
+  it('fails for good, without a job retry, when the refresh itself fails transiently', async () => {
+    const { error } = await revoke([
+      oauthError('invalid_request', 400, REVOKE_URL),
+      oauthError('server_error'),
+    ]);
+    expect(error).toEqual({ kind: 'permanent', code: 'revoke_failed', detail: 'transient' });
   });
 
   it('is done when the grant is already gone', async () => {
