@@ -7,6 +7,7 @@ import {
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { setReviewState } from '../../../actors/cli/provider-apps.ts';
 import { FAKE_PROVIDER } from '../../../steps/publish/testing.ts';
 import {
   app,
@@ -16,6 +17,7 @@ import {
   callback,
   connectedId,
   GRANT_TOKEN,
+  keyDeps,
   owner,
   startConnect,
   stopConnect,
@@ -91,7 +93,15 @@ describe('channels.live_options', () => {
       options: OPTIONS.options,
       disabled: ['allowComment'],
       maxVideoDurationSec: 600,
+      appReviewed: false,
     });
+  });
+
+  it("says when the server's app passed the network's review", async () => {
+    await setReviewState(keyDeps(), FAKE_PROVIDER, 'approved');
+    const body = (await (await read()).json()) as { appReviewed: boolean };
+    await setReviewState(keyDeps(), FAKE_PROVIDER, 'unknown');
+    expect(body.appReviewed).toBe(true);
   });
 
   it('is session only', async () => {

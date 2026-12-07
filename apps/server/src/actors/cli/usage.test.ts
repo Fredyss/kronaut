@@ -31,6 +31,7 @@ const EN_USAGE = `usage:
   kronaut provider-app key activate <app-id> <kid>
   kronaut provider-app key delete <app-id> <kid>
   kronaut provider-app key list <app-id>
+  kronaut provider-app review <provider> <unknown|development|in_review|approved|limited>
 `;
 
 const SK_USAGE = `použitie:
@@ -58,6 +59,7 @@ const SK_USAGE = `použitie:
   kronaut provider-app key activate <app-id> <kid>
   kronaut provider-app key delete <app-id> <kid>
   kronaut provider-app key list <app-id>
+  kronaut provider-app review <provider> <unknown|development|in_review|approved|limited>
 `;
 
 const UNSUPPORTED =

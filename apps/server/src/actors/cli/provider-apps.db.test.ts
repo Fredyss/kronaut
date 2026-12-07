@@ -275,4 +275,20 @@ describe('provider app keys CLI', () => {
     );
     await expect(partial).rejects.toThrow(/ck_provider_apps_bot_token/);
   });
+
+  it("sets the review state of a provider's active app, and refuses a provider without one", async () => {
+    expect((await cli('provider-app', 'review', 'tiktok', 'approved')).code).not.toBe(0);
+    expect(output.at(-1)).toContain('no active tiktok app is registered on this server');
+    expect((await cli('provider-app', 'review', 'bluesky', 'audited')).code).not.toBe(0);
+    expect(output.at(-1)).toContain('the review state must be');
+    const appId = await ok('provider-app', 'review', 'bluesky', 'approved');
+    const row = await fixture.owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('provider_apps')
+        .select(['provider', 'review_state'])
+        .where('id', '=', appId)
+        .executeTakeFirstOrThrow(),
+    );
+    expect(row).toEqual({ provider: 'bluesky', review_state: 'approved' });
+  });
 });

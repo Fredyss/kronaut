@@ -11,8 +11,11 @@ import {
   deleteKey,
   listKeys,
   type ProviderAppCommandDeps,
+  REVIEW_STATES,
+  type ReviewState,
   registerMetadataApp,
   registerSecretApp,
+  setReviewState,
 } from './provider-apps.ts';
 
 function withOperator<T>(fn: (deps: ProviderAppCommandDeps) => Promise<T>): Promise<T> {
@@ -131,6 +134,19 @@ async function registerCommand(args: readonly string[]): Promise<void> {
   await registerWithoutSecrets(provider);
 }
 
+function isReviewState(value: string): value is ReviewState {
+  return (REVIEW_STATES as readonly string[]).includes(value);
+}
+
+async function reviewCommand(args: readonly string[]): Promise<void> {
+  const [provider, state, ...extra] = args;
+  if (provider === undefined || state === undefined || extra.length > 0)
+    throw new UsageError((m) => m.expected_review_args({}));
+  if (!isReviewState(state)) throw new UsageError((m) => m.review_state_invalid({}));
+  const id = await withOperator((deps) => setReviewState(deps, provider, state));
+  process.stdout.write(`${id}\n`);
+}
+
 export async function providerAppCommand(args: readonly string[]): Promise<void> {
   const [sub, ...rest] = args;
   if (sub === 'register') {
@@ -139,6 +155,10 @@ export async function providerAppCommand(args: readonly string[]): Promise<void>
   }
   if (sub === 'key') {
     await keyCommand(rest);
+    return;
+  }
+  if (sub === 'review') {
+    await reviewCommand(rest);
     return;
   }
   throw new UsageError((m) => m.unknown_provider_app_command({}));
