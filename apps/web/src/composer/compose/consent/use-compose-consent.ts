@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { TiktokConsent } from '../../../base/providers/tiktok/consent.ts';
 import { type ConsentEntry, useConsents } from '../../../base/providers/tiktok/use-consents.ts';
 import { providerUi } from '../../../base/providers/ui.ts';
@@ -21,6 +22,7 @@ interface ConsentScope {
   readonly when: { readonly mode: Mode };
   readonly requesting: boolean;
   readonly edited: { readonly post: Post; readonly changed: boolean } | undefined;
+  readonly refused: boolean;
 }
 
 function consentChannels({ plan, list }: ConsentScope): Channel[] {
@@ -31,20 +33,24 @@ function consentChannels({ plan, list }: ConsentScope): Channel[] {
   );
 }
 
-// An unchanged post whose approval stands binds to it when scheduled, and the approver's choices apply (ADR-0087).
-function boundByApproval({ edited }: ConsentScope): boolean {
-  return edited !== undefined && edited.post.approval?.state === 'approved' && !edited.changed;
+// An unchanged post whose approval stands usually binds to it when scheduled, and the approver's choices apply (ADR-0087).
+// Only the server knows whether it binds, so a refusal for missing consent switches to the panels.
+function boundByApproval({ edited }: ConsentScope, refused: boolean): boolean {
+  if (refused || edited === undefined || edited.changed) return false;
+  return edited.post.approval?.state === 'approved';
 }
 
-function consentMode(scope: ConsentScope, channels: readonly Channel[]): ConsentMode {
+export function consentMode(scope: ConsentScope, channels: readonly Channel[], refused: boolean) {
   if (channels.length === 0 || scope.when.mode === 'draft') return 'none';
   if (scope.requesting) return 'approver';
-  return boundByApproval(scope) ? 'bound' : 'panels';
+  return boundByApproval(scope, refused) ? 'bound' : 'panels';
 }
 
 export function useComposeConsent(workspaceId: string, scope: ConsentScope): ComposeConsent {
+  const [refused, setRefused] = useState(false);
+  if (scope.refused && !refused) setRefused(true);
   const channels = consentChannels(scope);
-  const mode = consentMode(scope, channels);
+  const mode: ConsentMode = consentMode(scope, channels, refused || scope.refused);
   const shown = mode === 'panels' ? channels : [];
   const { entries, given } = useConsents(
     workspaceId,

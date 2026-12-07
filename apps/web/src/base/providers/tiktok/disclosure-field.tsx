@@ -82,7 +82,9 @@ export function DisclosureField(props: FieldProps) {
           checked={choices.disclose}
           disabled={disabled}
           aria-describedby={hintId}
-          onCheckedChange={(disclose) => onChange({ ...choices, disclose })}
+          onCheckedChange={(disclose) =>
+            onChange({ ...choices, disclose, yourBrand: false, brandedContent: false })
+          }
         />
         <label htmlFor={id} className="font-medium text-sm">
           {m.tiktok_disclose()}

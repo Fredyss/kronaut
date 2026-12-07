@@ -28,7 +28,12 @@ import {
   withSources,
 } from './submit/plan.ts';
 import { type ComposeInput, createSubmitter, type OpenedPost } from './submit/submit.ts';
-import { refusedForApproval, SubmitError, stalePickAccounts } from './submit/submit-error.ts';
+import {
+  consentMissing,
+  refusedForApproval,
+  SubmitError,
+  stalePickAccounts,
+} from './submit/submit-error.ts';
 import { useOpenedWhen } from './when/opened-when.ts';
 import { useQueueChoice } from './when/queue-choice.ts';
 import { type RepeatControl, useRepeatControl } from './when/repeat.ts';
@@ -221,7 +226,14 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
   const blocked = flagged.length > 0 || gone !== null;
   const queue = usePlanQueue(workspaceId, list, plan);
   const requesting = approval.request && when.mode !== 'draft';
-  const consent = useComposeConsent(workspaceId, { plan, list, when, requesting, edited });
+  const consent = useComposeConsent(workspaceId, {
+    plan,
+    list,
+    when,
+    requesting,
+    edited,
+    refused: consentMissing(failure),
+  });
   const send = (asRequest: boolean) => {
     if (pending || blocked || form.tags.creating || !(asRequest || consent.ready)) return;
     const problem =
