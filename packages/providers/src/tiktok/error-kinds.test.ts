@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ERROR_KINDS,
+  FAULTS,
   failingAt,
   type KindTable,
   probeOutcome,
@@ -16,7 +16,7 @@ const TOKEN_URL = 'https://open.tiktokapis.com/v2/oauth/token/';
 const state = { publishId: PUBLISH_ID, sentAt: SENT_AT };
 
 describe.each(['poll', 'verify'] as const)('tiktok %s on an egress failure', (action) => {
-  it.each(ERROR_KINDS)('reads %s as inconclusive', async (kind) => {
+  it.each(FAULTS)('reads %s as inconclusive', async (kind) => {
     const script = [status({ status: 'PUBLISH_COMPLETE' })];
     const outcome = probeOutcome(await run(action, failingAt(script, 0, kind), { state }));
     expect(outcome).toBe('inconclusive');
@@ -49,6 +49,7 @@ const PASSED_THROUGH: KindTable<RevokeOutcome> = {
   auth_expired: 'refused',
   auth_revoked: 'refused',
   app_config: 'refused',
+  egress_timeout: 'retried',
 };
 
 // From the refresh on, the stored refresh token may be spent, so no failure there may be retried.
@@ -61,6 +62,7 @@ const AFTER_REFRESH: KindTable<RevokeOutcome> = {
   auth_expired: 'refused',
   auth_revoked: 'refused',
   app_config: 'refused',
+  egress_timeout: 'refused',
 };
 
 const REVOKE_TABLE: readonly (readonly [string, number, KindTable<RevokeOutcome>])[] = [
@@ -70,7 +72,7 @@ const REVOKE_TABLE: readonly (readonly [string, number, KindTable<RevokeOutcome>
 ];
 
 describe.each(REVOKE_TABLE)('tiktok revoke failing at %s', (_, at, table) => {
-  it.each(ERROR_KINDS)('maps %s on purpose', async (kind) => {
+  it.each(FAULTS)('maps %s on purpose', async (kind) => {
     expect(await revoke(failingAt(REVOKE_CHAIN, at, kind))).toBe(table[kind]);
   });
 });

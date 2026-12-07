@@ -1,7 +1,13 @@
 import type { BaseContext } from '@kronaut/core';
 import { isProviderFailure, type ProviderError, ProviderFailure } from '@kronaut/core';
-import { revokeRetries } from '../failure.ts';
-import { type ScriptedExchange, scriptedHttp, TEST_NOW, testBaseContext } from '../testing.ts';
+import { revokeRetries, toProviderFailure } from '../failure.ts';
+import {
+  egressError,
+  type ScriptedExchange,
+  scriptedHttp,
+  TEST_NOW,
+  testBaseContext,
+} from '../testing.ts';
 
 export type ErrorKind = ProviderError['kind'];
 
@@ -16,14 +22,24 @@ const SAMPLES: { readonly [K in ErrorKind]: Extract<ProviderError, { kind: K }> 
   app_config: { kind: 'app_config', code: 'injected' },
 };
 
-export const ERROR_KINDS = Object.keys(SAMPLES) as readonly ErrorKind[];
+// Real egress throws an EgressError, not a kind; this fault takes the path a timeout takes in production.
+export type Fault = ErrorKind | 'egress_timeout';
 
-export type KindTable<T> = { readonly [K in ErrorKind]: T };
+export const FAULTS: readonly Fault[] = [
+  ...(Object.keys(SAMPLES) as ErrorKind[]),
+  'egress_timeout',
+];
+
+export type KindTable<T> = { readonly [K in Fault]: T };
+
+function thrown(fault: Fault): Error {
+  return fault === 'egress_timeout' ? egressError('timeout') : new ProviderFailure(SAMPLES[fault]);
+}
 
 export function failingAt(
   script: readonly ScriptedExchange[],
   at: number,
-  kind: ErrorKind,
+  fault: Fault,
 ): ScriptedExchange[] {
   const target = script[at];
   if (target === undefined) throw new Error(`the script has no request ${at}`);
@@ -32,17 +48,17 @@ export function failingAt(
     {
       ...(target.method === undefined ? {} : { method: target.method }),
       url: target.url,
-      error: new ProviderFailure(SAMPLES[kind]),
+      error: thrown(fault),
       sticky: true,
     },
   ];
 }
 
-export type Injection = readonly [ErrorKind, number, ScriptedExchange[]];
+export type Injection = readonly [Fault, number, ScriptedExchange[]];
 
 export function injections(script: readonly ScriptedExchange[]): readonly Injection[] {
   return script.flatMap((_, at) =>
-    ERROR_KINDS.map((kind): Injection => [kind, at, failingAt(script, at, kind)]),
+    FAULTS.map((fault): Injection => [fault, at, failingAt(script, at, fault)]),
   );
 }
 
@@ -88,7 +104,10 @@ export function revokeOutcome({ error }: Settled): RevokeOutcome {
 
 export function passedThrough(): KindTable<RevokeOutcome> {
   return Object.fromEntries(
-    ERROR_KINDS.map((kind) => [kind, revokeRetries(SAMPLES[kind]) ? 'retried' : 'refused']),
+    FAULTS.map((fault) => {
+      const error = toProviderFailure(thrown(fault), 'private').error;
+      return [fault, revokeRetries(error) ? 'retried' : 'refused'];
+    }),
   ) as KindTable<RevokeOutcome>;
 }
 
