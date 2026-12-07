@@ -83,7 +83,6 @@ describe('tiktok verify', () => {
 
   it.each([
     ['an internal failure TikTok calls retryable', { status: 'FAILED', fail_reason: 'internal' }],
-    ['an upload that never got every byte', { status: 'PROCESSING_UPLOAD', uploaded_bytes: 4 }],
   ])('reports %s as absent', async (_, data) => {
     const { result } = await verify([status(data)]);
     expect(result).toEqual({ kind: 'absent' });
@@ -91,6 +90,7 @@ describe('tiktok verify', () => {
 
   it.each([
     ['a failure TikTok says not to retry', { status: 'FAILED', fail_reason: 'spam_risk_text' }],
+    ['an upload that never got every byte', { status: 'PROCESSING_UPLOAD', uploaded_bytes: 4 }],
     ['a complete upload still processing', { status: 'PROCESSING_UPLOAD', uploaded_bytes: 10 }],
     ['an upload with no byte count', { status: 'PROCESSING_UPLOAD' }],
     ['processing', { status: 'PROCESSING_DOWNLOAD' }],

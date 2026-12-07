@@ -214,6 +214,22 @@ describe('tiktok refresh and revoke', () => {
     expect(form(calls[2]?.body).token).toBe('act.new');
   });
 
+  it('retries the revoke with the fresh token in place, since the old refresh token is spent', async () => {
+    const { error, calls } = await revoke([
+      oauthError('invalid_request', 400, REVOKE_URL),
+      token(),
+      oauthError('server_error', 500, REVOKE_URL),
+      { method: 'POST', url: REVOKE_URL, json: {} },
+    ]);
+    expect(error).toBeUndefined();
+    expect(calls.map((call) => form(call.body).token)).toEqual([
+      CREDENTIALS.accessToken,
+      undefined,
+      'act.new',
+      'act.new',
+    ]);
+  });
+
   it('is done when the grant is already gone', async () => {
     const { error } = await revoke([
       oauthError('invalid_request', 400, REVOKE_URL),

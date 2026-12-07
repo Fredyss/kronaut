@@ -27,7 +27,7 @@ import { LIVE_OPTIONS_PER_MINUTE } from './live-options.ts';
 
 let test: TestDatabase;
 let channelId: string;
-const live: (LiveAccountOptions | ProviderFailure)[] = [];
+const live: (LiveAccountOptions | Error)[] = [];
 
 const OPTIONS: LiveAccountOptions = {
   nickname: 'Studio',
@@ -57,7 +57,7 @@ const runtime: ProviderRuntime = {
   publish: () => Promise.reject(new Error('not used')),
   liveAccountOptions: async () => {
     const next = live.shift() ?? OPTIONS;
-    if (next instanceof ProviderFailure) throw next;
+    if (next instanceof Error) throw next;
     return next;
   },
 };
@@ -108,8 +108,11 @@ describe('channels.live_options', () => {
     expect((await read({ authorization: `Bearer ${GRANT_TOKEN}` })).status).toBe(401);
   });
 
-  it('answers 503 when the network fails', async () => {
-    live.push(new ProviderFailure({ kind: 'transient', detail: 'down' }));
+  it.each([
+    ['the network fails', new ProviderFailure({ kind: 'transient', detail: 'down' })],
+    ['the read throws something else', new TypeError('unexpected shape')],
+  ])('answers 503 when %s', async (_, failure) => {
+    live.push(failure);
     const response = await read();
     expect(response.status).toBe(503);
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe('unavailable');

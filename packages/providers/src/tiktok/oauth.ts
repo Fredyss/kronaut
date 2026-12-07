@@ -121,6 +121,18 @@ async function revokeToken(ctx: BaseContext, grant: TokenGrant): Promise<TokenEr
   return isSuccess(response.status) && failed.error === undefined ? undefined : failed;
 }
 
+const FRESH_REVOKE_ATTEMPTS = 3;
+
+// The refresh rotated the stored refresh token away, so a later retry could no longer reach this grant.
+async function revokeFresh(ctx: BaseContext, grant: TokenGrant): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    const failed = await revokeToken(ctx, grant);
+    if (failed === undefined) return;
+    const failure = tokenFailure(failed, 'revoke_failed');
+    if (failure.error.kind === 'permanent' || attempt >= FRESH_REVOKE_ATTEMPTS) throw failure;
+  }
+}
+
 export async function revokeGrant(
   ctx: BaseContext,
   input: RefreshInput<TiktokCredentials>,
@@ -143,6 +155,5 @@ export async function revokeGrant(
     if (error instanceof ProviderFailure && error.error.kind === 'auth_revoked') return;
     throw error;
   }
-  const second = await revokeToken(ctx, grant(fresh.credentials.accessToken));
-  if (second !== undefined) throw tokenFailure(second, 'revoke_failed');
+  await revokeFresh(ctx, grant(fresh.credentials.accessToken));
 }
