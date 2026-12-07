@@ -1,6 +1,7 @@
 import { isProviderFailure } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
 import {
+  egressError,
   onlyAccount,
   type ScriptedExchange,
   scriptedHttp,
@@ -228,6 +229,18 @@ describe('tiktok refresh and revoke', () => {
       'act.new',
       'act.new',
     ]);
+  });
+
+  it('fails for good when the fresh revoke keeps failing, so no retry reads the spent token as revoked', async () => {
+    const { error, calls } = await revoke([
+      oauthError('invalid_request', 400, REVOKE_URL),
+      token(),
+      { method: 'POST', url: REVOKE_URL, error: egressError('timeout') },
+      oauthError('server_error', 500, REVOKE_URL),
+      oauthError('rate_limit_exceeded', 429, REVOKE_URL),
+    ]);
+    expect(error).toEqual({ kind: 'permanent', code: 'revoke_failed' });
+    expect(calls).toHaveLength(5);
   });
 
   it('is done when the grant is already gone', async () => {

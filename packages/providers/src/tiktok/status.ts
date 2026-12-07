@@ -13,12 +13,11 @@ const statusReply = z.looseObject({
   status: z.string(),
   fail_reason: z.string().optional(),
   publicaly_available_post_id: z.array(postId).optional(),
-  uploaded_bytes: z.number().int().nonnegative().optional(),
 });
 
 export type PublishStatus =
   | { readonly kind: 'complete'; readonly postId?: string }
-  | { readonly kind: 'uploading'; readonly uploadedBytes?: number }
+  | { readonly kind: 'uploading' }
   | { readonly kind: 'processing' }
   | { readonly kind: 'failed'; readonly reason: string };
 
@@ -39,9 +38,7 @@ export async function fetchStatus(
       return id === undefined ? { kind: 'complete' } : { kind: 'complete', postId: id };
     }
     case 'PROCESSING_UPLOAD':
-      return reply.uploaded_bytes === undefined
-        ? { kind: 'uploading' }
-        : { kind: 'uploading', uploadedBytes: reply.uploaded_bytes };
+      return { kind: 'uploading' };
     case 'FAILED':
       return { kind: 'failed', reason: safeCode(reply.fail_reason) ?? 'unknown' };
     default:

@@ -122,14 +122,27 @@ async function revokeToken(ctx: BaseContext, grant: TokenGrant): Promise<TokenEr
 }
 
 const FRESH_REVOKE_ATTEMPTS = 3;
+const RETRY_FRESH_REVOKE: ReadonlySet<string> = new Set(['transient', 'rate_limited']);
 
-// The refresh rotated the stored refresh token away, so a later retry could no longer reach this grant.
+async function revokeOnce(ctx: BaseContext, grant: TokenGrant): Promise<ProviderFailure | null> {
+  try {
+    const failed = await revokeToken(ctx, grant);
+    return failed === undefined ? null : tokenFailure(failed, 'revoke_failed');
+  } catch (error) {
+    if (error instanceof ProviderFailure) return error;
+    throw error;
+  }
+}
+
+// The refresh rotated the stored refresh token away, so a retried job would read the spent token as
+// "already revoked". Retry here, and end with a failure the job doesn't retry.
 async function revokeFresh(ctx: BaseContext, grant: TokenGrant): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
-    const failed = await revokeToken(ctx, grant);
-    if (failed === undefined) return;
-    const failure = tokenFailure(failed, 'revoke_failed');
-    if (failure.error.kind === 'permanent' || attempt >= FRESH_REVOKE_ATTEMPTS) throw failure;
+    const failure = await revokeOnce(ctx, grant);
+    if (failure === null) return;
+    if (!RETRY_FRESH_REVOKE.has(failure.error.kind) || attempt >= FRESH_REVOKE_ATTEMPTS) {
+      throw permanent('revoke_failed');
+    }
   }
 }
 

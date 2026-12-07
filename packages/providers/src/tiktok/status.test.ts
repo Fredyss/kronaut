@@ -90,9 +90,10 @@ describe('tiktok verify', () => {
 
   it.each([
     ['a failure TikTok says not to retry', { status: 'FAILED', fail_reason: 'spam_risk_text' }],
-    ['an upload that never got every byte', { status: 'PROCESSING_UPLOAD', uploaded_bytes: 4 }],
-    ['a complete upload still processing', { status: 'PROCESSING_UPLOAD', uploaded_bytes: 10 }],
-    ['an upload with no byte count', { status: 'PROCESSING_UPLOAD' }],
+    [
+      'an upload in progress, however many bytes arrived',
+      { status: 'PROCESSING_UPLOAD', uploaded_bytes: 4 },
+    ],
     ['processing', { status: 'PROCESSING_DOWNLOAD' }],
   ])('stays inconclusive on %s', async (_, data) => {
     const { result } = await verify([status(data)]);

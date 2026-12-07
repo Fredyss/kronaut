@@ -227,6 +227,7 @@ describe('after a permanent failure', () => {
     const post = await create(ownerAuth, draft());
     await ok(await scheduleCall(post, { ...at(), ...consentFor(post) }));
     const { version } = await failPermanently(post);
+    expect(await bindingOf(post)).not.toBeNull();
     const body = { expectedVersion: version, ...at() };
     const stale = await destinationCall(post, 'send-again', body);
     expect(await errorOf(stale)).toMatchObject({
