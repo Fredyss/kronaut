@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome } from '../_kit/testing/error-kinds.ts';
 import { egressError } from '../_kit/testing.ts';
 import {
   resumeIncomplete,
@@ -61,4 +62,13 @@ describe('youtube verify', () => {
     expect(foreign.result).toEqual({ kind: 'inconclusive' });
     expect(foreign.calls).toHaveLength(0);
   });
+});
+
+describe('youtube verify on an egress failure', () => {
+  it.each(injections([uploaded()]))(
+    'reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      expect(probeOutcome(await verify(script, { state: sent }))).toBe('inconclusive');
+    },
+  );
 });

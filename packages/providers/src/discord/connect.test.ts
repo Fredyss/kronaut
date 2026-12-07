@@ -1,5 +1,6 @@
 import { isProviderFailure, type ProviderApp } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { injections, passedThrough, revokeThrough } from '../_kit/testing/error-kinds.ts';
 import {
   onlyAccount,
   type ScriptedExchange,
@@ -150,5 +151,22 @@ describe('discord revoke', () => {
     });
     http.assertDone();
     expect(http.calls[0]?.headers.authorization).toBeUndefined();
+  });
+});
+
+describe('discord revoke on an egress failure', () => {
+  const script = [{ method: 'DELETE', url: WEBHOOK, status: 204 }];
+
+  it.each(injections(script))('passes %s at request %i through', async (kind, _, failing) => {
+    const outcome = await revokeThrough(
+      failing,
+      (ctx) =>
+        discordRuntime.revoke?.(ctx, {
+          app: APP,
+          account: { providerAccountId: CREDENTIALS.channelId },
+          credentials: CREDENTIALS,
+        }) ?? Promise.resolve(),
+    );
+    expect(outcome).toBe(passedThrough()[kind]);
   });
 });

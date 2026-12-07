@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { injections, passedThrough, revokeThrough } from '../_kit/testing/error-kinds.ts';
 import { type ScriptedExchange, scriptedHttp, testBaseContext } from '../_kit/testing.ts';
 import { mastodonRuntime } from './runtime.ts';
 import { failureOf, HOST, input, ORIGIN, TOKEN } from './testing.ts';
@@ -38,5 +39,15 @@ describe('mastodon revoke', () => {
     expect(await failureOf(revoke(odd))).toEqual({ kind: 'permanent', code: 'revoke_rejected' });
     const down = scriptedHttp([reply(503)]);
     expect(await failureOf(revoke(down))).toEqual({ kind: 'transient', detail: 'http_503' });
+  });
+});
+
+describe('mastodon revoke on an egress failure', () => {
+  it.each(injections([reply(200)]))('passes %s at request %i through', async (kind, _, script) => {
+    const outcome = await revokeThrough(
+      script,
+      (ctx) => mastodonRuntime.revoke?.(ctx, { app, account, credentials }) ?? Promise.resolve(),
+    );
+    expect(outcome).toBe(passedThrough()[kind]);
   });
 });

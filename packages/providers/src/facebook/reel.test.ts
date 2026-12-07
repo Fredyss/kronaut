@@ -9,6 +9,7 @@ import {
   type VerifyOutcome,
 } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome } from '../_kit/testing/error-kinds.ts';
 import {
   assertPublicSendOrder,
   type RecordedRequest,
@@ -382,4 +383,20 @@ describe('facebook reel: input checks', () => {
     const { result } = await publish([status({}), finished()], { state: uploaded, text: '' });
     expect(result).toEqual(PENDING);
   });
+});
+
+describe('facebook reel on an egress failure', () => {
+  it.each(injections([live]))(
+    'poll reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      expect(probeOutcome(await poll(script))).toBe('inconclusive');
+    },
+  );
+
+  it.each(injections([live]))(
+    'verify reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      expect(probeOutcome(await settle(verify(script)))).toBe('inconclusive');
+    },
+  );
 });

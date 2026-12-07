@@ -1,5 +1,6 @@
 import type { MediaRef, ProviderState } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome, settle } from '../_kit/testing/error-kinds.ts';
 import {
   type ScriptedExchange,
   scriptedHttp,
@@ -65,5 +66,14 @@ describe('instagram verify after an ambiguous media_publish', () => {
     http.assertDone();
     expect(http.calls.map((call) => call.url)).not.toContain(PUBLISH);
     expect(events).not.toContain('step:publish_container');
+  });
+});
+
+describe('instagram verify on an egress failure', () => {
+  const script = [status(CONTAINER, 'PUBLISHED'), { url: RECENT, json: { data: [] } }];
+
+  it.each(injections(script))('reads %s at request %i as inconclusive', async (_, __, failing) => {
+    const sent = { container: CONTAINER, sentAt: SENT_AT };
+    expect(probeOutcome(await settle(verify(failing, sent, 180_000)))).toBe('inconclusive');
   });
 });

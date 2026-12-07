@@ -1,5 +1,5 @@
 import type { Actor, TenantDb } from '@kronaut/db';
-import { toProviderFailure } from '@kronaut/providers/failure';
+import { revokeRetries, toProviderFailure } from '@kronaut/providers/failure';
 import type { Task } from 'graphile-worker';
 import * as z from 'zod';
 import {
@@ -34,7 +34,6 @@ export type RevokeDeps = Pick<
 export type RevokeOutcome = 'revoked' | 'skipped' | 'refused';
 
 const SYSTEM: Actor = { kind: 'system' };
-const RETRIED = new Set(['transient', 'rate_limited', 'ambiguous']);
 
 const PayloadSchema = z.object({
   workspaceId: z.uuid(),
@@ -168,7 +167,7 @@ export async function runRevoke(deps: RevokeDeps, job: RevokeJob): Promise<Revok
     await entry.runtime.revoke?.(createBaseContext(entry, logger, signal, deps.now), input);
   } catch (err) {
     const error = toProviderFailure(err, 'private').error;
-    if (RETRIED.has(error.kind)) throw new Error(`revoking the token failed: ${error.kind}`);
+    if (revokeRetries(error)) throw new Error(`revoking the token failed: ${error.kind}`);
     logger.warn(
       { reason: error.kind, code: 'code' in error ? error.code : undefined },
       'the network refused to revoke the token; the credentials stay until the retention purge',

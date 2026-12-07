@@ -7,6 +7,7 @@ import {
   type PublishOutcome,
 } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome, settle } from '../_kit/testing/error-kinds.ts';
 import {
   assertPublicSendOrder,
   egressError,
@@ -310,5 +311,19 @@ describe('threads verify', () => {
       kind: 'absent',
     });
     expect(await verify([status(CONTAINER, 'EXPIRED')])).toEqual({ kind: 'absent' });
+  });
+});
+
+describe('threads verify on an egress failure', () => {
+  const script = [status(CONTAINER, 'PUBLISHED'), { url: RECENT, json: { data: [] } }];
+
+  it.each(injections(script))('reads %s at request %i as inconclusive', async (_, __, failing) => {
+    const http = scriptedHttp(failing);
+    const { ctx } = testPublishContext(http, media);
+    if (threadsRuntime.verify === undefined) throw new Error('threads verifies');
+    const sent = { container: CONTAINER, sentAt: SENT_AT };
+    const outcome = await settle(threadsRuntime.verify(ctx, input([main('Ahoj')], sent)));
+    http.assertDone();
+    expect(probeOutcome(outcome)).toBe('inconclusive');
   });
 });

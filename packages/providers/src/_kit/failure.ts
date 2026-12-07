@@ -1,4 +1,19 @@
-import { isProviderFailure, ProviderFailure, type StepEffect } from '@kronaut/core';
+import {
+  isProviderFailure,
+  type ProviderError,
+  ProviderFailure,
+  type StepEffect,
+} from '@kronaut/core';
+
+const REVOKE_RETRIED: ReadonlySet<ProviderError['kind']> = new Set([
+  'transient',
+  'rate_limited',
+  'ambiguous',
+]);
+
+export function revokeRetries(error: ProviderError): boolean {
+  return REVOKE_RETRIED.has(error.kind);
+}
 
 function egressCode(error: unknown): string | undefined {
   if (!(error instanceof Error) || error.name !== 'EgressError') return undefined;

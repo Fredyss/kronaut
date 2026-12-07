@@ -10,6 +10,7 @@ import {
   type PublishOutcome,
 } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome, settle } from '../_kit/testing/error-kinds.ts';
 import {
   assertPublicSendOrder,
   egressError,
@@ -442,4 +443,19 @@ describe('facebook verify', () => {
     expect(await verify([], undefined, 30)).toEqual({ kind: 'inconclusive' });
     expect(await verify([], undefined, 60)).toEqual({ kind: 'absent' });
   });
+});
+
+describe('facebook verify on an egress failure', () => {
+  it.each(injections([{ url: RECENT, json: { data: [] } }]))(
+    'reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      const http = scriptedHttp(script);
+      const { ctx } = testPublishContext(http, media);
+      if (facebookRuntime.verify === undefined) throw new Error('facebook verifies');
+      const items = [main('Ahoj z Facebooku')];
+      const outcome = await settle(facebookRuntime.verify(ctx, input(items, { sentAt: SENT_AT })));
+      http.assertDone();
+      expect(probeOutcome(outcome)).toBe('inconclusive');
+    },
+  );
 });

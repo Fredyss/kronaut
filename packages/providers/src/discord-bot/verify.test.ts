@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome } from '../_kit/testing/error-kinds.ts';
 import { TEST_NOW } from '../_kit/testing.ts';
 import { messageNonce } from './bot.ts';
 import {
@@ -59,4 +60,14 @@ describe('discord_bot verify', () => {
     const saved = await run('verify', [], { state: { message: { id: MESSAGE_ID } } });
     expect(saved.result).toEqual({ kind: 'found', remoteId: MESSAGE_ID, url: PERMALINK });
   });
+});
+
+describe('discord_bot verify on an egress failure', () => {
+  it.each(injections([{ url: RECENT, json: [] }]))(
+    'reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      const outcome = await run('verify', script, { state: { sentAt: SENT_AT }, minutes: 1 });
+      expect(probeOutcome(outcome)).toBe('inconclusive');
+    },
+  );
 });
