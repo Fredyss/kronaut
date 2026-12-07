@@ -1,0 +1,72 @@
+# Fixing review findings
+
+19 of 44 PRs between #202 and #245 needed three or more review rounds, and in several of them the next round's finding came from the previous fix. The causes repeat, so each rule below names one cause and what to do before pushing.
+
+## 1. Fix the class, not the instance
+
+A finding names one case. The same bug usually sits in that case's siblings.
+
+- Before pushing a fix, list the siblings:
+  - the other branches and error kinds of the same function;
+  - the other callers of what you changed;
+  - the same step in the other providers or routes.
+- Fix or rule out each one. Say in the commit body which siblings you checked.
+
+*Seen in:*
+- #244: four rounds on one revoke function: the fresh token, then the network retry, then the refresh, then `app_config`.
+- #206: the cancel/cap fix, then the reaper `sending` case, then the reaper retry.
+- #237: `asap` fixed, then `instant` at now.
+
+## 2. Every fixed branch gets a test that fails without the fix
+
+- Write the test for the exact case the finding names. Check that it fails on the old code.
+- Put the assertion in the test about that case. An assertion pasted into a neighbouring test checks the wrong case and breaks CI (#244: a binding assertion landed in the unbound test and broke CI on #245).
+- In a db test, an `update` in the setup asserts that it changed a row. A setup that silently changes nothing makes the test pass for the wrong reason (#234).
+
+## 3. A doc edit re-reads the whole doc
+
+ADRs, specs, guides and PR bodies drifted in every round: one line was fixed and a neighbouring line now contradicted it.
+- #204: lines 40, 50 and 57 of ADR-0084 contradicted each other.
+- #243: round 2's P2s came from round 1's rewrite.
+
+After editing a doc, read it top to bottom against the change. Every state and transition it names must still agree:
+- cancel, revoke, edit, reschedule;
+- key vs person, bound vs unbound;
+- with and without a scheduled time.
+
+## 4. The PR body says what is true at HEAD
+
+After every push, re-read the PR body against the head commit.
+- Review and Evidence sections name the commit they refer to.
+- A "fixed" claim names the fixing commit.
+- A reverted fix is removed from the body. In #218 the body claimed a fix that a revert had undone.
+
+## 5. The client shows only what the server will accept
+
+When the web app guesses a state the server decides, the guess goes stale and the button fails. Seen in:
+- #218, #220: unsaved edits lost on remount.
+- #217: a grant offered on keys without `posts:schedule`.
+- #245: the composer's own guess of "bound".
+
+Read the state from the server, or act on the server's answer to an attempt. Don't rebuild the state from neighbouring fields.
+
+## 6. Every failure maps to an outcome on purpose
+
+A catch-all branch turns an unexpected error into success, a retry or a 500. Seen in:
+- #244: verify read an unfinished upload as absent, and the revoke retried through a rotated token.
+- #244, `live-options.ts`: a 500 instead of a 503.
+
+Each error kind a step can see gets an explicit outcome. An unknown error takes the safe side: not retried for a `public` step, `503 unavailable` for a read that depends on a provider or another upstream.
+
+## 7. Run CI's gates before pushing
+
+`pnpm gate` runs what the CI `check` and `fallow` jobs run:
+- Biome;
+- duplication;
+- the typecheck;
+- the unit tests;
+- licences;
+- the web build, its size budgets and the no-sourcemap check;
+- unused code.
+
+Run it before every push, fix pushes included. Local `fallow` compares against `origin/main`, CI against the PR's base: on a stacked or `feature/*` PR the results can differ. Unused exports, the 60-line limit and the size budget each cost a CI round when only CI ran them. `pnpm test:db` stays a separate step because it needs Docker; run it when a change touches SQL or a `*.db.test.ts`.
