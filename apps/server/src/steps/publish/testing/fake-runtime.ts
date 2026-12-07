@@ -35,6 +35,7 @@ function record(log: FakeCall[], input: PublishInput<unknown, unknown>, events: 
     chain: input.chain ?? [],
     state: input.state,
     credentials: input.credentials,
+    ...(input.consent === undefined ? {} : { consent: input.consent }),
     events,
   });
 }

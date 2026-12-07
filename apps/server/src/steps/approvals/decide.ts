@@ -6,8 +6,11 @@ import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
+import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { postApprovedEvent, postRejectedEvent } from '../../identity/webhooks/events.ts';
+import { ConsentBody } from '../../policy/approval-policy/consent/consent-settings.ts';
 import { type EffectivePolicy, postPolicy } from '../../policy/approval-policy/policy.ts';
+import { approvalConsents, recordApprovalConsents } from './decide-consent.ts';
 import { ApprovalRequestSchema, readRequest } from './dto.ts';
 import {
   announce,
@@ -27,12 +30,15 @@ export const decideRoute = defineRoute({
   auth: ['session'],
   action: 'approvals:decide',
   params: RequestParams,
-  body: z.strictObject({ decision: z.enum(['approve', 'reject', 'request_changes']) }),
+  body: z.strictObject({
+    decision: z.enum(['approve', 'reject', 'request_changes']),
+    consent: ConsentBody.optional(),
+  }),
   response: ApprovalRequestSchema,
   idempotency: true,
   summary: 'Decide an approval request',
   description:
-    "Records the caller's decision on an open request. Approve closes it as approved once the qualifying approvals reach the greater of the request's and the live policy's count; reject and request_changes close it as rejected.",
+    "Records the caller's decision on an open request. Approve closes it as approved once the qualifying approvals reach the greater of the request's and the live policy's count; reject and request_changes close it as rejected. An approve carries consent, keyed by destination id, with the choices for every destination whose provider asks a person for them (the channel's live options); one missing is 422 unprocessable setting_required at body.consent.<destinationId>.<field>. Reject and request_changes carry none.",
   tags: ['approvals'],
 });
 
@@ -121,7 +127,11 @@ async function settle(trx: TenantDb, d: Deciding, decision: Decision): Promise<v
   await announce(trx, postApprovedEvent(d.workspaceId, ref));
 }
 
-export function decideRoutes(): BoundRoute[] {
+export interface DecideRouteDeps {
+  readonly providers: ProviderRegistry;
+}
+
+export function decideRoutes(deps: DecideRouteDeps): BoundRoute[] {
   return [
     bindRoute(decideRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
@@ -143,7 +153,10 @@ export function decideRoutes(): BoundRoute[] {
           throw new HttpError('conflict', 'The approval request is already closed.');
         }
         const deciding = { workspaceId, request, policy, allowSelf };
+        const consented = { workspaceId, requestId, decision: body.decision, given: body.consent };
+        const consents = await approvalConsents(trx, deps.providers, consented);
         await insertDecision(trx, deciding, user, body.decision);
+        await recordApprovalConsents(trx, consented, user.userId, consents);
         await settle(trx, deciding, body.decision);
         return await readRequest(trx, { workspaceId, viewer: ctx.principal }, requestId);
       });

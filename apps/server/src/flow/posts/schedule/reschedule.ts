@@ -15,7 +15,13 @@ import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { authorizeSchedule } from './permission.ts';
-import { ScheduleCommon, type ScheduleRun, scheduleLocked } from './schedule.ts';
+import {
+  CONSENT_RULE,
+  ConsentField,
+  ScheduleCommon,
+  type ScheduleRun,
+  scheduleLocked,
+} from './schedule.ts';
 import { endCoverLocked } from './standing-end.ts';
 import { authorizeUnschedule, unscheduleLocked } from './unschedule.ts';
 
@@ -28,12 +34,11 @@ const postRescheduleRoute = defineRoute({
   auth: ['session', 'grant'],
   action: 'posts:schedule',
   params: PostParams,
-  body: z.object({ ...ScheduleCommon, ...InstantFields }),
+  body: z.object({ ...ScheduleCommon, ...ConsentField, ...InstantFields }),
   response: PostSchema,
   idempotency: true,
   summary: 'Reschedule a post',
-  description:
-    'Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused.',
+  description: `Unschedules and schedules again at a local time in a time zone, in one step. Every scheduled destination moves; a post with a destination publishing, verifying or waiting to retry is refused. ${CONSENT_RULE}`,
   tags: ['posts'],
 });
 

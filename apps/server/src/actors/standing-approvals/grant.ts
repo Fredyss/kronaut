@@ -6,6 +6,7 @@ import { requireChannel } from '../../access/channels/channel-ref.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import type { RequestContext } from '../../base/http/request.ts';
+import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { channelPolicy } from '../../policy/approval-policy/policy.ts';
 import { auditStanding } from './audit.ts';
 import { DAILY_CAP_DEFAULT, WINDOW_MAX_DAYS } from './store.ts';
@@ -73,6 +74,7 @@ export async function grantStanding(
   trx: TenantDb,
   ctx: RequestContext,
   input: GrantInput,
+  providers: ProviderRegistry,
 ): Promise<string> {
   const { workspaceId, grantId, accountId } = input;
   const account = await requireChannel(trx, { workspaceId, accountId });
@@ -92,6 +94,10 @@ export async function grantStanding(
   if (userId === null) throw new HttpError('internal', 'The route needs a session.');
   if (policy.mode === 'required' && policy.requiredApprovals > 1) {
     throw unprocessable([{ path: 'body.channelId', code: 'policy_needs_more_approvals' }]);
+  }
+  // A standing approval carries no person's consent, which belongs to one content hash (ADR-0087).
+  if (providers.get(account.provider)?.manifest.consentSettings !== undefined) {
+    throw unprocessable([{ path: 'body.channelId', code: 'cannot_schedule' }]);
   }
   const start = windowStart(ctx.now, input.windowStart);
   checkWindow(ctx.now, start, input.windowEnd);

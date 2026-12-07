@@ -5,6 +5,7 @@ import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import {
   checkClaimAccess,
+  checkClaimConsent,
   checkClaimContent,
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
 import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
@@ -52,6 +53,7 @@ export interface Inputs {
   readonly entry: ProviderEntry;
   readonly prepared: Ready;
   readonly resolved: ResolvedDestination;
+  readonly consent: unknown;
 }
 
 async function settle(
@@ -155,18 +157,26 @@ export async function checkContent(
   });
   if (resolved === undefined) return fail(scope, 'snapshot_invalid');
 
-  const content = await checkClaimContent(trx, {
+  const claimed = {
     workspaceId: job.workspaceId,
     destinationId: job.id,
     approvalRequestId: dest.approval_request_id,
     content: contentHashInput(resolved),
-  });
+  };
+  const content = await checkClaimContent(trx, claimed);
   if (content.kind === 'approval_voided') {
     return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
   }
 
   const entry = deps.providers.get(dest.provider);
   if (entry === undefined) return fail(scope, 'provider_unavailable');
+  const consent = await checkClaimConsent(trx, {
+    ...claimed,
+    schema: entry.manifest.consentSettings,
+  });
+  if (consent.kind === 'approval_voided') {
+    return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
+  }
   const prepared = await prepareInput(deps, trx, {
     workspaceId: job.workspaceId,
     publishType: dest.publish_type,
@@ -177,5 +187,5 @@ export async function checkContent(
   });
   if (prepared.kind === 'fail') return fail(scope, prepared.code, prepared.message);
   if (prepared.kind === 'no_credential') return settle(scope, 'blocked', 'account_needs_reauth');
-  return { kind: 'inputs', entry, prepared, resolved };
+  return { kind: 'inputs', entry, prepared, resolved, consent: consent.consent };
 }

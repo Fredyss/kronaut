@@ -165,7 +165,14 @@ describe('checkAfterFreeze', () => {
     return await tenant((trx) =>
       checkAfterFreeze(trx, {
         before: standing,
-        targets: [{ id, accountId: decodePublicId('socialAccount', accountA) ?? '', kept: null }],
+        targets: [
+          {
+            id,
+            accountId: decodePublicId('socialAccount', accountA) ?? '',
+            kept: null,
+            needsConsent: false,
+          },
+        ],
         frozen: [
           {
             id,
@@ -216,7 +223,14 @@ describe('checkAfterFreeze', () => {
     const verdict = await tenant((trx) =>
       checkAfterFreeze(trx, {
         before: standing,
-        targets: [{ id, accountId: decodePublicId('socialAccount', accountA) ?? '', kept: null }],
+        targets: [
+          {
+            id,
+            accountId: decodePublicId('socialAccount', accountA) ?? '',
+            kept: null,
+            needsConsent: false,
+          },
+        ],
         frozen: [{ id, contentHash: OTHER_HASH, agentAuthored: true }],
         schedules: new Map(),
         standingAllowed: false,

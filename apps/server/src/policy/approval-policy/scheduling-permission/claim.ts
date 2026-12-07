@@ -1,8 +1,10 @@
-import { type ContentHashInput, contentHash } from '@kronaut/compose';
+import { CONTENT_HASH_V, type ContentHashInput, contentHash } from '@kronaut/compose';
 import type { Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import type { Bound } from '../../../base/http/caller/principal.ts';
+import type { ConsentSchema } from '../consent/consent-settings.ts';
+import { countedConsent } from '../consent/counted.ts';
 import { decideSchedule } from './decide.ts';
 import { coverProblem } from './standing.ts';
 import { approvalStatus } from './status.ts';
@@ -41,6 +43,14 @@ export interface ClaimContentInput {
 }
 
 export type ClaimContent = { readonly kind: 'allowed' } | { readonly kind: 'approval_voided' };
+
+export interface ClaimConsentInput extends ClaimContentInput {
+  readonly schema: ConsentSchema | undefined;
+}
+
+export type ClaimConsent =
+  | { readonly kind: 'allowed'; readonly consent?: unknown }
+  | { readonly kind: 'approval_voided' };
 
 const ALLOWED = { kind: 'allowed' } as const;
 const POLICY_DENIED: ClaimAccess = { kind: 'policy_denied' };
@@ -94,4 +104,21 @@ export async function checkClaimContent(
     .executeTakeFirst();
   const hash = Buffer.from(await contentHash(input.content));
   return bound === undefined || !hash.equals(bound.content_hash) ? VOIDED : ALLOWED;
+}
+
+export async function checkClaimConsent(
+  trx: TenantDb,
+  input: ClaimConsentInput,
+): Promise<ClaimConsent> {
+  if (input.schema === undefined) return ALLOWED;
+  const counted = await countedConsent(trx, {
+    workspaceId: input.workspaceId,
+    destinationId: input.destinationId,
+    requestId: input.approvalRequestId,
+    contentHash: Buffer.from(await contentHash(input.content)),
+    contentHashV: CONTENT_HASH_V,
+  });
+  if (counted === undefined) return VOIDED;
+  const parsed = input.schema.safeParse(counted.settings);
+  return parsed.success ? { kind: 'allowed', consent: parsed.data } : VOIDED;
 }

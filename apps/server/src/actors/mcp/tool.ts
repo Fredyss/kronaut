@@ -56,11 +56,30 @@ function pathParams(route: Route): Record<string, z.ZodType> {
   return Object.fromEntries(Object.entries(shape).filter(([name]) => name !== 'workspaceId'));
 }
 
+// A key's consent is refused (ADR-0087), so no tool shows the field.
+const SESSION_ONLY_FIELD = 'consent';
+
+function keyBody(body: z.ZodType): z.ZodType {
+  if (body instanceof z.ZodObject) {
+    if (!Object.hasOwn(body.shape, SESSION_ONLY_FIELD)) return body;
+    return body.omit({ [SESSION_ONLY_FIELD]: true });
+  }
+  if (body instanceof z.ZodDiscriminatedUnion) {
+    const options = body.options.map((option) => keyBody(option as z.ZodType));
+    if (options.every((option, i) => option === body.options[i])) return body;
+    return z.discriminatedUnion(
+      body._zod.def.discriminator,
+      options as unknown as Parameters<typeof z.discriminatedUnion>[1],
+    );
+  }
+  return body;
+}
+
 function inputShape(route: Route, keyed: Keyed): Record<string, z.ZodType> {
   return {
     ...pathParams(route),
     ...(route.query === undefined ? {} : { query: route.query.optional() }),
-    ...(route.body === undefined ? {} : { body: route.body }),
+    ...(route.body === undefined ? {} : { body: keyBody(route.body) }),
     ...(keyed === 'required' ? { idempotencyKey: IdempotencyKey } : {}),
     ...(keyed === 'generated' ? { idempotencyKey: IdempotencyKey.optional() } : {}),
   };
