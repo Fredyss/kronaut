@@ -68,6 +68,14 @@
 /** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_5Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_6Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_1Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_2Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_3Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_4Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_5Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_6Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_7Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_8Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
@@ -389,6 +397,38 @@ export const system_guide_threads_step_5 = /** @type {(inputs: System_Guide_Thre
 
 export const system_guide_threads_step_6 = /** @type {(inputs: System_Guide_Threads_Step_6Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zkopírujte Threads app ID a Threads app secret, ne ty od Mety ani Instagramu, a na serveru spusťte příkaz uvedený níže.`)
+};
+
+export const system_guide_tiktok_step_1 = /** @type {(inputs: System_Guide_Tiktok_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na TikTok for Developers otevřete přes ikonu profilu Manage apps, vyberte „Connect an app“ a zvolte jejího vlastníka.`)
+};
+
+export const system_guide_tiktok_step_2 = /** @type {(inputs: System_Guide_Tiktok_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyplňte Basic information. V části Platforms zvolte Web a přidejte URL svých podmínek používání (Terms of Service), zásad ochrany soukromí (Privacy Policy) a webu; TikTok vás před posouzením požádá o jejich ověření.`)
+};
+
+export const system_guide_tiktok_step_3 = /** @type {(inputs: System_Guide_Tiktok_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V části Products vyberte „Add products“ a přidejte Login Kit a Content Posting API. V nastavení Content Posting API zapněte Direct Post.`)
+};
+
+export const system_guide_tiktok_step_4 = /** @type {(inputs: System_Guide_Tiktok_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V Login Kit přidejte URL zpětného volání uvedenou níže jako Redirect URI.`)
+};
+
+export const system_guide_tiktok_step_5 = /** @type {(inputs: System_Guide_Tiktok_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V části Scopes přidejte každé oprávnění uvedené níže.`)
+};
+
+export const system_guide_tiktok_step_6 = /** @type {(inputs: System_Guide_Tiktok_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V části App review vysvětlete, jak Kronaut používá každý produkt a oprávnění, nahrajte ukázkové video, vyberte Save a potom „Submit for review“.`)
+};
+
+export const system_guide_tiktok_step_7 = /** @type {(inputs: System_Guide_Tiktok_Step_7Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkopírujte Client key a Client secret z části Credentials a na serveru spusťte příkaz uvedený níže.`)
+};
+
+export const system_guide_tiktok_step_8 = /** @type {(inputs: System_Guide_Tiktok_Step_8Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aby byly příspěvky veřejné, musí aplikace po posouzení projít auditem Direct Post od TikToku. Do té doby příspěvky vidí jen jejich autor a každý účet, ze kterého se zveřejňuje, musí být soukromý.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {

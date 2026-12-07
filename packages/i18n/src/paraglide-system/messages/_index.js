@@ -70,6 +70,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_5Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_6Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_1Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_2Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_3Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_4Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_5Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_6Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_7Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_8Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
@@ -1148,6 +1156,126 @@ export const system_guide_threads_step_6 = /** @type {((inputs?: System_Guide_Th
 	if (locale === "sk") return __sk.system_guide_threads_step_6(inputs)
 	if (locale === "cs") return __cs.system_guide_threads_step_6(inputs)
 	return __en.system_guide_threads_step_6(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "On TikTok for Developers, open Manage apps from your profile icon, select \"Connect an app\" and choose its owner." |
+*
+* @param {System_Guide_Tiktok_Step_1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_tiktok_step_1 = /** @type {((inputs?: System_Guide_Tiktok_Step_1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Tiktok_Step_1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_tiktok_step_1(inputs)
+	if (locale === "cs") return __cs.system_guide_tiktok_step_1(inputs)
+	return __en.system_guide_tiktok_step_1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Fill in the Basic information. Under Platforms, choose Web and add your Terms of Service, Privacy Policy and Web URLs; TikTok asks you to verify them before ..." |
+*
+* @param {System_Guide_Tiktok_Step_2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_tiktok_step_2 = /** @type {((inputs?: System_Guide_Tiktok_Step_2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Tiktok_Step_2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_tiktok_step_2(inputs)
+	if (locale === "cs") return __cs.system_guide_tiktok_step_2(inputs)
+	return __en.system_guide_tiktok_step_2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Products, select \"Add products\" and add Login Kit and Content Posting API. Turn on Direct Post in the Content Posting API settings." |
+*
+* @param {System_Guide_Tiktok_Step_3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_tiktok_step_3 = /** @type {((inputs?: System_Guide_Tiktok_Step_3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Tiktok_Step_3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_tiktok_step_3(inputs)
+	if (locale === "cs") return __cs.system_guide_tiktok_step_3(inputs)
+	return __en.system_guide_tiktok_step_3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In Login Kit, add the callback URL below as a Redirect URI." |
+*
+* @param {System_Guide_Tiktok_Step_4Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_tiktok_step_4 = /** @type {((inputs?: System_Guide_Tiktok_Step_4Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Tiktok_Step_4Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_tiktok_step_4(inputs)
+	if (locale === "cs") return __cs.system_guide_tiktok_step_4(inputs)
+	return __en.system_guide_tiktok_step_4(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under Scopes, add each permission listed below." |
+*
+* @param {System_Guide_Tiktok_Step_5Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_tiktok_step_5 = /** @type {((inputs?: System_Guide_Tiktok_Step_5Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Tiktok_Step_5Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_tiktok_step_5(inputs)
+	if (locale === "cs") return __cs.system_guide_tiktok_step_5(inputs)
+	return __en.system_guide_tiktok_step_5(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Under App review, explain how Kronaut uses each product and scope, upload a demo video, select Save and then \"Submit for review\"." |
+*
+* @param {System_Guide_Tiktok_Step_6Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_tiktok_step_6 = /** @type {((inputs?: System_Guide_Tiktok_Step_6Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Tiktok_Step_6Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_tiktok_step_6(inputs)
+	if (locale === "cs") return __cs.system_guide_tiktok_step_6(inputs)
+	return __en.system_guide_tiktok_step_6(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy the Client key and Client secret from Credentials and run the command below on the server." |
+*
+* @param {System_Guide_Tiktok_Step_7Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_tiktok_step_7 = /** @type {((inputs?: System_Guide_Tiktok_Step_7Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Tiktok_Step_7Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_tiktok_step_7(inputs)
+	if (locale === "cs") return __cs.system_guide_tiktok_step_7(inputs)
+	return __en.system_guide_tiktok_step_7(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting accoun..." |
+*
+* @param {System_Guide_Tiktok_Step_8Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const system_guide_tiktok_step_8 = /** @type {((inputs?: System_Guide_Tiktok_Step_8Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<System_Guide_Tiktok_Step_8Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.system_guide_tiktok_step_8(inputs)
+	if (locale === "cs") return __cs.system_guide_tiktok_step_8(inputs)
+	return __en.system_guide_tiktok_step_8(inputs)
 });
 /**
 * | output |

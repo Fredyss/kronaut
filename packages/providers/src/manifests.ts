@@ -9,6 +9,7 @@ import { mastodonManifest } from './mastodon/manifest.ts';
 import { pinterestManifest } from './pinterest/manifest.ts';
 import { telegramManifest } from './telegram/manifest.ts';
 import { threadsManifest } from './threads/manifest.ts';
+import { tiktokManifest } from './tiktok/manifest.ts';
 import { xManifest } from './x-com/manifest.ts';
 import { youtubeManifest } from './youtube/manifest.ts';
 
@@ -23,6 +24,7 @@ export const manifests: readonly ProviderManifest[] = [
   pinterestManifest,
   telegramManifest,
   threadsManifest,
+  tiktokManifest,
   xManifest,
   youtubeManifest,
 ];
