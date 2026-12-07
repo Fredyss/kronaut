@@ -104,6 +104,18 @@ async function failPermanently(post: PostDto): Promise<{ readonly version: numbe
   return { version: (await readBack(post)).destinations[0]?.version ?? 0 };
 }
 
+async function bindingOf(post: PostDto): Promise<string | null> {
+  const id = decodePublicId('destination', destId(post)) ?? '';
+  const row = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('post_destinations')
+      .select('approval_request_id')
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow(),
+  );
+  return row.approval_request_id;
+}
+
 function destinationCall(post: PostDto, action: string, body: object, auth: Auth = ownerAuth) {
   return call('POST', `posts/${post.id}/destinations/${destId(post)}/${action}`, auth, body);
 }
@@ -249,6 +261,7 @@ describe('after a permanent failure', () => {
       await destinationCall(post, 'return-to-draft', { expectedVersion: version }, grantAuth),
     );
     expect(draftPost.destinations[0]?.state).toBe('draft');
+    expect(await bindingOf(post)).toBeNull();
     await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: true });
     expect((await scheduleCall(draftPost, at())).status).toBe(422);
     expect((await scheduleCall(draftPost, { ...at(), ...consentFor(post) })).status).toBe(200);

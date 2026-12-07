@@ -69,17 +69,14 @@ export async function pollVideo(ctx: PublishContext, input: Input): Promise<Publ
   return pending;
 }
 
-function settled(status: PublishStatus, id: string, size: number | undefined): VerifyOutcome {
+// An unfinished upload stays inconclusive: TikTok doesn't say whether an in-flight chunk can still complete it.
+function settled(status: PublishStatus, id: string): VerifyOutcome {
   switch (status.kind) {
     case 'complete':
       return { kind: 'found', ...published(status, id) };
     case 'failed':
       return { kind: status.reason === RETRYABLE_REASON ? 'absent' : 'inconclusive' };
-    case 'uploading': {
-      const sent = status.uploadedBytes;
-      const short = sent !== undefined && size !== undefined && sent < size;
-      return { kind: short ? 'absent' : 'inconclusive' };
-    }
+    case 'uploading':
     case 'processing':
       return { kind: 'inconclusive' };
   }
@@ -90,7 +87,7 @@ export async function verifyVideo(ctx: PublishContext, input: Input): Promise<Ve
   if (id === undefined) return { kind: 'inconclusive' };
   try {
     const status = await fetchStatus(ctx, input.credentials.accessToken, id);
-    return settled(status, id, input.items[0]?.media[0]?.bytes);
+    return settled(status, id);
   } catch (error) {
     if (isProviderFailure(error)) return { kind: 'inconclusive' };
     throw error;

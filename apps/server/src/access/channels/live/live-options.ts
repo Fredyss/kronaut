@@ -84,6 +84,27 @@ async function takeRead(trx: TenantDb, channel: Channel): Promise<void> {
 
 const UNREACHABLE = "The network can't be reached right now. Try again shortly.";
 
+// A stored credential that no longer parses is a read that can't happen, as the route says, not a server fault.
+function parsedCredentials(ctx: RequestContext, entry: ProviderEntry, value: unknown) {
+  try {
+    return entry.runtime.parseCredentials(value);
+  } catch (err) {
+    unreachable(ctx, entry, err);
+  }
+}
+
+// Only the error's name is logged: a parse error can quote the credential it read.
+function unreachable(ctx: RequestContext, entry: ProviderEntry, err: unknown): never {
+  const reason = isProviderFailure(err)
+    ? err.error.kind
+    : err instanceof Error
+      ? err.name
+      : 'unknown';
+  const log = isProviderFailure(err) ? ctx.logger.warn : ctx.logger.error;
+  log.call(ctx.logger, { provider: entry.manifest.id, reason }, 'live account options read failed');
+  throw new HttpError('unavailable', UNREACHABLE);
+}
+
 async function liveTarget(
   trx: TenantDb,
   deps: ChannelRouteDeps,
@@ -116,7 +137,7 @@ async function liveTarget(
     providerAccountId: channel.provider_account_id,
     ...(channel.handle === null ? {} : { handle: channel.handle }),
   };
-  const credentials = entry.runtime.parseCredentials(credential.value);
+  const credentials = parsedCredentials(ctx, entry, credential.value);
   return { entry, read, input: { app: app.app, account, credentials } };
 }
 
@@ -143,12 +164,7 @@ export function bindLiveOptions(deps: ChannelRouteDeps) {
       const options = await target.read(providerContext(deps, target.entry, ctx), target.input);
       return { body: present(options) };
     } catch (err) {
-      if (!isProviderFailure(err)) throw err;
-      ctx.logger.warn(
-        { provider: target.entry.manifest.id, reason: err.error.kind },
-        'live account options read failed',
-      );
-      throw new HttpError('unavailable', UNREACHABLE);
+      unreachable(ctx, target.entry, err);
     }
   });
 }
