@@ -10,6 +10,7 @@
   },
   "scripts": {
     "check": "biome check . && jscpd && tsc -b && vitest run && pnpm licenses:check",
+    "gate": "pnpm check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && pnpm fallow",
     "lint": "biome check .",
     "dup": "jscpd --reporters console",
     "fallow": "fallow audit",
