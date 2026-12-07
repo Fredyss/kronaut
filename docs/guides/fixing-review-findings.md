@@ -1,6 +1,6 @@
 # Fixing review findings
 
-Most PRs between #202 and #245 needed three or more review rounds. In about half of those, the next round's finding came from the previous fix. The causes repeat, so each rule below names one cause and what to do before pushing.
+19 of 44 PRs between #202 and #245 needed three or more review rounds, and in several of them the next round's finding came from the previous fix. The causes repeat, so each rule below names one cause and what to do before pushing.
 
 ## 1. Fix the class, not the instance
 
@@ -20,7 +20,7 @@ A finding names one case. The same bug usually sits in that case's siblings.
 ## 2. Every fixed branch gets a test that fails without the fix
 
 - Write the test for the exact case the finding names. Check that it fails on the old code.
-- Put the assertion in the test about that case. An assertion pasted into a neighbouring test checks the wrong case and breaks CI (#245: a binding assertion landed in the unbound test).
+- Put the assertion in the test about that case. An assertion pasted into a neighbouring test checks the wrong case and breaks CI (#244: a binding assertion landed in the unbound test and broke CI on #245).
 - In a db test, an `update` in the setup asserts that it changed a row. A setup that silently changes nothing makes the test pass for the wrong reason (#234).
 
 ## 3. A doc edit re-reads the whole doc
@@ -54,9 +54,9 @@ Read the state from the server, or act on the server's answer to an attempt. Don
 
 A catch-all branch turns an unexpected error into success, a retry or a 500. Seen in:
 - #244: verify read an unfinished upload as absent, and the revoke retried through a rotated token.
-- `live-options.ts`: a 500 instead of a 503.
+- #244, `live-options.ts`: a 500 instead of a 503.
 
-Each error kind a step can see gets an explicit outcome. An unknown error takes the safe side: not retried for a `public` step, `503 unavailable` for a read.
+Each error kind a step can see gets an explicit outcome. An unknown error takes the safe side: not retried for a `public` step, `503 unavailable` for a read that depends on a provider or another upstream.
 
 ## 7. Run CI's gates before pushing
 
@@ -66,7 +66,7 @@ Each error kind a step can see gets an explicit outcome. An unknown error takes 
 - the typecheck;
 - the unit tests;
 - licences;
-- the web build and its size budgets;
+- the web build, its size budgets and the no-sourcemap check;
 - unused code.
 
-Run it before every push, fix pushes included. Unused exports, the 60-line limit and the size budget each cost a CI round when only CI ran them. `pnpm test:db` stays a separate step because it needs Docker; run it when a change touches SQL or a `*.db.test.ts`.
+Run it before every push, fix pushes included. Local `fallow` compares against `origin/main`, CI against the PR's base: on a stacked or `feature/*` PR the results can differ. Unused exports, the 60-line limit and the size budget each cost a CI round when only CI ran them. `pnpm test:db` stays a separate step because it needs Docker; run it when a change touches SQL or a `*.db.test.ts`.
