@@ -604,6 +604,9 @@ export type ApprovalsBrandPolicyUpdateResponse = ApprovalsBrandPolicyUpdateRespo
 
 export type ApprovalsDecideData = {
     body: {
+        consent?: {
+            [key: string]: unknown;
+        };
         decision: 'approve' | 'reject' | 'request_changes';
     };
     headers: {
@@ -1221,6 +1224,45 @@ export type ChannelsDisconnectResponses = {
 };
 
 export type ChannelsDisconnectResponse = ChannelsDisconnectResponses[keyof ChannelsDisconnectResponses];
+
+export type ChannelsLiveOptionsData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        channelId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/channels/{channelId}/live-options';
+};
+
+export type ChannelsLiveOptionsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ChannelsLiveOptionsError = ChannelsLiveOptionsErrors[keyof ChannelsLiveOptionsErrors];
+
+export type ChannelsLiveOptionsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        avatarUrl: string | null;
+        disabled: Array<string>;
+        maxVideoDurationSec: number | null;
+        nickname: string | null;
+        options: {
+            [key: string]: Array<{
+                label: string;
+                value: string;
+            }>;
+        };
+    };
+};
+
+export type ChannelsLiveOptionsResponse = ChannelsLiveOptionsResponses[keyof ChannelsLiveOptionsResponses];
 
 export type AnalyticsChannelMetricsData = {
     body?: never;
@@ -3943,10 +3985,128 @@ export type DestinationsMarkPublishedResponses = {
 
 export type DestinationsMarkPublishedResponse = DestinationsMarkPublishedResponses[keyof DestinationsMarkPublishedResponses];
 
+export type DestinationsReturnToDraftData = {
+    body: {
+        expectedVersion: number;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        postId: string;
+        destinationId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/return-to-draft';
+};
+
+export type DestinationsReturnToDraftErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type DestinationsReturnToDraftError = DestinationsReturnToDraftErrors[keyof DestinationsReturnToDraftErrors];
+
+export type DestinationsReturnToDraftResponses = {
+    /**
+     * OK
+     */
+    200: {
+        /**
+         * The post's newest approval request, or null when it has none. publishSummary is draft again after an approval and after a rejection; state tells them apart. postVersion is the post version the request was made at. Equal to the post's version, nothing has happened since; lower, the post was edited, scheduled, unscheduled or canceled since. Only an edit that changes the content or the destinations voids the approval: scheduling then answers approval_required, and a new request is needed.
+         */
+        approval: {
+            postVersion: number;
+            requestId: string;
+            resolvedAt: string | null;
+            state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
+        } | null;
+        createdAt: string;
+        destinations: Array<{
+            accountId: string;
+            deliveryMode: 'auto' | 'reminder';
+            /**
+             * When the last schedule call froze this destination for publishing; null while it is a draft.
+             */
+            frozenAt: string | null;
+            id: string;
+            lastErrorCode: string | null;
+            provider: string;
+            publishType: string;
+            publishedAt: string | null;
+            remoteUrl: string | null;
+            scheduledAt: string | null;
+            settings: {
+                [key: string]: unknown;
+            };
+            signature: {
+                [key: string]: unknown;
+            } | null;
+            signatureHeld: boolean;
+            skipSignature: boolean;
+            sourceGroupId: string | null;
+            standingApprovalId: string | null;
+            state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
+            stateReason: string | null;
+            variant: number | null;
+            version: number;
+        }>;
+        evergreen: 'active' | 'removed' | null;
+        id: string;
+        items: Array<{
+            doc: {
+                [key: string]: unknown;
+            };
+            media: Array<{
+                altText: string | null;
+                mediaId: string;
+                position: number;
+            }>;
+            position: number;
+            role: 'main' | 'thread' | 'comment';
+        }>;
+        publishSummary: 'draft' | 'in_review' | 'scheduled' | 'in_progress' | 'needs_action' | 'completed_all' | 'completed_partial' | 'completed_failed' | 'canceled';
+        scheduleLocal: string | null;
+        scheduleMode: 'unscheduled' | 'asap' | 'instant' | 'local_per_destination';
+        scheduleTz: string | null;
+        seriesId: string | null;
+        tags: Array<{
+            color: 'slate' | 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'violet';
+            id: string;
+            name: string;
+        }>;
+        title: string | null;
+        updatedAt: string;
+        variants: Array<{
+            items: Array<{
+                doc: {
+                    [key: string]: unknown;
+                };
+                media: Array<{
+                    altText: string | null;
+                    mediaId: string;
+                    position: number;
+                }>;
+                position: number;
+                role: 'main' | 'thread' | 'comment';
+            }>;
+        }>;
+        version: number;
+    };
+};
+
+export type DestinationsReturnToDraftResponse = DestinationsReturnToDraftResponses[keyof DestinationsReturnToDraftResponses];
+
 export type DestinationsSendAgainData = {
     body: {
         acknowledgeDuplicate?: boolean;
         acknowledgedCodes?: Array<string>;
+        consent?: {
+            [key: string]: unknown;
+        };
         expectedVersion: number;
         mode: 'instant';
         scheduleLocal: string;
@@ -3954,6 +4114,9 @@ export type DestinationsSendAgainData = {
     } | {
         acknowledgeDuplicate?: boolean;
         acknowledgedCodes?: Array<string>;
+        consent?: {
+            [key: string]: unknown;
+        };
         expectedVersion: number;
         mode: 'asap';
     };
@@ -4387,6 +4550,9 @@ export type PostsPreflightResponse = PostsPreflightResponses[keyof PostsPrefligh
 export type PostsRescheduleData = {
     body: {
         acknowledgedCodes?: Array<string>;
+        consent?: {
+            [key: string]: unknown;
+        };
         expectedVersion: number;
         scheduleLocal: string;
         scheduleTz: string;
@@ -4504,6 +4670,9 @@ export type PostsRescheduleResponse = PostsRescheduleResponses[keyof PostsResche
 export type PostsScheduleData = {
     body: {
         acknowledgedCodes?: Array<string>;
+        consent?: {
+            [key: string]: unknown;
+        };
         expectedVersion: number;
         mode: 'instant';
         repeat?: {
@@ -4518,10 +4687,16 @@ export type PostsScheduleData = {
         scheduleTz: string;
     } | {
         acknowledgedCodes?: Array<string>;
+        consent?: {
+            [key: string]: unknown;
+        };
         expectedVersion: number;
         mode: 'asap';
     } | {
         acknowledgedCodes?: Array<string>;
+        consent?: {
+            [key: string]: unknown;
+        };
         expectedVersion: number;
         mode: 'queue';
     };

@@ -91,7 +91,7 @@ export function apiRoutes({
     ...postRoutes({ providers }),
     ...postImportRoutes({ providers }),
     ...destinationRoutes({ providers }),
-    ...approvalRoutes(),
+    ...approvalRoutes({ providers }),
     ...policyRoutes(),
     ...queueRoutes(),
     ...seriesRoutes(),
@@ -109,7 +109,7 @@ export function apiRoutes({
       onRevoked: (trx, ctx, workspaceId, grantId) =>
         endCover(trx, ctx, workspaceId, { kind: 'grant', grantId }),
     }),
-    ...standingApprovalRoutes(),
+    ...standingApprovalRoutes({ providers }),
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),

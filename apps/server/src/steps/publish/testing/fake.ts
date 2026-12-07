@@ -88,6 +88,7 @@ export interface FakeCall {
   readonly chain: readonly ChainLink[];
   readonly state: ProviderState;
   readonly credentials: unknown;
+  readonly consent?: unknown;
   readonly events: string[];
 }
 
@@ -105,6 +106,7 @@ export interface FakeProvider {
   scriptRefresh(...behaviours: FakeRefresh[]): void;
   configureAuth(config: FakeAuthConfig): void;
   requireSettings(keys: readonly string[]): void;
+  requireConsent(schema: z.ZodType | undefined): void;
 }
 
 export const fakeManifest: ProviderManifest & { readonly auth: RedirectAuth } = {
@@ -163,6 +165,7 @@ export function fakeProvider(): FakeProvider {
   let auth: FakeAuthConfig = fakeManifest.auth;
   let chain: FakeChainConfig = {};
   let required: readonly string[] = [];
+  let consent: z.ZodType | undefined;
   const manifest: ProviderManifest = {
     ...fakeManifest,
     get postTypes() {
@@ -177,6 +180,10 @@ export function fakeProvider(): FakeProvider {
     },
     get requiredSettings() {
       return required;
+    },
+    // Undefined unless a test asks for it, as for every provider without consent.
+    get consentSettings() {
+      return consent as z.ZodType;
     },
   };
   const poll = fakePoll(q);
@@ -222,6 +229,9 @@ export function fakeProvider(): FakeProvider {
     },
     requireSettings: (keys) => {
       required = keys;
+    },
+    requireConsent: (schema) => {
+      consent = schema;
     },
   };
 }

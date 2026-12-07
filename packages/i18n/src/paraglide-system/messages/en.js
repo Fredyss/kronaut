@@ -68,6 +68,14 @@
 /** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_5Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_6Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_1Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_2Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_3Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_4Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_5Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_6Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_7Inputs */
+/** @typedef {{}} System_Guide_Tiktok_Step_8Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_1Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_2Inputs */
 /** @typedef {{}} System_Guide_X_Com_Step_3Inputs */
@@ -387,6 +395,38 @@ export const system_guide_threads_step_5 = /** @type {(inputs: System_Guide_Thre
 
 export const system_guide_threads_step_6 = /** @type {(inputs: System_Guide_Threads_Step_6Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Copy the Threads app ID and Threads app secret, not the Meta or Instagram ones, and run the command below on the server.`)
+};
+
+export const system_guide_tiktok_step_1 = /** @type {(inputs: System_Guide_Tiktok_Step_1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`On TikTok for Developers, open Manage apps from your profile icon, select "Connect an app" and choose its owner.`)
+};
+
+export const system_guide_tiktok_step_2 = /** @type {(inputs: System_Guide_Tiktok_Step_2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fill in the Basic information. Under Platforms, choose Web and add your Terms of Service, Privacy Policy and Web URLs; TikTok asks you to verify them before review.`)
+};
+
+export const system_guide_tiktok_step_3 = /** @type {(inputs: System_Guide_Tiktok_Step_3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Products, select "Add products" and add Login Kit and Content Posting API. Turn on Direct Post in the Content Posting API settings.`)
+};
+
+export const system_guide_tiktok_step_4 = /** @type {(inputs: System_Guide_Tiktok_Step_4Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`In Login Kit, add the callback URL below as a Redirect URI.`)
+};
+
+export const system_guide_tiktok_step_5 = /** @type {(inputs: System_Guide_Tiktok_Step_5Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under Scopes, add each permission listed below.`)
+};
+
+export const system_guide_tiktok_step_6 = /** @type {(inputs: System_Guide_Tiktok_Step_6Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Under App review, explain how Kronaut uses each product and scope, upload a demo video, select Save and then "Submit for review".`)
+};
+
+export const system_guide_tiktok_step_7 = /** @type {(inputs: System_Guide_Tiktok_Step_7Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy the Client key and Client secret from Credentials and run the command below on the server.`)
+};
+
+export const system_guide_tiktok_step_8 = /** @type {(inputs: System_Guide_Tiktok_Step_8Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {

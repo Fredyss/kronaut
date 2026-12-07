@@ -102,6 +102,7 @@ export interface ProviderManifest<S = unknown> {
   readonly postTypes: readonly PostTypeSpec[];
   readonly settings: z.ZodType<S>;
   readonly requiredSettings?: readonly string[];
+  readonly consentSettings?: z.ZodType<unknown>;
   readonly cost: {
     readonly model: 'free' | 'per_post';
     readonly perPost?: {
@@ -219,6 +220,7 @@ export interface PublishInput<C, S> {
   readonly credentials: C;
   readonly app: ProviderApp;
   readonly settings: S;
+  readonly consent?: unknown;
   readonly items: readonly PublishItem[];
   readonly chain?: readonly ChainLink[];
   readonly state: ProviderState;
@@ -302,6 +304,14 @@ export interface RefreshInput<C> {
 
 export type RevokeInput<C> = RefreshInput<C>;
 
+export interface LiveAccountOptions {
+  readonly nickname?: string;
+  readonly avatarUrl?: string;
+  readonly options: SettingOptions;
+  readonly disabled: readonly string[];
+  readonly maxVideoDurationSec?: number;
+}
+
 export interface ProviderRuntime<C = unknown, S = unknown> {
   readonly id: string;
   parseCredentials(value: unknown): C;
@@ -313,6 +323,7 @@ export interface ProviderRuntime<C = unknown, S = unknown> {
   ): Promise<readonly ConnectedAccount<C>[]>;
   refresh?(ctx: BaseContext, input: RefreshInput<C>): Promise<IssuedCredentials<C>>;
   revoke?(ctx: BaseContext, input: RevokeInput<C>): Promise<void>;
+  liveAccountOptions?(ctx: BaseContext, input: RefreshInput<C>): Promise<LiveAccountOptions>;
   sharesGrant?(a: C, b: C): boolean;
   publish(ctx: PublishContext, input: PublishInput<C, S>): Promise<PublishOutcome>;
   poll?(ctx: PublishContext, input: PublishInput<C, S>): Promise<PublishOutcome>;

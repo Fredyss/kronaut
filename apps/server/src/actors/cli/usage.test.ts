@@ -24,6 +24,7 @@ const EN_USAGE = `usage:
   kronaut provider-app register linkedin --client-id <linkedin client id>  (client secret on stdin)
   kronaut provider-app register pinterest --client-id <pinterest app id>   (client secret on stdin)
   kronaut provider-app register threads --client-id <threads app id>       (app secret on stdin)
+  kronaut provider-app register tiktok --client-id <tiktok client key>     (client secret on stdin)
   kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  (client secret on stdin)
   kronaut provider-app register youtube --client-id <google client id>     (client secret on stdin)
   kronaut provider-app key create <app-id>
@@ -50,6 +51,7 @@ const SK_USAGE = `použitie:
   kronaut provider-app register linkedin --client-id <linkedin client id>  (tajný kľúč klienta na stdin)
   kronaut provider-app register pinterest --client-id <pinterest app id>   (tajný kľúč klienta na stdin)
   kronaut provider-app register threads --client-id <threads app id>       (tajný kľúč aplikácie na stdin)
+  kronaut provider-app register tiktok --client-id <tiktok client key>     (tajný kľúč klienta na stdin)
   kronaut provider-app register x_com --client-id <x oauth 2.0 client id>  (tajný kľúč klienta na stdin)
   kronaut provider-app register youtube --client-id <google client id>     (tajný kľúč klienta na stdin)
   kronaut provider-app key create <app-id>
@@ -59,7 +61,7 @@ const SK_USAGE = `použitie:
 `;
 
 const UNSUPPORTED =
-  'only bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, x_com or youtube can be registered';
+  'only bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com or youtube can be registered';
 
 interface CliResult {
   readonly code: number;

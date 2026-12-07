@@ -244,6 +244,7 @@ async function claimAttempt(
         ready: prepared,
         current,
         state: dest.provider_state,
+        consent: inputs.consent,
       }),
     },
   };

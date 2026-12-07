@@ -16,6 +16,7 @@ import {
   listChannels,
   readyProviders,
 } from './list.ts';
+import { bindLiveOptions } from './live/live-options.ts';
 import { bindPublicDocument } from './public-document.ts';
 import { selectionRoutes } from './selection/selection-routes.ts';
 import { bindShortenLinks } from './shorten-links.ts';
@@ -71,6 +72,7 @@ export function channelRoutes(deps: ChannelRouteDeps): BoundRoute[] {
     bindList(deps),
     bindConnectable(deps),
     bindDisconnect(deps.providers),
+    bindLiveOptions(deps),
     bindSignature(),
     bindShortenLinks(),
     bindBrand(),

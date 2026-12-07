@@ -121,7 +121,7 @@ export async function postIn(
 
 export async function act(
   target: InState,
-  action: 'mark-published' | 'send-again' | 'cancel',
+  action: 'mark-published' | 'send-again' | 'cancel' | 'return-to-draft',
   body: object = {},
   auth: Auth = ownerAuth,
 ): Promise<Response> {

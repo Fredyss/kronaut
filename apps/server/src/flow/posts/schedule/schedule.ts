@@ -14,6 +14,7 @@ import { ExpectedVersion, InstantFields } from '../../../base/http/params.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import { ConsentBody } from '../../../policy/approval-policy/consent/consent-settings.ts';
 import type { Binding } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import {
   checkAfterFreeze,
@@ -22,6 +23,7 @@ import {
 import { bindingColumns } from '../../../steps/approvals/binding.ts';
 import { type DestinationUpdate, transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, type ProgressReset } from '../draft/progress.ts';
+import { checkKeptConsent, scheduleConsent, settleConsent } from './consent.ts';
 import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
 import { granted, type OnDenied } from './permission.ts';
 import { RepeatInput } from './repeat.ts';
@@ -46,15 +48,21 @@ export const ScheduleCommon = {
     .optional(),
 };
 
+export const ConsentField = { consent: ConsentBody.optional() };
+
+export const CONSENT_RULE =
+  "A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden.";
+
 export const ScheduleInput = z.discriminatedUnion('mode', [
   z.object({
     ...ScheduleCommon,
+    ...ConsentField,
     mode: z.literal('instant'),
     ...InstantFields,
     repeat: RepeatInput.optional(),
   }),
-  z.strictObject({ ...ScheduleCommon, mode: z.literal('asap') }),
-  z.strictObject({ ...ScheduleCommon, mode: z.literal('queue') }),
+  z.strictObject({ ...ScheduleCommon, ...ConsentField, mode: z.literal('asap') }),
+  z.strictObject({ ...ScheduleCommon, ...ConsentField, mode: z.literal('queue') }),
 ]);
 
 type ScheduleBody = z.output<typeof ScheduleInput>;
@@ -118,14 +126,19 @@ interface Prepared {
   readonly schedules: ReadonlyMap<string, Schedule>;
 }
 
+function keptBinding(run: ScheduleRun, { row }: Target): string | null {
+  return run.kept?.get(row.id) ?? row.approval_request_id;
+}
+
 async function approvalFor(trx: TenantDb, run: ScheduleRun, prepared: Prepared) {
   const { targets, frozen, schedules } = prepared;
   const verdict = await checkAfterFreeze(trx, {
     before: run.permission,
-    targets: targets.map(({ row }) => ({
-      id: row.id,
-      accountId: row.social_account_id,
-      kept: run.kept?.get(row.id) ?? row.approval_request_id,
+    targets: targets.map((target) => ({
+      id: target.row.id,
+      accountId: target.row.social_account_id,
+      kept: keptBinding(run, target),
+      needsConsent: run.providers.get(target.row.provider)?.manifest.consentSettings !== undefined,
     })),
     frozen,
     schedules,
@@ -143,12 +156,23 @@ export async function scheduleLocked(
   const { workspaceId, locked, body, resetProgress = discardPublishProgress } = run;
   const postId = locked.id;
   const targets = draftTargets(rows, run);
+  const consent = scheduleConsent(
+    {
+      providers: run.providers,
+      workspaceId,
+      principal: run.permission.actor.principal,
+      given: body.consent,
+      kept: (target) => keptBinding(run, target),
+    },
+    targets,
+  );
   await refuseOpenRequest(trx, workspaceId, postId, WAITING);
   const timing = { workspaceId, postId, now: run.now };
   const schedules = await targetSchedules(trx, timing, body, targets);
   const set = postSchedule(body.mode, earliest(schedules));
   const version = await bumpPost(trx, workspaceId, postId, set);
   const frozen = await freezeTargets(trx, run, version, targets);
+  await checkKeptConsent(trx, consent, frozen);
   const { approval, bindings, standing } = await approvalFor(trx, run, {
     targets,
     frozen,
@@ -179,6 +203,7 @@ export async function scheduleLocked(
       await recordStandingUse(trx, use);
     }
   }
+  await settleConsent(trx, consent, frozen, bindings);
   await recordPostSettlement(trx, workspaceId, postId);
   return version;
 }

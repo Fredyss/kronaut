@@ -6,7 +6,7 @@ import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { authorizeSchedule } from './permission.ts';
-import { ScheduleInput, type ScheduleRun, scheduleLocked } from './schedule.ts';
+import { CONSENT_RULE, ScheduleInput, type ScheduleRun, scheduleLocked } from './schedule.ts';
 import { refuseRepeat, startSeries } from './series-start.ts';
 
 const postScheduleRoute = defineRoute({
@@ -20,8 +20,7 @@ const postScheduleRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Schedule a post',
-  description:
-    "Freezes every draft destination and schedules it, at a local time in a time zone, as soon as possible, or at the next free slot of each destination's channel queue (422 queue_empty or queue_full names the channel). With repeat (instant only) the post becomes occurrence 1 of a series that starts at that local time (422 invalid_repeat; 409 when the post is already in a series).",
+  description: `Freezes every draft destination and schedules it, at a local time in a time zone, as soon as possible, or at the next free slot of each destination's channel queue (422 queue_empty or queue_full names the channel). With repeat (instant only) the post becomes occurrence 1 of a series that starts at that local time (422 invalid_repeat; 409 when the post is already in a series). ${CONSENT_RULE}`,
   tags: ['posts'],
 });
 

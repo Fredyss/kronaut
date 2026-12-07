@@ -10,6 +10,8 @@ import { restartPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { authorizeSchedule } from '../../flow/posts/schedule/permission.ts';
 import {
+  CONSENT_RULE,
+  ConsentField,
   ScheduleCommon,
   type ScheduleRun,
   scheduleLocked,
@@ -18,7 +20,11 @@ import { auditResolution, DestinationParams, lockMove, lockTarget, movableTo } f
 
 const RESENDABLE = movableTo('scheduled');
 
-const Resend = { ...ScheduleCommon, acknowledgeDuplicate: z.boolean().optional() };
+const Resend = {
+  ...ScheduleCommon,
+  ...ConsentField,
+  acknowledgeDuplicate: z.boolean().optional(),
+};
 
 const sendAgainRoute = defineRoute({
   id: 'destinations.send_again',
@@ -34,8 +40,7 @@ const sendAgainRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Send a destination again',
-  description:
-    'Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate.',
+  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate. ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
   tags: ['destinations'],
 });
 

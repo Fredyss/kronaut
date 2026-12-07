@@ -312,6 +312,19 @@ export interface DeletionReceipts {
   subject_kind: string;
 }
 
+export interface DestinationConsents {
+  content_hash: Buffer;
+  content_hash_v: number;
+  created_at: Generated<Timestamp>;
+  destination_id: string;
+  id: Generated<string>;
+  request_id: string | null;
+  settings: Json;
+  user_id: string;
+  via: string;
+  workspace_id: string;
+}
+
 export interface DestinationItems {
   anchor: Json | null;
   confirmed_at: Timestamp | null;
@@ -1129,6 +1142,7 @@ export interface DB {
   comments: Comments;
   cron_runs: CronRuns;
   deletion_receipts: DeletionReceipts;
+  destination_consents: DestinationConsents;
   destination_items: DestinationItems;
   destination_media: DestinationMedia;
   destination_metric_pulls: DestinationMetricPulls;

@@ -6,6 +6,7 @@ import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { grantStanding } from './grant.ts';
 import { revokeStanding } from './revoke.ts';
 import {
@@ -59,7 +60,7 @@ const grantRoute = defineRoute({
   status: 201,
   idempotency: true,
   summary: 'Grant a standing approval',
-  description: `Posts this API key writes for this channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most ${WINDOW_MAX_DAYS} days from now; the daily cap (default ${DAILY_CAP_DEFAULT}, at most ${DAILY_CAP_MAX}) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the key's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals. A key that already has a live one on the channel is 409: revoke it first. It can't be changed. ${RULES}`,
+  description: `Posts this API key writes for this channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most ${WINDOW_MAX_DAYS} days from now; the daily cap (default ${DAILY_CAP_DEFAULT}, at most ${DAILY_CAP_MAX}) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the key's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A key that already has a live one on the channel is 409: revoke it first. It can't be changed. ${RULES}`,
   tags: ['standing-approvals'],
 });
 
@@ -92,7 +93,11 @@ function bodyId(kind: 'socialAccount' | 'grant', value: string, path: string): s
   return id;
 }
 
-export function standingApprovalRoutes(): BoundRoute[] {
+export interface StandingRouteDeps {
+  readonly providers: ProviderRegistry;
+}
+
+export function standingApprovalRoutes(deps: StandingRouteDeps): BoundRoute[] {
   return [
     bindRoute(listRoute, async ({ params, query }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
@@ -122,7 +127,7 @@ export function standingApprovalRoutes(): BoundRoute[] {
         dailyCap: body.dailyCap,
       };
       const granted = await ctx.tenant(async (trx) => {
-        const id = await grantStanding(trx, ctx, input);
+        const id = await grantStanding(trx, ctx, input, deps.providers);
         return await readStanding(trx, workspaceId, id);
       });
       if (granted === undefined) throw new HttpError('internal', 'The standing approval vanished.');

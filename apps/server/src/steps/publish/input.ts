@@ -61,6 +61,7 @@ export interface InputParts {
   readonly ready: Ready;
   readonly current: CurrentInput;
   readonly state: unknown;
+  readonly consent?: unknown;
 }
 
 function providerState(value: unknown): ProviderState {
@@ -166,6 +167,7 @@ export function publishInput(parts: InputParts): PublishInput<unknown, unknown> 
     credentials: ready.credentials,
     app: ready.app,
     settings: ready.settings,
+    ...(parts.consent === undefined ? {} : { consent: parts.consent }),
     items: [current.item],
     ...(current.chain.length === 0 ? {} : { chain: current.chain }),
     state: providerState(parts.state),
