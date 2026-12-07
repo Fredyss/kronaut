@@ -126,7 +126,7 @@
   "system_guide_tiktok_step_5": "Under Scopes, add each permission listed below.",
   "system_guide_tiktok_step_6": "Under App review, explain how Kronaut uses each product and scope, upload a demo video, select Save and then \"Submit for review\".",
   "system_guide_tiktok_step_7": "Copy the Client key and Client secret from Credentials and run the command below on the server.",
-  "system_guide_tiktok_step_8": "To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private.",
+  "system_guide_tiktok_step_8": "To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private. Once the app passes the audit, run kronaut provider-app review tiktok approved on the server so Kronaut offers every privacy level.",
   "system_guide_callback": "Callback URL",
   "system_guide_scopes": "Permissions Kronaut asks for",
   "system_guide_caveats": "Before you start",

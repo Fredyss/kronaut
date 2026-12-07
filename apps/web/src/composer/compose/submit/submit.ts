@@ -8,6 +8,7 @@ import {
 } from '@kronaut/sdk';
 import { errorStatus } from '../../../base/api/errors.ts';
 import { idempotency, type Keyed, keyFor } from '../../../base/api/idempotency.ts';
+import type { TiktokConsent } from '../../../base/providers/tiktok/consent.ts';
 import type { Repeat } from '../../../content/series/rule-text.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
 import type { Destination, Post } from '../../../records/posts/queries.ts';
@@ -69,6 +70,7 @@ export interface ComposeInput {
   readonly when: ComposeWhen;
   readonly request: { readonly note: string } | null;
   readonly tags: readonly string[];
+  readonly consent?: ReadonlyMap<string, TiktokConsent>;
 }
 
 interface PendingCreate extends Keyed {
@@ -193,11 +195,21 @@ async function updateDraft(
   }
 }
 
+function consentBody(post: Post, given: ComposeInput['consent']) {
+  if (given === undefined || given.size === 0) return {};
+  const consent: Record<string, TiktokConsent> = {};
+  for (const [accountId, value] of given) {
+    const destination = post.destinations.find((d) => d.accountId === accountId);
+    if (destination !== undefined) consent[destination.id] = value;
+  }
+  return { consent };
+}
+
 async function finish(
   s: Submitter,
   post: Post,
   when: ScheduleWhen,
-  request: ComposeInput['request'],
+  { request, consent }: Pick<ComposeInput, 'request' | 'consent'>,
 ): Promise<Post> {
   const path = { workspaceId: s.workspaceId, postId: post.id };
   if (request !== null) {
@@ -206,7 +218,7 @@ async function finish(
     const headers = idempotency(s.schedule);
     return (await postsRequestApproval({ client: s.client, path, body, headers })).data;
   }
-  const body = { expectedVersion: post.version, ...when };
+  const body = { expectedVersion: post.version, ...when, ...consentBody(post, consent) };
   s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, body }));
   const headers = idempotency(s.schedule);
   return (await postsSchedule({ client: s.client, path, body, headers })).data;
@@ -228,7 +240,7 @@ async function publish(s: Submitter, input: ComposeInput): Promise<Post> {
     if (s.stale) post = await refresh(s, post);
     if (s.draft !== null) s.draft.post = post;
     if (!s.opened && post.publishSummary !== 'draft') return post;
-    const data = await finish(s, post, when, input.request);
+    const data = await finish(s, post, when, input);
     s.draft = null;
     s.schedule = null;
     return data;

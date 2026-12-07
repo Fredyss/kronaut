@@ -132,7 +132,7 @@
   "system_guide_tiktok_step_5": "V časti Scopes pridajte každé oprávnenie uvedené nižšie.",
   "system_guide_tiktok_step_6": "V časti App review vysvetlite, ako Kronaut používa každý produkt a oprávnenie, nahrajte ukážkové video, vyberte Save a potom „Submit for review“.",
   "system_guide_tiktok_step_7": "Skopírujte Client key a Client secret z časti Credentials a na serveri spustite príkaz uvedený nižšie.",
-  "system_guide_tiktok_step_8": "Aby boli príspevky verejné, aplikácia musí po posúdení prejsť auditom Direct Post od TikToku. Dovtedy príspevky vidí len ich autor a každý účet, z ktorého sa uverejňuje, musí byť súkromný.",
+  "system_guide_tiktok_step_8": "Aby boli príspevky verejné, aplikácia musí po posúdení prejsť auditom Direct Post od TikToku. Dovtedy príspevky vidí len ich autor a každý účet, z ktorého sa uverejňuje, musí byť súkromný. Keď aplikácia audit prejde, spustite na serveri kronaut provider-app review tiktok approved, aby Kronaut ponúkol všetky úrovne súkromia.",
   "system_guide_callback": "URL spätného volania",
   "system_guide_scopes": "Oprávnenia, o ktoré Kronaut žiada",
   "system_guide_caveats": "Skôr než začnete",

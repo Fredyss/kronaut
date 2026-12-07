@@ -367,6 +367,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Provider_PinterestInputs */
 /** @typedef {{}} Provider_TelegramInputs */
 /** @typedef {{}} Provider_ThreadsInputs */
+/** @typedef {{}} Provider_TiktokInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
 /** @typedef {{}} Queue_AddInputs */
@@ -448,6 +449,38 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Technical_DetailsInputs */
 /** @typedef {{}} Theme_DarkInputs */
 /** @typedef {{}} Theme_LightInputs */
+/** @typedef {{}} Tiktok_Approver_ChoseInputs */
+/** @typedef {{}} Tiktok_Approver_PicksInputs */
+/** @typedef {{}} Tiktok_BrandedInputs */
+/** @typedef {{}} Tiktok_Branded_ConsentInputs */
+/** @typedef {{}} Tiktok_Branded_HintInputs */
+/** @typedef {{}} Tiktok_Branded_LinkInputs */
+/** @typedef {{}} Tiktok_Branded_PrivateInputs */
+/** @typedef {{}} Tiktok_CommentInputs */
+/** @typedef {{}} Tiktok_DiscloseInputs */
+/** @typedef {{}} Tiktok_Disclose_HintInputs */
+/** @typedef {{}} Tiktok_Disclose_MissingInputs */
+/** @typedef {{}} Tiktok_DuetInputs */
+/** @typedef {{}} Tiktok_InteractionsInputs */
+/** @typedef {{}} Tiktok_Label_PaidInputs */
+/** @typedef {{}} Tiktok_Label_PromotionalInputs */
+/** @typedef {{}} Tiktok_Music_ConsentInputs */
+/** @typedef {{}} Tiktok_Music_LinkInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Tiktok_Panel_TitleInputs */
+/** @typedef {{ nickname: NonNullable<unknown> }} Tiktok_Posting_AsInputs */
+/** @typedef {{}} Tiktok_PrivacyInputs */
+/** @typedef {{}} Tiktok_Privacy_FollowersInputs */
+/** @typedef {{}} Tiktok_Privacy_FriendsInputs */
+/** @typedef {{}} Tiktok_Privacy_Only_MeInputs */
+/** @typedef {{}} Tiktok_Privacy_PublicInputs */
+/** @typedef {{}} Tiktok_Private_Until_AuditInputs */
+/** @typedef {{}} Tiktok_ProcessingInputs */
+/** @typedef {{}} Tiktok_RetryInputs */
+/** @typedef {{}} Tiktok_StitchInputs */
+/** @typedef {{}} Tiktok_Turned_OffInputs */
+/** @typedef {{}} Tiktok_UnreachableInputs */
+/** @typedef {{}} Tiktok_Your_BrandInputs */
+/** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Workspace_LabelInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
@@ -5981,6 +6014,21 @@ export const provider_threads = /** @type {((inputs?: Provider_ThreadsInputs, op
 /**
 * | output |
 * | --- |
+* | "TikTok" |
+*
+* @param {Provider_TiktokInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_tiktok = /** @type {((inputs?: Provider_TiktokInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_TiktokInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_tiktok(inputs)
+	if (locale === "cs") return __cs.provider_tiktok(inputs)
+	return __en.provider_tiktok(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "X" |
 *
 * @param {Provider_X_ComInputs} inputs
@@ -7204,6 +7252,486 @@ export const theme_light = /** @type {((inputs?: Theme_LightInputs, options?: { 
 	if (locale === "sk") return __sk.theme_light(inputs)
 	if (locale === "cs") return __cs.theme_light(inputs)
 	return __en.theme_light(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "TikTok's settings come from the approval." |
+*
+* @param {Tiktok_Approver_ChoseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_approver_chose = /** @type {((inputs?: Tiktok_Approver_ChoseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Approver_ChoseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_approver_chose(inputs)
+	if (locale === "cs") return __cs.tiktok_approver_chose(inputs)
+	return __en.tiktok_approver_chose(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The approver picks TikTok's settings when approving." |
+*
+* @param {Tiktok_Approver_PicksInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_approver_picks = /** @type {((inputs?: Tiktok_Approver_PicksInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Approver_PicksInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_approver_picks(inputs)
+	if (locale === "cs") return __cs.tiktok_approver_picks(inputs)
+	return __en.tiktok_approver_picks(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Branded content" |
+*
+* @param {Tiktok_BrandedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_branded = /** @type {((inputs?: Tiktok_BrandedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_BrandedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_branded(inputs)
+	if (locale === "cs") return __cs.tiktok_branded(inputs)
+	return __en.tiktok_branded(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "By posting, you agree to TikTok's Branded Content Policy and Music Usage Confirmation." |
+*
+* @param {Tiktok_Branded_ConsentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_branded_consent = /** @type {((inputs?: Tiktok_Branded_ConsentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Branded_ConsentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_branded_consent(inputs)
+	if (locale === "cs") return __cs.tiktok_branded_consent(inputs)
+	return __en.tiktok_branded_consent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You're promoting another brand or a third party." |
+*
+* @param {Tiktok_Branded_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_branded_hint = /** @type {((inputs?: Tiktok_Branded_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Branded_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_branded_hint(inputs)
+	if (locale === "cs") return __cs.tiktok_branded_hint(inputs)
+	return __en.tiktok_branded_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Branded Content Policy" |
+*
+* @param {Tiktok_Branded_LinkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_branded_link = /** @type {((inputs?: Tiktok_Branded_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Branded_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_branded_link(inputs)
+	if (locale === "cs") return __cs.tiktok_branded_link(inputs)
+	return __en.tiktok_branded_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Branded content visibility cannot be set to private." |
+*
+* @param {Tiktok_Branded_PrivateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_branded_private = /** @type {((inputs?: Tiktok_Branded_PrivateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Branded_PrivateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_branded_private(inputs)
+	if (locale === "cs") return __cs.tiktok_branded_private(inputs)
+	return __en.tiktok_branded_private(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Comment" |
+*
+* @param {Tiktok_CommentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_comment = /** @type {((inputs?: Tiktok_CommentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_CommentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_comment(inputs)
+	if (locale === "cs") return __cs.tiktok_comment(inputs)
+	return __en.tiktok_comment(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Disclose video content" |
+*
+* @param {Tiktok_DiscloseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_disclose = /** @type {((inputs?: Tiktok_DiscloseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_DiscloseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_disclose(inputs)
+	if (locale === "cs") return __cs.tiktok_disclose(inputs)
+	return __en.tiktok_disclose(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turn this on if the video promotes yourself, a third party, or both." |
+*
+* @param {Tiktok_Disclose_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_disclose_hint = /** @type {((inputs?: Tiktok_Disclose_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Disclose_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_disclose_hint(inputs)
+	if (locale === "cs") return __cs.tiktok_disclose_hint(inputs)
+	return __en.tiktok_disclose_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You need to indicate if your content promotes yourself, a third party, or both." |
+*
+* @param {Tiktok_Disclose_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_disclose_missing = /** @type {((inputs?: Tiktok_Disclose_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Disclose_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_disclose_missing(inputs)
+	if (locale === "cs") return __cs.tiktok_disclose_missing(inputs)
+	return __en.tiktok_disclose_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Duet" |
+*
+* @param {Tiktok_DuetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_duet = /** @type {((inputs?: Tiktok_DuetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_DuetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_duet(inputs)
+	if (locale === "cs") return __cs.tiktok_duet(inputs)
+	return __en.tiktok_duet(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Allow viewers to" |
+*
+* @param {Tiktok_InteractionsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_interactions = /** @type {((inputs?: Tiktok_InteractionsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_InteractionsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_interactions(inputs)
+	if (locale === "cs") return __cs.tiktok_interactions(inputs)
+	return __en.tiktok_interactions(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your photo/video will be labeled as “Paid partnership”." |
+*
+* @param {Tiktok_Label_PaidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_label_paid = /** @type {((inputs?: Tiktok_Label_PaidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Label_PaidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_label_paid(inputs)
+	if (locale === "cs") return __cs.tiktok_label_paid(inputs)
+	return __en.tiktok_label_paid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your photo/video will be labeled as “Promotional content”." |
+*
+* @param {Tiktok_Label_PromotionalInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_label_promotional = /** @type {((inputs?: Tiktok_Label_PromotionalInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Label_PromotionalInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_label_promotional(inputs)
+	if (locale === "cs") return __cs.tiktok_label_promotional(inputs)
+	return __en.tiktok_label_promotional(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "By posting, you agree to TikTok's Music Usage Confirmation." |
+*
+* @param {Tiktok_Music_ConsentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_music_consent = /** @type {((inputs?: Tiktok_Music_ConsentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Music_ConsentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_music_consent(inputs)
+	if (locale === "cs") return __cs.tiktok_music_consent(inputs)
+	return __en.tiktok_music_consent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Music Usage Confirmation" |
+*
+* @param {Tiktok_Music_LinkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_music_link = /** @type {((inputs?: Tiktok_Music_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Music_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_music_link(inputs)
+	if (locale === "cs") return __cs.tiktok_music_link(inputs)
+	return __en.tiktok_music_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "TikTok: {channel}" |
+*
+* @param {Tiktok_Panel_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_panel_title = /** @type {((inputs: Tiktok_Panel_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Panel_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_panel_title(inputs)
+	if (locale === "cs") return __cs.tiktok_panel_title(inputs)
+	return __en.tiktok_panel_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Posting as {nickname}" |
+*
+* @param {Tiktok_Posting_AsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_posting_as = /** @type {((inputs: Tiktok_Posting_AsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Posting_AsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_posting_as(inputs)
+	if (locale === "cs") return __cs.tiktok_posting_as(inputs)
+	return __en.tiktok_posting_as(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Who can watch this video" |
+*
+* @param {Tiktok_PrivacyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_privacy = /** @type {((inputs?: Tiktok_PrivacyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_PrivacyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_privacy(inputs)
+	if (locale === "cs") return __cs.tiktok_privacy(inputs)
+	return __en.tiktok_privacy(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Followers" |
+*
+* @param {Tiktok_Privacy_FollowersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_privacy_followers = /** @type {((inputs?: Tiktok_Privacy_FollowersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Privacy_FollowersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_privacy_followers(inputs)
+	if (locale === "cs") return __cs.tiktok_privacy_followers(inputs)
+	return __en.tiktok_privacy_followers(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Friends" |
+*
+* @param {Tiktok_Privacy_FriendsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_privacy_friends = /** @type {((inputs?: Tiktok_Privacy_FriendsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Privacy_FriendsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_privacy_friends(inputs)
+	if (locale === "cs") return __cs.tiktok_privacy_friends(inputs)
+	return __en.tiktok_privacy_friends(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Only me" |
+*
+* @param {Tiktok_Privacy_Only_MeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_privacy_only_me = /** @type {((inputs?: Tiktok_Privacy_Only_MeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Privacy_Only_MeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_privacy_only_me(inputs)
+	if (locale === "cs") return __cs.tiktok_privacy_only_me(inputs)
+	return __en.tiktok_privacy_only_me(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Everyone" |
+*
+* @param {Tiktok_Privacy_PublicInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_privacy_public = /** @type {((inputs?: Tiktok_Privacy_PublicInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Privacy_PublicInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_privacy_public(inputs)
+	if (locale === "cs") return __cs.tiktok_privacy_public(inputs)
+	return __en.tiktok_privacy_public(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Until TikTok audits this server's app, posts are visible only to their creator." |
+*
+* @param {Tiktok_Private_Until_AuditInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_private_until_audit = /** @type {((inputs?: Tiktok_Private_Until_AuditInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Private_Until_AuditInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_private_until_audit(inputs)
+	if (locale === "cs") return __cs.tiktok_private_until_audit(inputs)
+	return __en.tiktok_private_until_audit(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "After it's sent, it may take a few minutes for the video to process and show on the TikTok profile." |
+*
+* @param {Tiktok_ProcessingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_processing = /** @type {((inputs?: Tiktok_ProcessingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_ProcessingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_processing(inputs)
+	if (locale === "cs") return __cs.tiktok_processing(inputs)
+	return __en.tiktok_processing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Try again" |
+*
+* @param {Tiktok_RetryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_retry = /** @type {((inputs?: Tiktok_RetryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_RetryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_retry(inputs)
+	if (locale === "cs") return __cs.tiktok_retry(inputs)
+	return __en.tiktok_retry(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Stitch" |
+*
+* @param {Tiktok_StitchInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_stitch = /** @type {((inputs?: Tiktok_StitchInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_StitchInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_stitch(inputs)
+	if (locale === "cs") return __cs.tiktok_stitch(inputs)
+	return __en.tiktok_stitch(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turned off in your TikTok settings" |
+*
+* @param {Tiktok_Turned_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_turned_off = /** @type {((inputs?: Tiktok_Turned_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Turned_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_turned_off(inputs)
+	if (locale === "cs") return __cs.tiktok_turned_off(inputs)
+	return __en.tiktok_turned_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "TikTok can't be reached right now." |
+*
+* @param {Tiktok_UnreachableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_unreachable = /** @type {((inputs?: Tiktok_UnreachableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_UnreachableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_unreachable(inputs)
+	if (locale === "cs") return __cs.tiktok_unreachable(inputs)
+	return __en.tiktok_unreachable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your brand" |
+*
+* @param {Tiktok_Your_BrandInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_your_brand = /** @type {((inputs?: Tiktok_Your_BrandInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Your_BrandInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_your_brand(inputs)
+	if (locale === "cs") return __cs.tiktok_your_brand(inputs)
+	return __en.tiktok_your_brand(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You're promoting yourself or your own business." |
+*
+* @param {Tiktok_Your_Brand_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const tiktok_your_brand_hint = /** @type {((inputs?: Tiktok_Your_Brand_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tiktok_Your_Brand_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.tiktok_your_brand_hint(inputs)
+	if (locale === "cs") return __cs.tiktok_your_brand_hint(inputs)
+	return __en.tiktok_your_brand_hint(inputs)
 });
 /**
 * | output |

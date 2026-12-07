@@ -9,6 +9,7 @@ import { approvalPolicyQuery, approvalRequired } from '../../records/approval-po
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
 import { groupsKey } from '../../records/groups/queries.ts';
 import { type Post, postKey, postsKey } from '../../records/posts/queries.ts';
+import { useComposeConsent } from './consent/use-compose-consent.ts';
 import { type Sources, storedSources, withoutPicks } from './content/group-picks.ts';
 import { type ContentsState, useContents } from './content/use-contents.ts';
 import type { OpenedForm } from './from-post.ts';
@@ -75,7 +76,7 @@ function usePublish(
     run.error === null || run.error instanceof SubmitError
       ? run.error
       : new SubmitError('create', run.error, []);
-  return { run, failure };
+  return { run, failure, pending: run.isPending };
 }
 
 function useStalePickReset(workspaceId: string, setSources: Dispatch<SetStateAction<Sources>>) {
@@ -197,22 +198,22 @@ function useOpenedForm(workspaceId: string, opened: OpenedCompose | undefined) {
     plan,
     tags: tagField,
     start,
+    edited: start === undefined ? undefined : { post: start.post, changed },
     dirty,
   };
 }
 
 export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
-  const { channels, list, selected, setSelected, content, plan, ...form } = useOpenedForm(
+  const { channels, list, selected, setSelected, content, plan, edited, ...form } = useOpenedForm(
     workspaceId,
     start.opened,
   );
-  const { run, failure } = usePublishing(workspaceId, start.onDone, form);
+  const { run, failure, pending } = usePublishing(workspaceId, start.onDone, form);
   const approval = useApprovalMode(workspaceId, failure, planBrands(list, plan));
   const { when, whenChanged } = useOpenedWhen(start, approval.request);
   const repeat = useRepeatControl(when.date);
   const [formError, setFormError] = useState<string | null>(null);
   const [limitFlags, setLimitFlags] = useState<readonly string[]>([]);
-  const pending = run.isPending;
   const { locale } = useLocale();
   const settings = settingsCheck(plan, list);
   const flagged = [...limitFlags, ...content.unusable, ...settings.invalid];
@@ -220,8 +221,9 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
   const blocked = flagged.length > 0 || gone !== null;
   const queue = usePlanQueue(workspaceId, list, plan);
   const requesting = approval.request && when.mode !== 'draft';
+  const consent = useComposeConsent(workspaceId, { plan, list, when, requesting, edited });
   const send = (asRequest: boolean) => {
-    if (pending || blocked || form.tags.creating) return;
+    if (pending || blocked || form.tags.creating || !(asRequest || consent.ready)) return;
     const problem =
       inputProblem(plan, content, locale) ?? whenProblem(when, queue, settings.missing[0]);
     if (problem !== null) return setFormError(problem);
@@ -233,6 +235,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
       tags: form.tags.value.map((tag) => tag.id),
       when: resolved.when,
       request: asRequest ? { note: approval.note.value } : null,
+      ...(asRequest || consent.given === null ? {} : { consent: consent.given }),
     });
   };
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -243,7 +246,6 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     approval.force();
     send(true);
   };
-
   return {
     channels,
     list,
@@ -263,6 +265,7 @@ export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
     onSubmit,
     approval: { ...approval, requesting, offer: approval.offer && when.mode !== 'draft' },
     requestInstead,
+    consent,
     queue,
     dirty: form.dirty || whenChanged,
   };

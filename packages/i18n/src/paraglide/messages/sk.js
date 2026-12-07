@@ -365,6 +365,7 @@
 /** @typedef {{}} Provider_PinterestInputs */
 /** @typedef {{}} Provider_TelegramInputs */
 /** @typedef {{}} Provider_ThreadsInputs */
+/** @typedef {{}} Provider_TiktokInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
 /** @typedef {{}} Queue_AddInputs */
@@ -446,6 +447,38 @@
 /** @typedef {{}} Technical_DetailsInputs */
 /** @typedef {{}} Theme_DarkInputs */
 /** @typedef {{}} Theme_LightInputs */
+/** @typedef {{}} Tiktok_Approver_ChoseInputs */
+/** @typedef {{}} Tiktok_Approver_PicksInputs */
+/** @typedef {{}} Tiktok_BrandedInputs */
+/** @typedef {{}} Tiktok_Branded_ConsentInputs */
+/** @typedef {{}} Tiktok_Branded_HintInputs */
+/** @typedef {{}} Tiktok_Branded_LinkInputs */
+/** @typedef {{}} Tiktok_Branded_PrivateInputs */
+/** @typedef {{}} Tiktok_CommentInputs */
+/** @typedef {{}} Tiktok_DiscloseInputs */
+/** @typedef {{}} Tiktok_Disclose_HintInputs */
+/** @typedef {{}} Tiktok_Disclose_MissingInputs */
+/** @typedef {{}} Tiktok_DuetInputs */
+/** @typedef {{}} Tiktok_InteractionsInputs */
+/** @typedef {{}} Tiktok_Label_PaidInputs */
+/** @typedef {{}} Tiktok_Label_PromotionalInputs */
+/** @typedef {{}} Tiktok_Music_ConsentInputs */
+/** @typedef {{}} Tiktok_Music_LinkInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Tiktok_Panel_TitleInputs */
+/** @typedef {{ nickname: NonNullable<unknown> }} Tiktok_Posting_AsInputs */
+/** @typedef {{}} Tiktok_PrivacyInputs */
+/** @typedef {{}} Tiktok_Privacy_FollowersInputs */
+/** @typedef {{}} Tiktok_Privacy_FriendsInputs */
+/** @typedef {{}} Tiktok_Privacy_Only_MeInputs */
+/** @typedef {{}} Tiktok_Privacy_PublicInputs */
+/** @typedef {{}} Tiktok_Private_Until_AuditInputs */
+/** @typedef {{}} Tiktok_ProcessingInputs */
+/** @typedef {{}} Tiktok_RetryInputs */
+/** @typedef {{}} Tiktok_StitchInputs */
+/** @typedef {{}} Tiktok_Turned_OffInputs */
+/** @typedef {{}} Tiktok_UnreachableInputs */
+/** @typedef {{}} Tiktok_Your_BrandInputs */
+/** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Workspace_LabelInputs */
 import * as __paraglideRegistry from "../registry.js"
 
@@ -1995,6 +2028,10 @@ export const provider_threads = /** @type {(inputs: Provider_ThreadsInputs) => L
 	return /** @type {LocalizedString} */ (`Threads`)
 };
 
+export const provider_tiktok = /** @type {(inputs: Provider_TiktokInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`TikTok`)
+};
+
 export const provider_x_com = /** @type {(inputs: Provider_X_ComInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`X`)
 };
@@ -2343,6 +2380,134 @@ export const theme_dark = /** @type {(inputs: Theme_DarkInputs) => LocalizedStri
 
 export const theme_light = /** @type {(inputs: Theme_LightInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vzhľad: svetlý`)
+};
+
+export const tiktok_approver_chose = /** @type {(inputs: Tiktok_Approver_ChoseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavenia TikToku pochádzajú zo schválenia.`)
+};
+
+export const tiktok_approver_picks = /** @type {(inputs: Tiktok_Approver_PicksInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavenia TikToku vyberie schvaľovateľ pri schválení.`)
+};
+
+export const tiktok_branded = /** @type {(inputs: Tiktok_BrandedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Značkový obsah`)
+};
+
+export const tiktok_branded_consent = /** @type {(inputs: Tiktok_Branded_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uverejnením súhlasíte so Zásadami pre značkový obsah a s Potvrdením o používaní hudby od TikToku.`)
+};
+
+export const tiktok_branded_hint = /** @type {(inputs: Tiktok_Branded_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Propagujete inú značku alebo tretiu stranu.`)
+};
+
+export const tiktok_branded_link = /** @type {(inputs: Tiktok_Branded_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zásady pre značkový obsah`)
+};
+
+export const tiktok_branded_private = /** @type {(inputs: Tiktok_Branded_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Viditeľnosť značkového obsahu nemôže byť súkromná.`)
+};
+
+export const tiktok_comment = /** @type {(inputs: Tiktok_CommentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Komentovať`)
+};
+
+export const tiktok_disclose = /** @type {(inputs: Tiktok_DiscloseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Označiť komerčný obsah`)
+};
+
+export const tiktok_disclose_hint = /** @type {(inputs: Tiktok_Disclose_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zapnite, ak video propaguje vás, tretiu stranu alebo oboch.`)
+};
+
+export const tiktok_disclose_missing = /** @type {(inputs: Tiktok_Disclose_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uveďte, či obsah propaguje vás, tretiu stranu alebo oboch.`)
+};
+
+export const tiktok_duet = /** @type {(inputs: Tiktok_DuetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Duet`)
+};
+
+export const tiktok_interactions = /** @type {(inputs: Tiktok_InteractionsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Divákom povoliť`)
+};
+
+export const tiktok_label_paid = /** @type {(inputs: Tiktok_Label_PaidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaša fotka alebo video dostane označenie „Platené partnerstvo“.`)
+};
+
+export const tiktok_label_promotional = /** @type {(inputs: Tiktok_Label_PromotionalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaša fotka alebo video dostane označenie „Propagačný obsah“.`)
+};
+
+export const tiktok_music_consent = /** @type {(inputs: Tiktok_Music_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uverejnením súhlasíte s Potvrdením o používaní hudby od TikToku.`)
+};
+
+export const tiktok_music_link = /** @type {(inputs: Tiktok_Music_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potvrdenie o používaní hudby`)
+};
+
+export const tiktok_panel_title = /** @type {(inputs: Tiktok_Panel_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`TikTok: ${i?.channel}`)
+};
+
+export const tiktok_posting_as = /** @type {(inputs: Tiktok_Posting_AsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Uverejní sa ako ${i?.nickname}`)
+};
+
+export const tiktok_privacy = /** @type {(inputs: Tiktok_PrivacyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kto môže video pozerať`)
+};
+
+export const tiktok_privacy_followers = /** @type {(inputs: Tiktok_Privacy_FollowersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sledovatelia`)
+};
+
+export const tiktok_privacy_friends = /** @type {(inputs: Tiktok_Privacy_FriendsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Priatelia`)
+};
+
+export const tiktok_privacy_only_me = /** @type {(inputs: Tiktok_Privacy_Only_MeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Iba ja`)
+};
+
+export const tiktok_privacy_public = /** @type {(inputs: Tiktok_Privacy_PublicInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Všetci`)
+};
+
+export const tiktok_private_until_audit = /** @type {(inputs: Tiktok_Private_Until_AuditInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kým TikTok neskontroluje aplikáciu tohto servera, príspevky vidí iba ich autor.`)
+};
+
+export const tiktok_processing = /** @type {(inputs: Tiktok_ProcessingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Po odoslaní môže trvať niekoľko minút, kým TikTok video spracuje a zobrazí v profile.`)
+};
+
+export const tiktok_retry = /** @type {(inputs: Tiktok_RetryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skúsiť znova`)
+};
+
+export const tiktok_stitch = /** @type {(inputs: Tiktok_StitchInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stitch`)
+};
+
+export const tiktok_turned_off = /** @type {(inputs: Tiktok_Turned_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vypnuté v nastaveniach TikToku`)
+};
+
+export const tiktok_unreachable = /** @type {(inputs: Tiktok_UnreachableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`TikTok momentálne nie je dostupný.`)
+};
+
+export const tiktok_your_brand = /** @type {(inputs: Tiktok_Your_BrandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaša značka`)
+};
+
+export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Propagujete seba alebo vlastnú firmu.`)
 };
 
 export const workspace_label = /** @type {(inputs: Workspace_LabelInputs) => LocalizedString} */ () => {
