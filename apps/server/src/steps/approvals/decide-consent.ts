@@ -1,4 +1,3 @@
-import { CONTENT_HASH_V } from '@kronaut/compose';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { IssueDetail } from '../../base/http/errors.ts';
@@ -16,6 +15,7 @@ import { recordConsent } from '../../policy/approval-policy/consent/record.ts';
 export interface ApprovalConsent {
   readonly destinationId: string;
   readonly contentHash: Buffer;
+  readonly contentHashV: number;
   readonly settings: unknown;
 }
 
@@ -34,7 +34,10 @@ function requestDestinations(trx: TenantDb, workspaceId: string, requestId: stri
         .onRef('d.workspace_id', '=', 'ard.workspace_id')
         .onRef('d.id', '=', 'ard.destination_id'),
     )
-    .select(['ard.destination_id', 'ard.content_hash', 'd.provider'])
+    .innerJoin('approval_requests as r', (join) =>
+      join.onRef('r.workspace_id', '=', 'ard.workspace_id').onRef('r.id', '=', 'ard.request_id'),
+    )
+    .select(['ard.destination_id', 'ard.content_hash', 'r.content_hash_v', 'd.provider'])
     .where('ard.workspace_id', '=', workspaceId)
     .where('ard.request_id', '=', requestId)
     .orderBy('ard.destination_id')
@@ -57,6 +60,7 @@ function checkOne(
   return {
     destinationId: row.destination_id,
     contentHash: row.content_hash,
+    contentHashV: row.content_hash_v,
     settings: parsed.settings,
   };
 }
@@ -103,7 +107,7 @@ export async function recordApprovalConsents(
       workspaceId: decided.workspaceId,
       destinationId: consent.destinationId,
       contentHash: consent.contentHash,
-      contentHashV: CONTENT_HASH_V,
+      contentHashV: consent.contentHashV,
       settings: consent.settings,
       userId,
       requestId: decided.requestId,

@@ -49,7 +49,7 @@ function frozenColumns(destinationId: string) {
   );
 }
 
-function markItem(target: InState, state: 'confirmed' | 'unconfirmed') {
+function markItem(target: InState, state: 'sending' | 'confirmed' | 'unconfirmed') {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .insertInto('destination_items')
@@ -95,7 +95,7 @@ describe('destinations.return_to_draft', () => {
     expect((await returnToDraft(target)).status).toBe(409);
   });
 
-  it.each(['confirmed', 'unconfirmed'] as const)(
+  it.each(['sending', 'confirmed', 'unconfirmed'] as const)(
     'refuses a destination with a %s item',
     async (state) => {
       const target = await failedWithConsent();
