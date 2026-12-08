@@ -234,6 +234,7 @@ export async function startPosts(
 export interface GrantSpec {
   readonly scopes: readonly string[];
   readonly accounts?: readonly string[];
+  readonly brands?: readonly string[];
   readonly sponsorUserId?: string;
 }
 
@@ -243,8 +244,14 @@ async function insertGrantRow(trx: TenantDb, token: string, spec: GrantSpec): Pr
     workspaceId,
     sponsorUserId: spec.sponsorUserId ?? ownerId,
     scopes: spec.scopes,
-    restricted: spec.accounts !== undefined,
+    restricted: spec.accounts !== undefined || spec.brands !== undefined,
   });
+  for (const brand of spec.brands ?? []) {
+    await trx
+      .insertInto('access_scopes')
+      .values({ workspace_id: workspaceId, grant_id: grantId, brand_id: brand })
+      .execute();
+  }
   for (const account of accounts) {
     await trx
       .insertInto('access_scopes')

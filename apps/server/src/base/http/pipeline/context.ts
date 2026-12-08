@@ -69,7 +69,8 @@ export function preauthorize(input: Preauthorization): boolean {
   );
   const denied = deniedAtEntry(decision);
   if (denied !== null) throw denyError(denied);
-  return decision.kind === 'require_approval' || decision.kind === 'deny';
+  // A scoped read is owed too: the handler must authorize it again and apply the scope it returns.
+  return decision.kind !== 'allow';
 }
 
 export function createContext(input: ContextInput): RequestContext {

@@ -1,64 +1,89 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { serverSources } from './routes.ts';
 import {
   discardedScopedReads,
+  readScopesIn,
   SCOPED_READ_EXCEPTIONS,
   type ScopedReadException,
 } from './scoped-reads.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
+const SCOPES = readScopesIn(readFileSync(join(ROOT, 'packages/core/src/actions.ts'), 'utf8'));
+const FILE = 'apps/server/src/posts/a.ts';
+
+function flagged(lines: readonly string[], exceptions = new Map<string, ScopedReadException>()) {
+  return discardedScopedReads(new Map([[FILE, lines.join('\n')]]), SCOPES, exceptions);
+}
 
 describe('scoped reads in the server', () => {
   const sources = serverSources(ROOT);
 
-  it('uses or lists every workspace-wide read whose decision it discards', () => {
-    expect(discardedScopedReads(sources)).toEqual([]);
+  it('reads the read scopes from the core actions', () => {
+    expect(SCOPES.has('posts:read')).toBe(true);
+    expect(SCOPES.has('channels:read')).toBe(true);
+    expect(SCOPES.has('instance:read')).toBe(false);
+  });
+
+  it('uses or lists every read whose decision it discards', () => {
+    expect(discardedScopedReads(sources, SCOPES)).toEqual([]);
   });
 
   it.each([...SCOPED_READ_EXCEPTIONS])('still needs the exception for %s', (file, rule) => {
-    const found = discardedScopedReads(new Map([[file, sources.get(file) ?? '']]), new Map());
+    const source = sources.get(file) ?? '';
+    const found = discardedScopedReads(new Map([[file, source]]), SCOPES, new Map());
     expect(found).toHaveLength(rule.calls.length);
   });
 });
 
 describe('the scoped-read rule', () => {
-  const file = 'apps/server/src/posts/a.ts';
-
-  it('flags a discarded read on the workspace alone, on one line or several', () => {
-    const source = [
+  it('flags every discarded read that could be scoped', () => {
+    const lines = [
       "  ctx.authorize('posts:read', { workspaceId });",
-      "  await ctx.authorize('channels:read', {",
+      "  await acting.authorize('channels:read', {",
       '    workspaceId: ref.workspaceId,',
       '  });',
-    ].join('\n');
-    expect(discardedScopedReads(new Map([[file, source]]))).toEqual([`${file}:1`, `${file}:2`]);
+      "  ctx.authorize('posts:read', resource);",
+      "  ctx.authorize('posts:read', { workspaceId, units: [] });",
+      "  ctx.authorize('posts:read', { workspaceId, units });",
+      "  ctx.authorize('posts:read', { workspaceId }, { approval: 'exempt' });",
+      "  void ctx.authorize('posts:read', { workspaceId });",
+      "  if (x) ctx.authorize('posts:read', { workspaceId });",
+      "  else ctx.authorize('posts:read', workspaceOnly(id));",
+      "  ctx.authorize('posts:read', { workspaceId, postId: undefined });",
+    ];
+    expect(flagged(lines)).toEqual(
+      [1, 2, 5, 6, 7, 8, 9, 10, 11, 12].map((line) => `${FILE}:${line}`).sort(),
+    );
   });
 
-  it('passes a used decision, a narrowed resource, a write and a test file', () => {
-    const source = [
+  it('passes a used decision, a resource that cannot be scoped, and other actions', () => {
+    const lines = [
       "  const decision = ctx.authorize('posts:read', { workspaceId });",
+      "  if (ctx.authorize('media:read', { workspaceId }).kind === 'allow_scoped') throw e;",
+      "  return ctx.authorize('posts:read', { workspaceId });",
       "  ctx.authorize('posts:read', { workspaceId, postId, units });",
       "  ctx.authorize('channels:read', { workspaceId, units: [unit] });",
       "  ctx.authorize('posts:draft', { workspaceId });",
-    ].join('\n');
+      "  ctx.authorize('instance:read', { workspaceId });",
+    ];
+    expect(flagged(lines)).toEqual([]);
+  });
+
+  it('skips test files', () => {
     const sources = new Map([
-      [file, source],
       ['apps/server/src/posts/a.test.ts', "ctx.authorize('posts:read', { workspaceId });"],
     ]);
-    expect(discardedScopedReads(sources)).toEqual([]);
+    expect(discardedScopedReads(sources, SCOPES)).toEqual([]);
   });
 
   it('flags a second discarded read in an excepted file', () => {
-    const rule: ScopedReadException = {
-      reason: 'r',
-      calls: ["ctx.authorize('posts:read', { workspaceId });"],
-    };
-    const source = [
+    const rule = { reason: 'r', calls: ["ctx.authorize('posts:read', { workspaceId })"] };
+    const lines = [
       "  ctx.authorize('posts:read', { workspaceId });",
       "  ctx.authorize('posts:read', { workspaceId });",
-    ].join('\n');
-    const found = discardedScopedReads(new Map([[file, source]]), new Map([[file, rule]]));
-    expect(found).toEqual([`${file}:2`]);
+    ];
+    expect(flagged(lines, new Map([[FILE, rule]]))).toEqual([`${FILE}:2`]);
   });
 });

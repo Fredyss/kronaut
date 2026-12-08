@@ -222,27 +222,6 @@ describe('approval policy', () => {
     expect(audits[3]?.resource_id).toBe(audits[2]?.resource_id);
   });
 
-  it('shows a scoped grant only the overrides of brands in its scope', async () => {
-    const otherBrand = await owner.withActor(CLI, async (trx) => {
-      const { id } = await trx
-        .insertInto('brands')
-        .values({ workspace_id: workspaceId, name: 'Other', slug: 'other' })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      return encodePublicId('brand', id);
-    });
-    await placeInBrand(brandId);
-    const mine = await put(`approval-policy/brands/${brandId}`, STRICTEST);
-    await put(`approval-policy/brands/${otherBrand}`, STRICTEST);
-    const scoped = await insertGrant({ scopes: ['posts:read'], accounts: [accountA] });
-
-    expect((await view()).brands).toHaveLength(2);
-    const shown = await view(scoped);
-    expect(shown.brands).toEqual([mine]);
-    expect(shown.workspace).toEqual((await view()).workspace);
-    await placeInBrand(null);
-  });
-
   it('makes scheduling need an approval once the mode is required', async () => {
     const post = await create(ownerAuth, draft());
     await put('approval-policy', { ...OPEN, mode: 'required' });
@@ -253,5 +232,47 @@ describe('approval policy', () => {
     });
     expect(response.status).toBe(403);
     expect((await errorOf(response)).code).toBe('approval_required');
+  });
+});
+
+describe('approval policy for a scoped grant', () => {
+  let otherBrand: string;
+  let overrides: PolicyDto[];
+
+  beforeAll(async () => {
+    otherBrand = await owner.withActor(CLI, async (trx) => {
+      const { id } = await trx
+        .insertInto('brands')
+        .values({ workspace_id: workspaceId, name: 'Other', slug: 'other' })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return encodePublicId('brand', id);
+    });
+    overrides = [
+      await put(`approval-policy/brands/${brandId}`, STRICTEST),
+      await put(`approval-policy/brands/${otherBrand}`, STRICTEST),
+    ];
+  });
+
+  it('shows the overrides of brands its channels belong to', async () => {
+    await placeInBrand(brandId);
+    try {
+      const scoped = await insertGrant({ scopes: ['posts:read'], accounts: [accountA] });
+      expect((await view()).brands).toHaveLength(2);
+      const shown = await view(scoped);
+      expect(shown.brands).toEqual(overrides.filter((o) => o.brandId === brandId));
+      expect(shown.workspace).toEqual((await view()).workspace);
+    } finally {
+      await placeInBrand(null);
+    }
+  });
+
+  it('shows the override of a brand it lists, even one without channels', async () => {
+    const scoped = await insertGrant({
+      scopes: ['posts:read'],
+      brands: [decodePublicId('brand', otherBrand) ?? ''],
+    });
+    const shown = await view(scoped);
+    expect(shown.brands).toEqual(overrides.filter((o) => o.brandId === otherBrand));
   });
 });

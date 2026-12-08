@@ -120,16 +120,18 @@ describe('saved texts', () => {
 
   it('counts only the channels in a scoped grant', async () => {
     const shared = await newText('Shared');
-    await sign(shared.id, accountA);
-    await sign(shared.id, accountB);
     const scoped = await insertGrant({ scopes: ['posts:read'], accounts: [accountA] });
     const countOf = (items: SavedTextDto[]) =>
       items.find((item) => item.id === shared.id)?.channelCount;
-
-    expect(countOf(await listed())).toBe(2);
-    expect(countOf(await listed(scoped))).toBe(1);
-    await sign(null, accountA);
-    await sign(null, accountB);
+    await sign(shared.id, accountA);
+    await sign(shared.id, accountB);
+    try {
+      expect(countOf(await listed())).toBe(2);
+      expect(countOf(await listed(scoped))).toBe(1);
+    } finally {
+      await sign(null, accountA);
+      await sign(null, accountB);
+    }
   });
 
   it('refuses a name that differs only in case, on create and rename', async () => {
