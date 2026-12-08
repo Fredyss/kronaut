@@ -102,8 +102,9 @@ export function savedTextRoutes(): BoundRoute[] {
   return [
     bindRoute(savedTextListRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      ctx.authorize('posts:read', { workspaceId });
-      const rows = await ctx.tenant((trx) => listSavedTexts(trx, workspaceId));
+      const decision = ctx.authorize('posts:read', { workspaceId });
+      const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+      const rows = await ctx.tenant((trx) => listSavedTexts(trx, workspaceId, scope));
       const items = rows.map((row) => ListedSavedTextSchema.parse(listedSavedTextDto(row)));
       return { body: { items } };
     }),

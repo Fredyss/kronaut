@@ -26,6 +26,13 @@ export function accountInScope(scope: AccessScope) {
     OR a.brand_id = ANY(${anyOf(scope.brandIds)}) OR a.location_id = ANY(${anyOf(scope.locationIds)}))`;
 }
 
+export function brandInScope(scope: AccessScope, brand: { id: string; workspace: string }) {
+  return sql<boolean>`(${sql.ref(brand.id)} = ANY(${anyOf(scope.brandIds)}) OR EXISTS (
+    SELECT 1 FROM social_accounts a
+    WHERE a.workspace_id = ${sql.ref(brand.workspace)} AND a.brand_id = ${sql.ref(brand.id)}
+      AND ${accountInScope(scope)}))`;
+}
+
 export function visibleIn(scope: AccessScope) {
   return sql<boolean>`(
     EXISTS (SELECT 1 FROM post_destinations s WHERE s.workspace_id = p.workspace_id AND s.post_id = p.id)

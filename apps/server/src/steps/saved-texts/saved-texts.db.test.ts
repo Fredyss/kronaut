@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { requestAs } from '../../base/http/testing.ts';
 import {
   type Auth,
+  accountA,
+  accountB,
   app,
   BASE,
   CLI,
@@ -13,10 +15,12 @@ import {
   db,
   doc,
   errorOf,
+  insertGrant,
   login,
   owner,
   ownerAuth,
   ownerId,
+  sign,
   startPosts,
   stopPosts,
   viewerAuth,
@@ -27,6 +31,7 @@ interface SavedTextDto {
   readonly id: string;
   readonly name: string;
   readonly doc: unknown;
+  readonly channelCount?: number;
 }
 
 let test: TestDatabase;
@@ -111,6 +116,22 @@ describe('saved texts', () => {
     const audits = await auditsOf(decodePublicId('savedText', zebra.id) ?? '');
     expect(audits.map((audit) => audit.action)).toEqual(['saved_text.created']);
     expect(JSON.stringify(audits)).not.toContain('Tajný');
+  });
+
+  it('counts only the channels in a scoped grant', async () => {
+    const shared = await newText('Shared');
+    const scoped = await insertGrant({ scopes: ['posts:read'], accounts: [accountA] });
+    const countOf = (items: SavedTextDto[]) =>
+      items.find((item) => item.id === shared.id)?.channelCount;
+    await sign(shared.id, accountA);
+    await sign(shared.id, accountB);
+    try {
+      expect(countOf(await listed())).toBe(2);
+      expect(countOf(await listed(scoped))).toBe(1);
+    } finally {
+      await sign(null, accountA);
+      await sign(null, accountB);
+    }
   });
 
   it('refuses a name that differs only in case, on create and rename', async () => {

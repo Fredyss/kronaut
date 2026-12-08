@@ -107,8 +107,9 @@ export function policyRoutes(): BoundRoute[] {
     bindRoute(policyRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       const body = await ctx.tenant(async (trx) => {
-        ctx.authorize('posts:read', { workspaceId });
-        const stored = await listPolicies(trx, workspaceId);
+        const decision = ctx.authorize('posts:read', { workspaceId });
+        const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+        const stored = await listPolicies(trx, workspaceId, scope);
         return { ...stored, effective: valuesOf(await workspacePolicy(trx, workspaceId)) };
       });
       return { body };

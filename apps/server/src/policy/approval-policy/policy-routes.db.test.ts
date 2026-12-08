@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { encodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   type Auth,
+  accountA,
   CLI,
   call,
   create,
@@ -11,6 +12,7 @@ import {
   errorOf,
   grantAuth,
   inMinutes,
+  insertGrant,
   owner,
   ownerAuth,
   ownerId,
@@ -64,6 +66,17 @@ afterAll(async () => {
   await stopPosts();
   await test?.stop();
 });
+
+async function placeInBrand(brand: string | null) {
+  const moved = await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('social_accounts')
+      .set({ brand_id: brand === null ? null : decodePublicId('brand', brand) })
+      .where('id', '=', decodePublicId('socialAccount', accountA) ?? '')
+      .executeTakeFirstOrThrow(),
+  );
+  expect(moved.numUpdatedRows).toBe(1n);
+}
 
 async function view(auth: Auth = ownerAuth) {
   const response = await call('GET', 'approval-policy', auth);
@@ -219,5 +232,47 @@ describe('approval policy', () => {
     });
     expect(response.status).toBe(403);
     expect((await errorOf(response)).code).toBe('approval_required');
+  });
+});
+
+describe('approval policy for a scoped grant', () => {
+  let otherBrand: string;
+  let overrides: PolicyDto[];
+
+  beforeAll(async () => {
+    otherBrand = await owner.withActor(CLI, async (trx) => {
+      const { id } = await trx
+        .insertInto('brands')
+        .values({ workspace_id: workspaceId, name: 'Other', slug: 'other' })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return encodePublicId('brand', id);
+    });
+    overrides = [
+      await put(`approval-policy/brands/${brandId}`, STRICTEST),
+      await put(`approval-policy/brands/${otherBrand}`, STRICTEST),
+    ];
+  });
+
+  it('shows the overrides of brands its channels belong to', async () => {
+    await placeInBrand(brandId);
+    try {
+      const scoped = await insertGrant({ scopes: ['posts:read'], accounts: [accountA] });
+      expect((await view()).brands).toHaveLength(2);
+      const shown = await view(scoped);
+      expect(shown.brands).toEqual(overrides.filter((o) => o.brandId === brandId));
+      expect(shown.workspace).toEqual((await view()).workspace);
+    } finally {
+      await placeInBrand(null);
+    }
+  });
+
+  it('shows the override of a brand it lists, even one without channels', async () => {
+    const scoped = await insertGrant({
+      scopes: ['posts:read'],
+      brands: [otherBrand],
+    });
+    const shown = await view(scoped);
+    expect(shown.brands).toEqual(overrides.filter((o) => o.brandId === otherBrand));
   });
 });

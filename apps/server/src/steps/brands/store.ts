@@ -4,7 +4,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { auditActor } from '../../access/audit/write.ts';
 import { clearChannelBrands } from '../../access/channels/brand.ts';
-import { accountInScope } from '../../access/post-access/reads.ts';
+import { accountInScope, brandInScope } from '../../access/post-access/reads.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { freeSlug, slugBase } from './slug.ts';
@@ -50,10 +50,6 @@ async function uniquely<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
-function anyOf(ids: readonly string[]) {
-  return sql`${[...ids]}::uuid[]`;
-}
-
 function channelIn(scope: AccessScope | null) {
   return scope === null ? sql<boolean>`true` : accountInScope(scope);
 }
@@ -77,11 +73,7 @@ export type BrandRow = Awaited<ReturnType<ReturnType<typeof brandRows>['execute'
 export async function listBrands(trx: TenantDb, workspaceId: string, scope: AccessScope | null) {
   let query = brandRows(trx, workspaceId, scope);
   if (scope !== null) {
-    query = query.where(
-      sql<boolean>`(b.id = ANY(${anyOf(scope.brandIds)}) OR EXISTS (
-        SELECT 1 FROM social_accounts a
-        WHERE a.workspace_id = b.workspace_id AND a.brand_id = b.id AND ${channelIn(scope)}))`,
-    );
+    query = query.where(brandInScope(scope, { id: 'b.id', workspace: 'b.workspace_id' }));
   }
   return await query.orderBy(sql`lower(b.name)`).orderBy('b.id').execute();
 }

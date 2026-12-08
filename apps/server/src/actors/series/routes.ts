@@ -3,7 +3,7 @@ import { encodePublicId, nextOccurrence, occurrenceAt } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { HttpError } from '../../base/http/errors.ts';
+import { denyError, HttpError } from '../../base/http/errors.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { ownerColumns } from '../../flow/posts/owner/owner.ts';
@@ -157,7 +157,10 @@ export function seriesRoutes(): BoundRoute[] {
       const seriesId = pathId('series', params.seriesId);
       const body = await ctx.tenant(async (trx) => {
         const { row, resource } = await findSeries(trx, workspaceId, seriesId, false);
-        ctx.authorize('posts:read', resource);
+        // A series with no live occurrence has no units, so a scoped principal must not read it.
+        if (ctx.authorize('posts:read', resource).kind === 'allow_scoped') {
+          throw denyError('out_of_scope');
+        }
         return await seriesDto(trx, workspaceId, row, ctx.now);
       });
       return { body };

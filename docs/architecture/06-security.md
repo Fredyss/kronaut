@@ -27,10 +27,12 @@
   - The CLI is break-glass and audited.
 - **Roles:** owner, admin, editor, contributor, viewer, client.
   - Approving is a separate `memberships.can_approve` flag, not a role.
-- **`authorize(principal, action, resource, inputs)`** returns `allow | deny{code} | require_approval`.
+- **`authorize(principal, action, resource, inputs)`** returns `allow | allow_scoped{scope} | deny{code} | require_approval`.
   - Precedence: deny > require_approval > allow.
   - It is a single pure function used by routes, every MCP tool and the worker claim.
   - Each decision is audited with `policy_version`.
+  - `allow_scoped` answers a restricted principal's read (an action in `READ_SCOPES`) on a resource with no `postId` and no units. The route's own entry check owes it to the handler, like a deny it can't settle yet, so the handler must authorize again before its database transaction ends, and before it returns when it opens none; one that doesn't fails with a 500 and its work rolls back. It then applies the scope: it filters what it returns (counts and related rows included), or refuses with `403 out_of_scope` when there is nothing to filter on.
+  - A handler may discard a read decision only where it can't be scoped, or as an entry gate whose later steps each authorize their own resource. `tools/lint/scoped-reads.ts` flags every read call whose decision is dropped as a statement, unless its resource is an object literal with a top-level `postId` (not `undefined` or `void`) or a top-level `units` array whose first element is not a spread; each remaining one is listed there with its reason. It reads masked text, not a syntax tree, so a decision dropped inside `a && …`, a ternary or a comma expression is not seen; review catches those.
 
 ## Machine access (ADR-0013, ADR-0014, ADR-0027)
 
