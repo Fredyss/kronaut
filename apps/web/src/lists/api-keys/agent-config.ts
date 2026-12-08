@@ -1,4 +1,4 @@
-export const AGENT_CLIENTS = ['claude_code', 'claude_desktop', 'cursor', 'codex'] as const;
+export const AGENT_CLIENTS = ['claude_code', 'claude_desktop', 'cursor', 'codex', 'grok'] as const;
 
 export type AgentClient = (typeof AGENT_CLIENTS)[number];
 
@@ -63,11 +63,22 @@ function codex({ address, cloudflare }: AgentConfigInput): string {
   return lines.join('\n');
 }
 
+function grok({ address, cloudflare }: AgentConfigInput): string {
+  const headers: Record<string, string> = { Authorization: `Bearer ${KEY}` };
+  if (cloudflare) {
+    headers['CF-Access-Client-Id'] = CF_ID;
+    headers['CF-Access-Client-Secret'] = CF_SECRET;
+  }
+  const tool = { type: 'mcp', server_url: address, server_label: 'kronaut', headers };
+  return JSON.stringify(tool, null, 2);
+}
+
 const BUILDERS: Record<AgentClient, (input: AgentConfigInput) => string> = {
   claude_code: claudeCode,
   claude_desktop: claudeDesktop,
   cursor,
   codex,
+  grok,
 };
 
 export function agentConfig(client: AgentClient, input: AgentConfigInput): string {
