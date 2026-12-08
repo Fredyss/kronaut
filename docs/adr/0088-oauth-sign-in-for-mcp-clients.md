@@ -78,7 +78,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
   - the **client_id's host** for a metadata-document client, and "not verified" for a DCR client;
   - the redirect host, with a warning when it is a loopback address;
   - the workspace;
-  - every grantable scope the person's role allows. Only `posts:read`, `posts:draft` and `posts:submit` start checked, whatever the client asked for: a client that asks for every scope in `scopes_supported` still gets the safe set unless the person checks more.
+  - every grantable scope the person's role allows. What starts checked is `posts:read` plus the requested scopes that are in the safe set (`posts:draft`, `posts:submit`); with no request, the whole safe set. A client that asks for every scope still gets at most the safe set unless the person checks more, and a client that asks only for `posts:read` gets only that.
 - **Choosing:** the person can check or uncheck scopes and restrict the grant to brands, locations and channels, as when creating a key.
   - `posts:read` is always included and can't be dropped, because MCP needs it to connect (ADR-0072).
   - A never-grantable scope is never offered.
@@ -100,6 +100,8 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 - Redeeming it checks the client, redirect URI, PKCE verifier and resource.
 - **A valid redeem** creates the `oauth` grant, its first tokens and `grant.created`, in one transaction. A code nobody redeems leaves no grant, and is deleted by the retention purge.
 - **A second redeem** revokes the grant.
+
+**Granted scope:** the token response always carries `scope`, the scopes the person granted, which may differ from the request.
 
 **Access token:**
 - Opaque, in the `kro_<key_id>_<secret>` format, `grant_tokens.kind = 'access'`, with a 1-hour life.
@@ -123,7 +125,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 ### Rate limits
 
 - The limiter keeps ADR-0070's order: it runs before the body is parsed, so these public routes are limited per client address. Where ADR-0070 has no client address (behind any proxy while `ACCESS_AUD` is unset), they are unlimited, as every public route is there today.
-- **Register:** a new per-IP family `agent_register`, at 10 a minute.
+- **Register:** a new per-IP family `agent_register`, at 10 a minute. Where the server knows no client address, register falls back to one instance-wide `agent_register` bucket at 10 a minute, because it is the only public route that stores a row per anonymous request. On top, at most 10,000 never-consented clients exist at once; past that, register answers 503 until the purge frees room.
 - **Token and revoke:** a new per-IP family `agent_token`, at 600 a minute. A chat app calls from a few addresses for all its users, so it needs more than the 30 of the other families. Anyone flooding it spends only their own address's bucket.
 - Per-family sizes are new: today one size serves every family, so the build adds a size per family. The keys fit the existing `endpoint:` prefix of the `rate_buckets` CHECK.
 - The `oauth` family stays for channel connects and provider documents.
