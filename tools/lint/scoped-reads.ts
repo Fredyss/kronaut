@@ -54,7 +54,8 @@ export function readScopesIn(actionsSource: string): ReadonlySet<string> {
 
 type Call = { readonly line: number; readonly text: string };
 
-const LOGICAL: ReadonlySet<ts.SyntaxKind> = new Set([
+const BOTH_SIDES: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.CommaToken,
   ts.SyntaxKind.AmpersandAmpersandToken,
   ts.SyntaxKind.BarBarToken,
   ts.SyntaxKind.QuestionQuestionToken,
@@ -90,16 +91,13 @@ function droppedExpressions(expression: ts.Expression): ts.Expression[] {
   if (inner !== undefined) return droppedExpressions(inner);
   if (ts.isConditionalExpression(expression)) {
     return [
+      ...droppedExpressions(expression.condition),
       ...droppedExpressions(expression.whenTrue),
       ...droppedExpressions(expression.whenFalse),
     ];
   }
-  if (ts.isBinaryExpression(expression)) {
-    const kind = expression.operatorToken.kind;
-    if (kind === ts.SyntaxKind.CommaToken) {
-      return [...droppedExpressions(expression.left), ...droppedExpressions(expression.right)];
-    }
-    if (LOGICAL.has(kind)) return droppedExpressions(expression.right);
+  if (ts.isBinaryExpression(expression) && BOTH_SIDES.has(expression.operatorToken.kind)) {
+    return [...droppedExpressions(expression.left), ...droppedExpressions(expression.right)];
   }
   return [expression];
 }
