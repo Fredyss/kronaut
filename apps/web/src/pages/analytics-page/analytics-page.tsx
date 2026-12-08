@@ -118,7 +118,16 @@ export function AnalyticsPage() {
               group={search.group}
               onChange={(group) => choose({ group })}
             />
-            <span role="status" className="text-muted-foreground text-sm">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'text-muted-foreground text-sm',
+                !summary.isPlaceholderData && 'invisible',
+              )}
+            >
+              {m.loading()}
+            </span>
+            <span role="status" className="sr-only">
               {summary.isPlaceholderData ? m.loading() : ''}
             </span>
           </div>

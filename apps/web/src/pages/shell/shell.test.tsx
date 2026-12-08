@@ -160,21 +160,25 @@ describe('the Analytics page', () => {
     await screen.findByRole('heading', { name: 'Channels' });
     const status = screen.getByRole('status');
     const report = () => screen.getByRole('heading', { name: 'Channels' }).closest('[aria-busy]');
+    const shown = status.previousElementSibling;
     const busy = () => [
       report()?.getAttribute('aria-busy'),
       report()?.classList.contains('opacity-50'),
+      shown?.classList.contains('invisible') === false,
     ];
+    expect(shown?.textContent).toBe('Loading…');
+    expect(shown?.getAttribute('aria-hidden')).toBe('true');
     expect(status.textContent).toBe('');
-    expect(busy()).toEqual(['false', false]);
+    expect(busy()).toEqual(['false', false, false]);
     held = true;
     fireEvent.change(screen.getByRole('combobox', { name: 'Period' }), {
       target: { value: '7' },
     });
     await waitFor(() => expect(status.textContent).toBe('Loading…'));
     expect(screen.getByRole('status')).toBe(status);
-    expect(busy()).toEqual(['true', true]);
+    expect(busy()).toEqual(['true', true, true]);
     release();
     await waitFor(() => expect(status.textContent).toBe(''));
-    expect(busy()).toEqual(['false', false]);
+    expect(busy()).toEqual(['false', false, false]);
   });
 });
