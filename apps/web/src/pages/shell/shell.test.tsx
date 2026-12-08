@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 
@@ -112,17 +112,34 @@ describe('the Analytics page', () => {
     expect(calls).not.toContain(SUMMARY_PATH);
   });
 
-  it('keeps the report on screen when a refetch of it fails', async () => {
-    let failing = false;
+  function failingLater() {
+    const state = { failing: false };
     const summary = () =>
-      failing
+      state.failing
         ? Response.json({ error: { code: 'internal', message: '' } }, { status: 500 })
         : Response.json(SUMMARY);
     const { queryClient } = mount('/analytics', 'owner', summary);
+    queryClient.setQueryDefaults(['analytics-summary'], { retry: false });
+    return { state, queryClient };
+  }
+
+  it('keeps the report on screen when a refetch of it fails', async () => {
+    const { state, queryClient } = failingLater();
     expect(await screen.findByRole('heading', { name: 'Channels' })).toBeTruthy();
-    failing = true;
+    state.failing = true;
     await queryClient.refetchQueries({ queryKey: ['analytics-summary'] });
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Channels' })).toBeTruthy();
+  });
+
+  it('drops the old figures when the summary for new filters fails', async () => {
+    const { state } = failingLater();
+    expect(await screen.findByRole('heading', { name: 'Channels' })).toBeTruthy();
+    state.failing = true;
+    fireEvent.change(screen.getByRole('combobox', { name: 'Period' }), {
+      target: { value: '7' },
+    });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Channels' })).toBeNull();
   });
 });
