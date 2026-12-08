@@ -58,6 +58,7 @@ const ALL = [
   '0047_standing_approvals',
   '0048_dest_standing_index',
   '0049_destination_consents',
+  '0050_dest_published_index',
 ];
 
 let container: StartedPostgreSqlContainer;
