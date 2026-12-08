@@ -60,16 +60,29 @@ const LOGICAL: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.QuestionQuestionToken,
 ]);
 
+function withoutTypes(value: ts.Expression): ts.Expression {
+  return ts.isParenthesizedExpression(value) ||
+    ts.isNonNullExpression(value) ||
+    ts.isAsExpression(value) ||
+    ts.isSatisfiesExpression(value) ||
+    ts.isTypeAssertionExpression(value)
+    ? withoutTypes(value.expression)
+    : value;
+}
+
+function isLogicalNot(expression: ts.Expression): expression is ts.PrefixUnaryExpression {
+  return (
+    ts.isPrefixUnaryExpression(expression) && expression.operator === ts.SyntaxKind.ExclamationToken
+  );
+}
+
 function unwrapped(expression: ts.Expression): ts.Expression | undefined {
-  return ts.isAwaitExpression(expression) ||
-    ts.isVoidExpression(expression) ||
-    ts.isParenthesizedExpression(expression) ||
-    ts.isNonNullExpression(expression) ||
-    ts.isAsExpression(expression) ||
-    ts.isSatisfiesExpression(expression) ||
-    ts.isTypeAssertionExpression(expression)
-    ? expression.expression
-    : undefined;
+  if (ts.isAwaitExpression(expression) || ts.isVoidExpression(expression)) {
+    return expression.expression;
+  }
+  if (isLogicalNot(expression)) return expression.operand;
+  const bare = withoutTypes(expression);
+  return bare === expression ? undefined : bare;
 }
 
 function droppedExpressions(expression: ts.Expression): ts.Expression[] {
@@ -110,12 +123,8 @@ function propertyName(property: ts.ObjectLiteralElementLike): string | undefined
     : undefined;
 }
 
-function withoutParentheses(value: ts.Expression): ts.Expression {
-  return ts.isParenthesizedExpression(value) ? withoutParentheses(value.expression) : value;
-}
-
 function isMissing(value: ts.Expression): boolean {
-  const bare = withoutParentheses(value);
+  const bare = withoutTypes(value);
   return (
     (ts.isIdentifier(bare) && bare.text === 'undefined') ||
     bare.kind === ts.SyntaxKind.NullKeyword ||
