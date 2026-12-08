@@ -166,7 +166,9 @@ function statementExpressions(node: ts.Node): ts.Expression[] {
     ts.isIfStatement(node) ||
     ts.isWhileStatement(node) ||
     ts.isDoStatement(node) ||
-    ts.isSwitchStatement(node)
+    ts.isSwitchStatement(node) ||
+    ts.isForInStatement(node) ||
+    ts.isForOfStatement(node)
   ) {
     return [node.expression];
   }
