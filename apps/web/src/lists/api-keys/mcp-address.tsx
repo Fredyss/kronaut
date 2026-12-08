@@ -8,6 +8,7 @@ const CLIENT_NAME: Record<AgentClient, () => string> = {
   claude_desktop: integrationsText.integrations_agent_claude_desktop,
   cursor: integrationsText.integrations_agent_cursor,
   codex: integrationsText.integrations_agent_codex,
+  grok: integrationsText.integrations_agent_grok,
 };
 
 const CLIENT_HINT: Record<AgentClient, () => string> = {
@@ -15,6 +16,7 @@ const CLIENT_HINT: Record<AgentClient, () => string> = {
   claude_desktop: integrationsText.integrations_agent_hint_claude_desktop,
   cursor: integrationsText.integrations_agent_hint_cursor,
   codex: integrationsText.integrations_agent_hint_codex,
+  grok: integrationsText.integrations_agent_hint_grok,
 };
 
 async function copy(text: string): Promise<void> {

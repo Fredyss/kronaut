@@ -9,10 +9,12 @@
 /** @typedef {{}} Integrations_Agent_Copy_ConfigInputs */
 /** @typedef {{}} Integrations_Agent_Copy_FailedInputs */
 /** @typedef {{}} Integrations_Agent_CursorInputs */
+/** @typedef {{}} Integrations_Agent_GrokInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
+/** @typedef {{}} Integrations_Agent_Hint_GrokInputs */
 /** @typedef {{}} Integrations_Agent_PlaceholderInputs */
 /** @typedef {{}} Integrations_Agent_UploadInputs */
 /** @typedef {{}} Integrations_Api_Keys_AccessInputs */
@@ -233,6 +235,10 @@ export const integrations_agent_cursor = /** @type {(inputs: Integrations_Agent_
 	return /** @type {LocalizedString} */ (`Cursor and other clients`)
 };
 
+export const integrations_agent_grok = /** @type {(inputs: Integrations_Agent_GrokInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Grok (xAI API)`)
+};
+
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Run this in a terminal. It adds Kronaut to Claude Code in the current project.`)
 };
@@ -247,6 +253,10 @@ export const integrations_agent_hint_codex = /** @type {(inputs: Integrations_Ag
 
 export const integrations_agent_hint_cursor = /** @type {(inputs: Integrations_Agent_Hint_CursorInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`In Cursor, save this as .cursor/mcp.json in your project or as ~/.cursor/mcp.json. Other clients that read MCP JSON take the same url and headers.`)
+};
+
+export const integrations_agent_hint_grok = /** @type {(inputs: Integrations_Agent_Hint_GrokInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add this to the tools list of your request to the xAI Responses API (https://api.x.ai/v1/responses). xAI calls your server from its cloud, so the address must be reachable from the internet.`)
 };
 
 export const integrations_agent_placeholder = /** @type {(inputs: Integrations_Agent_PlaceholderInputs) => LocalizedString} */ () => {

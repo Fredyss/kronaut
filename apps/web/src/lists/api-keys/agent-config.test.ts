@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentConfig } from './agent-config.ts';
+import { AGENT_CLIENTS, agentConfig } from './agent-config.ts';
 
 const address = 'https://k.example/v1/workspaces/ws_1/mcp';
 const off = { address, cloudflare: false };
@@ -110,8 +110,29 @@ describe('agentConfig', () => {
     );
   });
 
+  it('builds the xAI remote MCP tool for Grok', () => {
+    expect(agentConfig('grok', off)).toBe(`{
+  "type": "mcp",
+  "server_url": "https://k.example/v1/workspaces/ws_1/mcp",
+  "server_label": "kronaut",
+  "headers": {
+    "Authorization": "Bearer <your API key>"
+  }
+}`);
+    expect(agentConfig('grok', on)).toBe(`{
+  "type": "mcp",
+  "server_url": "https://k.example/v1/workspaces/ws_1/mcp",
+  "server_label": "kronaut",
+  "headers": {
+    "Authorization": "Bearer <your API key>",
+    "CF-Access-Client-Id": "<service token id>",
+    "CF-Access-Client-Secret": "<service token secret>"
+  }
+}`);
+  });
+
   it('never ends with a newline', () => {
-    for (const client of ['claude_code', 'claude_desktop', 'cursor', 'codex'] as const) {
+    for (const client of AGENT_CLIENTS) {
       expect(agentConfig(client, on).endsWith('\n')).toBe(false);
     }
   });
