@@ -1,11 +1,6 @@
 import { POST_METRICS, type PostMetric } from '@kronaut/core';
-import { storedValue } from '../store.ts';
-import type { channelTotals } from './posts.ts';
+import { type ChannelTotal, plus } from './fold.ts';
 import type { SumsDto, TotalsDto } from './schema.ts';
-
-function plus(sum: number | null, value: number | null): number | null {
-  return value === null ? sum : (sum ?? 0) + value;
-}
 
 export function sumTotals(parts: readonly TotalsDto[]): TotalsDto {
   const metrics: Partial<Record<PostMetric, number | null>> = {};
@@ -30,15 +25,13 @@ export function sumTotals(parts: readonly TotalsDto[]): TotalsDto {
   return { destinations, metrics, engagements, viewed };
 }
 
-type TotalRow = Awaited<ReturnType<typeof channelTotals>>[number];
-
-export function totalsOf(row: TotalRow | undefined, metrics: SumsDto): TotalsDto {
-  const engagements = storedValue(row?.viewed_engagements ?? null);
-  const views = storedValue(row?.viewed_views ?? null);
+export function totalsOf(row: ChannelTotal | undefined, metrics: SumsDto): TotalsDto {
+  const engagements = row?.viewedEngagements ?? null;
+  const views = row?.viewedViews ?? null;
   return {
-    destinations: Number(row?.destinations ?? 0),
+    destinations: row?.destinations ?? 0,
     metrics,
-    engagements: storedValue(row?.engagements ?? null),
+    engagements: row?.engagements ?? null,
     viewed: engagements === null || views === null ? null : { engagements, views },
   };
 }
