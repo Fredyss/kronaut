@@ -29,12 +29,14 @@ describe('composer consent mode', () => {
   it.each([
     ['asap', 'asap'],
     ['queue', 'local_per_destination'],
-  ])('offers no panels for an unchanged %s post until the server asks', (mode, scheduleMode) => {
+  ])('offers no panels for an unchanged %s post that stays scheduled', (mode, scheduleMode) => {
     const post = { scheduleMode, destinations: [{ state: 'scheduled' }] };
     const kept = { ...scope(false), when: { mode }, edited: { post, changed: false } };
     const unchanged = kept as unknown as Parameters<typeof consentMode>[0];
     expect(consentMode(unchanged, TIKTOK, false)).toBe('none');
-    expect(consentMode(unchanged, TIKTOK, true)).toBe('panels');
+    expect(consentMode(unchanged, TIKTOK, true)).toBe('none');
+    const failure = { unscheduled: true } as SubmitError;
+    expect(consentMode({ ...unchanged, failure }, TIKTOK, false)).toBe('panels');
   });
 
   it('reads a refusal for missing consent only from a consent path', () => {

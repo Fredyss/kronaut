@@ -43,15 +43,16 @@ function boundByApproval({ edited }: ConsentScope, refused: boolean): boolean {
 }
 
 // A reschedule takes only a fixed time, so an unchanged asap or queued post can't carry a new consent.
-function nothingToSend({ edited, when }: ConsentScope, refused: boolean): boolean {
-  if (refused || edited === undefined || edited.changed) return false;
+// Once a failed save has unscheduled it, the next save schedules it and can.
+function nothingToSend({ edited, when, failure }: ConsentScope): boolean {
+  if (failure?.unscheduled || edited === undefined || edited.changed) return false;
   return keepsSlot(edited.post, when.mode);
 }
 
 export function consentMode(scope: ConsentScope, channels: readonly Channel[], refused: boolean) {
   if (channels.length === 0 || scope.when.mode === 'draft') return 'none';
   if (scope.requesting) return 'approver';
-  if (nothingToSend(scope, refused)) return 'none';
+  if (nothingToSend(scope)) return 'none';
   return boundByApproval(scope, refused) ? 'bound' : 'panels';
 }
 
