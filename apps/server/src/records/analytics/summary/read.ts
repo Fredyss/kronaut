@@ -40,6 +40,7 @@ async function channelSummaries(
 
 async function topPosts(trx: TenantDb, scope: SummaryScope, showPosts: boolean) {
   const rows = await topDestinations(trx, scope);
+  if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
   const latest = await latestSnapshots(trx, scope.workspaceId, ids);
   const mains = showPosts
