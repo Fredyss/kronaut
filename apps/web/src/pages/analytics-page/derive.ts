@@ -15,15 +15,21 @@ export function engagementRate(totals: Summary['totals']): number | null {
   return (viewed.engagements / viewed.views) * 100;
 }
 
+function counts(channel: ChannelSummary): number[] {
+  return [channel.before, ...channel.followers].flatMap((point) =>
+    point === null || point.value === null ? [] : [point.value],
+  );
+}
+
 export function latestFollowers(channel: ChannelSummary): number | null {
-  return (channel.followers.at(-1) ?? channel.before)?.value ?? null;
+  return counts(channel).at(-1) ?? null;
 }
 
 export function followerChange(channel: ChannelSummary): number | null {
-  const latest = latestFollowers(channel);
-  const start = channel.before ?? channel.followers[0];
-  const baseline = start?.value ?? null;
-  if (latest === null || baseline === null) return null;
+  const known = counts(channel);
+  const latest = known.at(-1);
+  const baseline = known[0];
+  if (latest === undefined || baseline === undefined) return null;
   return latest - baseline;
 }
 

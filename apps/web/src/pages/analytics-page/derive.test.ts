@@ -6,6 +6,7 @@ import {
   dailyCounts,
   engagementRate,
   followerChange,
+  latestFollowers,
   rangeOf,
   totalFollowerChange,
 } from './derive.ts';
@@ -55,10 +56,20 @@ describe('the analytics figures', () => {
     expect(followerChange(channel({ before, followers: [] }))).toBe(0);
     const first = { day: '2027-01-05', value: 40 };
     expect(followerChange(channel({ followers: [first, later] }))).toBe(90);
-    expect(
-      followerChange(channel({ before: { day: '2027-01-01', value: null }, followers: [later] })),
-    ).toBeNull();
     expect(followerChange(channel({}))).toBeNull();
+  });
+
+  it('skips days whose follower count was not reported', () => {
+    const missing = (day: string) => ({ day, value: null });
+    const first = { day: '2027-01-05', value: 40 };
+    const later = { day: '2027-01-20', value: 130 };
+    const gappy = channel({
+      before: missing('2027-01-01'),
+      followers: [first, later, missing('2027-01-30')],
+    });
+    expect(followerChange(gappy)).toBe(90);
+    expect(latestFollowers(gappy)).toBe(130);
+    expect(latestFollowers(channel({ followers: [missing('2027-01-02')] }))).toBeNull();
   });
 
   it('adds up only the channels whose change is known', () => {

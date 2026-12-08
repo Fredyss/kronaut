@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { InboxBadge } from '../../lists/inbox/nav-link.tsx';
+import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
 import {
   AnalyticsIcon,
   CalendarIcon,
@@ -41,7 +42,12 @@ function RailLink({ to, label, icon, badge, className }: RailLinkProps) {
   );
 }
 
-export function Rail({ workspaceId }: { readonly workspaceId: string | undefined }) {
+interface RailProps {
+  readonly workspaceId: string | undefined;
+  readonly role: string | undefined;
+}
+
+export function Rail({ workspaceId, role }: RailProps) {
   const mark = Array.from(m.app_name())[0] ?? '';
   return (
     <nav
@@ -60,7 +66,9 @@ export function Rail({ workspaceId }: { readonly workspaceId: string | undefined
         badge={workspaceId === undefined ? null : <InboxBadge workspaceId={workspaceId} />}
       />
       <RailLink to="/media" label={m.nav_media()} icon={<MediaIcon />} />
-      <RailLink to="/analytics" label={m.analytics_title()} icon={<AnalyticsIcon />} />
+      {role !== undefined && ANALYTICS_ROLES.has(role) ? (
+        <RailLink to="/analytics" label={m.analytics_title()} icon={<AnalyticsIcon />} />
+      ) : null}
       <RailLink to="/channels" label={m.nav_channels()} icon={<ChannelsIcon />} />
       <RailLink
         to="/settings"

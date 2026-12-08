@@ -6,12 +6,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Stats_DayInputs */
 /** @typedef {{}} Stats_EmptyInputs */
 /** @typedef {{}} Stats_EngagementsInputs */
-/** @typedef {{}} Stats_Engagements_BarInputs */
 /** @typedef {{}} Stats_Engagements_HintInputs */
 /** @typedef {{}} Stats_Follower_ChangeInputs */
 /** @typedef {{}} Stats_Follower_Change_HintInputs */
 /** @typedef {{}} Stats_FollowersInputs */
 /** @typedef {{}} Stats_Load_FailedInputs */
+/** @typedef {{}} Stats_No_AccessInputs */
 /** @typedef {{}} Stats_Open_PostInputs */
 /** @typedef {{}} Stats_Per_Day_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown>, day: NonNullable<unknown> }} Stats_Per_Day_ValueInputs */
@@ -109,21 +109,6 @@ export const stats_engagements = /** @type {((inputs?: Stats_EngagementsInputs, 
 /**
 * | output |
 * | --- |
-* | "Engagements by channel" |
-*
-* @param {Stats_Engagements_BarInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const stats_engagements_bar = /** @type {((inputs?: Stats_Engagements_BarInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Engagements_BarInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.stats_engagements_bar(inputs)
-	if (locale === "cs") return __cs.stats_engagements_bar(inputs)
-	return __en.stats_engagements_bar(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves." |
 *
 * @param {Stats_Engagements_HintInputs} inputs
@@ -195,6 +180,21 @@ export const stats_load_failed = /** @type {((inputs?: Stats_Load_FailedInputs, 
 	if (locale === "sk") return __sk.stats_load_failed(inputs)
 	if (locale === "cs") return __cs.stats_load_failed(inputs)
 	return __en.stats_load_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your role can't see statistics in this workspace. Ask an admin." |
+*
+* @param {Stats_No_AccessInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const stats_no_access = /** @type {((inputs?: Stats_No_AccessInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_No_AccessInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.stats_no_access(inputs)
+	if (locale === "cs") return __cs.stats_no_access(inputs)
+	return __en.stats_no_access(inputs)
 });
 /**
 * | output |

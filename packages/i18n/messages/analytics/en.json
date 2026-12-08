@@ -40,7 +40,7 @@
   "stats_channels_title": "Channels",
   "stats_channel": "Channel",
   "stats_followers": "Followers",
-  "stats_engagements_bar": "Engagements by channel",
+  "stats_no_access": "Your role can't see statistics in this workspace. Ask an admin.",
   "stats_top_title": "Top posts",
   "stats_post": "Post",
   "stats_published_at": "Published at",

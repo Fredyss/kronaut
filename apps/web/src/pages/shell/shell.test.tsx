@@ -12,12 +12,13 @@ const ME = {
   workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
 };
 
-function mount(path: string) {
+function mount(path: string, role = 'owner') {
+  const me = { ...ME, workspaces: [{ ...ME.workspaces[0], role }] };
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const url = new URL((input as Request).url).pathname;
-      if (url === '/v1/me') return Response.json(ME);
+      if (url === '/v1/me') return Response.json(me);
       if (url === '/v1/workspaces/ws_1/needs-action') {
         return Response.json({ items: [], total: 3, truncated: true });
       }
@@ -45,6 +46,22 @@ describe('icon rail', () => {
     expect(links.map(label)).toEqual(ITEMS);
     const current = links.filter((link) => link.getAttribute('aria-current') === 'page');
     expect(current.map(label)).toEqual([active]);
+  });
+
+  it('leaves Analytics out for a role without analytics:read', async () => {
+    mount('/channels', 'client');
+    const rail = await screen.findByRole('navigation', { name: 'Main' });
+    await within(rail).findByRole('link', { name: /3 items need action/ });
+    const labels = within(rail)
+      .getAllByRole('link')
+      .map((link) => link.lastElementChild?.textContent);
+    expect(labels).toEqual(ITEMS.filter((item) => item !== 'Analytics'));
+  });
+
+  it('tells a role without analytics:read why the Analytics page is empty', async () => {
+    mount('/analytics', 'client');
+    expect(await screen.findByText(/Your role can't see statistics/)).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Period' })).toBeNull();
   });
 
   it('keeps the needs-action badge on the inbox item', async () => {

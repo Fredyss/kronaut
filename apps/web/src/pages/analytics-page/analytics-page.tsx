@@ -7,7 +7,9 @@ import { useApiClient } from '../../base/api/client.ts';
 import { meQuery } from '../../base/api/me.ts';
 import { useDateFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { providerUi } from '../../base/providers/ui.ts';
 import { m as text } from '../../i18n/analytics.ts';
+import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
 import { BrandFilter } from '../../records/brands/brand-filter.tsx';
 import { channelsQuery } from '../../records/channels/queries.ts';
 import { GroupFilter } from '../../records/groups/group-filter.tsx';
@@ -15,7 +17,7 @@ import { ChannelTable } from './channel-table.tsx';
 import { DayChart } from './day-chart.tsx';
 import { dailyCounts, rangeOf, type Summary } from './derive.ts';
 import { Kpis } from './kpis.tsx';
-import { type AnalyticsSearch, DEFAULT_RANGE, RANGE_DAYS, type RangeDays } from './search.ts';
+import { type AnalyticsSearch, analyticsSearch, DEFAULT_RANGE, RANGE_DAYS } from './search.ts';
 import { TopPosts } from './top-posts.tsx';
 
 const route = getRouteApi('/app/analytics');
@@ -43,8 +45,13 @@ function Report({
 }) {
   const client = useApiClient();
   const channels = useQuery(channelsQuery(client, workspaceId)).data ?? [];
-  const names = new Map(channels.map((channel) => [channel.id, channel]));
-  const providers = new Map(summary.channels.map((row) => [row.channelId, row.provider]));
+  const known = new Map(channels.map((channel) => [channel.id, channel.displayName]));
+  const names = new Map(
+    summary.channels.map((row) => [
+      row.channelId,
+      known.get(row.channelId) ?? providerUi(row.provider).name(),
+    ]),
+  );
   if (summary.totals.destinations === 0 && summary.channels.length === 0) {
     return <p className="text-muted-foreground">{text.stats_empty()}</p>;
   }
@@ -53,7 +60,7 @@ function Report({
       <Kpis summary={summary} />
       <DayChart counts={dailyCounts(summary)} />
       <ChannelTable channels={summary.channels} names={names} />
-      <TopPosts posts={summary.topPosts} names={names} provider={providers} />
+      <TopPosts posts={summary.topPosts} names={names} />
     </>
   );
 }
@@ -71,19 +78,14 @@ export function AnalyticsPage() {
     ...(search.brand === undefined ? {} : { brand: search.brand }),
     ...(search.group === undefined ? {} : { group: search.group }),
   };
+  const allowed = workspace !== undefined && ANALYTICS_ROLES.has(workspace.role);
   const summary = useQuery({
     ...summaryQuery(client, workspace?.id ?? '', query),
-    enabled: workspace !== undefined,
+    enabled: allowed,
     placeholderData: keepPreviousData,
   });
-  const choose = (key: keyof AnalyticsSearch) => (value: string | RangeDays | undefined) =>
-    void navigate({
-      to: '/analytics',
-      search: (prev) => {
-        const { [key]: _, ...rest } = prev as AnalyticsSearch;
-        return value === undefined || value === DEFAULT_RANGE ? rest : { ...rest, [key]: value };
-      },
-    });
+  const choose = (patch: Partial<Record<keyof AnalyticsSearch, string | undefined>>) =>
+    void navigate({ to: '/analytics', search: (prev) => analyticsSearch({ ...prev, ...patch }) });
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -93,12 +95,12 @@ export function AnalyticsPage() {
             {text.stats_range_note({ from: date(range.from), to: date(range.to) })}
           </p>
         </div>
-        {workspace === undefined ? null : (
+        {workspace === undefined || !allowed ? null : (
           <div className="flex flex-wrap items-center gap-2">
             <Select
               aria-label={text.stats_range_label()}
               value={String(days)}
-              onChange={(event) => choose('days')(Number(event.currentTarget.value) as RangeDays)}
+              onChange={(event) => choose({ days: event.currentTarget.value })}
             >
               {RANGE_DAYS.map((option) => (
                 <option key={option} value={option}>
@@ -109,25 +111,43 @@ export function AnalyticsPage() {
             <BrandFilter
               workspaceId={workspace.id}
               brand={search.brand}
-              onChange={choose('brand')}
+              onChange={(brand) => choose({ brand })}
             />
             <GroupFilter
               workspaceId={workspace.id}
               group={search.group}
-              onChange={choose('group')}
+              onChange={(group) => choose({ group })}
             />
           </div>
         )}
       </header>
-      {summary.isError ? (
-        <p role="alert" className="text-destructive">
-          {text.stats_load_failed()}
-        </p>
-      ) : summary.data === undefined || workspace === undefined ? (
-        <p className="text-muted-foreground">{m.loading()}</p>
-      ) : (
-        <Report summary={summary.data} workspaceId={workspace.id} />
-      )}
+      <Body workspace={workspace} allowed={allowed} summary={summary} />
     </section>
+  );
+}
+
+interface BodyProps {
+  readonly workspace: { readonly id: string } | undefined;
+  readonly allowed: boolean;
+  readonly summary: { readonly data: Summary | undefined; readonly isError: boolean };
+}
+
+function Body({ workspace, allowed, summary }: BodyProps) {
+  if (workspace !== undefined && !allowed) {
+    return <p className="text-muted-foreground">{text.stats_no_access()}</p>;
+  }
+  const failed = summary.isError ? (
+    <p role="alert" className="text-destructive">
+      {text.stats_load_failed()}
+    </p>
+  ) : null;
+  if (workspace === undefined || summary.data === undefined) {
+    return failed ?? <p className="text-muted-foreground">{m.loading()}</p>;
+  }
+  return (
+    <>
+      {failed}
+      <Report summary={summary.data} workspaceId={workspace.id} />
+    </>
   );
 }
