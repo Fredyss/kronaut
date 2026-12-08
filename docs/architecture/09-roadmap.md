@@ -10,7 +10,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 - **Next:** the first-release proof runs from [Goal, What counts as proof](../GOAL.md#what-counts-as-proof). The owner picks two proof networks, connects their test channels and grants the standing approvals; then two agents from different vendors run the brief, and the judge scores each run.
 - **Waiting on a decision:** review links. They need a new ADR first.
 - **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187); webhooks, API keys and MCP. Every provider stays `experimental` until it has run live.
-- **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the audit seal job.
+- **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; MCP OAuth sign-in (ADR-0088); the audit seal job.
 
 **Phase 0: Spine** (gate: **Bluesky + Instagram** image/carousel publish end-to-end, ADR-0017; fallback Bluesky + Mastodon if Meta access is blocked for more than 2 weeks)
 
