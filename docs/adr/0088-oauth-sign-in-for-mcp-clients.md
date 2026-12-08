@@ -57,11 +57,11 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 - Route: `POST /v1/agent-auth/register`, public.
 - It stores the client name and redirect URIs, and returns a `client_id` with no secret. A logo is ignored, because the consent page's CSP can't load foreign images.
 - Registering grants nothing; only a person's consent does.
-- The `instance_retention` purge deletes a client, registered or fetched, that was created more than 30 days ago and has never been consented to (`last_consented_at` is null). A client with any grant is never deleted.
+- The `instance_retention` purge deletes a client, registered or fetched, that was created more than 30 days ago, has never been consented to (`last_consented_at` is null), and that no `access_grants` or unexpired `oauth_codes` row references. A client with any grant, live or revoked, is never deleted.
 
 **Redirect URIs:**
 - Exact string match.
-- `https` only, except `http://127.0.0.1` and `http://[::1]` with any port for native clients (RFC 8252).
+- `https` only, except `http://127.0.0.1` and `http://[::1]` for native clients (RFC 8252). For a registered loopback URI the port is ignored; scheme, host, path and query still match exactly.
 
 ### Consent
 
@@ -86,7 +86,9 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 **Consent submit:** `POST /v1/workspaces/:workspaceId/agent-auth/consent`.
 - `:workspaceId` must be the workspace named in `resource`, else 422.
 - Session only, with action `grants:manage`.
-- It is protected like every session write, by the `SameSite=Lax` session cookie. The page can't be framed (`frame-ancestors 'none'`). The build PR adds a CSRF test for this route.
+- It is a same-origin POST from the consent page that carries the authorize request's parameters (client, redirect URI, PKCE challenge, resource, `state`). The server checks them all again, so a forged submit can't swap the client or redirect.
+- It is protected like every session write, by the `SameSite=Lax` session cookie. The page can't be framed (`frame-ancestors 'none'`). The build PR adds a CSRF test and a framing test for this route.
+- **Repeat consent:** a new consent by the same person for the same client and workspace creates a new grant and revokes the older one, so Connected agents shows one live connection per client and sponsor.
 - **Allow:** stores a one-time code with the consent: workspace, sponsor, client, redirect URI, PKCE challenge, resource, scopes and access rows. No grant is created yet.
 
 ### Tokens
@@ -106,7 +108,8 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 **Refresh token:**
 - Same format, `kind = 'refresh'`, rotated on every use within one `family_id`. Rotation is required for public clients.
 - **Reuse:** a spent refresh token revokes the grant, the OAuth 2.1 reuse rule. There is no grace window: a grace would let a thief who refreshes first keep the family while the real client's retry changes nothing. A client that refreshes twice in parallel loses its connection, and the person connects again.
-- **Lifetime:** a family dies 30 days after its last use, and 365 days after the consent at most. The retention purge then revokes the grant (`grant.revoked`), so Connected agents never lists a dead connection.
+- **One family per grant:** an `oauth` grant has exactly one refresh family. Access tokens belong to the grant, so revoking the grant revokes them all.
+- **Lifetime:** a family dies 30 days after its last use, and 365 days after the consent at most. A daily per-workspace task run through `sweep_workspaces` then revokes the grant with the existing grant revoke (`grant.revoked`), so Connected agents never lists a dead connection.
 - **Resource:** a refresh that names a `resource` must name the grant's own; the new tokens keep it.
 
 **Grant:** no `expires_at` and no `rate_limit_per_min` are set at consent, so the 300-a-minute default applies (ADR-0070).
@@ -153,7 +156,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 One additive migration:
 - **`oauth_clients`:** `id` (uuid), `client_id` (the URL or a generated id, unique), `registration` (`metadata_document | dynamic`, text + CHECK), name, redirect URIs, `fetched_at` and `refetch_after` (when a metadata document was read, and when its cache time from the response headers, at most 24 h, runs out), `created_at` and `last_consented_at` (set when a person allows, before any grant exists).
 - **`oauth_codes`:** the hashed code with its consent payload, as described under Tokens.
-- **Foreign key:** from `access_grants.oauth_client_id` to `oauth_clients.id`, added `NOT VALID`, then `VALIDATE`.
+- **Foreign key:** from `access_grants.oauth_client_id` to `oauth_clients.id`, `ON DELETE RESTRICT`, added `NOT VALID`, then `VALIDATE`.
 - **Instance-wide tables:** one ChatGPT client serves every workspace. They get the default-deny grants of every global table. They are read and written only through `SECURITY DEFINER` functions on the definer allowlist (ADR-0056). Their purge joins `purge_instance_retention`.
 
 ## Options considered
