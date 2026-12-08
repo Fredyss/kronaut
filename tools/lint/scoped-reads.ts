@@ -6,7 +6,8 @@ const AUTHORIZE_CALL = /\.authorize\(\s*'/g;
 const RECEIVER = /[\w$.]*$/;
 const PREFIX_KEYWORD = /\b(?:await|void)\s*$/;
 const STATEMENT_START =
-  /(?:^|[;{})]|\belse|\bcase[ \t]+[^\s:][^\n;{}]*:|(?:^|\n)[ \t]*default[ \t]*:)$/;
+  /(?:^|[;{})]|\belse|(?:^|[\n;{}:])[ \t]*(?:case[ \t]+[^\s:][^\n;{}]*|default[ \t]*):)$/;
+const STATEMENT_END = /^\s*;/;
 const POST_ID_KEY = /^postId\s*(?:$|:\s*(?!undefined\b|void\b)\S)/;
 const NON_EMPTY_UNITS_KEY = /^units\s*:\s*\[\s*(?!\.\.\.)[^\s\]]/;
 
@@ -112,6 +113,7 @@ function discardedReads(source: string, scopes: ReadonlySet<string>): Call[] {
     if (!isDiscarded(code.slice(0, start))) return [];
     const open = code.indexOf('(', match.index);
     const end = closingParen(code, open);
+    if (!STATEMENT_END.test(code.slice(end + 1))) return [];
     const resource = topLevelArgs(code.slice(open + 1, end))[1] ?? '';
     if (isNarrowed(resource)) return [];
     return [{ start, text: source.slice(start, end + 1).replace(/\s+/g, ' ') }];
