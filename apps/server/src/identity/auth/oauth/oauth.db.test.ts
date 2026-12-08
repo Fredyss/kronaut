@@ -420,27 +420,62 @@ describe('client metadata documents', () => {
   });
 });
 
+async function backdateCodes(client: OAuthClient, interval: string): Promise<void> {
+  await root.withActor(CLI, (trx) =>
+    trx
+      .updateTable('oauth_codes')
+      .set({ expires_at: sql`now() - ${interval}::interval` })
+      .where('client_id', '=', client.id)
+      .execute(),
+  );
+}
+
+function purge(): Promise<unknown> {
+  return db.withActor({ kind: 'system' }, (trx) =>
+    sql`select * from purge_instance_retention(10000)`.execute(trx),
+  );
+}
+
+describe('code retention', () => {
+  it('purges an unredeemed code once it expires', async () => {
+    const client = await newClient();
+    const code = await consent(client);
+    await backdateCodes(client, '1 second');
+    await purge();
+
+    expect(await redeem(client, code)).toEqual({ ok: false, error: 'invalid_grant' });
+    const left = await root.withActor(CLI, (trx) =>
+      trx.selectFrom('oauth_codes').select('id').where('client_id', '=', client.id).execute(),
+    );
+    expect(left).toEqual([]);
+  });
+
+  it('keeps a redeemed code for a day, so a replay still revokes its grant', async () => {
+    const client = await newClient();
+    const code = await consent(client);
+    tokensOf(await redeem(client, code));
+    await backdateCodes(client, '1 hour');
+    await purge();
+
+    expect(await redeem(client, code)).toEqual({ ok: false, error: 'invalid_grant' });
+    expect(await grantsOf(client)).toEqual([{ kind: 'oauth', revoked: true }]);
+  });
+});
+
 describe('retention', () => {
   it('purges old never-consented clients and expired codes, and keeps consented clients', async () => {
     const idle = await newClient();
     const used = await newClient();
     await connect(used);
-    await root.withActor(CLI, async (trx) => {
-      await trx
+    await root.withActor(CLI, (trx) =>
+      trx
         .updateTable('oauth_clients')
         .set({ created_at: sql`now() - interval '25 hours'` })
         .where('id', 'in', [idle.id, used.id])
-        .execute();
-      await trx
-        .updateTable('oauth_codes')
-        .set({ expires_at: sql`now() - interval '25 hours'` })
-        .where('client_id', '=', used.id)
-        .execute();
-    });
-
-    await db.withActor({ kind: 'system' }, (trx) =>
-      sql`select * from purge_instance_retention(10000)`.execute(trx),
+        .execute(),
     );
+    await backdateCodes(used, '25 hours');
+    await purge();
 
     const left = await root.withActor(CLI, async (trx) => ({
       clients: await trx
