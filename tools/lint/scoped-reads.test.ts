@@ -75,10 +75,17 @@ describe('the scoped-read rule', () => {
       "  ctx.authorize('posts:read', { workspaceId }) || load();",
       "  ctx.authorize('posts:read', { workspaceId }) ?? load();",
       "  ctx.authorize('posts:read', { workspaceId }) ? load() : skip();",
+      "  if (ctx.authorize('posts:read', { workspaceId })) load();",
+      "  while (ctx.authorize('posts:read', { workspaceId }) && x) load();",
+      "  do load(); while (ctx.authorize('posts:read', { workspaceId }));",
+      "  switch (ctx.authorize('posts:read', { workspaceId })) {}",
+      "  for (ctx.authorize('posts:read', { workspaceId }); ; ) load();",
+      "  for (; ctx.authorize('posts:read', { workspaceId }); ) load();",
+      "  for (; ; ctx.authorize('posts:read', { workspaceId })) load();",
     ];
     const lineNumbers = [
       2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
-      29, 30, 31, 32, 33, 34, 35,
+      29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42,
     ];
     expect(flagged(lines)).toEqual(lineNumbers.map((line) => `${FILE}:${line}`).sort());
   });
@@ -108,6 +115,8 @@ describe('the scoped-read rule', () => {
       "  ctx.authorize('posts:read', { workspaceId, link: 'https://x', postId });",
       "  const e = x.case ? y : ctx.authorize('posts:read', { workspaceId });",
       "  ctx.authorize('posts:read', { workspaceId }).kind === 'allow' && load();",
+      "  if (ctx.authorize('posts:read', { workspaceId }).kind === 'allow_scoped') throw e;",
+      "  for (const d = ctx.authorize('posts:read', { workspaceId }); ; ) use(d);",
       "  // ctx.authorize('posts:read', { workspaceId });",
       '  const s = "ctx.authorize(\'posts:read\', { workspaceId });";',
     ];

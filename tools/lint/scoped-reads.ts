@@ -152,17 +152,37 @@ function isNarrowed(resource: ts.Expression | undefined): boolean {
   );
 }
 
+function forHeader(node: ts.ForStatement): ts.Expression[] {
+  const initializer =
+    node.initializer !== undefined && !ts.isVariableDeclarationList(node.initializer)
+      ? [node.initializer]
+      : [];
+  return [...initializer, node.condition, node.incrementor].filter((part) => part !== undefined);
+}
+
+function statementExpressions(node: ts.Node): ts.Expression[] {
+  if (
+    ts.isExpressionStatement(node) ||
+    ts.isIfStatement(node) ||
+    ts.isWhileStatement(node) ||
+    ts.isDoStatement(node) ||
+    ts.isSwitchStatement(node)
+  ) {
+    return [node.expression];
+  }
+  return ts.isForStatement(node) ? forHeader(node) : [];
+}
+
 function discardedReads(file: string, source: string, scopes: ReadonlySet<string>): Call[] {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const found: Call[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isExpressionStatement(node)) {
-      for (const dropped of droppedExpressions(node.expression)) {
-        if (!ts.isCallExpression(dropped) || !readAction(dropped, scopes)) continue;
-        if (isNarrowed(dropped.arguments[1])) continue;
-        const line = tree.getLineAndCharacterOfPosition(dropped.getStart(tree)).line + 1;
-        found.push({ line, text: dropped.getText(tree).replace(/\s+/g, ' ') });
-      }
+    const dropped = statementExpressions(node).flatMap(droppedExpressions);
+    for (const call of dropped) {
+      if (!ts.isCallExpression(call) || !readAction(call, scopes)) continue;
+      if (isNarrowed(call.arguments[1])) continue;
+      const line = tree.getLineAndCharacterOfPosition(call.getStart(tree)).line + 1;
+      found.push({ line, text: call.getText(tree).replace(/\s+/g, ' ') });
     }
     ts.forEachChild(node, visit);
   };
