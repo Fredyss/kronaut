@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import type { Actor, Database } from '@kronaut/db';
+import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
+import { SYSTEM } from './tokens.ts';
 
-const SYSTEM: Actor = { kind: 'system' };
 const CLIENT_ID_BYTES = 16;
 
 export type Registration = 'metadata_document' | 'dynamic';
@@ -46,7 +46,6 @@ export async function findClient(db: Database, clientId: string): Promise<OAuthC
   };
 }
 
-// Null once 10,000 never-consented clients exist (ADR-0088); the route answers 503 then.
 export async function registerClient(
   db: Database,
   metadata: ClientMetadata,

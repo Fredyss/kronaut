@@ -1,12 +1,16 @@
-import type { Actor, TenantDb } from '@kronaut/db';
+import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { findClient, type OAuthClient } from './clients.ts';
 import { type GrantEvent, revokeOAuthGrant } from './grant-audit.ts';
 import { type FoundToken, findOAuthToken, lockTokenAndGrant } from './token-rows.ts';
-import { issueTokens, mcpResource, type OAuthDeps, refused, type TokenResult } from './tokens.ts';
-
-const SYSTEM: Actor = { kind: 'system' };
-const SYSTEM_ACTOR = { kind: 'system' } as const;
+import {
+  issueTokens,
+  mcpResource,
+  type OAuthDeps,
+  refused,
+  SYSTEM,
+  type TokenResult,
+} from './tokens.ts';
 
 export interface RefreshRequest {
   readonly refreshToken: string;
@@ -34,7 +38,7 @@ async function refreshIn(trx: TenantDb, r: Refreshing): Promise<TokenResult> {
     const event: GrantEvent = {
       workspaceId,
       grantId,
-      actor: SYSTEM_ACTOR,
+      actor: { kind: 'system' },
       requestId: r.deps.requestId,
     };
     await revokeOAuthGrant(trx, event, 'refresh_reused');

@@ -1,8 +1,7 @@
-import type { Actor, Database, TenantDb } from '@kronaut/db';
+import type { Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { hashGrantToken, isGrantToken } from '../grant.ts';
-
-const SYSTEM: Actor = { kind: 'system' };
+import { SYSTEM } from './tokens.ts';
 
 export interface FoundToken {
   readonly workspaceId: string;

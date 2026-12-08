@@ -173,8 +173,9 @@ BEGIN
     WHERE completed_at IS NULL AND received_at < now() - interval '30 days' ORDER BY received_at, id LIMIT lim);
   GET DIAGNOSTICS n = ROW_COUNT; relation := 'meta_lifecycle_requests.pending'; affected := n; RETURN NEXT;
 
+  -- A redeemed code is kept a day past its expiry, so replaying it still revokes the grant it created.
   DELETE FROM oauth_codes WHERE (workspace_id, id) IN (SELECT workspace_id, id FROM oauth_codes
-    WHERE expires_at < now() ORDER BY expires_at, workspace_id, id LIMIT lim);
+    WHERE expires_at < now() - interval '1 day' ORDER BY expires_at, workspace_id, id LIMIT lim);
   GET DIAGNOSTICS n = ROW_COUNT; relation := 'oauth_codes'; affected := n; RETURN NEXT;
 
   DELETE FROM oauth_clients WHERE id IN (SELECT c.id FROM oauth_clients c

@@ -56,7 +56,7 @@ function consent(client: OAuthClient, scopes = ['posts:read']): Promise<string> 
     storeCode(trx, deps.grantKey, {
       workspaceId,
       sponsorUserId: ownerId,
-      clientId: client.id,
+      oauthClientId: client.id,
       redirectUri: REDIRECT,
       codeChallenge: CHALLENGE,
       resource,
@@ -228,6 +228,36 @@ describe('authorization code', () => {
     );
 
     expect(row.last_consented_at).not.toBeNull();
+  });
+});
+
+describe('concurrent requests', () => {
+  it('lets one of two parallel redeems of a code win and revokes its grant', async () => {
+    const client = await newClient();
+    const code = await consent(client);
+    const results = await Promise.all([redeem(client, code), redeem(client, code)]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(await grantsOf(client)).toEqual([{ kind: 'oauth', revoked: true }]);
+  });
+
+  it('ends the connection when one refresh token is used twice in parallel', async () => {
+    const client = await newClient();
+    const tokens = await connect(client);
+    const request = { refreshToken: tokens.refreshToken, clientId: client.clientId, resource };
+    const results = await Promise.all([refreshTokens(deps, request), refreshTokens(deps, request)]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(await grantsOf(client)).toEqual([{ kind: 'oauth', revoked: true }]);
+  });
+
+  it('leaves one live grant when two consents of one person are redeemed in parallel', async () => {
+    const client = await newClient();
+    const codes = await Promise.all([consent(client), consent(client)]);
+    await Promise.all(codes.map((code) => redeem(client, code)));
+
+    const live = (await grantsOf(client)).filter((grant) => !grant.revoked);
+    expect(live).toHaveLength(1);
   });
 });
 
@@ -403,7 +433,7 @@ describe('retention', () => {
         .execute();
       await trx
         .updateTable('oauth_codes')
-        .set({ expires_at: sql`now() - interval '1 second'` })
+        .set({ expires_at: sql`now() - interval '25 hours'` })
         .where('client_id', '=', used.id)
         .execute();
     });

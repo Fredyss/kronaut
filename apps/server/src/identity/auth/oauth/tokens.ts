@@ -1,10 +1,12 @@
 import { encodePublicId } from '@kronaut/core';
-import type { Database, TenantDb } from '@kronaut/db';
+import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { GRANT_HASH_KEY_VERSION, hashGrantToken, mintGrantToken } from '../grant.ts';
 
 const ACCESS_TOKEN_SECONDS = 3600;
+
+export const SYSTEM: Actor = { kind: 'system' };
 
 export type OAuthError = 'invalid_grant' | 'invalid_client' | 'invalid_target';
 

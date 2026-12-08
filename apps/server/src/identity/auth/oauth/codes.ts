@@ -11,7 +11,7 @@ const CODE_SECONDS = 60;
 export interface Consent {
   readonly workspaceId: string;
   readonly sponsorUserId: string;
-  readonly clientId: string;
+  readonly oauthClientId: string;
   readonly redirectUri: string;
   readonly codeChallenge: string;
   readonly resource: string;
@@ -28,7 +28,6 @@ export function hashCode(key: Uint8Array, code: string): Buffer {
   return hmacToken(key, code);
 }
 
-// Allow stores the consent under a one-time code; the grant is created only when the code is redeemed (ADR-0088).
 export async function storeCode(trx: TenantDb, key: Uint8Array, consent: Consent): Promise<string> {
   const code = randomToken(CODE_PREFIX);
   await trx
@@ -37,7 +36,7 @@ export async function storeCode(trx: TenantDb, key: Uint8Array, consent: Consent
       workspace_id: consent.workspaceId,
       code_hash: hashCode(key, code),
       hash_key_version: GRANT_HASH_KEY_VERSION,
-      client_id: consent.clientId,
+      client_id: consent.oauthClientId,
       sponsor_user_id: consent.sponsorUserId,
       redirect_uri: consent.redirectUri,
       code_challenge: consent.codeChallenge,
@@ -50,6 +49,6 @@ export async function storeCode(trx: TenantDb, key: Uint8Array, consent: Consent
       expires_at: sql<Date>`now() + make_interval(secs => ${CODE_SECONDS})`,
     })
     .execute();
-  await sql`select oauth_client_consented(${consent.clientId})`.execute(trx);
+  await sql`select oauth_client_consented(${consent.oauthClientId})`.execute(trx);
   return code;
 }

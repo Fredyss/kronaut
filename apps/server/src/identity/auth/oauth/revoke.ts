@@ -1,11 +1,9 @@
-import type { Actor, TenantDb } from '@kronaut/db';
+import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { findClient } from './clients.ts';
 import { type GrantEvent, revokeOAuthGrant } from './grant-audit.ts';
 import { type FoundToken, findOAuthToken, lockTokenAndGrant } from './token-rows.ts';
-import type { OAuthDeps } from './tokens.ts';
-
-const SYSTEM: Actor = { kind: 'system' };
+import { type OAuthDeps, SYSTEM } from './tokens.ts';
 
 export interface RevokeRequest {
   readonly token: string;
@@ -16,10 +14,10 @@ async function revokeIn(
   trx: TenantDb,
   deps: OAuthDeps,
   found: FoundToken,
-  clientId: string,
+  oauthClientId: string,
 ): Promise<void> {
   const locked = await lockTokenAndGrant(trx, found);
-  if (locked === null || locked.grant.clientId !== clientId) return;
+  if (locked === null || locked.grant.clientId !== oauthClientId) return;
   if (locked.token.kind === 'refresh') {
     const event: GrantEvent = {
       workspaceId: found.workspaceId,

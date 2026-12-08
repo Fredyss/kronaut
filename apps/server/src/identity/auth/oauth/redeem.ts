@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import type { Actor, TenantDb } from '@kronaut/db';
+import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { insertAccess } from '../grants/save.ts';
 import { findClient, type OAuthClient } from './clients.ts';
 import { hashCode, isCode } from './codes.ts';
 import { auditGrant, type GrantEvent, revokeOAuthGrant } from './grant-audit.ts';
 import { s256Matches } from './pkce.ts';
-import { issueTokens, type OAuthDeps, refused, type TokenResult } from './tokens.ts';
-
-const SYSTEM: Actor = { kind: 'system' };
+import { issueTokens, type OAuthDeps, refused, SYSTEM, type TokenResult } from './tokens.ts';
 
 export interface RedeemRequest {
   readonly code: string;
@@ -84,7 +82,6 @@ function matches(row: CodeRow, r: Redeeming): boolean {
   );
 }
 
-// One live connection per client and sponsor: a new consent replaces the older grant (ADR-0088).
 async function replaceOlder(trx: TenantDb, event: GrantEvent, row: CodeRow): Promise<void> {
   const older = await trx
     .selectFrom('access_grants')
@@ -101,6 +98,9 @@ async function replaceOlder(trx: TenantDb, event: GrantEvent, row: CodeRow): Pro
 }
 
 async function createGrant(trx: TenantDb, r: Redeeming, row: CodeRow): Promise<string> {
+  // Two redeems for the same client and sponsor would each miss the other's uncommitted grant in replaceOlder.
+  const pair = `oauth-grant:${r.workspaceId}:${row.client_id}:${row.sponsor_user_id}`;
+  await sql`select pg_advisory_xact_lock(hashtextextended(${pair}, 0))`.execute(trx);
   const created = await trx
     .insertInto('access_grants')
     .values({
