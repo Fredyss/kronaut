@@ -60,8 +60,17 @@ describe('the scoped-read rule', () => {
       "  ctx.authorize('posts:read', { workspaceId /* postId */ });",
       "  ctx.authorize('posts:read', { workspaceId, note: 'postId' });",
       "  ctx.authorize('posts:read', { workspaceId, extra: { postId } });",
+      "  const u = 'https://example.com';",
+      "  ctx.authorize('posts:read', { workspaceId });",
+      '  const x = f(/* a */ 1);',
+      "  /* why */ ctx.authorize('posts:read', { workspaceId });",
+      "  ctx.authorize('posts:read', { workspaceId, postId: void 0 });",
+      '  default:',
+      "    ctx.authorize('posts:read', { workspaceId });",
     ];
-    const lineNumbers = [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
+    const lineNumbers = [
+      1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 22, 24, 25, 27,
+    ];
     expect(flagged(lines)).toEqual(lineNumbers.map((line) => `${FILE}:${line}`).sort());
   });
 
@@ -74,6 +83,11 @@ describe('the scoped-read rule', () => {
       "  ctx.authorize('channels:read', { workspaceId, units: [unit] });",
       "  ctx.authorize('posts:draft', { workspaceId });",
       "  ctx.authorize('instance:read', { workspaceId });",
+      "  const a = { case: ctx.authorize('posts:read', { workspaceId }) };",
+      "  const b = { default: ctx.authorize('posts:read', { workspaceId }) };",
+      "  const c = k === 'case' ? x :",
+      "    ctx.authorize('posts:read', { workspaceId });",
+      "  ctx.authorize('posts:read', { workspaceId, link: 'https://x', postId });",
     ];
     expect(flagged(lines)).toEqual([]);
   });

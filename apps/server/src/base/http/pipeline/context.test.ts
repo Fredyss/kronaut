@@ -5,7 +5,9 @@ import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
+import { type BoundRoute, bindRoute } from '../request.ts';
 import { createContext, preauthorize } from './context.ts';
+import { execute } from './execute.ts';
 
 const WORKSPACE = '00000000-0000-4000-8000-000000000001';
 const SCOPE = { brandIds: [], locationIds: [], socialAccountIds: ['a'] };
@@ -50,7 +52,7 @@ function owed(restricted: boolean): boolean {
   return preauthorize(entry(restricted));
 }
 
-function scopedContext() {
+function scopedContext(state = { owed: preauthorize(entry(true)), shared: null }) {
   const input = entry(true);
   return createContext({
     ...input,
@@ -60,7 +62,7 @@ function scopedContext() {
     logger: pino({ level: 'silent' }),
     cookies: new Map(),
     setCookies: [],
-    state: { owed: preauthorize(input), shared: null },
+    state,
     acceptLanguage: null,
     headers: new Headers(),
     via: null,
@@ -90,5 +92,15 @@ describe('preauthorize', () => {
       return 1;
     });
     expect(result).toBe(1);
+  });
+
+  it('refuses a scoped read whose handler returns without opening a transaction', async () => {
+    const state = { owed: preauthorize(entry(true)), shared: null };
+    const bound = bindRoute(readRoute, async () => ({ body: {} })) as unknown as BoundRoute;
+    const input = { params: { workspaceId: WORKSPACE }, query: undefined, body: undefined };
+    const run = { input, logger: pino({ level: 'silent' }), bound };
+    await expect(execute({ ...run, ctx: scopedContext(state), state })).rejects.toThrow(
+      'route probe.read used the database before authorizing',
+    );
   });
 });

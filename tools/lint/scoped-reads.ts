@@ -1,13 +1,13 @@
+import { maskCode } from './mask-code.ts';
 import { isTesting } from './structure.ts';
 
 const SERVER_SOURCE = /^apps\/server\/src\/.+\.ts$/;
-const AUTHORIZE_CALL = /\.authorize\(\s*'([a-z_]+:[a-z_]+)'/g;
+const AUTHORIZE_CALL = /\.authorize\(\s*'/g;
 const RECEIVER = /[\w$.]*$/;
 const PREFIX_KEYWORD = /\b(?:await|void)\s*$/;
-const STATEMENT_START = /(?:^|[;{})]|\belse|\bcase\b[^;{}]*:|\bdefault\s*:)$/;
-const TRAILING_COMMENT = /(?:\/\*[\s\S]*?\*\/|\/\/[^\n]*)\s*$/;
-const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
-const POST_ID_KEY = /^postId\s*(?:$|:\s*(?!undefined\b)\S)/;
+const STATEMENT_START =
+  /(?:^|[;{})]|\belse|\bcase[ \t]+[^\s:][^\n;{}]*:|(?:^|\n)[ \t]*default[ \t]*:)$/;
+const POST_ID_KEY = /^postId\s*(?:$|:\s*(?!undefined\b|void\b)\S)/;
 const NON_EMPTY_UNITS_KEY = /^units\s*:\s*\[\s*(?!\.\.\.)[^\s\]]/;
 
 export type ScopedReadException = {
@@ -91,28 +91,28 @@ function topLevelArgs(args: string): string[] {
 
 function isDiscarded(before: string): boolean {
   let prefix = before.trimEnd();
-  while (PREFIX_KEYWORD.test(prefix) || TRAILING_COMMENT.test(prefix)) {
-    prefix = prefix.replace(PREFIX_KEYWORD, '').replace(TRAILING_COMMENT, '').trimEnd();
-  }
+  while (PREFIX_KEYWORD.test(prefix)) prefix = prefix.replace(PREFIX_KEYWORD, '').trimEnd();
   return STATEMENT_START.test(prefix);
 }
 
 function isNarrowed(resource: string): boolean {
   if (!resource.startsWith('{') || !resource.endsWith('}')) return false;
-  const keys = topLevelArgs(resource.slice(1, -1).replace(COMMENTS, ''));
+  const keys = topLevelArgs(resource.slice(1, -1));
   return keys.some((key) => POST_ID_KEY.test(key) || NON_EMPTY_UNITS_KEY.test(key));
 }
 
 type Call = { readonly start: number; readonly text: string };
 
 function discardedReads(source: string, scopes: ReadonlySet<string>): Call[] {
-  return [...source.matchAll(AUTHORIZE_CALL)].flatMap((match) => {
-    if (!scopes.has(match[1] ?? '')) return [];
-    const start = match.index - (RECEIVER.exec(source.slice(0, match.index))?.[0].length ?? 0);
-    if (!isDiscarded(source.slice(0, start))) return [];
-    const open = source.indexOf('(', match.index);
-    const end = closingParen(source, open);
-    const resource = topLevelArgs(source.slice(open + 1, end))[1] ?? '';
+  const code = maskCode(source);
+  return [...code.matchAll(AUTHORIZE_CALL)].flatMap((match) => {
+    const quote = match.index + match[0].length;
+    if (!scopes.has(source.slice(quote, source.indexOf("'", quote)))) return [];
+    const start = match.index - (RECEIVER.exec(code.slice(0, match.index))?.[0].length ?? 0);
+    if (!isDiscarded(code.slice(0, start))) return [];
+    const open = code.indexOf('(', match.index);
+    const end = closingParen(code, open);
+    const resource = topLevelArgs(code.slice(open + 1, end))[1] ?? '';
     if (isNarrowed(resource)) return [];
     return [{ start, text: source.slice(start, end + 1).replace(/\s+/g, ' ') }];
   });
