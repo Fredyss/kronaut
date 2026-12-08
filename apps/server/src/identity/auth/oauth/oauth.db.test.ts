@@ -12,7 +12,13 @@ import {
   createTestUser,
   provisionTestWorkspace,
 } from '../../../base/http/testing.ts';
-import { type OAuthClient, registerClient } from './clients.ts';
+import {
+  type FetchedDocument,
+  findClient,
+  type OAuthClient,
+  putDocumentClient,
+  registerClient,
+} from './clients.ts';
 import { storeCode } from './codes.ts';
 import { redeemCode } from './redeem.ts';
 import { refreshTokens } from './refresh.ts';
@@ -363,6 +369,24 @@ describe('client registration', () => {
     await expect(
       db.withActor(CLI, (trx) => sql`select count(*) from oauth_clients`.execute(trx)),
     ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('client metadata documents', () => {
+  it('stores a fetched document and caches it for 24 hours at most', async () => {
+    const document: FetchedDocument = {
+      clientId: 'https://agent.example.test/oauth/client.json',
+      name: 'Document agent',
+      redirectUris: [REDIRECT],
+      refetchAfter: new Date(Date.now() + 7 * 24 * 3600 * 1000),
+    };
+    await putDocumentClient(db, document);
+    await putDocumentClient(db, { ...document, name: 'Renamed agent' });
+
+    const client = await findClient(db, document.clientId);
+    expect(client).toMatchObject({ registration: 'metadata_document', name: 'Renamed agent' });
+    const cap = Date.now() + 24 * 3600 * 1000 + 60_000;
+    expect(client?.refetchAfter?.getTime()).toBeLessThan(cap);
   });
 });
 
