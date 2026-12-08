@@ -12,17 +12,22 @@ const ME = {
   workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
 };
 
-function mount(path: string, role = 'owner') {
+const SUMMARY_PATH = '/v1/workspaces/ws_1/analytics/summary';
+
+function mount(path: string, role = 'owner', summary: () => Response = notFound) {
   const me = { ...ME, workspaces: [{ ...ME.workspaces[0], role }] };
+  const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const url = new URL((input as Request).url).pathname;
+      calls.push(url);
       if (url === '/v1/me') return Response.json(me);
       if (url === '/v1/workspaces/ws_1/needs-action') {
         return Response.json({ items: [], total: 3, truncated: true });
       }
-      return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
+      if (url === SUMMARY_PATH) return summary();
+      return notFound();
     },
   });
   const { router, queryClient } = createApp(
@@ -30,6 +35,11 @@ function mount(path: string, role = 'owner') {
     createMemoryHistory({ initialEntries: [path] }),
   );
   render(<App router={router} queryClient={queryClient} client={client} />);
+  return { calls, queryClient };
+}
+
+function notFound() {
+  return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
 }
 
 const ITEMS = ['Calendar', 'Needs action', 'Media', 'Analytics', 'Channels', 'Settings'];
@@ -58,12 +68,6 @@ describe('icon rail', () => {
     expect(labels).toEqual(ITEMS.filter((item) => item !== 'Analytics'));
   });
 
-  it('tells a role without analytics:read why the Analytics page is empty', async () => {
-    mount('/analytics', 'client');
-    expect(await screen.findByText(/Your role can't see statistics/)).toBeTruthy();
-    expect(screen.queryByRole('combobox', { name: 'Period' })).toBeNull();
-  });
-
   it('keeps the needs-action badge on the inbox item', async () => {
     mount('/channels');
     const rail = await screen.findByRole('navigation', { name: 'Main' });
@@ -77,5 +81,48 @@ describe('icon rail', () => {
     await screen.findByRole('navigation', { name: 'Main' });
     expect(screen.queryByRole('link', { name: 'New post' })).toBeNull();
     expect(document.querySelector('header')?.querySelector('a')).toBeNull();
+  });
+});
+
+const SUMMARY = {
+  from: '2027-01-01',
+  to: '2027-01-30',
+  totals: { destinations: 4, metrics: {}, engagements: 17, viewed: null },
+  days: [],
+  channels: [
+    {
+      channelId: 'sa_1',
+      provider: 'mastodon',
+      destinations: 4,
+      metrics: {},
+      engagements: 17,
+      viewed: null,
+      followers: [],
+      before: null,
+    },
+  ],
+  topPosts: [],
+};
+
+describe('the Analytics page', () => {
+  it('never asks for the summary for a role without analytics:read', async () => {
+    const { calls } = mount('/analytics', 'client');
+    expect(await screen.findByText(/Your role can't see statistics/)).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Period' })).toBeNull();
+    expect(calls).not.toContain(SUMMARY_PATH);
+  });
+
+  it('keeps the report on screen when a refetch of it fails', async () => {
+    let failing = false;
+    const summary = () =>
+      failing
+        ? Response.json({ error: { code: 'internal', message: '' } }, { status: 500 })
+        : Response.json(SUMMARY);
+    const { queryClient } = mount('/analytics', 'owner', summary);
+    expect(await screen.findByRole('heading', { name: 'Channels' })).toBeTruthy();
+    failing = true;
+    await queryClient.refetchQueries({ queryKey: ['analytics-summary'] });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Channels' })).toBeTruthy();
   });
 });
