@@ -112,6 +112,11 @@ function sameWhen(post: Post, when: ScheduleWhen): boolean {
   return sameTime && post.scheduleTz === when.scheduleTz;
 }
 
+export function keepsSlot(post: Post, mode: ComposeWhen['mode']): boolean {
+  if ((mode !== 'asap' && mode !== 'queue') || !isScheduled(post)) return false;
+  return sameWhen(post, { mode });
+}
+
 // A schedule that timed out may have committed, so the opened copy can't say the post isn't scheduled.
 export async function settlePending(
   s: Submitter,
@@ -140,7 +145,7 @@ async function reschedule(s: Submitter, post: Post, move: Move, accounts: Target
     expectedVersion: post.version,
     scheduleLocal,
     scheduleTz,
-    ...consentBody(post, move.consent),
+    ...consentBody(post, move.consent, 'scheduled'),
   };
   s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, reschedule: body }));
   try {
@@ -167,7 +172,8 @@ export async function moveOpened(
   const current = s.draft;
   if (!s.opened || current === null || when.mode === 'draft') return null;
   if (current.fingerprint !== fingerprint || !isScheduled(current.post)) return null;
-  if (sameWhen(current.post, when)) return current.post;
+  const repicked = consentBody(current.post, consent, 'scheduled').consent !== undefined;
+  if (sameWhen(current.post, when) && !(repicked && when.mode === 'instant')) return current.post;
   if (when.mode !== 'instant') return null;
   if (request !== null && s.refusedMove === when.scheduleLocal) return null;
   current.post = await reschedule(s, current.post, { when, consent }, accounts);

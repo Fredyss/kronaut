@@ -6,6 +6,7 @@ import type { Channel } from '../../../records/channels/queries.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import type { Plan } from '../submit/plan.ts';
 import { consentMissing, type SubmitError } from '../submit/submit-error.ts';
+import { keepsSlot } from '../submit/submit-opened.ts';
 import type { Mode } from '../when/when.ts';
 
 type ConsentMode = 'none' | 'panels' | 'approver' | 'bound';
@@ -41,9 +42,16 @@ function boundByApproval({ edited }: ConsentScope, refused: boolean): boolean {
   return edited.post.approval?.state === 'approved';
 }
 
+// A reschedule takes only a fixed time, so an unchanged asap or queued post can't carry a new consent.
+function nothingToSend({ edited, when }: ConsentScope, refused: boolean): boolean {
+  if (refused || edited === undefined || edited.changed) return false;
+  return keepsSlot(edited.post, when.mode);
+}
+
 export function consentMode(scope: ConsentScope, channels: readonly Channel[], refused: boolean) {
   if (channels.length === 0 || scope.when.mode === 'draft') return 'none';
   if (scope.requesting) return 'approver';
+  if (nothingToSend(scope, refused)) return 'none';
   return boundByApproval(scope, refused) ? 'bound' : 'panels';
 }
 

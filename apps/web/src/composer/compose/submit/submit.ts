@@ -209,7 +209,7 @@ async function finish(
     const headers = idempotency(s.schedule);
     return (await postsRequestApproval({ client: s.client, path, body, headers })).data;
   }
-  const body = { expectedVersion: post.version, ...when, ...consentBody(post, consent, true) };
+  const body = { expectedVersion: post.version, ...when, ...consentBody(post, consent, 'draft') };
   s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, body }));
   const headers = idempotency(s.schedule);
   return (await postsSchedule({ client: s.client, path, body, headers })).data;

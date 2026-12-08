@@ -295,17 +295,42 @@ describe('changing only the time of a scheduled post', () => {
     ]);
   });
 
+  const consent = {
+    privacyLevel: 'SELF_ONLY',
+    allowComment: false,
+    allowDuet: false,
+    allowStitch: false,
+    disclosure: { yourBrand: false, brandedContent: false },
+  } as const;
+  const given = new Map([['acct_a', consent]]);
+
   it('sends the TikTok consent with a reschedule, keyed by destination', async () => {
-    const consent = {
-      privacyLevel: 'SELF_ONLY',
-      allowComment: false,
-      allowDuet: false,
-      allowStitch: false,
-      disclosure: { yourBrand: false, brandedContent: false },
-    } as const;
     const { submit, sent } = harness('scheduled', undefined, FIXED);
-    await submit({ ...input('Hello', { when: moved }), consent: new Map([['acct_a', consent]]) });
+    await submit(input('Hello', { when: moved, consent: given }));
     expect(sent[0]?.body).toMatchObject({ consent: { dest_a: consent } });
+  });
+
+  it('reschedules to the same time to send a freshly picked consent', async () => {
+    const { submit, sent } = harness('scheduled', undefined, FIXED);
+    await submit(input('Hello', { when: at('2999-03-01T09:30'), consent: given }));
+    expect(sent.map((call) => call.line)).toEqual([`POST ${POST_PATH}/reschedule`]);
+    expect(sent[0]?.body).toMatchObject({ consent: { dest_a: consent } });
+  });
+
+  it('sends consent on a reschedule only for scheduled destinations', async () => {
+    const published = { id: 'dest_b', accountId: 'acct_b', variant: null, state: 'published' };
+    const destinations = [opened('scheduled').destinations[0], published];
+    const { submit, sent } = harness('scheduled', undefined, { ...FIXED, destinations });
+    const both = new Map([...given, ['acct_b', consent]]);
+    await submit(input('Hello', { when: moved, consent: both }));
+    expect(sent[0]?.body.consent).toEqual({ dest_a: consent });
+  });
+
+  it('writes nothing at the same time when no scheduled destination takes the consent', async () => {
+    const { submit, lines } = harness('scheduled', undefined, FIXED);
+    const other = new Map([['acct_b', consent]]);
+    await submit(input('Hello', { when: at('2999-03-01T09:30'), consent: other }));
+    expect(lines()).toEqual([]);
   });
 
   it('reschedules a queue post given a fixed time', async () => {
