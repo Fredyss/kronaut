@@ -464,6 +464,14 @@ describe('Cloudflare Access gate', () => {
       expect(accessExempt(method, path), `${method} ${path}`).toBe(false);
     }
   });
+
+  it('checks Access on MCP, so a bypass rule alone gets 403', async () => {
+    expect(accessExempt('POST', '/v1/workspaces/ws_1/mcp')).toBe(false);
+    const { app, lines } = setup({ access });
+    const response = await app.request('/v1/workspaces/ws_1/mcp', { method: 'POST' });
+    expect(response.status).toBe(403);
+    expect(lines.some((line) => line.includes('"reason":"missing"'))).toBe(true);
+  });
 });
 
 describe('router', () => {
