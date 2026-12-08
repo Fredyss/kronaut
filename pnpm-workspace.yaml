@@ -70,6 +70,7 @@ catalog:
 catalogs:
   codegen:
     typescript: 6.0.3
+    typescript-api: npm:typescript@6.0.3
 
 allowBuilds:
   cpu-features: false

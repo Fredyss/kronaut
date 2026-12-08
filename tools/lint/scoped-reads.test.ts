@@ -14,7 +14,8 @@ const SCOPES = readScopesIn(readFileSync(join(ROOT, 'packages/core/src/actions.t
 const FILE = 'apps/server/src/posts/a.ts';
 
 function flagged(lines: readonly string[], exceptions = new Map<string, ScopedReadException>()) {
-  return discardedScopedReads(new Map([[FILE, lines.join('\n')]]), SCOPES, exceptions);
+  const source = ['async function handler() {', ...lines, '}'].join('\n');
+  return discardedScopedReads(new Map([[FILE, source]]), SCOPES, exceptions);
 }
 
 describe('scoped reads in the server', () => {
@@ -52,32 +53,55 @@ describe('the scoped-read rule', () => {
       "  if (x) ctx.authorize('posts:read', { workspaceId });",
       "  else ctx.authorize('posts:read', workspaceOnly(id));",
       "  ctx.authorize('posts:read', { workspaceId, postId: undefined });",
-      '  // why',
-      "  ctx.authorize('posts:read', { workspaceId });",
-      "  /* why */ ctx.authorize('posts:read', { workspaceId });",
-      "  case 'a': ctx.authorize('posts:read', { workspaceId });",
       "  ctx.authorize('posts:read', { workspaceId, units: [...units] });",
+      "  ctx.authorize('posts:read', { workspaceId, extra: { postId } });",
+      "  ctx.authorize('posts:read', { workspaceId, postId: void 0 });",
+      "  switch (k) { case 'a': ctx.authorize('posts:read', { workspaceId }); }",
+      "  x && ctx.authorize('posts:read', { workspaceId });",
+      "  x ? y : ctx.authorize('posts:read', { workspaceId });",
+      "  (f(), ctx.authorize('posts:read', { workspaceId }));",
+      "  ctx.authorize('posts:read', { workspaceId }) as unknown;",
+      "  ctx.authorize('posts:read', { workspaceId }) satisfies unknown;",
+      "  <unknown>ctx.authorize('posts:read', { workspaceId });",
+      "  ctx.authorize('posts:read', { workspaceId, postId: (undefined) });",
+      "  ctx.authorize('posts:read', { workspaceId, postId: null });",
+      "  ctx.authorize('posts:read', { workspaceId, units: [, unit] });",
       "  ctx.authorize('posts:read', { workspaceId /* postId */ });",
       "  ctx.authorize('posts:read', { workspaceId, note: 'postId' });",
-      "  ctx.authorize('posts:read', { workspaceId, extra: { postId } });",
-      "  const u = 'https://example.com';",
-      "  ctx.authorize('posts:read', { workspaceId });",
-      '  const x = f(/* a */ 1);',
-      "  /* why */ ctx.authorize('posts:read', { workspaceId });",
-      "  ctx.authorize('posts:read', { workspaceId, postId: void 0 });",
-      '  default:',
-      "    ctx.authorize('posts:read', { workspaceId });",
-      "  const r = /'/g;",
-      "  ctx.authorize('posts:read', { workspaceId });",
-      '  const q = /^\\/*/;',
-      "  ctx.authorize('posts:read', { workspaceId });",
-      `  const t = \`a${'$'}{b ? '\`' : ''}c\`;`,
-      "  ctx.authorize('posts:read', { workspaceId });",
+      "  !ctx.authorize('posts:read', { workspaceId });",
+      "  ctx.authorize('posts:read', { workspaceId, postId: undefined as never });",
+      "  ctx.authorize('posts:read', { workspaceId, postId: undefined! });",
+      "  ctx.authorize('posts:read', { workspaceId }) && load();",
+      "  ctx.authorize('posts:read', { workspaceId }) || load();",
+      "  ctx.authorize('posts:read', { workspaceId }) ?? load();",
+      "  ctx.authorize('posts:read', { workspaceId }) ? load() : skip();",
+      "  if (ctx.authorize('posts:read', { workspaceId })) load();",
+      "  while (ctx.authorize('posts:read', { workspaceId }) && x) load();",
+      "  do load(); while (ctx.authorize('posts:read', { workspaceId }));",
+      "  switch (ctx.authorize('posts:read', { workspaceId })) {}",
+      "  for (ctx.authorize('posts:read', { workspaceId }); ; ) load();",
+      "  for (; ctx.authorize('posts:read', { workspaceId }); ) load();",
+      "  for (; ; ctx.authorize('posts:read', { workspaceId })) load();",
+      "  for (const k in ctx.authorize('posts:read', { workspaceId })) load(k);",
+      "  for (const k of ctx.authorize('posts:read', { workspaceId })) load(k);",
     ];
     const lineNumbers = [
-      1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 22, 24, 25, 27, 29, 31, 33,
+      2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+      29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
     ];
     expect(flagged(lines)).toEqual(lineNumbers.map((line) => `${FILE}:${line}`).sort());
+  });
+
+  it('reads past strings, regexes and non-null assertions that look like code', () => {
+    const lines = [
+      "  const u = 'https://example.com';",
+      "  ctx.authorize('posts:read', { workspaceId });",
+      "  const r = /'/g;",
+      "  ctx.authorize('posts:read', { workspaceId });",
+      '  const h = a! / 2;',
+      "  ctx.authorize('posts:read', { workspaceId });",
+    ];
+    expect(flagged(lines)).toEqual([`${FILE}:3`, `${FILE}:5`, `${FILE}:7`]);
   });
 
   it('passes a used decision, a resource that cannot be scoped, and other actions', () => {
@@ -90,16 +114,13 @@ describe('the scoped-read rule', () => {
       "  ctx.authorize('posts:draft', { workspaceId });",
       "  ctx.authorize('instance:read', { workspaceId });",
       "  const a = { case: ctx.authorize('posts:read', { workspaceId }) };",
-      "  const b = { default: ctx.authorize('posts:read', { workspaceId }) };",
-      "  const c = k === 'case' ? x :",
-      "    ctx.authorize('posts:read', { workspaceId });",
       "  ctx.authorize('posts:read', { workspaceId, link: 'https://x', postId });",
-      '  const d = {',
-      "    default: ctx.authorize('posts:read', { workspaceId }),",
-      '  };',
       "  const e = x.case ? y : ctx.authorize('posts:read', { workspaceId });",
-      '  const f = a / b / c;',
-      "  const g = ctx.authorize('posts:read', { workspaceId });",
+      "  ctx.authorize('posts:read', { workspaceId }).kind === 'allow' && load();",
+      "  if (ctx.authorize('posts:read', { workspaceId }).kind === 'allow_scoped') throw e;",
+      "  for (const d = ctx.authorize('posts:read', { workspaceId }); ; ) use(d);",
+      "  // ctx.authorize('posts:read', { workspaceId });",
+      '  const s = "ctx.authorize(\'posts:read\', { workspaceId });";',
     ];
     expect(flagged(lines)).toEqual([]);
   });
@@ -117,6 +138,6 @@ describe('the scoped-read rule', () => {
       "  ctx.authorize('posts:read', { workspaceId });",
       "  ctx.authorize('posts:read', { workspaceId });",
     ];
-    expect(flagged(lines, new Map([[FILE, rule]]))).toEqual([`${FILE}:2`]);
+    expect(flagged(lines, new Map([[FILE, rule]]))).toEqual([`${FILE}:3`]);
   });
 });
