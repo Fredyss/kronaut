@@ -469,4 +469,11 @@ Kronaut keeps the counts each network reports for what it published, and a daily
 - **API (`analytics:read`):**
   - `GET /v1/workspaces/:id/posts/:postId/metrics`: per destination, the latest value and `observed_at` of each metric, plus its snapshots.
   - `GET /v1/workspaces/:id/channels/:channelId/metrics?from&to`: the daily follower counts, plus `before`, the last value before `from`, since a stable count has no rows in the range.
+  - `GET /v1/workspaces/:id/analytics/summary?from&to&channel&brand&group`: what was published in a range of UTC dates (by publish time; default the last 30 days, at most 366) and how it did, from the latest value of each metric.
+    - **Sums:** per channel and in all, the post count and the sum of each metric. A metric no network reported is absent; one reported only as missing is NULL. A post counts under its publish day however late its numbers arrive, so the route has no "engagements per day" series: each post is read at most six times, which can't carry one.
+    - **Engagements:** `likes`, `reposts`, `replies`, `quotes`, `comments`, `shares`, `reactions`, `bookmarks` and `saves` added up (`ENGAGEMENT_METRICS` in `@kronaut/core`); `views`, `reach` and `link_clicks` stay out. `viewed` holds the engagements and views of only the posts that report both, so an engagement rate never divides by the views of a network that reports none.
+    - **Also returned:** each channel's daily follower counts as in the channel route, the publish days that have a post, and the 10 destinations with the most engagements.
+    - **Filters:** `channel`, `brand` (`none` for channels without a brand) and `group` narrow the channels and combine; an unknown id gives an empty summary.
+    - **Access:** a restricted key gets only its channels, and only posts it could read one by one, so a post that also goes to a channel outside its scope is left out. A key without `posts:read` gets no excerpt and no link; one without `groups:read` gets 403 for `group`.
+    - It has no MCP tool: the tool set is frozen (ADR-0030, ADR-0086), so an agent reads it over REST.
 

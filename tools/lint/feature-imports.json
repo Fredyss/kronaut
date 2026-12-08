@@ -109,6 +109,7 @@
   "server/policy/approval-policy -> access/audit/write.ts",
   "server/policy/approval-policy -> access/post-access/reads.ts",
   "server/records/analytics -> access/channels/channel-ref.ts",
+  "server/records/analytics -> access/post-access/reads.ts",
   "server/records/analytics -> access/post-access/units.ts",
   "server/records/analytics -> infrastructure/credentials/credential-store.ts",
   "server/records/analytics -> infrastructure/jobs/workspace-sweep.ts",

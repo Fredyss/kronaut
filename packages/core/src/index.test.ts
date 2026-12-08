@@ -8,6 +8,7 @@ it('re-exports the public runtime names of every module', () => {
     'APPROVAL_REAUTH_MAX_AGE_MS',
     'DESTINATION_STATES',
     'DESTINATION_TRANSITIONS',
+    'ENGAGEMENT_METRICS',
     'GRANTABLE_SCOPES',
     'ID_PREFIXES',
     'MAX_CONNECT_ACCOUNTS',

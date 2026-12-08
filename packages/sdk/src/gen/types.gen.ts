@@ -430,6 +430,93 @@ export type ChannelsConnectCallbackResponses = {
 
 export type ChannelsConnectCallbackResponse = ChannelsConnectCallbackResponses[keyof ChannelsConnectCallbackResponses];
 
+export type AnalyticsSummaryData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: {
+        from?: string;
+        to?: string;
+        channel?: string;
+        brand?: string;
+        group?: string;
+    };
+    url: '/v1/workspaces/{workspaceId}/analytics/summary';
+};
+
+export type AnalyticsSummaryErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AnalyticsSummaryError = AnalyticsSummaryErrors[keyof AnalyticsSummaryErrors];
+
+export type AnalyticsSummaryResponses = {
+    /**
+     * OK
+     */
+    200: {
+        channels: Array<{
+            before: {
+                day: string;
+                value: number | null;
+            } | null;
+            channelId: string;
+            engagements: number | null;
+            followers: Array<{
+                day: string;
+                value: number | null;
+            }>;
+            metrics: {
+                [key: string]: number | null;
+            };
+            posts: number;
+            provider: string;
+            viewed: {
+                engagements: number;
+                views: number;
+            } | null;
+        }>;
+        days: Array<{
+            day: string;
+            engagements: number | null;
+            posts: number;
+            views: number | null;
+        }>;
+        from: string;
+        to: string;
+        topPosts: Array<{
+            channelId: string;
+            destinationId: string;
+            engagements: number | null;
+            excerpt: string | null;
+            metrics: {
+                [key: string]: number | null;
+            };
+            postId: string;
+            publishedAt: string;
+            remoteUrl: string | null;
+            views: number | null;
+        }>;
+        totals: {
+            engagements: number | null;
+            metrics: {
+                [key: string]: number | null;
+            };
+            posts: number;
+            viewed: {
+                engagements: number;
+                views: number;
+            } | null;
+        };
+    };
+};
+
+export type AnalyticsSummaryResponse = AnalyticsSummaryResponses[keyof AnalyticsSummaryResponses];
+
 export type ApprovalsPolicyData = {
     body?: never;
     path: {
