@@ -425,7 +425,7 @@ export const integrations_agent_hint_cursor = /** @type {((inputs?: Integrations
 /**
 * | output |
 * | --- |
-* | "Add this to the tools list of your request to the xAI Responses API (https://api.x.ai/v1/responses). xAI calls your server from its cloud, so the address must be reachable from the internet." |
+* | "Add this to the tools list of your request to the xAI Responses API (https://api.x.ai/v1/responses). xAI calls your server from its cloud, so the address mus..." |
 *
 * @param {Integrations_Agent_Hint_GrokInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
