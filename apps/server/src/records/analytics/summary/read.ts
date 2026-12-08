@@ -4,9 +4,16 @@ import type { TenantDb } from '@kronaut/db';
 import { excerptOf, loadMains } from '../../../access/post-access/reads.ts';
 import type { DayRange } from '../day-range.ts';
 import { readFollowers } from '../follower-series.ts';
-import { latestSnapshots, snapshotKey, storedValue } from '../store.ts';
 import { type AccountFilter, accountRows, type SummaryScope } from './channels.ts';
-import { channelMetricSums, channelTotals, dayTotals, topDestinations } from './posts.ts';
+import {
+  channelMetricSums,
+  channelTotals,
+  dayTotals,
+  type ScoredDestination,
+  scoreDestinations,
+  topDestinations,
+} from './fold.ts';
+import { destinationMetricRows } from './posts.ts';
 import { type Summary, SummarySchema } from './schema.ts';
 import { sumTotals, totalsOf } from './totals.ts';
 
@@ -14,18 +21,14 @@ async function channelSummaries(
   trx: TenantDb,
   scope: SummaryScope,
   accounts: readonly { readonly id: string; readonly provider: string }[],
+  scored: readonly ScoredDestination[],
 ) {
-  const totals = new Map(
-    (await channelTotals(trx, scope)).map((row) => [row.social_account_id, row]),
-  );
-  const sums = Map.groupBy(await channelMetricSums(trx, scope), (row) => row.social_account_id);
+  const totals = channelTotals(scored);
+  const sums = channelMetricSums(scored);
   const followers = await readFollowers(trx, scope.workspaceId, scope.accountIds, scope.range);
   return accounts.flatMap((account) => {
-    const metrics = Object.fromEntries(
-      (sums.get(account.id) ?? []).map((row) => [row.metric, storedValue(row.value)]),
-    );
     const own = followers.get(account.id) ?? { followers: [], before: null };
-    const total = totalsOf(totals.get(account.id), metrics);
+    const total = totalsOf(totals.get(account.id), sums.get(account.id) ?? {});
     if (total.destinations === 0 && own.followers.length === 0 && own.before === null) return [];
     return [
       {
@@ -38,13 +41,16 @@ async function channelSummaries(
   });
 }
 
-async function topPosts(trx: TenantDb, scope: SummaryScope, showPosts: boolean) {
-  const rows = await topDestinations(trx, scope);
+async function topPosts(
+  trx: TenantDb,
+  workspaceId: string,
+  scored: readonly ScoredDestination[],
+  showPosts: boolean,
+) {
+  const rows = topDestinations(scored);
   if (rows.length === 0) return [];
-  const ids = rows.map((row) => row.id);
-  const latest = await latestSnapshots(trx, scope.workspaceId, ids);
   const mains = showPosts
-    ? await loadMains(trx, scope.workspaceId, [...new Set(rows.map((row) => row.post_id))])
+    ? await loadMains(trx, workspaceId, [...new Set(rows.map((row) => row.post_id))])
     : [];
   const excerpts = new Map(
     mains.map((main) => [main.post_id, excerptOf(main.doc as unknown as DocJson)]),
@@ -56,13 +62,12 @@ async function topPosts(trx: TenantDb, scope: SummaryScope, showPosts: boolean) 
     publishedAt: row.published_at.toISOString(),
     remoteUrl: showPosts ? row.remote_url : null,
     excerpt: showPosts ? (excerpts.get(row.post_id) ?? '') : null,
-    engagements: storedValue(row.engagements),
-    views: storedValue(row.views),
+    engagements: row.engagements,
+    views: row.views,
     metrics: Object.fromEntries(
-      POST_METRICS.flatMap((metric) => {
-        const key = snapshotKey(row.id, metric);
-        return latest.has(key) ? [[metric, latest.get(key) ?? null]] : [];
-      }),
+      POST_METRICS.flatMap((metric) =>
+        row.metrics.has(metric) ? [[metric, row.metrics.get(metric) ?? null]] : [],
+      ),
     ),
   }));
 }
@@ -88,18 +93,13 @@ export async function readSummary(trx: TenantDb, request: SummaryRequest): Promi
     accountIds: accounts.map((account) => account.id),
     range,
   };
-  const channels = await channelSummaries(trx, scope, accounts);
-  const days = await dayTotals(trx, scope);
+  const scored = scoreDestinations(await destinationMetricRows(trx, scope));
+  const channels = await channelSummaries(trx, scope, accounts, scored);
   return SummarySchema.parse({
     ...range,
     totals: sumTotals(channels),
     channels,
-    days: days.map((row) => ({
-      day: row.day,
-      destinations: Number(row.destinations),
-      engagements: storedValue(row.engagements),
-      views: storedValue(row.views),
-    })),
-    topPosts: await topPosts(trx, scope, request.showPosts),
+    days: dayTotals(scored),
+    topPosts: await topPosts(trx, workspaceId, scored, request.showPosts),
   });
 }
