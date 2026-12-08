@@ -270,7 +270,7 @@ describe('approval policy for a scoped grant', () => {
   it('shows the override of a brand it lists, even one without channels', async () => {
     const scoped = await insertGrant({
       scopes: ['posts:read'],
-      brands: [decodePublicId('brand', otherBrand) ?? ''],
+      brands: [otherBrand],
     });
     const shown = await view(scoped);
     expect(shown.brands).toEqual(overrides.filter((o) => o.brandId === otherBrand));

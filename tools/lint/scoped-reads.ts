@@ -4,9 +4,11 @@ const SERVER_SOURCE = /^apps\/server\/src\/.+\.ts$/;
 const AUTHORIZE_CALL = /\.authorize\(\s*'([a-z_]+:[a-z_]+)'/g;
 const RECEIVER = /[\w$.]*$/;
 const PREFIX_KEYWORD = /\b(?:await|void)\s*$/;
-const STATEMENT_START = /(?:^|[;{})]|\belse)$/;
-const POST_ID = /\bpostId\b(?!\s*:\s*undefined)/;
-const NON_EMPTY_UNITS = /\bunits\s*:\s*\[\s*[^\s\]]/;
+const STATEMENT_START = /(?:^|[;{})]|\belse|\bcase\b[^;{}]*:|\bdefault\s*:)$/;
+const TRAILING_COMMENT = /(?:\/\*[\s\S]*?\*\/|\/\/[^\n]*)\s*$/;
+const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const POST_ID_KEY = /^postId\s*(?:$|:\s*(?!undefined\b)\S)/;
+const NON_EMPTY_UNITS_KEY = /^units\s*:\s*\[\s*(?!\.\.\.)[^\s\]]/;
 
 export type ScopedReadException = {
   reason: string;
@@ -89,12 +91,16 @@ function topLevelArgs(args: string): string[] {
 
 function isDiscarded(before: string): boolean {
   let prefix = before.trimEnd();
-  while (PREFIX_KEYWORD.test(prefix)) prefix = prefix.replace(PREFIX_KEYWORD, '').trimEnd();
+  while (PREFIX_KEYWORD.test(prefix) || TRAILING_COMMENT.test(prefix)) {
+    prefix = prefix.replace(PREFIX_KEYWORD, '').replace(TRAILING_COMMENT, '').trimEnd();
+  }
   return STATEMENT_START.test(prefix);
 }
 
 function isNarrowed(resource: string): boolean {
-  return resource.startsWith('{') && (POST_ID.test(resource) || NON_EMPTY_UNITS.test(resource));
+  if (!resource.startsWith('{') || !resource.endsWith('}')) return false;
+  const keys = topLevelArgs(resource.slice(1, -1).replace(COMMENTS, ''));
+  return keys.some((key) => POST_ID_KEY.test(key) || NON_EMPTY_UNITS_KEY.test(key));
 }
 
 type Call = { readonly start: number; readonly text: string };

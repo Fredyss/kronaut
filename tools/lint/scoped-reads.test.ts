@@ -52,10 +52,17 @@ describe('the scoped-read rule', () => {
       "  if (x) ctx.authorize('posts:read', { workspaceId });",
       "  else ctx.authorize('posts:read', workspaceOnly(id));",
       "  ctx.authorize('posts:read', { workspaceId, postId: undefined });",
+      '  // why',
+      "  ctx.authorize('posts:read', { workspaceId });",
+      "  /* why */ ctx.authorize('posts:read', { workspaceId });",
+      "  case 'a': ctx.authorize('posts:read', { workspaceId });",
+      "  ctx.authorize('posts:read', { workspaceId, units: [...units] });",
+      "  ctx.authorize('posts:read', { workspaceId /* postId */ });",
+      "  ctx.authorize('posts:read', { workspaceId, note: 'postId' });",
+      "  ctx.authorize('posts:read', { workspaceId, extra: { postId } });",
     ];
-    expect(flagged(lines)).toEqual(
-      [1, 2, 5, 6, 7, 8, 9, 10, 11, 12].map((line) => `${FILE}:${line}`).sort(),
-    );
+    const lineNumbers = [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
+    expect(flagged(lines)).toEqual(lineNumbers.map((line) => `${FILE}:${line}`).sort());
   });
 
   it('passes a used decision, a resource that cannot be scoped, and other actions', () => {

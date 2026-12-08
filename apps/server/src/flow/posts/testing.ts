@@ -249,7 +249,11 @@ async function insertGrantRow(trx: TenantDb, token: string, spec: GrantSpec): Pr
   for (const brand of spec.brands ?? []) {
     await trx
       .insertInto('access_scopes')
-      .values({ workspace_id: workspaceId, grant_id: grantId, brand_id: brand })
+      .values({
+        workspace_id: workspaceId,
+        grant_id: grantId,
+        brand_id: decodePublicId('brand', brand) ?? '',
+      })
       .execute();
   }
   for (const account of accounts) {

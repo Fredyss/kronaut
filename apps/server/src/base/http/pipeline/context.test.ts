@@ -1,9 +1,11 @@
 import { defineRoute } from '@kronaut/contract';
 import type { GrantPrincipal } from '@kronaut/core';
+import type { Database } from '@kronaut/db';
+import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
-import { preauthorize } from './context.ts';
+import { createContext, preauthorize } from './context.ts';
 
 const WORKSPACE = '00000000-0000-4000-8000-000000000001';
 const SCOPE = { brandIds: [], locationIds: [], socialAccountIds: ['a'] };
@@ -31,13 +33,38 @@ function grant(restricted: boolean): GrantPrincipal {
   };
 }
 
-function owed(restricted: boolean): boolean {
-  return preauthorize({
+const TARGET = { workspaceId: WORKSPACE, actor: { kind: 'grant', id: 'g' } } as const;
+const DB = { withTenant: (_w: string, _a: unknown, fn: (trx: unknown) => unknown) => fn({}) };
+
+function entry(restricted: boolean) {
+  return {
     route: readRoute,
     principal: grant(restricted),
-    target: { workspaceId: WORKSPACE, actor: { kind: 'grant', id: 'g' } },
+    target: TARGET,
     now: Temporal.Now.instant(),
     scopeInput: restricted ? { accessScope: SCOPE } : {},
+  };
+}
+
+function owed(restricted: boolean): boolean {
+  return preauthorize(entry(restricted));
+}
+
+function scopedContext() {
+  const input = entry(true);
+  return createContext({
+    ...input,
+    db: DB as unknown as Database,
+    requestId: 'r',
+    session: null,
+    logger: pino({ level: 'silent' }),
+    cookies: new Map(),
+    setCookies: [],
+    state: { owed: preauthorize(input), shared: null },
+    acceptLanguage: null,
+    headers: new Headers(),
+    via: null,
+    dispatch: () => Promise.reject(new Error('no dispatch')),
   });
 }
 
@@ -48,5 +75,20 @@ describe('preauthorize', () => {
 
   it('settles a workspace-wide read at entry', () => {
     expect(owed(false)).toBe(false);
+  });
+
+  it('refuses a scoped read whose handler skips authorizing it', async () => {
+    await expect(scopedContext().tenant(async () => 1)).rejects.toThrow(
+      'route probe.read used the database before authorizing',
+    );
+  });
+
+  it('lets the handler through once it authorizes the scoped read', async () => {
+    const ctx = scopedContext();
+    const result = await ctx.tenant(async () => {
+      expect(ctx.authorize('posts:read', { workspaceId: WORKSPACE }).kind).toBe('allow_scoped');
+      return 1;
+    });
+    expect(result).toBe(1);
   });
 });
