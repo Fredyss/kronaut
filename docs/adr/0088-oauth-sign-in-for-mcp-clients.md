@@ -57,7 +57,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 - Route: `POST /v1/agent-auth/register`, public.
 - It stores the client name and redirect URIs, and returns a `client_id` with no secret. A logo is ignored, because the consent page's CSP can't load foreign images.
 - Registering grants nothing; only a person's consent does.
-- The `instance_retention` purge deletes any client, registered or fetched, that nobody has consented to for 30 days.
+- The `instance_retention` purge deletes a client, registered or fetched, that was created more than 30 days ago and has never been consented to (`last_consented_at` is null). A client with any grant is never deleted.
 
 **Redirect URIs:**
 - Exact string match.
@@ -78,7 +78,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
   - the **client_id's host** for a metadata-document client, and "not verified" for a DCR client;
   - the redirect host, with a warning when it is a loopback address;
   - the workspace;
-  - every grantable scope the person's role allows, with the requested ones checked. With no request, `posts:read`, `posts:draft` and `posts:submit` are checked.
+  - every grantable scope the person's role allows. Only `posts:read`, `posts:draft` and `posts:submit` start checked, whatever the client asked for: a client that asks for every scope in `scopes_supported` still gets the safe set unless the person checks more.
 - **Choosing:** the person can check or uncheck scopes and restrict the grant to brands, locations and channels, as when creating a key.
   - `posts:read` is always included and can't be dropped, because MCP needs it to connect (ADR-0072).
   - A never-grantable scope is never offered.
@@ -119,7 +119,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 
 ### Rate limits
 
-- The limiter keeps ADR-0070's order: it runs before the body is read, so these public routes are limited per client address.
+- The limiter keeps ADR-0070's order: it runs before the body is read, so these public routes are limited per client address. Where ADR-0070 has no client address (a non-Cloudflare proxy without `ACCESS_AUD`), they are unlimited, as every public route is there today.
 - **Register:** a new per-IP family `agent_register`, at 10 a minute.
 - **Token and revoke:** a new per-IP family `agent_token`, at 600 a minute. A chat app calls from a few addresses for all its users, so it needs more than the 30 of the other families. Anyone flooding it spends only their own address's bucket.
 - Per-family sizes are new: today one size serves every family, so the build adds a size per family. The keys fit the existing `endpoint:` prefix of the `rate_buckets` CHECK.
@@ -128,7 +128,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 ### Standing approvals and onboarding
 
 - **Standing approvals:** an OAuth grant can't hold one; they stay `api_key` only (ADR-0084). Posts an OAuth agent submits wait for a person's approval. Extending standing approvals to OAuth grants needs its own ADR, which ADR-0084 names as its revisit trigger.
-- **First-run checklist:** the "Create an API key" step also counts a live OAuth grant as done.
+- **First-run checklist:** every agent step counts OAuth grants as it counts API keys: "Create an API key" is done with a live OAuth grant, and the draft, approval and published steps count posts an OAuth grant created. The `onboarding.get` route description changes with it.
 
 ### Management
 
@@ -151,7 +151,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 ### Schema
 
 One additive migration:
-- **`oauth_clients`:** `id` (uuid), `client_id` (the URL or a generated id, unique), `registration` (`metadata_document | dynamic`, text + CHECK), name, redirect URIs, `fetched_at` (when a metadata document was last read; it is read again once its cache time, at most 24 h, has passed), `created_at` and `last_consented_at`.
+- **`oauth_clients`:** `id` (uuid), `client_id` (the URL or a generated id, unique), `registration` (`metadata_document | dynamic`, text + CHECK), name, redirect URIs, `fetched_at` and `refetch_after` (when a metadata document was read, and when its cache time from the response headers, at most 24 h, runs out), `created_at` and `last_consented_at`.
 - **`oauth_codes`:** the hashed code with its consent payload, as described under Tokens.
 - **Foreign key:** from `access_grants.oauth_client_id` to `oauth_clients.id`, added `NOT VALID`, then `VALIDATE`.
 - **Instance-wide tables:** one ChatGPT client serves every workspace. They get the default-deny grants of every global table. They are read and written only through `SECURITY DEFINER` functions on the definer allowlist (ADR-0056). Their purge joins `purge_instance_retention`.
@@ -180,7 +180,7 @@ One additive migration:
   - New public routes enter the public-route snapshot (ADR-0081).
   - [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Operations](../architecture/11-operations.md), the [Self-hosting guide](../guides/self-hosting.md) (the Access bypass paths) and the [Connect an agent guide](../guides/connect-an-agent.md) change as each part lands.
   - The [Roadmap](../architecture/09-roadmap.md) moves "MCP OAuth/DCR" to Phase 2 now.
-- **The open DCR endpoint:** anyone can call it. The per-IP bucket, the 30-day purge of clients nobody consented to and the "not verified" label limit the abuse. Consent stays the only way to a grant.
+- **The open DCR endpoint:** anyone can call it. The per-IP bucket (where the server knows the client address, see Rate limits), the 30-day purge of clients nobody consented to and the "not verified" label limit the abuse. Consent stays the only way to a grant.
 - **Re-consent:** a chat app's connection needs a fresh consent at least once a year, and after any refresh-token reuse.
 - **Behind Cloudflare Access:** chat apps work only after the operator turns on `ACCESS_EXEMPT_AGENT_AUTH` and adds the Bypass application.
 - **Revisit when:**
