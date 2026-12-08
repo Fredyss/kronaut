@@ -119,7 +119,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 
 ### Rate limits
 
-- The limiter keeps ADR-0070's order: it runs before the body is read, so these public routes are limited per client address. Where ADR-0070 has no client address (a non-Cloudflare proxy without `ACCESS_AUD`), they are unlimited, as every public route is there today.
+- The limiter keeps ADR-0070's order: it runs before the body is parsed, so these public routes are limited per client address. Where ADR-0070 has no client address (behind any proxy while `ACCESS_AUD` is unset), they are unlimited, as every public route is there today.
 - **Register:** a new per-IP family `agent_register`, at 10 a minute.
 - **Token and revoke:** a new per-IP family `agent_token`, at 600 a minute. A chat app calls from a few addresses for all its users, so it needs more than the 30 of the other families. Anyone flooding it spends only their own address's bucket.
 - Per-family sizes are new: today one size serves every family, so the build adds a size per family. The keys fit the existing `endpoint:` prefix of the `rate_buckets` CHECK.
@@ -151,7 +151,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 ### Schema
 
 One additive migration:
-- **`oauth_clients`:** `id` (uuid), `client_id` (the URL or a generated id, unique), `registration` (`metadata_document | dynamic`, text + CHECK), name, redirect URIs, `fetched_at` and `refetch_after` (when a metadata document was read, and when its cache time from the response headers, at most 24 h, runs out), `created_at` and `last_consented_at`.
+- **`oauth_clients`:** `id` (uuid), `client_id` (the URL or a generated id, unique), `registration` (`metadata_document | dynamic`, text + CHECK), name, redirect URIs, `fetched_at` and `refetch_after` (when a metadata document was read, and when its cache time from the response headers, at most 24 h, runs out), `created_at` and `last_consented_at` (set when a person allows, before any grant exists).
 - **`oauth_codes`:** the hashed code with its consent payload, as described under Tokens.
 - **Foreign key:** from `access_grants.oauth_client_id` to `oauth_clients.id`, added `NOT VALID`, then `VALIDATE`.
 - **Instance-wide tables:** one ChatGPT client serves every workspace. They get the default-deny grants of every global table. They are read and written only through `SECURITY DEFINER` functions on the definer allowlist (ADR-0056). Their purge joins `purge_instance_retention`.
@@ -167,7 +167,7 @@ One additive migration:
 - Rejected: OAuth access tokens on the whole REST API. It breaks the MCP spec's audience rule; agents that need REST use an API key.
 - Rejected: JWT access tokens. See Tokens.
 - Rejected: a refresh-reuse grace window. See Refresh token.
-- Rejected: a rate-limit bucket per client. A public `client_id` is no secret, so anyone could empty ChatGPT's bucket for every user, and the client id is in the body, which the limiter doesn't read.
+- Rejected: a rate-limit bucket per client. A public `client_id` is no secret, so anyone could empty ChatGPT's bucket for every user, and the client id is in the body, which the limiter doesn't parse.
 - Rejected: letting any member consent with their own role. Only owners and admins create credentials today (ADR-0070); the maintainer kept that on 2026-12-08.
 - Rejected: one OAuth grant for many workspaces. Every grant route is workspace-bound, and one resource per workspace keeps `bind()` unchanged.
 - Rejected: creating the grant at consent. A code that is never redeemed would leave a grant without tokens in the list and the audit log.
