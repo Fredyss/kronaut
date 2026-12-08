@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome } from '../_kit/testing/error-kinds.ts';
 import { mainItem, POST_ID, photo, run, SENT_AT, USER_ID } from './testing.ts';
 
 const TIMELINE = `https://api.x.com/2/users/${USER_ID}/tweets?max_results=10&tweet.fields=created_at%2Ctext%2Centities%2Creferenced_tweets`;
@@ -124,4 +125,13 @@ describe('x verify', () => {
     expect(result).toEqual({ kind: 'inconclusive' });
     expect(calls).toEqual([]);
   });
+});
+
+describe('x verify on an egress failure', () => {
+  it.each(injections([timeline([])]))(
+    'reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      expect(probeOutcome(await run('verify', script, { state }))).toBe('inconclusive');
+    },
+  );
 });

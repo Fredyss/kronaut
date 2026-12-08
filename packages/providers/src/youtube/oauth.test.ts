@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { injections, passedThrough, revokeThrough } from '../_kit/testing/error-kinds.ts';
 import { type ScriptedExchange, scriptedHttp, TEST_NOW, testBaseContext } from '../_kit/testing.ts';
 import { youtubeRuntime } from './runtime.ts';
 import { input, REFRESH, TOKEN } from './testing.ts';
@@ -101,5 +102,17 @@ describe('youtube revoke', () => {
     await expect(done).rejects.toMatchObject({
       error: { kind: 'transient', detail: `http_${status}` },
     });
+  });
+});
+
+describe('youtube revoke on an egress failure', () => {
+  const script = [{ method: 'POST', url: REVOKE_URL, json: {} }];
+
+  it.each(injections(script))('passes %s at request %i through', async (kind, _, failing) => {
+    const outcome = await revokeThrough(
+      failing,
+      (ctx) => youtubeRuntime.revoke?.(ctx, { app, account, credentials }) ?? Promise.resolve(),
+    );
+    expect(outcome).toBe(passedThrough()[kind]);
   });
 });

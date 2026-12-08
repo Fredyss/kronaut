@@ -9,6 +9,7 @@ import type {
 import { decodeJwt } from 'jose';
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome, settle } from '../_kit/testing/error-kinds.ts';
 import {
   egressError,
   type RecordedRequest,
@@ -356,4 +357,18 @@ describe('bluesky publish', () => {
       },
     ]);
   });
+});
+
+describe('bluesky verify on an egress failure', () => {
+  const lookup = `${PDS}/xrpc/com.atproto.repo.getRecord?repo=${encodeURIComponent(DID)}&collection=app.bsky.feed.post&rkey=${RKEY}`;
+
+  it.each(injections([{ url: lookup }]))(
+    'reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      const http = scriptedHttp(script);
+      const outcome = await settle(verify(testPublishContext(http).ctx, FROZEN));
+      http.assertDone();
+      expect(probeOutcome(outcome)).toBe('inconclusive');
+    },
+  );
 });

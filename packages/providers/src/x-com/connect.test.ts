@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { injections, passedThrough, revokeOutcome } from '../_kit/testing/error-kinds.ts';
 import { type ScriptedExchange, scriptedHttp, TEST_NOW, testBaseContext } from '../_kit/testing.ts';
 import { xRuntime } from './runtime.ts';
 import {
@@ -147,5 +148,13 @@ describe('x tokens', () => {
     const { error, calls } = await withToken('revoke', [rejected, ok]);
     expect(calls.map((call) => form(call.body))).toEqual([{ token: REFRESH }, { token: TOKEN }]);
     expect(error).toEqual({ kind: 'permanent', code: 'revoke_rejected', detail: 'http_400' });
+  });
+});
+
+describe('x revoke on an egress failure', () => {
+  const ok = { method: 'POST', url: REVOKE_URL, json: { revoked: true } };
+
+  it.each(injections([ok, ok]))('passes %s at request %i through', async (kind, _, script) => {
+    expect(revokeOutcome(await withToken('revoke', script))).toBe(passedThrough()[kind]);
   });
 });

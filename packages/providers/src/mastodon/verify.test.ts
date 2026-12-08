@@ -1,5 +1,6 @@
 import type { ProviderState, PublishItem, VerifyOutcome } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome, settle } from '../_kit/testing/error-kinds.ts';
 import {
   type ScriptedExchange,
   scriptedHttp,
@@ -142,4 +143,16 @@ describe('mastodon status text', () => {
     expect(comparable(' Café \n\n x ')).toBe('Café x');
     expect(comparable('@alice@social.example.org hi')).toBe('@alice hi');
   });
+});
+
+describe('mastodon verify on an egress failure', () => {
+  it.each(injections([recent([])]))(
+    'reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      const { http, outcome } = verify(script, [main('Hello', [cat, dog])], sent);
+      const settled = await settle(outcome);
+      http.assertDone();
+      expect(probeOutcome(settled)).toBe('inconclusive');
+    },
+  );
 });

@@ -6,9 +6,9 @@ import {
   type ProviderState,
   type PublishInput,
   type PublishOutcome,
-  type VerifyOutcome,
 } from '@kronaut/core';
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome } from '../_kit/testing/error-kinds.ts';
 import {
   assertPublicSendOrder,
   type RecordedRequest,
@@ -170,7 +170,9 @@ async function verify(
   const http = scriptedHttp(exchanges);
   const { ctx } = testPublishContext(http, media);
   if (facebookRuntime.verify === undefined) throw new Error('facebook verifies');
-  return facebookRuntime.verify(ctx, input('x', [clip], state)) as Promise<VerifyOutcome>;
+  const outcome = await facebookRuntime.verify(ctx, input('x', [clip], state));
+  http.assertDone();
+  return outcome;
 }
 
 const PENDING = { kind: 'pending', pollAfterMs: 30_000 };
@@ -382,4 +384,20 @@ describe('facebook reel: input checks', () => {
     const { result } = await publish([status({}), finished()], { state: uploaded, text: '' });
     expect(result).toEqual(PENDING);
   });
+});
+
+describe('facebook reel on an egress failure', () => {
+  it.each(injections([live]))(
+    'poll reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      expect(probeOutcome(await poll(script))).toBe('inconclusive');
+    },
+  );
+
+  it.each(injections([live]))(
+    'verify reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      expect(probeOutcome(await settle(verify(script)))).toBe('inconclusive');
+    },
+  );
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { injections, probeOutcome } from '../_kit/testing/error-kinds.ts';
 import { assertPublicSendOrder, egressError, statusTable, TEST_NOW } from '../_kit/testing.ts';
 import { failureFromBody } from './errors.ts';
 import { pinterestManifest } from './manifest.ts';
@@ -185,4 +186,14 @@ describe('pinterest verify', () => {
     const failed = { url: BOARD_PINS, ...pinterestError(500, 1) };
     expect((await run('verify', [failed], sent)).result).toEqual({ kind: 'inconclusive' });
   });
+});
+
+describe('pinterest verify on an egress failure', () => {
+  it.each(injections([{ url: BOARD_PINS, json: { items: [] } }]))(
+    'reads %s at request %i as inconclusive',
+    async (_, __, script) => {
+      const outcome = await run('verify', script, { state: { sentAt: SENT_AT } });
+      expect(probeOutcome(outcome)).toBe('inconclusive');
+    },
+  );
 });

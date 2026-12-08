@@ -29,6 +29,7 @@ export interface ScriptedExchange {
   readonly text?: string;
   readonly bytes?: Uint8Array;
   readonly error?: Error;
+  readonly sticky?: boolean;
 }
 
 export interface ScriptedHttp extends ProviderHttp {
@@ -70,6 +71,7 @@ export function scriptedHttp(script: readonly ScriptedExchange[]): ScriptedHttp 
   const calls: RecordedRequest[] = [];
   const mismatches: string[] = [];
   let next = 0;
+  let stuck = false;
   return {
     calls,
     async request(input, init = {}) {
@@ -89,15 +91,17 @@ export function scriptedHttp(script: readonly ScriptedExchange[]): ScriptedHttp 
         mismatches.push(message);
         throw new ScriptMismatch(message);
       }
-      next += 1;
+      if (exchange.sticky === true) stuck = true;
+      else next += 1;
       if (exchange.error !== undefined) throw exchange.error;
       return respond(exchange, url);
     },
     fetch: () => Promise.reject(new ScriptMismatch('providers use request(), not fetch()')),
     assertDone() {
       if (mismatches.length > 0) throw new Error(mismatches.join('\n'));
-      if (next !== script.length)
-        throw new Error(`${script.length - next} scripted exchanges were never requested`);
+      const used = next + (stuck ? 1 : 0);
+      if (used !== script.length)
+        throw new Error(`${script.length - used} scripted exchanges were never requested`);
     },
   };
 }
