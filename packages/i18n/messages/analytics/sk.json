@@ -1,0 +1,52 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "stats_range_label": "Obdobie",
+  "stats_range_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Posledný {count} deň",
+        "countPlural=few": "Posledné {count} dni",
+        "countPlural=many": "Posledného {count} dňa",
+        "countPlural=*": "Posledných {count} dní"
+      }
+    }
+  ],
+  "stats_range_note": "{from} – {to} (UTC), podľa dátumu uverejnenia",
+  "stats_load_failed": "Štatistiky sa nepodarilo načítať. Skúste to znova.",
+  "stats_empty": "V tomto období sa nič neuverejnilo.",
+  "stats_published": "Uverejnené",
+  "stats_published_hint": "Príspevok na troch kanáloch sa počíta trikrát.",
+  "stats_views": "Zobrazenia",
+  "stats_views_hint": "Len zo sietí, ktoré uvádzajú zobrazenia.",
+  "stats_engagements": "Interakcie",
+  "stats_engagements_hint": "Páči sa mi, reposty, odpovede, citácie, komentáre, zdieľania, reakcie, záložky a uloženia.",
+  "stats_rate": "Miera interakcie",
+  "stats_rate_hint": "Interakcie na jedno zobrazenie, len z príspevkov, ktoré uvádzajú oboje.",
+  "stats_follower_change": "Zmena sledovateľov",
+  "stats_follower_change_hint": "Kanály, ktoré uvádzajú svojich sledovateľov, za toto obdobie.",
+  "stats_per_day_title": "Uverejnené podľa dní",
+  "stats_per_day_value": [
+    {
+      "declarations": ["input count", "input day", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{day}: {count} uverejnenie",
+        "countPlural=few": "{day}: {count} uverejnenia",
+        "countPlural=many": "{day}: {count} uverejnenia",
+        "countPlural=*": "{day}: {count} uverejnení"
+      }
+    }
+  ],
+  "stats_show_table": "Zobraziť ako tabuľku",
+  "stats_day": "Deň",
+  "stats_channels_title": "Kanály",
+  "stats_channel": "Kanál",
+  "stats_followers": "Sledovatelia",
+  "stats_engagements_bar": "Interakcie podľa kanálov",
+  "stats_top_title": "Najúspešnejšie príspevky",
+  "stats_post": "Príspevok",
+  "stats_published_at": "Uverejnené",
+  "stats_open_post": "Otvoriť príspevok"
+}

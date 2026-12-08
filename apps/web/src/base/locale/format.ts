@@ -29,6 +29,12 @@ export function usePercentFormat() {
   return (pct: number) => format.format(pct / 100);
 }
 
+export function useSignedFormat() {
+  const { locale } = useLocale();
+  const format = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
+  return (value: number) => format.format(value);
+}
+
 export function useNumberFormat() {
   const { locale } = useLocale();
   const format = new Intl.NumberFormat(locale);

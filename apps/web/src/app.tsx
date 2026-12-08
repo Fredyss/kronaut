@@ -16,6 +16,7 @@ import { ME_KEY, meQuery } from './base/api/me.ts';
 import { browserLanguages, loadLocale, m, pickLocale } from './base/locale/i18n.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
+import { analyticsSearch } from './pages/analytics-page/search.ts';
 import { ChannelsPage, type ChannelsSearch } from './routes/channels.tsx';
 import { LocaleRoot } from './routes/locale-root.tsx';
 import { LoginPage, type LoginSearch } from './routes/login.tsx';
@@ -131,6 +132,13 @@ const mediaRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/media.tsx'), 'MediaPage'),
 });
 
+const analyticsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/analytics',
+  validateSearch: analyticsSearch,
+  component: lazyRouteComponent(() => import('./routes/analytics.tsx'), 'AnalyticsPage'),
+});
+
 const postRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/posts/$postId',
@@ -147,6 +155,7 @@ const routeTree = rootRoute.addChildren([
     composeRoute,
     inboxRoute,
     mediaRoute,
+    analyticsRoute,
     postRoute,
     settingsRoutes(appRoute),
   ]),

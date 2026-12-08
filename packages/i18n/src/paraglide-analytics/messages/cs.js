@@ -1,0 +1,146 @@
+/** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Stats_ChannelInputs */
+/** @typedef {{}} Stats_Channels_TitleInputs */
+/** @typedef {{}} Stats_DayInputs */
+/** @typedef {{}} Stats_EmptyInputs */
+/** @typedef {{}} Stats_EngagementsInputs */
+/** @typedef {{}} Stats_Engagements_BarInputs */
+/** @typedef {{}} Stats_Engagements_HintInputs */
+/** @typedef {{}} Stats_Follower_ChangeInputs */
+/** @typedef {{}} Stats_Follower_Change_HintInputs */
+/** @typedef {{}} Stats_FollowersInputs */
+/** @typedef {{}} Stats_Load_FailedInputs */
+/** @typedef {{}} Stats_Open_PostInputs */
+/** @typedef {{}} Stats_Per_Day_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown>, day: NonNullable<unknown> }} Stats_Per_Day_ValueInputs */
+/** @typedef {{}} Stats_PostInputs */
+/** @typedef {{}} Stats_PublishedInputs */
+/** @typedef {{}} Stats_Published_AtInputs */
+/** @typedef {{}} Stats_Published_HintInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Stats_Range_DaysInputs */
+/** @typedef {{}} Stats_Range_LabelInputs */
+/** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Stats_Range_NoteInputs */
+/** @typedef {{}} Stats_RateInputs */
+/** @typedef {{}} Stats_Rate_HintInputs */
+/** @typedef {{}} Stats_Show_TableInputs */
+/** @typedef {{}} Stats_Top_TitleInputs */
+/** @typedef {{}} Stats_ViewsInputs */
+/** @typedef {{}} Stats_Views_HintInputs */
+import * as __paraglideRegistry from "../registry.js"
+
+
+export const stats_channel = /** @type {(inputs: Stats_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanál`)
+};
+
+export const stats_channels_title = /** @type {(inputs: Stats_Channels_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály`)
+};
+
+export const stats_day = /** @type {(inputs: Stats_DayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Den`)
+};
+
+export const stats_empty = /** @type {(inputs: Stats_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V tomto období se nic nezveřejnilo.`)
+};
+
+export const stats_engagements = /** @type {(inputs: Stats_EngagementsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Interakce`)
+};
+
+export const stats_engagements_bar = /** @type {(inputs: Stats_Engagements_BarInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Interakce podle kanálů`)
+};
+
+export const stats_engagements_hint = /** @type {(inputs: Stats_Engagements_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Líbí se mi, reposty, odpovědi, citace, komentáře, sdílení, reakce, záložky a uložení.`)
+};
+
+export const stats_follower_change = /** @type {(inputs: Stats_Follower_ChangeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Změna sledujících`)
+};
+
+export const stats_follower_change_hint = /** @type {(inputs: Stats_Follower_Change_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály, které uvádějí své sledující, za toto období.`)
+};
+
+export const stats_followers = /** @type {(inputs: Stats_FollowersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sledující`)
+};
+
+export const stats_load_failed = /** @type {(inputs: Stats_Load_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Statistiky se nepodařilo načíst. Zkuste to znovu.`)
+};
+
+export const stats_open_post = /** @type {(inputs: Stats_Open_PostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otevřít příspěvek`)
+};
+
+export const stats_per_day_title = /** @type {(inputs: Stats_Per_Day_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zveřejněno podle dnů`)
+};
+
+export const stats_per_day_value = /** @type {(inputs: Stats_Per_Day_ValueInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.day}: ${i?.count} zveřejnění`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.day}: ${i?.count} zveřejnění`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.day}: ${i?.count} zveřejnění`);
+	return /** @type {LocalizedString} */ (`${i?.day}: ${i?.count} zveřejnění`)
+};
+
+export const stats_post = /** @type {(inputs: Stats_PostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvek`)
+};
+
+export const stats_published = /** @type {(inputs: Stats_PublishedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zveřejněno`)
+};
+
+export const stats_published_at = /** @type {(inputs: Stats_Published_AtInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zveřejněno`)
+};
+
+export const stats_published_hint = /** @type {(inputs: Stats_Published_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvek na třech kanálech se počítá třikrát.`)
+};
+
+export const stats_range_days = /** @type {(inputs: Stats_Range_DaysInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Poslední ${i?.count} den`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Poslední ${i?.count} dny`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Posledního ${i?.count} dne`);
+	return /** @type {LocalizedString} */ (`Posledních ${i?.count} dní`)
+};
+
+export const stats_range_label = /** @type {(inputs: Stats_Range_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Období`)
+};
+
+export const stats_range_note = /** @type {(inputs: Stats_Range_NoteInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.from} – ${i?.to} (UTC), podle data zveřejnění`)
+};
+
+export const stats_rate = /** @type {(inputs: Stats_RateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Míra interakce`)
+};
+
+export const stats_rate_hint = /** @type {(inputs: Stats_Rate_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Interakce na jedno zobrazení, jen z příspěvků, které uvádějí obojí.`)
+};
+
+export const stats_show_table = /** @type {(inputs: Stats_Show_TableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zobrazit jako tabulku`)
+};
+
+export const stats_top_title = /** @type {(inputs: Stats_Top_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejúspěšnější příspěvky`)
+};
+
+export const stats_views = /** @type {(inputs: Stats_ViewsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zobrazení`)
+};
+
+export const stats_views_hint = /** @type {(inputs: Stats_Views_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jen ze sítí, které uvádějí zobrazení.`)
+};

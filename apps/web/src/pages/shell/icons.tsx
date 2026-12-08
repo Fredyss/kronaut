@@ -21,6 +21,14 @@ export function InboxIcon() {
   );
 }
 
+export function AnalyticsIcon() {
+  return (
+    <Icon className={SIZE}>
+      <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+    </Icon>
+  );
+}
+
 export function ChannelsIcon() {
   return (
     <Icon className={SIZE}>

@@ -7,7 +7,10 @@ function layoutRoute(appRoute: AppRoute) {
   return createRoute({
     getParentRoute: () => appRoute,
     path: '/settings',
-    component: lazyRouteComponent(() => import('./routes/settings-layout.tsx'), 'SettingsLayout'),
+    component: lazyRouteComponent(
+      () => import('./routes/settings/settings-layout.tsx'),
+      'SettingsLayout',
+    ),
   });
 }
 
@@ -26,7 +29,7 @@ function accountPages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'account',
       component: lazyRouteComponent(
-        () => import('./routes/settings-account.tsx'),
+        () => import('./routes/settings/settings-account.tsx'),
         'AccountSettingsPage',
       ),
     }),
@@ -34,7 +37,7 @@ function accountPages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'approvals',
       component: lazyRouteComponent(
-        () => import('./routes/settings-approvals.tsx'),
+        () => import('./routes/settings/settings-approvals.tsx'),
         'ApprovalSettingsPage',
       ),
     }),
@@ -42,7 +45,7 @@ function accountPages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'notifications',
       component: lazyRouteComponent(
-        () => import('./routes/settings-notifications.tsx'),
+        () => import('./routes/settings/settings-notifications.tsx'),
         'NotificationSettingsPage',
       ),
     }),
@@ -54,13 +57,16 @@ function workspacePages(settingsRoute: SettingsRoute) {
     createRoute({
       getParentRoute: () => settingsRoute,
       path: 'tags',
-      component: lazyRouteComponent(() => import('./routes/settings-tags.tsx'), 'TagSettingsPage'),
+      component: lazyRouteComponent(
+        () => import('./routes/settings/settings-tags.tsx'),
+        'TagSettingsPage',
+      ),
     }),
     createRoute({
       getParentRoute: () => settingsRoute,
       path: 'brands',
       component: lazyRouteComponent(
-        () => import('./routes/settings-brands.tsx'),
+        () => import('./routes/settings/settings-brands.tsx'),
         'BrandSettingsPage',
       ),
     }),
@@ -68,7 +74,7 @@ function workspacePages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'groups',
       component: lazyRouteComponent(
-        () => import('./routes/settings-groups.tsx'),
+        () => import('./routes/settings/settings-groups.tsx'),
         'GroupSettingsPage',
       ),
     }),
@@ -76,7 +82,7 @@ function workspacePages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'saved-texts',
       component: lazyRouteComponent(
-        () => import('./routes/settings-saved-texts.tsx'),
+        () => import('./routes/settings/settings-saved-texts.tsx'),
         'SavedTextSettingsPage',
       ),
     }),
@@ -84,7 +90,7 @@ function workspacePages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'feeds',
       component: lazyRouteComponent(
-        () => import('./routes/settings-feeds.tsx'),
+        () => import('./routes/settings/settings-feeds.tsx'),
         'FeedSettingsPage',
       ),
     }),
@@ -92,7 +98,7 @@ function workspacePages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'short-links',
       component: lazyRouteComponent(
-        () => import('./routes/settings-short-links.tsx'),
+        () => import('./routes/settings/settings-short-links.tsx'),
         'ShortLinkSettingsPage',
       ),
     }),
@@ -105,7 +111,7 @@ function integrationPages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'workspace-apps',
       component: lazyRouteComponent(
-        () => import('./routes/settings-workspace-apps.tsx'),
+        () => import('./routes/settings/settings-workspace-apps.tsx'),
         'WorkspaceAppSettingsPage',
       ),
     }),
@@ -113,7 +119,7 @@ function integrationPages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'webhooks',
       component: lazyRouteComponent(
-        () => import('./routes/integrations-webhooks.tsx'),
+        () => import('./routes/settings/integrations-webhooks.tsx'),
         'WebhookSettingsPage',
       ),
     }),
@@ -121,7 +127,7 @@ function integrationPages(settingsRoute: SettingsRoute) {
       getParentRoute: () => settingsRoute,
       path: 'api-keys',
       component: lazyRouteComponent(
-        () => import('./routes/integrations-api-keys.tsx'),
+        () => import('./routes/settings/integrations-api-keys.tsx'),
         'ApiKeySettingsPage',
       ),
     }),
@@ -134,7 +140,10 @@ function integrationPages(settingsRoute: SettingsRoute) {
           throw redirect({ to: '/settings/account', replace: true });
         }
       },
-      component: lazyRouteComponent(() => import('./routes/system.tsx'), 'SystemSettingsPage'),
+      component: lazyRouteComponent(
+        () => import('./routes/settings/system.tsx'),
+        'SystemSettingsPage',
+      ),
     }),
   ] as const;
 }

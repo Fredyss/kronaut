@@ -1,0 +1,52 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "stats_range_label": "Období",
+  "stats_range_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Poslední {count} den",
+        "countPlural=few": "Poslední {count} dny",
+        "countPlural=many": "Posledního {count} dne",
+        "countPlural=*": "Posledních {count} dní"
+      }
+    }
+  ],
+  "stats_range_note": "{from} – {to} (UTC), podle data zveřejnění",
+  "stats_load_failed": "Statistiky se nepodařilo načíst. Zkuste to znovu.",
+  "stats_empty": "V tomto období se nic nezveřejnilo.",
+  "stats_published": "Zveřejněno",
+  "stats_published_hint": "Příspěvek na třech kanálech se počítá třikrát.",
+  "stats_views": "Zobrazení",
+  "stats_views_hint": "Jen ze sítí, které uvádějí zobrazení.",
+  "stats_engagements": "Interakce",
+  "stats_engagements_hint": "Líbí se mi, reposty, odpovědi, citace, komentáře, sdílení, reakce, záložky a uložení.",
+  "stats_rate": "Míra interakce",
+  "stats_rate_hint": "Interakce na jedno zobrazení, jen z příspěvků, které uvádějí obojí.",
+  "stats_follower_change": "Změna sledujících",
+  "stats_follower_change_hint": "Kanály, které uvádějí své sledující, za toto období.",
+  "stats_per_day_title": "Zveřejněno podle dnů",
+  "stats_per_day_value": [
+    {
+      "declarations": ["input count", "input day", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{day}: {count} zveřejnění",
+        "countPlural=few": "{day}: {count} zveřejnění",
+        "countPlural=many": "{day}: {count} zveřejnění",
+        "countPlural=*": "{day}: {count} zveřejnění"
+      }
+    }
+  ],
+  "stats_show_table": "Zobrazit jako tabulku",
+  "stats_day": "Den",
+  "stats_channels_title": "Kanály",
+  "stats_channel": "Kanál",
+  "stats_followers": "Sledující",
+  "stats_engagements_bar": "Interakce podle kanálů",
+  "stats_top_title": "Nejúspěšnější příspěvky",
+  "stats_post": "Příspěvek",
+  "stats_published_at": "Zveřejněno",
+  "stats_open_post": "Otevřít příspěvek"
+}

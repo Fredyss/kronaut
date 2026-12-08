@@ -1,19 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { useLocale } from '../../base/locale/context.ts';
-import { useNumberFormat } from '../../base/locale/format.ts';
+import { useNumberFormat, useSignedFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { type Channel, channelMetricsQuery } from './queries.ts';
 
 const DAY_MS = 86_400_000;
 const CHANGE_DAYS = 30;
-
-function useSignedFormat() {
-  const { locale } = useLocale();
-  const format = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' });
-  return (value: number) => format.format(value);
-}
 
 function utcDay(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);

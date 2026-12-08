@@ -2,7 +2,7 @@ export const TIERS: Readonly<Record<string, readonly string[]>> = {
   server: ['actors', 'flow', 'steps', 'records', 'policy', 'access', 'identity', 'infrastructure'],
   web: ['pages', 'views', 'actions', 'lists', 'composer', 'content', 'records'],
 };
-export const WIRING_FOLDERS = new Set(['web/i18n', 'web/routes']);
+export const WIRING_FOLDERS = new Set(['web/i18n', 'web/routes', 'web/routes/settings']);
 const BASE_FOLDERS = new Set([
   'server/base/config',
   'server/base/crypto',
