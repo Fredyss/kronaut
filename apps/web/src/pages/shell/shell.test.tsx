@@ -157,21 +157,24 @@ describe('the Analytics page', () => {
           })
         : Response.json(SUMMARY);
     mount('/analytics', 'owner', summary);
-    const heading = await screen.findByRole('heading', { name: 'Channels' });
-    expect(heading.closest('[aria-busy]')?.getAttribute('aria-busy')).toBe('false');
+    await screen.findByRole('heading', { name: 'Channels' });
+    const status = screen.getByRole('status');
+    const report = () => screen.getByRole('heading', { name: 'Channels' }).closest('[aria-busy]');
+    const busy = () => [
+      report()?.getAttribute('aria-busy'),
+      report()?.classList.contains('opacity-50'),
+    ];
+    expect(status.textContent).toBe('');
+    expect(busy()).toEqual(['false', false]);
     held = true;
     fireEvent.change(screen.getByRole('combobox', { name: 'Period' }), {
       target: { value: '7' },
     });
-    expect((await screen.findByRole('status')).textContent).toBe('Loading…');
-    expect(heading.closest('[aria-busy]')?.getAttribute('aria-busy')).toBe('true');
+    await waitFor(() => expect(status.textContent).toBe('Loading…'));
+    expect(screen.getByRole('status')).toBe(status);
+    expect(busy()).toEqual(['true', true]);
     release();
-    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
-    expect(
-      screen
-        .getByRole('heading', { name: 'Channels' })
-        .closest('[aria-busy]')
-        ?.getAttribute('aria-busy'),
-    ).toBe('false');
+    await waitFor(() => expect(status.textContent).toBe(''));
+    expect(busy()).toEqual(['false', false]);
   });
 });

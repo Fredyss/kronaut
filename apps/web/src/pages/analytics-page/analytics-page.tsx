@@ -118,6 +118,9 @@ export function AnalyticsPage() {
               group={search.group}
               onChange={(group) => choose({ group })}
             />
+            <span role="status" className="text-muted-foreground text-sm">
+              {summary.isPlaceholderData ? m.loading() : ''}
+            </span>
           </div>
         )}
       </header>
@@ -152,11 +155,6 @@ function Body({ workspace, allowed, summary }: BodyProps) {
   return (
     <>
       {failed}
-      {stale ? (
-        <p role="status" className="text-muted-foreground text-sm">
-          {m.loading()}
-        </p>
-      ) : null}
       <div
         aria-busy={stale}
         className={cn('flex flex-col gap-6 transition-opacity', stale && 'opacity-50')}
