@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { encodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   type Auth,
+  accountA,
   CLI,
   call,
   create,
@@ -11,6 +12,7 @@ import {
   errorOf,
   grantAuth,
   inMinutes,
+  insertGrant,
   owner,
   ownerAuth,
   ownerId,
@@ -64,6 +66,17 @@ afterAll(async () => {
   await stopPosts();
   await test?.stop();
 });
+
+async function placeInBrand(brand: string | null) {
+  const moved = await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('social_accounts')
+      .set({ brand_id: brand === null ? null : decodePublicId('brand', brand) })
+      .where('id', '=', decodePublicId('socialAccount', accountA) ?? '')
+      .executeTakeFirstOrThrow(),
+  );
+  expect(moved.numUpdatedRows).toBe(1n);
+}
 
 async function view(auth: Auth = ownerAuth) {
   const response = await call('GET', 'approval-policy', auth);
@@ -207,6 +220,27 @@ describe('approval policy', () => {
     expect(audits[1]?.resource_id).toBe(audits[0]?.resource_id);
     expect(audits[3]).toMatchObject({ args_summary: { previous_version: 1 } });
     expect(audits[3]?.resource_id).toBe(audits[2]?.resource_id);
+  });
+
+  it('shows a scoped grant only the overrides of brands in its scope', async () => {
+    const otherBrand = await owner.withActor(CLI, async (trx) => {
+      const { id } = await trx
+        .insertInto('brands')
+        .values({ workspace_id: workspaceId, name: 'Other', slug: 'other' })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return encodePublicId('brand', id);
+    });
+    await placeInBrand(brandId);
+    const mine = await put(`approval-policy/brands/${brandId}`, STRICTEST);
+    await put(`approval-policy/brands/${otherBrand}`, STRICTEST);
+    const scoped = await insertGrant({ scopes: ['posts:read'], accounts: [accountA] });
+
+    expect((await view()).brands).toHaveLength(2);
+    const shown = await view(scoped);
+    expect(shown.brands).toEqual([mine]);
+    expect(shown.workspace).toEqual((await view()).workspace);
+    await placeInBrand(null);
   });
 
   it('makes scheduling need an approval once the mode is required', async () => {

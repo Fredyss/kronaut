@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { encodePublicId } from '@kronaut/core';
+import { type AccessScope, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import { auditActor } from '../../access/audit/write.ts';
+import { brandInScope } from '../../access/post-access/reads.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { ExpectedVersion } from '../../base/http/params.ts';
 import type { RequestContext } from '../../base/http/request.ts';
@@ -78,11 +79,13 @@ function policyDto(row: StoredPolicy): ApprovalPolicyDto {
   };
 }
 
-export async function listPolicies(trx: TenantDb, workspaceId: string) {
-  const rows = await policyRows(trx, workspaceId)
-    .orderBy(sql`brand_id nulls first`)
-    .orderBy('id')
-    .execute();
+export async function listPolicies(trx: TenantDb, workspaceId: string, scope: AccessScope | null) {
+  let query = policyRows(trx, workspaceId);
+  if (scope !== null) {
+    const brand = { id: 'approval_policies.brand_id', workspace: 'approval_policies.workspace_id' };
+    query = query.where((eb) => eb.or([eb('brand_id', 'is', null), brandInScope(scope, brand)]));
+  }
+  const rows = await query.orderBy(sql`brand_id nulls first`).orderBy('id').execute();
   const workspace = rows.find((row) => row.brand_id === null);
   return {
     workspace: workspace === undefined ? null : policyDto(workspace),

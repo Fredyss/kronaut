@@ -27,8 +27,9 @@
   - The CLI is break-glass and audited.
 - **Roles:** owner, admin, editor, contributor, viewer, client.
   - Approving is a separate `memberships.can_approve` flag, not a role.
-- **`authorize(principal, action, resource, inputs)`** returns `allow | deny{code} | require_approval`.
+- **`authorize(principal, action, resource, inputs)`** returns `allow | allow_scoped{scope} | deny{code} | require_approval`.
   - Precedence: deny > require_approval > allow.
+  - `allow_scoped` answers a restricted principal's read on the workspace alone (no `units`, no `postId`). The handler must apply the scope: filter what it returns (counts and related rows included), or refuse with `403 out_of_scope` when there is nothing to filter on. A handler may discard it only as an entry gate whose later steps each authorize their own resource; `tools/lint/scoped-reads.ts` lists those gates and fails on any other discarded workspace-wide read.
   - It is a single pure function used by routes, every MCP tool and the worker claim.
   - Each decision is audited with `policy_version`.
 

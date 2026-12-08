@@ -7,10 +7,11 @@ import {
   type DocJson,
   toPlainText,
 } from '@kronaut/compose';
-import { encodePublicId } from '@kronaut/core';
+import { type AccessScope, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { auditActor } from '../../access/audit/write.ts';
+import { accountInScope } from '../../access/post-access/reads.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 
@@ -32,7 +33,7 @@ export interface SavedTextChange {
   readonly doc?: Record<string, unknown> | undefined;
 }
 
-export function listSavedTexts(trx: TenantDb, workspaceId: string) {
+export function listSavedTexts(trx: TenantDb, workspaceId: string, scope: AccessScope | null) {
   return trx
     .selectFrom('saved_texts')
     .select(COLUMNS)
@@ -42,6 +43,7 @@ export function listSavedTexts(trx: TenantDb, workspaceId: string) {
         .select(eb.fn.countAll<string>().as('n'))
         .whereRef('a.workspace_id', '=', 'saved_texts.workspace_id')
         .whereRef('a.saved_text_id', '=', 'saved_texts.id')
+        .where(scope === null ? sql<boolean>`true` : accountInScope(scope))
         .as('channel_count'),
     )
     .where('workspace_id', '=', workspaceId)
