@@ -98,8 +98,8 @@ async function grantsOf(client: OAuthClient): Promise<GrantState[]> {
   return rows.map((row) => ({ kind: row.kind, revoked: row.revoked_at !== null }));
 }
 
-function mcp(token: string, method: string, params: object): Promise<Response> {
-  return app.request(mcpResource(BASE, workspaceId), {
+async function mcp(token: string, method: string, params: object): Promise<Response> {
+  return await app.request(mcpResource(BASE, workspaceId), {
     method: 'POST',
     headers: {
       authorization: `Bearer ${token}`,
@@ -111,9 +111,9 @@ function mcp(token: string, method: string, params: object): Promise<Response> {
   });
 }
 
-function brands(token: string): Promise<Response> {
+async function brands(token: string): Promise<Response> {
   const url = `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/brands`;
-  return app.request(url, { headers: { authorization: `Bearer ${token}` } });
+  return await app.request(url, { headers: { authorization: `Bearer ${token}` } });
 }
 
 beforeAll(async () => {
@@ -355,7 +355,7 @@ describe('access token audience', () => {
     const tokens = await connect(client);
     const response = await mcp(tokens.accessToken, 'tools/call', {
       name: 'list_posts',
-      arguments: {},
+      arguments: { query: { unscheduled: 'true' } },
     });
 
     expect(response.status).toBe(200);
