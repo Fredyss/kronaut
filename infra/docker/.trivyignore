@@ -1,5 +1,0 @@
-# libzstd1 in the distroless base: Debian fixed it in 1.5.7+dfsg-1+deb13u1, distroless had not shipped it on 2026-11-25
-CVE-2026-124851 exp:2026-12-09
-# libssl3t64 in the distroless base: Debian fixed both in 3.5.10-1~deb13u1, distroless still pinned 3.5.9 on 2026-12-04. Both are QUIC denial of service, and nothing in Kronaut uses QUIC.
-CVE-2026-107494 exp:2026-12-11
-CVE-2026-124709 exp:2026-12-11
