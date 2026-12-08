@@ -1,5 +1,5 @@
 import { analyticsSummary, type Client } from '@kronaut/sdk';
-import { Select } from '@kronaut/ui';
+import { cn, Select } from '@kronaut/ui';
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { Temporal } from 'temporal-polyfill';
@@ -129,7 +129,11 @@ export function AnalyticsPage() {
 interface BodyProps {
   readonly workspace: { readonly id: string } | undefined;
   readonly allowed: boolean;
-  readonly summary: { readonly data: Summary | undefined; readonly isError: boolean };
+  readonly summary: {
+    readonly data: Summary | undefined;
+    readonly isError: boolean;
+    readonly isPlaceholderData: boolean;
+  };
 }
 
 function Body({ workspace, allowed, summary }: BodyProps) {
@@ -144,10 +148,21 @@ function Body({ workspace, allowed, summary }: BodyProps) {
   if (workspace === undefined || summary.data === undefined) {
     return failed ?? <p className="text-muted-foreground">{m.loading()}</p>;
   }
+  const stale = summary.isPlaceholderData;
   return (
     <>
       {failed}
-      <Report summary={summary.data} workspaceId={workspace.id} />
+      {stale ? (
+        <p role="status" className="text-muted-foreground text-sm">
+          {m.loading()}
+        </p>
+      ) : null}
+      <div
+        aria-busy={stale}
+        className={cn('flex flex-col gap-6 transition-opacity', stale && 'opacity-50')}
+      >
+        <Report summary={summary.data} workspaceId={workspace.id} />
+      </div>
     </>
   );
 }

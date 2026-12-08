@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 
@@ -14,7 +14,11 @@ const ME = {
 
 const SUMMARY_PATH = '/v1/workspaces/ws_1/analytics/summary';
 
-function mount(path: string, role = 'owner', summary: () => Response = notFound) {
+function mount(
+  path: string,
+  role = 'owner',
+  summary: () => Response | Promise<Response> = notFound,
+) {
   const me = { ...ME, workspaces: [{ ...ME.workspaces[0], role }] };
   const calls: string[] = [];
   const client = createApiClient({
@@ -141,5 +145,33 @@ describe('the Analytics page', () => {
     });
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Channels' })).toBeNull();
+  });
+
+  it('dims the old figures and says so while new filters load', async () => {
+    let release = () => {};
+    let held = false;
+    const summary = () =>
+      held
+        ? new Promise<Response>((resolve) => {
+            release = () => resolve(Response.json(SUMMARY));
+          })
+        : Response.json(SUMMARY);
+    mount('/analytics', 'owner', summary);
+    const heading = await screen.findByRole('heading', { name: 'Channels' });
+    expect(heading.closest('[aria-busy]')?.getAttribute('aria-busy')).toBe('false');
+    held = true;
+    fireEvent.change(screen.getByRole('combobox', { name: 'Period' }), {
+      target: { value: '7' },
+    });
+    expect((await screen.findByRole('status')).textContent).toBe('Loading…');
+    expect(heading.closest('[aria-busy]')?.getAttribute('aria-busy')).toBe('true');
+    release();
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(
+      screen
+        .getByRole('heading', { name: 'Channels' })
+        .closest('[aria-busy]')
+        ?.getAttribute('aria-busy'),
+    ).toBe('false');
   });
 });
