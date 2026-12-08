@@ -54,13 +54,27 @@ export function readScopesIn(actionsSource: string): ReadonlySet<string> {
 
 type Call = { readonly line: number; readonly text: string };
 
+const LOGICAL: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+]);
+
+function unwrapped(expression: ts.Expression): ts.Expression | undefined {
+  return ts.isAwaitExpression(expression) ||
+    ts.isVoidExpression(expression) ||
+    ts.isParenthesizedExpression(expression) ||
+    ts.isNonNullExpression(expression) ||
+    ts.isAsExpression(expression) ||
+    ts.isSatisfiesExpression(expression) ||
+    ts.isTypeAssertionExpression(expression)
+    ? expression.expression
+    : undefined;
+}
+
 function droppedExpressions(expression: ts.Expression): ts.Expression[] {
-  if (ts.isAwaitExpression(expression) || ts.isVoidExpression(expression)) {
-    return droppedExpressions(expression.expression);
-  }
-  if (ts.isParenthesizedExpression(expression) || ts.isNonNullExpression(expression)) {
-    return droppedExpressions(expression.expression);
-  }
+  const inner = unwrapped(expression);
+  if (inner !== undefined) return droppedExpressions(inner);
   if (ts.isConditionalExpression(expression)) {
     return [
       ...droppedExpressions(expression.whenTrue),
@@ -76,12 +90,6 @@ function droppedExpressions(expression: ts.Expression): ts.Expression[] {
   }
   return [expression];
 }
-
-const LOGICAL: ReadonlySet<ts.SyntaxKind> = new Set([
-  ts.SyntaxKind.AmpersandAmpersandToken,
-  ts.SyntaxKind.BarBarToken,
-  ts.SyntaxKind.QuestionQuestionToken,
-]);
 
 function readAction(call: ts.CallExpression, scopes: ReadonlySet<string>): boolean {
   const callee = call.expression;
@@ -102,8 +110,17 @@ function propertyName(property: ts.ObjectLiteralElementLike): string | undefined
     : undefined;
 }
 
-function isUndefined(value: ts.Expression): boolean {
-  return (ts.isIdentifier(value) && value.text === 'undefined') || ts.isVoidExpression(value);
+function withoutParentheses(value: ts.Expression): ts.Expression {
+  return ts.isParenthesizedExpression(value) ? withoutParentheses(value.expression) : value;
+}
+
+function isMissing(value: ts.Expression): boolean {
+  const bare = withoutParentheses(value);
+  return (
+    (ts.isIdentifier(bare) && bare.text === 'undefined') ||
+    bare.kind === ts.SyntaxKind.NullKeyword ||
+    ts.isVoidExpression(bare)
+  );
 }
 
 function narrows(property: ts.ObjectLiteralElementLike): boolean {
@@ -111,13 +128,13 @@ function narrows(property: ts.ObjectLiteralElementLike): boolean {
   if (name === 'postId') {
     return (
       ts.isShorthandPropertyAssignment(property) ||
-      (ts.isPropertyAssignment(property) && !isUndefined(property.initializer))
+      (ts.isPropertyAssignment(property) && !isMissing(property.initializer))
     );
   }
   if (name !== 'units' || !ts.isPropertyAssignment(property)) return false;
   const units = property.initializer;
   const first = ts.isArrayLiteralExpression(units) ? units.elements[0] : undefined;
-  return first !== undefined && !ts.isSpreadElement(first);
+  return first !== undefined && !ts.isSpreadElement(first) && !ts.isOmittedExpression(first);
 }
 
 function isNarrowed(resource: ts.Expression | undefined): boolean {

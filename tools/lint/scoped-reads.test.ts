@@ -60,8 +60,18 @@ describe('the scoped-read rule', () => {
       "  x && ctx.authorize('posts:read', { workspaceId });",
       "  x ? y : ctx.authorize('posts:read', { workspaceId });",
       "  (f(), ctx.authorize('posts:read', { workspaceId }));",
+      "  ctx.authorize('posts:read', { workspaceId }) as unknown;",
+      "  ctx.authorize('posts:read', { workspaceId }) satisfies unknown;",
+      "  <unknown>ctx.authorize('posts:read', { workspaceId });",
+      "  ctx.authorize('posts:read', { workspaceId, postId: (undefined) });",
+      "  ctx.authorize('posts:read', { workspaceId, postId: null });",
+      "  ctx.authorize('posts:read', { workspaceId, units: [, unit] });",
+      "  ctx.authorize('posts:read', { workspaceId /* postId */ });",
+      "  ctx.authorize('posts:read', { workspaceId, note: 'postId' });",
     ];
-    const lineNumbers = [2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+    const lineNumbers = [
+      2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    ];
     expect(flagged(lines)).toEqual(lineNumbers.map((line) => `${FILE}:${line}`).sort());
   });
 
