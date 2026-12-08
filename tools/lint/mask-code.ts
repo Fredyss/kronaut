@@ -1,4 +1,4 @@
-// A `/` after `)` or a postfix `!` is read as division; a regex there is the accepted miss.
+// A `/` after `)` is read as division, so `if (x) /re/` is the accepted miss.
 const REGEX_AFTER =
   /(?:^|[(,=:[&|?{};+\-*%<>~^]|(?<![\w)\]])!|\b(?:return|typeof|case|in|of|delete|void|throw|new|yield|await|else|do))\s*$/;
 const LOOKBEHIND_CHARS = 40;

@@ -23,8 +23,15 @@ describe('maskCode', () => {
     masks("if (a) b; else /'/.test(c);", 'if (a) b; else / /.test(c);');
   });
 
+  it('blanks a regex after a logical not', () => {
+    masks("x = !/'/.test(s); if (!/'/.test(t)) f();", 'x = !/ /.test(s); if (!/ /.test(t)) f();');
+  });
+
   it('leaves a division alone, also after a non-null assertion', () => {
-    masks("y = a / b / c; z = d! / 2; w = '`';", "y = a / b / c; z = d! / 2; w = ' ';");
+    masks(
+      "y = a / b / c; z = d! / 2 + f()! / 2 + g[0]! / 2; w = '`';",
+      "y = a / b / c; z = d! / 2 + f()! / 2 + g[0]! / 2; w = ' ';",
+    );
   });
 
   it('keeps the code inside a template expression', () => {
