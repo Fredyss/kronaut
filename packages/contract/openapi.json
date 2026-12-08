@@ -953,7 +953,7 @@
     },
     "/v1/workspaces/{workspaceId}/analytics/summary": {
       "get": {
-        "description": "What was published in [from, to] (UTC dates by publish time; default the last 30 days up to today; at most 366 days) and how it did, from the latest value of each metric. `metrics` sums each metric over the posts: a metric no network reported is absent, and one reported only as missing is null. `engagements` sums likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves; `viewed` holds the engagements and views of the posts that report both, for an engagement rate. `channels` lists each channel with a post in the range or a follower count, with its daily follower counts as in the channel metrics route. `days` lists the publish days that have a post. `topPosts` holds at most 10 destinations, most engagements first, then most views; a key without posts:read gets excerpt and remoteUrl null. channel, brand (\"none\" for channels without a brand) and group narrow the channels; an unknown id gives an empty summary, and a key without groups:read gets 403 for group. Filters combine. Excerpts are untrusted.",
+        "description": "What was published in [from, to] (UTC dates by publish time, both included; default from 30 days before today up to today; at most 366 days) and how it did, from the latest value of each metric. `destinations` counts published destinations, so a post published to three channels counts three times. `metrics` sums each metric over them: a metric no network reported is absent, and one reported only as missing is null. `engagements` sums likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves; `viewed` holds the engagements and views of the destinations that report both, for an engagement rate. `channels` lists each channel with a destination in the range or a follower count, with its daily follower counts as in the channel metrics route. `days` lists the publish days that have a destination. `topPosts` holds at most 10 destinations, most engagements first, then most views; a key without posts:read gets excerpt and remoteUrl null. A restricted key sees only its channels and the posts it may read whole. channel, brand (\"none\" for channels without a brand) and group narrow the channels; an unknown id gives an empty summary, and a key without groups:read gets 403 for group. Filters combine. Excerpts are untrusted.",
         "operationId": "analytics.summary",
         "parameters": [
           {
@@ -1053,6 +1053,11 @@
                           "channelId": {
                             "type": "string"
                           },
+                          "destinations": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "engagements": {
                             "anyOf": [
                               {
@@ -1127,11 +1132,6 @@
                             },
                             "type": "object"
                           },
-                          "posts": {
-                            "maximum": 9007199254740991,
-                            "minimum": 0,
-                            "type": "integer"
-                          },
                           "provider": {
                             "type": "string"
                           },
@@ -1164,7 +1164,7 @@
                           }
                         },
                         "required": [
-                          "posts",
+                          "destinations",
                           "metrics",
                           "engagements",
                           "viewed",
@@ -1186,6 +1186,11 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
                             "type": "string"
                           },
+                          "destinations": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "engagements": {
                             "anyOf": [
                               {
@@ -1197,11 +1202,6 @@
                                 "type": "null"
                               }
                             ]
-                          },
-                          "posts": {
-                            "maximum": 9007199254740991,
-                            "minimum": 0,
-                            "type": "integer"
                           },
                           "views": {
                             "anyOf": [
@@ -1218,7 +1218,7 @@
                         },
                         "required": [
                           "day",
-                          "posts",
+                          "destinations",
                           "engagements",
                           "views"
                         ],
@@ -1341,6 +1341,11 @@
                     "totals": {
                       "additionalProperties": false,
                       "properties": {
+                        "destinations": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
                         "engagements": {
                           "anyOf": [
                             {
@@ -1385,11 +1390,6 @@
                           },
                           "type": "object"
                         },
-                        "posts": {
-                          "maximum": 9007199254740991,
-                          "minimum": 0,
-                          "type": "integer"
-                        },
                         "viewed": {
                           "anyOf": [
                             {
@@ -1419,7 +1419,7 @@
                         }
                       },
                       "required": [
-                        "posts",
+                        "destinations",
                         "metrics",
                         "engagements",
                         "viewed"
@@ -4393,7 +4393,7 @@
     },
     "/v1/workspaces/{workspaceId}/channels/{channelId}/metrics": {
       "get": {
-        "description": "The daily follower counts in [from, to] (UTC dates; default the last 30 days up to today; at most 366 days). A day is listed only when the count changed; a null value means the network did not report it. `before` is the last count before `from`, the value in effect at the start of the range.",
+        "description": "The daily follower counts in [from, to] (UTC dates, both included; default from 30 days before today up to today; at most 366 days). A day is listed only when the count changed; a null value means the network did not report it. `before` is the last count before `from`, the value in effect at the start of the range.",
         "operationId": "analytics.channel_metrics",
         "parameters": [
           {

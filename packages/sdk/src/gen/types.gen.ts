@@ -465,6 +465,7 @@ export type AnalyticsSummaryResponses = {
                 value: number | null;
             } | null;
             channelId: string;
+            destinations: number;
             engagements: number | null;
             followers: Array<{
                 day: string;
@@ -473,7 +474,6 @@ export type AnalyticsSummaryResponses = {
             metrics: {
                 [key: string]: number | null;
             };
-            posts: number;
             provider: string;
             viewed: {
                 engagements: number;
@@ -482,8 +482,8 @@ export type AnalyticsSummaryResponses = {
         }>;
         days: Array<{
             day: string;
+            destinations: number;
             engagements: number | null;
-            posts: number;
             views: number | null;
         }>;
         from: string;
@@ -502,11 +502,11 @@ export type AnalyticsSummaryResponses = {
             views: number | null;
         }>;
         totals: {
+            destinations: number;
             engagements: number | null;
             metrics: {
                 [key: string]: number | null;
             };
-            posts: number;
             viewed: {
                 engagements: number;
                 views: number;

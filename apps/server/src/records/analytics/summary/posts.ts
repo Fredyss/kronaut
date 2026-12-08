@@ -16,7 +16,10 @@ function bounds(range: DayRange) {
   };
 }
 
-function scored(trx: TenantDb, { workspaceId, scope, accountIds, range }: SummaryScope) {
+function scoredDestinations(
+  trx: TenantDb,
+  { workspaceId, scope, accountIds, range }: SummaryScope,
+) {
   const { from, until } = bounds(range);
   return trx
     .with('dest', (qb) => {
@@ -75,11 +78,11 @@ function scored(trx: TenantDb, { workspaceId, scope, accountIds, range }: Summar
 }
 
 export async function channelTotals(trx: TenantDb, scope: SummaryScope) {
-  return await scored(trx, scope)
+  return await scoredDestinations(trx, scope)
     .selectFrom('scored')
     .select((eb) => [
       'scored.social_account_id',
-      eb.fn.countAll<string>().as('posts'),
+      eb.fn.countAll<string>().as('destinations'),
       eb.fn.sum<string | null>('scored.engagements').as('engagements'),
       eb.fn
         .sum<string | null>('scored.engagements')
@@ -95,7 +98,7 @@ export async function channelTotals(trx: TenantDb, scope: SummaryScope) {
 }
 
 export async function channelMetricSums(trx: TenantDb, scope: SummaryScope) {
-  return await scored(trx, scope)
+  return await scoredDestinations(trx, scope)
     .selectFrom('latest')
     .select((eb) => [
       'latest.social_account_id',
@@ -109,11 +112,11 @@ export async function channelMetricSums(trx: TenantDb, scope: SummaryScope) {
 const PUBLISHED_DAY = sql<string>`to_char(scored.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
 
 export async function dayTotals(trx: TenantDb, scope: SummaryScope) {
-  return await scored(trx, scope)
+  return await scoredDestinations(trx, scope)
     .selectFrom('scored')
     .select((eb) => [
       PUBLISHED_DAY.as('day'),
-      eb.fn.countAll<string>().as('posts'),
+      eb.fn.countAll<string>().as('destinations'),
       eb.fn.sum<string | null>('scored.engagements').as('engagements'),
       eb.fn.sum<string | null>('scored.views').as('views'),
     ])
@@ -123,7 +126,7 @@ export async function dayTotals(trx: TenantDb, scope: SummaryScope) {
 }
 
 export async function topDestinations(trx: TenantDb, scope: SummaryScope) {
-  return await scored(trx, scope)
+  return await scoredDestinations(trx, scope)
     .selectFrom('scored')
     .select([
       'scored.id',
@@ -141,5 +144,6 @@ export async function topDestinations(trx: TenantDb, scope: SummaryScope) {
     .orderBy(sql`scored.views desc nulls last`)
     .orderBy('scored.id')
     .limit(TOP_POSTS)
+    .$narrowType<{ published_at: Date }>()
     .execute();
 }

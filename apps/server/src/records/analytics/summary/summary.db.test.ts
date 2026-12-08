@@ -1,16 +1,19 @@
-import { encodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type * as z from 'zod';
+import { errorOf } from '../../../base/http/testing.ts';
 import {
   type Auth,
   call,
   grantAuth,
   insertGrant,
+  internal,
   owner,
   ownerAuth,
   SYSTEM,
   viewerAuth,
+  workspaceId,
 } from '../../../flow/posts/testing.ts';
 import { assign, newBrand } from '../../../steps/brands/testing.ts';
 import { join, newGroup } from '../../../steps/groups/testing.ts';
@@ -23,11 +26,10 @@ import {
   startAnalytics,
   stopPosts,
 } from '../testing.ts';
-import type { SummarySchema } from './summary.ts';
-
-type Summary = z.output<typeof SummarySchema>;
+import type { Summary } from './schema.ts';
 
 const JANUARY = 'from=2027-01-01&to=2027-01-31';
+const FEBRUARY = 'from=2027-02-01&to=2027-02-28';
 const FOLLOWERS = { followers: [{ day: '2027-01-04', value: 10 }], before: null };
 
 let test: TestDatabase;
@@ -37,13 +39,14 @@ let other: Published;
 let mixed: Published;
 
 async function publishedAt(target: Published, at: string): Promise<void> {
-  await owner.withActor(SYSTEM, (trx) =>
+  const result = await owner.withActor(SYSTEM, (trx) =>
     trx
       .updateTable('post_destinations')
       .set({ published_at: new Date(at) })
       .where('id', '=', target.destinationId)
-      .execute(),
+      .executeTakeFirstOrThrow(),
   );
+  expect(result.numUpdatedRows).toBe(1n);
 }
 
 async function summary(query: string, auth: Auth = ownerAuth): Promise<Summary> {
@@ -54,6 +57,17 @@ async function summary(query: string, auth: Auth = ownerAuth): Promise<Summary> 
 
 function channelOf(body: Summary, target: Published) {
   return body.channels.find((channel) => channel.channelId === target.channel);
+}
+
+function emptyOf(from: string, to: string): Summary {
+  return {
+    from,
+    to,
+    totals: { destinations: 0, metrics: {}, engagements: null, viewed: null },
+    channels: [],
+    days: [],
+    topPosts: [],
+  };
 }
 
 beforeAll(async () => {
@@ -80,12 +94,12 @@ afterAll(async () => {
 });
 
 describe('analytics summary', () => {
-  it('sums the latest values of the posts published in the range, per channel and in all', async () => {
+  it('sums the latest values of the destinations published in the range, per channel and in all', async () => {
     const body = await summary(JANUARY, viewerAuth);
     expect(channelOf(body, first)).toEqual({
       channelId: first.channel,
       provider: 'fake',
-      posts: 2,
+      destinations: 2,
       metrics: { likes: 6, comments: 2, views: 100 },
       engagements: 8,
       viewed: { engagements: 7, views: 100 },
@@ -94,22 +108,36 @@ describe('analytics summary', () => {
     expect(channelOf(body, other)).toEqual({
       channelId: other.channel,
       provider: 'fake',
-      posts: 1,
+      destinations: 1,
       metrics: { likes: 3, reach: 7, quotes: null },
       engagements: 3,
       viewed: null,
       ...FOLLOWERS,
     });
     expect(body.totals).toEqual({
-      posts: 4,
+      destinations: 4,
       metrics: { likes: 11, comments: 2, views: 100, reach: 7, quotes: null },
       engagements: 13,
       viewed: { engagements: 7, views: 100 },
     });
     expect(body.days).toEqual([
-      { day: '2027-01-04', posts: 3, engagements: 12, views: 100 },
-      { day: '2027-01-06', posts: 1, engagements: 1, views: null },
+      { day: '2027-01-04', destinations: 3, engagements: 12, views: 100 },
+      { day: '2027-01-06', destinations: 1, engagements: 1, views: null },
     ]);
+  });
+
+  it('leaves out a destination that is not published', async () => {
+    const unpublished = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('post_destinations')
+        .select('state')
+        .where('post_id', '=', internal(mixed.post.id))
+        .where('social_account_id', '=', decodePublicId('socialAccount', first.channel) ?? '')
+        .executeTakeFirstOrThrow(),
+    );
+    expect(unpublished.state).not.toBe('published');
+    const body = await summary(`${JANUARY}&channel=${first.channel}`);
+    expect(body.totals.destinations).toBe(2);
   });
 
   it('lists the top destinations by engagements with their post excerpt', async () => {
@@ -133,11 +161,11 @@ describe('analytics summary', () => {
   it('reports the follower count in effect before a later range', async () => {
     const body = await summary('from=2027-01-05&to=2027-01-31');
     expect(channelOf(body, first)).toMatchObject({
-      posts: 1,
+      destinations: 1,
       followers: [],
       before: { day: '2027-01-04', value: 10 },
     });
-    expect(body.totals.posts).toBe(1);
+    expect(body.totals.destinations).toBe(1);
   });
 
   it('narrows the channels by channel, brand and group, and combines the filters', async () => {
@@ -145,22 +173,15 @@ describe('analytics summary', () => {
     await assign(other.channel, brand);
     const group = await newGroup('Shops');
     await join(group, first.channel, other.channel);
-    const posts = async (query: string) => (await summary(`${JANUARY}&${query}`)).totals.posts;
-    expect(await posts(`channel=${first.channel}`)).toBe(2);
-    expect(await posts(`brand=${brand.id}`)).toBe(1);
-    expect(await posts('brand=none')).toBe(3);
-    expect(await posts(`group=${group.id}`)).toBe(3);
-    expect(await posts(`group=${group.id}&brand=${brand.id}`)).toBe(1);
+    const count = async (query: string) =>
+      (await summary(`${JANUARY}&${query}`)).totals.destinations;
+    expect(await count(`channel=${first.channel}`)).toBe(2);
+    expect(await count(`brand=${brand.id}`)).toBe(1);
+    expect(await count('brand=none')).toBe(3);
+    expect(await count(`group=${group.id}`)).toBe(3);
+    expect(await count(`group=${group.id}&brand=${brand.id}`)).toBe(1);
     for (const unknown of ['channel=nope', 'brand=nope', 'group=nope']) {
-      const body = await summary(`${JANUARY}&${unknown}`);
-      expect(body).toEqual({
-        from: '2027-01-01',
-        to: '2027-01-31',
-        totals: { posts: 0, metrics: {}, engagements: null, viewed: null },
-        channels: [],
-        days: [],
-        topPosts: [],
-      });
+      expect(await summary(`${JANUARY}&${unknown}`)).toEqual(emptyOf('2027-01-01', '2027-01-31'));
     }
   });
 
@@ -170,8 +191,6 @@ describe('analytics summary', () => {
     const group = await newGroup('Hidden');
     const denied = await call('GET', `analytics/summary?${JANUARY}&group=${group.id}`, key);
     expect(denied.status).toBe(403);
-    const reversed = await call('GET', 'analytics/summary?from=2027-02-01&to=2027-01-01', key);
-    expect(reversed.status).toBe(422);
   });
 
   it('gives a restricted key only its channels and the posts it may read', async () => {
@@ -180,12 +199,28 @@ describe('analytics summary', () => {
       accounts: [other.channel, mixed.channel],
     });
     const body = await summary(JANUARY, key);
-    expect(body.channels.map((channel) => [channel.channelId, channel.posts])).toEqual([
+    expect(body.channels.map((channel) => [channel.channelId, channel.destinations])).toEqual([
       [other.channel, 1],
       [mixed.channel, 0],
     ]);
-    expect(body.totals.posts).toBe(1);
+    expect(body.totals.destinations).toBe(1);
     expect(body.topPosts).toHaveLength(1);
+  });
+
+  it('gives a restricted key an empty summary for a channel outside its scope', async () => {
+    const key = await insertGrant({ scopes: ['analytics:read'], accounts: [other.channel] });
+    const body = await summary(`${JANUARY}&channel=${first.channel}`, key);
+    expect(body).toEqual(emptyOf('2027-01-01', '2027-01-31'));
+  });
+
+  it('gives a brand-restricted key only the channels of its brand', async () => {
+    const brand = await newBrand('Scoped');
+    const scoped = await publishOne('scoped');
+    await assign(scoped.channel, brand);
+    const key = await insertGrant({ scopes: ['analytics:read'], brands: [brand.id] });
+    const body = await summary(JANUARY, key);
+    expect(body.channels.map((channel) => channel.channelId)).toEqual([scoped.channel]);
+    expect(body.totals.destinations).toBe(1);
   });
 
   it('hides the excerpt and the link from a key without posts:read', async () => {
@@ -196,5 +231,87 @@ describe('analytics summary', () => {
       remoteUrl: null,
     });
     expect((await summary(JANUARY, reader)).topPosts[0]?.excerpt).toBe('Ahoj');
+  });
+});
+
+describe('the summary range', () => {
+  it('defaults to the 30 days before today up to today, both included', async () => {
+    const today = Temporal.Now.plainDateISO('UTC');
+    const body = await summary('');
+    expect([body.from, body.to]).toEqual([today.subtract({ days: 30 }).toString(), String(today)]);
+  });
+
+  it('takes at most 366 days and refuses a reversed range or a bad date', async () => {
+    expect((await summary('from=2027-01-01&to=2028-01-01')).to).toBe('2028-01-01');
+    const cases = [
+      ['from=2027-01-01&to=2028-01-02', 'range_too_large'],
+      ['from=2027-02-01&to=2027-01-01', 'range_invalid'],
+    ];
+    for (const [query, code] of cases) {
+      const response = await call('GET', `analytics/summary?${query}`, ownerAuth);
+      expect(response.status).toBe(422);
+      expect((await errorOf(response)).details).toEqual([{ path: 'query.to', code }]);
+    }
+    const malformed = await call('GET', 'analytics/summary?from=2027-13-01', ownerAuth);
+    expect(malformed.status).toBe(422);
+  });
+
+  it('counts a destination by its UTC publish day, both edges included', async () => {
+    const start = await publishOne('start');
+    const end = await publishOne('end', start.channel);
+    const next = await publishOne('next', start.channel);
+    await publishedAt(start, '2027-02-01T00:00:00Z');
+    await publishedAt(end, '2027-02-28T23:59:59.999Z');
+    await publishedAt(next, '2027-03-01T00:00:00Z');
+    const body = await summary(`${FEBRUARY}&channel=${start.channel}`);
+    expect(body.days.map((day) => [day.day, day.destinations])).toEqual([
+      ['2027-02-01', 1],
+      ['2027-02-28', 1],
+    ]);
+  });
+
+  it('leaves out a deleted post', async () => {
+    const gone = await publishOne('gone');
+    await publishedAt(gone, '2027-02-10T12:00:00Z');
+    const deleted = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('posts')
+        .set({ deleted_at: new Date() })
+        .where('id', '=', internal(gone.post.id))
+        .executeTakeFirstOrThrow(),
+    );
+    expect(deleted.numUpdatedRows).toBe(1n);
+    const body = await summary(`${FEBRUARY}&channel=${gone.channel}`);
+    expect(body.totals.destinations).toBe(0);
+  });
+
+  it('uses the latest value of each metric', async () => {
+    const read = await publishOne('read');
+    await publishedAt(read, '2027-02-15T12:00:00Z');
+    const snapshots = [
+      { metric: 'likes', value: '4', at: '2027-02-15T13:00:00Z' },
+      { metric: 'likes', value: '9', at: '2027-02-16T12:00:00Z' },
+      { metric: 'views', value: '40', at: '2027-02-15T13:00:00Z' },
+      { metric: 'views', value: null, at: '2027-02-16T12:00:00Z' },
+    ];
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .insertInto('post_metric_snapshots')
+        .values(
+          snapshots.map(({ metric, value, at }) => ({
+            workspace_id: workspaceId,
+            destination_id: read.destinationId,
+            metric,
+            value,
+            observed_at: new Date(at),
+            provider: 'fake',
+            api_version: 'v-test',
+          })),
+        )
+        .execute(),
+    );
+    const body = await summary(`${FEBRUARY}&channel=${read.channel}`);
+    expect(body.totals).toMatchObject({ metrics: { likes: 9, views: null }, engagements: 9 });
+    expect(body.topPosts[0]).toMatchObject({ engagements: 9, views: null });
   });
 });
