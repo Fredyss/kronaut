@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import { errorCode } from '../../../base/api/errors.ts';
 import { idempotency, keyFor } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
+import { consentBody } from './consent-body.ts';
 import type { ComposeInput, ComposeWhen, ScheduleWhen, Submitter } from './submit.ts';
 import {
   refusedForApproval,
@@ -54,6 +55,7 @@ export async function adoptVoided(s: Submitter, error: unknown): Promise<boolean
   if (fresh === null || fresh.version !== current.post.version || isScheduled(fresh)) return false;
   if (!voided(current.post, fresh)) return false;
   current.post = fresh;
+  s.unscheduled = true;
   return true;
 }
 
@@ -111,6 +113,11 @@ function sameWhen(post: Post, when: ScheduleWhen): boolean {
   return sameTime && post.scheduleTz === when.scheduleTz;
 }
 
+export function keepsSlot(post: Post, mode: ComposeWhen['mode']): boolean {
+  if ((mode !== 'asap' && mode !== 'queue') || !isScheduled(post)) return false;
+  return sameWhen(post, { mode });
+}
+
 // A schedule that timed out may have committed, so the opened copy can't say the post isn't scheduled.
 export async function settlePending(
   s: Submitter,
@@ -128,13 +135,19 @@ export async function settlePending(
   }
 }
 
-async function reschedule(
-  s: Submitter,
-  post: Post,
-  { scheduleLocal, scheduleTz }: Extract<ScheduleWhen, { mode: 'instant' }>,
-  accounts: Targets,
-): Promise<Post> {
-  const body = { expectedVersion: post.version, scheduleLocal, scheduleTz };
+interface Move {
+  readonly when: Extract<ScheduleWhen, { mode: 'instant' }>;
+  readonly consent: ComposeInput['consent'];
+}
+
+async function reschedule(s: Submitter, post: Post, move: Move, accounts: Targets): Promise<Post> {
+  const { scheduleLocal, scheduleTz } = move.when;
+  const body = {
+    expectedVersion: post.version,
+    scheduleLocal,
+    scheduleTz,
+    ...consentBody(post, move.consent, 'scheduled'),
+  };
   s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, reschedule: body }));
   try {
     const { data } = await postsReschedule({
@@ -153,16 +166,17 @@ async function reschedule(
 
 export async function moveOpened(
   s: Submitter,
-  { when, request }: ComposeInput,
+  { when, request, consent }: ComposeInput,
   fingerprint: string,
   accounts: Targets,
 ): Promise<Post | null> {
   const current = s.draft;
   if (!s.opened || current === null || when.mode === 'draft') return null;
   if (current.fingerprint !== fingerprint || !isScheduled(current.post)) return null;
-  if (sameWhen(current.post, when)) return current.post;
+  const repicked = consentBody(current.post, consent, 'scheduled').consent !== undefined;
+  if (sameWhen(current.post, when) && !(repicked && when.mode === 'instant')) return current.post;
   if (when.mode !== 'instant') return null;
   if (request !== null && s.refusedMove === when.scheduleLocal) return null;
-  current.post = await reschedule(s, current.post, when, accounts);
+  current.post = await reschedule(s, current.post, { when, consent }, accounts);
   return current.post;
 }

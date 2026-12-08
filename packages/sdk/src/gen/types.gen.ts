@@ -1249,6 +1249,7 @@ export type ChannelsLiveOptionsResponses = {
      * OK
      */
     200: {
+        appReviewed: boolean;
         avatarUrl: string | null;
         disabled: Array<string>;
         maxVideoDurationSec: number | null;

@@ -25,6 +25,7 @@
 /** @typedef {{}} Expected_One_ArchiveInputs */
 /** @typedef {{}} Expected_One_EmailInputs */
 /** @typedef {{}} Expected_One_ProviderInputs */
+/** @typedef {{}} Expected_Review_ArgsInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -50,9 +51,11 @@
 /** @typedef {{}} Owner_Options_RequiredInputs */
 /** @typedef {{}} Partial_ExistsInputs */
 /** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Provider_App_ExistsInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
 /** @typedef {{}} Restored_No_StateInputs */
+/** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
 /** @typedef {{}} Secret_Stdin_TtyInputs */
@@ -186,6 +189,10 @@ export const expected_one_provider = /** @type {(inputs: Expected_One_ProviderIn
 	return /** @type {LocalizedString} */ (`zadajte práve jednu sieť`)
 };
 
+export const expected_review_args = /** @type {(inputs: Expected_Review_ArgsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zadajte sieť a stav posúdenia`)
+};
+
 export const identity_empty = /** @type {(inputs: Identity_EmptyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`súbor s identitou neobsahuje žiadnu identitu age`)
 };
@@ -295,6 +302,10 @@ export const provider_app_exists = /** @type {(inputs: Provider_App_ExistsInputs
 	return /** @type {LocalizedString} */ (`aplikácia pre ${i?.provider} je už zaregistrovaná: ${i?.id}`)
 };
 
+export const provider_app_missing = /** @type {(inputs: Provider_App_MissingInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`na tomto serveri nie je zaregistrovaná žiadna aktívna aplikácia pre ${i?.provider}`)
+};
+
 export const provider_app_not_found = /** @type {(inputs: Provider_App_Not_FoundInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`žiadna aplikácia siete nemá toto id`)
 };
@@ -305,6 +316,10 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`obnovená databáza nemá stav inštancie`)
+};
+
+export const review_state_invalid = /** @type {(inputs: Review_State_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`stav posúdenia musí byť unknown, development, in_review, approved alebo limited`)
 };
 
 export const secret_stdin_empty = /** @type {(inputs: Secret_Stdin_EmptyInputs) => LocalizedString} */ () => {

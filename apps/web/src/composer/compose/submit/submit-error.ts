@@ -27,6 +27,13 @@ export function refusedForApproval(error: unknown): boolean {
   return detailCodes(error).includes('outside_approved_schedule');
 }
 
+export function consentMissing(error: SubmitError | null): boolean {
+  if (error === null) return false;
+  return errorDetails(error.cause).some(
+    (detail) => detail.code === 'setting_required' && detail.path.includes('.consent.'),
+  );
+}
+
 export class MarkedImageError extends Error {
   constructor() {
     super('the image is already marked as AI-generated');

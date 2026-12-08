@@ -5,6 +5,7 @@ import { providerUi } from '../../base/providers/ui.ts';
 import { m as composeText } from '../../i18n/compose.ts';
 import { coveredBy } from '../../records/standing-approvals/covered.ts';
 import { StandingNotice } from '../../records/standing-approvals/notice.tsx';
+import { ConsentSection } from './consent/consent-section.tsx';
 import { EditNotes } from './edit-notes.tsx';
 import { Failure } from './submit/failure.tsx';
 import type { OpenedCompose, useComposeForm } from './use-compose-form.ts';
@@ -19,15 +20,17 @@ function SubmitRow({
   disabled,
   describedBy,
   onRequest,
+  waiting,
 }: {
   readonly label: string;
   readonly disabled: boolean;
   readonly describedBy: string | undefined;
   readonly onRequest: (() => void) | undefined;
+  readonly waiting: boolean;
 }) {
   return (
     <div className="flex shrink-0 flex-wrap gap-2">
-      <Button type="submit" disabled={disabled} aria-describedby={describedBy}>
+      <Button type="submit" disabled={disabled || waiting} aria-describedby={describedBy}>
         {label}
       </Button>
       {onRequest === undefined ? null : (
@@ -87,6 +90,7 @@ function WhenSection({
           />
         }
       />
+      <ConsentSection consent={form.consent} pending={pending} />
       {opened === undefined ? null : (
         <>
           <StandingNotice
@@ -145,6 +149,7 @@ export function ComposeBar({
           disabled={pending || blocked || form.tags.creating}
           describedBy={blocked ? limitsId : undefined}
           onRequest={approval.offer ? requestInstead : undefined}
+          waiting={!form.consent.ready}
         />
       </div>
     </div>
