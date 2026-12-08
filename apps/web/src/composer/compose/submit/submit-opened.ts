@@ -55,6 +55,7 @@ export async function adoptVoided(s: Submitter, error: unknown): Promise<boolean
   if (fresh === null || fresh.version !== current.post.version || isScheduled(fresh)) return false;
   if (!voided(current.post, fresh)) return false;
   current.post = fresh;
+  s.unscheduled = true;
   return true;
 }
 
