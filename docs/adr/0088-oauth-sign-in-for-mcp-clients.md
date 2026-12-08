@@ -57,7 +57,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 - Route: `POST /v1/agent-auth/register`, public.
 - It stores the client name and redirect URIs, and returns a `client_id` with no secret. A logo is ignored, because the consent page's CSP can't load foreign images.
 - Registering grants nothing; only a person's consent does.
-- The `instance_retention` purge deletes a client, registered or fetched, that was created more than 30 days ago, has never been consented to (`last_consented_at` is null), and that no `access_grants` or unexpired `oauth_codes` row references. A client with any grant, live or revoked, is never deleted.
+- The `instance_retention` purge deletes a client, registered or fetched, that was created more than 24 hours ago, has never been consented to (`last_consented_at` is null), and that no `access_grants` or unexpired `oauth_codes` row references. A client with any grant, live or revoked, is never deleted.
 
 **Redirect URIs:**
 - Exact string match.
@@ -88,7 +88,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 - Session only, with action `grants:manage`.
 - It is a same-origin POST from the consent page that carries the authorize request's parameters (client, redirect URI, PKCE challenge, resource, `state`). The server checks them all again, so a forged submit can't swap the client or redirect.
 - It is protected like every session write, by the `SameSite=Lax` session cookie. The page can't be framed (`frame-ancestors 'none'`). The build PR adds a CSRF test and a framing test for this route.
-- **Repeat consent:** a new consent by the same person for the same client and workspace creates a new grant and revokes the older one, so Connected agents shows one live connection per client and sponsor.
+- **Repeat consent:** a new consent by the same person for the same client and workspace creates a new grant and revokes the older one in the same redeem transaction (an unredeemed code leaves the older grant alive), so Connected agents shows one live connection per client and sponsor.
 - **Allow:** stores a one-time code with the consent: workspace, sponsor, client, redirect URI, PKCE challenge, resource, scopes and access rows. No grant is created yet.
 
 ### Tokens
@@ -124,7 +124,7 @@ The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD),
 
 ### Rate limits
 
-- The limiter keeps ADR-0070's order: it runs before the body is parsed, so these public routes are limited per client address. Where ADR-0070 has no client address (behind any proxy while `ACCESS_AUD` is unset), they are unlimited, as every public route is there today.
+- The limiter keeps ADR-0070's order: it runs before the body is parsed, so these public routes are limited per client address. Where ADR-0070 has no client address (behind any proxy while `ACCESS_AUD` is unset), they are unlimited, as every public route is there today, except register (below).
 - **Register:** a new per-IP family `agent_register`, at 10 a minute. Where the server knows no client address, register falls back to one instance-wide `agent_register` bucket at 10 a minute, because it is the only public route that stores a row per anonymous request. On top, at most 10,000 never-consented clients exist at once; past that, register answers 503 until the purge frees room.
 - **Token and revoke:** a new per-IP family `agent_token`, at 600 a minute. A chat app calls from a few addresses for all its users, so it needs more than the 30 of the other families. Anyone flooding it spends only their own address's bucket.
 - Per-family sizes are new: today one size serves every family, so the build adds a size per family. The keys fit the existing `endpoint:` prefix of the `rate_buckets` CHECK.
@@ -185,7 +185,8 @@ One additive migration:
   - New public routes enter the public-route snapshot (ADR-0081).
   - [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Operations](../architecture/11-operations.md), the [Self-hosting guide](../guides/self-hosting.md) (the Access bypass paths) and the [Connect an agent guide](../guides/connect-an-agent.md) change as each part lands.
   - The [Roadmap](../architecture/09-roadmap.md) moves "MCP OAuth/DCR" to Phase 2 now.
-- **The open DCR endpoint:** anyone can call it. The per-IP bucket (where the server knows the client address, see Rate limits), the 30-day purge of clients nobody consented to and the "not verified" label limit the abuse. Consent stays the only way to a grant.
+- **The open DCR endpoint:** anyone can call it. The per-IP bucket, or the instance-wide fallback bucket where the server knows no client address, the 10,000 cap, the 24-hour purge of clients nobody consented to and the "not verified" label limit the abuse. Consent stays the only way to a grant.
+- **DCR can be flooded:** an attacker with many addresses can fill the cap, or one caller can drain the fallback bucket, and block new DCR-only clients for up to a day. Already-connected agents and metadata-document clients are not affected. We accept this; a real sign-in consents within minutes, so the 24-hour purge frees room quickly.
 - **Re-consent:** a chat app's connection needs a fresh consent at least once a year, and after any refresh-token reuse.
 - **Behind Cloudflare Access:** chat apps work only after the operator turns on `ACCESS_EXEMPT_AGENT_AUTH` and adds the Bypass application.
 - **Revisit when:**
