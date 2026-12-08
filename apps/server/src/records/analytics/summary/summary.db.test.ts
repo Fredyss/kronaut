@@ -272,6 +272,7 @@ describe('the summary range', () => {
       ['2027-02-01', 1],
       ['2027-02-28', 1],
     ]);
+    expect(body.topPosts).toEqual([]);
   });
 
   it('leaves out a deleted post', async () => {
