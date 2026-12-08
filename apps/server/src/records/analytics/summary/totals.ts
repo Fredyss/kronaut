@@ -1,9 +1,6 @@
-import { encodePublicId, POST_METRICS, type PostMetric } from '@kronaut/core';
-import type { TenantDb } from '@kronaut/db';
-import { readFollowers } from '../follower-series.ts';
+import { POST_METRICS, type PostMetric } from '@kronaut/core';
 import { storedValue } from '../store.ts';
-import type { SummaryScope } from './channels.ts';
-import { channelMetricSums, channelTotals } from './posts.ts';
+import type { channelTotals } from './posts.ts';
 import type { SumsDto, TotalsDto } from './schema.ts';
 
 function plus(sum: number | null, value: number | null): number | null {
@@ -35,7 +32,7 @@ export function sumTotals(parts: readonly TotalsDto[]): TotalsDto {
 
 type TotalRow = Awaited<ReturnType<typeof channelTotals>>[number];
 
-function totalsOf(row: TotalRow | undefined, metrics: SumsDto): TotalsDto {
+export function totalsOf(row: TotalRow | undefined, metrics: SumsDto): TotalsDto {
   const engagements = storedValue(row?.viewed_engagements ?? null);
   const views = storedValue(row?.viewed_views ?? null);
   return {
@@ -44,32 +41,4 @@ function totalsOf(row: TotalRow | undefined, metrics: SumsDto): TotalsDto {
     engagements: storedValue(row?.engagements ?? null),
     viewed: engagements === null || views === null ? null : { engagements, views },
   };
-}
-
-export async function channelSummaries(
-  trx: TenantDb,
-  scope: SummaryScope,
-  accounts: readonly { readonly id: string; readonly provider: string }[],
-) {
-  const totals = new Map(
-    (await channelTotals(trx, scope)).map((row) => [row.social_account_id, row]),
-  );
-  const sums = Map.groupBy(await channelMetricSums(trx, scope), (row) => row.social_account_id);
-  const followers = await readFollowers(trx, scope.workspaceId, scope.accountIds, scope.range);
-  return accounts.flatMap((account) => {
-    const metrics = Object.fromEntries(
-      (sums.get(account.id) ?? []).map((row) => [row.metric, storedValue(row.value)]),
-    );
-    const own = followers.get(account.id) ?? { followers: [], before: null };
-    const total = totalsOf(totals.get(account.id), metrics);
-    if (total.destinations === 0 && own.followers.length === 0 && own.before === null) return [];
-    return [
-      {
-        channelId: encodePublicId('socialAccount', account.id),
-        provider: account.provider,
-        ...total,
-        ...own,
-      },
-    ];
-  });
 }

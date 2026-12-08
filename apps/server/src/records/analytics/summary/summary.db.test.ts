@@ -126,18 +126,20 @@ describe('analytics summary', () => {
     ]);
   });
 
-  it('leaves out a destination that is not published', async () => {
+  it('leaves out a destination that is not published, even with a publish time in the range', async () => {
     const unpublished = await owner.withActor(SYSTEM, (trx) =>
       trx
-        .selectFrom('post_destinations')
-        .select('state')
+        .updateTable('post_destinations')
+        .set({ published_at: new Date('2027-01-05T09:00:00Z') })
         .where('post_id', '=', internal(mixed.post.id))
         .where('social_account_id', '=', decodePublicId('socialAccount', first.channel) ?? '')
+        .where('state', '<>', 'published')
         .executeTakeFirstOrThrow(),
     );
-    expect(unpublished.state).not.toBe('published');
+    expect(unpublished.numUpdatedRows).toBe(1n);
     const body = await summary(`${JANUARY}&channel=${first.channel}`);
     expect(body.totals.destinations).toBe(2);
+    expect(body.days.map((day) => day.day)).not.toContain('2027-01-05');
   });
 
   it('lists the top destinations by engagements with their post excerpt', async () => {
@@ -236,9 +238,11 @@ describe('analytics summary', () => {
 
 describe('the summary range', () => {
   it('defaults to the 30 days before today up to today, both included', async () => {
-    const today = Temporal.Now.plainDateISO('UTC');
+    const before = Temporal.Now.plainDateISO('UTC').toString();
     const body = await summary('');
-    expect([body.from, body.to]).toEqual([today.subtract({ days: 30 }).toString(), String(today)]);
+    const after = Temporal.Now.plainDateISO('UTC').toString();
+    expect([before, after]).toContain(body.to);
+    expect(body.from).toBe(Temporal.PlainDate.from(body.to).subtract({ days: 30 }).toString());
   });
 
   it('takes at most 366 days and refuses a reversed range or a bad date', async () => {

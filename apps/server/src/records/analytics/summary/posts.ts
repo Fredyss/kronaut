@@ -5,8 +5,7 @@ import { Temporal } from 'temporal-polyfill';
 import { visibleIn } from '../../../access/post-access/reads.ts';
 import type { DayRange } from '../day-range.ts';
 import type { SummaryScope } from './channels.ts';
-
-export const TOP_POSTS = 10;
+import { TOP_POSTS } from './schema.ts';
 
 function bounds(range: DayRange) {
   const start = (day: Temporal.PlainDate) => toDate(day.toZonedDateTime('UTC').toInstant());

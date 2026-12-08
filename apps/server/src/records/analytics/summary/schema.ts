@@ -2,7 +2,8 @@ import { defineRoute } from '@kronaut/contract';
 import { POST_METRICS } from '@kronaut/core';
 import * as z from 'zod';
 import { DayValue, DEFAULT_DAYS, MAX_DAYS } from '../day-range.ts';
-import { TOP_POSTS } from './posts.ts';
+
+export const TOP_POSTS = 10;
 
 const Metric = z.enum(POST_METRICS);
 const Count = z.number().int().nonnegative();

@@ -3,11 +3,40 @@ import { encodePublicId, POST_METRICS } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { excerptOf, loadMains } from '../../../access/post-access/reads.ts';
 import type { DayRange } from '../day-range.ts';
+import { readFollowers } from '../follower-series.ts';
 import { latestSnapshots, snapshotKey, storedValue } from '../store.ts';
 import { type AccountFilter, accountRows, type SummaryScope } from './channels.ts';
-import { dayTotals, topDestinations } from './posts.ts';
+import { channelMetricSums, channelTotals, dayTotals, topDestinations } from './posts.ts';
 import { type Summary, SummarySchema } from './schema.ts';
-import { channelSummaries, sumTotals } from './totals.ts';
+import { sumTotals, totalsOf } from './totals.ts';
+
+async function channelSummaries(
+  trx: TenantDb,
+  scope: SummaryScope,
+  accounts: readonly { readonly id: string; readonly provider: string }[],
+) {
+  const totals = new Map(
+    (await channelTotals(trx, scope)).map((row) => [row.social_account_id, row]),
+  );
+  const sums = Map.groupBy(await channelMetricSums(trx, scope), (row) => row.social_account_id);
+  const followers = await readFollowers(trx, scope.workspaceId, scope.accountIds, scope.range);
+  return accounts.flatMap((account) => {
+    const metrics = Object.fromEntries(
+      (sums.get(account.id) ?? []).map((row) => [row.metric, storedValue(row.value)]),
+    );
+    const own = followers.get(account.id) ?? { followers: [], before: null };
+    const total = totalsOf(totals.get(account.id), metrics);
+    if (total.destinations === 0 && own.followers.length === 0 && own.before === null) return [];
+    return [
+      {
+        channelId: encodePublicId('socialAccount', account.id),
+        provider: account.provider,
+        ...total,
+        ...own,
+      },
+    ];
+  });
+}
 
 async function topPosts(trx: TenantDb, scope: SummaryScope, showPosts: boolean) {
   const rows = await topDestinations(trx, scope);
