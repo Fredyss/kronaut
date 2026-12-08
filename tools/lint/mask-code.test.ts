@@ -15,12 +15,21 @@ describe('maskCode', () => {
     );
   });
 
-  it('blanks regex literals, but not a division', () => {
-    masks("x = /'[/]*/g; y = a / b / c;", 'x = /     /g; y = a / b / c;');
+  it('blanks a regex literal with a quote, a class and an escape', () => {
+    masks("x = /'[/]*\\//g;", 'x = /       /g;');
+  });
+
+  it('blanks a regex after a keyword', () => {
+    masks("if (a) b; else /'/.test(c);", 'if (a) b; else / /.test(c);');
+  });
+
+  it('leaves a division alone, also after a non-null assertion', () => {
+    masks("y = a / b / c; z = d! / 2; w = '`';", "y = a / b / c; z = d! / 2; w = ' ';");
   });
 
   it('keeps the code inside a template expression', () => {
-    masks("`a${f('`')}b`;", "` ${f(' ')} `;");
+    const open = '$' + '{';
+    masks(`\`a${open}f('\`')}b\`;`, `\` ${open}f(' ')} \`;`);
   });
 
   it('ends a broken string at its line', () => {

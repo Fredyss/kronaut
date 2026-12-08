@@ -71,7 +71,7 @@ describe('the scoped-read rule', () => {
       "  ctx.authorize('posts:read', { workspaceId });",
       '  const q = /^\\/*/;',
       "  ctx.authorize('posts:read', { workspaceId });",
-      "  const t = `a${b ? '`' : ''}c`;",
+      `  const t = \`a${'$'}{b ? '\`' : ''}c\`;`,
       "  ctx.authorize('posts:read', { workspaceId });",
     ];
     const lineNumbers = [

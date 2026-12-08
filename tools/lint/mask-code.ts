@@ -1,5 +1,7 @@
+// A `/` after `)` or a postfix `!` is read as division; a regex there is the accepted miss.
 const REGEX_AFTER =
-  /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|delete|void|throw|new|yield|await))\s*$/;
+  /(?:^|[(,=:[&|?{};+\-*%<>~^]|(?<![\w)\]])!|\b(?:return|typeof|case|in|of|delete|void|throw|new|yield|await|else|do))\s*$/;
+const LOOKBEHIND_CHARS = 40;
 
 function blank(out: string[], from: number, to: number): void {
   for (let i = from; i < to; i += 1) {
@@ -47,7 +49,7 @@ function templateEnd(source: string, out: string[], start: number): number {
 }
 
 function isRegexStart(out: string[], i: number): boolean {
-  return REGEX_AFTER.test(out.slice(Math.max(0, i - 40), i).join(''));
+  return REGEX_AFTER.test(out.slice(Math.max(0, i - LOOKBEHIND_CHARS), i).join(''));
 }
 
 function literalEnd(source: string, out: string[], i: number): number {
