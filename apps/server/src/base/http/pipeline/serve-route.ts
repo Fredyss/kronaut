@@ -45,7 +45,14 @@ export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Res
   const { request, now, logger, matched } = req;
   const bound = matched.bound.route;
   const cookies = parseCookies(request.headers.get('cookie'));
-  const candidates = await deps.authenticate(deps, { route: bound, request, cookies, now, logger });
+  const candidates = await deps.authenticate(deps, {
+    route: bound,
+    request,
+    cookies,
+    now,
+    logger,
+    via: req.via,
+  });
   const { authn, principal, accessScope, session } = await bind(
     deps.db,
     bound,

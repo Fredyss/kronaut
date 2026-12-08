@@ -58,6 +58,8 @@ const ALL = [
   '0047_standing_approvals',
   '0048_dest_standing_index',
   '0049_destination_consents',
+  '0050_oauth_clients',
+  '0051_access_grants_oauth_client_index',
 ];
 
 let container: StartedPostgreSqlContainer;

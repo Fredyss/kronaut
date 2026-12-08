@@ -587,6 +587,39 @@ export interface Notifications {
   workspace_id: string;
 }
 
+export interface OauthClients {
+  client_id: string;
+  created_at: Generated<Timestamp>;
+  fetched_at: Timestamp | null;
+  id: Generated<string>;
+  last_consented_at: Timestamp | null;
+  name: string;
+  redirect_uris: string[];
+  refetch_after: Timestamp | null;
+  registration: string;
+}
+
+export interface OauthCodes {
+  account_ids: Generated<string[]>;
+  brand_ids: Generated<string[]>;
+  client_id: string;
+  code_challenge: string;
+  code_hash: Buffer;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  grant_id: string | null;
+  hash_key_version: number;
+  id: Generated<string>;
+  location_ids: Generated<string[]>;
+  redeemed_at: Timestamp | null;
+  redirect_uri: string;
+  resource: string;
+  resource_scope: string;
+  scopes: string[];
+  sponsor_user_id: string;
+  workspace_id: string;
+}
+
 export interface Organizations {
   billing_customer_ref: string | null;
   created_at: Generated<Timestamp>;
@@ -1165,6 +1198,8 @@ export interface DB {
   memberships: Memberships;
   meta_lifecycle_requests: MetaLifecycleRequests;
   notifications: Notifications;
+  oauth_clients: OauthClients;
+  oauth_codes: OauthCodes;
   organizations: Organizations;
   post_destinations: PostDestinations;
   post_metric_snapshots: PostMetricSnapshots;
