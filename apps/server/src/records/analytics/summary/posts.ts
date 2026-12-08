@@ -1,5 +1,6 @@
 import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { visibleIn } from '../../../access/post-access/reads.ts';
 import type { DayRange } from '../day-range.ts';
@@ -27,7 +28,7 @@ export async function destinationMetricRows(
         )
         .select(['d.id', 'd.post_id', 'd.social_account_id', 'd.published_at', 'd.remote_url'])
         .where('d.workspace_id', '=', workspaceId)
-        .where('d.state', '=', 'published')
+        .where('d.state', '=', sql.lit('published'))
         .where('d.published_at', '>=', from)
         .where('d.published_at', '<', until)
         .where('d.social_account_id', 'in', accountIds)
