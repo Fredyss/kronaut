@@ -1,84 +1,179 @@
 # ADR-0088: OAuth sign-in for MCP clients
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
 - **Spec:** [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Roadmap](../architecture/09-roadmap.md), [Operations](../architecture/11-operations.md)
-- **Supersedes in part:** [ADR-0072](0072-mcp-transport-and-auth.md) (authentication: API keys only, no `resource_metadata`, `/.well-known/oauth-protected-resource` answers 404)
-- **Extends:** [ADR-0013](0013-access-grants-and-grant-tokens.md) (grant kind `oauth`, token kinds `access` and `refresh`), [ADR-0070](0070-api-key-management-and-rate-limits.md) (grants, rate limits)
+- **Supersedes in part:** [ADR-0072](0072-mcp-transport-and-auth.md) (authentication: API keys only, no `resource_metadata`, `/.well-known/oauth-protected-resource` answers 404, OAuth in Phase 3)
+- **Extends:** [ADR-0013](0013-access-grants-and-grant-tokens.md) (grant kind `oauth`, token kinds `access` and `refresh`), [ADR-0070](0070-api-key-management-and-rate-limits.md) (grants, rate limits), [ADR-0078](0078-egress-is-the-only-network-path.md) (an egress policy)
 
 ## Context
 
-ADR-0072 lets an MCP client in only with a pasted `Authorization: Bearer kro_…` and leaves OAuth with dynamic client registration for Phase 3. Chat apps that run agents in their own cloud can't do that:
+ADR-0072 lets an MCP client in only with a pasted `Authorization: Bearer kro_…` and leaves OAuth for Phase 3. Chat apps that run agents in their own cloud can't do that:
 
-- **ChatGPT:** custom MCP connectors offer only OAuth or no authentication, with no static header (OpenAI, developers.openai.com/api/docs/guides/developer-mode, checked 2026-12-08). A server that needs a login must be an OAuth-protected resource.
-- **Meta Muse:** unclear. No official Meta page describes MCP connectors in the Muse app; third-party guides say it adds remote servers by URL and signs in with OAuth. If it connects at all, it will be the same way.
+- **ChatGPT:** custom MCP connectors offer "OAuth, No authentication, and OAuth or no authentication", with no static header (OpenAI, developers.openai.com/api/docs/guides/developer-mode, checked 2026-12-08). A server that needs a login must be an OAuth-protected resource.
+- **Meta Muse:** no official Meta page describes MCP connectors in the Muse app (searched 2026-12-08). Third-party guides say it adds remote servers by URL with an OAuth sign-in. This is unverified; Muse is checked when this is built.
 - **Clients that take headers** (Claude Code, Claude Desktop, Cursor, Codex, the xAI API) keep working with API keys.
 
-Outcome 1 in [Goal](../GOAL.md) is that an agent does the whole job. The most-used chat agents can't reach Kronaut today, so this can't wait for SaaS.
+Outcome 1 in [Goal](../GOAL.md) is that an agent does the whole job. The most-used chat agents can't reach Kronaut today, so this moves to Phase 2.
 
 The v1 schema already allows it: `access_grants.kind` includes `oauth` with a required `oauth_client_id`, and `grant_tokens.kind` includes `access` and `refresh` with a `family_id`. The `oauth_clients` table was left out as a later additive table (`v1.sql` header).
 
 ## Decision
 
-**Kronaut is its own OAuth 2.1 authorization server for its MCP route.** An OAuth sign-in creates an `oauth` grant. From then on it is a grant like an API key: same `authorize()`, same scopes ∩ sponsor's current role ∩ `access_scopes`, same rate-limit bucket, same never-grantable list. It is not a second authorization path (ADR-0013).
+**Kronaut is its own OAuth 2.1 authorization server for its MCP route.**
+- An OAuth sign-in creates an `oauth` grant. From then on it is a grant like an API key: the same `authorize()`, the same scopes ∩ sponsor's current role ∩ `access_scopes`, and the same never-grantable list. It is not a second authorization path (ADR-0013).
+- **Flow:** authorization code with PKCE (`S256` only).
+- **Public clients only, by choice:** no client secret, and no pre-registered clients. Implicit, password and client-credentials grants are not offered.
 
-**Flow:** authorization code with PKCE (`S256` only). Public clients only: no client secret, no implicit, password or client-credentials grant.
+### Audience
 
-**Discovery** (MCP authorization spec, RFC 9728, RFC 8414):
-- A 401 from `mcp.endpoint` carries `WWW-Authenticate: Bearer realm="kronaut", resource_metadata="<origin>/.well-known/oauth-protected-resource/v1/workspaces/<id>/mcp"`.
-- That per-path document names the resource (the workspace's MCP URL), the authorization server (the instance origin) and the supported scopes. The bare `/.well-known/oauth-protected-resource` stays 404, because a resource is one workspace.
-- `/.well-known/oauth-authorization-server` describes the endpoints below, `code_challenge_methods_supported: ["S256"]`, `token_endpoint_auth_methods_supported: ["none"]` and `client_id_metadata_document_supported: true`.
+The MCP spec requires a server to accept only tokens issued for it.
 
-**Client registration, both ways the MCP spec allows:**
-- **Client ID Metadata Documents:** the `client_id` is an HTTPS URL. Kronaut fetches the document through `packages/egress` (the SSRF policy of ADR-0078), with a size and time limit, and caches it by the URL's cache headers, at most 24 h. The document's `client_id` must equal the URL.
-- **Dynamic client registration** (RFC 7591), for clients that only do DCR: `POST /v1/agent-auth/register`, public route, per-IP `oauth` bucket. It stores the client name, redirect URIs and logo URL, and returns a `client_id` with no secret. Registering grants nothing; only a person's consent does. A registered client that has never been consented to is deleted after 30 days.
-- **Redirect URIs:** exact string match. `https` only, except `http://127.0.0.1` and `http://[::1]` with any port for native clients (RFC 8252).
+- **Access tokens:** an OAuth `access` token is accepted on exactly one resource, the workspace's `mcp.endpoint` named at consent. The tools on that route run their REST routes in-process (`ctx.dispatch`, ADR-0072), and those calls carry the same token.
+- **Everywhere else:** a network request to any other route with an `access` token gets 401, as a `refresh` token does today.
+- **API keys:** they keep working on both REST and MCP.
+- **Consequence:** an OAuth client can't use the REST-only media upload (ADR-0086). It adds media with `add_media_from_url`.
 
-**Consent:**
-- `GET /agent-auth/authorize` is a web page. It needs a signed-in session and sends a signed-out person through login first.
-- The `resource` parameter (RFC 8707) is required and must be one workspace's MCP URL on this host. A missing or foreign resource is an error page, never a redirect.
-- The person must hold `grants:manage` in that workspace, the same right as creating an API key (ADR-0070). They become the grant's sponsor.
-- The page shows the client's name, the redirect host (marked "not verified" for a DCR client), the workspace, and the scopes asked for ∩ the grantable scopes. The person can drop scopes and restrict the grant to brands, locations and channels, as when creating a key. A never-grantable scope is never offered.
-- Allow creates the `oauth` grant and a one-time code. Deny redirects with `access_denied`.
+### Discovery
 
-**Tokens:**
-- `POST /v1/agent-auth/token`, public route, per-IP `oauth` bucket. It handles `authorization_code` and `refresh_token`.
-- **Authorization code:** 256 random bits, single use, 60-second life, bound to the client, redirect URI, PKCE challenge and resource. A second use revokes the grant.
-- **Access token:** opaque, the `kro_<key_id>_<secret>` format, `grant_tokens.kind = 'access'`, a 1-hour life. It is valid only on the workspace in its resource; the existing `bind()` already refuses another workspace.
-- **Refresh token:** same format, `kind = 'refresh'`, rotated on every use within one `family_id`. Reuse of a spent refresh token revokes the whole family and the grant (OAuth 2.1 refresh-token rotation). A family dies 30 days after its last use.
-- Tokens are stored only as HMAC hashes under `grant-token/v1`, as API keys are. No JWTs: every request reads the grant anyway for the sponsor's current role, so a signed token would only add a second revocation problem.
-- `POST /v1/agent-auth/revoke` (RFC 7009) revokes a token, or its family for a refresh token.
+Discovery follows the MCP authorization spec, RFC 9728 and RFC 8414.
 
-**Management:** OAuth grants appear on Settings → API keys under **Connected agents**, with the client's name, sponsor, scopes and last use. Revoking one uses the existing grant revoke (ADR-0070) and kills all its tokens. Audit: `grant.created` with `kind = 'oauth'` and the client id, and `grant.revoked`. Never a token, code or verifier.
+- **401 from `mcp.endpoint`:** carries `WWW-Authenticate: Bearer realm="kronaut", resource_metadata="<origin>/.well-known/oauth-protected-resource/v1/workspaces/<id>/mcp", scope="posts:read"`.
+- **Insufficient scope:** there is no step-up. A tool the grant can't use is hidden from `tools/list` (ADR-0072), so no `insufficient_scope` 403 is sent. A person who wants more scopes consents again.
+- **Protected-resource document:** the per-path document names the resource (the workspace's MCP URL), the authorization server (the instance origin) and `scopes_supported` (the grantable scopes). The bare `/.well-known/oauth-protected-resource` stays 404, because a resource is one workspace.
+- **Authorization-server document:** `/.well-known/oauth-authorization-server` describes the endpoints below. It also declares `code_challenge_methods_supported: ["S256"]`, `token_endpoint_auth_methods_supported: ["none"]` and `client_id_metadata_document_supported: true`.
 
-**Host, Origin and Access:**
-- The token, register and revoke endpoints and both `/.well-known` documents are bound with `sameHost`, like `mcp.endpoint`.
-- They answer without `Origin` checks, because chat apps call them server-to-server.
-- Behind Cloudflare Access, these paths and `/v1/workspaces/*/mcp` need a bypass policy. A chat app's cloud can't send a service token, so the OAuth token alone protects them.
+### Client registration
 
-**Schema:** one additive migration.
-- An `oauth_clients` table: id, the `client_id` (URL or generated), `registration` (`metadata_document | dynamic`), name, redirect URIs, logo URL, `created_at` and `last_consented_at`.
-- An `oauth_codes` table holding hashed codes with their bindings.
-- A foreign key from `access_grants.oauth_client_id` to `oauth_clients`, added `NOT VALID`, then `VALIDATE`.
-- The tables are instance-wide, not per workspace: one ChatGPT client serves every workspace on the instance. They are read and written only through `SECURITY DEFINER` functions, like the other cross-tenant data.
+The MCP spec lists pre-registration, then Client ID Metadata Documents (SHOULD), then dynamic client registration (MAY). Kronaut offers the last two.
+
+**Client ID Metadata Documents:**
+- The `client_id` is an HTTPS URL. Kronaut fetches the document through a dedicated egress policy, `CLIENT_METADATA_EGRESS`: any public host, port 443, 5 s, 64 KB, no redirects.
+- It caches the document by its cache headers, at most 24 h. The document's `client_id` must equal the URL.
+
+**Dynamic client registration (RFC 7591):**
+- Route: `POST /v1/agent-auth/register`, public.
+- It stores the client name and redirect URIs, and returns a `client_id` with no secret. A logo is ignored, because the consent page's CSP can't load foreign images.
+- Registering grants nothing; only a person's consent does.
+- The `instance_retention` purge deletes a registered client that nobody has consented to after 30 days.
+
+**Redirect URIs:**
+- Exact string match.
+- `https` only, except `http://127.0.0.1` and `http://[::1]` with any port for native clients (RFC 8252).
+
+### Consent
+
+**`GET /agent-auth/authorize`:**
+- It is a web page. It needs a signed-in session, and sends a signed-out person through login first.
+- **Validation:** it first checks `client_id`, `redirect_uri` and `resource`.
+  - An unknown client, a redirect URI that doesn't match, or a resource that isn't one workspace's MCP URL on this host gets an error page. It never redirects.
+  - Only after these checks pass may an error, or a Deny, redirect to the client with `error`.
+- **Who may consent:** the person must hold `grants:manage` in that workspace (owners and admins), the same right as creating an API key (ADR-0070).
+  - A restricted member can't consent to a workspace-wide grant, as with keys.
+  - The person becomes the grant's sponsor.
+- **What the page shows:**
+  - the client's name;
+  - the **client_id's host** for a metadata-document client, and "not verified" for a DCR client;
+  - the redirect host, with a warning when it is a loopback address;
+  - the workspace;
+  - the requested scopes ∩ the grantable scopes.
+- **Narrowing:** the person can drop scopes and restrict the grant to brands, locations and channels, as when creating a key.
+  - `posts:read` is always included and can't be dropped, because MCP needs it to connect (ADR-0072).
+  - A never-grantable scope is never offered.
+
+**Consent submit:** `POST /v1/workspaces/:workspaceId/agent-auth/consent`.
+- Session only, with action `grants:manage`.
+- It is protected like every session write, by the `SameSite=Lax` session cookie. The page can't be framed (`frame-ancestors 'none'`). The build PR adds a CSRF test for this route.
+- **Allow:** stores a one-time code with the consent: workspace, sponsor, client, redirect URI, PKCE challenge, resource, scopes and access rows. No grant is created yet.
+
+### Tokens
+
+**Token endpoint:** `POST /v1/agent-auth/token`, public. It handles `authorization_code` and `refresh_token`.
+
+**Authorization code:**
+- 256 random bits, stored as a hash, single use, with a 60-second life.
+- Redeeming it checks the client, redirect URI, PKCE verifier and resource.
+- **A valid redeem** creates the `oauth` grant, its first tokens and `grant.created`, in one transaction. A code nobody redeems leaves no grant, and is deleted by the retention purge.
+- **A second redeem** revokes the grant.
+
+**Access token:**
+- Opaque, in the `kro_<key_id>_<secret>` format, `grant_tokens.kind = 'access'`, with a 1-hour life.
+- Its audience is the one resource above.
+
+**Refresh token:**
+- Same format, `kind = 'refresh'`, rotated on every use within one `family_id`. Rotation is required for public clients.
+- **Reuse grace:** a client may refresh twice in parallel. A spent refresh token presented within 60 s of its rotation gets `invalid_grant` and changes nothing.
+- **Reuse after the grace:** revokes the family and the grant, the OAuth 2.1 reuse rule.
+- **Lifetime:** a family dies 30 days after its last use, and 365 days after the consent at most. Then the person consents again.
+
+**Grant:** no `expires_at` and no `rate_limit_per_min` are set at consent, so the 300-a-minute default applies (ADR-0070).
+
+**Storage:** tokens are stored only as HMAC hashes under `grant-token/v1`, as API keys are.
+- No JWTs: every request reads the grant anyway for the sponsor's current role.
+- A signed token would only add a second revocation problem.
+
+**Revoke endpoint:** `POST /v1/agent-auth/revoke` (RFC 7009) revokes a token, or the whole family for a refresh token.
+
+### Rate limits
+
+- **Register:** a new per-IP family `agent_auth`, at 10 a minute.
+- **Token and revoke:** a new bucket per client, `endpoint:client:<oauth client uuid>`, at 600 a minute. A chat app calls from a few addresses for all its users, so a per-IP bucket would throttle all of them at once.
+- Both keys fit the existing `endpoint:` prefix of the `rate_buckets` CHECK.
+- The `oauth` family stays for channel connects and provider documents.
+
+### Management
+
+- OAuth grants appear on Settings → API keys under **Connected agents**, with the client's name, sponsor, scopes and last use.
+- Revoking one uses the existing grant revoke (ADR-0070) and kills all its tokens.
+- **Audit:** `grant.created` with `kind = 'oauth'` and the client id, and `grant.revoked`. Never a token, code or verifier.
+
+### Host, Origin and Access
+
+- **`sameHost`:** the token, register and revoke endpoints and both `/.well-known` documents are bound with it, like `mcp.endpoint`.
+  - Chat apps call them server-to-server without an `Origin`, which passes.
+  - A request that carries a foreign `Origin` gets 403 as today, so clients running in a browser are not supported.
+- **Cloudflare Access:** the server's own Access check gains exemptions in `accessExempt`, so a chat app's cloud, which can't send a service token, gets through. The exempt paths are:
+  - the agent-auth token, register and revoke routes;
+  - both `/.well-known` documents;
+  - `POST /v1/workspaces/*/mcp` from a request that carries no Access assertion.
+
+  The OAuth token or API key alone then protects these paths, and the operator adds a matching Bypass application. The consent page and its submit stay behind Access, because the person signs in there.
+
+### Schema
+
+One additive migration:
+- **`oauth_clients`:** `id` (uuid), `client_id` (the URL or a generated id, unique), `registration` (`metadata_document | dynamic`, text + CHECK), name, redirect URIs, `created_at` and `last_consented_at`.
+- **`oauth_codes`:** the hashed code with its consent payload, as described under Tokens.
+- **Foreign key:** from `access_grants.oauth_client_id` to `oauth_clients.id`, added `NOT VALID`, then `VALIDATE`.
+- **Instance-wide tables:** one ChatGPT client serves every workspace. They get the default-deny grants of every global table. They are read and written only through `SECURITY DEFINER` functions on the definer allowlist (ADR-0056). Their purge joins `purge_instance_retention`.
 
 ## Options considered
 
 - **Chosen:** the decision above.
-- Rejected: keeping OAuth in Phase 3. ChatGPT, and likely Muse, then can't connect at all, which works against Outcome 1 now.
-- Rejected: an external identity provider (Auth0, Keycloak, Cloudflare Access as the authorization server). It adds a second stateful service to a stack that has only Postgres, and the consent must know Kronaut's scopes and resources anyway.
+- Rejected: keeping OAuth in Phase 3. ChatGPT, and likely Muse, can't connect until then.
+- Rejected: an external identity provider (Auth0, Keycloak, Cloudflare Access as the authorization server). It adds a second stateful service to a stack that has only Postgres. The consent must know Kronaut's scopes and resources anyway.
 - Rejected: only DCR. The 2025-11-25 MCP spec prefers Client ID Metadata Documents, and clients are moving to them.
-- Rejected: only Client ID Metadata Documents. Clients that only do DCR could not connect.
-- Rejected: JWT access tokens. See Tokens above.
-- Rejected: letting any member consent with their own role. That would let an editor create a credential, which only owners and admins can do today (ADR-0070). It can be widened later by its own ADR.
-- Rejected: one OAuth grant for many workspaces. Every grant route is workspace-bound, and a resource per workspace keeps `bind()` unchanged.
+- Rejected: only Client ID Metadata Documents. Clients that do only DCR could not connect.
+- Rejected: pre-registered clients with secrets. Each instance would need a manual setup per chat app.
+- Rejected: OAuth access tokens on the whole REST API. It breaks the MCP spec's audience rule; agents that need REST use an API key.
+- Rejected: JWT access tokens. See Tokens.
+- Rejected: letting any member consent with their own role. Only owners and admins create credentials today (ADR-0070); the maintainer kept that on 2026-12-08.
+- Rejected: one OAuth grant for many workspaces. Every grant route is workspace-bound, and one resource per workspace keeps `bind()` unchanged.
+- Rejected: creating the grant at consent. A code that is never redeemed would leave a grant without tokens in the list and the audit log.
 
 ## Consequences
 
-- ChatGPT, and any MCP client that follows the MCP authorization spec, can connect without a pasted key. Whether Muse can is checked when it is built.
-- The instance must be reachable from the internet over HTTPS for these clients. A server reachable only on a LAN or through Cloudflare Access without a bypass can't be used from a chat app's cloud.
-- New public routes enter the public-route snapshot (ADR-0081). [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Operations](../architecture/11-operations.md) and the [Self-hosting guide](../guides/self-hosting.md) change in the build PRs. The [Roadmap](../architecture/09-roadmap.md) moves "MCP OAuth/DCR" from Phase 3 to Phase 2.
-- A DCR endpoint is open to anyone. The per-IP bucket, the 30-day purge of unconsented clients and the "not verified" label limit the abuse. Consent stays the only way to a grant.
-- Revisit when: the MCP authorization spec changes its required registration method, a client needs a confidential-client flow, or members other than owners and admins need to connect their own agents.
+- ChatGPT, and any MCP client that follows the MCP authorization spec, can connect without a pasted key. Whether Muse can is checked when this is built.
+- **Reachability:** the instance must be reachable from the internet over HTTPS for these clients. A server only on a LAN can't be used from a chat app's cloud.
+- **Docs that change in the build PRs:**
+  - New public routes enter the public-route snapshot (ADR-0081).
+  - [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Operations](../architecture/11-operations.md), the [Self-hosting guide](../guides/self-hosting.md) (the Access bypass paths) and the [Connect an agent guide](../guides/connect-an-agent.md) change as each part lands.
+  - The [Roadmap](../architecture/09-roadmap.md) moves "MCP OAuth/DCR" to Phase 2 now.
+- **The open DCR endpoint:** anyone can call it. The per-IP bucket, the 30-day purge of clients nobody consented to and the "not verified" label limit the abuse. Consent stays the only way to a grant.
+- **Re-consent:** a chat app's connection needs a fresh consent at least once a year.
+- **Revisit when:**
+  - the MCP authorization spec changes its required registration method;
+  - a client needs a confidential-client flow or REST access over OAuth;
+  - members other than owners and admins need to connect their own agents.

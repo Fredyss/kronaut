@@ -74,6 +74,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
   - Webhooks UI: done.
   - Public API + API keys UI + per-key rate limits: done.
   - MCP (19 tools, with the six planning tools of ADR-0086): done.
+  - MCP OAuth sign-in for chat apps such as ChatGPT (grant kind `oauth`, ADR-0088): open.
   - AI (per-network rewrite, hashtags, alt text, optional image gen): open.
 - **Admin:**
   - Per-provider **setup guides** with caveats: done as in-app guides (ADR-0073, ADR-0074). Registering an app stays in the CLI.
@@ -88,6 +89,5 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 - Stripe on top of the entitlements seam.
 - Location UI.
 - Infrastructure: R2 + Worker media, split fetcher + media-worker containers.
-- MCP OAuth/DCR (grant kind `oauth`).
 - OTel, PWA, a status page.
 - RLS stays `ENABLE` with the non-owner role (already in place since Phase 0); there is no FORCE migration.
