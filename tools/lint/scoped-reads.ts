@@ -1,15 +1,7 @@
-import { maskCode } from './mask-code.ts';
+import ts from 'typescript-api';
 import { isTesting } from './structure.ts';
 
 const SERVER_SOURCE = /^apps\/server\/src\/.+\.ts$/;
-const AUTHORIZE_CALL = /\.authorize\(\s*'/g;
-const RECEIVER = /[\w$.]*$/;
-const PREFIX_KEYWORD = /\b(?:await|void)\s*$/;
-const STATEMENT_START =
-  /(?:^|[;{})]|\belse|(?:^|[\n;{}:])[ \t]*(?:case[ \t]+[^\s:][^\n;{}]*|default[ \t]*):)$/;
-const STATEMENT_END = /^\s*;/;
-const POST_ID_KEY = /^postId\s*(?:$|:\s*(?!undefined\b|void\b)\S)/;
-const NON_EMPTY_UNITS_KEY = /^units\s*:\s*\[\s*(?!\.\.\.)[^\s\]]/;
 
 export type ScopedReadException = {
   reason: string;
@@ -60,64 +52,98 @@ export function readScopesIn(actionsSource: string): ReadonlySet<string> {
   return new Set([...list.matchAll(/'([a-z_]+:read)'/g)].map((match) => match[1] ?? ''));
 }
 
-function lineOf(source: string, index: number): number {
-  return source.slice(0, index).split('\n').length;
-}
+type Call = { readonly line: number; readonly text: string };
 
-function closingParen(source: string, open: number): number {
-  let depth = 0;
-  for (let i = open; i < source.length; i += 1) {
-    if (source[i] === '(') depth += 1;
-    if (source[i] === ')') depth -= 1;
-    if (depth === 0) return i;
+function droppedExpressions(expression: ts.Expression): ts.Expression[] {
+  if (ts.isAwaitExpression(expression) || ts.isVoidExpression(expression)) {
+    return droppedExpressions(expression.expression);
   }
-  return source.length;
-}
-
-function topLevelArgs(args: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < args.length; i += 1) {
-    const char = args[i] ?? '';
-    if ('([{'.includes(char)) depth += 1;
-    if (')]}'.includes(char)) depth -= 1;
-    if (char === ',' && depth === 0) {
-      parts.push(args.slice(start, i).trim());
-      start = i + 1;
+  if (ts.isParenthesizedExpression(expression) || ts.isNonNullExpression(expression)) {
+    return droppedExpressions(expression.expression);
+  }
+  if (ts.isConditionalExpression(expression)) {
+    return [
+      ...droppedExpressions(expression.whenTrue),
+      ...droppedExpressions(expression.whenFalse),
+    ];
+  }
+  if (ts.isBinaryExpression(expression)) {
+    const kind = expression.operatorToken.kind;
+    if (kind === ts.SyntaxKind.CommaToken) {
+      return [...droppedExpressions(expression.left), ...droppedExpressions(expression.right)];
     }
+    if (LOGICAL.has(kind)) return droppedExpressions(expression.right);
   }
-  return [...parts, args.slice(start).trim()];
+  return [expression];
 }
 
-function isDiscarded(before: string): boolean {
-  let prefix = before.trimEnd();
-  while (PREFIX_KEYWORD.test(prefix)) prefix = prefix.replace(PREFIX_KEYWORD, '').trimEnd();
-  return STATEMENT_START.test(prefix);
+const LOGICAL: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+]);
+
+function readAction(call: ts.CallExpression, scopes: ReadonlySet<string>): boolean {
+  const callee = call.expression;
+  const action = call.arguments[0];
+  return (
+    ts.isPropertyAccessExpression(callee) &&
+    callee.name.text === 'authorize' &&
+    action !== undefined &&
+    ts.isStringLiteralLike(action) &&
+    scopes.has(action.text)
+  );
 }
 
-function isNarrowed(resource: string): boolean {
-  if (!resource.startsWith('{') || !resource.endsWith('}')) return false;
-  const keys = topLevelArgs(resource.slice(1, -1));
-  return keys.some((key) => POST_ID_KEY.test(key) || NON_EMPTY_UNITS_KEY.test(key));
+function propertyName(property: ts.ObjectLiteralElementLike): string | undefined {
+  const name = property.name;
+  return name !== undefined && (ts.isIdentifier(name) || ts.isStringLiteral(name))
+    ? name.text
+    : undefined;
 }
 
-type Call = { readonly start: number; readonly text: string };
+function isUndefined(value: ts.Expression): boolean {
+  return (ts.isIdentifier(value) && value.text === 'undefined') || ts.isVoidExpression(value);
+}
 
-function discardedReads(source: string, scopes: ReadonlySet<string>): Call[] {
-  const code = maskCode(source);
-  return [...code.matchAll(AUTHORIZE_CALL)].flatMap((match) => {
-    const quote = match.index + match[0].length;
-    if (!scopes.has(source.slice(quote, source.indexOf("'", quote)))) return [];
-    const start = match.index - (RECEIVER.exec(code.slice(0, match.index))?.[0].length ?? 0);
-    if (!isDiscarded(code.slice(0, start))) return [];
-    const open = code.indexOf('(', match.index);
-    const end = closingParen(code, open);
-    if (!STATEMENT_END.test(code.slice(end + 1))) return [];
-    const resource = topLevelArgs(code.slice(open + 1, end))[1] ?? '';
-    if (isNarrowed(resource)) return [];
-    return [{ start, text: source.slice(start, end + 1).replace(/\s+/g, ' ') }];
-  });
+function narrows(property: ts.ObjectLiteralElementLike): boolean {
+  const name = propertyName(property);
+  if (name === 'postId') {
+    return (
+      ts.isShorthandPropertyAssignment(property) ||
+      (ts.isPropertyAssignment(property) && !isUndefined(property.initializer))
+    );
+  }
+  if (name !== 'units' || !ts.isPropertyAssignment(property)) return false;
+  const units = property.initializer;
+  const first = ts.isArrayLiteralExpression(units) ? units.elements[0] : undefined;
+  return first !== undefined && !ts.isSpreadElement(first);
+}
+
+function isNarrowed(resource: ts.Expression | undefined): boolean {
+  return (
+    resource !== undefined &&
+    ts.isObjectLiteralExpression(resource) &&
+    resource.properties.some(narrows)
+  );
+}
+
+function discardedReads(file: string, source: string, scopes: ReadonlySet<string>): Call[] {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const found: Call[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isExpressionStatement(node)) {
+      for (const dropped of droppedExpressions(node.expression)) {
+        if (!ts.isCallExpression(dropped) || !readAction(dropped, scopes)) continue;
+        if (isNarrowed(dropped.arguments[1])) continue;
+        const line = tree.getLineAndCharacterOfPosition(dropped.getStart(tree)).line + 1;
+        found.push({ line, text: dropped.getText(tree).replace(/\s+/g, ' ') });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(tree);
+  return found;
 }
 
 function fileDiscards(
@@ -127,9 +153,9 @@ function fileDiscards(
   allowed: ScopedReadException | undefined,
 ) {
   const calls = [...(allowed?.calls ?? [])];
-  return discardedReads(source, scopes).flatMap((call) => {
+  return discardedReads(file, source, scopes).flatMap((call) => {
     const known = calls.indexOf(call.text);
-    if (known === -1) return [`${file}:${lineOf(source, call.start)}`];
+    if (known === -1) return [`${file}:${call.line}`];
     calls.splice(known, 1);
     return [];
   });

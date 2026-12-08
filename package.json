@@ -32,6 +32,7 @@
     "happy-dom": "catalog:",
     "jscpd": "catalog:",
     "typescript": "catalog:",
+    "typescript-api": "catalog:codegen",
     "vitest": "catalog:"
   }
 }
