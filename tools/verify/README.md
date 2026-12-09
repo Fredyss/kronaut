@@ -21,7 +21,7 @@ pnpm verify:launch
 pnpm verify:doctor
 ```
 
-Read-only. Checks the process, `GET /readyz` and the signed-in session (`GET /v1/me`). Run it before the first drive and after every failed drive. A `FAIL` line names the next command.
+Read-only. Checks the process, `GET /healthz` (not `/readyz`: no publish worker runs, so readiness stays 503) and the signed-in session (`GET /v1/me`). Run it before the first drive and after every failed drive. A `FAIL` line names the next command.
 
 ## Drive
 
@@ -39,7 +39,7 @@ pnpm verify:drive <feature> [--headed]
 
 Each drive writes `.verify/evidence/<time>-<feature>/`:
 
-- `NN-<step>.png`: a full-page screenshot after each step, and after the failed one;
+- `NN-<step>.png`: a screenshot of the viewport after each step, and after the failed one (not full-page: resizing closes open menus);
 - `trace.zip`: the Playwright trace (`pnpm --filter @kronaut/server exec playwright show-trace <path>`);
 - `result.json`: the steps, `ok`, the failed step and its error.
 

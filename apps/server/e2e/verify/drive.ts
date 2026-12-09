@@ -38,7 +38,8 @@ async function drive(browser: Browser, feature: string, baseUrl: string): Promis
       failure = { step: step.name, error: (err as Error).message };
     }
     const screenshot = join(folder, screenshotName(index, step.name));
-    await page.screenshot({ path: screenshot, fullPage: true });
+    // A full-page shot resizes the viewport, which closes open menus and popups.
+    await page.screenshot({ path: screenshot });
     records.push({ name: step.name, screenshot: relative(REPO, screenshot) });
     if (failure !== null) break;
   }

@@ -36,7 +36,7 @@ async function checks(): Promise<readonly Check[]> {
   const { baseUrl, pid } = read.state;
   return [
     { name: 'process', ok: true, detail: `pid ${pid}, ${baseUrl}` },
-    await probe(baseUrl, '/readyz', false),
+    await probe(baseUrl, '/healthz', false),
     await probe(baseUrl, '/v1/me', true),
   ];
 }
