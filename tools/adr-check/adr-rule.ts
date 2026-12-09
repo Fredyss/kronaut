@@ -3,7 +3,12 @@ export type Git = (...args: string[]) => { ok: boolean; out: string };
 export interface Io {
   git: Git;
   readFile: (path: string) => string | null;
-  adrFiles: () => string[];
+  adrFiles: () => AdrEntry[];
+}
+
+export interface AdrEntry {
+  name: string;
+  isFile: boolean;
 }
 
 const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
@@ -28,24 +33,25 @@ export function editProblem(
   path: string,
   before: string,
   after: string | null,
-  adrFiles: string[],
+  adrFiles: AdrEntry[],
 ): string | null {
-  if (statusOf(before)?.startsWith('Proposed')) return null;
+  const was = statusOf(before);
+  if (was?.startsWith('Proposed')) return null;
   if (after === null)
     return `${path} is an accepted ADR and is gone (deleted, renamed or no longer a plain file). Restore it; a change of mind is a new ADR that supersedes it.`;
   if (withoutStatus(before) === withoutStatus(after)) {
     const status = statusOf(after) ?? '';
-    if (status === statusOf(before)) return null;
-    const target = supersededBy(status);
+    if (status === was) return null;
+    const target = was === 'Accepted' ? supersededBy(status) : null;
     const own = ADR_FILE.exec(path)?.[1] ?? '9999';
-    if (target !== null && target > own && adrFiles.some((name) => isAdrFile(name, target)))
+    if (target !== null && target > own && adrFiles.some((entry) => isAdrFile(entry, target)))
       return null;
   }
-  return `${path} is an accepted ADR and was edited. Revert it and add a new ADR that supersedes it; the old one may change only its status line, to "Superseded by ADR-NNNN" naming that newer ADR.`;
+  return `${path} is an accepted ADR and was edited. Revert it and add a new ADR that supersedes it; an accepted ADR may change only its status line, once, to "Superseded by ADR-NNNN" naming that newer ADR.`;
 }
 
-function isAdrFile(name: string, number: string): boolean {
-  return ADR_FILE.exec(`docs/adr/${name}`)?.[1] === number;
+function isAdrFile(entry: AdrEntry, number: string): boolean {
+  return entry.isFile && ADR_FILE.exec(`docs/adr/${entry.name}`)?.[1] === number;
 }
 
 export function adrProblems(ref: string, io: Io): string[] {

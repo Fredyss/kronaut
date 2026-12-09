@@ -9,8 +9,9 @@ const known = [
   '0042-approval-policy-defaults.md',
   '0090-approval-policy-revised.md',
   '0091-not-an-adr.txt',
+  '0095-third-revision.md',
   'README.md',
-];
+].map((name) => ({ name, isFile: true }));
 
 function io(diff: string, files: Record<string, string>, base: Record<string, string>): Io {
   return {
@@ -64,6 +65,19 @@ describe('editProblem', () => {
     expect(editProblem(PATH, adr('Accepted'), adr('Superseded by ADR-0091'), known)).toMatch(
       /was edited/,
     );
+  });
+
+  it('refuses a target that is a symlink or a folder', () => {
+    const linked = [{ name: '0099-approval-policy-revised.md', isFile: false }];
+    expect(editProblem(PATH, adr('Accepted'), adr('Superseded by ADR-0099'), linked)).toMatch(
+      /was edited/,
+    );
+  });
+
+  it('refuses re-pointing an ADR that is already superseded', () => {
+    expect(
+      editProblem(PATH, adr('Superseded by ADR-0090'), adr('Superseded by ADR-0095'), known),
+    ).toMatch(/was edited/);
   });
 
   it('refuses an older ADR as the target, so two ADRs cannot supersede each other', () => {

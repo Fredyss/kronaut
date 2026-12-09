@@ -15,9 +15,10 @@ const problems = adrProblems(process.argv[2] ?? 'origin/main', {
     }
   },
   adrFiles: () =>
-    readdirSync('docs/adr', { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name),
+    readdirSync('docs/adr', { withFileTypes: true }).map((entry) => ({
+      name: entry.name,
+      isFile: entry.isFile(),
+    })),
 });
 for (const problem of problems) process.stderr.write(`${problem}\n`);
 process.exit(problems.length === 0 ? 0 : 1);
