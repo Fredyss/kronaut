@@ -12,7 +12,7 @@ A self-hostable social media scheduler. TypeScript on Node 24, Postgres 17 as th
 2. `packages/db/schema/v1.sql` plus `packages/db/migrations/` in order: the normative schema. `v1.sql` is the frozen, checksummed baseline (migration 1); never edit it, add a migration instead.
 3. `docs/architecture/`: stack, contracts, pipeline, security, phases and ops. Start at its README.
 4. `docs/reference/`: provider facts and the security and reliability test catalogues.
-5. `docs/specs/`: PRDs and their factory tasks. They work inside 1–3, never against them.
+5. `docs/specs/`: open PRDs and their factory tasks, deleted once merged. They work inside 1–3, never against them.
 
 Domain terms (post, destination, channel…) are defined in [Glossary](GLOSSARY.md); use them as written.
 
@@ -81,7 +81,7 @@ Read [Fixing review findings](docs/guides/fixing-review-findings.md) once per se
 ## Commands
 
 - `pnpm check`: Biome + jscpd (≤ 1% duplication; `pnpm dup` lists the clones) + `tsc -b` + Vitest (including the structure rules in `tools/lint/`) + `pnpm licenses:check`. It must pass before any task counts as done.
-- `pnpm gate`: `check` + `gen:check` (the SDK client matches `openapi.json`) + web build + size budgets + no-sourcemap check + `fallow`, which is what the CI `check` and `fallow` jobs run. The pre-push hook in `tools/git-hooks/` runs it on every push of the checked-out commit, plus `pnpm test:db` when Docker is up and the push changes anything in `apps/server` or `packages`, a `.sql` file, `vitest.db.config.ts`, `pnpm-workspace.yaml` or `pnpm-lock.yaml`, or the hook cannot tell what the push changes. It refuses a push while changed or untracked files sit in the working tree; `pnpm install` sets the hook up.
+- `pnpm gate`: `check` + `gen:check` (the SDK client matches `openapi.json`) + `tools/adr-check` (no accepted ADR edited against `origin/main`) + web build + size budgets + no-sourcemap check + `fallow`, which is what the CI `check` and `fallow` jobs run. The pre-push hook in `tools/git-hooks/` runs it on every push of the checked-out commit, plus `pnpm test:db` when Docker is up and the push changes anything in `apps/server` or `packages`, a `.sql` file, `vitest.db.config.ts`, `pnpm-workspace.yaml` or `pnpm-lock.yaml`, or the hook cannot tell what the push changes. It refuses a push while changed or untracked files sit in the working tree; `pnpm install` sets the hook up.
 - `pnpm format`: apply Biome fixes.
 - `pnpm typecheck`, `pnpm test`, `pnpm lint`: the parts of `check`.
 - `pnpm fallow`: the CI gate for unused code, unused dependencies and import cycles. It fails only on findings the branch adds against `origin/main`; config in `.fallowrc.json`. `pnpm exec fallow dead-code` lists the whole backlog.

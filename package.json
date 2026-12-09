@@ -10,7 +10,7 @@
   },
   "scripts": {
     "check": "biome check . && jscpd && tsc -b && vitest run && pnpm licenses:check",
-    "gate": "pnpm check && pnpm gen:check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
+    "gate": "pnpm check && pnpm gen:check && node tools/adr-check/check.ts &&pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
     "lint": "biome check .",
     "dup": "jscpd --reporters console",
     "fallow": "fallow audit",
