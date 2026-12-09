@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import * as en from '@kronaut/i18n/messages/en';
 import { chromium, expect } from '@playwright/test';
@@ -5,7 +6,9 @@ import { Temporal } from 'temporal-polyfill';
 import { OWNER, TIME_ZONE } from '../env.ts';
 import { type Instance, startInstance } from '../instance.ts';
 import { claimLaunch, releaseLaunch } from './lock.ts';
-import { AUTH_FILE, clearState, readLiveState, writeState } from './state.ts';
+import { shutdownOnce } from './shutdown.ts';
+import { AUTH_FILE, clearState, writeState } from './state.ts';
+import { advice, readStatus } from './status.ts';
 
 async function signIn(instance: Instance): Promise<void> {
   const password = randomBytes(18).toString('base64url');
@@ -27,54 +30,57 @@ async function signIn(instance: Instance): Promise<void> {
   }
 }
 
-function stopOnSignal(started: Promise<Instance>): void {
-  let stopping = false;
-  const stop = async (): Promise<void> => {
-    if (stopping) return;
-    stopping = true;
-    clearState();
-    await started.then(
-      (instance) => instance.stop(),
-      () => undefined,
-    );
-    releaseLaunch(process.pid);
-    process.exit(0);
-  };
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
+function buildWeb(): void {
+  const build = spawnSync('pnpm', ['--filter', '@kronaut/web', 'build'], { stdio: 'inherit' });
+  if (build.status !== 0) throw new Error('the web build failed');
 }
 
 async function claim(): Promise<void> {
-  const existing = await readLiveState();
-  if (existing.kind === 'running') {
-    throw new Error(
-      `an instance is already running at ${existing.state.baseUrl} (pid ${existing.state.pid}); run pnpm verify:cleanup first`,
-    );
+  const status = await readStatus();
+  if (status.kind === 'running' || status.kind === 'starting' || status.kind === 'unanswered') {
+    throw new Error(advice(status));
   }
-  const held = claimLaunch(process.pid, Temporal.Now.instant().epochMilliseconds);
-  if (held !== null) {
-    throw new Error(
-      `another launch (pid ${held.pid}) is starting; wait for its ready line, or stop it with Ctrl-C`,
-    );
+  const got = claimLaunch(process.pid, Temporal.Now.instant().epochMilliseconds);
+  if (!got.claimed) {
+    throw new Error(`${got.by} holds .verify/launch.lock and is starting; wait for its ready line`);
   }
   clearState();
 }
 
+function stopOnSignal(shutdown: () => Promise<void>): void {
+  let signalled = false;
+  const onSignal = async (): Promise<void> => {
+    if (signalled) process.exit(130);
+    signalled = true;
+    await shutdown().catch((err: unknown) => process.stderr.write(`stop failed: ${String(err)}\n`));
+    process.exit(0);
+  };
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
+}
+
 async function main(): Promise<void> {
   await claim();
-  const started = startInstance();
-  stopOnSignal(started);
+  const release = () => {
+    clearState();
+    releaseLaunch(process.pid);
+  };
+  let started: Promise<Instance>;
+  try {
+    buildWeb();
+    started = startInstance();
+  } catch (err) {
+    release();
+    throw err;
+  }
+  const shutdown = shutdownOnce(started, release);
+  stopOnSignal(shutdown);
   let instance: Instance;
   try {
     instance = await started;
     await signIn(instance);
   } catch (err) {
-    clearState();
-    await started.then(
-      (running) => running.stop(),
-      () => undefined,
-    );
-    releaseLaunch(process.pid);
+    await shutdown().catch(() => undefined);
     throw err;
   }
   writeState({

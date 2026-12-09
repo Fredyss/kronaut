@@ -8,7 +8,8 @@ import { drives } from './drives/index.ts';
 import type { Drive } from './drives/support.ts';
 import { type DriveResult, runFolder, screenshotName } from './evidence.ts';
 import { parseDriveArgs, runDrive } from './run.ts';
-import { AUTH_FILE, EVIDENCE_DIR, readLiveState, VERIFY_DIR } from './state.ts';
+import { AUTH_FILE, EVIDENCE_DIR, VERIFY_DIR } from './state.ts';
+import { advice, readStatus } from './status.ts';
 
 const REPO = dirname(VERIFY_DIR);
 
@@ -80,8 +81,8 @@ async function main(): Promise<boolean> {
   if (args.feature === null) usage('usage: pnpm verify:drive <feature> [--headed]');
   const steps = args.known ? drives[args.feature] : undefined;
   if (steps === undefined) usage(`unknown feature: ${args.feature}`);
-  const read = await readLiveState();
-  if (read.kind !== 'running') usage('no running instance; run pnpm verify:launch first');
+  const read = await readStatus();
+  if (read.kind !== 'running') usage(advice(read));
   const browser = await chromium.launch({ headless: !args.headed });
   try {
     const result = await drive(browser, args.feature, steps, read.state.baseUrl);

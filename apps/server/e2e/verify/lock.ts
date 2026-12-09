@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import * as z from 'zod';
 import { isAlive, VERIFY_DIR } from './state.ts';
 
@@ -29,36 +29,39 @@ export function lockHeld(
   return nowMs - lock.at < LOCK_TTL_MS && alive(lock.pid) ? lock : null;
 }
 
-function readLock(): string | null {
+function readLock(file: string): string | null {
   try {
-    return readFileSync(LOCK_FILE, 'utf8');
+    return readFileSync(file, 'utf8');
   } catch {
     return null;
   }
 }
 
-export function heldLaunch(nowMs: number): Lock | null {
-  return lockHeld(readLock(), isAlive, nowMs);
+export function heldLaunch(nowMs: number, file = LOCK_FILE): Lock | null {
+  return lockHeld(readLock(file), isAlive, nowMs);
 }
 
-export function claimLaunch(pid: number, nowMs: number): Lock | null {
-  mkdirSync(VERIFY_DIR, { recursive: true });
-  const held = heldLaunch(nowMs);
-  if (held !== null) return held;
-  rmSync(LOCK_FILE, { force: true });
+export type Claim = { readonly claimed: true } | { readonly claimed: false; readonly by: string };
+
+export function claimLaunch(pid: number, nowMs: number, file = LOCK_FILE): Claim {
+  mkdirSync(dirname(file), { recursive: true });
+  const held = heldLaunch(nowMs, file);
+  if (held !== null) return { claimed: false, by: `pid ${held.pid}` };
+  rmSync(file, { force: true });
   try {
-    writeFileSync(LOCK_FILE, JSON.stringify({ pid, at: nowMs }), { flag: 'wx' });
-    return null;
+    writeFileSync(file, JSON.stringify({ pid, at: nowMs }), { flag: 'wx' });
+    return { claimed: true };
   } catch {
-    return parseLock(readLock()) ?? { pid, at: nowMs };
+    const winner = parseLock(readLock(file));
+    return { claimed: false, by: winner === null ? 'another launch' : `pid ${winner.pid}` };
   }
 }
 
-export function releaseLaunch(pid: number): void {
-  const lock = parseLock(readLock());
-  if (lock === null || lock.pid === pid) rmSync(LOCK_FILE, { force: true });
+export function releaseLaunch(pid: number, file = LOCK_FILE): void {
+  const lock = parseLock(readLock(file));
+  if (lock === null || lock.pid === pid) rmSync(file, { force: true });
 }
 
-export function dropLaunchLock(): void {
-  rmSync(LOCK_FILE, { force: true });
+export function dropLaunchLock(file = LOCK_FILE): void {
+  rmSync(file, { force: true });
 }

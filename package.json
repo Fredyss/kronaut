@@ -22,7 +22,7 @@
     "tlds:update": "node tools/tlds/update.ts",
     "clean": "tsc -b --clean",
     "test:db": "vitest run --config vitest.db.config.ts",
-    "verify:launch": "pnpm --filter @kronaut/web build && node apps/server/e2e/verify/launch.ts",
+    "verify:launch": "node apps/server/e2e/verify/launch.ts",
     "verify:doctor": "node apps/server/e2e/verify/doctor.ts",
     "verify:drive": "node apps/server/e2e/verify/drive.ts",
     "verify:cleanup": "node apps/server/e2e/verify/cleanup.ts",

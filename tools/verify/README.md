@@ -10,9 +10,16 @@ The code lives in `apps/server/e2e/verify/`, next to the e2e harness it reuses. 
 pnpm verify:launch
 ```
 
-- Run it in the background. It builds the web app, starts a test Postgres (Docker), the server and the seed of the e2e suite, signs the owner in and prints `ready <url>`.
+- Run it in the background. It claims `.verify/launch.lock`, then builds the web app, starts a test Postgres (Docker), the server and the seed of the e2e suite, signs the owner in and prints `ready <url>`.
 - It keeps running until `pnpm verify:cleanup`.
-- One instance at a time. Launch claims `.verify/launch.lock` before it boots, so a second launch is refused while the first is still starting, and it refuses while an instance answers at the stored address. A stored pid that no longer answers there counts as stale and is never signalled; a lock older than five minutes or of a gone process is free.
+- A second launch is refused before it builds anything while another instance is starting, running, or alive without answering. A lock older than five minutes, or one whose process is gone, is free.
+- Every command reads the same status:
+  - running: the stored pid is alive and its address answers `GET /healthz`;
+  - starting: no state yet, but a launch holds the lock;
+  - unanswered: the pid is alive but nothing answers. It may be the launch or a reused pid, so nothing signals it. Stop the launch with Ctrl-C where it runs, or run `pnpm verify:cleanup --forget` if the pid isn't the launch;
+  - stale: the pid is gone;
+  - broken: `state.json` can't be read.
+- Ctrl-C stops the instance, also during boot. A second Ctrl-C exits at once.
 - The seed: one owner (`owner@kronaut.test`, sole member), one Bluesky channel. Nothing reaches a real network.
 
 ## Doctor
@@ -21,7 +28,7 @@ pnpm verify:launch
 pnpm verify:doctor
 ```
 
-Read-only. Checks the process, `GET /healthz` (not `/readyz`: no publish worker runs, so readiness stays 503) and the signed-in session (`GET /v1/me`). Run it before the first drive and after every failed drive. A `FAIL` line names the next command.
+Read-only. Checks the status above, `GET /healthz` (not `/readyz`: no publish worker runs, so readiness stays 503) and the signed-in session (`GET /v1/me`). Run it before the first drive and after every failed drive. A `FAIL` line names the next command.
 
 ## Drive
 
@@ -54,4 +61,10 @@ A claim that the UI works names the run folder and the screenshot that shows it.
 pnpm verify:cleanup
 ```
 
-Stops the instance that launch started and removes its state, lock and session file. While a launch is still starting, it leaves it alone and says so. It keeps `.verify/evidence/`. Run it after the last drive and after a launch that failed halfway.
+- Stops a running instance and removes its state, lock and session file. It keeps `.verify/evidence/`.
+- A stale or broken status: removes the files and signals nothing.
+- Starting or unanswered: changes nothing and says what to do.
+- A pid it may not signal: changes nothing and says so.
+- `pnpm verify:cleanup --forget` removes the files and signals nothing, whatever the status.
+
+Run cleanup after the last drive and after a launch that failed halfway.

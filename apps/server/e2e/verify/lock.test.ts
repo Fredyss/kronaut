@@ -1,5 +1,8 @@
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lockHeld } from './lock.ts';
+import { claimLaunch, lockHeld, releaseLaunch } from './lock.ts';
 
 const NOW = 1_000_000_000;
 const lock = (pid: number, at: number) => JSON.stringify({ pid, at });
@@ -21,5 +24,34 @@ describe('lockHeld', () => {
   it('frees a missing or unreadable lock', () => {
     expect(lockHeld(null, alive, NOW)).toBeNull();
     expect(lockHeld('{', alive, NOW)).toBeNull();
+  });
+});
+
+describe('claimLaunch', () => {
+  const file = () => join(mkdtempSync(join(tmpdir(), 'verify-lock-')), 'launch.lock');
+
+  it('claims a free lock and refuses a second claim while the holder lives', () => {
+    const lockFile = file();
+    expect(claimLaunch(process.pid, NOW, lockFile)).toEqual({ claimed: true });
+    expect(claimLaunch(424242, NOW, lockFile)).toEqual({
+      claimed: false,
+      by: `pid ${process.pid}`,
+    });
+  });
+
+  it('takes over the lock of a gone launch', () => {
+    const lockFile = file();
+    writeFileSync(lockFile, lock(2 ** 22 + 13, NOW));
+    expect(claimLaunch(process.pid, NOW, lockFile)).toEqual({ claimed: true });
+    expect(JSON.parse(readFileSync(lockFile, 'utf8')).pid).toBe(process.pid);
+  });
+
+  it('releases only its own lock', () => {
+    const lockFile = file();
+    writeFileSync(lockFile, lock(7, NOW));
+    releaseLaunch(8, lockFile);
+    expect(existsSync(lockFile)).toBe(true);
+    releaseLaunch(7, lockFile);
+    expect(existsSync(lockFile)).toBe(false);
   });
 });
