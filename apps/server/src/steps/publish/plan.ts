@@ -59,14 +59,30 @@ export interface Plan {
   readonly resolution?: 'verified';
 }
 
-export interface PlanFacts {
-  readonly afterPublic: boolean;
+interface AttemptFacts {
   readonly attemptCount: number;
   readonly deadlineAt: Temporal.Instant | null;
   readonly now: Temporal.Instant;
   readonly random: RandomInt;
   readonly asyncElapsedMs: number | null;
   readonly asyncGiveUpAfterMs: number | null;
+}
+
+export type PlanFacts = AttemptFacts &
+  ({ readonly afterPublic: false } | { readonly afterPublic: true });
+
+type BeforePublic = Extract<PlanFacts, { readonly afterPublic: false }>;
+
+type NotSentProof = 'provider_refused' | 'verified_absent';
+
+type ResendFacts = AttemptFacts &
+  (
+    | { readonly afterPublic: false }
+    | { readonly afterPublic: true; readonly notSent: NotSentProof }
+  );
+
+export function notSent(facts: PlanFacts, proof: NotSentProof): ResendFacts {
+  return facts.afterPublic ? { ...facts, notSent: proof } : facts;
 }
 
 export interface RetryTiming {
@@ -87,7 +103,7 @@ export function errorFields(error: ProviderError): { errorCode: string; errorMes
 export function retry(
   reason: StateReason,
   outcome: AttemptOutcome,
-  facts: PlanFacts,
+  facts: ResendFacts,
   timing: RetryTiming = {},
 ): Plan {
   const { retryAfter, immediate = false } = timing;
@@ -166,7 +182,7 @@ function appConfigPlan(outcome: AttemptOutcome, code: string): Plan {
   };
 }
 
-function refreshPlan(refresh: RefreshOutcome, facts: PlanFacts): Plan {
+function refreshPlan(refresh: RefreshOutcome, facts: BeforePublic): Plan {
   switch (refresh.kind) {
     case 'refreshed':
       return retry('auth_refreshed', 'auth_expired', facts, { immediate: true });
@@ -191,9 +207,11 @@ function refreshPlan(refresh: RefreshOutcome, facts: PlanFacts): Plan {
 function failurePlan(error: ProviderError, facts: PlanFacts): Plan {
   switch (error.kind) {
     case 'transient':
-      return retry('transient_error', 'retry_not_sent', facts);
+      return retry('transient_error', 'retry_not_sent', notSent(facts, 'provider_refused'));
     case 'rate_limited':
-      return retry('rate_limited', 'rate_limited', facts, { retryAfter: error.resetAt });
+      return retry('rate_limited', 'rate_limited', notSent(facts, 'provider_refused'), {
+        retryAfter: error.resetAt,
+      });
     case 'ambiguous':
       return unsure(facts);
     case 'duplicate':

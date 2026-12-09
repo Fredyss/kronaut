@@ -2,7 +2,7 @@ import type { VerifyMode } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import { backoffMs, type RandomInt } from '../backoff.ts';
 import { anchorOf } from '../chain.ts';
-import { type AttemptOutcome, type Plan, type PlanFacts, plan, retry } from '../plan.ts';
+import { type AttemptOutcome, notSent, type Plan, type PlanFacts, plan, retry } from '../plan.ts';
 import { instant, type Probed, type VerifyRun } from './verify-run.ts';
 
 const ID_MODES: ReadonlySet<VerifyMode> = new Set([
@@ -72,7 +72,7 @@ export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan |
         facts,
       );
     case 'rate_limited':
-      return retry('rate_limited', 'rate_limited', facts, {
+      return retry('rate_limited', 'rate_limited', notSent(facts, 'provider_refused'), {
         retryAfter: attempt.retry_after === null ? undefined : instant(attempt.retry_after),
       });
     case 'retry_not_sent':
@@ -113,6 +113,7 @@ export function settlement(
   if (probed.kind === 'absent' && run.mode !== null && ID_MODES.has(run.mode)) {
     const planned = retry('absent_verified', 'verify_absent', {
       afterPublic: true,
+      notSent: 'verified_absent',
       attemptCount: run.attemptCount,
       deadlineAt: run.deadlineAt,
       now,
