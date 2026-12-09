@@ -15,6 +15,7 @@ const OTHER = 'b'.repeat(40);
 const REMOTE = 'c'.repeat(40);
 const NONE = '0'.repeat(40);
 const STATUS = 'status --porcelain --untracked-files=normal';
+const NO_DB_DIRS = () => false;
 
 function fakeGit(answers: Record<string, string>): Git {
   return (...args) => {
@@ -53,14 +54,28 @@ describe('the pre-push plan', () => {
     ).toBe(undefined);
   });
 
-  it('asks for the db tests on a migration or a db test, and on nothing else', () => {
-    expect(needsDbTests(['packages/db/migrations/0049_x.sql'])).toBe(true);
-    expect(needsDbTests(['apps/server/src/records/posts/list.db.test.ts'])).toBe(true);
-    expect(needsDbTests(['apps/server/src/records/posts/list.ts', 'docs/GOAL.md'])).toBe(false);
+  it('asks for the db tests on a SQL file anywhere', () => {
+    expect(needsDbTests(['infra/compose/postgres-init/roles.sql'], NO_DB_DIRS)).toBe(true);
+  });
+
+  it('asks for the db tests on any file of the db package', () => {
+    expect(needsDbTests(['packages/db/src/sweeps.ts'], NO_DB_DIRS)).toBe(true);
+  });
+
+  it('asks for the db tests on a source file or a db test in a folder that holds db tests', () => {
+    const posts = (dir: string) => dir === 'apps/server/src/records/posts/';
+    expect(needsDbTests(['apps/server/src/records/posts/list.ts'], posts)).toBe(true);
+    expect(needsDbTests(['apps/server/src/records/posts/list.db.test.ts'], posts)).toBe(true);
+  });
+
+  it('asks for no db tests on source in a folder without them, or on a doc beside them', () => {
+    const posts = (dir: string) => dir === 'apps/server/src/records/posts/';
+    expect(needsDbTests(['apps/web/src/composer/save.ts', 'docs/GOAL.md'], posts)).toBe(false);
+    expect(needsDbTests(['apps/server/src/records/posts/README.md'], posts)).toBe(false);
   });
 
   it('asks for the db tests when the changed files are unknown', () => {
-    expect(needsDbTests(null)).toBe(true);
+    expect(needsDbTests(null, NO_DB_DIRS)).toBe(true);
   });
 });
 
@@ -125,6 +140,7 @@ describe('the verdict on a push', () => {
     const ran: string[] = [];
     const verdict = judgePush(stdin, 'origin', {
       git: fakeGit(git),
+      dirHasDbTests: (dir) => dir === 'apps/server/src/records/posts/',
       passes: (command, args) => {
         const name = `${command} ${args[0]}`;
         ran.push(name);
@@ -174,6 +190,14 @@ describe('the verdict on a push', () => {
       note: null,
       ran: ['pnpm gate', 'docker info', 'pnpm test:db'],
     });
+  });
+
+  it('runs the db tests when the push changes a query file beside db tests', () => {
+    expect(judge(cleanRepo('apps/server/src/records/posts/list.ts')).ran).toEqual([
+      'pnpm gate',
+      'docker info',
+      'pnpm test:db',
+    ]);
   });
 
   it('refuses when the db tests fail', () => {
