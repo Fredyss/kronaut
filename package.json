@@ -10,7 +10,7 @@
   },
   "scripts": {
     "check": "biome check . && jscpd && tsc -b && vitest run && pnpm licenses:check",
-    "gate": "pnpm check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
+    "gate": "pnpm check && pnpm gen:check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
     "lint": "biome check .",
     "dup": "jscpd --reporters console",
     "fallow": "fallow audit",
@@ -23,7 +23,9 @@
     "clean": "tsc -b --clean",
     "test:db": "vitest run --config vitest.db.config.ts",
     "test:e2e": "pnpm --filter @kronaut/web build && pnpm --filter @kronaut/server exec playwright test -c e2e/playwright.config.ts",
-    "gen:api": "node apps/server/scripts/gen-openapi.ts && pnpm --filter @kronaut/sdk gen"
+    "gen:api": "node apps/server/scripts/gen-openapi.ts && pnpm --filter @kronaut/sdk gen",
+    "gen:check": "pnpm --filter @kronaut/sdk gen && test -z \"$(git status --porcelain -- packages/sdk/src/gen)\" || { echo \"packages/sdk/src/gen is stale: run pnpm gen:api and commit the output\"; exit 1; }",
+    "prepare": "git config core.hooksPath tools/git-hooks || true"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",

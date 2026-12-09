@@ -28,6 +28,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm gen:check
       - run: pnpm --filter @kronaut/web build
       - run: pnpm --filter @kronaut/web size
       - run: "! find apps/web/dist/web -name '*.map' | grep -q ."

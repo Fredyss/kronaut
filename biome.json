@@ -9,6 +9,7 @@
     "includes": [
       "**",
       "!**/dist",
+      "!!**/.auth",
       "!packages/db/schema",
       "!packages/contract/openapi.json",
       "!packages/sdk/src/gen",

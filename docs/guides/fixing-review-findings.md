@@ -58,15 +58,16 @@ A catch-all branch turns an unexpected error into success, a retry or a 500. See
 
 Each error kind a step can see gets an explicit outcome. An unknown error takes the safe side: not retried for a `public` step, `503 unavailable` for a read that depends on a provider or another upstream.
 
-## 7. Run CI's gates before pushing
+## 7. The push runs CI's gates
 
-`pnpm gate` runs what the CI `check` and `fallow` jobs run:
+The pre-push hook (`tools/git-hooks/`, set up by `pnpm install`) runs `pnpm gate` on every push of the checked-out commit and refuses the push when it fails. `pnpm gate` runs what the CI `check` and `fallow` jobs run:
 - Biome;
 - duplication;
 - the typecheck;
 - the unit tests;
 - licences;
+- the SDK client against `openapi.json`;
 - the web build, its size budgets and the no-sourcemap check;
 - unused code.
 
-Run it before every push, fix pushes included. Local `fallow` compares against `origin/main`, CI against the PR's base: on a stacked or `feature/*` PR the results can differ. Unused exports, the 60-line limit and the size budget each cost a CI round when only CI ran them. `pnpm test:db` stays a separate step because it needs Docker; run it when a change touches SQL or a `*.db.test.ts`.
+Local `fallow` compares against `origin/main`, CI against the PR's base: on a stacked or `feature/*` PR the results can differ. Unused exports, the 60-line limit and the size budget each cost a CI round when only CI ran them. The hook also runs `pnpm test:db` when the push changes a `.sql` file or a `*.db.test.ts` and Docker is up. Without Docker it says the db tests did not run; run them where Docker is, or wait for the CI `db` job before calling the change done.
