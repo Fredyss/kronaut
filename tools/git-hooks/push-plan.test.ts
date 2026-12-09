@@ -138,6 +138,14 @@ describe('the verdict on a push', () => {
     expect(judge({ [STATUS]: '' })).toEqual({ push: false, note: NOTES.noHead, ran: [] });
   });
 
+  it('refuses when git names the checked-out commit as nothing', () => {
+    expect(judge({ ...cleanRepo(''), 'rev-parse HEAD': '' })).toEqual({
+      push: false,
+      note: NOTES.noHead,
+      ran: [],
+    });
+  });
+
   it('lets a push of another branch through without running anything', () => {
     const stdin = `refs/heads/assets ${OTHER} refs/heads/assets ${NONE}\n`;
     expect(judge(cleanRepo(''), [], stdin)).toEqual({ push: true, note: NOTES.notPushed, ran: [] });
