@@ -81,8 +81,11 @@ type ResendFacts = AttemptFacts &
     | { readonly afterPublic: true; readonly notSent: NotSentProof }
   );
 
-export function notSent(facts: PlanFacts, proof: NotSentProof): ResendFacts {
-  return facts.afterPublic ? { ...facts, notSent: proof } : facts;
+export function refusedByProvider(
+  facts: PlanFacts,
+  _kind: Extract<ProviderError['kind'], 'transient' | 'rate_limited'>,
+): ResendFacts {
+  return facts.afterPublic ? { ...facts, notSent: 'provider_refused' } : facts;
 }
 
 export interface RetryTiming {
@@ -207,9 +210,9 @@ function refreshPlan(refresh: RefreshOutcome, facts: BeforePublic): Plan {
 function failurePlan(error: ProviderError, facts: PlanFacts): Plan {
   switch (error.kind) {
     case 'transient':
-      return retry('transient_error', 'retry_not_sent', notSent(facts, 'provider_refused'));
+      return retry('transient_error', 'retry_not_sent', refusedByProvider(facts, error.kind));
     case 'rate_limited':
-      return retry('rate_limited', 'rate_limited', notSent(facts, 'provider_refused'), {
+      return retry('rate_limited', 'rate_limited', refusedByProvider(facts, error.kind), {
         retryAfter: error.resetAt,
       });
     case 'ambiguous':
