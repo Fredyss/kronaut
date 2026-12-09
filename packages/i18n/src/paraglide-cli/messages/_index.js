@@ -27,6 +27,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Expected_One_ArchiveInputs */
 /** @typedef {{}} Expected_One_EmailInputs */
 /** @typedef {{}} Expected_One_ProviderInputs */
+/** @typedef {{}} Expected_Review_ArgsInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
 /** @typedef {{}} Identity_UnreadableInputs */
@@ -52,9 +53,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Owner_Options_RequiredInputs */
 /** @typedef {{}} Partial_ExistsInputs */
 /** @typedef {{ provider: NonNullable<unknown>, id: NonNullable<unknown> }} Provider_App_ExistsInputs */
+/** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
 /** @typedef {{}} Restored_No_StateInputs */
+/** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
 /** @typedef {{}} Secret_Stdin_TtyInputs */
@@ -477,6 +480,21 @@ export const expected_one_provider = /** @type {((inputs?: Expected_One_Provider
 /**
 * | output |
 * | --- |
+* | "expected a provider and a review state" |
+*
+* @param {Expected_Review_ArgsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const expected_review_args = /** @type {((inputs?: Expected_Review_ArgsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Expected_Review_ArgsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.expected_review_args(inputs)
+	if (locale === "cs") return __cs.expected_review_args(inputs)
+	return __en.expected_review_args(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "the identity file holds no age identity" |
 *
 * @param {Identity_EmptyInputs} inputs
@@ -857,6 +875,21 @@ export const provider_app_exists = /** @type {((inputs: Provider_App_ExistsInput
 /**
 * | output |
 * | --- |
+* | "no active {provider} app is registered on this server" |
+*
+* @param {Provider_App_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const provider_app_missing = /** @type {((inputs: Provider_App_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Provider_App_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.provider_app_missing(inputs)
+	if (locale === "cs") return __cs.provider_app_missing(inputs)
+	return __en.provider_app_missing(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "no provider app has this id" |
 *
 * @param {Provider_App_Not_FoundInputs} inputs
@@ -898,6 +931,21 @@ export const restored_no_state = /** @type {((inputs?: Restored_No_StateInputs, 
 	if (locale === "sk") return __sk.restored_no_state(inputs)
 	if (locale === "cs") return __cs.restored_no_state(inputs)
 	return __en.restored_no_state(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the review state must be unknown, development, in_review, approved or limited" |
+*
+* @param {Review_State_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_state_invalid = /** @type {((inputs?: Review_State_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_State_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_state_invalid(inputs)
+	if (locale === "cs") return __cs.review_state_invalid(inputs)
+	return __en.review_state_invalid(inputs)
 });
 /**
 * | output |

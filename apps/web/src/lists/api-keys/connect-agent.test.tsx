@@ -60,7 +60,13 @@ describe('Connect an agent', () => {
       within(group)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['Claude Code', 'Claude Desktop', 'Cursor and other clients', 'Codex']);
+    ).toEqual([
+      'Claude Code',
+      'Claude Desktop',
+      'Cursor and other clients',
+      'Codex',
+      'Grok (xAI API)',
+    ]);
     expect(pressed()).toEqual(['Claude Code']);
     expect(shownConfig()).toBe(agentConfig('claude_code', { address, cloudflare: false }));
     expect(

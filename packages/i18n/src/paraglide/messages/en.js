@@ -365,6 +365,7 @@
 /** @typedef {{}} Provider_PinterestInputs */
 /** @typedef {{}} Provider_TelegramInputs */
 /** @typedef {{}} Provider_ThreadsInputs */
+/** @typedef {{}} Provider_TiktokInputs */
 /** @typedef {{}} Provider_X_ComInputs */
 /** @typedef {{}} Provider_YoutubeInputs */
 /** @typedef {{}} Queue_AddInputs */
@@ -446,6 +447,38 @@
 /** @typedef {{}} Technical_DetailsInputs */
 /** @typedef {{}} Theme_DarkInputs */
 /** @typedef {{}} Theme_LightInputs */
+/** @typedef {{}} Tiktok_Approver_ChoseInputs */
+/** @typedef {{}} Tiktok_Approver_PicksInputs */
+/** @typedef {{}} Tiktok_BrandedInputs */
+/** @typedef {{}} Tiktok_Branded_ConsentInputs */
+/** @typedef {{}} Tiktok_Branded_HintInputs */
+/** @typedef {{}} Tiktok_Branded_LinkInputs */
+/** @typedef {{}} Tiktok_Branded_PrivateInputs */
+/** @typedef {{}} Tiktok_CommentInputs */
+/** @typedef {{}} Tiktok_DiscloseInputs */
+/** @typedef {{}} Tiktok_Disclose_HintInputs */
+/** @typedef {{}} Tiktok_Disclose_MissingInputs */
+/** @typedef {{}} Tiktok_DuetInputs */
+/** @typedef {{}} Tiktok_InteractionsInputs */
+/** @typedef {{}} Tiktok_Label_PaidInputs */
+/** @typedef {{}} Tiktok_Label_PromotionalInputs */
+/** @typedef {{}} Tiktok_Music_ConsentInputs */
+/** @typedef {{}} Tiktok_Music_LinkInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Tiktok_Panel_TitleInputs */
+/** @typedef {{ nickname: NonNullable<unknown> }} Tiktok_Posting_AsInputs */
+/** @typedef {{}} Tiktok_PrivacyInputs */
+/** @typedef {{}} Tiktok_Privacy_FollowersInputs */
+/** @typedef {{}} Tiktok_Privacy_FriendsInputs */
+/** @typedef {{}} Tiktok_Privacy_Only_MeInputs */
+/** @typedef {{}} Tiktok_Privacy_PublicInputs */
+/** @typedef {{}} Tiktok_Private_Until_AuditInputs */
+/** @typedef {{}} Tiktok_ProcessingInputs */
+/** @typedef {{}} Tiktok_RetryInputs */
+/** @typedef {{}} Tiktok_StitchInputs */
+/** @typedef {{}} Tiktok_Turned_OffInputs */
+/** @typedef {{}} Tiktok_UnreachableInputs */
+/** @typedef {{}} Tiktok_Your_BrandInputs */
+/** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Workspace_LabelInputs */
 import * as __paraglideRegistry from "../registry.js"
 
@@ -1965,6 +1998,10 @@ export const provider_threads = /** @type {(inputs: Provider_ThreadsInputs) => L
 	return /** @type {LocalizedString} */ (`Threads`)
 };
 
+export const provider_tiktok = /** @type {(inputs: Provider_TiktokInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`TikTok`)
+};
+
 export const provider_x_com = /** @type {(inputs: Provider_X_ComInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`X`)
 };
@@ -2304,6 +2341,134 @@ export const theme_dark = /** @type {(inputs: Theme_DarkInputs) => LocalizedStri
 
 export const theme_light = /** @type {(inputs: Theme_LightInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Theme: light`)
+};
+
+export const tiktok_approver_chose = /** @type {(inputs: Tiktok_Approver_ChoseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`TikTok's settings come from the approval.`)
+};
+
+export const tiktok_approver_picks = /** @type {(inputs: Tiktok_Approver_PicksInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The approver picks TikTok's settings when approving.`)
+};
+
+export const tiktok_branded = /** @type {(inputs: Tiktok_BrandedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Branded content`)
+};
+
+export const tiktok_branded_consent = /** @type {(inputs: Tiktok_Branded_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`By posting, you agree to TikTok's Branded Content Policy and Music Usage Confirmation.`)
+};
+
+export const tiktok_branded_hint = /** @type {(inputs: Tiktok_Branded_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You're promoting another brand or a third party.`)
+};
+
+export const tiktok_branded_link = /** @type {(inputs: Tiktok_Branded_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Branded Content Policy`)
+};
+
+export const tiktok_branded_private = /** @type {(inputs: Tiktok_Branded_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Branded content visibility cannot be set to private.`)
+};
+
+export const tiktok_comment = /** @type {(inputs: Tiktok_CommentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Comment`)
+};
+
+export const tiktok_disclose = /** @type {(inputs: Tiktok_DiscloseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Disclose video content`)
+};
+
+export const tiktok_disclose_hint = /** @type {(inputs: Tiktok_Disclose_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Turn this on if the video promotes yourself, a third party, or both.`)
+};
+
+export const tiktok_disclose_missing = /** @type {(inputs: Tiktok_Disclose_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You need to indicate if your content promotes yourself, a third party, or both.`)
+};
+
+export const tiktok_duet = /** @type {(inputs: Tiktok_DuetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Duet`)
+};
+
+export const tiktok_interactions = /** @type {(inputs: Tiktok_InteractionsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Allow viewers to`)
+};
+
+export const tiktok_label_paid = /** @type {(inputs: Tiktok_Label_PaidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your photo/video will be labeled as “Paid partnership”.`)
+};
+
+export const tiktok_label_promotional = /** @type {(inputs: Tiktok_Label_PromotionalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your photo/video will be labeled as “Promotional content”.`)
+};
+
+export const tiktok_music_consent = /** @type {(inputs: Tiktok_Music_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`By posting, you agree to TikTok's Music Usage Confirmation.`)
+};
+
+export const tiktok_music_link = /** @type {(inputs: Tiktok_Music_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Music Usage Confirmation`)
+};
+
+export const tiktok_panel_title = /** @type {(inputs: Tiktok_Panel_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`TikTok: ${i?.channel}`)
+};
+
+export const tiktok_posting_as = /** @type {(inputs: Tiktok_Posting_AsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Posting as ${i?.nickname}`)
+};
+
+export const tiktok_privacy = /** @type {(inputs: Tiktok_PrivacyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Who can watch this video`)
+};
+
+export const tiktok_privacy_followers = /** @type {(inputs: Tiktok_Privacy_FollowersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Followers`)
+};
+
+export const tiktok_privacy_friends = /** @type {(inputs: Tiktok_Privacy_FriendsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Friends`)
+};
+
+export const tiktok_privacy_only_me = /** @type {(inputs: Tiktok_Privacy_Only_MeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Only me`)
+};
+
+export const tiktok_privacy_public = /** @type {(inputs: Tiktok_Privacy_PublicInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Everyone`)
+};
+
+export const tiktok_private_until_audit = /** @type {(inputs: Tiktok_Private_Until_AuditInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Until TikTok audits this server's app, posts are visible only to their creator.`)
+};
+
+export const tiktok_processing = /** @type {(inputs: Tiktok_ProcessingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`After it's sent, it may take a few minutes for the video to process and show on the TikTok profile.`)
+};
+
+export const tiktok_retry = /** @type {(inputs: Tiktok_RetryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Try again`)
+};
+
+export const tiktok_stitch = /** @type {(inputs: Tiktok_StitchInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stitch`)
+};
+
+export const tiktok_turned_off = /** @type {(inputs: Tiktok_Turned_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Turned off in your TikTok settings`)
+};
+
+export const tiktok_unreachable = /** @type {(inputs: Tiktok_UnreachableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`TikTok can't be reached right now.`)
+};
+
+export const tiktok_your_brand = /** @type {(inputs: Tiktok_Your_BrandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your brand`)
+};
+
+export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You're promoting yourself or your own business.`)
 };
 
 export const workspace_label = /** @type {(inputs: Workspace_LabelInputs) => LocalizedString} */ () => {

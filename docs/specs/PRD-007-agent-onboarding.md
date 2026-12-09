@@ -8,7 +8,7 @@ Date: 2026-12-03
 
 A person who just set up Kronaut wants their own agent to write, get approved and publish a first post. Today the API keys page shows only the bare MCP address, and every client wants its own configuration format, so people copy headers by hand from the [Connect an agent guide](../guides/connect-an-agent.md) and get them wrong. Nothing in the app tells a new owner what is left to do. After this PRD:
 
-- The API keys page has a **Connect an agent** section with ready configurations for Claude Code, Claude Desktop, Cursor (and any client that reads the common MCP JSON) and Codex.
+- The API keys page has a **Connect an agent** section with ready configurations for Claude Code, Claude Desktop, Cursor (and any client that reads the common MCP JSON), Codex and Grok through the xAI API.
 - Owners and admins see a short checklist on the home page until their first agent post is published: channel, API key, the agent's first draft, its first approval and its first published post.
 
 This moves Outcome 1 in [Goal](../GOAL.md) (an agent does the whole job) and the first-release criterion that a self-hoster gets from an empty server to an agent run.
@@ -40,7 +40,7 @@ This moves Outcome 1 in [Goal](../GOAL.md) (an agent does the whole job) and the
 **Connect an agent** (API keys page, owners and admins, who are the only ones who see that page's content today):
 
 1. The section shows the workspace's MCP address, `<page origin>/v1/workspaces/<workspaceId>/mcp`, as the **MCP address** card does today, with the same hint text and a **Copy address** action.
-2. Below it, four client buttons, in this order: **Claude Code**, **Claude Desktop**, **Cursor and other clients**, **Codex**. Exactly one is selected; **Claude Code** is selected first. Choosing one shows its configuration.
+2. Below it, five client buttons, in this order: **Claude Code**, **Claude Desktop**, **Cursor and other clients**, **Codex**, **Grok (xAI API)**. Exactly one is selected; **Claude Code** is selected first. Choosing one shows its configuration.
 3. A checkbox **My server is behind Cloudflare Access**, unchecked at first. Checked, every configuration also sends the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers.
 4. The chosen configuration is shown as code with a **Copy configuration** action and a one-line hint saying where it goes (below).
 5. Under the configurations, one line: an agent uploads image or video files it holds through the REST API with the same key; MCP adds media only from a link.
@@ -101,6 +101,21 @@ bearer_token_env_var = "KRONAUT_API_KEY"
 ```
 
 With CF, a third line: `env_http_headers = { "CF-Access-Client-Id" = "CF_ACCESS_CLIENT_ID", "CF-Access-Client-Secret" = "CF_ACCESS_CLIENT_SECRET" }`.
+
+**Grok (xAI API)** (hint: add it to the `tools` list of a request to the xAI Responses API; xAI calls the server from its cloud):
+
+```json
+{
+  "type": "mcp",
+  "server_url": "ADDRESS",
+  "server_label": "kronaut",
+  "headers": {
+    "Authorization": "Bearer <your API key>"
+  }
+}
+```
+
+With CF, `headers` gains `"CF-Access-Client-Id": "<service token id>"` and `"CF-Access-Client-Secret": "<service token secret>"` after `Authorization`.
 
 **First-run checklist** (home page, above the calendar toolbar):
 
@@ -195,7 +210,7 @@ Copy (English; Slovak and Czech written fresh, with plural variants for the coun
 | --- | --- |
 | Section title | Connect an agent |
 | Client group label | Agent client |
-| Client names | Claude Code · Claude Desktop · Cursor and other clients · Codex |
+| Client names | Claude Code · Claude Desktop · Cursor and other clients · Codex · Grok (xAI API) |
 | Cloudflare checkbox | My server is behind Cloudflare Access |
 | Copy actions | Copy address · Copy configuration |
 | Copy toasts | Copied. · Couldn't copy. Select the text and copy it yourself. |
@@ -203,6 +218,7 @@ Copy (English; Slovak and Czech written fresh, with plural variants for the coun
 | Claude Desktop hint | In Claude, open Customize → Connectors and add a custom connector with this address. Choose "No sign in" and add the request header Authorization with the value "Bearer" followed by your API key. If Claude refuses a header, put this configuration in claude_desktop_config.json instead. |
 | Cursor hint | In Cursor, save this as .cursor/mcp.json in your project or as ~/.cursor/mcp.json. Other clients that read MCP JSON take the same url and headers. |
 | Codex hint | Add this to ~/.codex/config.toml and set KRONAUT_API_KEY to your API key in the shell that starts Codex. With Cloudflare Access, also set CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET. |
+| Grok hint | Add this to the tools list of your request to the xAI Responses API (https://api.x.ai/v1/responses). xAI calls your server from its cloud, so the address must be reachable from the internet. |
 | Placeholder note | Replace <your API key> with a key from the list above. A key is shown only once, when you create it. |
 | Upload note | MCP adds media only from a link. To upload files it holds, an agent calls the REST API with the same key. |
 | Checklist title | Get your agent posting |
@@ -234,7 +250,7 @@ Literal configuration text (commands, JSON, TOML, file names, header names, plac
 ## Testing
 
 - **Route (DB test):** each flag turns true only with its own data; a fresh workspace answers all false; an `internal_ai` grant's post doesn't count; a revoked or expired key doesn't count for `apiKey`; a deleted agent post still counts; an editor gets 403; an API key gets 401; another workspace's data never counts (TEN-01).
-- **Configurations (unit):** each of the four clients with and without Cloudflare matches the exact text above for a given address.
+- **Configurations (unit):** each of the five clients with and without Cloudflare matches the exact text above for a given address.
 - **Section (component):** Claude Code is selected first; choosing a client shows its configuration and hint; the Cloudflare checkbox changes the shown configuration; Copy configuration writes exactly the shown text.
 - **Checklist (component):** shown for owner and admin with an open step; not for editor; count and current step; Hide removes it and stores the flag; hidden flag present on load → not shown and no progress request; all done → not shown.
 
@@ -258,6 +274,7 @@ None. `mcp-remote` is a third-party command the user runs on their own machine; 
 | Header value through `env` in mcp-remote | The mcp-remote README: some clients don't escape spaces inside `args` |
 | Claude Code `claude mcp add --transport http … --header` | code.claude.com/docs/en/mcp, checked 2026-12-03 |
 | Codex `url` + `bearer_token_env_var` + `env_http_headers` | Codex MCP configuration docs (learn.chatgpt.com/docs/extend/mcp, reached from developers.openai.com/codex/mcp), checked 2026-12-03; `codex mcp add` has no documented header flag |
+| Grok as an xAI Responses API `mcp` tool with the key in `headers` (added 2026-12-08, after this PRD was done) | xAI remote MCP docs (docs.grok.com/developers/tools/remote-mcp), checked 2026-12-08: `server_url`, `server_label`, `headers`. The docs don't say whether `authorization` gets a `Bearer ` prefix, so the full header goes in `headers`. The owner checks it once against the live API |
 | Cursor as plain `url` + `headers`, labelled with other clients | The common MCP JSON shape, as in the existing guide. Cursor's own docs could not be fetched on 2026-12-03 (they redirect elsewhere), so no Cursor-only syntax such as `${env:…}` is used; the owner checks it in Cursor once |
 | Checklist for owners and admins, through `grants:manage` | They create keys and connect channels; the action exists, keys can never hold it, and no new action is needed |
 | Five steps: channel → key → agent draft → approval → published | Owner's choice (2026-12-03): the steps of an agent run in the guide; no policy step, no "agent connected" step |

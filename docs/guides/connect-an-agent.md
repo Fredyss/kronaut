@@ -74,9 +74,22 @@ Most MCP clients take a remote server as an address plus headers. In a client th
 }
 ```
 
+**Grok (xAI API):** xAI's Responses API calls remote MCP servers itself. Add Kronaut as a tool in the `tools` list of your request to `https://api.x.ai/v1/responses`. The headers go in `headers`, not in `authorization`, because xAI's docs don't say whether `authorization` gets a `Bearer ` prefix (remote MCP docs, docs.grok.com/developers/tools/remote-mcp, checked 2026-12-08):
+
+```json
+{
+  "type": "mcp",
+  "server_url": "https://kronaut.example.com/v1/workspaces/ws_…/mcp",
+  "server_label": "kronaut",
+  "headers": { "Authorization": "Bearer kro_…" }
+}
+```
+
+**ChatGPT can't connect yet:** its custom MCP connectors offer only OAuth or no authentication, so it can't send an API key (OpenAI, developers.openai.com/api/docs/guides/developer-mode, checked 2026-12-08). Kronaut has no OAuth sign-in for agents yet.
+
 - **Only the public address works.** A LAN address, a Tailscale name or `localhost` gets 403, also from the same machine.
 - **No sign-in window:** the key is the whole login. There is no OAuth step yet.
-- **Keep the key out of chat.** Put it in the client's configuration or a secret store, never in a prompt.
+- **Keep the key out of chat.** Put it in the client's configuration or a secret store, never in a prompt. With Grok, your program adds the key to each request from its own secret store.
 
 **Check it without an agent:**
 

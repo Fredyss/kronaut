@@ -9,10 +9,12 @@
 /** @typedef {{}} Integrations_Agent_Copy_ConfigInputs */
 /** @typedef {{}} Integrations_Agent_Copy_FailedInputs */
 /** @typedef {{}} Integrations_Agent_CursorInputs */
+/** @typedef {{}} Integrations_Agent_GrokInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
+/** @typedef {{}} Integrations_Agent_Hint_GrokInputs */
 /** @typedef {{}} Integrations_Agent_PlaceholderInputs */
 /** @typedef {{}} Integrations_Agent_UploadInputs */
 /** @typedef {{}} Integrations_Api_Keys_AccessInputs */
@@ -233,6 +235,10 @@ export const integrations_agent_cursor = /** @type {(inputs: Integrations_Agent_
 	return /** @type {LocalizedString} */ (`Cursor a další klienti`)
 };
 
+export const integrations_agent_grok = /** @type {(inputs: Integrations_Agent_GrokInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Grok (xAI API)`)
+};
+
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Spusťte to v terminálu. Přidá Kronaut do Claude Code v aktuálním projektu.`)
 };
@@ -247,6 +253,10 @@ export const integrations_agent_hint_codex = /** @type {(inputs: Integrations_Ag
 
 export const integrations_agent_hint_cursor = /** @type {(inputs: Integrations_Agent_Hint_CursorInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`V Cursoru to uložte jako .cursor/mcp.json ve svém projektu nebo jako ~/.cursor/mcp.json. Další klienti, kteří čtou MCP JSON, použijí stejné url a headers.`)
+};
+
+export const integrations_agent_hint_grok = /** @type {(inputs: Integrations_Agent_Hint_GrokInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přidejte to do seznamu tools ve svém požadavku na xAI Responses API (https://api.x.ai/v1/responses). xAI volá váš server ze svého cloudu, proto musí být adresa dostupná z internetu.`)
 };
 
 export const integrations_agent_placeholder = /** @type {(inputs: Integrations_Agent_PlaceholderInputs) => LocalizedString} */ () => {

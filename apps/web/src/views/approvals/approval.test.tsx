@@ -26,7 +26,7 @@ const POLICY = {
   effective: { ...VALUES, rescheduleToleranceMin: 0 },
 };
 
-function post(summary: string) {
+function post(summary: string, destinations: unknown[] = []) {
   return {
     id: 'post_1',
     version: 4,
@@ -37,7 +37,8 @@ function post(summary: string) {
     publishSummary: summary,
     tags: [],
     items: [{ position: 0, role: 'main', doc: {}, media: [] }],
-    destinations: [],
+    variants: [],
+    destinations,
     createdAt: '2026-10-24T07:00:00.000Z',
     updatedAt: '2026-10-24T07:00:00.000Z',
   };
@@ -85,6 +86,7 @@ interface Call {
 interface Scenario {
   readonly canApprove: boolean;
   readonly summary: string;
+  readonly destinations?: unknown[];
   requests(): unknown[];
   respond?(call: Call): Response | undefined;
 }
@@ -112,7 +114,9 @@ function mount(scenario: Scenario) {
       if (path === '/v1/me') return Response.json(me(scenario.canApprove));
       if (path === `${BASE}/channels`) return Response.json({ items: [] });
       if (path === `${BASE}/approval-policy`) return Response.json(POLICY);
-      if (path === `${BASE}/posts/post_1`) return Response.json(post(scenario.summary));
+      if (path === `${BASE}/posts/post_1`) {
+        return Response.json(post(scenario.summary, scenario.destinations));
+      }
       if (path === REQUESTS) return Response.json({ items: scenario.requests() });
       return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
     },
@@ -268,5 +272,86 @@ describe('approval panel', () => {
     ).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Request approval again' }));
     expect(await screen.findByLabelText('Note for approvers (optional)')).toBeDefined();
+  });
+
+  it('takes the TikTok choices with the approve, offering only "Only me" before the audit', async () => {
+    const tiktok = {
+      id: 'destination_1',
+      accountId: 'acct_tt',
+      provider: 'tiktok',
+      publishType: 'video',
+      deliveryMode: 'auto',
+      variant: null,
+      settings: {},
+      signature: null,
+      signatureHeld: false,
+      skipSignature: false,
+      sourceGroupId: null,
+      standingApprovalId: null,
+      state: 'draft',
+      stateReason: null,
+      version: 1,
+      frozenAt: null,
+      scheduledAt: null,
+      remoteUrl: null,
+      publishedAt: null,
+      lastErrorCode: null,
+    };
+    const live = {
+      nickname: 'ada.makes',
+      avatarUrl: null,
+      options: { privacyLevel: [{ value: 'SELF_ONLY', label: 'SELF_ONLY' }] },
+      disabled: [],
+      maxVideoDurationSec: 600,
+      appReviewed: false,
+    };
+    const { writes } = mount({
+      canApprove: true,
+      summary: 'in_review',
+      destinations: [tiktok],
+      requests: () => [request('open', 'usr_2')],
+      respond: (call) => {
+        if (call.path === `${BASE}/channels/acct_tt/live-options`) return Response.json(live);
+        return call.path === DECISIONS
+          ? Response.json(request('open', 'usr_2', [APPROVED]))
+          : undefined;
+      },
+    });
+    expect(await screen.findByText('Posting as ada.makes', {}, COLD)).toBeDefined();
+    const approve = screen.getByRole('button', { name: 'Approve' }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(true);
+    expect(
+      screen.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent),
+    ).toEqual(['Only me']);
+    expect(
+      screen.getByText(
+        "Until TikTok audits this server's app, posts are visible only to their creator.",
+      ),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole('switch', { name: 'Disclose video content' }));
+    const branded = screen.getByRole('checkbox', { name: /Branded content/ }) as HTMLInputElement;
+    expect(branded.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Your brand/ }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Only me' }));
+    expect(approve.disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    fireEvent.click(approve);
+
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    expect(writes().map((c) => c.body)).toEqual([
+      { decision: 'reject' },
+      {
+        decision: 'approve',
+        consent: {
+          destination_1: {
+            privacyLevel: 'SELF_ONLY',
+            allowComment: false,
+            allowDuet: false,
+            allowStitch: false,
+            disclosure: { yourBrand: true, brandedContent: false },
+          },
+        },
+      },
+    ]);
   });
 });

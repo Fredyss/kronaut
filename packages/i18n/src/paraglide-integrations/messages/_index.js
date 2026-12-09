@@ -11,10 +11,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Agent_Copy_ConfigInputs */
 /** @typedef {{}} Integrations_Agent_Copy_FailedInputs */
 /** @typedef {{}} Integrations_Agent_CursorInputs */
+/** @typedef {{}} Integrations_Agent_GrokInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
+/** @typedef {{}} Integrations_Agent_Hint_GrokInputs */
 /** @typedef {{}} Integrations_Agent_PlaceholderInputs */
 /** @typedef {{}} Integrations_Agent_UploadInputs */
 /** @typedef {{}} Integrations_Api_Keys_AccessInputs */
@@ -348,6 +350,21 @@ export const integrations_agent_cursor = /** @type {((inputs?: Integrations_Agen
 /**
 * | output |
 * | --- |
+* | "Grok (xAI API)" |
+*
+* @param {Integrations_Agent_GrokInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_grok = /** @type {((inputs?: Integrations_Agent_GrokInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_GrokInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_grok(inputs)
+	if (locale === "cs") return __cs.integrations_agent_grok(inputs)
+	return __en.integrations_agent_grok(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Run this in a terminal. It adds Kronaut to Claude Code in the current project." |
 *
 * @param {Integrations_Agent_Hint_Claude_CodeInputs} inputs
@@ -404,6 +421,21 @@ export const integrations_agent_hint_cursor = /** @type {((inputs?: Integrations
 	if (locale === "sk") return __sk.integrations_agent_hint_cursor(inputs)
 	if (locale === "cs") return __cs.integrations_agent_hint_cursor(inputs)
 	return __en.integrations_agent_hint_cursor(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add this to the tools list of your request to the xAI Responses API (https://api.x.ai/v1/responses). xAI calls your server from its cloud, so the address mus..." |
+*
+* @param {Integrations_Agent_Hint_GrokInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_grok = /** @type {((inputs?: Integrations_Agent_Hint_GrokInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_GrokInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_grok(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_grok(inputs)
+	return __en.integrations_agent_hint_grok(inputs)
 });
 /**
 * | output |

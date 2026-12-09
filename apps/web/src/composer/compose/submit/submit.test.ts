@@ -1,113 +1,20 @@
 import { createApiClient } from '@kronaut/sdk';
 import { describe, expect, it } from 'vitest';
 import { EMPTY_DOC } from '../../../records/posts/doc.ts';
-import type { Post } from '../../../records/posts/queries.ts';
-import { formFingerprint } from './draft-body.ts';
-import { type ComposeInput, type ComposeWhen, createSubmitter } from './submit.ts';
+import { createSubmitter } from './submit.ts';
 import { SubmitError } from './submit-error.ts';
-
-const POST_PATH = '/v1/workspaces/ws_1/posts/post_1';
-const WHEN: ComposeWhen = { mode: 'asap' };
-
-interface Sent {
-  readonly line: string;
-  readonly body: Record<string, unknown>;
-}
-
-type Stub = (sent: Sent) => Response | undefined;
-
-function opened(state: string, version = 3) {
-  const destination = {
-    id: 'dest_a',
-    accountId: 'acct_a',
-    variant: null,
-    state,
-    stateReason: null,
-  };
-  return { id: 'post_1', version, publishSummary: 'draft', destinations: [destination], tags: [] };
-}
-
-const asPost = (value: unknown) => value as Post;
-
-function conflict() {
-  const error = { code: 'version_conflict', message: 'changed' };
-  return Response.json({ error }, { status: 409 });
-}
-
-function ended() {
-  return Response.json({ error: { code: 'conflict', message: '' } }, { status: 409 });
-}
-
-function voidedPost() {
-  const post = opened('draft');
-  const destinations = post.destinations.map((d) => ({ ...d, stateReason: 'approval_voided' }));
-  return { ...post, destinations };
-}
-
-const conflictOn =
-  (step: string, server: unknown): Stub =>
-  ({ line }) => {
-    if (line.endsWith(step)) return ended();
-    return line.startsWith('GET') ? Response.json(server) : undefined;
-  };
-
-function input(text: string, extra: Partial<ComposeInput> = {}): ComposeInput {
-  const paragraph = { type: 'paragraph' as const, content: [{ type: 'text' as const, text }] };
-  return {
-    content: {
-      doc: { type: 'doc', content: [paragraph] },
-      images: [{ id: 'm1', file: null, altText: '', aiGenerated: false }],
-      video: null,
-      replies: [],
-      comment: null,
-    },
-    variants: [],
-    destinations: [
-      {
-        accountId: 'acct_a',
-        publishType: 'post',
-        variant: null,
-        settings: { reel: true },
-        deliveryMode: 'reminder',
-      },
-    ],
-    when: WHEN,
-    request: null,
-    tags: [],
-    ...extra,
-  };
-}
-
-function stubbed(stub: Stub) {
-  const sent: Sent[] = [];
-  const client = createApiClient({
-    baseUrl: 'http://kronaut.test',
-    fetch: async (raw) => {
-      const request = raw as Request;
-      const text = request.method === 'GET' ? '' : await request.text();
-      const path = new URL(request.url).pathname;
-      const call = {
-        line: `${request.method} ${path}`,
-        body: (text === '' ? {} : JSON.parse(text)) as Record<string, unknown>,
-      };
-      sent.push(call);
-      const replaced = stub(call);
-      if (replaced !== undefined) return replaced;
-      if (path.endsWith('/unschedule')) return Response.json(opened('draft', 4));
-      if (path.endsWith('/schedule')) return Response.json(opened('scheduled', 9));
-      return Response.json(opened('draft', 5));
-    },
-  });
-  return { client, sent };
-}
-
-function harness(state: string, stub: Stub = () => undefined, fields: object = {}) {
-  const { client, sent } = stubbed(stub);
-  const fingerprint = formFingerprint(input('Hello'));
-  const post = asPost({ ...opened(state), ...fields });
-  const submit = createSubmitter(client, 'ws_1', { post, fingerprint });
-  return { sent, submit, lines: () => sent.map((call) => call.line) };
-}
+import {
+  conflict,
+  conflictOn,
+  harness,
+  input,
+  opened,
+  POST_PATH,
+  type Sent,
+  type Stub,
+  stubbed,
+  voidedPost,
+} from './testing.ts';
 
 describe('saving an opened post', () => {
   it('skips the PATCH when the content is unchanged', async () => {
@@ -244,103 +151,6 @@ describe('saving next to a canceled destination', () => {
       { accountId: 'acct_a' },
       { accountId: 'acct_b' },
     ]);
-  });
-});
-
-describe('changing only the time of a scheduled post', () => {
-  const FIXED = {
-    scheduleMode: 'instant',
-    scheduleLocal: '2999-03-01T09:30:00',
-    scheduleTz: 'Europe/Vienna',
-  };
-  const at = (scheduleLocal: string): ComposeWhen => ({
-    mode: 'instant',
-    scheduleLocal,
-    scheduleTz: 'Europe/Vienna',
-  });
-  const moved = at('2999-03-02T10:45');
-  const note = { note: 'please' };
-  const outside = () => {
-    const details = [{ path: 'body.scheduleLocal', code: 'outside_approved_schedule' }];
-    const error = { code: 'unprocessable', message: '', details };
-    return Response.json({ error }, { status: 422 });
-  };
-  const refusing = ({ line }: Sent) => (line.endsWith('/reschedule') ? outside() : undefined);
-
-  it('writes nothing when nothing changed', async () => {
-    const { submit, lines } = harness('scheduled', undefined, FIXED);
-    await submit(input('Hello', { when: at('2999-03-01T09:30') }));
-    expect(lines()).toEqual([]);
-  });
-
-  it('writes nothing for an unchanged queue post', async () => {
-    const queued = { scheduleMode: 'local_per_destination' };
-    const { submit, lines } = harness('scheduled', undefined, queued);
-    await submit(input('Hello', { when: { mode: 'queue' } }));
-    expect(lines()).toEqual([]);
-  });
-
-  it('reschedules without unscheduling or requesting approval', async () => {
-    const { submit, sent } = harness('scheduled', undefined, FIXED);
-    await submit(input('Hello', { when: moved, request: note }));
-    expect(sent).toEqual([
-      {
-        line: `POST ${POST_PATH}/reschedule`,
-        body: {
-          expectedVersion: 3,
-          scheduleLocal: '2999-03-02T10:45',
-          scheduleTz: 'Europe/Vienna',
-        },
-      },
-    ]);
-  });
-
-  it('reschedules a queue post given a fixed time', async () => {
-    const queued = { scheduleMode: 'local_per_destination' };
-    const { submit, lines } = harness('scheduled', undefined, queued);
-    await submit(input('Hello', { when: moved }));
-    expect(lines()).toEqual([`POST ${POST_PATH}/reschedule`]);
-  });
-
-  it('schedules the new time when an ended standing approval left nothing to move', async () => {
-    const { submit, lines } = harness('scheduled', conflictOn('/reschedule', voidedPost()), FIXED);
-    await submit(input('Hello', { when: moved }));
-    expect(lines()).toEqual([
-      `POST ${POST_PATH}/reschedule`,
-      `GET ${POST_PATH}`,
-      `POST ${POST_PATH}/schedule`,
-    ]);
-  });
-
-  it('keeps the unschedule flow when the content changed too', async () => {
-    const { submit, lines } = harness('scheduled', undefined, FIXED);
-    await submit(input('Edited', { when: moved }));
-    expect(lines()).toEqual([
-      `POST ${POST_PATH}/unschedule`,
-      `PATCH ${POST_PATH}`,
-      `POST ${POST_PATH}/schedule`,
-    ]);
-  });
-
-  it('surfaces a time outside the approved schedule, then runs the request from there', async () => {
-    const { submit, lines } = harness('scheduled', refusing, FIXED);
-    const error = await submit(input('Hello', { when: moved })).catch((caught: unknown) => caught);
-    expect(error).toMatchObject({ step: 'schedule', unscheduled: false });
-    expect(lines()).toEqual([`POST ${POST_PATH}/reschedule`]);
-
-    await submit(input('Hello', { when: moved, request: note }));
-    expect(lines().slice(1)).toEqual([
-      `POST ${POST_PATH}/unschedule`,
-      `POST ${POST_PATH}/approval-requests`,
-    ]);
-  });
-
-  it('tries a reschedule again for a different time', async () => {
-    const { submit, lines } = harness('scheduled', refusing, FIXED);
-    await submit(input('Hello', { when: moved })).catch(() => undefined);
-    const later = at('2999-03-03T10:45');
-    await submit(input('Hello', { when: later, request: note })).catch(() => undefined);
-    expect(lines()).toEqual([`POST ${POST_PATH}/reschedule`, `POST ${POST_PATH}/reschedule`]);
   });
 });
 
