@@ -1,4 +1,4 @@
-export const SECTIONS = ['Sub-features', 'How a user gets there', 'Driving it', 'Gotchas'] as const;
+const SECTIONS = ['Sub-features', 'How a user gets there', 'Driving it', 'Gotchas'] as const;
 
 export interface FeatureMap {
   readonly index: string;
