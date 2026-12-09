@@ -23,6 +23,11 @@ export function headPush(refs: PushedRef[], head: string): PushedRef | undefined
   return refs.find((ref) => ref.localSha === head);
 }
 
+export function treeIsClean(git: Git): boolean {
+  const status = git('status', '--porcelain', '--untracked-files=normal');
+  return status.ok && status.out === '';
+}
+
 function diff(git: Git, from: string, to: string): string[] | null {
   const result = git('diff', '--name-only', from, to);
   return result.ok ? result.out.split('\n').filter(Boolean) : null;

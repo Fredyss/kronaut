@@ -1,6 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { changedFiles, type Git, headPush, needsDbTests, parseRefs } from './push-plan.ts';
+import {
+  changedFiles,
+  type Git,
+  headPush,
+  needsDbTests,
+  parseRefs,
+  treeIsClean,
+} from './push-plan.ts';
 
 function say(text: string): void {
   process.stderr.write(`pre-push: ${text}\n`);
@@ -20,14 +27,18 @@ function refuse(reason: string): never {
   process.exit(1);
 }
 
-const push = headPush(parseRefs(readFileSync(0, 'utf8')), git('rev-parse', 'HEAD').out);
+const head = git('rev-parse', 'HEAD');
+if (!head.ok) {
+  refuse('git could not name the checked-out commit, so nothing was checked or pushed.');
+}
+const push = headPush(parseRefs(readFileSync(0, 'utf8')), head.out);
 if (push === undefined) {
   say('the checked-out commit is not being pushed; nothing to check here.');
   process.exit(0);
 }
-if (git('status', '--porcelain').out !== '') {
+if (!treeIsClean(git)) {
   refuse(
-    'the gate reads the working tree, which has changed or untracked files the commit lacks. Commit, stash or ignore them first.',
+    'the gate reads the working tree, and git reports changed or untracked files there, or could not say. Commit, stash or ignore them first.',
   );
 }
 if (!passes('pnpm', ['gate'])) {

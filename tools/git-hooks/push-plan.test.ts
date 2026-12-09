@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { changedFiles, type Git, headPush, needsDbTests, parseRefs } from './push-plan.ts';
+import {
+  changedFiles,
+  type Git,
+  headPush,
+  needsDbTests,
+  parseRefs,
+  treeIsClean,
+} from './push-plan.ts';
 
 const HEAD = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -53,6 +60,22 @@ function fakeGit(answers: Record<string, string>): Git {
     return out === undefined ? { ok: false, out: '' } : { ok: true, out };
   };
 }
+
+describe('the working tree check', () => {
+  const STATUS = 'status --porcelain --untracked-files=normal';
+
+  it('passes a tree with nothing changed or untracked', () => {
+    expect(treeIsClean(fakeGit({ [STATUS]: '' }))).toBe(true);
+  });
+
+  it('fails on an untracked file', () => {
+    expect(treeIsClean(fakeGit({ [STATUS]: '?? apps/server/src/new.ts' }))).toBe(false);
+  });
+
+  it('fails when git status itself fails', () => {
+    expect(treeIsClean(fakeGit({}))).toBe(false);
+  });
+});
 
 describe('the files a push changes', () => {
   it('diffs from the commit the remote has', () => {
