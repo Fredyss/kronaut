@@ -76,7 +76,7 @@ Read [Fixing review findings](docs/guides/fixing-review-findings.md) once per se
 - After the push, the PR body must match HEAD.
 - The client acts on server state, not its own guess.
 - Every error kind gets an outcome on purpose.
-- The pre-push hook runs `pnpm gate` and refuses the push when it fails.
+- The pre-push hook runs `pnpm gate` on a push of the checked-out commit and refuses the push when it fails.
 
 ## Commands
 

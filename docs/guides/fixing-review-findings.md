@@ -60,7 +60,7 @@ Each error kind a step can see gets an explicit outcome. An unknown error takes 
 
 ## 7. The push runs CI's gates
 
-The pre-push hook (`tools/git-hooks/`, set up by `pnpm install`) runs `pnpm gate` on every push of the checked-out commit and refuses the push when it fails. The gate reads the working tree, so the hook also refuses while changed or untracked files sit there; commit, stash or ignore them first. A push that does not include the checked-out commit, such as a screenshot branch, is not checked. `pnpm gate` runs what the CI `check` and `fallow` jobs run:
+The pre-push hook (`tools/git-hooks/`, set up by `pnpm install`) runs `pnpm gate` on every push of the checked-out commit and refuses the push when it fails. The gate reads the working tree, so the hook also refuses while changed or untracked files sit there; commit, stash or ignore them first. It refuses too when git cannot name the checked-out commit or report the tree. A push that does not include the checked-out commit, such as a screenshot branch, is not checked. `pnpm gate` runs what the CI `check` and `fallow` jobs run:
 - Biome;
 - duplication;
 - the typecheck;

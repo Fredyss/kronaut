@@ -7,6 +7,27 @@ export interface PushedRef {
 
 export type Git = (...args: string[]) => { ok: boolean; out: string };
 
+export interface Runner {
+  git: Git;
+  passes: (command: string, args: string[]) => boolean;
+}
+
+export interface Verdict {
+  push: boolean;
+  note: string | null;
+}
+
+export const NOTES = {
+  noHead: 'git could not name the checked-out commit, so nothing was checked or pushed.',
+  notPushed: 'the checked-out commit is not being pushed; nothing to check here.',
+  dirtyTree:
+    'the gate reads the working tree, and git reports changed or untracked files there, or could not say. Commit, stash or ignore them first.',
+  gateFailed: '`pnpm gate` failed, so nothing was pushed. Fix what it reports and push again.',
+  dbNotRun:
+    'this push changes SQL or a db test, or its range is unknown, and Docker is not reachable: `pnpm test:db` did NOT run.',
+  dbFailed: '`pnpm test:db` failed, so nothing was pushed.',
+};
+
 export function parseRefs(stdin: string): PushedRef[] {
   return stdin
     .split('\n')
@@ -45,4 +66,20 @@ export function needsDbTests(changed: string[] | null): boolean {
     changed === null ||
     changed.some((file) => file.endsWith('.sql') || file.endsWith('.db.test.ts'))
   );
+}
+
+export function judgePush(stdin: string, remote: string, { git, passes }: Runner): Verdict {
+  const head = git('rev-parse', 'HEAD');
+  if (!head.ok || head.out === '') return { push: false, note: NOTES.noHead };
+  const push = headPush(parseRefs(stdin), head.out);
+  if (push === undefined) return { push: true, note: NOTES.notPushed };
+  if (!treeIsClean(git)) return { push: false, note: NOTES.dirtyTree };
+  if (!passes('pnpm', ['gate'])) return { push: false, note: NOTES.gateFailed };
+  if (!needsDbTests(changedFiles(push, remote, git))) return { push: true, note: null };
+  if (!passes('docker', ['info', '--format', '{{.ID}}'])) {
+    return { push: true, note: NOTES.dbNotRun };
+  }
+  return passes('pnpm', ['test:db'])
+    ? { push: true, note: null }
+    : { push: false, note: NOTES.dbFailed };
 }

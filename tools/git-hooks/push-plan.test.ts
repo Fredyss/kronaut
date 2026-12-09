@@ -3,6 +3,8 @@ import {
   changedFiles,
   type Git,
   headPush,
+  judgePush,
+  NOTES,
   needsDbTests,
   parseRefs,
   treeIsClean,
@@ -12,6 +14,14 @@ const HEAD = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
 const REMOTE = 'c'.repeat(40);
 const NONE = '0'.repeat(40);
+const STATUS = 'status --porcelain --untracked-files=normal';
+
+function fakeGit(answers: Record<string, string>): Git {
+  return (...args) => {
+    const out = answers[args.join(' ')];
+    return out === undefined ? { ok: false, out: '' } : { ok: true, out };
+  };
+}
 
 describe('the pre-push plan', () => {
   it('reads a pushed branch with the commit the remote has', () => {
@@ -54,22 +64,14 @@ describe('the pre-push plan', () => {
   });
 });
 
-function fakeGit(answers: Record<string, string>): Git {
-  return (...args) => {
-    const out = answers[args.join(' ')];
-    return out === undefined ? { ok: false, out: '' } : { ok: true, out };
-  };
-}
-
 describe('the working tree check', () => {
-  const STATUS = 'status --porcelain --untracked-files=normal';
-
   it('passes a tree with nothing changed or untracked', () => {
     expect(treeIsClean(fakeGit({ [STATUS]: '' }))).toBe(true);
   });
 
-  it('fails on an untracked file', () => {
-    expect(treeIsClean(fakeGit({ [STATUS]: '?? apps/server/src/new.ts' }))).toBe(false);
+  it('sees an untracked file that a status without the untracked flag would hide', () => {
+    const git = fakeGit({ [STATUS]: '?? apps/server/src/new.ts', 'status --porcelain': '' });
+    expect(treeIsClean(git)).toBe(false);
   });
 
   it('fails when git status itself fails', () => {
@@ -109,5 +111,75 @@ describe('the files a push changes', () => {
   it('reports unknown when the merge base answers with nothing', () => {
     const git = fakeGit({ [`merge-base origin/main ${HEAD}`]: '' });
     expect(changedFiles({ localSha: HEAD, remoteSha: null }, 'origin', git)).toBe(null);
+  });
+});
+
+describe('the verdict on a push', () => {
+  const PUSH = `refs/heads/x ${HEAD} refs/heads/x ${REMOTE}\n`;
+  const cleanRepo = (changed: string) => ({
+    'rev-parse HEAD': HEAD,
+    [STATUS]: '',
+    [`diff --name-only ${REMOTE} ${HEAD}`]: changed,
+  });
+  const judge = (git: Record<string, string>, failing: string[] = [], stdin = PUSH) => {
+    const ran: string[] = [];
+    const verdict = judgePush(stdin, 'origin', {
+      git: fakeGit(git),
+      passes: (command, args) => {
+        const name = `${command} ${args[0]}`;
+        ran.push(name);
+        return !failing.includes(name);
+      },
+    });
+    return { ...verdict, ran };
+  };
+
+  it('refuses when git cannot name the checked-out commit', () => {
+    expect(judge({ [STATUS]: '' })).toEqual({ push: false, note: NOTES.noHead, ran: [] });
+  });
+
+  it('lets a push of another branch through without running anything', () => {
+    const stdin = `refs/heads/assets ${OTHER} refs/heads/assets ${NONE}\n`;
+    expect(judge(cleanRepo(''), [], stdin)).toEqual({ push: true, note: NOTES.notPushed, ran: [] });
+  });
+
+  it('refuses a changed or untracked tree before running the gate', () => {
+    const git = { ...cleanRepo(''), [STATUS]: ' M CLAUDE.md' };
+    expect(judge(git)).toEqual({ push: false, note: NOTES.dirtyTree, ran: [] });
+  });
+
+  it('refuses when the gate fails', () => {
+    expect(judge(cleanRepo('a.ts'), ['pnpm gate'])).toEqual({
+      push: false,
+      note: NOTES.gateFailed,
+      ran: ['pnpm gate'],
+    });
+  });
+
+  it('runs only the gate when the push changes no SQL or db test', () => {
+    expect(judge(cleanRepo('a.ts'))).toEqual({ push: true, note: null, ran: ['pnpm gate'] });
+  });
+
+  it('runs the db tests after the gate when the push changes SQL', () => {
+    expect(judge(cleanRepo('m.sql'))).toEqual({
+      push: true,
+      note: null,
+      ran: ['pnpm gate', 'docker info', 'pnpm test:db'],
+    });
+  });
+
+  it('refuses when the db tests fail', () => {
+    expect(judge(cleanRepo('m.sql'), ['pnpm test:db'])).toMatchObject({
+      push: false,
+      note: NOTES.dbFailed,
+    });
+  });
+
+  it('says the db tests did not run when Docker is down, and lets the push through', () => {
+    expect(judge(cleanRepo('m.sql'), ['docker info'])).toEqual({
+      push: true,
+      note: NOTES.dbNotRun,
+      ran: ['pnpm gate', 'docker info'],
+    });
   });
 });
