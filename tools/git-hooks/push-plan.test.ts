@@ -72,6 +72,11 @@ describe('the pre-push plan', () => {
     expect(needsDbTests(['vitest.db.config.ts'])).toBe(true);
   });
 
+  it('asks for the db tests on a dependency version change', () => {
+    expect(needsDbTests(['pnpm-workspace.yaml'])).toBe(true);
+    expect(needsDbTests(['pnpm-lock.yaml'])).toBe(true);
+  });
+
   it('asks for no db tests on web, docs, tools or root files', () => {
     expect(
       needsDbTests([

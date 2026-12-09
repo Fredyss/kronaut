@@ -24,7 +24,7 @@ export const NOTES = {
     'the gate reads the working tree, and git reports changed or untracked files there, or could not say. Commit, stash or ignore them first.',
   gateFailed: '`pnpm gate` failed, so nothing was pushed. Fix what it reports and push again.',
   dbNotRun:
-    'this push changes server or package code or SQL, or its range is unknown, and Docker is not reachable: `pnpm test:db` did NOT run.',
+    'this push changes files the db tests read, or its range is unknown, and Docker is not reachable: `pnpm test:db` did NOT run.',
   dbFailed: '`pnpm test:db` failed, so nothing was pushed.',
 };
 
@@ -61,7 +61,13 @@ export function changedFiles(push: PushedRef, remote: string, git: Git): string[
   return base.ok && base.out !== '' ? diff(git, base.out, push.localSha) : null;
 }
 
-const DB_TEST_INPUTS = ['apps/server/', 'packages/', 'vitest.db.config.ts'];
+const DB_TEST_INPUTS = [
+  'apps/server/',
+  'packages/',
+  'vitest.db.config.ts',
+  'pnpm-workspace.yaml',
+  'pnpm-lock.yaml',
+];
 
 function feedsDbTests(file: string): boolean {
   return file.endsWith('.sql') || DB_TEST_INPUTS.some((prefix) => file.startsWith(prefix));
