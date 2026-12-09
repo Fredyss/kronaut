@@ -14,7 +14,10 @@ export interface Step {
   readonly run: (page: Page, ctx: DriveContext) => Promise<void>;
 }
 
-export type Drive = readonly Step[];
+export interface Drive {
+  readonly steps: readonly Step[];
+  readonly teardown?: (page: Page, ctx: DriveContext) => Promise<void>;
+}
 
 export function url(ctx: DriveContext, path: string): string {
   return new URL(path, ctx.baseUrl).href;

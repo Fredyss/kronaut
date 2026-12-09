@@ -1,14 +1,12 @@
-export interface StepRecord {
-  readonly name: string;
-  readonly screenshot: string;
-}
+import type { StepOutcome } from './run.ts';
 
 export interface DriveResult {
   readonly feature: string;
   readonly ok: boolean;
-  readonly steps: readonly StepRecord[];
+  readonly steps: readonly StepOutcome[];
   readonly failedStep: string | null;
   readonly error: string | null;
+  readonly teardownError: string | null;
   readonly trace: string;
 }
 

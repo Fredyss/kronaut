@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { request } from '@playwright/test';
 import * as z from 'zod';
 
 export const VERIFY_DIR = resolve(import.meta.dirname, '../../../../.verify');
@@ -44,7 +45,30 @@ export function isAlive(pid: number): boolean {
   }
 }
 
-export function readState(): StateRead {
+export async function confirmInstance(
+  read: StateRead,
+  answers: (baseUrl: string) => Promise<boolean>,
+): Promise<StateRead> {
+  if (read.kind !== 'running') return read;
+  return (await answers(read.state.baseUrl)) ? read : { kind: 'stale', state: read.state };
+}
+
+async function answersHealth(baseUrl: string): Promise<boolean> {
+  const context = await request.newContext({ baseURL: baseUrl, timeout: 2_000 });
+  try {
+    return (await context.get('/healthz', { failOnStatusCode: false })).ok();
+  } catch {
+    return false;
+  } finally {
+    await context.dispose();
+  }
+}
+
+export function readLiveState(): Promise<StateRead> {
+  return confirmInstance(readState(), answersHealth);
+}
+
+function readState(): StateRead {
   let text: string | null;
   try {
     text = readFileSync(STATE_FILE, 'utf8');

@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { clearState, isAlive, readState } from './state.ts';
+import { clearState, isAlive, readLiveState } from './state.ts';
 
 const GRACE_MS = 15_000;
 
@@ -11,22 +11,43 @@ async function waitForExit(pid: number): Promise<boolean> {
   return !isAlive(pid);
 }
 
+function signal(pid: number, name: NodeJS.Signals): 'sent' | 'gone' | 'not-ours' {
+  try {
+    process.kill(pid, name);
+    return 'sent';
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'ESRCH' ? 'gone' : 'not-ours';
+  }
+}
+
+async function stop(pid: number): Promise<{ readonly stopped: boolean; readonly text: string }> {
+  const term = signal(pid, 'SIGTERM');
+  if (term === 'gone') return { stopped: true, text: `pid ${pid} had already exited` };
+  if (term === 'not-ours') {
+    return {
+      stopped: false,
+      text: `pid ${pid} can't be signalled from here; stop it with Ctrl-C where launch runs, then run cleanup again`,
+    };
+  }
+  if (await waitForExit(pid)) return { stopped: true, text: `stopped pid ${pid}` };
+  signal(pid, 'SIGKILL');
+  return {
+    stopped: true,
+    text: `pid ${pid} ignored SIGTERM and was killed; its test database container is left for Docker to reap`,
+  };
+}
+
 async function main(): Promise<string> {
-  const read = readState();
+  const read = await readLiveState();
   if (read.kind === 'none') return 'nothing to clean up';
   if (read.kind !== 'running') {
     clearState();
-    return 'removed a stale state file';
+    return 'removed a stale state file; no process was signalled';
   }
-  const { pid } = read.state;
-  process.kill(pid, 'SIGTERM');
-  if (!(await waitForExit(pid))) {
-    process.kill(pid, 'SIGKILL');
-    clearState();
-    return `pid ${pid} ignored SIGTERM and was killed; its test database container may be left for Docker to reap`;
-  }
+  const outcome = await stop(read.state.pid);
+  if (!outcome.stopped) return outcome.text;
   clearState();
-  return `stopped pid ${pid}; evidence kept in .verify/evidence`;
+  return `${outcome.text}; evidence kept in .verify/evidence`;
 }
 
 process.stdout.write(`${await main()}\n`);

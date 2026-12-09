@@ -4,7 +4,7 @@ import { chromium, expect } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import { OWNER, TIME_ZONE } from '../env.ts';
 import { type Instance, startInstance } from '../instance.ts';
-import { AUTH_FILE, clearState, readState, writeState } from './state.ts';
+import { AUTH_FILE, clearState, readLiveState, writeState } from './state.ts';
 
 async function signIn(instance: Instance): Promise<void> {
   const password = randomBytes(18).toString('base64url');
@@ -26,25 +26,33 @@ async function signIn(instance: Instance): Promise<void> {
   }
 }
 
+function stopOnSignal(started: Promise<Instance>): void {
+  let stopping = false;
+  const stop = async (): Promise<void> => {
+    if (stopping) return;
+    stopping = true;
+    clearState();
+    await started.then(
+      (instance) => instance.stop(),
+      () => undefined,
+    );
+    process.exit(0);
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+}
+
 async function main(): Promise<void> {
-  const existing = readState();
+  const existing = await readLiveState();
   if (existing.kind === 'running') {
     throw new Error(
       `an instance is already running at ${existing.state.baseUrl} (pid ${existing.state.pid}); run pnpm verify:cleanup first`,
     );
   }
   clearState();
-  const instance = await startInstance();
-  let stopping = false;
-  const stop = async (): Promise<void> => {
-    if (stopping) return;
-    stopping = true;
-    clearState();
-    await instance.stop();
-    process.exit(0);
-  };
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
+  const started = startInstance();
+  stopOnSignal(started);
+  const instance = await started;
   try {
     await signIn(instance);
   } catch (err) {

@@ -16,7 +16,7 @@ function repoMap(): FeatureMap {
       files.map((file) => [file.replace(/\.md$/, ''), readFileSync(join(FEATURES, file), 'utf8')]),
     ),
     driveFiles: readdirSync(DRIVES).filter(
-      (file) => file.endsWith('.ts') && !['drive.ts', 'index.ts'].includes(file),
+      (file) => file.endsWith('.ts') && !['index.ts', 'support.ts'].includes(file),
     ),
     registry: readFileSync(join(DRIVES, 'index.ts'), 'utf8'),
   };

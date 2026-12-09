@@ -5,8 +5,10 @@ import { type Browser, chromium, devices } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import { TIME_ZONE } from '../env.ts';
 import { drives } from './drives/index.ts';
-import { type DriveResult, runFolder, type StepRecord, screenshotName } from './evidence.ts';
-import { AUTH_FILE, EVIDENCE_DIR, readState, VERIFY_DIR } from './state.ts';
+import type { Drive } from './drives/support.ts';
+import { type DriveResult, runFolder, screenshotName } from './evidence.ts';
+import { parseDriveArgs, runDrive } from './run.ts';
+import { AUTH_FILE, EVIDENCE_DIR, readLiveState, VERIFY_DIR } from './state.ts';
 
 const REPO = dirname(VERIFY_DIR);
 
@@ -15,8 +17,12 @@ function usage(message: string): never {
   process.exit(2);
 }
 
-async function drive(browser: Browser, feature: string, baseUrl: string): Promise<DriveResult> {
-  const steps = drives[feature] ?? usage(`unknown feature: ${feature}`);
+async function drive(
+  browser: Browser,
+  feature: string,
+  steps: Drive,
+  baseUrl: string,
+): Promise<DriveResult> {
   const folder = join(EVIDENCE_DIR, runFolder(feature, Temporal.Now.instant().toString()));
   mkdirSync(folder, { recursive: true });
   const context = await browser.newContext({
@@ -29,52 +35,57 @@ async function drive(browser: Browser, feature: string, baseUrl: string): Promis
   await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   const ctx = { baseUrl, run: randomBytes(3).toString('hex') };
-  const records: StepRecord[] = [];
-  let failure: { step: string; error: string } | null = null;
-  for (const [index, step] of steps.entries()) {
-    try {
-      await step.run(page, ctx);
-    } catch (err) {
-      failure = { step: step.name, error: (err as Error).message };
-    }
-    const screenshot = join(folder, screenshotName(index, step.name));
+  const outcome = await runDrive(steps, page, ctx, async (index, name) => {
+    const path = join(folder, screenshotName(index, name));
     // A full-page shot resizes the viewport, which closes open menus and popups.
-    await page.screenshot({ path: screenshot });
-    records.push({ name: step.name, screenshot: relative(REPO, screenshot) });
-    if (failure !== null) break;
-  }
+    await page.screenshot({ path });
+    return relative(REPO, path);
+  });
   const trace = join(folder, 'trace.zip');
   await context.tracing.stop({ path: trace });
   await context.close();
   const result: DriveResult = {
     feature,
-    ok: failure === null,
-    steps: records,
-    failedStep: failure?.step ?? null,
-    error: failure?.error ?? null,
+    ok: outcome.failure === null && outcome.teardownError === null,
+    steps: outcome.steps,
+    failedStep: outcome.failure?.step ?? null,
+    error: outcome.failure?.error ?? null,
+    teardownError: outcome.teardownError,
     trace: relative(REPO, trace),
   };
   writeFileSync(join(folder, 'result.json'), `${JSON.stringify(result, null, 2)}\n`);
   return result;
 }
 
+function report(result: DriveResult): void {
+  for (const step of result.steps) {
+    process.stdout.write(`step ${step.name}: ${step.screenshot ?? 'no screenshot'}\n`);
+  }
+  if (result.failedStep !== null) {
+    process.stdout.write(`FAIL ${result.feature} at "${result.failedStep}": ${result.error}\n`);
+  }
+  if (result.teardownError !== null) {
+    process.stdout.write(
+      `FAIL ${result.feature} teardown: ${result.teardownError}; run pnpm verify:cleanup, then pnpm verify:launch\n`,
+    );
+  }
+  if (result.ok) process.stdout.write(`ok ${result.feature}\n`);
+  process.stdout.write(
+    `trace ${result.trace} (open with: pnpm --filter @kronaut/server exec playwright show-trace <path>)\n`,
+  );
+}
+
 async function main(): Promise<boolean> {
-  const feature = process.argv[2] ?? usage('usage: pnpm verify:drive <feature> [--headed]');
-  const read = readState();
+  const args = parseDriveArgs(process.argv.slice(2), drives);
+  if (args.feature === null) usage('usage: pnpm verify:drive <feature> [--headed]');
+  const steps = args.known ? drives[args.feature] : undefined;
+  if (steps === undefined) usage(`unknown feature: ${args.feature}`);
+  const read = await readLiveState();
   if (read.kind !== 'running') usage('no running instance; run pnpm verify:launch first');
-  const browser = await chromium.launch({ headless: !process.argv.includes('--headed') });
+  const browser = await chromium.launch({ headless: !args.headed });
   try {
-    const result = await drive(browser, feature, read.state.baseUrl);
-    for (const step of result.steps)
-      process.stdout.write(`step ${step.name}: ${step.screenshot}\n`);
-    process.stdout.write(
-      result.ok
-        ? `ok ${feature}\n`
-        : `FAIL ${feature} at "${result.failedStep}": ${result.error}\n`,
-    );
-    process.stdout.write(
-      `trace ${result.trace} (open with: pnpm --filter @kronaut/server exec playwright show-trace <path>)\n`,
-    );
+    const result = await drive(browser, args.feature, steps, read.state.baseUrl);
+    report(result);
     return result.ok;
   } finally {
     await browser.close();

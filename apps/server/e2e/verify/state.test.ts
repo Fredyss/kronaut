@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screenshotName } from './evidence.ts';
-import { parseState } from './state.ts';
+import { confirmInstance, parseState } from './state.ts';
 
 const STATE = { pid: 4242, baseUrl: 'http://localhost:5173', startedAt: '2026-12-09T10:00:00Z' };
 const alive = () => true;
@@ -27,5 +27,29 @@ describe('screenshotName', () => {
   it('numbers from 01 and keeps only safe characters', () => {
     expect(screenshotName(0, 'Open the post menu…')).toBe('01-open-the-post-menu.png');
     expect(screenshotName(11, 'Approve')).toBe('12-approve.png');
+  });
+});
+
+describe('confirmInstance', () => {
+  const running = { kind: 'running', state: STATE } as const;
+
+  it('keeps a running instance that answers its health check', async () => {
+    expect(await confirmInstance(running, async () => true)).toEqual(running);
+  });
+
+  it('reads a live pid that does not answer as stale, so nothing signals it', async () => {
+    expect(await confirmInstance(running, async () => false)).toEqual({
+      kind: 'stale',
+      state: STATE,
+    });
+  });
+
+  it('never asks about a state that is not running', async () => {
+    const none = { kind: 'none' } as const;
+    expect(
+      await confirmInstance(none, async () => {
+        throw new Error('asked');
+      }),
+    ).toEqual(none);
   });
 });

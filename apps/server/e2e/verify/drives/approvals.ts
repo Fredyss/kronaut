@@ -1,7 +1,7 @@
 import * as en from '@kronaut/i18n/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page } from '@playwright/test';
-import { type Drive, type DriveContext, fillScheduledPost, url } from './drive.ts';
+import { type Drive, type DriveContext, fillScheduledPost, url } from './support.ts';
 
 const text = (ctx: DriveContext) => `Verify approval ${ctx.run}`;
 
@@ -18,30 +18,29 @@ async function setPolicy(page: Page, ctx: DriveContext, required: boolean): Prom
   ).toBeVisible();
 }
 
-export const approvals: Drive = [
-  {
-    name: 'Require approval and allow self-approval',
-    run: (page, ctx) => setPolicy(page, ctx, true),
-  },
-  {
-    name: 'Request approval for a scheduled post',
-    run: async (page, ctx) => {
-      await fillScheduledPost(page, ctx, text(ctx));
-      await page.getByRole('button', { name: en.compose_request_approval({}) }).click();
-      await expect(page).toHaveURL(/\/posts\/[^/]+$/);
-      await expect(page.getByRole('heading', { name: en.approval_title({}) })).toBeVisible();
-      await expect(page.getByRole('main')).toContainText(en.approval_state_open({}));
+export const approvals: Drive = {
+  steps: [
+    {
+      name: 'Require approval and allow self-approval',
+      run: (page, ctx) => setPolicy(page, ctx, true),
     },
-  },
-  {
-    name: 'Approve it on the post page',
-    run: async (page) => {
-      await page.getByRole('button', { name: en.approval_approve({}) }).click();
-      await expect(page.getByRole('main')).toContainText(en.approval_state_approved({}));
+    {
+      name: 'Request approval for a scheduled post',
+      run: async (page, ctx) => {
+        await fillScheduledPost(page, ctx, text(ctx));
+        await page.getByRole('button', { name: en.compose_request_approval({}) }).click();
+        await expect(page).toHaveURL(/\/posts\/[^/]+$/);
+        await expect(page.getByRole('heading', { name: en.approval_title({}) })).toBeVisible();
+        await expect(page.getByRole('main')).toContainText(en.approval_state_open({}));
+      },
     },
-  },
-  {
-    name: 'Turn the approval rule off again',
-    run: (page, ctx) => setPolicy(page, ctx, false),
-  },
-];
+    {
+      name: 'Approve it on the post page',
+      run: async (page) => {
+        await page.getByRole('button', { name: en.approval_approve({}) }).click();
+        await expect(page.getByRole('main')).toContainText(en.approval_state_approved({}));
+      },
+    },
+  ],
+  teardown: (page, ctx) => setPolicy(page, ctx, false),
+};

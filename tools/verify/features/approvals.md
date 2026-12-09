@@ -16,12 +16,12 @@
 - Turns the rule on with self-approval allowed.
 - Schedules a post through **Request approval** and sees the request open.
 - Approves it on the post page and sees it approved.
-- Turns the rule off again.
+- Its teardown turns the rule off again. The teardown runs after a failed step too.
 
 ## Gotchas
 
 - **Needs action** (`/inbox`) is not an approvals inbox: it lists only destinations that failed, are blocked, unconfirmed or wait for a manual post. Requests show on the post page.
 - The seed has one member, so the drive approves its own request. Self-approval counts only when the rule allowed it before the request was made.
 - An approved post isn't scheduled by the approval; the post page then offers to schedule it.
-- The rule is workspace-wide. If the drive fails before its last step, the rule stays on for every later drive: run cleanup and launch again.
+- The rule is workspace-wide, and with it on the composer's button reads **Request approval**. The teardown switches it off even after a failed step. If the teardown itself fails, the drive reports it as a failure: run cleanup and launch again.
 - A decision asks for the password again when the session is older than 12 hours.

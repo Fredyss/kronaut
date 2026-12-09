@@ -1,5 +1,5 @@
 import { request } from '@playwright/test';
-import { AUTH_FILE, readState } from './state.ts';
+import { AUTH_FILE, readLiveState } from './state.ts';
 
 type Check = { readonly name: string; readonly ok: boolean; readonly detail: string };
 
@@ -19,7 +19,7 @@ async function probe(baseUrl: string, path: string, auth: boolean): Promise<Chec
 }
 
 async function checks(): Promise<readonly Check[]> {
-  const read = readState();
+  const read = await readLiveState();
   if (read.kind === 'none') {
     return [{ name: 'state', ok: false, detail: 'no instance; run pnpm verify:launch' }];
   }
@@ -29,7 +29,7 @@ async function checks(): Promise<readonly Check[]> {
       {
         name: 'process',
         ok: false,
-        detail: `pid ${read.state.pid} is gone; run pnpm verify:cleanup, then pnpm verify:launch`,
+        detail: `no instance answers at ${read.state.baseUrl} (pid ${read.state.pid}); run pnpm verify:cleanup, then pnpm verify:launch`,
       },
     ];
   }

@@ -22,4 +22,4 @@
 
 - No publish worker runs, so **Publish now** only queues the post: it stays Scheduled and never reaches Bluesky. Don't drive a claim that something published.
 - The draft mode's radio is **Keep as draft**, but its button is **Save draft**.
-- With the approval rule on, the button reads **Request approval** instead of **Schedule**; a failed [approvals](./approvals.md) drive can leave the rule on. Run cleanup and launch again.
+- With the approval rule on, the button reads **Request approval** instead of **Schedule**. The [approvals](./approvals.md) drive turns the rule off in its teardown.
