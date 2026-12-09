@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { type PlanFacts, plan } from './plan.ts';
+import { type PlanFacts, plan, refusedByProvider, retry } from './plan.ts';
 
 const NOW = Temporal.Instant.from('2026-11-02T09:00:00Z');
 
@@ -27,5 +27,19 @@ describe('plan', () => {
       reason: 'ambiguous_response',
       outcome: 'unconfirmed',
     });
+  });
+
+  it('retries after the public mark only with a proof that nothing was sent', () => {
+    const after = facts(true);
+    // @ts-expect-error a retry after the public mark needs a not-sent proof
+    const unproven = () => retry('transient_error', 'retry_not_sent', after);
+    // @ts-expect-error an ambiguous failure is no proof that nothing was sent
+    const ambiguous = () => refusedByProvider(after, 'ambiguous');
+    expect([typeof unproven, typeof ambiguous]).toEqual(['function', 'function']);
+    expect(
+      retry('transient_error', 'retry_not_sent', refusedByProvider(after, 'transient')),
+    ).toMatchObject({ state: 'retry_wait', reason: 'transient_error' });
+    const before = { ...after, afterPublic: false } as const;
+    expect(retry('transient_error', 'retry_not_sent', before).state).toBe('retry_wait');
   });
 });

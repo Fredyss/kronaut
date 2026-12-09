@@ -1,6 +1,12 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { isProviderFailure, type ProviderError, ProviderFailure } from './provider-error.ts';
+import {
+  type ByKind,
+  byKind,
+  isProviderFailure,
+  type ProviderError,
+  ProviderFailure,
+} from './provider-error.ts';
 
 const resetAt = Temporal.Instant.from('2026-10-21T12:00:00Z');
 
@@ -101,6 +107,35 @@ describe('ProviderFailure', () => {
         expect(e.error.kind).toBe('auth_revoked');
       }
     }
+  });
+});
+
+describe('byKind', () => {
+  const codeOf: ByKind<string> = {
+    transient: () => 'transient',
+    ambiguous: () => 'ambiguous',
+    permanent: (error) => error.code,
+    duplicate: (error) => error.remoteId ?? 'duplicate',
+    rate_limited: (error) => error.scope,
+    auth_expired: () => 'auth_expired',
+    auth_revoked: () => 'auth_revoked',
+    app_config: (error) => error.code,
+  };
+
+  it.each(CASES)('hands %s to its own entry with its fields', (name, error) => {
+    const expected: Record<string, string> = {
+      permanent: 'media_too_large',
+      rate_limited: 'app',
+      app_config: 'client_secret',
+    };
+    expect(byKind(error, codeOf)).toBe(expected[name] ?? name);
+  });
+
+  it('refuses a table that leaves a kind out', () => {
+    const { app_config: _left, ...partial } = codeOf;
+    // @ts-expect-error every kind needs an outcome
+    const incomplete: ByKind<string> = partial;
+    expect(Object.keys(incomplete)).not.toContain('app_config');
   });
 });
 
