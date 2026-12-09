@@ -3,11 +3,12 @@ export type Git = (...args: string[]) => { ok: boolean; out: string };
 export interface Io {
   git: Git;
   readFile: (path: string) => string | null;
+  adrExists: (number: string) => boolean;
 }
 
-const ADR_FILE = /^docs\/adr\/\d{4}-[^/]+\.md$/;
+const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
 const STATUS_LINE = /^- \*\*Status:\*\*(.*)$/m;
-const SUPERSEDED = /^Superseded by .*ADR-\d{4}/;
+const SUPERSEDED = /^Superseded by (?:ADR-(\d{4})|\[ADR-(\d{4})\]\(\2-[^/)]+\.md\))$/;
 
 function statusOf(text: string): string | null {
   const match = STATUS_LINE.exec(text);
@@ -18,15 +19,27 @@ function withoutStatus(text: string): string {
   return text.replace(STATUS_LINE, '').trimEnd();
 }
 
-export function editProblem(path: string, before: string, after: string | null): string | null {
+function supersededBy(status: string): string | null {
+  const match = SUPERSEDED.exec(status);
+  return match === null ? null : (match[1] ?? match[2] ?? null);
+}
+
+export function editProblem(
+  path: string,
+  before: string,
+  after: string | null,
+  adrExists: (number: string) => boolean,
+): string | null {
   if (statusOf(before)?.startsWith('Proposed')) return null;
   if (after === null)
-    return `${path} is an accepted ADR and is gone (deleted or renamed). Restore it; a change of mind is a new ADR that supersedes it.`;
+    return `${path} is an accepted ADR and is gone (deleted, renamed or no longer a plain file). Restore it; a change of mind is a new ADR that supersedes it.`;
   if (withoutStatus(before) === withoutStatus(after)) {
     const status = statusOf(after) ?? '';
-    if (status === statusOf(before) || SUPERSEDED.test(status)) return null;
+    if (status === statusOf(before)) return null;
+    const target = supersededBy(status);
+    if (target !== null && target !== ADR_FILE.exec(path)?.[1] && adrExists(target)) return null;
   }
-  return `${path} is an accepted ADR and was edited. Revert it and add a new ADR that supersedes it; the old one may change only its status line, to "Superseded by ADR-NNNN".`;
+  return `${path} is an accepted ADR and was edited. Revert it and add a new ADR that supersedes it; the old one may change only its status line, to "Superseded by ADR-NNNN" naming that ADR.`;
 }
 
 export function adrProblems(ref: string, io: Io): string[] {
@@ -42,7 +55,8 @@ export function adrProblems(ref: string, io: Io): string[] {
     .flatMap(([change, path = '']) => {
       const before = io.git('show', `${base.out}:${path}`);
       if (!before.ok) return [`git could not read ${path} on ${ref}, so it was not checked.`];
-      const problem = editProblem(path, before.out, change === 'D' ? null : io.readFile(path));
+      const after = change === 'M' ? io.readFile(path) : null;
+      const problem = editProblem(path, before.out, after, io.adrExists);
       return problem === null ? [] : [problem];
     });
 }

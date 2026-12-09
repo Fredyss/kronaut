@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { adrProblems } from './adr-rule.ts';
 
 const problems = adrProblems(process.argv[2] ?? 'origin/main', {
@@ -14,6 +14,7 @@ const problems = adrProblems(process.argv[2] ?? 'origin/main', {
       return null;
     }
   },
+  adrExists: (number) => readdirSync('docs/adr').some((name) => name.startsWith(`${number}-`)),
 });
 for (const problem of problems) process.stderr.write(`${problem}\n`);
 process.exit(problems.length === 0 ? 0 : 1);
