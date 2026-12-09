@@ -4,7 +4,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 
 **Rules**
 
-- ADRs are immutable once accepted. To change one, add a new ADR that supersedes it and set the old one's status to `Superseded by ADR-NNNN`. `tools/adr-check` holds this in `pnpm gate` and CI: an accepted ADR may change only its status line, to `Superseded by ADR-NNNN` naming another ADR that exists.
+- ADRs are immutable once accepted. To change one, add a new ADR that supersedes it and set the old one's status to `Superseded by ADR-NNNN`. `tools/adr-check` holds this in `pnpm gate` and CI: an accepted ADR may change only its status line, to `Superseded by ADR-NNNN` naming a newer ADR file that exists.
 - ADRs win over `docs/architecture/` when they conflict. [`packages/db/schema/v1.sql`](../../packages/db/schema/v1.sql) is the normative v1 schema.
 - New ADRs use [the template](template.md) and the next free number. An ADR records the decision, not the behaviour that implements it: behaviour lives in code and tests, so it can change without a new ADR. ADRs 0001–0088 were written before this rule and stay as they are.
 

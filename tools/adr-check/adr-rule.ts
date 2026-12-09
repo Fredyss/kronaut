@@ -3,7 +3,7 @@ export type Git = (...args: string[]) => { ok: boolean; out: string };
 export interface Io {
   git: Git;
   readFile: (path: string) => string | null;
-  adrExists: (number: string) => boolean;
+  adrFiles: () => string[];
 }
 
 const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
@@ -28,7 +28,7 @@ export function editProblem(
   path: string,
   before: string,
   after: string | null,
-  adrExists: (number: string) => boolean,
+  adrFiles: string[],
 ): string | null {
   if (statusOf(before)?.startsWith('Proposed')) return null;
   if (after === null)
@@ -37,9 +37,15 @@ export function editProblem(
     const status = statusOf(after) ?? '';
     if (status === statusOf(before)) return null;
     const target = supersededBy(status);
-    if (target !== null && target !== ADR_FILE.exec(path)?.[1] && adrExists(target)) return null;
+    const own = ADR_FILE.exec(path)?.[1] ?? '9999';
+    if (target !== null && target > own && adrFiles.some((name) => isAdrFile(name, target)))
+      return null;
   }
-  return `${path} is an accepted ADR and was edited. Revert it and add a new ADR that supersedes it; the old one may change only its status line, to "Superseded by ADR-NNNN" naming that ADR.`;
+  return `${path} is an accepted ADR and was edited. Revert it and add a new ADR that supersedes it; the old one may change only its status line, to "Superseded by ADR-NNNN" naming that newer ADR.`;
+}
+
+function isAdrFile(name: string, number: string): boolean {
+  return ADR_FILE.exec(`docs/adr/${name}`)?.[1] === number;
 }
 
 export function adrProblems(ref: string, io: Io): string[] {
@@ -48,6 +54,7 @@ export function adrProblems(ref: string, io: Io): string[] {
     return [`git found no common commit with ${ref}, so accepted ADRs were not checked.`];
   const diff = io.git('diff', '--name-status', '--no-renames', base.out, '--', 'docs/adr');
   if (!diff.ok) return ['git could not list the ADR changes, so accepted ADRs were not checked.'];
+  const adrFiles = io.adrFiles();
   return diff.out
     .split('\n')
     .map((line) => line.split('\t'))
@@ -56,7 +63,7 @@ export function adrProblems(ref: string, io: Io): string[] {
       const before = io.git('show', `${base.out}:${path}`);
       if (!before.ok) return [`git could not read ${path} on ${ref}, so it was not checked.`];
       const after = change === 'M' ? io.readFile(path) : null;
-      const problem = editProblem(path, before.out, after, io.adrExists);
+      const problem = editProblem(path, before.out, after, adrFiles);
       return problem === null ? [] : [problem];
     });
 }

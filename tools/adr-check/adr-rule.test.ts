@@ -4,7 +4,13 @@ import { adrProblems, editProblem, type Io } from './adr-rule.ts';
 const PATH = 'docs/adr/0042-approval-policy-defaults.md';
 const adr = (status: string, body = 'Self-approval is off.') =>
   `# ADR-0042: Approval policy defaults\n\n- **Status:** ${status}\n- **Date:** 2026-10-01\n\n## Decision\n\n${body}\n`;
-const known = (number: string) => ['0042', '0090'].includes(number);
+const known = [
+  '0001-workspace-is-the-only-isolation-boundary.md',
+  '0042-approval-policy-defaults.md',
+  '0090-approval-policy-revised.md',
+  '0091-not-an-adr.txt',
+  'README.md',
+];
 
 function io(diff: string, files: Record<string, string>, base: Record<string, string>): Io {
   return {
@@ -15,7 +21,7 @@ function io(diff: string, files: Record<string, string>, base: Record<string, st
       return path in base ? { ok: true, out: base[path] ?? '' } : { ok: false, out: '' };
     },
     readFile: (path) => files[path] ?? null,
-    adrExists: known,
+    adrFiles: () => known,
   };
 }
 
@@ -52,6 +58,23 @@ describe('editProblem', () => {
     expect(editProblem(PATH, adr('Accepted'), adr('Superseded by ADR-0042'), known)).toMatch(
       /was edited/,
     );
+  });
+
+  it('refuses a target that is not an ADR file', () => {
+    expect(editProblem(PATH, adr('Accepted'), adr('Superseded by ADR-0091'), known)).toMatch(
+      /was edited/,
+    );
+  });
+
+  it('refuses an older ADR as the target, so two ADRs cannot supersede each other', () => {
+    expect(editProblem(PATH, adr('Accepted'), adr('Superseded by ADR-0001'), known)).toMatch(
+      /was edited/,
+    );
+  });
+
+  it('refuses a link whose file is another ADR than its text', () => {
+    const status = 'Superseded by [ADR-0090](0001-workspace-is-the-only-isolation-boundary.md)';
+    expect(editProblem(PATH, adr('Accepted'), adr(status), known)).toMatch(/was edited/);
   });
 
   it('refuses free text after the superseded prefix', () => {
@@ -110,7 +133,7 @@ describe('adrProblems', () => {
     const failing: Io = {
       git: () => ({ ok: false, out: '' }),
       readFile: () => null,
-      adrExists: known,
+      adrFiles: () => known,
     };
     expect(adrProblems('origin/main', failing)).toEqual([
       expect.stringMatching(/were not checked/),
