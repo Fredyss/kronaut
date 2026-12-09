@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { redirectMatches, validRedirectUri } from './redirect.ts';
+
+describe('validRedirectUri', () => {
+  it.each([
+    'https://chatgpt.com/connector_platform_oauth_redirect',
+    'http://127.0.0.1:33418/callback',
+    'http://[::1]/callback',
+  ])('accepts %s', (uri) => {
+    expect(validRedirectUri(uri)).toBe(true);
+  });
+
+  it.each([
+    'http://example.com/callback',
+    'http://localhost:8080/callback',
+    'https://example.com/callback#frag',
+    'https://user:pw@example.com/callback',
+    'HTTPS://example.com/callback',
+    'custom.app:/callback',
+    'not a url',
+  ])('refuses %s', (uri) => {
+    expect(validRedirectUri(uri)).toBe(false);
+  });
+});
+
+describe('redirectMatches', () => {
+  const registered = ['https://app.example.com/cb', 'http://127.0.0.1/cb?x=1'];
+
+  it('matches an https URI only exactly', () => {
+    expect(redirectMatches(registered, 'https://app.example.com/cb')).toBe(true);
+    expect(redirectMatches(registered, 'https://app.example.com/cb/')).toBe(false);
+    expect(redirectMatches(registered, 'https://app.example.com:8443/cb')).toBe(false);
+  });
+
+  it('ignores the port of a loopback URI', () => {
+    expect(redirectMatches(registered, 'http://127.0.0.1:51234/cb?x=1')).toBe(true);
+  });
+
+  it('still matches the loopback host, path and query exactly', () => {
+    expect(redirectMatches(registered, 'http://[::1]:51234/cb?x=1')).toBe(false);
+    expect(redirectMatches(registered, 'http://127.0.0.1:51234/other?x=1')).toBe(false);
+    expect(redirectMatches(registered, 'http://127.0.0.1:51234/cb?x=2')).toBe(false);
+  });
+});

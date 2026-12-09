@@ -78,7 +78,7 @@ async function checkExist(
   if (found.length !== ids.length) throw refused(path, 'not_found', 'The resource does not exist.');
 }
 
-async function insertAccess(
+export async function insertAccess(
   trx: TenantDb,
   workspaceId: string,
   grantId: string,
