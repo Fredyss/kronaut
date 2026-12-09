@@ -1,0 +1,2 @@
+# libc6 in the distroless base: Debian fixed it in 2.41-12+deb13u6, the pinned distroless base still has deb13u5 (CI scan, 2026-12-09). It needs control of the OUTPUT_CHARSET environment variable, which the operator sets; nothing in the repo sets it. Pin the rebuilt base when it ships, then drop this entry.
+CVE-2026-136270 exp:2026-12-16
