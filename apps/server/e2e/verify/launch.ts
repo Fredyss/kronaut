@@ -4,6 +4,7 @@ import { chromium, expect } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
 import { OWNER, TIME_ZONE } from '../env.ts';
 import { type Instance, startInstance } from '../instance.ts';
+import { claimLaunch, releaseLaunch } from './lock.ts';
 import { AUTH_FILE, clearState, readLiveState, writeState } from './state.ts';
 
 async function signIn(instance: Instance): Promise<void> {
@@ -36,28 +37,44 @@ function stopOnSignal(started: Promise<Instance>): void {
       (instance) => instance.stop(),
       () => undefined,
     );
+    releaseLaunch(process.pid);
     process.exit(0);
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 }
 
-async function main(): Promise<void> {
+async function claim(): Promise<void> {
   const existing = await readLiveState();
   if (existing.kind === 'running') {
     throw new Error(
       `an instance is already running at ${existing.state.baseUrl} (pid ${existing.state.pid}); run pnpm verify:cleanup first`,
     );
   }
+  const held = claimLaunch(process.pid, Temporal.Now.instant().epochMilliseconds);
+  if (held !== null) {
+    throw new Error(
+      `another launch (pid ${held.pid}) is starting; wait for its ready line, or stop it with Ctrl-C`,
+    );
+  }
   clearState();
+}
+
+async function main(): Promise<void> {
+  await claim();
   const started = startInstance();
   stopOnSignal(started);
-  const instance = await started;
+  let instance: Instance;
   try {
+    instance = await started;
     await signIn(instance);
   } catch (err) {
     clearState();
-    await instance.stop();
+    await started.then(
+      (running) => running.stop(),
+      () => undefined,
+    );
+    releaseLaunch(process.pid);
     throw err;
   }
   writeState({

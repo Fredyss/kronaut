@@ -1,4 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
+import { Temporal } from 'temporal-polyfill';
+import { dropLaunchLock, heldLaunch } from './lock.ts';
 import { clearState, isAlive, readLiveState } from './state.ts';
 
 const GRACE_MS = 15_000;
@@ -39,14 +41,21 @@ async function stop(pid: number): Promise<{ readonly stopped: boolean; readonly 
 
 async function main(): Promise<string> {
   const read = await readLiveState();
-  if (read.kind === 'none') return 'nothing to clean up';
   if (read.kind !== 'running') {
+    const starting = heldLaunch(Temporal.Now.instant().epochMilliseconds);
+    if (starting !== null) {
+      return `a launch (pid ${starting.pid}) is still starting; wait for its ready line, or stop it with Ctrl-C`;
+    }
     clearState();
-    return 'removed a stale state file; no process was signalled';
+    dropLaunchLock();
+    return read.kind === 'none'
+      ? 'nothing to clean up'
+      : 'removed a stale state file; no process was signalled';
   }
   const outcome = await stop(read.state.pid);
   if (!outcome.stopped) return outcome.text;
   clearState();
+  dropLaunchLock();
   return `${outcome.text}; evidence kept in .verify/evidence`;
 }
 

@@ -12,7 +12,7 @@ pnpm verify:launch
 
 - Run it in the background. It builds the web app, starts a test Postgres (Docker), the server and the seed of the e2e suite, signs the owner in and prints `ready <url>`.
 - It keeps running until `pnpm verify:cleanup`.
-- One instance at a time: it refuses to start while another one answers at the stored address. A stored pid that no longer answers there counts as stale and is never signalled.
+- One instance at a time. Launch claims `.verify/launch.lock` before it boots, so a second launch is refused while the first is still starting, and it refuses while an instance answers at the stored address. A stored pid that no longer answers there counts as stale and is never signalled; a lock older than five minutes or of a gone process is free.
 - The seed: one owner (`owner@kronaut.test`, sole member), one Bluesky channel. Nothing reaches a real network.
 
 ## Doctor
@@ -54,4 +54,4 @@ A claim that the UI works names the run folder and the screenshot that shows it.
 pnpm verify:cleanup
 ```
 
-Stops the instance that launch started and removes its state and session file. It keeps `.verify/evidence/`. Run it after the last drive and after a launch that failed halfway.
+Stops the instance that launch started and removes its state, lock and session file. While a launch is still starting, it leaves it alone and says so. It keeps `.verify/evidence/`. Run it after the last drive and after a launch that failed halfway.
