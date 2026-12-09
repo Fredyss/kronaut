@@ -60,9 +60,9 @@ describe('editProblem', () => {
   });
 
   it('refuses any other status change', () => {
-    expect(
-      editProblem(PATH, adr('Accepted'), adr('Accepted; amended by 0090'), known),
-    ).toMatch(/was edited/);
+    expect(editProblem(PATH, adr('Accepted'), adr('Accepted; amended by 0090'), known)).toMatch(
+      /was edited/,
+    );
   });
 
   it('refuses a status change that also edits the body', () => {
