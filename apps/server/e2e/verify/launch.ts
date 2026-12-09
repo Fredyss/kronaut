@@ -42,7 +42,7 @@ async function claim(): Promise<void> {
   }
   const got = claimLaunch(process.pid, Temporal.Now.instant().epochMilliseconds);
   if (!got.claimed) {
-    throw new Error(`${got.by} holds .verify/launch.lock and is starting; wait for its ready line`);
+    throw new Error(`${got.by} holds the launch lock and is starting; wait for its ready line`);
   }
   forgetState();
 }

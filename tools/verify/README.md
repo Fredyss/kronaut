@@ -10,12 +10,12 @@ The code lives in `apps/server/e2e/verify/`, next to the e2e harness it reuses. 
 pnpm verify:launch
 ```
 
-- Run it in the background. It claims `.verify/launch.lock`, then builds the web app, starts a test Postgres (Docker), the server and the seed of the e2e suite, signs the owner in and prints `ready <url>`.
+- Run it in the background. It claims the launch lock (`.verify/launch-<n>.lock`), then builds the web app, starts a test Postgres (Docker), the server and the seed of the e2e suite, signs the owner in and prints `ready <url>`.
 - It keeps running until `pnpm verify:cleanup`.
-- A second launch is refused before it builds anything while another instance is starting, running, or alive without answering. The lock stays held as long as its process lives, however long the boot takes; a lock whose process is gone is free.
+- A second launch is refused before it builds anything while another instance is starting, running, or alive without answering. The lock stays held as long as its process lives, however long the boot takes; a lock whose process is gone is free. A launch takes over a gone lock by creating the next numbered lock file, which only one launch can create, so two launches never both claim it.
 - Every command reads the same status:
   - running: the stored pid is alive and its address answers `GET /healthz`;
-  - starting: no state yet, but a live process holds the lock;
+  - starting: no state yet, but a live process holds the lock. If that pid is a reused one and no launch, run `pnpm verify:cleanup --forget`;
   - unanswered: the pid is alive but nothing answers. It may be the launch or a reused pid, so nothing signals it. Stop the launch with `kill <pid>` (SIGTERM, or Ctrl-C where it runs), or run `pnpm verify:cleanup --forget` if the pid isn't the launch;
   - stale: the pid is gone;
   - broken: `state.json` can't be parsed.

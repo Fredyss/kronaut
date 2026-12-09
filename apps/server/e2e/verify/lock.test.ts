@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { claimLaunch, lockHeld, releaseLaunch } from './lock.ts';
+import { claimLaunch, heldLaunch, lockHeld, releaseLaunch, takeOver } from './lock.ts';
 
 const NOW = 1_000_000_000;
 const lock = (pid: number, at: number) => JSON.stringify({ pid, at });
@@ -24,37 +24,47 @@ describe('lockHeld', () => {
 });
 
 describe('claimLaunch', () => {
-  const file = () => join(mkdtempSync(join(tmpdir(), 'verify-lock-')), 'launch.lock');
+  const dir = () => mkdtempSync(join(tmpdir(), 'verify-lock-'));
 
   it('claims a free lock and refuses a second claim while the holder lives', () => {
-    const lockFile = file();
-    expect(claimLaunch(process.pid, NOW, lockFile)).toEqual({ claimed: true });
-    expect(claimLaunch(424242, NOW, lockFile)).toEqual({
+    const d = dir();
+    expect(claimLaunch(process.pid, NOW, d)).toEqual({ claimed: true });
+    expect(claimLaunch(424242, NOW, d)).toEqual({
       claimed: false,
       by: `pid ${process.pid}`,
     });
   });
 
   it('takes over the lock of a gone launch', () => {
-    const lockFile = file();
-    writeFileSync(lockFile, lock(2 ** 22 + 13, NOW));
-    expect(claimLaunch(process.pid, NOW, lockFile)).toEqual({ claimed: true });
-    expect(JSON.parse(readFileSync(lockFile, 'utf8')).pid).toBe(process.pid);
+    const d = dir();
+    writeFileSync(join(d, 'launch-1.lock'), lock(2 ** 22 + 13, NOW));
+    expect(claimLaunch(process.pid, NOW, d)).toEqual({ claimed: true });
+    expect(JSON.parse(readFileSync(join(d, 'launch-2.lock'), 'utf8')).pid).toBe(process.pid);
+    expect(existsSync(join(d, 'launch-1.lock'))).toBe(false);
+  });
+
+  it('lets only one of two launches take over the same gone lock', () => {
+    const d = dir();
+    writeFileSync(join(d, 'launch-1.lock'), lock(2 ** 22 + 13, NOW));
+    expect(takeOver(process.pid, NOW, d, 1)).toEqual({ claimed: true });
+    expect(takeOver(424242, NOW, d, 1)).toEqual({ claimed: false, by: `pid ${process.pid}` });
+    expect(heldLaunch(d)?.pid).toBe(process.pid);
   });
 
   it('never names itself as the holder when it loses the create', () => {
-    const lockFile = file();
-    mkdirSync(lockFile);
-    const claim = claimLaunch(process.pid, NOW, lockFile);
+    const d = dir();
+    mkdirSync(join(d, 'launch-1.lock'));
+    const claim = takeOver(process.pid, NOW, d, 0);
     expect(claim).toEqual({ claimed: false, by: 'another launch' });
   });
 
   it('releases only its own lock', () => {
-    const lockFile = file();
+    const d = dir();
+    const lockFile = join(d, 'launch-1.lock');
     writeFileSync(lockFile, lock(7, NOW));
-    releaseLaunch(8, lockFile);
+    releaseLaunch(8, d);
     expect(existsSync(lockFile)).toBe(true);
-    releaseLaunch(7, lockFile);
+    releaseLaunch(7, d);
     expect(existsSync(lockFile)).toBe(false);
   });
 });
