@@ -23,7 +23,7 @@ The same order as in [`CLAUDE.md`](../../CLAUDE.md), highest first:
 2. [`packages/db/schema/v1.sql`](../../packages/db/schema/v1.sql) plus [`packages/db/migrations/`](../../packages/db/migrations/) in order: the normative schema. `v1.sql` is the frozen, checksummed baseline (migration 1); never edit it, add a migration instead.
 3. This spec, one chapter per concern.
 4. [Reference](../reference/): provider facts and the security and reliability test catalogues.
-5. [Specs](../specs/README.md): PRDs and their factory tasks. They work inside 1–3, never against them.
+5. [Specs](../specs/README.md): open PRDs and their factory tasks, deleted once merged. They work inside 1–3, never against them.
 
 Domain terms are defined in the [Glossary](../../GLOSSARY.md); use them as written.
 
