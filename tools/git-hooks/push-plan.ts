@@ -7,11 +7,8 @@ export interface PushedRef {
 
 export type Git = (...args: string[]) => { ok: boolean; out: string };
 
-export type DirHasDbTests = (dir: string) => boolean;
-
 export interface Runner {
   git: Git;
-  dirHasDbTests: DirHasDbTests;
   passes: (command: string, args: string[]) => boolean;
 }
 
@@ -27,7 +24,7 @@ export const NOTES = {
     'the gate reads the working tree, and git reports changed or untracked files there, or could not say. Commit, stash or ignore them first.',
   gateFailed: '`pnpm gate` failed, so nothing was pushed. Fix what it reports and push again.',
   dbNotRun:
-    'this push changes database code or a db test, or its range is unknown, and Docker is not reachable: `pnpm test:db` did NOT run.',
+    'this push changes server or package code or SQL, or its range is unknown, and Docker is not reachable: `pnpm test:db` did NOT run.',
   dbFailed: '`pnpm test:db` failed, so nothing was pushed.',
 };
 
@@ -64,26 +61,24 @@ export function changedFiles(push: PushedRef, remote: string, git: Git): string[
   return base.ok && base.out !== '' ? diff(git, base.out, push.localSha) : null;
 }
 
-function touchesDb(file: string, dirHasDbTests: DirHasDbTests): boolean {
-  if (file.endsWith('.sql') || file.startsWith('packages/db/')) return true;
-  return file.endsWith('.ts') && dirHasDbTests(file.slice(0, file.lastIndexOf('/') + 1));
+const DB_TEST_INPUTS = ['apps/server/', 'packages/', 'vitest.db.config.ts'];
+
+function feedsDbTests(file: string): boolean {
+  return file.endsWith('.sql') || DB_TEST_INPUTS.some((prefix) => file.startsWith(prefix));
 }
 
-export function needsDbTests(changed: string[] | null, dirHasDbTests: DirHasDbTests): boolean {
-  return changed === null || changed.some((file) => touchesDb(file, dirHasDbTests));
+export function needsDbTests(changed: string[] | null): boolean {
+  return changed === null || changed.some(feedsDbTests);
 }
 
-export function judgePush(stdin: string, remote: string, runner: Runner): Verdict {
-  const { git, passes, dirHasDbTests } = runner;
+export function judgePush(stdin: string, remote: string, { git, passes }: Runner): Verdict {
   const head = git('rev-parse', 'HEAD');
   if (!head.ok || head.out === '') return { push: false, note: NOTES.noHead };
   const push = headPush(parseRefs(stdin), head.out);
   if (push === undefined) return { push: true, note: NOTES.notPushed };
   if (!treeIsClean(git)) return { push: false, note: NOTES.dirtyTree };
   if (!passes('pnpm', ['gate'])) return { push: false, note: NOTES.gateFailed };
-  if (!needsDbTests(changedFiles(push, remote, git), dirHasDbTests)) {
-    return { push: true, note: null };
-  }
+  if (!needsDbTests(changedFiles(push, remote, git))) return { push: true, note: null };
   if (!passes('docker', ['info', '--format', '{{.ID}}'])) {
     return { push: true, note: NOTES.dbNotRun };
   }
