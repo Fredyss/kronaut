@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { dropLaunchLock } from './lock.ts';
 import { sendSignal } from './shutdown.ts';
-import { clearState, isAlive } from './state.ts';
+import { forgetState, isAlive } from './state.ts';
 import { advice, cleanupAction, readStatus } from './status.ts';
 
 const GRACE_MS = 15_000;
@@ -15,7 +15,7 @@ async function waitForExit(pid: number): Promise<boolean> {
 }
 
 function forgetAll(): void {
-  clearState();
+  forgetState();
   dropLaunchLock();
 }
 

@@ -4,8 +4,6 @@ import * as z from 'zod';
 
 export const VERIFY_DIR = resolve(import.meta.dirname, '../../../../.verify');
 export const EVIDENCE_DIR = join(VERIFY_DIR, 'evidence');
-export const AUTH_FILE = join(VERIFY_DIR, 'owner.json');
-const STATE_FILE = join(VERIFY_DIR, 'state.json');
 
 const State = z.object({
   pid: z.number().int().positive(),
@@ -44,22 +42,41 @@ export function isAlive(pid: number): boolean {
   }
 }
 
-export function readState(): StateRead {
-  let text: string | null;
+function readText(file: string): string | null {
   try {
-    text = readFileSync(STATE_FILE, 'utf8');
+    return readFileSync(file, 'utf8');
   } catch {
-    text = null;
+    return null;
   }
-  return parseState(text, isAlive);
 }
 
-export function writeState(state: State): void {
-  mkdirSync(VERIFY_DIR, { recursive: true });
-  writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
+const stateFile = (dir: string) => join(dir, 'state.json');
+
+export function authFile(pid: number, dir = VERIFY_DIR): string {
+  return join(dir, `owner-${pid}.json`);
 }
 
-export function clearState(): void {
-  rmSync(STATE_FILE, { force: true });
-  rmSync(AUTH_FILE, { force: true });
+export function readState(dir = VERIFY_DIR): StateRead {
+  return parseState(readText(stateFile(dir)), isAlive);
+}
+
+export function writeState(state: State, dir = VERIFY_DIR): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(stateFile(dir), `${JSON.stringify(state, null, 2)}\n`);
+}
+
+function storedPid(dir: string): number | null {
+  const read = parseState(readText(stateFile(dir)), () => false);
+  return read.kind === 'stale' ? read.state.pid : null;
+}
+
+export function releaseState(pid: number, dir = VERIFY_DIR): void {
+  rmSync(authFile(pid, dir), { force: true });
+  if (storedPid(dir) === pid) rmSync(stateFile(dir), { force: true });
+}
+
+export function forgetState(dir = VERIFY_DIR): void {
+  const pid = storedPid(dir);
+  if (pid !== null) rmSync(authFile(pid, dir), { force: true });
+  rmSync(stateFile(dir), { force: true });
 }

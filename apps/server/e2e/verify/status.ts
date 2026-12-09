@@ -1,5 +1,4 @@
 import { request } from '@playwright/test';
-import { Temporal } from 'temporal-polyfill';
 import { heldLaunch } from './lock.ts';
 import { readState, type State, type StateRead } from './state.ts';
 
@@ -30,7 +29,7 @@ async function answersHealth(baseUrl: string): Promise<boolean> {
 }
 
 export function readStatus(): Promise<Status> {
-  const starting = heldLaunch(Temporal.Now.instant().epochMilliseconds);
+  const starting = heldLaunch();
   return classify(readState(), starting?.pid ?? null, answersHealth);
 }
 
@@ -39,13 +38,13 @@ export function advice(status: Status): string {
     case 'none':
       return 'no instance; run pnpm verify:launch';
     case 'starting':
-      return `a launch (pid ${status.pid}) is still starting; wait for its ready line`;
+      return `a launch (pid ${status.pid}) holds .verify/launch.lock and is starting; wait for its ready line. If pid ${status.pid} is no launch, run pnpm verify:cleanup --forget`;
     case 'broken':
       return `${status.reason}; run pnpm verify:cleanup --forget, then pnpm verify:launch`;
     case 'stale':
       return `the instance (pid ${status.state.pid}) is gone; run pnpm verify:cleanup, then pnpm verify:launch`;
     case 'unanswered':
-      return `pid ${status.state.pid} is alive but nothing answers at ${status.state.baseUrl}; if it is the launch, stop it with Ctrl-C where it runs, otherwise run pnpm verify:cleanup --forget`;
+      return `pid ${status.state.pid} is alive but nothing answers at ${status.state.baseUrl}; if it is the launch, send it SIGTERM (kill ${status.state.pid}, or Ctrl-C where it runs), otherwise run pnpm verify:cleanup --forget`;
     case 'running':
       return `an instance is running at ${status.state.baseUrl} (pid ${status.state.pid}); run pnpm verify:cleanup first`;
   }

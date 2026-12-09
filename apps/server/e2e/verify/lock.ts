@@ -4,7 +4,6 @@ import * as z from 'zod';
 import { isAlive, VERIFY_DIR } from './state.ts';
 
 const LOCK_FILE = join(VERIFY_DIR, 'launch.lock');
-const LOCK_TTL_MS = 5 * 60_000;
 
 const Lock = z.object({ pid: z.number().int().positive(), at: z.number() });
 type Lock = z.infer<typeof Lock>;
@@ -19,14 +18,9 @@ function parseLock(text: string | null): Lock | null {
   }
 }
 
-export function lockHeld(
-  text: string | null,
-  alive: (pid: number) => boolean,
-  nowMs: number,
-): Lock | null {
+export function lockHeld(text: string | null, alive: (pid: number) => boolean): Lock | null {
   const lock = parseLock(text);
-  if (lock === null) return null;
-  return nowMs - lock.at < LOCK_TTL_MS && alive(lock.pid) ? lock : null;
+  return lock !== null && alive(lock.pid) ? lock : null;
 }
 
 function readLock(file: string): string | null {
@@ -37,17 +31,18 @@ function readLock(file: string): string | null {
   }
 }
 
-export function heldLaunch(nowMs: number, file = LOCK_FILE): Lock | null {
-  return lockHeld(readLock(file), isAlive, nowMs);
+export function heldLaunch(file = LOCK_FILE): Lock | null {
+  return lockHeld(readLock(file), isAlive);
 }
 
 export type Claim = { readonly claimed: true } | { readonly claimed: false; readonly by: string };
 
 export function claimLaunch(pid: number, nowMs: number, file = LOCK_FILE): Claim {
   mkdirSync(dirname(file), { recursive: true });
-  const held = heldLaunch(nowMs, file);
+  const text = readLock(file);
+  const held = lockHeld(text, isAlive);
   if (held !== null) return { claimed: false, by: `pid ${held.pid}` };
-  rmSync(file, { force: true });
+  if (text !== null) rmSync(file, { force: true });
   try {
     writeFileSync(file, JSON.stringify({ pid, at: nowMs }), { flag: 'wx' });
     return { claimed: true };

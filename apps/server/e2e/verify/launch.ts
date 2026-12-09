@@ -6,8 +6,8 @@ import { Temporal } from 'temporal-polyfill';
 import { OWNER, TIME_ZONE } from '../env.ts';
 import { type Instance, startInstance } from '../instance.ts';
 import { claimLaunch, releaseLaunch } from './lock.ts';
-import { shutdownOnce } from './shutdown.ts';
-import { AUTH_FILE, clearState, writeState } from './state.ts';
+import { shutdownOnce, signalHandler } from './shutdown.ts';
+import { authFile, forgetState, releaseState, writeState } from './state.ts';
 import { advice, readStatus } from './status.ts';
 
 async function signIn(instance: Instance): Promise<void> {
@@ -24,7 +24,7 @@ async function signIn(instance: Instance): Promise<void> {
     await page.getByLabel(en.login_password({}), { exact: true }).fill(password);
     await page.getByRole('button', { name: en.login_submit({}) }).click();
     await expect(page.getByRole('navigation', { name: en.nav_label({}) })).toBeVisible();
-    await context.storageState({ path: AUTH_FILE });
+    await context.storageState({ path: authFile(process.pid) });
   } finally {
     await browser.close();
   }
@@ -44,17 +44,15 @@ async function claim(): Promise<void> {
   if (!got.claimed) {
     throw new Error(`${got.by} holds .verify/launch.lock and is starting; wait for its ready line`);
   }
-  clearState();
+  forgetState();
 }
 
 function stopOnSignal(shutdown: () => Promise<void>): void {
-  let signalled = false;
-  const onSignal = async (): Promise<void> => {
-    if (signalled) process.exit(130);
-    signalled = true;
-    await shutdown().catch((err: unknown) => process.stderr.write(`stop failed: ${String(err)}\n`));
-    process.exit(0);
-  };
+  const onSignal = signalHandler(
+    shutdown,
+    (code) => process.exit(code),
+    (err) => process.stderr.write(`stop failed: ${String(err)}\n`),
+  );
   process.on('SIGINT', onSignal);
   process.on('SIGTERM', onSignal);
 }
@@ -62,7 +60,7 @@ function stopOnSignal(shutdown: () => Promise<void>): void {
 async function main(): Promise<void> {
   await claim();
   const release = () => {
-    clearState();
+    releaseState(process.pid);
     releaseLaunch(process.pid);
   };
   let started: Promise<Instance>;

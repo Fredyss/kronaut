@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sendSignal, shutdownOnce } from './shutdown.ts';
+import { sendSignal, shutdownOnce, signalHandler } from './shutdown.ts';
 
 describe('shutdownOnce', () => {
   it('stops the instance once when a signal and a failed sign-in both shut down', async () => {
@@ -53,5 +53,26 @@ describe('sendSignal', () => {
     expect(sendSignal(1, 'SIGTERM', () => undefined)).toBe('sent');
     expect(sendSignal(1, 'SIGTERM', failing('ESRCH'))).toBe('gone');
     expect(sendSignal(1, 'SIGTERM', failing('EPERM'))).toBe('not-ours');
+  });
+});
+
+describe('signalHandler', () => {
+  it('shuts down on the first signal and exits at once on the second', async () => {
+    const exits: number[] = [];
+    let release = (): void => undefined;
+    const pending = new Promise<void>((done) => {
+      release = done;
+    });
+    const handler = signalHandler(
+      () => pending,
+      (code) => exits.push(code),
+      () => undefined,
+    );
+    const first = handler();
+    await handler();
+    expect(exits).toEqual([130]);
+    release();
+    await first;
+    expect(exits).toEqual([130, 0]);
   });
 });

@@ -18,6 +18,23 @@ export function shutdownOnce(
   };
 }
 
+export function signalHandler(
+  shutdown: () => Promise<void>,
+  exit: (code: number) => void,
+  report: (err: unknown) => void,
+): () => Promise<void> {
+  let signalled = false;
+  return async () => {
+    if (signalled) {
+      exit(130);
+      return;
+    }
+    signalled = true;
+    await shutdown().catch(report);
+    exit(0);
+  };
+}
+
 export type SignalOutcome = 'sent' | 'gone' | 'not-ours';
 
 export function sendSignal(

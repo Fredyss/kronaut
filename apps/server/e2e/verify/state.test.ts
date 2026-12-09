@@ -1,6 +1,9 @@
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { screenshotName } from './evidence.ts';
-import { parseState } from './state.ts';
+import { authFile, forgetState, parseState, releaseState, writeState } from './state.ts';
 
 const STATE = { pid: 4242, baseUrl: 'http://localhost:5173', startedAt: '2026-12-09T10:00:00Z' };
 const alive = () => true;
@@ -27,5 +30,39 @@ describe('screenshotName', () => {
   it('numbers from 01 and keeps only safe characters', () => {
     expect(screenshotName(0, 'Open the post menu…')).toBe('01-open-the-post-menu.png');
     expect(screenshotName(11, 'Approve')).toBe('12-approve.png');
+  });
+});
+
+describe('releaseState and forgetState', () => {
+  const dir = () => mkdtempSync(join(tmpdir(), 'verify-state-'));
+  const write = (d: string, pid: number) => {
+    writeState({ pid, baseUrl: 'http://localhost:1', startedAt: '2026-12-09T10:00:00Z' }, d);
+    writeFileSync(authFile(pid, d), '{}');
+  };
+
+  it("leaves another launch's state and session alone", () => {
+    const d = dir();
+    write(d, 2);
+    writeFileSync(authFile(1, d), '{}');
+    releaseState(1, d);
+    expect(existsSync(join(d, 'state.json'))).toBe(true);
+    expect(existsSync(authFile(2, d))).toBe(true);
+    expect(existsSync(authFile(1, d))).toBe(false);
+  });
+
+  it('removes its own state and session', () => {
+    const d = dir();
+    write(d, 1);
+    releaseState(1, d);
+    expect(existsSync(join(d, 'state.json'))).toBe(false);
+    expect(existsSync(authFile(1, d))).toBe(false);
+  });
+
+  it('forgets the stored launch and its session', () => {
+    const d = dir();
+    write(d, 3);
+    forgetState(d);
+    expect(existsSync(join(d, 'state.json'))).toBe(false);
+    expect(existsSync(authFile(3, d))).toBe(false);
   });
 });
