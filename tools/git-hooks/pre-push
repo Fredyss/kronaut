@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node tools/git-hooks/pre-push.ts
+exec node tools/git-hooks/pre-push.ts "$@"

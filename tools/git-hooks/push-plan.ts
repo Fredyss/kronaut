@@ -5,6 +5,8 @@ export interface PushedRef {
   remoteSha: string | null;
 }
 
+export type Git = (...args: string[]) => { ok: boolean; out: string };
+
 export function parseRefs(stdin: string): PushedRef[] {
   return stdin
     .split('\n')
@@ -21,6 +23,21 @@ export function headPush(refs: PushedRef[], head: string): PushedRef | undefined
   return refs.find((ref) => ref.localSha === head);
 }
 
-export function needsDbTests(changedFiles: string[]): boolean {
-  return changedFiles.some((file) => file.endsWith('.sql') || file.endsWith('.db.test.ts'));
+function diff(git: Git, from: string, to: string): string[] | null {
+  const result = git('diff', '--name-only', from, to);
+  return result.ok ? result.out.split('\n').filter(Boolean) : null;
+}
+
+export function changedFiles(push: PushedRef, remote: string, git: Git): string[] | null {
+  const sinceRemote = push.remoteSha === null ? null : diff(git, push.remoteSha, push.localSha);
+  if (sinceRemote !== null) return sinceRemote;
+  const base = git('merge-base', `${remote}/main`, push.localSha);
+  return base.ok && base.out !== '' ? diff(git, base.out, push.localSha) : null;
+}
+
+export function needsDbTests(changed: string[] | null): boolean {
+  return (
+    changed === null ||
+    changed.some((file) => file.endsWith('.sql') || file.endsWith('.db.test.ts'))
+  );
 }
