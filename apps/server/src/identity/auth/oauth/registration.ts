@@ -18,7 +18,14 @@ function clientName(req: RegistrationRequest, firstUri: string): string {
   if (given.length > NAME_MAX) {
     throw new OAuthError('invalid_client_metadata', `client_name is longer than ${NAME_MAX}.`);
   }
-  return given === '' ? new URL(firstUri).host : given;
+  const name = given === '' ? new URL(firstUri).host : given;
+  if (name.length > NAME_MAX) {
+    throw new OAuthError(
+      'invalid_client_metadata',
+      `Send a client_name: the redirect host is longer than ${NAME_MAX}.`,
+    );
+  }
+  return name;
 }
 
 function checkFlows(req: RegistrationRequest): void {

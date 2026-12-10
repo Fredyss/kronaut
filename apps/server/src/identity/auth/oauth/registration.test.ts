@@ -38,6 +38,10 @@ describe('clientMetadata', () => {
     [{ redirect_uris: [REDIRECT, `${REDIRECT}#frag`] }, 'invalid_redirect_uri'],
     [{ redirect_uris: [REDIRECT], client_name: 'x'.repeat(121) }, 'invalid_client_metadata'],
     [
+      { redirect_uris: [`https://${'a'.repeat(60)}.${'b'.repeat(60)}.example.com/cb`] },
+      'invalid_client_metadata',
+    ],
+    [
       { redirect_uris: [REDIRECT], token_endpoint_auth_method: 'client_secret_basic' },
       'invalid_client_metadata',
     ],
