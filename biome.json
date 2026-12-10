@@ -84,7 +84,7 @@
       "includes": ["**"]
     },
     {
-      "path": "./tools/biome/noUnknownCast.grit",
+      "path": "./tools/biome/noDoubleCast.grit",
       "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/testing.ts", "!**/testing/**"]
     }
   ],

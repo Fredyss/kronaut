@@ -47,11 +47,7 @@ describe('plan', () => {
       'function',
     ]);
     expect(
-      retry(
-        'transient_error',
-        'retry_not_sent',
-        refusedByProvider(after, { kind: 'transient', detail: 'reset' }),
-      ),
+      retry('transient_error', 'retry_not_sent', refusedByProvider(after, { kind: 'transient' })),
     ).toMatchObject({ state: 'retry_wait', reason: 'transient_error' });
     const before = { ...after, afterPublic: false } as const;
     expect(retry('transient_error', 'retry_not_sent', before).state).toBe('retry_wait');

@@ -1,0 +1,18 @@
+language js
+
+pattern asserted() {
+  or {
+    TsAsExpression(),
+    TsSatisfiesExpression(),
+    TsTypeAssertionExpression(),
+    JsParenthesizedExpression(expression=asserted()),
+    TsNonNullAssertionExpression(expression=asserted())
+  }
+}
+
+or {
+  TsAsExpression(expression=asserted()),
+  TsTypeAssertionExpression(expression=asserted())
+} as $cast where {
+  register_diagnostic(span=$cast, message="A cast of a cast hides a type error; narrow the value with a type guard or fix the type.", severity="error")
+}

@@ -5,48 +5,48 @@ afterAll(removeSandbox);
 
 const DECLARED = 'declare const v: number;\n';
 
+const DOUBLE_CASTS = [
+  'v as unknown as string',
+  'v as never as string',
+  '((v as unknown)) as string',
+  '<string><unknown>v',
+  '<string>(v as unknown)',
+  '(<unknown>v) as string',
+  'v as (unknown) as string',
+  '(v as Readonly<unknown>) as string',
+  'v as unknown | never as string',
+  '(v as unknown)! as string',
+  '(v as unknown) satisfies unknown as string',
+];
+
 describe('biome cast rules', () => {
   it.each([
     ['lint/suspicious/noExplicitAny', 'apps/server/src/a.ts', 'export const a: any = 1;\n'],
     ['lint/suspicious/noExplicitAny', 'apps/web/src/a.test.ts', 'export const a = [] as any[];\n'],
     [
-      'plugin/noUnknownCast',
-      'apps/server/src/a.ts',
-      `${DECLARED}export const s = v as unknown as string;\n`,
-    ],
-    [
-      'plugin/noUnknownCast',
-      'apps/web/src/a.tsx',
-      `${DECLARED}export const s = (v as unknown) as string;\n`,
-    ],
-    [
-      'plugin/noUnknownCast',
+      'plugin/noDoubleCast',
       'packages/core/src/a.ts',
       `${DECLARED}export const s = [v as unknown as string];\n`,
     ],
     [
-      'plugin/noUnknownCast',
-      'apps/server/src/a.ts',
+      'plugin/noDoubleCast',
+      'apps/web/src/a.tsx',
       `${DECLARED}export const s = v as never as string;\n`,
     ],
     [
-      'plugin/noUnknownCast',
-      'apps/server/src/a.ts',
-      `${DECLARED}export const s = (v as never) as string;\n`,
-    ],
-    [
-      'plugin/noUnknownCast',
-      'apps/server/src/a.ts',
-      `${DECLARED}export const s = (v as unknown) satisfies unknown as string;\n`,
-    ],
-    [
-      'plugin/noUnknownCast',
+      'plugin/noDoubleCast',
       'tools/lint/a.ts',
       `${DECLARED}export const s = v as unknown as string;\n`,
     ],
   ])('reports %s for %s', (rule, path, code) => {
     const result = lint(path, code);
     expect(result.rules).toContain(rule);
+    expect(result.status).not.toBe(0);
+  });
+
+  it.each(DOUBLE_CASTS)('reports the double cast %s outside tests', (cast) => {
+    const result = lint('apps/server/src/a.ts', `${DECLARED}export const s = ${cast};\n`);
+    expect(result.rules).toContain('plugin/noDoubleCast');
     expect(result.status).not.toBe(0);
   });
 
@@ -57,6 +57,8 @@ describe('biome cast rules', () => {
     ['packages/db/src/testing/a.ts', `${DECLARED}export const s = v as unknown as string;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const u = v as unknown;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const n = v as never;\n`],
+    ['apps/server/src/a.ts', `${DECLARED}export const n = [v as unknown] as const;\n`],
+    ['apps/server/src/a.ts', `${DECLARED}export const n = v satisfies number;\n`],
     ['apps/server/src/a.ts', 'export function f(x: unknown): string {\n  return String(x);\n}\n'],
   ])('allows %s', (path, code) => {
     expect(lint(path, code)).toEqual({ status: 0, rules: [] });
