@@ -4,7 +4,7 @@
 - **Date:** 2026-12-10
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
-- **Enforced by:** the type of the route context's authorization calls, the request settle check (a 500 that fails the request, so no response body is sent, and rolls back its open transaction), and a test that lists the entry-gate files
+- **Enforced by:** the type of the route context's authorization calls, the request settle check (a 500 that fails the request, so the handler's own body is never sent, and rolls back its open transaction), and a test that lists the entry-gate files
 
 ## Decision
 
