@@ -57,11 +57,11 @@ export interface RequestContext {
   readonly acceptLanguage: string | null;
   readonly via: Via | null;
   tenant<T>(fn: (db: TenantDb) => Promise<T>): Promise<T>;
-  authorize<A extends Action>(
+  readonly authorize: <A extends Action>(
     action: A,
     resource: ResourceFor<A>,
     inputs?: Omit<AuthorizeInputs, 'now'>,
-  ): void;
+  ) => void;
   readScope(action: ReadAction, workspaceId: string): ReadScope;
   cookie(name: string): string | undefined;
   setCookie(name: string, value: string, options: CookieOptions): void;
