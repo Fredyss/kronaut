@@ -52,6 +52,7 @@ export interface TestInstanceOptions {
   readonly access?: AccessGate;
   readonly feedHttp?: HttpClient;
   readonly shortenerHttp?: HttpClient;
+  readonly metadataHttp?: HttpClient;
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
@@ -82,6 +83,7 @@ export function createTestInstance({
   access,
   feedHttp,
   shortenerHttp,
+  metadataHttp,
   rateLimits = UNLIMITED,
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
@@ -104,6 +106,7 @@ export function createTestInstance({
   const routes = apiRoutes({
     http: deps,
     ...{ store, signer, staging, keyring, providers, cronTasks, feedHttp, shortenerHttp },
+    metadataHttp,
   });
   return { app: createHttpApp(deps, routes), deps, routes };
 }

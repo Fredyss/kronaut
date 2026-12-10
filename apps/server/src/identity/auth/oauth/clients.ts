@@ -74,12 +74,25 @@ export interface FetchedDocument extends ClientMetadata {
   readonly refetchAfter: Date;
 }
 
-export async function putDocumentClient(db: Database, document: FetchedDocument): Promise<void> {
+export async function putDocumentClient(
+  db: Database,
+  document: FetchedDocument,
+): Promise<OAuthClient | null> {
   const uris = [...document.redirectUris];
-  await db.withActor(SYSTEM, (trx) =>
-    sql`
+  const result = await db.withActor(SYSTEM, (trx) =>
+    sql<{ id: string | null }>`
       select oauth_client_put_document(${document.clientId}, ${document.name}, ${uris}::text[],
-                                       ${document.refetchAfter})
+                                       ${document.refetchAfter}) as id
     `.execute(trx),
   );
+  const id = result.rows[0]?.id ?? null;
+  if (id === null) return null;
+  return {
+    id,
+    clientId: document.clientId,
+    registration: 'metadata_document',
+    name: document.name,
+    redirectUris: uris,
+    refetchAfter: document.refetchAfter,
+  };
 }

@@ -611,6 +611,175 @@ export type ChannelsConnectCallbackResponses = {
 
 export type ChannelsConnectCallbackResponse = ChannelsConnectCallbackResponses[keyof ChannelsConnectCallbackResponses];
 
+export type AgentAuthConnectedListData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/agent-auth/connected';
+};
+
+export type AgentAuthConnectedListErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthConnectedListError = AgentAuthConnectedListErrors[keyof AgentAuthConnectedListErrors];
+
+export type AgentAuthConnectedListResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            access: {
+                accountIds: Array<string>;
+                brandIds: Array<string>;
+                locationIds: Array<string>;
+            } | null;
+            clientName: string;
+            connectedAt: string;
+            id: string;
+            lastUsedAt: string | null;
+            resourceScope: 'workspace' | 'restricted';
+            scopes: Array<string>;
+            sponsorId: string;
+            sponsorName: string | null;
+        }>;
+    };
+};
+
+export type AgentAuthConnectedListResponse = AgentAuthConnectedListResponses[keyof AgentAuthConnectedListResponses];
+
+export type AgentAuthConnectedRevokeData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        grantId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/agent-auth/connected/{grantId}/revoke';
+};
+
+export type AgentAuthConnectedRevokeErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthConnectedRevokeError = AgentAuthConnectedRevokeErrors[keyof AgentAuthConnectedRevokeErrors];
+
+export type AgentAuthConnectedRevokeResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AgentAuthConnectedRevokeResponse = AgentAuthConnectedRevokeResponses[keyof AgentAuthConnectedRevokeResponses];
+
+export type AgentAuthConsentData = {
+    body: {
+        access?: {
+            accountIds?: Array<string>;
+            brandIds?: Array<string>;
+            locationIds?: Array<string>;
+        };
+        client_id: string;
+        code_challenge?: string;
+        code_challenge_method?: string;
+        redirect_uri: string;
+        resource: string;
+        resourceScope?: 'workspace' | 'restricted';
+        response_type?: string;
+        scopes: Array<string>;
+        state?: string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/agent-auth/consent';
+};
+
+export type AgentAuthConsentErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthConsentError = AgentAuthConsentErrors[keyof AgentAuthConsentErrors];
+
+export type AgentAuthConsentResponses = {
+    /**
+     * OK
+     */
+    200: {
+        redirectUrl: string;
+    };
+};
+
+export type AgentAuthConsentResponse = AgentAuthConsentResponses[keyof AgentAuthConsentResponses];
+
+export type AgentAuthRequestData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query: {
+        client_id: string;
+        redirect_uri: string;
+        resource: string;
+        response_type?: string;
+        code_challenge?: string;
+        code_challenge_method?: string;
+        state?: string;
+        scope?: string;
+    };
+    url: '/v1/workspaces/{workspaceId}/agent-auth/request';
+};
+
+export type AgentAuthRequestErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthRequestError = AgentAuthRequestErrors[keyof AgentAuthRequestErrors];
+
+export type AgentAuthRequestResponses = {
+    /**
+     * OK
+     */
+    200: {
+        checkedScopes: Array<string>;
+        client: {
+            name: string;
+            verifiedHost: string | null;
+        };
+        denyUrl: string;
+        errorUrl: string | null;
+        loopback: boolean;
+        offeredScopes: Array<string>;
+        redirectHost: string;
+        workspace: {
+            id: string;
+            name: string;
+        };
+    };
+};
+
+export type AgentAuthRequestResponse = AgentAuthRequestResponses[keyof AgentAuthRequestResponses];
+
 export type ApprovalsPolicyData = {
     body?: never;
     path: {

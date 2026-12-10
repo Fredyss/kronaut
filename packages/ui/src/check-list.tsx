@@ -4,6 +4,7 @@ export interface CheckItem<T extends string = string> {
   readonly id: T;
   readonly name: string;
   readonly hint?: string;
+  readonly disabled?: boolean;
 }
 
 interface CheckListProps<T extends string> {
@@ -31,6 +32,7 @@ export function CheckList<T extends string>({
               type="checkbox"
               className="size-4"
               checked={checked.has(item.id)}
+              disabled={item.disabled === true}
               onChange={(event) => onToggle(item.id, event.currentTarget.checked)}
             />
             <label htmlFor={id} className="text-sm">

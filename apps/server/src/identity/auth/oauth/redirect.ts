@@ -12,6 +12,11 @@ function isLoopback(url: URL): boolean {
   return url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
 }
 
+export function isLoopbackRedirect(uri: string): boolean {
+  const url = canonical(uri);
+  return url !== null && isLoopback(url);
+}
+
 export function validRedirectUri(uri: string): boolean {
   const url = canonical(uri);
   return url !== null && (url.protocol === 'https:' || isLoopback(url));
