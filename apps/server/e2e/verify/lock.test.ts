@@ -1,8 +1,22 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { claimLaunch, heldLaunch, lockHeld, releaseLaunch, takeOver } from './lock.ts';
+import {
+  claimLaunch,
+  dropLaunchLock,
+  heldLaunch,
+  lockHeld,
+  releaseLaunch,
+  takeOver,
+} from './lock.ts';
 
 const NOW = 1_000_000_000;
 const lock = (pid: number, at: number) => JSON.stringify({ pid, at });
@@ -65,6 +79,26 @@ describe('claimLaunch', () => {
     releaseLaunch(8, d);
     expect(existsSync(lockFile)).toBe(true);
     releaseLaunch(7, d);
-    expect(existsSync(lockFile)).toBe(false);
+    expect(heldLaunch(d)).toBeNull();
+  });
+
+  it('never hands out a lock number twice, also after a release or a forget', () => {
+    const d = dir();
+    expect(claimLaunch(process.pid, NOW, d)).toEqual({ claimed: true });
+    releaseLaunch(process.pid, d);
+    expect(claimLaunch(process.pid, NOW, d)).toEqual({ claimed: true });
+    expect(existsSync(join(d, 'launch-2.lock'))).toBe(true);
+    dropLaunchLock(d);
+    expect(claimLaunch(process.pid, NOW, d)).toEqual({ claimed: true });
+    expect(existsSync(join(d, 'launch-3.lock'))).toBe(true);
+    expect(takeOver(424242, NOW, d, 1).claimed).toBe(false);
+  });
+
+  it('leaves no staging file behind', () => {
+    const d = dir();
+    claimLaunch(process.pid, NOW, d);
+    expect(takeOver(424242, NOW, d, 0).claimed).toBe(false);
+    releaseLaunch(process.pid, d);
+    expect(readdirSync(d)).toEqual(['launch-1.lock']);
   });
 });
