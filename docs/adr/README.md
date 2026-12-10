@@ -68,7 +68,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0026](0026-principal-types.md) | Principal types |
 | [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`) |
 | [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag |
-| [0029](0029-single-authorization-function.md) | Single authorization function |
+| [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089 |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086 |
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools |
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070 |
@@ -85,6 +85,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036) |
 | [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072) |
 | [0088](0088-oauth-sign-in-for-mcp-clients.md) | OAuth sign-in for MCP clients: Kronaut as its own authorization server, PKCE, metadata documents and DCR, owner/admin consent per workspace, tokens only for the MCP route (supersedes in part 0072) |
+| [0089](0089-a-workspace-wide-read-must-apply-its-scope.md) | A workspace-wide read reaches a handler only as a read scope it must use (filter, refuse or a listed entry gate); an unused one fails the request. Not built yet: `tools/lint/scoped-reads.ts` and the Security chapter still describe the old rule until the code PR replaces them |
 
 ## Providers & product
 
