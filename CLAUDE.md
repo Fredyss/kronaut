@@ -77,6 +77,7 @@ Read [Fixing review findings](docs/guides/fixing-review-findings.md) once per se
 - The client acts on server state, not its own guess.
 - Every error kind gets an outcome on purpose.
 - The pre-push hook runs `pnpm gate` on a push of the checked-out commit and refuses the push when it fails.
+- At most two review rounds: a new check starts with a reviewed design, a new mechanism gets its own PR, one push per round, only P1/P2 get fix commits, and after round two stop and ask.
 
 ## Commands
 
