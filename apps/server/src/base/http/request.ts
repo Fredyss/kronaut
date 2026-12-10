@@ -1,16 +1,10 @@
 import type { Route, RouteStatus } from '@kronaut/contract';
-import type {
-  AccessScope,
-  Action,
-  AuthorizeInputs,
-  Decision,
-  Principal,
-  Resource,
-} from '@kronaut/core';
+import type { AccessScope, Action, AuthorizeInputs, Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import type { z } from 'zod';
+import type { ReadAction, ReadScope, ResourceFor } from './read-scope.ts';
 
 type Parsed<S> = S extends z.ZodType ? z.output<S> : undefined;
 
@@ -63,11 +57,12 @@ export interface RequestContext {
   readonly acceptLanguage: string | null;
   readonly via: Via | null;
   tenant<T>(fn: (db: TenantDb) => Promise<T>): Promise<T>;
-  authorize(
-    action: Action,
-    resource: Resource,
+  authorize<A extends Action>(
+    action: A,
+    resource: ResourceFor<A>,
     inputs?: Omit<AuthorizeInputs, 'now'>,
-  ): Extract<Decision, { kind: 'allow' | 'allow_scoped' }>;
+  ): void;
+  readScope(action: ReadAction, workspaceId: string): ReadScope;
   cookie(name: string): string | undefined;
   setCookie(name: string, value: string, options: CookieOptions): void;
   clearCookie(name: string): void;

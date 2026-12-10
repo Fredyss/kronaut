@@ -5,6 +5,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { denyError, HttpError } from '../../base/http/errors.ts';
 import { pathId } from '../../base/http/params.ts';
+import { narrowed } from '../../base/http/read-scope.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { ownerColumns } from '../../flow/posts/owner/owner.ts';
 import { RepeatInput, repeatOf } from '../../flow/posts/schedule/repeat.ts';
@@ -158,8 +159,11 @@ export function seriesRoutes(): BoundRoute[] {
       const body = await ctx.tenant(async (trx) => {
         const { row, resource } = await findSeries(trx, workspaceId, seriesId, false);
         // A series with no live occurrence has no units, so a scoped principal must not read it.
-        if (ctx.authorize('posts:read', resource).kind === 'allow_scoped') {
-          throw denyError('out_of_scope');
+        const read = narrowed(resource);
+        if (read === null) {
+          ctx.readScope('posts:read', workspaceId).refuse(() => denyError('out_of_scope'));
+        } else {
+          ctx.authorize('posts:read', read);
         }
         return await seriesDto(trx, workspaceId, row, ctx.now);
       });

@@ -79,7 +79,7 @@ export function mcpRoutes(deps: McpRouteDeps): BoundRoute[] {
       mcpRoute,
       async ({ params, body }, ctx) => {
         const workspaceId = pathId('workspace', params.workspaceId);
-        ctx.authorize('posts:read', { workspaceId });
+        ctx.readScope('posts:read', workspaceId).entryGate();
         const principal = ctx.principal;
         const server = mcpServer({
           tools,

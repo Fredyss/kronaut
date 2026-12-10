@@ -101,7 +101,7 @@ export function standingApprovalRoutes(deps: StandingRouteDeps): BoundRoute[] {
   return [
     bindRoute(listRoute, async ({ params, query }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const decision = ctx.authorize('channels:read', { workspaceId });
+      const scope = ctx.readScope('channels:read', workspaceId).filter();
       const channelId = optionalId('socialAccount', query.channel);
       const grantId = optionalId('grant', query.grant);
       const items = await ctx.tenant((trx) =>
@@ -110,7 +110,7 @@ export function standingApprovalRoutes(deps: StandingRouteDeps): BoundRoute[] {
           ...(channelId === undefined ? {} : { channelId }),
           ...(grantId === undefined ? {} : { grantId }),
           liveOnly: query.live === 'true',
-          scope: decision.kind === 'allow_scoped' ? decision.scope : null,
+          scope,
         }),
       );
       return { body: { items } };

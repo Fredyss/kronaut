@@ -1,6 +1,7 @@
-import type { Resource, ScopeUnit } from '@kronaut/core';
+import type { ScopeUnit } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { HttpError } from '../../base/http/errors.ts';
+import type { NarrowedResource } from '../../base/http/read-scope.ts';
 import type { LockedPost } from './lock.ts';
 
 export function scopeUnit(
@@ -36,7 +37,7 @@ export async function postResource(
   trx: TenantDb,
   workspaceId: string,
   postId: string,
-): Promise<Resource> {
+): Promise<NarrowedResource> {
   const post = await trx
     .selectFrom('posts')
     .select(['id', 'brand_id', 'location_id'])

@@ -1,21 +1,24 @@
 import type { Route } from '@kronaut/contract';
 import {
   type AccessScope,
+  type Action,
   type AuthorizeInputs,
   authorize,
   type Decision,
   type DenyCode,
   type Principal,
+  type Resource,
 } from '@kronaut/core';
 import type { Database, TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import type { TenantTarget } from '../caller/bind.ts';
 import { databaseError, denyError, HttpError } from '../errors.ts';
+import { type ReadLedger, ReadScope } from '../read-scope.ts';
 import type { RequestContext, RouteCall, RouteReply, SessionInfo, Via } from '../request.ts';
 import { serializeCookie } from './cookies.ts';
 
-export interface RequestState {
+export interface RequestState extends ReadLedger {
   owed: boolean;
   shared: TenantDb | null;
 }
@@ -39,8 +42,14 @@ export interface ContextInput {
   readonly dispatch: (call: RouteCall) => Promise<RouteReply>;
 }
 
+type Inputs = Omit<AuthorizeInputs, 'now'>;
+type Allowed = Extract<Decision, { kind: 'allow' | 'allow_scoped' }>;
+
 export function settle(state: RequestState, route: Route): void {
   if (state.owed) throw new Error(`route ${route.id} used the database before authorizing`);
+  if (state.unusedReads > 0) {
+    throw new Error(`route ${route.id} read a workspace without applying its read scope`);
+  }
 }
 
 const OWED_DENIALS: ReadonlySet<DenyCode> = new Set<DenyCode>(['out_of_scope', 'self_approval']);
@@ -69,7 +78,7 @@ export function preauthorize(input: Preauthorization): boolean {
   );
   const denied = deniedAtEntry(decision);
   if (denied !== null) throw denyError(denied);
-  // A scoped read is owed too: the handler must authorize it again and apply the scope it returns.
+  // A scoped read is owed too: the handler must take a read scope and apply it.
   return decision.kind !== 'allow';
 }
 
@@ -85,6 +94,18 @@ export function createContext(input: ContextInput): RequestContext {
     setCookies,
     state,
   } = input;
+  const decide = (action: Action, resource: Resource, inputs: Inputs): Allowed => {
+    if (principal === null) {
+      throw new HttpError('internal', 'No principal is bound to this request.');
+    }
+    const decision = authorize(principal, action, resource, { ...scopeInput, ...inputs, now });
+    if (decision.kind === 'deny') throw denyError(decision.code);
+    if (decision.kind === 'require_approval') {
+      throw new HttpError('approval_required', 'This action needs an approved request first.');
+    }
+    if (action === bound.action) state.owed = false;
+    return decision;
+  };
   return {
     requestId: input.requestId,
     principal,
@@ -114,17 +135,13 @@ export function createContext(input: ContextInput): RequestContext {
       }
     },
     authorize(action, resource, inputs = {}) {
-      if (principal === null) {
-        throw new HttpError('internal', 'No principal is bound to this request.');
+      if (decide(action, resource, inputs).kind === 'allow_scoped') {
+        throw new Error(`route ${bound.id} authorized ${action} without a post or a unit`);
       }
-      const inputsWithNow: AuthorizeInputs = { ...scopeInput, ...inputs, now };
-      const decision = authorize(principal, action, resource, inputsWithNow);
-      if (decision.kind === 'deny') throw denyError(decision.code);
-      if (decision.kind === 'require_approval') {
-        throw new HttpError('approval_required', 'This action needs an approved request first.');
-      }
-      if (action === bound.action) state.owed = false;
-      return decision;
+    },
+    readScope(action, workspaceId) {
+      const decision = decide(action, { workspaceId }, {});
+      return new ReadScope(decision.kind === 'allow_scoped' ? decision.scope : null, state);
     },
     cookie(name) {
       return cookies.get(name);
