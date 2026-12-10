@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { witness } from './evidence.ts';
+import { type Witnessed, witness } from './evidence.ts';
 import { type PlanFacts, plan, refusedByProvider, retry, verifiedAbsent } from './plan.ts';
 
 const NOW = Temporal.Instant.from('2026-11-02T09:00:00Z');
@@ -64,6 +64,22 @@ describe('plan', () => {
       'verifying',
     );
     const before = { ...after, afterPublic: false } as const;
+    expect(
+      retry('transient_error', 'retry_not_sent', refusedByProvider(before, transient)).state,
+    ).toBe('retry_wait');
     expect(retry('transient_error', 'retry_not_sent', before).state).toBe('retry_wait');
+  });
+
+  it('refuses evidence that only a cast or a copy made witnessed', () => {
+    const after = facts(true);
+    const cast = { kind: 'transient' } as Witnessed<{ readonly kind: 'transient' }>;
+    const real = witness({ kind: 'ambiguous' } as const);
+    const relabeled = { ...real, kind: 'transient' } as const;
+    const absent = { kind: 'absent' } as Witnessed<{ readonly kind: 'absent' }>;
+    expect(() => refusedByProvider(after, cast)).toThrow(/not witnessed/);
+    expect(() => plan({ kind: 'failure', error: cast }, after)).toThrow(/not witnessed/);
+    expect(() => plan({ kind: 'failure', error: relabeled }, after)).toThrow(/not witnessed/);
+    expect(() => verifiedAbsent(after, absent)).toThrow(/not witnessed/);
+    expect(plan({ kind: 'failure', error: cast }, facts(false)).state).toBe('retry_wait');
   });
 });

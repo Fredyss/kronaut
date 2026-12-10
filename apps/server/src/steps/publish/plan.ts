@@ -1,7 +1,7 @@
 import type { DestinationState, ItemAnchor, ProviderError, StateReason } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import { backoffMs, type RandomInt } from './backoff.ts';
-import type { Witnessed } from './evidence.ts';
+import { assertWitnessed, type Witnessed } from './evidence.ts';
 import type { RefreshOutcome } from './refresh/refresh.ts';
 import type { Probed } from './verify/verify-run.ts';
 
@@ -86,25 +86,28 @@ type ResendFacts = AttemptFacts &
 
 type Refusal = Extract<ProviderError, { readonly kind: 'transient' | 'rate_limited' }>;
 
-function provenNotSent(facts: PlanFacts): ResendFacts {
-  return facts.afterPublic ? { ...facts, notSent: { [NOT_SENT]: 'provider_refused' } } : facts;
+function provenNotSent(facts: PlanFacts, evidence: object): ResendFacts {
+  if (!facts.afterPublic) return facts;
+  assertWitnessed(evidence);
+  return { ...facts, notSent: { [NOT_SENT]: 'provider_refused' } };
 }
 
-export function refusedByProvider(facts: PlanFacts, _error: Witnessed<Refusal>): ResendFacts {
-  return provenNotSent(facts);
+export function refusedByProvider(facts: PlanFacts, error: Witnessed<Refusal>): ResendFacts {
+  return provenNotSent(facts, error);
 }
 
 export function recordedRefusal(
   facts: PlanFacts,
-  _attempt: Witnessed<{ readonly outcome: 'rate_limited' }>,
+  attempt: Witnessed<{ readonly outcome: 'rate_limited' }>,
 ): ResendFacts {
-  return provenNotSent(facts);
+  return provenNotSent(facts, attempt);
 }
 
 export function verifiedAbsent(
   facts: AttemptFacts,
-  _probed: Extract<Probed, { readonly kind: 'absent' }>,
+  probed: Extract<Probed, { readonly kind: 'absent' }>,
 ): ResendFacts {
+  assertWitnessed(probed);
   return { ...facts, afterPublic: true, notSent: { [NOT_SENT]: 'verified_absent' } };
 }
 
