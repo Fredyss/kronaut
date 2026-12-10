@@ -26,6 +26,21 @@ describe('biome cast rules', () => {
     ],
     [
       'plugin/noUnknownCast',
+      'apps/server/src/a.ts',
+      `${DECLARED}export const s = v as never as string;\n`,
+    ],
+    [
+      'plugin/noUnknownCast',
+      'apps/server/src/a.ts',
+      `${DECLARED}export const s = (v as never) as string;\n`,
+    ],
+    [
+      'plugin/noUnknownCast',
+      'apps/server/src/a.ts',
+      `${DECLARED}export const s = (v as unknown) satisfies unknown as string;\n`,
+    ],
+    [
+      'plugin/noUnknownCast',
       'tools/lint/a.ts',
       `${DECLARED}export const s = v as unknown as string;\n`,
     ],
@@ -41,6 +56,7 @@ describe('biome cast rules', () => {
     ['apps/server/src/posts/testing.ts', `${DECLARED}export const s = v as unknown as string;\n`],
     ['packages/db/src/testing/a.ts', `${DECLARED}export const s = v as unknown as string;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const u = v as unknown;\n`],
+    ['apps/server/src/a.ts', `${DECLARED}export const n = v as never;\n`],
     ['apps/server/src/a.ts', 'export function f(x: unknown): string {\n  return String(x);\n}\n'],
   ])('allows %s', (path, code) => {
     expect(lint(path, code)).toEqual({ status: 0, rules: [] });

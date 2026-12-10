@@ -7,8 +7,8 @@ const CHECKED = /\.(?:[cm]?[jt]sx?|css|jsonc?|grit)$/;
 const GENERATED = /^packages\/(?:sdk\/src\/gen|i18n\/src\/paraglide[^/]*)\//;
 const SELF = ['tools/lint/suppressions.ts', 'tools/lint/suppressions.test.ts'];
 const EVERYWHERE =
-  /biome-ignore|@ts-ignore|@ts-nocheck|fallow-ignore|jscpd:ignore|(?:istanbul|c8|v8) ignore/;
-const OUTSIDE_TESTS = /@ts-expect-error/;
+  /biome-ignore|@ts-ignore|@ts-nocheck|fallow-ignore|jscpd:ignore|(?:istanbul|c8|v8) ignore/i;
+const OUTSIDE_TESTS = /@ts-expect-error/i;
 
 export function repoSources(root: string): Map<string, string> {
   const args = ['ls-files', '--cached', '--others', '--exclude-standard'];
