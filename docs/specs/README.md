@@ -8,10 +8,11 @@ The maintainer states an outcome as a GitHub issue labelled `goal`. A planner tu
 
 ## Files
 
-- **PRD:** `docs/specs/PRD-NNN-<slug>.md`, numbered in order. The line under the title is `Status: draft` while it's open and `Status: done (merged in #NNN)` once its tasks are on `main`.
+- **PRD:** `docs/specs/PRD-NNN-<slug>.md`, numbered in order. The line under the title is `Status: draft`.
 - **Task:** `docs/specs/tasks/TASK-NNN-<slug>.md`. Task numbers run on across PRDs, and each task names its PRD in `prd`.
+- **Numbers** continue from the highest ever used, deleted files included: `git log --diff-filter=D --name-only -- docs/specs` lists the deleted ones.
 - **Templates and schema** live in the AI-factory repo, not here: `templates/PRD.md`, `templates/task.md` and `schemas/task.schema.json`. A task's YAML front matter must validate against that schema.
-- Done task files stay as they were merged. Don't rewrite them; a change is a new PRD or task.
+- **Once its work is on `main`**, a PRD and its tasks are deleted. The merged PR and git history keep them; the code and its tests are the record of what was built. Until then, don't rewrite a task; a change is a new PRD or task.
 
 ## Writing a task
 

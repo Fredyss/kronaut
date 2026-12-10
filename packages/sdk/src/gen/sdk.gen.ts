@@ -502,7 +502,7 @@ export const channelsDisconnect = <ThrowOnError extends boolean = true>(options:
 /**
  * Read a channel's options live from the network
  *
- * For a network whose rules ask for the account's options to be read when the post screen opens (ADR-0087): the account name, the choices per consent setting, the settings the account turned off, and the longest video it may post. Names and labels come from the network and are untrusted. At most 10 reads a minute per account (429 rate_limited). A network that can't be reached is 503 unavailable; a channel whose network has no live options is 404. Session only.
+ * For a network whose rules ask for the account's options to be read when the post screen opens (ADR-0087): the account name, the choices per consent setting, the settings the account turned off, the longest video it may post, and whether the server's app for the network passed its review (set with the provider-app review command). Names and labels come from the network and are untrusted. At most 10 reads a minute per account (429 rate_limited). A network that can't be reached is 503 unavailable; a channel whose network has no live options is 404. Session only.
  */
 export const channelsLiveOptions = <ThrowOnError extends boolean = true>(options: Options<ChannelsLiveOptionsData, ThrowOnError>): RequestResult<ChannelsLiveOptionsResponses, ChannelsLiveOptionsErrors, ThrowOnError> => (options.client ?? client).get<ChannelsLiveOptionsResponses, ChannelsLiveOptionsErrors, ThrowOnError>({
     security: [{

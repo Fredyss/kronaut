@@ -1,7 +1,7 @@
 import type { Node as PmNode } from 'prosemirror-model';
 import { DocError } from './doc-error.ts';
 import { canonicalJson } from './jcs.ts';
-import { DOC_SCHEMA_V, type DocJson, schemaFor } from './schema.ts';
+import { DOC_SCHEMA_V, type DocJson, schemaFor, storedDoc } from './schema.ts';
 
 const MAX_DEPTH = 64;
 
@@ -102,7 +102,7 @@ export function canonicalizeDoc(json: unknown, v: number = DOC_SCHEMA_V): DocJso
   }
   const out = node.toJSON() as MutableNode;
   normalizeTexts(out);
-  return out as unknown as DocJson;
+  return storedDoc(out);
 }
 
 export function isCanonical(json: unknown, v: number = DOC_SCHEMA_V): boolean {

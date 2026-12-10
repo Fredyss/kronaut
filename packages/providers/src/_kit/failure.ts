@@ -1,18 +1,25 @@
 import {
+  type ByKind,
+  byKind,
   isProviderFailure,
   type ProviderError,
   ProviderFailure,
   type StepEffect,
 } from '@kronaut/core';
 
-const REVOKE_RETRIED: ReadonlySet<ProviderError['kind']> = new Set([
-  'transient',
-  'rate_limited',
-  'ambiguous',
-]);
+const REVOKE_RETRIES: ByKind<boolean> = {
+  transient: () => true,
+  rate_limited: () => true,
+  ambiguous: () => true,
+  permanent: () => false,
+  duplicate: () => false,
+  auth_expired: () => false,
+  auth_revoked: () => false,
+  app_config: () => false,
+};
 
 export function revokeRetries(error: ProviderError): boolean {
-  return REVOKE_RETRIED.has(error.kind);
+  return byKind(error, REVOKE_RETRIES);
 }
 
 function egressCode(error: unknown): string | undefined {

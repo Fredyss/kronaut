@@ -30,6 +30,7 @@ it('re-exports the public runtime names of every module', () => {
     'WEEKDAYS',
     'analyticsScheduleOf',
     'authorize',
+    'byKind',
     'canTransition',
     'checkRule',
     'decodePublicId',

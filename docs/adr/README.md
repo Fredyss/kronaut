@@ -4,9 +4,9 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 
 **Rules**
 
-- ADRs are immutable once accepted. To change one, add a new ADR that supersedes it and set the old one's status to `Superseded by ADR-NNNN`.
+- ADRs are immutable once accepted. To change one, add a new ADR that supersedes it and set the old one's status to `Superseded by ADR-NNNN`. `tools/adr-check` holds this in `pnpm gate` and CI: an accepted ADR may change only its status line, once, from `Accepted` to `Superseded by ADR-NNNN` naming a newer ADR file that exists. A superseded ADR keeps its first target; a later revision is named in the newer ADR and in the index below.
 - ADRs win over `docs/architecture/` when they conflict. [`packages/db/schema/v1.sql`](../../packages/db/schema/v1.sql) is the normative v1 schema.
-- New ADRs use [the template](template.md) and the next free number.
+- New ADRs use [the template](template.md) and the next free number. An ADR records the decision, not the behaviour that implements it: behaviour lives in code and tests, so it can change without a new ADR. ADRs 0001–0088 were written before this rule and stay as they are.
 
 ## Tenancy & data
 
@@ -33,13 +33,14 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0010](0010-per-destination-content-hash-and-canonicalisation.md) | Per-destination content hash and canonicalisation; amended by 0084 (a standing approval binds no content hash) |
 | [0011](0011-schedule-bound-as-columns.md) | Schedule bound as columns |
 | [0012](0012-agent-authorship-derived-in-the-database.md) | Agent authorship derived in the database |
-| [0016](0016-client-review-links.md) | Client review links; not built yet (Phase 2) |
+| [0016](0016-client-review-links.md) | Client review links; extended by 0090; not built yet (Phase 2) |
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
 | [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077 |
 | [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077 |
 | [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; server built, web screens next (amends 0010, 0027); amended by 0085 and by 0087 (no standing approval on a channel that needs consent, such as TikTok) |
 | [0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md) | A partly published destination that loses its standing cover goes to `blocked`, not `draft`; a canceled destination that may have gone out still counts toward the daily cap (amends 0084) |
-| [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's consent: the TikTok choices (privacy, interactions, disclosure) leave `settings` and the hash and are stored per content hash in the insert-only `destination_consents`, written only with a person's approve decision or schedule; no standing approval, `manualOnly`, `creator_info` read live; built for self-hosters too (amends 0043, 0063, 0064, 0084; extends 0036) |
+| [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's consent: the TikTok choices (privacy, interactions, disclosure) leave `settings` and the hash and are stored per content hash in the insert-only `destination_consents`, written only with a person's approve decision or schedule; no standing approval, `manualOnly`, `creator_info` read live; built for self-hosters too (amends 0043, 0063, 0064, 0084; extends 0036); its review-link note is settled by 0090 |
+| [0090](0090-what-a-reviewer-sees-and-decides.md) | What a reviewer sees and decides: deciding links only from members who may approve, only where the policy allows them, one email code per 12-hour session, the creator's self-approval rule and one vote per creator, live checks at each decision, never edits or consent (extends 0016, 0028) |
 
 ## Publishing pipeline
 
@@ -67,8 +68,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0021](0021-credential-envelope-encryption.md) | Credential envelope encryption |
 | [0026](0026-principal-types.md) | Principal types |
 | [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`) |
-| [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag |
-| [0029](0029-single-authorization-function.md) | Single authorization function |
+| [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag; extended by 0090 (who may make a deciding review link) |
+| [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089 |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086 |
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools |
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070 |
@@ -85,6 +86,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036) |
 | [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072) |
 | [0088](0088-oauth-sign-in-for-mcp-clients.md) | OAuth sign-in for MCP clients: Kronaut as its own authorization server, PKCE, metadata documents and DCR, owner/admin consent per workspace, tokens only for the MCP route (supersedes in part 0072) |
+| [0089](0089-a-workspace-wide-read-must-apply-its-scope.md) | A workspace-wide read reaches a handler only as a read scope it must use (filter, refuse or a listed entry gate); an unused one fails the request. |
 
 ## Providers & product
 
@@ -92,7 +94,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 |---|---|
 | [0017](0017-phase-0-gate-bluesky-and-instagram.md) | Phase 0 gate: Bluesky and Instagram |
 | [0018](0018-phase-1-provider-set.md) | ~~Phase 1 provider set~~ Superseded by 0052 |
-| [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams |
+| [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams; amended by 0091 (the licence no longer blocks competing hosting) |
 | [0035](0035-bluesky-confidential-oauth-client.md) | Bluesky confidential OAuth client |
 | [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079, 0082 and 0087 |
 | [0037](0037-analytics-snapshots.md) | Analytics snapshots |
@@ -117,6 +119,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app (supersedes in part 0044, 0049, 0051, 0053). Its grant amendment applies to 0056, which superseded 0044 |
 | [0068](0068-per-provider-analytics-schedule.md) | A provider may set its own analytics schedule |
 | [0079](0079-credential-kinds.md) | Four credential kinds: `oauth`, `page_token`, `bot_token`, and `app_password` reserved (extends 0036) |
+| [0091](0091-agpl-licence.md) | Kronaut is licensed under AGPL-3.0-only; earlier versions keep FSL-1.1-ALv2; the name isn't licensed; CLA kept for a commercial licence beside it (amends 0025) |
 
 ## Code & process
 

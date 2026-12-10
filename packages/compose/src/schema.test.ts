@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DocError } from './doc-error.ts';
-import { DOC_SCHEMA_V, schemaFor, schemaV1 } from './schema.ts';
+import { DOC_SCHEMA_V, schemaFor, schemaV1, storedDoc } from './schema.ts';
 
 describe('schemaV1', () => {
   it('is version 1', () => {
@@ -47,4 +47,26 @@ describe('schemaFor', () => {
       expect((error as DocError).code).toBe('unknown_schema_version');
     },
   );
+});
+
+describe('storedDoc', () => {
+  it('returns a stored doc as it is', () => {
+    const doc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'hi' }] }],
+    };
+    expect(storedDoc(doc)).toBe(doc);
+  });
+
+  it.each([
+    ['null', null],
+    ['an array', []],
+    ['another top node', { type: 'paragraph', content: [] }],
+    ['no content', { type: 'doc' }],
+    ['a node without a type', { type: 'doc', content: [{}] }],
+    ['a text that is no string', { type: 'doc', content: [{ type: 'text', text: 1 }] }],
+    ['nested content that is no list', { type: 'doc', content: [{ type: 'p', content: {} }] }],
+  ])('refuses %s', (_name, value) => {
+    expect(() => storedDoc(value)).toThrow(DocError);
+  });
 });

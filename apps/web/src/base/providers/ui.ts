@@ -26,6 +26,7 @@ export interface ProviderUi {
   readonly removesWebhook?: boolean;
   readonly botStays?: boolean;
   readonly botAdmin?: boolean;
+  readonly consent?: true;
   readonly maxImageBytes: number;
   readonly maxTotalImageBytes?: number;
   readonly imageTypes: readonly string[];
@@ -133,6 +134,17 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
     publishType: ({ images, video }) => {
       if (images > 10) return { kind: 'too_many_images', max: 10 };
       return { kind: 'ok', publishType: images > 0 || video ? 'media' : 'message' };
+    },
+  },
+  tiktok: {
+    name: () => m.provider_tiktok(),
+    badge: 'bg-foreground',
+    consent: true,
+    maxImageBytes: 0,
+    imageTypes: [],
+    publishType: ({ images, video }) => {
+      if (video) return { kind: 'ok', publishType: 'video' };
+      return images > 0 ? { kind: 'unsupported' } : { kind: 'needs_video' };
     },
   },
   x_com: {

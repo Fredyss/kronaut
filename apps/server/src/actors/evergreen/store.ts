@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { encodePublicId, type Resource } from '@kronaut/core';
+import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { auditActor } from '../../access/audit/write.ts';
 import { postUnits } from '../../access/post-access/units.ts';
 import { HttpError } from '../../base/http/errors.ts';
+import type { NarrowedResource } from '../../base/http/read-scope.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { ownerColumns } from '../../flow/posts/owner/owner.ts';
 
@@ -18,7 +19,7 @@ export interface EvergreenTarget {
 export async function readResource(
   trx: TenantDb,
   { workspaceId, postId }: EvergreenTarget,
-): Promise<Resource> {
+): Promise<NarrowedResource> {
   const post = await trx
     .selectFrom('posts')
     .select(['id', 'brand_id', 'location_id'])

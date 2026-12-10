@@ -46,10 +46,12 @@ export function hashGrantToken(key: Uint8Array, token: string): Buffer {
   return hmacToken(key, token);
 }
 
+// An OAuth access token is good only on the MCP route and the routes its tools run in-process (ADR-0088).
 export async function findGrantToken(
   db: Database,
   key: Uint8Array,
   token: string,
+  onMcp: boolean,
 ): Promise<GrantTokenRecord | null> {
   if (!isGrantToken(token)) return null;
   const hash = hashGrantToken(key, token);
@@ -58,6 +60,7 @@ export async function findGrantToken(
   );
   const row = result.rows[0];
   if (row === undefined || row.token_kind === 'refresh') return null;
+  if (row.token_kind === 'access' && !onMcp) return null;
   return {
     workspaceId: row.workspace_id,
     grantId: row.grant_id,

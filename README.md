@@ -33,6 +33,6 @@ pnpm check
 
 ## License
 
-[FSL-1.1-ALv2](LICENSE.md). Free to self-host, read and modify. Each release becomes Apache-2.0 two years after publication. See [NOTICE](NOTICE).
+[AGPL-3.0-only](LICENSE.md). Free to self-host, change and share. If you let others use a changed version over a network, offer them its source. The name "Kronaut" isn't covered by the licence. See [NOTICE](NOTICE).
 
 [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)

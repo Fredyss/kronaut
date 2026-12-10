@@ -426,7 +426,7 @@ export const system_guide_tiktok_step_7 = /** @type {(inputs: System_Guide_Tikto
 };
 
 export const system_guide_tiktok_step_8 = /** @type {(inputs: System_Guide_Tiktok_Step_8Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private.`)
+	return /** @type {LocalizedString} */ (`To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private. Once the app passes the audit, run kronaut provider-app review tiktok approved on the server so Kronaut offers every privacy level.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {

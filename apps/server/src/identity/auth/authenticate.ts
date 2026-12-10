@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
+import type { Via } from '../../base/http/request.ts';
 import { bearerToken, findGrantToken, type GrantTokenRecord } from './grant.ts';
 import { findSession, SESSION_COOKIE, type SessionRecord, sessionActive } from './session.ts';
 
@@ -21,7 +22,10 @@ export interface AuthnRequest {
   readonly cookies: ReadonlyMap<string, string>;
   readonly now: Temporal.Instant;
   readonly logger: Logger;
+  readonly via: Via | null;
 }
+
+const MCP_ROUTE = 'mcp.endpoint';
 
 type Attempt = Authn | string | null;
 
@@ -37,7 +41,9 @@ async function tryGrant(deps: AuthnDeps, req: AuthnRequest): Promise<Attempt> {
   const header = req.request.headers.get('authorization');
   if (header === null) return null;
   const token = bearerToken(header);
-  const grant = token === null ? null : await findGrantToken(deps.db, deps.keys.grant, token);
+  const onMcp = req.route.id === MCP_ROUTE || req.via?.surface === 'mcp';
+  const grant =
+    token === null ? null : await findGrantToken(deps.db, deps.keys.grant, token, onMcp);
   if (grant !== null) return { kind: 'grant', grant };
   return 'The API key is invalid, expired or revoked.';
 }

@@ -6,7 +6,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
 import type { PreviewTarget } from '../../composer/compose/preview/preview.tsx';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
-import type { Doc } from '../../records/posts/doc.ts';
+import { toDoc } from '../../records/posts/doc.ts';
 import { postMediaQuery } from '../../records/posts/post-media.ts';
 import { shownSignature } from '../../records/posts/post-signature.ts';
 import { type Post, postQuery } from '../../records/posts/queries.ts';
@@ -55,7 +55,7 @@ function targetsOf(
     return [
       {
         channel,
-        doc: appendSignature(item.doc as unknown as Doc, shownSignature(destination, channel)),
+        doc: appendSignature(toDoc(item.doc), shownSignature(destination, channel)),
         images,
         video: null,
         poster,

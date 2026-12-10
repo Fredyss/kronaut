@@ -66,6 +66,7 @@ function usage(m: CliMessages): string {
     '  kronaut provider-app key activate <app-id> <kid>',
     '  kronaut provider-app key delete <app-id> <kid>',
     '  kronaut provider-app key list <app-id>',
+    '  kronaut provider-app review <provider> <unknown|development|in_review|approved|limited>',
   ].join('\n');
 }
 

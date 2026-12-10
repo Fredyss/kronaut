@@ -1,5 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
-import { decodePublicId, isProviderFailure, type ProviderApp } from '@kronaut/core';
+import { byKind, decodePublicId, isProviderFailure, type ProviderApp } from '@kronaut/core';
 import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { bindRoute, type RequestContext } from '../../base/http/request.ts';
@@ -64,13 +64,22 @@ function startFailure(
 ): never {
   if (!isProviderFailure(err)) throw err;
   ctx.logger.warn({ kind: err.error.kind }, 'channel connect start failed');
-  if (err.error.kind === 'app_config') throw appConfig;
-  if (err.error.kind === 'permanent') {
-    throw new HttpError('unprocessable', 'The provider could not start a connection.', {
+  const rejected = () =>
+    new HttpError('unprocessable', 'The provider could not start a connection.', {
       details: [{ path: rejectedPath, code: 'provider_rejected' }],
     });
-  }
-  throw new HttpError('unavailable', 'The provider could not be reached. Try again later.');
+  const unreachable = () =>
+    new HttpError('unavailable', 'The provider could not be reached. Try again later.');
+  throw byKind<HttpError>(err.error, {
+    app_config: () => appConfig,
+    permanent: rejected,
+    transient: unreachable,
+    ambiguous: unreachable,
+    rate_limited: unreachable,
+    duplicate: unreachable,
+    auth_expired: unreachable,
+    auth_revoked: unreachable,
+  });
 }
 
 interface StartTarget {

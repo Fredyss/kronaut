@@ -99,8 +99,7 @@ export function tagRoutes(): BoundRoute[] {
     ...postTagRoutes(),
     bindRoute(tagListRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const decision = ctx.authorize('posts:read', { workspaceId });
-      const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+      const scope = ctx.readScope('posts:read', workspaceId).filter();
       const rows = await ctx.tenant((trx) => listTags(trx, workspaceId, scope));
       const shown = scope === null ? rows : rows.filter((row) => Number(row.post_count) > 0);
       return { body: { items: shown.map(tagDto) } };

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
 import { m } from '../../base/locale/i18n.ts';
+import type { TiktokConsent } from '../../base/providers/tiktok/consent.ts';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
 import { denyCode, refreshApproval } from './queries.ts';
 
@@ -36,25 +37,39 @@ export function useApprovalCall({ workspaceId, postId }: PostScope) {
 
 export type Decision = 'approve' | 'reject' | 'request_changes';
 
+export type DecisionConsent = Readonly<Record<string, TiktokConsent>>;
+
+interface DecisionBody {
+  readonly decision: Decision;
+  readonly consent?: DecisionConsent;
+}
+
+// Only an approve carries the TikTok choices, and only when the request holds a TikTok destination (ADR-0087).
+export function decisionBody(decision: Decision, consent: DecisionConsent): DecisionBody {
+  return decision === 'approve' && Object.keys(consent).length > 0
+    ? { decision, consent }
+    : { decision };
+}
+
 export function useDecide(scope: PostScope, requestId: string) {
   const client = useApiClient();
   const action = useApprovalCall(scope);
   const reauth = useReauthenticate();
-  const [waiting, setWaiting] = useState<Decision | null>(null);
-  const job = (decision: Decision): Job => ({
-    fingerprint: JSON.stringify({ requestId, decision }),
+  const [waiting, setWaiting] = useState<DecisionBody | null>(null);
+  const job = (body: DecisionBody): Job => ({
+    fingerprint: JSON.stringify({ requestId, ...body }),
     call: (headers) =>
       approvalsDecide({
         client,
         path: { workspaceId: scope.workspaceId, requestId },
-        body: { decision },
+        body: { ...body },
         headers,
       }),
   });
-  const decide = (decision: Decision) => {
-    action.mutate(job(decision), {
+  const decide = (body: DecisionBody) => {
+    action.mutate(job(body), {
       onError: (error) => {
-        if (denyCode(error) === 'reauth_required') setWaiting(decision);
+        if (denyCode(error) === 'reauth_required') setWaiting(body);
       },
     });
   };

@@ -1,5 +1,5 @@
 import type { RefreshInput } from './provider-contract.ts';
-import type { ProviderError } from './provider-error.ts';
+import { type ByKind, byKind, type ProviderError } from './provider-error.ts';
 
 export const POST_METRICS = [
   'likes',
@@ -55,18 +55,22 @@ export interface AccountMetrics {
   readonly profile?: AccountProfile;
 }
 
-const STOP_KINDS: ReadonlySet<ProviderError['kind']> = new Set([
-  'rate_limited',
-  'auth_expired',
-  'auth_revoked',
-  'app_config',
-]);
-
 export function isCreditsDepleted(error: ProviderError | null): boolean {
   return error?.kind === 'permanent' && error.code === 'credits_depleted';
 }
 
 // An app out of credits fails every read until someone tops it up, so it must pause the channel, not end each post's pulls.
+const STOPS_ANALYTICS: ByKind<boolean> = {
+  rate_limited: () => true,
+  auth_expired: () => true,
+  auth_revoked: () => true,
+  app_config: () => true,
+  permanent: isCreditsDepleted,
+  transient: () => false,
+  ambiguous: () => false,
+  duplicate: () => false,
+};
+
 export function stopsAnalytics(error: ProviderError): boolean {
-  return STOP_KINDS.has(error.kind) || isCreditsDepleted(error);
+  return byKind(error, STOPS_ANALYTICS);
 }

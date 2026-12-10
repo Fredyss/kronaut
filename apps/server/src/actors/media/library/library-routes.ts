@@ -104,9 +104,9 @@ export const mediaDeleteRoute = defineRoute({
 
 function readable(ctx: RequestContext, workspaceId: string): void {
   // Media carries no brand, location or account, so a scoped read has nothing to filter on.
-  if (ctx.authorize('media:read', { workspaceId }).kind === 'allow_scoped') {
-    throw new MediaError('forbidden', 'media is not available to restricted principals');
-  }
+  ctx
+    .readScope('media:read', workspaceId)
+    .refuse(() => new MediaError('forbidden', 'media is not available to restricted principals'));
 }
 
 function target(params: z.output<typeof ASSET>) {
@@ -130,9 +130,11 @@ export function libraryRoutes({ signer }: LibraryRouteDeps): BoundRoute[] {
       const { workspaceId, mediaId } = target(params);
       readable(ctx, workspaceId);
       // The usage list shows post titles and text, so it needs post read access as well.
-      if (ctx.authorize('posts:read', { workspaceId }).kind === 'allow_scoped') {
-        throw new MediaError('forbidden', 'post usage is not available to restricted principals');
-      }
+      ctx
+        .readScope('posts:read', workspaceId)
+        .refuse(
+          () => new MediaError('forbidden', 'post usage is not available to restricted principals'),
+        );
       const usage = await ctx.tenant(async (trx) => {
         if ((await findMediaAsset(trx, workspaceId, mediaId)) === null) {
           throw new MediaError('not_found', 'media asset not found');

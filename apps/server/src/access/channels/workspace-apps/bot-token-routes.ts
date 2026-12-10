@@ -1,5 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
-import { type BotIdentity, isChatRuntime, isProviderFailure } from '@kronaut/core';
+import { type BotIdentity, byKind, isChatRuntime, isProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
 import { HttpError } from '../../../base/http/errors.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
@@ -51,8 +51,18 @@ async function identify(
   } catch (err) {
     if (!isProviderFailure(err)) throw err;
     ctx.logger.warn({ kind: err.error.kind }, 'bot token check failed');
-    if (err.error.kind === 'app_config' || err.error.kind === 'permanent') throw tokenRefused();
-    throw new HttpError('unavailable', 'The network could not be reached. Try again later.');
+    const unreachable = () =>
+      new HttpError('unavailable', 'The network could not be reached. Try again later.');
+    throw byKind<HttpError>(err.error, {
+      app_config: tokenRefused,
+      permanent: tokenRefused,
+      transient: unreachable,
+      ambiguous: unreachable,
+      rate_limited: unreachable,
+      duplicate: unreachable,
+      auth_expired: unreachable,
+      auth_revoked: unreachable,
+    });
   }
 }
 

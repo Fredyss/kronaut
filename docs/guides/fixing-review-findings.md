@@ -1,6 +1,6 @@
 # Fixing review findings
 
-19 of 44 PRs between #202 and #245 needed three or more review rounds, and in several of them the next round's finding came from the previous fix. The causes repeat, so each rule below names one cause and what to do before pushing.
+19 of 44 PRs between #202 and #245 needed three or more review rounds, and in several of them the next round's finding came from the previous fix. The causes repeat, so each rule below names one cause and what holds it: a step to take before pushing, or a check the push runs.
 
 ## 1. Fix the class, not the instance
 
@@ -58,15 +58,30 @@ A catch-all branch turns an unexpected error into success, a retry or a 500. See
 
 Each error kind a step can see gets an explicit outcome. An unknown error takes the safe side: not retried for a `public` step, `503 unavailable` for a read that depends on a provider or another upstream.
 
-## 7. Run CI's gates before pushing
+## 7. The push runs CI's gates
 
-`pnpm gate` runs what the CI `check` and `fallow` jobs run:
+The pre-push hook (`tools/git-hooks/`, set up by `pnpm install`) runs `pnpm gate` on every push of the checked-out commit and refuses the push when it fails. The gate reads the working tree, so the hook also refuses while changed or untracked files sit there; commit, stash or ignore them first. It refuses too when git cannot name the checked-out commit or report the tree. A push that does not include the checked-out commit, such as a screenshot branch, is not checked. `pnpm gate` runs what the CI `check` and `fallow` jobs run:
 - Biome;
 - duplication;
 - the typecheck;
 - the unit tests;
 - licences;
+- the SDK client against `openapi.json`;
 - the web build, its size budgets and the no-sourcemap check;
 - unused code.
 
-Run it before every push, fix pushes included. Local `fallow` compares against `origin/main`, CI against the PR's base: on a stacked or `feature/*` PR the results can differ. Unused exports, the 60-line limit and the size budget each cost a CI round when only CI ran them. `pnpm test:db` stays a separate step because it needs Docker; run it when a change touches SQL or a `*.db.test.ts`.
+Local `fallow` compares against `origin/main`, CI against the PR's base: on a stacked or `feature/*` PR the results can differ. Unused exports, the 60-line limit and the size budget each cost a CI round when only CI ran them. The hook also runs `pnpm test:db` when Docker is up and the push changes anything in `apps/server` or `packages`, a `.sql` file, `vitest.db.config.ts`, `pnpm-workspace.yaml` or `pnpm-lock.yaml`, or the hook cannot tell what the push changes. The rule goes by path and errs wide: a web-only or docs-only push skips the db tests, and the CI `db` job stays the backstop for anything the paths miss. Without Docker it says the db tests did not run; run them where Docker is, or wait for the CI `db` job before calling the change done.
+
+## 8. A PR takes at most two review rounds
+
+#267 took 23 commits and 15 review threads. 11 threads sat on one regex lint that was added mid-PR, and each round found a new way past it or a new false positive. Every fix was a patch to the same mechanism, so every round reopened it. A round is the reviews of one head commit: the routine review it starts plus any `reviewer` sub-agent run on it. The PR's first review is round one; for a new check, the review of its design is round one. A push that only fixes red CI, with no change for a finding, starts no round: findings on its routine review count toward the current round. These steps stop that:
+
+- **Design before code.** A new check, guard or branded type starts with a design in the PR body: what it defends against, what it does not catch, and a table of cases. One review of that design comes before any code.
+- **A new mechanism is a new PR.** When a finding needs a mechanism that was not in the plan, open its own PR. Don't grow the current one.
+- **Reuse before you write.** Reach for types, the import-boundary check (`tools/lint/feature-imports.json` and the structure tests) or an existing lint before a new one. A text check cannot stop a deliberate bypass; don't make it the guard.
+- **One push per round.** Collect a round's fixes into one push. Every push starts the routine review again.
+- **Only P1 and P2 block.** A P3 gets a reply naming its follow-up (an issue or a line in the plan) and is resolved. It does not get a fix commit in the same PR.
+- **Stop after round two.** After the second round, don't push another fix. Ask the maintainer, listing what is left: they decide, per finding, between a known limit, a redesign in its own PR, or one more round. A P1 or P2 never becomes a known limit without their answer.
+- **Brief the reviewer with the threat model.** Name what is in scope and what is not. Without that, a fresh reviewer always finds another bypass.
+- **Docs state the rule and link the test.** Don't list in a doc what a check catches; that list goes stale with every change to the check.
+- **Know why CI is red before pushing again.** A new push on top of an unexplained red run hides the cause.

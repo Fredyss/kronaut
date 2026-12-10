@@ -9,6 +9,7 @@
     "includes": [
       "**",
       "!**/dist",
+      "!!**/.auth",
       "!packages/db/schema",
       "!packages/contract/openapi.json",
       "!packages/sdk/src/gen",
@@ -82,6 +83,10 @@
     {
       "path": "./tools/biome/noRelativeJsImport.grit",
       "includes": ["**"]
+    },
+    {
+      "path": "./tools/biome/noDoubleCast.grit",
+      "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/testing.ts", "!**/testing/**"]
     }
   ],
   "formatter": {
@@ -132,6 +137,7 @@
         "noDangerouslySetInnerHtml": "error"
       },
       "suspicious": {
+        "noExplicitAny": "error",
         "noImportCycles": "error"
       },
       "style": {

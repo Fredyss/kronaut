@@ -1,4 +1,4 @@
-import type { DocJson } from '@kronaut/compose';
+import { storedDoc } from '@kronaut/compose';
 import { encodePublicId, POST_METRICS } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { excerptOf, loadMains } from '../../../access/post-access/reads.ts';
@@ -52,9 +52,7 @@ async function topPosts(
   const mains = showPosts
     ? await loadMains(trx, workspaceId, [...new Set(rows.map((row) => row.post_id))])
     : [];
-  const excerpts = new Map(
-    mains.map((main) => [main.post_id, excerptOf(main.doc as unknown as DocJson)]),
-  );
+  const excerpts = new Map(mains.map((main) => [main.post_id, excerptOf(storedDoc(main.doc))]));
   return rows.map((row) => ({
     postId: encodePublicId('post', row.post_id),
     destinationId: encodePublicId('destination', row.id),

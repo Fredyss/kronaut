@@ -160,8 +160,7 @@ export function groupRoutes(): BoundRoute[] {
   return [
     bindRoute(groupListRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const decision = ctx.authorize('groups:read', { workspaceId });
-      const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+      const scope = ctx.readScope('groups:read', workspaceId).filter();
       const rows = await ctx.tenant((trx) => listGroups(trx, workspaceId, scope));
       return { body: { items: rows.map(groupDto) } };
     }),

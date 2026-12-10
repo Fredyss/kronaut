@@ -31,7 +31,6 @@ export function Options({ id, options, active, onPick }: OptionsProps) {
         <p className="px-2 py-1 text-muted-foreground">{m.tags_no_match()}</p>
       ) : null}
       {options.map((option, index) => (
-        // biome-ignore lint/a11y/useKeyWithClickEvents: the input owns the keyboard (aria-activedescendant).
         <div
           key={optionKey(option)}
           id={`${id}-${index}`}
@@ -40,6 +39,11 @@ export function Options({ id, options, active, onPick }: OptionsProps) {
           aria-selected={index === active}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(option)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            onPick(option);
+          }}
           className={cn(
             'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1',
             index === active && 'bg-accent text-accent-foreground',

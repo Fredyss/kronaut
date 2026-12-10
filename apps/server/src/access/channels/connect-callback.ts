@@ -1,11 +1,13 @@
 import { defineRoute } from '@kronaut/contract';
 import {
   authorize,
+  byKind,
   type ConnectedAccount,
   encodePublicId,
   isProviderFailure,
   MAX_CONNECT_ACCOUNTS,
   type ProviderApp,
+  type ProviderFailure,
   type ProviderState,
   TOO_MANY_ACCOUNTS,
 } from '@kronaut/core';
@@ -143,10 +145,26 @@ async function checkCaller(
   }
 }
 
-function tooManyAccounts(err: unknown): boolean {
-  if (!isProviderFailure(err)) return false;
-  const { error } = err;
-  return error.kind === 'permanent' && error.code === TOO_MANY_ACCOUNTS;
+async function finishFailure(
+  deps: ChannelRouteDeps,
+  app: { readonly appId: string; readonly workspaceId: string },
+  err: ProviderFailure,
+): Promise<ConnectFailure> {
+  const failed = async () => new ConnectFailure('provider_error', providerReason(err));
+  return await byKind<Promise<ConnectFailure>>(err.error, {
+    permanent: async ({ code }) =>
+      code === TOO_MANY_ACCOUNTS ? new ConnectFailure('too_many_accounts') : failed(),
+    app_config: async () => {
+      await markAppMisconfigured(deps.db, app);
+      return new ConnectFailure('app_config', providerReason(err));
+    },
+    transient: failed,
+    ambiguous: failed,
+    rate_limited: failed,
+    duplicate: failed,
+    auth_expired: failed,
+    auth_revoked: failed,
+  });
 }
 
 async function connectFinish(
@@ -163,14 +181,10 @@ async function connectFinish(
       params,
     });
   } catch (err) {
-    if (!isProviderFailure(err)) {
-      const errorName = loggable(err instanceof Error ? err.name : typeof err);
-      ctx.logger.error({ errorName }, 'channel connect finish threw');
-    }
-    if (tooManyAccounts(err)) throw new ConnectFailure('too_many_accounts');
-    const appSide = isProviderFailure(err) && err.error.kind === 'app_config';
-    if (appSide) await markAppMisconfigured(deps.db, { appId, workspaceId });
-    throw new ConnectFailure(appSide ? 'app_config' : 'provider_error', providerReason(err));
+    if (isProviderFailure(err)) throw await finishFailure(deps, { appId, workspaceId }, err);
+    const errorName = loggable(err instanceof Error ? err.name : typeof err);
+    ctx.logger.error({ errorName }, 'channel connect finish threw');
+    throw new ConnectFailure('provider_error', providerReason(err));
   }
 }
 
