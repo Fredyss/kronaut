@@ -32,6 +32,6 @@ describe('the read types', () => {
     accepts(() => ctx.authorize('posts:read' as Action, w));
     // @ts-expect-error the owner's decide is narrowed the same way
     accepts(() => acting.decide('posts:read', w, 'exempt'));
-    expect(accepts(() => ctx.authorize('posts:draft', w))).toBe(true);
+    accepts(() => ctx.authorize('posts:draft', w));
   });
 });

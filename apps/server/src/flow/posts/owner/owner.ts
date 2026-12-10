@@ -3,7 +3,6 @@ import {
   authorize,
   type Decision,
   type Principal,
-  type Resource,
 } from '@kronaut/core';
 import { type Actor, actorSetting, type TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
