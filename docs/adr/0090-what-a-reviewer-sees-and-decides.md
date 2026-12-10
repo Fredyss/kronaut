@@ -5,7 +5,7 @@
 - **Deciders:** Frederik Schlentc
 - **Area:** Content & approval
 - **Extends:** [ADR-0016](0016-client-review-links.md) (client review links), [ADR-0028](0028-roles-and-the-approval-flag.md) (who may approve)
-- **Enforced by:** nothing yet; the `REV-*` cases of the [security test catalogue](../reference/security-tests.md) when review links are built
+- **Enforced by:** nothing yet. `REV-01` to `REV-07` of the [security test catalogue](../reference/security-tests.md) are written when review links are built.
 
 ## Decision
 
@@ -15,7 +15,8 @@ A review link lets a person outside the workspace read a fixed set of posts, com
 - A member in a session, never an API key, an MCP tool or an agent (`review_links:create` stays never grantable).
 - A comment-only link needs `review_links:create` and access to every post in the set.
 - A deciding link (`can_decide`) also needs the approval flag (`can_approve`) and step-up, like an approval. An editor who can't approve can't hand approval to someone else.
-- The invitee's email must not belong to a member of the workspace. Members decide in the app.
+- The invitee's email must not belong to a member of the workspace, compared without case. Members decide in the app.
+- Reviewer approvals count only where the approval policy allows them (`allow_reviewer_links`, off by default). A post's combined policy allows them only if every source does.
 - A deciding link needs working mail, since the code goes by email. Without mail, only comment-only links can be made.
 
 **What the token is:** it is shown once when the link is made, like an API key, and Kronaut emails it to the invitee when mail works. Only its hash is stored.
@@ -37,16 +38,19 @@ A review link lets a person outside the workspace read a fixed set of posts, com
 - Approves, rejects or asks for changes on an open approval request, when the link allows it and every destination of the request is in the set. The decision is bound to the content hashes and schedule shown, the same as a member's.
 - It counts as one approval towards the policy's count. One email address is one vote, however many links it has (`ux_decision_reviewer`).
 - It can approve content an agent wrote: the reviewer is a person whose email was checked.
+- Each decision checks again, live: the link is unrevoked and unexpired, its creator is still a member with `can_approve` who reaches every destination, the policy still allows reviewer approvals, and the invitee's email still isn't a member's. A failed check refuses the decision; the link can still be read and commented on.
 - It can't approve a request that holds a destination needing consent, such as TikTok (ADR-0087). The page says why.
 - It never edits content or the schedule, never publishes and never grants a standing approval.
 
-**Self-approval:** a reviewer's approval counts as the link creator's for the self-approval rule. Where the creator is the requester, or the sponsor of the key that requested it (ADR-0077), it counts only where the policy allows self-approval. A member can't approve their own post by sending a link to a second address.
+**Self-approval:** a reviewer's approval counts as the link creator's for the self-approval rule. Where the creator is the requester, or the sponsor of the key that requested it (ADR-0077), it counts only where the policy allows self-approval. A member can't approve their own post by sending a link to a second address. The database guard changes to match: today it counts every reviewer approval.
 
-**The set never grows** (ADR-0016). An edit to a post in the set shows the new version; the hash change voids an approval already given, as for members. A deleted post leaves the set.
+**The set never grows** (ADR-0016). An edit to a post in the set shows the new version; the hash change voids an approval already given, as for members. A deleted post, soft or hard, leaves the set.
 
 **Ending a link:** at most 90 days. Revoking it ends its cookie sessions at once, and a decision not yet saved is refused.
 
 **What others learn:** the requester and the link's creator are notified of each decision and comment. Every link made, revoked, opened, verified, decided on or commented through is audited with the reviewer as the actor. API keys read a reviewer's comments with the name and never the email, so an agent can act on a client's feedback.
+
+**The schema:** reviewer sessions, a comment's verified mark and a link's language need new columns or a table. They come as expand migrations when review links are built.
 
 **The page:** its own route family with `auth: 'reviewer'`, no member cookie, a strict CSP with no inline script, `noindex`, and no third-party assets. It is in English, Slovak and Czech; the creator picks the default and the reviewer can switch.
 
@@ -61,6 +65,7 @@ Approval by people outside the workspace is what an agency needs to work with cl
 - **Letting the reviewer edit the text:** content by someone who is neither a member nor a key breaks authorship and the audit (ADR-0012). The reviewer asks for changes in a comment.
 - **Letting an agent make links:** the agent would pick its own approver.
 - **Letting any editor make a deciding link:** it would give approval to someone outside through a member who can't approve.
+- **Checking the creator only when the link is made:** a creator who loses `can_approve` or leaves would keep approving through the link.
 - **Only the `client` role:** it needs an account and a password. The role stays for clients who work in the app over time.
 
 ## Revisit when

@@ -83,6 +83,7 @@
   - Deciding needs an email OTP; a correct one verifies the reviewer's cookie session for 12 h.
   - 5 failed OTPs lock the link; links last ≤ 90 days and are revocable, and a revoke ends their sessions at once.
   - Reviewer uniqueness is checked on `lower(email)`.
+  - Reviewer approvals count only where the policy's `allow_reviewer_links` allows them (off by default; every source must allow it). Each decision re-checks the link, the creator's `can_approve` and access, the policy, and that the invitee isn't a member.
   - A reviewer's approval counts as the link creator's for the self-approval rule. A reviewer never edits, consents or grants a standing approval.
 
 ## Agents & AI (ADR-0012, ADR-0030, ADR-0039)
