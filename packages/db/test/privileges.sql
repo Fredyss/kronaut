@@ -191,6 +191,12 @@ SELECT pg_temp.must('TEN-04 destination_metric_pulls: tenant policy, app may onl
   AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
          FROM pg_class c, aclexplode(c.relacl) a
         WHERE c.oid = 'destination_metric_pulls'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT,UPDATE');
+SELECT pg_temp.must('TEN-04 oauth_codes: tenant policy, app may read and write (ADR-0092)',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'oauth_codes'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'oauth_codes'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'oauth_codes'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT,UPDATE');
 SELECT pg_temp.must('TEN-04 account_metric_pulls: tenant policy, app may only read, insert and update',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'account_metric_pulls'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'account_metric_pulls'::regclass AND polname = 'tenant_isolation')

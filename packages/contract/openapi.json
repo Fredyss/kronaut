@@ -526,6 +526,9 @@
                     "instanceAdminsConfigured": {
                       "type": "boolean"
                     },
+                    "sourceUrl": {
+                      "type": "string"
+                    },
                     "user": {
                       "additionalProperties": false,
                       "properties": {
@@ -588,6 +591,7 @@
                     "user",
                     "instanceAdmin",
                     "instanceAdminsConfigured",
+                    "sourceUrl",
                     "workspaces"
                   ],
                   "type": "object"

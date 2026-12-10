@@ -52,6 +52,7 @@ export interface HttpDeps {
   readonly access?: AccessGate;
   readonly web?: WebApp;
   readonly instanceAdmins?: readonly string[];
+  readonly sourceUrl?: string;
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
   readonly authenticate: typeof authenticate;

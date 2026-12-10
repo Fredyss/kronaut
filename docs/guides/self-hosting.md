@@ -127,6 +127,7 @@ docker compose ps
 
   It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. `kronaut user reset-password <email>` issues a new one.
 - **Instance health page (optional):** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` and restart. Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides. It is off while the variable is empty.
+- **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then restart.
 
 ## 5. Provider apps
 

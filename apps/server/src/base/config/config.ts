@@ -42,6 +42,7 @@ export interface ServerConfig {
   readonly webDir: string | null;
   readonly smtp: SmtpConfig | null;
   readonly instanceAdmins: readonly string[];
+  readonly sourceUrl: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -51,6 +52,7 @@ const WORKER_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const MIN_SECRET_BYTES = 32;
 const SMTPS_PORT = 465;
 const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
+export const DEFAULT_SOURCE_URL = 'https://github.com/Fredyss/kronaut';
 
 function defaultReadFile(path: string): string {
   return readFileSync(path, 'utf8');
@@ -219,6 +221,21 @@ function parseInstanceAdmins(value: string | undefined): string[] {
   return emails;
 }
 
+function parseSourceUrl(value: string | undefined): string {
+  if (value === undefined) return DEFAULT_SOURCE_URL;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ConfigError('KRONAUT_SOURCE_URL', 'must be an absolute URL');
+  }
+  if (url.protocol !== 'https:') throw new ConfigError('KRONAUT_SOURCE_URL', 'must use https');
+  if (url.username !== '' || url.password !== '') {
+    throw new ConfigError('KRONAUT_SOURCE_URL', 'must not carry credentials');
+  }
+  return url.href;
+}
+
 function parseWebDir(value: string | undefined): string | null {
   return value === undefined ? null : resolve(value);
 }
@@ -258,5 +275,6 @@ export function loadServerConfig(
     webDir: parseWebDir(envValue(env, 'KRONAUT_WEB_DIR', readFile)),
     smtp: parseSmtp(env, readFile),
     instanceAdmins: parseInstanceAdmins(envValue(env, 'KRONAUT_INSTANCE_ADMINS', readFile)),
+    sourceUrl: parseSourceUrl(envValue(env, 'KRONAUT_SOURCE_URL', readFile)),
   };
 }

@@ -29,7 +29,7 @@ packages/
 infra/
   compose/                compose.yaml for self-host and local dev
   docker/                 image build
-tools/                    repo scripts (lint helpers, license gate)
+tools/                    repo scripts (lint helpers, license gate, image scan)
   biome/                  GritQL lint plugins, wired in biome.json
   lint/                   Vitest lint tests (Biome rule self-test, repo structure)
 docs/

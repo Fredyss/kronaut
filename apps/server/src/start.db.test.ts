@@ -12,7 +12,7 @@ import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pngFixture } from './actors/media/testing.ts';
-import type { ServerConfig, ServerRole } from './base/config/config.ts';
+import { DEFAULT_SOURCE_URL, type ServerConfig, type ServerRole } from './base/config/config.ts';
 import { recordCronRun } from './infrastructure/jobs/cron-run.ts';
 import { CRON_TASKS } from './infrastructure/jobs/cron-tasks.ts';
 import { startHeartbeat } from './infrastructure/jobs/heartbeat.ts';
@@ -59,6 +59,7 @@ function config(role: ServerRole, workerId: string, instanceId = INSTANCE_ID): S
     webDir: null,
     smtp: null,
     instanceAdmins: [],
+    sourceUrl: DEFAULT_SOURCE_URL,
   };
 }
 
