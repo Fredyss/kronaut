@@ -1,13 +1,26 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { serverSources } from './routes.ts';
-import { WITNESSES, witnessFiles } from './witnesses.ts';
+import { misnamedWitnesses, WITNESSES, witnessFiles } from './witnesses.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 
 describe('evidence that nothing was sent', () => {
   it('is witnessed only in the listed files, and each listed file still does', () => {
     expect(witnessFiles(serverSources(ROOT))).toEqual([...WITNESSES.keys()].sort());
+  });
+
+  it('is witnessed in each listed file only as the source listed for it', () => {
+    expect(misnamedWitnesses(serverSources(ROOT))).toEqual([]);
+  });
+
+  it('flags a listed file that names another source or passes a source that is not a literal', () => {
+    const task = 'apps/server/src/steps/publish/task.ts';
+    const flagged = (text: string) => misnamedWitnesses(new Map([[task, text]]));
+    expect(flagged("witness(error, 'publish_error');")).toEqual([]);
+    expect(flagged("witness(error, 'recorded_attempt');")).toEqual([task]);
+    expect(flagged('witness(error, source);')).toEqual([task]);
+    expect(flagged("witness(a, 'publish_error');\nwitness(b, kind);")).toEqual([task]);
   });
 
   it('finds a witness call in any form and a cast to Witnessed, outside tests and evidence.ts', () => {

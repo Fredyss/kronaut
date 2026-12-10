@@ -7,6 +7,9 @@ export type Source = 'publish_error' | 'verify_answer' | 'recorded_attempt';
 const witnessed = new WeakMap<object, Source>();
 
 export function witness<T extends object>(value: T, source: Source): Witnessed<T> {
+  const known = witnessed.get(value);
+  if (known !== undefined && known !== source)
+    throw new Error(`evidence already witnessed as ${known}`);
   witnessed.set(Object.freeze(value), source);
   return value as Witnessed<T>;
 }

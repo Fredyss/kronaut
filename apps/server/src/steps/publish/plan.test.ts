@@ -121,6 +121,9 @@ describe('plan', () => {
       'publish_error',
     );
     expect(() => recordedRefusal(after, fromProvider)).toThrow(/does not show/);
+    expect(() => witness(fromProvider, 'recorded_attempt')).toThrow(
+      /already witnessed as publish_error/,
+    );
     const answered = witness({ kind: 'transient' } as const, 'verify_answer');
     expect(() => refusedByProvider(after, answered)).toThrow(/does not show/);
     const refusal = witness({ kind: 'absent' } as const, 'publish_error');
