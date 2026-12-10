@@ -54,6 +54,7 @@ export interface TestInstanceOptions {
   readonly shortenerHttp?: HttpClient;
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
+  readonly accessExemptAgentAuth?: boolean;
 }
 
 export interface TestInstance {
@@ -83,6 +84,7 @@ export function createTestInstance({
   shortenerHttp,
   rateLimits = UNLIMITED,
   trustCloudflareIp = false,
+  accessExemptAgentAuth = false,
 }: TestInstanceOptions): TestInstance {
   const deps: HttpDeps = {
     db,
@@ -96,6 +98,7 @@ export function createTestInstance({
     routeBodyLimits: API_BODY_LIMITS,
     rateLimits,
     trustCloudflareIp,
+    accessExemptAgentAuth,
     ...(access === undefined ? {} : { access }),
   };
   const routes = apiRoutes({

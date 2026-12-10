@@ -16,6 +16,77 @@ export type ApiError = {
     };
 };
 
+export type AgentAuthServerMetadataData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/.well-known/oauth-authorization-server';
+};
+
+export type AgentAuthServerMetadataErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthServerMetadataError = AgentAuthServerMetadataErrors[keyof AgentAuthServerMetadataErrors];
+
+export type AgentAuthServerMetadataResponses = {
+    /**
+     * OK
+     */
+    200: {
+        authorization_endpoint: string;
+        client_id_metadata_document_supported: boolean;
+        code_challenge_methods_supported: Array<string>;
+        grant_types_supported: Array<string>;
+        issuer: string;
+        registration_endpoint: string;
+        response_types_supported: Array<string>;
+        revocation_endpoint: string;
+        revocation_endpoint_auth_methods_supported: Array<string>;
+        scopes_supported: Array<string>;
+        token_endpoint: string;
+        token_endpoint_auth_methods_supported: Array<string>;
+    };
+};
+
+export type AgentAuthServerMetadataResponse = AgentAuthServerMetadataResponses[keyof AgentAuthServerMetadataResponses];
+
+export type AgentAuthResourceMetadataData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/.well-known/oauth-protected-resource/v1/workspaces/{workspaceId}/mcp';
+};
+
+export type AgentAuthResourceMetadataErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthResourceMetadataError = AgentAuthResourceMetadataErrors[keyof AgentAuthResourceMetadataErrors];
+
+export type AgentAuthResourceMetadataResponses = {
+    /**
+     * OK
+     */
+    200: {
+        authorization_servers: Array<string>;
+        bearer_methods_supported: Array<string>;
+        resource: string;
+        resource_name: string;
+        scopes_supported: Array<string>;
+    };
+};
+
+export type AgentAuthResourceMetadataResponse = AgentAuthResourceMetadataResponses[keyof AgentAuthResourceMetadataResponses];
+
 export type SystemHealthData = {
     body?: never;
     path?: never;
@@ -99,6 +170,115 @@ export type SystemReadyResponses = {
 };
 
 export type SystemReadyResponse = SystemReadyResponses[keyof SystemReadyResponses];
+
+export type AgentAuthRegisterData = {
+    body: {
+        client_name?: string;
+        grant_types?: Array<string>;
+        redirect_uris: Array<string>;
+        response_types?: Array<string>;
+        token_endpoint_auth_method?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent-auth/register';
+};
+
+export type AgentAuthRegisterErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthRegisterError = AgentAuthRegisterErrors[keyof AgentAuthRegisterErrors];
+
+export type AgentAuthRegisterResponses = {
+    /**
+     * OK
+     */
+    201: {
+        client_id: string;
+        client_id_issued_at: number;
+        client_name: string;
+        grant_types: Array<string>;
+        redirect_uris: Array<string>;
+        response_types: Array<string>;
+        token_endpoint_auth_method: 'none';
+    };
+};
+
+export type AgentAuthRegisterResponse = AgentAuthRegisterResponses[keyof AgentAuthRegisterResponses];
+
+export type AgentAuthRevokeData = {
+    body: {
+        client_id: string;
+        token: string;
+        token_type_hint?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent-auth/revoke';
+};
+
+export type AgentAuthRevokeErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthRevokeError = AgentAuthRevokeErrors[keyof AgentAuthRevokeErrors];
+
+export type AgentAuthRevokeResponses = {
+    /**
+     * OK
+     */
+    200: {
+        [key: string]: never;
+    };
+};
+
+export type AgentAuthRevokeResponse = AgentAuthRevokeResponses[keyof AgentAuthRevokeResponses];
+
+export type AgentAuthTokenData = {
+    body: {
+        client_id: string;
+        code?: string;
+        code_verifier?: string;
+        grant_type: string;
+        redirect_uri?: string;
+        refresh_token?: string;
+        resource?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent-auth/token';
+};
+
+export type AgentAuthTokenErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthTokenError = AgentAuthTokenErrors[keyof AgentAuthTokenErrors];
+
+export type AgentAuthTokenResponses = {
+    /**
+     * OK
+     */
+    200: {
+        access_token: string;
+        expires_in: number;
+        refresh_token: string;
+        scope: string;
+        token_type: 'Bearer';
+    };
+};
+
+export type AgentAuthTokenResponse = AgentAuthTokenResponses[keyof AgentAuthTokenResponses];
 
 export type AuthLoginData = {
     body: {

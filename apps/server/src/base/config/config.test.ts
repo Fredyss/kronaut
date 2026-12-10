@@ -100,10 +100,26 @@ describe('loadServerConfig', () => {
     expect(failure(() => load({ ACCESS_AUD: 'aud' })).variable).toBe('ACCESS_TEAM_DOMAIN');
     expect(
       load({ ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'https://team.cloudflareaccess.com/' }).access,
-    ).toEqual({ aud: 'aud', teamDomain: 'team.cloudflareaccess.com' });
+    ).toEqual({ aud: 'aud', teamDomain: 'team.cloudflareaccess.com', exemptAgentAuth: false });
     expect(
       failure(() => load({ ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'evil.example' })).variable,
     ).toBe('ACCESS_TEAM_DOMAIN');
+  });
+
+  it('turns on the agent sign-in exemption only explicitly, and only behind Access', () => {
+    const access = { ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com' };
+    expect(load({ ...access, ACCESS_EXEMPT_AGENT_AUTH: 'true' }).access?.exemptAgentAuth).toBe(
+      true,
+    );
+    expect(load({ ...access, ACCESS_EXEMPT_AGENT_AUTH: 'false' }).access?.exemptAgentAuth).toBe(
+      false,
+    );
+    expect(failure(() => load({ ...access, ACCESS_EXEMPT_AGENT_AUTH: '1' })).variable).toBe(
+      'ACCESS_EXEMPT_AGENT_AUTH',
+    );
+    expect(failure(() => load({ ACCESS_EXEMPT_AGENT_AUTH: 'true' })).variable).toBe(
+      'ACCESS_EXEMPT_AGENT_AUTH',
+    );
   });
 });
 

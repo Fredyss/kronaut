@@ -27,6 +27,7 @@ import { postRoutes } from './flow/posts/routes.ts';
 import { endCover } from './flow/posts/schedule/standing-end.ts';
 import { authenticate } from './identity/auth/authenticate.ts';
 import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
+import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
 import { passwordChangeRoutes } from './identity/auth/password-change.ts';
 import { profileRoutes } from './identity/auth/profile-routes.ts';
 import { reauthRoutes } from './identity/auth/reauth.ts';
@@ -108,6 +109,11 @@ export function apiRoutes({
       grantKey: http.keys.grant,
       onRevoked: (trx, ctx, workspaceId, grantId) =>
         endCover(trx, ctx, workspaceId, { kind: 'grant', grantId }),
+    }),
+    ...agentAuthRoutes({
+      db: http.db,
+      grantKey: http.keys.grant,
+      origin: new URL(http.publicBaseUrl).origin,
     }),
     ...standingApprovalRoutes({ providers }),
     ...onboardingRoutes(),

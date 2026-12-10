@@ -25,6 +25,7 @@ export class ConfigError extends Error {
 export interface AccessConfig {
   readonly aud: string;
   readonly teamDomain: string;
+  readonly exemptAgentAuth: boolean;
 }
 
 export interface ServerConfig {
@@ -159,10 +160,20 @@ function parseLogLevel(value: string | undefined): LogLevel {
   return value as LogLevel;
 }
 
+function parseExemptAgentAuth(value: string | undefined): boolean {
+  if (value === undefined || value === 'false') return false;
+  if (value === 'true') return true;
+  throw new ConfigError('ACCESS_EXEMPT_AGENT_AUTH', 'must be true or false');
+}
+
 function parseAccess(env: Env, readFile: ReadFile): AccessConfig | null {
   const aud = envValue(env, 'ACCESS_AUD', readFile);
   const teamDomain = envValue(env, 'ACCESS_TEAM_DOMAIN', readFile);
-  if (aud === undefined && teamDomain === undefined) return null;
+  const exemptAgentAuth = parseExemptAgentAuth(envValue(env, 'ACCESS_EXEMPT_AGENT_AUTH', readFile));
+  if (aud === undefined && teamDomain === undefined) {
+    if (exemptAgentAuth) throw new ConfigError('ACCESS_EXEMPT_AGENT_AUTH', 'needs ACCESS_AUD');
+    return null;
+  }
   if (aud === undefined) throw new ConfigError('ACCESS_AUD', 'is required with ACCESS_TEAM_DOMAIN');
   if (teamDomain === undefined) {
     throw new ConfigError('ACCESS_TEAM_DOMAIN', 'is required with ACCESS_AUD');
@@ -174,7 +185,7 @@ function parseAccess(env: Env, readFile: ReadFile): AccessConfig | null {
   if (!TEAM_DOMAIN.test(host)) {
     throw new ConfigError('ACCESS_TEAM_DOMAIN', 'must be <team>.cloudflareaccess.com');
   }
-  return { aud, teamDomain: host };
+  return { aud, teamDomain: host, exemptAgentAuth };
 }
 
 function parseWorkerId(value: string | undefined, role: ServerRole): string {

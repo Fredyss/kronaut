@@ -8,9 +8,15 @@ import { type Take, takeToken } from './token-bucket.ts';
 export interface RateLimits {
   readonly grantPerMinute: number;
   readonly publicPerMinute: number;
+  readonly familyPerMinute?: Readonly<Record<string, number>>;
 }
 
-export const DEFAULT_RATE_LIMITS: RateLimits = { grantPerMinute: 300, publicPerMinute: 30 };
+// A chat app calls from a few addresses for all its users; register is the one public route that stores a row.
+export const DEFAULT_RATE_LIMITS: RateLimits = {
+  grantPerMinute: 300,
+  publicPerMinute: 30,
+  familyPerMinute: { agent_register: 10, agent_token: 600 },
+};
 
 const PROBES: ReadonlySet<string> = new Set(['system.health', 'system.ready']);
 const IP_KEY_HEX = 32;
@@ -25,7 +31,15 @@ const ROUTE_FAMILIES: Readonly<Record<string, string>> = {
   'meta.deletion': 'meta',
   'meta.deauthorize': 'meta',
   'meta.deletion_status': 'meta',
+  'agent_auth.register': 'agent_register',
+  'agent_auth.token': 'agent_token',
+  'agent_auth.revoke': 'agent_token',
+  'agent_auth.resource_metadata': 'agent_token',
+  'agent_auth.server_metadata': 'agent_token',
 };
+
+// Without a client address the other public routes go unlimited, but register still needs a ceiling (ADR-0088).
+const INSTANCE_FAMILIES: ReadonlySet<string> = new Set(['agent_register']);
 
 export interface RateLimitDeps {
   readonly db: Database;
@@ -44,8 +58,11 @@ export function grantBucketKey(grantId: string): string {
   return `endpoint:grant:${grantId}`;
 }
 
-function ipBucketKey(ipKey: Uint8Array, routeId: string, clientIp: string): string {
-  const family = ROUTE_FAMILIES[routeId] ?? OTHER_FAMILY;
+function familyOf(routeId: string): string {
+  return ROUTE_FAMILIES[routeId] ?? OTHER_FAMILY;
+}
+
+function ipBucketKey(ipKey: Uint8Array, family: string, clientIp: string): string {
   const digest = hmacToken(ipKey, ipSubject(clientIp)).toString('hex');
   return `endpoint:ip:${family}:${digest.slice(0, IP_KEY_HEX)}`;
 }
@@ -64,16 +81,21 @@ function takeForGrant(deps: RateLimitDeps, grant: GrantPrincipal): Promise<Take>
   });
 }
 
-function takeForIp(deps: RateLimitDeps, routeId: string, clientIp: string): Promise<Take> {
-  const key = ipBucketKey(deps.ipKey, routeId, clientIp);
-  const bucket = { key, perMinute: deps.limits.publicPerMinute };
+function takePublic(deps: RateLimitDeps, family: string, key: string): Promise<Take> {
+  const sized = deps.limits.familyPerMinute?.[family];
+  const bucket = { key, perMinute: sized ?? deps.limits.publicPerMinute };
   return deps.db.withActor({ kind: 'system' }, (trx) => takeToken(trx, bucket));
 }
 
 function take(deps: RateLimitDeps, req: RateLimited): Promise<Take> | null {
   if (req.principal?.kind === 'grant') return takeForGrant(deps, req.principal);
-  if (!req.unauthenticated || req.clientIp === null || PROBES.has(req.routeId)) return null;
-  return takeForIp(deps, req.routeId, req.clientIp);
+  if (!req.unauthenticated || PROBES.has(req.routeId)) return null;
+  const family = familyOf(req.routeId);
+  if (req.clientIp !== null) {
+    return takePublic(deps, family, ipBucketKey(deps.ipKey, family, req.clientIp));
+  }
+  if (!INSTANCE_FAMILIES.has(family)) return null;
+  return takePublic(deps, family, `endpoint:instance:${family}`);
 }
 
 export async function limitRate(deps: RateLimitDeps, req: RateLimited): Promise<void> {

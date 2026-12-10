@@ -214,7 +214,7 @@ export function createAccessVerifier(options: AccessVerifierOptions): AccessVeri
 }
 
 export async function bootAccess(
-  access: AccessConfig,
+  access: Pick<AccessConfig, 'aud' | 'teamDomain'>,
   logger: Logger,
   clock: () => Temporal.Instant,
   http: HttpClient = createHttpClient({ ...ACCESS_EGRESS, allowedHosts: [access.teamDomain] }),
