@@ -2,8 +2,8 @@ Kronaut
 Copyright 2026 Frederik Schlentc
 
 Licensed under the GNU Affero General Public License, version 3 only
-(SPDX: AGPL-3.0-only). See LICENSE.md. Versions published before 2026-12-10
-remain available under the Functional Source License, Version 1.1, ALv2 Future
+(SPDX: AGPL-3.0-only). See LICENSE.md. Versions published before the commit that
+added ADR-0091 remain available under the Functional Source License, Version 1.1, ALv2 Future
 License (SPDX: FSL-1.1-ALv2) they were published with.
 
 The name and logo "Kronaut" are not licensed under the AGPL.

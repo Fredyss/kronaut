@@ -1,11 +1,11 @@
 # License
 
-**Decision: AGPL-3.0-only since 2026-12-10 ([ADR-0091](../adr/0091-agpl-licence.md)).** Public since 2026-10-27; the versions published before the switch stay available under FSL-1.1-ALv2, including their Apache-2.0 conversion. Files: `LICENSE.md` (the verbatim AGPL-3.0 text), `NOTICE`.
+**Decision: AGPL-3.0-only from the commit that adds [ADR-0091](../adr/0091-agpl-licence.md).** Public since 2026-10-27; the versions published before it stay available under FSL-1.1-ALv2, including their Apache-2.0 conversion. Files: `LICENSE.md` (the verbatim AGPL-3.0 text), `NOTICE`.
 
 | Option | Verdict |
 |---|---|
 | **AGPL-3.0-only** | ✅ Open source (OSI). Free to self-host, change and share, also for a business serving its clients. Whoever offers a changed version over a network must offer its source. |
-| FSL-1.1-ALv2 | ❌ Blocks competing hosting for 2 years, but isn't open source; it was the licence until 2026-12-10. |
+| FSL-1.1-ALv2 | ❌ Blocks competing hosting for 2 years, but isn't open source; it was the licence until ADR-0091. |
 | AGPL-3.0-or-later | ❌ A future licence version, written by someone else, could change the terms. |
 | MIT / Apache-2.0 | ❌ Anyone can take it into a closed hosted service. |
 | Open core | ❌ Two codebases and a line to police; nothing needs to be closed today. |
@@ -13,9 +13,9 @@
 Rules:
 - **Copyright holder:** a person now. If a company is founded for the SaaS, the person transfers the copyright to it in writing.
 - **CLA from the first external PR** (CLA Assistant): contributors grant the licensor the right to relicense. Without a CLA, each contributor keeps the rights to their part, and a commercial licence beside the AGPL becomes impossible.
-- **Name:** the AGPL doesn't license the name or logo "Kronaut"; a fork offered to others uses its own name.
-- **Source for network users (AGPL section 13):** a changed Kronaut run for others must offer its source; the app should show a link to the source it runs.
-- **Dependency license gate (`pnpm licenses:check`, part of `check`):** covers production dependencies only. Allow MIT, MIT-0, Apache-2.0, BSD-2/3, ISC, 0BSD, BlueOak, CC0, MPL-2.0 (file-level), Python-2.0 and Unlicense. Block GPL/AGPL/LGPL in bundled JS, SSPL, BUSL, and unknown licenses. Exceptions are listed by package with a reason in `tools/licenses/policy.ts`. `THIRD_PARTY_NOTICES` is generated in the Docker build (server and web dependencies) and never committed.
+- **Name:** the AGPL doesn't license the name or logo "Kronaut" (section 7(e)); a fork offered to others should use its own name, which the legal review confirms.
+- **Source for network users (AGPL section 13):** a changed Kronaut run for others must offer its users its source. The app shows no source link yet; adding one helps forks comply.
+- **Dependency license gate (`pnpm licenses:check`, part of `check`):** covers production dependencies only. Allow MIT, MIT-0, Apache-2.0, BSD-2/3, ISC, 0BSD, BlueOak, CC0, MPL-2.0 (file-level), Python-2.0 and Unlicense. Block GPL/AGPL/LGPL in bundled JS, SSPL, BUSL, and unknown licenses: third-party copyleft code would stop a commercial licence beside the AGPL. Exceptions are listed by package with a reason in `tools/licenses/policy.ts`. `THIRD_PARTY_NOTICES` is generated in the Docker build (server and web dependencies) and never committed.
 - **ffmpeg** runs as a separate subprocess and is never linked. It is built unmodified from pinned upstream FFmpeg and x264 release sources in a minimal configuration (ADR-0054); that build is GPL, and the image's notices record the exact sources. sharp's prebuilt libvips (LGPL) is dynamically linked and allowed by an explicit exception.
 - **Legal review** of the AGPL + SaaS terms before Phase 3 launch.
 

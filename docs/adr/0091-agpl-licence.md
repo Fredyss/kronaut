@@ -9,18 +9,18 @@
 
 ## Decision
 
-From this change on, Kronaut is licensed under the GNU Affero General Public License, version 3 only (SPDX `AGPL-3.0-only`). It replaces FSL-1.1-ALv2.
+From the commit that adds this ADR on, Kronaut is licensed under the GNU Affero General Public License, version 3 only (SPDX `AGPL-3.0-only`). It replaces FSL-1.1-ALv2.
 
 - Anyone may self-host, read, change and share Kronaut, including a business that runs it for itself or for its clients.
 - Anyone who lets people use a changed Kronaut over a network must offer them the source of that changed version (section 13).
 - Versions published before this change stay available under the FSL-1.1-ALv2 terms they were published with, including their two-year Apache-2.0 conversion. This change can't take those terms back, and doesn't try to.
 - "Only", not "or later": a future AGPL version applies only if the licensor chooses it.
 - The licensor keeps the right to license Kronaut under other terms as well. Every external contribution needs a signed CLA that allows this, as before.
-- The name and logo "Kronaut" are not licensed by the AGPL. A fork that is offered to others must use its own name.
+- The name and logo "Kronaut" are not licensed by the AGPL (section 7(e)). A fork offered to others should use its own name; the legal review confirms how far that reaches.
 
 ## Why
 
-Self-hosting takes a server, network app reviews and upkeep, which most people won't do; they will use a hosted Kronaut. The self-hosters who do it gain most from a licence they already trust, and an OSI-approved licence removes the main objection a source-available one draws. A hosted copy run by someone else must still pass each network's own app review and publish its changes, and can't use the name.
+Self-hosting takes a server, network app reviews and upkeep, which most people won't do; they will use a hosted Kronaut. The self-hosters who do it gain most from a licence they already trust, and an OSI-approved licence removes the main objection a source-available one draws. A hosted copy run by someone else must still pass each network's own app review, must offer its users the source of any change it makes, and shouldn't use the name.
 
 ## Rejected
 
