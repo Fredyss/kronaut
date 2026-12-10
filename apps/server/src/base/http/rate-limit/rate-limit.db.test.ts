@@ -202,7 +202,10 @@ describe('agent sign-in families (ADR-0088)', () => {
     const tokens = await statuses(TOKEN_LIMIT + 1, () => agentAuth('token', ip));
     expect(tokens.slice(0, TOKEN_LIMIT)).not.toContain(429);
     expect(tokens[TOKEN_LIMIT]).toBe(429);
-    expect((await agentAuth('revoke', ip)).status).toBe(429);
+    const revoke = await agentAuth('revoke', ip);
+    expect(revoke.status).toBe(429);
+    expect(revoke.headers.get('retry-after')).not.toBeNull();
+    expect(((await revoke.json()) as { error: unknown }).error).toBe('rate_limited');
   });
 
   it('caps register instance-wide when the client address is unknown, and nothing else', async () => {

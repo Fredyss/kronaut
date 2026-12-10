@@ -3,8 +3,8 @@ import type { ClientMetadata } from './clients.ts';
 import { validRedirectUri } from './redirect.ts';
 
 const NAME_MAX = 120;
-const CONTROL = /\p{Cc}/gu;
-const GRANT_TYPES: ReadonlySet<string> = new Set(['authorization_code', 'refresh_token']);
+const INVISIBLE = /[\p{Cc}\p{Cf}]/gu;
+const GRANT_TYPES: readonly string[] = ['authorization_code', 'refresh_token'];
 
 export interface RegistrationRequest {
   readonly redirect_uris: readonly string[];
@@ -15,7 +15,7 @@ export interface RegistrationRequest {
 }
 
 function clientName(req: RegistrationRequest, firstUri: string): string {
-  const given = (req.client_name ?? '').normalize('NFC').replace(CONTROL, '').trim();
+  const given = (req.client_name ?? '').normalize('NFC').replace(INVISIBLE, '').trim();
   if (given.length > NAME_MAX) {
     throw new OAuthError('invalid_client_metadata', `client_name is longer than ${NAME_MAX}.`);
   }
@@ -27,12 +27,17 @@ function checkFlows(req: RegistrationRequest): void {
   if (method !== undefined && method !== 'none') {
     throw new OAuthError('invalid_client_metadata', 'Only public clients are supported.');
   }
-  if (req.grant_types?.some((grant) => !GRANT_TYPES.has(grant)) === true) {
+  if (req.grant_types?.some((grant) => !GRANT_TYPES.includes(grant)) === true) {
     throw new OAuthError('invalid_client_metadata', 'Unsupported grant type.');
   }
   if (req.response_types?.some((type) => type !== 'code') === true) {
     throw new OAuthError('invalid_client_metadata', 'Only the code response type is supported.');
   }
+}
+
+// RFC 7591: the server answers the grant types it registered, the request's or the default.
+export function grantTypes(req: RegistrationRequest): string[] {
+  return req.grant_types === undefined ? [...GRANT_TYPES] : [...new Set(req.grant_types)];
 }
 
 // RFC 7591: what the client asked for is checked, never widened; a logo is ignored (ADR-0088).

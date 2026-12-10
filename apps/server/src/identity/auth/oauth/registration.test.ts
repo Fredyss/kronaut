@@ -18,7 +18,7 @@ describe('clientMetadata', () => {
   it('keeps the name, drops control characters and repeated URIs', () => {
     const metadata = clientMetadata({
       redirect_uris: [REDIRECT, REDIRECT, 'http://127.0.0.1/cb'],
-      client_name: '  Chat\u0007 agent ',
+      client_name: '  Chat\u0007 \u202Eagent\u200B ',
     });
     expect(metadata).toEqual({
       name: 'Chat agent',

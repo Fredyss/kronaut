@@ -4,6 +4,7 @@ import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { HttpKeys } from '../../../base/http/pipeline/kernel.ts';
 import {
   BASE,
   createTestInstance,
@@ -22,6 +23,7 @@ let test: TestDatabase;
 let db: Database;
 let app: Hono;
 let grantKey: Uint8Array;
+let keys: HttpKeys;
 let workspaceId: string;
 let ownerId: string;
 let resource: string;
@@ -95,8 +97,8 @@ async function connected(): Promise<{ clientId: string; tokens: Tokens }> {
   return { clientId, tokens: (await response.json()) as Tokens };
 }
 
-async function mcpStatus(token: string): Promise<number> {
-  const response = await app.request(resource, {
+function mcpCall(token: string, method: string, params: object, on: Hono = app) {
+  return on.request(resource, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${token}`,
@@ -104,9 +106,12 @@ async function mcpStatus(token: string): Promise<number> {
       'content-type': 'application/json',
       'mcp-protocol-version': '2025-06-18',
     },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
-  return response.status;
+}
+
+async function mcpStatus(token: string): Promise<number> {
+  return (await mcpCall(token, 'tools/list', {})).status;
 }
 
 async function oauthError(response: Response): Promise<string> {
@@ -118,7 +123,8 @@ beforeAll(async () => {
   db = createDatabase({ connectionString: test.appUrl });
   const instance = createTestInstance({ db });
   app = instance.app;
-  grantKey = instance.deps.keys.grant;
+  keys = instance.deps.keys;
+  grantKey = keys.grant;
   ownerId = await createTestUser(db, 'owner');
   workspaceId = await provisionTestWorkspace(db, ownerId, 'ws-agent-auth');
   resource = mcpResource(BASE, workspaceId);
@@ -190,6 +196,14 @@ describe('dynamic client registration', () => {
     });
     expect(body.client_id).toMatch(/^kc_[0-9a-f]{32}$/);
     expect(body).not.toHaveProperty('client_secret');
+    expect(body.grant_types).toEqual(['authorization_code', 'refresh_token']);
+    const codeOnly = await register({
+      redirect_uris: [REDIRECT],
+      grant_types: ['authorization_code'],
+    });
+    expect(((await codeOnly.json()) as Record<string, unknown>).grant_types).toEqual([
+      'authorization_code',
+    ]);
   });
 
   it('answers RFC 7591 errors', async () => {
@@ -259,6 +273,7 @@ describe('token endpoint', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ grant_type: 'refresh_token' }),
     });
+    expect(json.status).toBe(400);
     expect(await oauthError(json)).toBe('invalid_request');
   });
 
@@ -318,6 +333,16 @@ describe('Cloudflare Access (ACCESS_EXEMPT_AGENT_AUTH)', () => {
     });
     expect(forged.status).toBe(403);
     expect((await open.request(`${BASE}/v1/auth/me`)).status).toBe(403);
+  });
+
+  it("runs a chat app's tool calls, whose routes re-enter in-process without an assertion", async () => {
+    const { tokens } = await connected();
+    const open = createTestInstance({ db, keys, access, accessExemptAgentAuth: true }).app;
+    const call = { name: 'list_posts', arguments: { query: { unscheduled: 'true' } } };
+    const response = await mcpCall(tokens.access_token, 'tools/call', call, open);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { result: { isError?: boolean } };
+    expect(body.result.isError ?? false).toBe(false);
   });
 
   it('keeps every path behind Access while the setting is off', async () => {

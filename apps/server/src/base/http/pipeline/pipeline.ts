@@ -64,7 +64,8 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
   const { deps } = kernel;
   const { request, requestId, logger } = arrival;
   const url = new URL(request.url);
-  await checkAccess(deps, request, url, logger);
+  // A tool's in-process route call comes from a request that already passed Access, possibly exempted.
+  if (arrival.via === undefined) await checkAccess(deps, request, url, logger);
   const now = deps.clock();
   const matched = kernel.route(request.method, url.pathname);
   if (matched.kind === 'not_found') {
