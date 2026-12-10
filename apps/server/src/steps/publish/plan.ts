@@ -86,28 +86,28 @@ type ResendFacts = AttemptFacts &
 
 type Refusal = Extract<ProviderError, { readonly kind: 'transient' | 'rate_limited' }>;
 
-function provenNotSent(facts: PlanFacts, evidence: object): ResendFacts {
+function provenNotSent(facts: PlanFacts, evidence: object, holds: boolean): ResendFacts {
   if (!facts.afterPublic) return facts;
-  assertWitnessed(evidence);
+  assertWitnessed(evidence, holds);
   return { ...facts, notSent: { [NOT_SENT]: 'provider_refused' } };
 }
 
 export function refusedByProvider(facts: PlanFacts, error: Witnessed<Refusal>): ResendFacts {
-  return provenNotSent(facts, error);
+  return provenNotSent(facts, error, error.kind === 'transient' || error.kind === 'rate_limited');
 }
 
 export function recordedRefusal(
   facts: PlanFacts,
   attempt: Witnessed<{ readonly outcome: 'rate_limited' }>,
 ): ResendFacts {
-  return provenNotSent(facts, attempt);
+  return provenNotSent(facts, attempt, attempt.outcome === 'rate_limited');
 }
 
 export function verifiedAbsent(
   facts: AttemptFacts,
   probed: Extract<Probed, { readonly kind: 'absent' }>,
 ): ResendFacts {
-  assertWitnessed(probed);
+  assertWitnessed(probed, probed.kind === 'absent');
   return { ...facts, afterPublic: true, notSent: { [NOT_SENT]: 'verified_absent' } };
 }
 
