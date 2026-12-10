@@ -24,7 +24,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048, then 0056: read [0056](0056-least-privilege-global-tables-third-revision.md). Its `provider_apps` grants are partly superseded by 0067 |
 | [0046](0046-job-queue-schema-owned-by-the-migration-role.md) | Job queue schema owned by the migration role |
 | [0048](0048-least-privilege-global-tables-and-cross-tenant-entry-points-revised.md) | ~~Least-privilege global tables and bounded cross-tenant entry points (revised)~~ Superseded by 0056: read [0056](0056-least-privilege-global-tables-third-revision.md) |
-| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns) |
+| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); its entry points extended by 0092 (the OAuth client and lookup functions) |
+| [0092](0092-oauth-codes-are-a-tenant-table.md) | `oauth_codes` is a tenant table under `tenant_isolation`; `oauth_clients` stays instance-wide; six OAuth definer functions join the entry points (amends 0056, 0088) |
 
 ## Content & approval
 
@@ -85,7 +86,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0078](0078-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
 | [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036) |
 | [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072) |
-| [0088](0088-oauth-sign-in-for-mcp-clients.md) | OAuth sign-in for MCP clients: Kronaut as its own authorization server, PKCE, metadata documents and DCR, owner/admin consent per workspace, tokens only for the MCP route (supersedes in part 0072) |
+| [0088](0088-oauth-sign-in-for-mcp-clients.md) | OAuth sign-in for MCP clients: Kronaut as its own authorization server, PKCE, metadata documents and DCR, owner/admin consent per workspace, tokens only for the MCP route (supersedes in part 0072); amended by 0092 (`oauth_codes` is a tenant table) |
 | [0089](0089-a-workspace-wide-read-must-apply-its-scope.md) | A workspace-wide read reaches a handler only as a read scope it must use (filter, refuse or a listed entry gate); an unused one fails the request. |
 
 ## Providers & product
