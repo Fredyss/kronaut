@@ -14,7 +14,7 @@ import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import type { TenantTarget } from '../caller/bind.ts';
 import { databaseError, denyError, HttpError } from '../errors.ts';
-import { type ReadLedger, ReadScope } from '../read-scope.ts';
+import { issueReadScope, type ReadLedger } from '../read-scope.ts';
 import type { RequestContext, RouteCall, RouteReply, SessionInfo, Via } from '../request.ts';
 import { serializeCookie } from './cookies.ts';
 
@@ -141,7 +141,7 @@ export function createContext(input: ContextInput): RequestContext {
     },
     readScope(action, workspaceId) {
       const decision = decide(action, { workspaceId }, {});
-      return new ReadScope(decision.kind === 'allow_scoped' ? decision.scope : null, state);
+      return issueReadScope(decision.kind === 'allow_scoped' ? decision.scope : null, state);
     },
     cookie(name) {
       return cookies.get(name);

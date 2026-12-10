@@ -20,34 +20,31 @@ export interface ReadLedger {
   unusedReads: number;
 }
 
-export class ReadScope {
-  readonly #scope: AccessScope | null;
-  readonly #ledger: ReadLedger;
-  #used = false;
+export interface ReadScope {
+  filter(): AccessScope | null;
+  refuse(error: () => Error): void;
+  entryGate(): void;
+}
 
-  constructor(scope: AccessScope | null, ledger: ReadLedger) {
-    this.#scope = scope;
-    this.#ledger = ledger;
-    ledger.unusedReads += 1;
-  }
-
-  #use(): void {
-    if (this.#used) return;
-    this.#used = true;
-    this.#ledger.unusedReads -= 1;
-  }
-
-  filter(): AccessScope | null {
-    this.#use();
-    return this.#scope;
-  }
-
-  refuse(error: () => Error): void {
-    this.#use();
-    if (this.#scope !== null) throw error();
-  }
-
-  entryGate(): void {
-    this.#use();
-  }
+export function issueReadScope(scope: AccessScope | null, ledger: ReadLedger): ReadScope {
+  let used = false;
+  ledger.unusedReads += 1;
+  const use = () => {
+    if (used) return;
+    used = true;
+    ledger.unusedReads -= 1;
+  };
+  return {
+    filter() {
+      use();
+      return scope;
+    },
+    refuse(error) {
+      use();
+      if (scope !== null) throw error();
+    },
+    entryGate() {
+      use();
+    },
+  };
 }
