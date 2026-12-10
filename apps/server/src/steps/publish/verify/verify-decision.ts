@@ -9,6 +9,7 @@ import {
   plan,
   refusedByProvider,
   retry,
+  verifiedAbsent,
 } from '../plan.ts';
 import { instant, type Probed, type VerifyRun } from './verify-run.ts';
 
@@ -79,9 +80,14 @@ export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan |
         facts,
       );
     case 'rate_limited':
-      return retry('rate_limited', 'rate_limited', refusedByProvider(facts, 'rate_limited'), {
-        retryAfter: attempt.retry_after === null ? undefined : instant(attempt.retry_after),
-      });
+      return retry(
+        'rate_limited',
+        'rate_limited',
+        refusedByProvider(facts, { kind: attempt.outcome }),
+        {
+          retryAfter: attempt.retry_after === null ? undefined : instant(attempt.retry_after),
+        },
+      );
     case 'retry_not_sent':
       return attempt.error_code === 'transient' || attempt.error_code === 'ambiguous'
         ? plan({ kind: 'failure', error: { kind: attempt.error_code, ...detail } }, facts)
@@ -118,16 +124,15 @@ export function settlement(
     };
   }
   if (probed.kind === 'absent' && run.mode !== null && ID_MODES.has(run.mode)) {
-    const planned = retry('absent_verified', 'verify_absent', {
-      afterPublic: true,
-      notSent: 'verified_absent',
+    const facts = {
       attemptCount: run.attemptCount,
       deadlineAt: run.deadlineAt,
       now,
       random,
       asyncElapsedMs: null,
       asyncGiveUpAfterMs: null,
-    });
+    };
+    const planned = retry('absent_verified', 'verify_absent', verifiedAbsent(facts, probed));
     return { kind: 'apply', plan: planned };
   }
   if (Temporal.Instant.compare(now, run.windowEnd) >= 0) {

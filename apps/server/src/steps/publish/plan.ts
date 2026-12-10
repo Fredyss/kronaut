@@ -73,19 +73,27 @@ export type PlanFacts = AttemptFacts &
 
 type BeforePublic = Extract<PlanFacts, { readonly afterPublic: false }>;
 
-type NotSentProof = 'provider_refused' | 'verified_absent';
+const NOT_SENT = Symbol('notSent');
+
+interface NotSent {
+  readonly [NOT_SENT]: 'provider_refused' | 'verified_absent';
+}
 
 type ResendFacts = AttemptFacts &
-  (
-    | { readonly afterPublic: false }
-    | { readonly afterPublic: true; readonly notSent: NotSentProof }
-  );
+  ({ readonly afterPublic: false } | { readonly afterPublic: true; readonly notSent: NotSent });
 
 export function refusedByProvider(
   facts: PlanFacts,
-  _kind: Extract<ProviderError['kind'], 'transient' | 'rate_limited'>,
+  _refusal: { readonly kind: 'transient' | 'rate_limited' },
 ): ResendFacts {
-  return facts.afterPublic ? { ...facts, notSent: 'provider_refused' } : facts;
+  return facts.afterPublic ? { ...facts, notSent: { [NOT_SENT]: 'provider_refused' } } : facts;
+}
+
+export function verifiedAbsent(
+  facts: AttemptFacts,
+  _probed: { readonly kind: 'absent' },
+): ResendFacts {
+  return { ...facts, afterPublic: true, notSent: { [NOT_SENT]: 'verified_absent' } };
 }
 
 export interface RetryTiming {
@@ -210,9 +218,9 @@ function refreshPlan(refresh: RefreshOutcome, facts: BeforePublic): Plan {
 function failurePlan(error: ProviderError, facts: PlanFacts): Plan {
   switch (error.kind) {
     case 'transient':
-      return retry('transient_error', 'retry_not_sent', refusedByProvider(facts, error.kind));
+      return retry('transient_error', 'retry_not_sent', refusedByProvider(facts, error));
     case 'rate_limited':
-      return retry('rate_limited', 'rate_limited', refusedByProvider(facts, error.kind), {
+      return retry('rate_limited', 'rate_limited', refusedByProvider(facts, error), {
         retryAfter: error.resetAt,
       });
     case 'ambiguous':

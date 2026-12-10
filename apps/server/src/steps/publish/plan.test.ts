@@ -34,10 +34,20 @@ describe('plan', () => {
     // @ts-expect-error a retry after the public mark needs a not-sent proof
     const unproven = () => retry('transient_error', 'retry_not_sent', after);
     // @ts-expect-error an ambiguous failure is no proof that nothing was sent
-    const ambiguous = () => refusedByProvider(after, 'ambiguous');
-    expect([typeof unproven, typeof ambiguous]).toEqual(['function', 'function']);
+    const ambiguous = () => refusedByProvider(after, { kind: 'ambiguous' });
+    const forged = () =>
+      retry('transient_error', 'retry_not_sent', {
+        ...after,
+        // @ts-expect-error only plan.ts mints the proof that nothing was sent
+        notSent: 'verified_absent',
+      });
+    expect([typeof unproven, typeof ambiguous, typeof forged]).toEqual([
+      'function',
+      'function',
+      'function',
+    ]);
     expect(
-      retry('transient_error', 'retry_not_sent', refusedByProvider(after, 'transient')),
+      retry('transient_error', 'retry_not_sent', refusedByProvider(after, { kind: 'transient' })),
     ).toMatchObject({ state: 'retry_wait', reason: 'transient_error' });
     const before = { ...after, afterPublic: false } as const;
     expect(retry('transient_error', 'retry_not_sent', before).state).toBe('retry_wait');
