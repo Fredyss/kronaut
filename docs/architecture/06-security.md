@@ -84,7 +84,7 @@
   - 5 failed OTPs lock the link; links last ≤ 90 days and are revocable, and a revoke ends their sessions at once.
   - Reviewer uniqueness is checked on the normalized email, the same normalization as members'.
   - Reviewer approvals count only where the policy's `allow_reviewer_links` allows them (off by default; every source must allow it). Each decision re-checks the link, the creator's `can_approve` and access, the policy, and that the invitee isn't a member; an approval already given stops counting when one of these fails before the request closes (expiry aside), and the database guard backs it.
-  - A reviewer's approval counts as the link creator's for the self-approval rule. A reviewer never edits, consents or grants a standing approval.
+  - A reviewer's approval counts as the link creator's for the self-approval rule and for the approval count: a member's own approval and those through all their links are one vote. A reviewer never edits, consents or grants a standing approval.
 
 ## Agents & AI (ADR-0012, ADR-0030, ADR-0039)
 

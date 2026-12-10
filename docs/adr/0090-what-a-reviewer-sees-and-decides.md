@@ -36,13 +36,13 @@ A review link lets a person outside the workspace read a fixed set of posts, com
 **What a reviewer does:**
 - Comments when the link allows it (`can_comment`). A comment shows the invitee's name and whether its session was verified by code.
 - Approves, rejects or asks for changes on an open approval request, when the link allows it and every destination of the request is in the set. The decision is bound to the content hashes and schedule shown, the same as a member's.
-- It counts as one approval towards the policy's count. One email address is one vote, however many links it has (`ux_decision_reviewer`).
+- It counts towards the policy's count as the link creator's vote. One email address is one vote, however many links it has (`ux_decision_reviewer`), and one member is one vote: their own approval and the approvals through all the links they made count once together. Two client sign-offs on a two-approval policy take links from two members.
 - It can approve content an agent wrote: the reviewer is a person whose email was checked.
 - Each decision checks again, live: the link is unrevoked and unexpired, its creator is still a member with `can_approve` who reaches every destination, the policy still allows reviewer approvals, and the invitee's email still isn't a member's. A failed check refuses the decision; the link can still be read and commented on. An approval already given counts only while the same checks, except expiry, still hold when the request closes: the link's end date limits when a reviewer may decide, not how long a decision lasts. The database guard backs these checks when it counts approvals.
 - It can't approve a request that holds a destination needing consent, such as TikTok (ADR-0087). The page says why.
 - It never edits content or the schedule, never publishes and never grants a standing approval.
 
-**Self-approval:** a reviewer's approval counts as the link creator's for the self-approval rule. Where the creator is the requester, or the sponsor of the key that requested it (ADR-0077), it counts only where the policy allows self-approval. A member can't approve their own post by sending a link to a second address. The database guard changes to match, and also counts a reviewer approval only while both the live policy and the request's snapshot allow reviewer approvals, for every source: today it counts every reviewer approval.
+**Self-approval:** a reviewer's approval counts as the link creator's for the self-approval rule. Where the creator is the requester, or the sponsor of the key that requested it (ADR-0077), it counts only where the policy allows self-approval. A member can't approve their own post by sending a link to a second address, nor count twice towards the policy by deciding in the app and through a link. The database guard changes to match: it counts approved votes by distinct member, a reviewer's under its link's creator, and counts a reviewer approval only while both the live policy and the request's snapshot allow reviewer approvals, for every source. Today it counts every reviewer approval as a vote of its own.
 
 **The set never grows** (ADR-0016). An edit to a post in the set shows the new version; the hash change voids an approval already given, as for members. A deleted post, soft or hard, leaves the set.
 
@@ -66,6 +66,7 @@ Approval by people outside the workspace is what an agency needs to work with cl
 - **Letting an agent make links:** the agent would pick its own approver.
 - **Letting any editor make a deciding link:** it would give approval to someone outside through a member who can't approve.
 - **Checking the creator only when the link is made:** a creator who loses `can_approve` or leaves would keep approving through the link.
+- **Counting each reviewer as a vote of their own:** one member who can approve meets a two-approval policy alone, through links to addresses they control. The member who made the link vouches for its invitee, so their links share that member's vote.
 - **Only the `client` role:** it needs an account and a password. The role stays for clients who work in the app over time.
 
 ## Revisit when
