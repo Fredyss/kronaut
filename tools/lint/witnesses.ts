@@ -22,8 +22,27 @@ export const WITNESSES: ReadonlyMap<string, Witness> = new Map([
   ],
 ]);
 
-const SOURCE_LITERAL = /'(publish_error|verify_answer|recorded_attempt)'/g;
-const WITNESS_CALL = /\bwitness\(/g;
+const NAME = /\bwitness\b/g;
+const IMPORTED = /^import \{[^}]*\bwitness\b(?!\s+as\b)[^}]*\} from '[^']*evidence\.ts';$/;
+
+function callArgs(text: string, open: number): string | undefined {
+  let depth = 0;
+  for (let at = open; at < text.length; at++) {
+    if (text[at] === '(') depth++;
+    if (text[at] === ')' && --depth === 0) return text.slice(open + 1, at);
+  }
+  return undefined;
+}
+
+function namesOwnSource(text: string, at: number, source: string): boolean {
+  const end = text.indexOf('\n', at);
+  const line = text.slice(text.lastIndexOf('\n', at) + 1, end === -1 ? undefined : end);
+  if (IMPORTED.test(line.trim())) return true;
+  const open = at + 'witness'.length;
+  if (text[open] !== '(') return false;
+  const args = callArgs(text, open);
+  return args !== undefined && new RegExp(`,\\s*'${source}'\\s*,?\\s*$`).test(args);
+}
 
 const CALLS_WITNESS = /\bwitness\b/;
 const CASTS_TO_WITNESSED = /\bas\s+Witnessed\b|<\s*Witnessed\s*</;
@@ -40,8 +59,7 @@ export function misnamedWitnesses(sources: ReadonlyMap<string, string>): string[
   return [...WITNESSES].flatMap(([file, { source }]) => {
     const text = sources.get(file);
     if (text === undefined) return [];
-    const named = [...text.matchAll(SOURCE_LITERAL)].map((match) => match[1]);
-    const calls = text.match(WITNESS_CALL)?.length ?? 0;
-    return named.some((name) => name !== source) || named.length < calls ? [file] : [];
+    const uses = [...text.matchAll(NAME)].map((match) => match.index);
+    return uses.every((at) => namesOwnSource(text, at, source)) ? [] : [file];
   });
 }

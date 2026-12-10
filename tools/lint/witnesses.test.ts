@@ -21,6 +21,18 @@ describe('evidence that nothing was sent', () => {
     expect(flagged("witness(error, 'recorded_attempt');")).toEqual([task]);
     expect(flagged('witness(error, source);')).toEqual([task]);
     expect(flagged("witness(a, 'publish_error');\nwitness(b, kind);")).toEqual([task]);
+    expect(
+      flagged(
+        "import { type Witnessed, witness } from './evidence.ts';\nwitness(\n  toFailure(err, run.effect()).error,\n  'publish_error',\n);",
+      ),
+    ).toEqual([]);
+    const s = 'const s = row.source;\n';
+    expect(flagged(`${s}witness(error, s);\nif (x === 'publish_error') {}`)).toEqual([task]);
+    expect(flagged(`${s}// 'publish_error'\nwitness(error, s);`)).toEqual([task]);
+    expect(flagged("import { witness as w } from './evidence.ts';\nw(error, s);")).toEqual([task]);
+    expect(flagged('witness.call(undefined, error, s);')).toEqual([task]);
+    expect(flagged('const f = witness;\nf(error, s);')).toEqual([task]);
+    expect(flagged("witness(error, ('recorded' + '_attempt') as Source);")).toEqual([task]);
   });
 
   it('finds a witness call in any form and a cast to Witnessed, outside tests and evidence.ts', () => {
