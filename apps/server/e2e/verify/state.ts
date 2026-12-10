@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as z from 'zod';
 
@@ -75,8 +75,21 @@ export function releaseState(pid: number, dir = VERIFY_DIR): void {
   if (storedPid(dir) === pid) rmSync(stateFile(dir), { force: true });
 }
 
-export function forgetState(dir = VERIFY_DIR): void {
-  const pid = storedPid(dir);
-  if (pid !== null) rmSync(authFile(pid, dir), { force: true });
+function sessionPids(dir: string): number[] {
+  try {
+    return readdirSync(dir)
+      .map((name) => /^owner-(\d+)\.json$/.exec(name)?.[1])
+      .filter((pid) => pid !== undefined)
+      .map(Number);
+  } catch {
+    return [];
+  }
+}
+
+export function forgetState(dir = VERIFY_DIR, alive = isAlive): void {
+  const stored = storedPid(dir);
+  for (const pid of sessionPids(dir)) {
+    if (pid === stored || !alive(pid)) rmSync(authFile(pid, dir), { force: true });
+  }
   rmSync(stateFile(dir), { force: true });
 }

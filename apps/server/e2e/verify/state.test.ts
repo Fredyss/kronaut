@@ -65,4 +65,17 @@ describe('releaseState and forgetState', () => {
     expect(existsSync(join(d, 'state.json'))).toBe(false);
     expect(existsSync(authFile(3, d))).toBe(false);
   });
+
+  it('forgets the session files of launches that are gone, also with no or broken state', () => {
+    const d = dir();
+    writeFileSync(authFile(5, d), '{}');
+    writeFileSync(authFile(6, d), '{}');
+    forgetState(d, (pid) => pid === 6);
+    expect(existsSync(authFile(5, d))).toBe(false);
+    expect(existsSync(authFile(6, d))).toBe(true);
+    writeFileSync(join(d, 'state.json'), '{');
+    forgetState(d, () => false);
+    expect(existsSync(authFile(6, d))).toBe(false);
+    expect(existsSync(join(d, 'state.json'))).toBe(false);
+  });
 });

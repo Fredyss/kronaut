@@ -10,12 +10,12 @@ The code lives in `apps/server/e2e/verify/`, next to the e2e harness it reuses. 
 pnpm verify:launch
 ```
 
-- Run it in the background. It claims `.verify/launch.lock`, then builds the web app, starts a test Postgres (Docker), the server and the seed of the e2e suite, signs the owner in and prints `ready <url>`.
+- Run it in the background. It claims the launch lock (`.verify/launch-<n>.lock`), then builds the web app, starts a test Postgres (Docker), the server and the seed of the e2e suite, signs the owner in and prints `ready <url>`.
 - It keeps running until `pnpm verify:cleanup`.
-- A second launch is refused before it builds anything while another instance is starting, running, or alive without answering. The lock stays held as long as its process lives, however long the boot takes; a lock whose process is gone is free.
+- A second launch is refused before it builds anything while another instance is starting, running, or alive without answering. The lock stays held as long as its process lives, however long the boot takes; a lock whose process is gone is free. A launch takes over a gone lock by creating the next numbered lock file with its content in one step; only one launch can create that number, and a launch that finds a newer lock beside its own backs off. Numbers are never reused: a stopping launch and cleanup mark the newest lock released instead of deleting it.
 - Every command reads the same status:
   - running: the stored pid is alive and its address answers `GET /healthz`;
-  - starting: no state yet, but a live process holds the lock;
+  - starting: no state yet, but a live process holds the lock. If that pid is a reused one and no launch, run `pnpm verify:cleanup --forget`;
   - unanswered: the pid is alive but nothing answers. It may be the launch or a reused pid, so nothing signals it. Stop the launch with `kill <pid>` (SIGTERM, or Ctrl-C where it runs), or run `pnpm verify:cleanup --forget` if the pid isn't the launch;
   - stale: the pid is gone;
   - broken: `state.json` can't be parsed.
@@ -62,10 +62,10 @@ A claim that the UI works names the run folder and the screenshot that shows it.
 pnpm verify:cleanup
 ```
 
-- Stops a running instance and removes the state, lock and session files. It keeps `.verify/evidence/`.
-- A stale or broken status: removes the files and signals nothing.
+- Running: stops the instance, waits for it to exit (SIGKILL after 15 s), then removes only that launch's state and session and releases its lock, so a launch started meanwhile keeps its own. A pid that survives SIGKILL keeps its files. It keeps `.verify/evidence/`.
+- Stale, broken or none: signals nothing, removes `state.json` and the session files of the stored launch and of every launch that is gone, and marks the lock released unless a live launch holds it. It keeps the session of a live pid that isn't the stored one: a launch still signing in removes its own when it stops; for a reused pid the file goes at the first cleanup after that process exits.
 - Starting or unanswered: changes nothing and says what to do.
 - A pid it may not signal: changes nothing and says so.
-- `pnpm verify:cleanup --forget` removes the files and signals nothing, whatever the status.
+- `pnpm verify:cleanup --forget` does the same file cleanup, also releases a lock a live process holds, and signals nothing, whatever the status.
 
 Run cleanup after the last drive and after a launch that failed halfway.

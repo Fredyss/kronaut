@@ -38,7 +38,7 @@ export function advice(status: Status): string {
     case 'none':
       return 'no instance; run pnpm verify:launch';
     case 'starting':
-      return `a launch (pid ${status.pid}) holds .verify/launch.lock and is starting; wait for its ready line. If pid ${status.pid} is no launch, run pnpm verify:cleanup --forget`;
+      return `a launch (pid ${status.pid}) holds the launch lock and is starting; wait for its ready line. If pid ${status.pid} is no launch, run pnpm verify:cleanup --forget`;
     case 'broken':
       return `${status.reason}; run pnpm verify:cleanup --forget, then pnpm verify:launch`;
     case 'stale':

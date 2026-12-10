@@ -1,12 +1,41 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import {
+  linkSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
 import * as z from 'zod';
 import { isAlive, VERIFY_DIR } from './state.ts';
 
-const LOCK_FILE = join(VERIFY_DIR, 'launch.lock');
-
 const Lock = z.object({ pid: z.number().int().positive(), at: z.number() });
 type Lock = z.infer<typeof Lock>;
+
+const LOCK_NAME = /^launch-(\d+)\.lock$/;
+const lockFile = (dir: string, generation: number) => join(dir, `launch-${generation}.lock`);
+const RELEASED = '"released"';
+
+function staged(file: string, text: string): string {
+  const temp = `${file}.${process.pid}.tmp`;
+  writeFileSync(temp, text);
+  return temp;
+}
+
+function createLock(file: string, text: string): void {
+  const temp = staged(file, text);
+  try {
+    linkSync(temp, file);
+  } finally {
+    rmSync(temp, { force: true });
+  }
+}
+
+function replaceLock(file: string, text: string): void {
+  renameSync(staged(file, text), file);
+}
 
 function parseLock(text: string | null): Lock | null {
   if (text === null) return null;
@@ -31,32 +60,78 @@ function readLock(file: string): string | null {
   }
 }
 
-export function heldLaunch(file = LOCK_FILE): Lock | null {
-  return lockHeld(readLock(file), isAlive);
+function generations(dir: string): number[] {
+  let names: string[];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return [];
+  }
+  return names
+    .map((name) => LOCK_NAME.exec(name)?.[1])
+    .filter((n) => n !== undefined)
+    .map(Number)
+    .sort((a, b) => a - b);
+}
+
+function newest(dir: string): { generation: number; text: string | null } {
+  const generation = generations(dir).at(-1) ?? 0;
+  return { generation, text: generation === 0 ? null : readLock(lockFile(dir, generation)) };
+}
+
+export function heldLaunch(dir = VERIFY_DIR): Lock | null {
+  return lockHeld(newest(dir).text, isAlive);
 }
 
 export type Claim = { readonly claimed: true } | { readonly claimed: false; readonly by: string };
 
-export function claimLaunch(pid: number, nowMs: number, file = LOCK_FILE): Claim {
-  mkdirSync(dirname(file), { recursive: true });
-  const text = readLock(file);
+export function claimLaunch(pid: number, nowMs: number, dir = VERIFY_DIR): Claim {
+  mkdirSync(dir, { recursive: true });
+  const { generation, text } = newest(dir);
   const held = lockHeld(text, isAlive);
   if (held !== null) return { claimed: false, by: `pid ${held.pid}` };
-  if (text !== null) rmSync(file, { force: true });
+  return takeOver(pid, nowMs, dir, generation);
+}
+
+export function takeOver(pid: number, nowMs: number, dir: string, observed: number): Claim {
+  const next = lockFile(dir, observed + 1);
   try {
-    writeFileSync(file, JSON.stringify({ pid, at: nowMs }), { flag: 'wx' });
-    return { claimed: true };
-  } catch {
-    const winner = parseLock(readLock(file));
+    createLock(next, JSON.stringify({ pid, at: nowMs }));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    const winner = parseLock(readLock(next));
     return { claimed: false, by: winner === null ? 'another launch' : `pid ${winner.pid}` };
+  }
+  const newestNow = generations(dir).at(-1);
+  if (newestNow !== observed + 1) {
+    rmSync(next, { force: true });
+    return { claimed: false, by: `a newer launch (launch-${newestNow}.lock)` };
+  }
+  for (const old of generations(dir)) {
+    if (old <= observed) rmSync(lockFile(dir, old), { force: true, recursive: true });
+  }
+  return { claimed: true };
+}
+
+export function releaseLaunch(pid: number, dir = VERIFY_DIR): void {
+  for (const generation of generations(dir)) {
+    const file = lockFile(dir, generation);
+    if (parseLock(readLock(file))?.pid === pid) replaceLock(file, RELEASED);
   }
 }
 
-export function releaseLaunch(pid: number, file = LOCK_FILE): void {
-  const lock = parseLock(readLock(file));
-  if (lock === null || lock.pid === pid) rmSync(file, { force: true });
-}
-
-export function dropLaunchLock(file = LOCK_FILE): void {
-  rmSync(file, { force: true });
+export function dropLaunchLock(
+  dir = VERIFY_DIR,
+  spare: (pid: number) => boolean = () => false,
+): void {
+  const spared = (generation: number) => {
+    const lock = parseLock(readLock(lockFile(dir, generation)));
+    return lock !== null && spare(lock.pid);
+  };
+  const all = generations(dir);
+  const last = all.pop();
+  for (const generation of all) {
+    if (!spared(generation)) rmSync(lockFile(dir, generation), { force: true, recursive: true });
+  }
+  if (last !== undefined && !spared(last)) replaceLock(lockFile(dir, last), RELEASED);
 }
