@@ -40,7 +40,9 @@ export function Options({ id, options, active, onPick }: OptionsProps) {
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onPick(option)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') onPick(option);
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            onPick(option);
           }}
           className={cn(
             'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1',

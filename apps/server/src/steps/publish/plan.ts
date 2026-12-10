@@ -2,6 +2,7 @@ import type { DestinationState, ItemAnchor, ProviderError, StateReason } from '@
 import { Temporal } from 'temporal-polyfill';
 import { backoffMs, type RandomInt } from './backoff.ts';
 import type { RefreshOutcome } from './refresh/refresh.ts';
+import type { Probed } from './verify/verify-run.ts';
 
 export const MAX_ATTEMPTS = 6;
 const ERROR_MESSAGE_MAX = 2000;
@@ -82,16 +83,26 @@ interface NotSent {
 type ResendFacts = AttemptFacts &
   ({ readonly afterPublic: false } | { readonly afterPublic: true; readonly notSent: NotSent });
 
-export function refusedByProvider(
-  facts: PlanFacts,
-  _refusal: { readonly kind: 'transient' | 'rate_limited' },
-): ResendFacts {
+type Refusal = Extract<ProviderError, { readonly kind: 'transient' | 'rate_limited' }>;
+
+function provenNotSent(facts: PlanFacts): ResendFacts {
   return facts.afterPublic ? { ...facts, notSent: { [NOT_SENT]: 'provider_refused' } } : facts;
+}
+
+export function refusedByProvider(facts: PlanFacts, _error: Refusal): ResendFacts {
+  return provenNotSent(facts);
+}
+
+export function recordedRefusal(
+  facts: PlanFacts,
+  _attempt: { readonly outcome: 'rate_limited' },
+): ResendFacts {
+  return provenNotSent(facts);
 }
 
 export function verifiedAbsent(
   facts: AttemptFacts,
-  _probed: { readonly kind: 'absent' },
+  _probed: Extract<Probed, { readonly kind: 'absent' }>,
 ): ResendFacts {
   return { ...facts, afterPublic: true, notSent: { [NOT_SENT]: 'verified_absent' } };
 }

@@ -7,7 +7,7 @@ import {
   type Plan,
   type PlanFacts,
   plan,
-  refusedByProvider,
+  recordedRefusal,
   retry,
   verifiedAbsent,
 } from '../plan.ts';
@@ -83,7 +83,7 @@ export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan |
       return retry(
         'rate_limited',
         'rate_limited',
-        refusedByProvider(facts, { kind: attempt.outcome }),
+        recordedRefusal(facts, { outcome: attempt.outcome }),
         {
           retryAfter: attempt.retry_after === null ? undefined : instant(attempt.retry_after),
         },

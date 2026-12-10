@@ -73,7 +73,9 @@ describe('the tag picker keyboard', () => {
     fireEvent.keyDown(await screen.findByRole('option', { name: 'Promo' }), { key: 'a' });
     expect(changes).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole('option', { name: 'Promo' }), { key: 'Enter' });
-    fireEvent.keyDown(screen.getByRole('option', { name: 'Launch' }), { key: ' ' });
+    expect(fireEvent.keyDown(screen.getByRole('option', { name: 'Launch' }), { key: ' ' })).toBe(
+      false,
+    );
     expect(changes.mock.calls).toEqual([[['tag_2']], [['tag_2', 'tag_1']]]);
   });
 
