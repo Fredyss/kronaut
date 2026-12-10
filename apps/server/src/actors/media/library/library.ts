@@ -1,4 +1,4 @@
-import type { DocJson } from '@kronaut/compose';
+import { storedDoc } from '@kronaut/compose';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { type RawBuilder, sql } from 'kysely';
@@ -150,7 +150,7 @@ export async function usageOf(trx: TenantDb, workspaceId: string, mediaId: strin
       return {
         postId: encodePublicId('post', post.id),
         title: post.title,
-        excerpt: main === undefined ? '' : excerptOf(main.doc as unknown as DocJson),
+        excerpt: main === undefined ? '' : excerptOf(storedDoc(main.doc)),
         publishSummary: post.publish_summary,
         scheduledAt: iso(post.scheduled_at),
       };

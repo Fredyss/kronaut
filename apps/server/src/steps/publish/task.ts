@@ -11,6 +11,7 @@ import type { MediaAccess } from '../../actors/media/access.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import type { DestinationJob } from '../../infrastructure/jobs/jobs.ts';
 import type { RandomInt } from './backoff.ts';
+import { witnessPublishError } from './evidence.ts';
 import { closeAttempt, finalize } from './finalize.ts';
 import type { RunResult } from './plan.ts';
 import { refreshCredential } from './refresh/refresh.ts';
@@ -68,7 +69,7 @@ export async function runPublish(deps: PublishDeps, job: DestinationJob): Promis
   try {
     result = fromOutcome(await entry.runtime.publish(run.ctx, claimed.claimed.input));
   } catch (err) {
-    const error = toProviderFailure(err, run.effect()).error;
+    const error = witnessPublishError(toProviderFailure(err, run.effect()).error);
     result = { kind: 'failure', error };
     if (
       error.kind === 'auth_expired' &&

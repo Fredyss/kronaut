@@ -1,7 +1,9 @@
 import type { DestinationState, ItemAnchor, ProviderError, StateReason } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import { backoffMs, type RandomInt } from './backoff.ts';
+import { assertWitnessed, type Source, type Witnessed } from './evidence.ts';
 import type { RefreshOutcome } from './refresh/refresh.ts';
+import type { Probed } from './verify/verify-run.ts';
 
 export const MAX_ATTEMPTS = 6;
 const ERROR_MESSAGE_MAX = 2000;
@@ -32,7 +34,7 @@ export type RunResult =
   | { readonly kind: 'pending'; readonly pollAfterMs: number }
   | {
       readonly kind: 'failure';
-      readonly error: ProviderError;
+      readonly error: Witnessed<ProviderError>;
       readonly refresh?: RefreshOutcome;
     }
   | { readonly kind: 'canceled' };
@@ -73,19 +75,50 @@ export type PlanFacts = AttemptFacts &
 
 type BeforePublic = Extract<PlanFacts, { readonly afterPublic: false }>;
 
-type NotSentProof = 'provider_refused' | 'verified_absent';
+const NOT_SENT = Symbol('notSent');
+
+interface NotSent {
+  readonly [NOT_SENT]: 'provider_refused' | 'verified_absent';
+}
 
 type ResendFacts = AttemptFacts &
-  (
-    | { readonly afterPublic: false }
-    | { readonly afterPublic: true; readonly notSent: NotSentProof }
-  );
+  ({ readonly afterPublic: false } | { readonly afterPublic: true; readonly notSent: NotSent });
 
-export function refusedByProvider(
+type Refusal = Extract<ProviderError, { readonly kind: 'transient' | 'rate_limited' }>;
+
+function provenNotSent(
   facts: PlanFacts,
-  _kind: Extract<ProviderError['kind'], 'transient' | 'rate_limited'>,
+  evidence: object,
+  from: readonly Source[],
+  holds: boolean,
 ): ResendFacts {
-  return facts.afterPublic ? { ...facts, notSent: 'provider_refused' } : facts;
+  if (!facts.afterPublic) return facts;
+  assertWitnessed(evidence, from, holds);
+  return { ...facts, notSent: { [NOT_SENT]: 'provider_refused' } };
+}
+
+export function refusedByProvider(facts: PlanFacts, error: Witnessed<Refusal>): ResendFacts {
+  return provenNotSent(
+    facts,
+    error,
+    ['publish_error', 'recorded_attempt'],
+    error.kind === 'transient' || error.kind === 'rate_limited',
+  );
+}
+
+export function recordedRefusal(
+  facts: PlanFacts,
+  attempt: Witnessed<{ readonly outcome: 'rate_limited' }>,
+): ResendFacts {
+  return provenNotSent(facts, attempt, ['recorded_attempt'], attempt.outcome === 'rate_limited');
+}
+
+export function verifiedAbsent(
+  facts: AttemptFacts,
+  probed: Extract<Probed, { readonly kind: 'absent' }>,
+): ResendFacts {
+  assertWitnessed(probed, ['verify_answer'], probed.kind === 'absent');
+  return { ...facts, afterPublic: true, notSent: { [NOT_SENT]: 'verified_absent' } };
 }
 
 export interface RetryTiming {
@@ -207,12 +240,12 @@ function refreshPlan(refresh: RefreshOutcome, facts: BeforePublic): Plan {
   }
 }
 
-function failurePlan(error: ProviderError, facts: PlanFacts): Plan {
+function failurePlan(error: Witnessed<ProviderError>, facts: PlanFacts): Plan {
   switch (error.kind) {
     case 'transient':
-      return retry('transient_error', 'retry_not_sent', refusedByProvider(facts, error.kind));
+      return retry('transient_error', 'retry_not_sent', refusedByProvider(facts, error));
     case 'rate_limited':
-      return retry('rate_limited', 'rate_limited', refusedByProvider(facts, error.kind), {
+      return retry('rate_limited', 'rate_limited', refusedByProvider(facts, error), {
         retryAfter: error.resetAt,
       });
     case 'ambiguous':

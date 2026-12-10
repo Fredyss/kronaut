@@ -29,3 +29,29 @@ export interface DocJson {
   readonly type: 'doc';
   readonly content: readonly NodeJson[];
 }
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNodes(value: unknown): value is readonly NodeJson[] {
+  return Array.isArray(value) && value.every(isNodeJson);
+}
+
+function isNodeJson(value: unknown): value is NodeJson {
+  return (
+    isRecord(value) &&
+    typeof value.type === 'string' &&
+    (value.text === undefined || typeof value.text === 'string') &&
+    (value.content === undefined || isNodes(value.content))
+  );
+}
+
+function isDocJson(value: unknown): value is DocJson {
+  return isRecord(value) && value.type === 'doc' && isNodes(value.content);
+}
+
+export function storedDoc(value: unknown): DocJson {
+  if (isDocJson(value)) return value;
+  throw new DocError('invalid_doc');
+}

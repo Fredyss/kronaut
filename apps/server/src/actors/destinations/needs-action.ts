@@ -1,4 +1,4 @@
-import type { DocJson } from '@kronaut/compose';
+import { storedDoc } from '@kronaut/compose';
 import { defineRoute } from '@kronaut/contract';
 import { type AccessScope, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
@@ -170,7 +170,7 @@ async function listNeedsAction(
       reason: row.state_reason,
       postId: encodePublicId('post', row.post_id),
       postVersion: row.post_version,
-      excerpt: main === undefined ? '' : excerptOf(main.doc as unknown as DocJson),
+      excerpt: main === undefined ? '' : excerptOf(storedDoc(main.doc)),
       accountId: encodePublicId('socialAccount', row.social_account_id),
       provider: row.provider,
       accountLabel: row.account_label,
