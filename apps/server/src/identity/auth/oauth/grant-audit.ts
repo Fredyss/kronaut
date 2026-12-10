@@ -12,9 +12,15 @@ export interface GrantEvent {
   readonly grantId: string;
   readonly actor: OAuthActor;
   readonly requestId: string;
+  readonly surface?: 'api' | 'worker';
 }
 
-export type RevokeReason = 'code_reused' | 'refresh_reused' | 'replaced' | 'client_revoked';
+export type RevokeReason =
+  | 'code_reused'
+  | 'refresh_reused'
+  | 'replaced'
+  | 'client_revoked'
+  | 'family_expired';
 
 function actorColumns(actor: OAuthActor) {
   if (actor.kind === 'system') return { actor_kind: 'system', actor_id: null };
@@ -39,7 +45,7 @@ export async function auditGrant(
     .values({
       workspace_id: event.workspaceId,
       ...actorColumns(event.actor),
-      surface: 'api',
+      surface: event.surface ?? 'api',
       action,
       resource_kind: 'grant',
       resource_id: event.grantId,

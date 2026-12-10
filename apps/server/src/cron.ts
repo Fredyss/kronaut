@@ -13,6 +13,7 @@ import { advanceSeries } from './actors/series/advance.ts';
 import { purgeInstanceRetention } from './actors/system/instance-retention.ts';
 import { checkApiVersionSunsets } from './actors/system/sunset.ts';
 import { recomputeTimes } from './flow/posts/schedule/tz-recompute.ts';
+import { revokeDeadGrants } from './identity/auth/oauth/connected/dead-grants.ts';
 import { type DeliveryDeps, deliverWebhooks } from './identity/webhooks/delivery/deliver.ts';
 import { WEBHOOK_EGRESS } from './identity/webhooks/delivery/egress.ts';
 import { purgeWebhookEvents } from './identity/webhooks/retention.ts';
@@ -103,6 +104,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
   },
   {
+    task: CRON_TASKS.oauthGrantSweep,
+    identifier: CRON_TASKS.oauthGrantSweep,
+    match: '13 4 * * *',
+    options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
+  },
+  {
     task: CRON_TASKS.publishDueSweep,
     identifier: CRON_TASKS.publishDueSweep,
     match: '* * * * *',
@@ -173,6 +180,12 @@ function webhookDeps(db: Database, logger: Logger, sweeps: CronDeps): DeliveryDe
   return { db, logger, keyring: sweeps.keyring, now: sweeps.now, http };
 }
 
+function recorded(db: Database, task: CronTask, run: () => Promise<string>) {
+  return async () => {
+    await recordCronRun(db, task, run);
+  };
+}
+
 export function cronTaskList(
   db: Database,
   logger: Logger,
@@ -219,9 +232,7 @@ export function cronTaskList(
         }),
       );
     },
-    [CRON_TASKS.evergreenFill]: async () => {
-      await recordCronRun(db, CRON_TASKS.evergreenFill, () => fillEvergreen(sweeps));
-    },
+    [CRON_TASKS.evergreenFill]: recorded(db, CRON_TASKS.evergreenFill, () => fillEvergreen(sweeps)),
     [CRON_TASKS.idempotencyRetention]: async () => {
       await recordCronRun(db, CRON_TASKS.idempotencyRetention, () =>
         purgeIdempotencyKeys({ db, logger }),
@@ -230,28 +241,23 @@ export function cronTaskList(
     [CRON_TASKS.instanceRetention]: async () => {
       await recordCronRun(db, CRON_TASKS.instanceRetention, () => purgeInstanceRetention(db));
     },
-    [CRON_TASKS.mediaGc]: async () => {
-      await recordCronRun(db, CRON_TASKS.mediaGc, () => collectMedia(db, sweeps));
-    },
+    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => collectMedia(db, sweeps)),
     [CRON_TASKS.notificationRetention]: async () => {
       await recordCronRun(db, CRON_TASKS.notificationRetention, () => purgeNotifications(db));
     },
-    [CRON_TASKS.publishDueSweep]: async () => {
-      await recordCronRun(db, CRON_TASKS.publishDueSweep, () => sweepDue(sweeps));
-    },
+    [CRON_TASKS.oauthGrantSweep]: recorded(db, CRON_TASKS.oauthGrantSweep, () =>
+      revokeDeadGrants({ db, logger }),
+    ),
+    [CRON_TASKS.publishDueSweep]: recorded(db, CRON_TASKS.publishDueSweep, () => sweepDue(sweeps)),
     [CRON_TASKS.publishLeaseReaper]: async () => {
       await recordCronRun(db, CRON_TASKS.publishLeaseReaper, () => reapLeases(sweeps));
     },
     [CRON_TASKS.publishReconcile]: async () => {
       await recordCronRun(db, CRON_TASKS.publishReconcile, () => reconcile(sweeps));
     },
-    [CRON_TASKS.rssPoll]: async () => {
-      await recordCronRun(db, CRON_TASKS.rssPoll, () => pollFeeds(sweeps));
-    },
+    [CRON_TASKS.rssPoll]: recorded(db, CRON_TASKS.rssPoll, () => pollFeeds(sweeps)),
     [JOBS.rss]: feedCheckTask({ ...sweeps, http: createHttpClient(RSS_EGRESS) }),
-    [CRON_TASKS.seriesAdvance]: async () => {
-      await recordCronRun(db, CRON_TASKS.seriesAdvance, () => advanceSeries(sweeps));
-    },
+    [CRON_TASKS.seriesAdvance]: recorded(db, CRON_TASKS.seriesAdvance, () => advanceSeries(sweeps)),
     [CRON_TASKS.tzRecompute]: async () => {
       await recordCronRun(db, CRON_TASKS.tzRecompute, () => recomputeTimes(db, logger));
     },
