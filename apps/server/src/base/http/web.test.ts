@@ -79,4 +79,15 @@ describe('web app serving', () => {
       "default-src 'none'; frame-ancestors 'none'",
     );
   });
+
+  it('serves the agent consent page as the SPA, which no other site may frame (ADR-0088)', async () => {
+    const page = await app(true).request(
+      '/agent-auth/authorize?response_type=code&client_id=kc_1&state=x',
+      { headers: HTML },
+    );
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('<title>Kronaut</title>');
+    expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    expect(page.headers.get('content-security-policy')).toContain("form-action 'self'");
+  });
 });

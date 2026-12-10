@@ -234,6 +234,7 @@ async function startApi(boot: Boot): Promise<void> {
     routeBodyLimits: API_BODY_LIMITS,
     trustCloudflareIp: access !== null,
     ...(access === null ? {} : { access }),
+    accessExemptAgentAuth: config.access?.exemptAgentAuth === true,
     ...(config.webDir === null ? {} : { web: loadWebApp(config.webDir, config.mediaUrl) }),
   };
   const store = createLocalStore(join(config.dataDir, 'media'));

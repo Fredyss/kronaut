@@ -72,7 +72,7 @@ These are the dashboard names as of 2026-10-24. Sources:
 4. **AUD tag:** in **Applications**, select **Configure** on the app application (the first one). Under **Additional settings**, copy the **Application Audience (AUD) Tag** into `ACCESS_AUD` in `.env`.
 5. **Team domain:** under **Zero Trust > Settings**, copy `<team>.cloudflareaccess.com` into `ACCESS_TEAM_DOMAIN`.
 
-With both set, the app also verifies the `Cf-Access-Jwt-Assertion` header on every request. The exceptions are `/healthz`, `/readyz`, `GET /oauth/*` and `/v1/meta/*` (see [Security](../architecture/06-security.md)).
+With both set, the app also verifies the `Cf-Access-Jwt-Assertion` header on every request. The exceptions are `/healthz`, `/readyz`, `GET /oauth/*` and `/v1/meta/*`, plus the agent sign-in paths when `ACCESS_EXEMPT_AGENT_AUTH=true` ([Chat apps](#chat-apps-oauth-sign-in), [Security](../architecture/06-security.md)).
 
 ### Machine access (scripts and MCP clients)
 
@@ -103,6 +103,19 @@ curl -sS https://kronaut.example.com/v1/workspaces/ws_…/posts/post_… \
 - **MCP:** the client URL is `https://kronaut.example.com/v1/workspaces/<ws_… id>/mcp`, with the same three headers. The host must be the host of `KRONAUT_PUBLIC_URL`; a LAN address, a Tailscale name or `localhost` gets 403, and a proxy must pass the public `Host` on ([ADR-0072](../adr/0072-mcp-transport-and-auth.md)).
 - **Results on a local machine:** webhook endpoints must be `https` URLs on port 443 with a public address, so a laptop or a LAN host can't receive them. Poll `GET /v1/workspaces/<ws_… id>/posts/<post id>` instead.
 - **Keep both secrets out of scripts:** read them from the environment or a secret store, and rotate the service token before its duration ends.
+
+### Chat apps (OAuth sign-in)
+
+Chat apps such as ChatGPT sign in to MCP with OAuth from their own cloud and can't send a service token ([ADR-0088](../adr/0088-oauth-sign-in-for-mcp-clients.md)). The app sends you to `/agent-auth/authorize`, where a workspace owner or admin picks what it may do and allows it; **Settings → API keys → Connected agents** lists and revokes connected apps. An app identified by an HTTPS URL is read from its own site on port 443, so the server needs outbound HTTPS for it.
+
+1. **Setting:** set `ACCESS_EXEMPT_AGENT_AUTH=true` in `.env`. Kronaut then skips its own Access check for:
+   - `POST /v1/agent-auth/token`, `/v1/agent-auth/register` and `/v1/agent-auth/revoke`;
+   - `GET /.well-known/oauth-authorization-server` and `GET /.well-known/oauth-protected-resource/v1/workspaces/<id>/mcp`;
+   - `POST /v1/workspaces/<id>/mcp` from a request that carries no Access assertion.
+2. **Bypass application:** add these paths to a **Bypass** application, like the OAuth bypass above: `kronaut.example.com/v1/agent-auth/*`, `kronaut.example.com/.well-known/*` and `kronaut.example.com/v1/workspaces/*/mcp`.
+3. **What protects them then:** the OAuth token or API key alone. The consent page `/agent-auth/authorize`, Connected agents and every other route stay behind Access, so the person allowing an app signs in to Access first.
+
+With the setting off, an instance behind Access keeps today's behaviour, and chat apps can't connect.
 
 ## 4. Start
 

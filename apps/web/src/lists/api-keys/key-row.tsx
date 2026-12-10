@@ -6,6 +6,7 @@ import { m as integrationsText } from '../../i18n/integrations.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import type { StandingApproval } from '../../records/standing-approvals/queries.ts';
 import { type ApiKey, DEFAULT_RATE_LIMIT } from './queries.ts';
+import { reachText } from './reach.ts';
 import { scopeLabel } from './scopes.ts';
 import { GrantStandingDialog } from './standing/grant-dialog.tsx';
 import { KeyStandingApprovals } from './standing/key-standing.tsx';
@@ -16,25 +17,6 @@ const STATUS: Readonly<Record<ApiKey['status'], () => string>> = {
   expired: () => integrationsText.integrations_api_keys_status_expired(),
   revoked: () => integrationsText.integrations_api_keys_status_revoked(),
 };
-
-function reachText(key: ApiKey, list: Intl.ListFormat): string {
-  if (key.resourceScope === 'workspace' || key.access === null) {
-    return integrationsText.integrations_api_keys_whole_workspace();
-  }
-  const parts = [
-    key.access.brandIds.length === 0
-      ? null
-      : integrationsText.integrations_api_keys_brand_count({ count: key.access.brandIds.length }),
-    key.access.accountIds.length === 0
-      ? null
-      : integrationsText.integrations_api_keys_channel_count({
-          count: key.access.accountIds.length,
-        }),
-  ].filter((part) => part !== null);
-  return parts.length === 0
-    ? integrationsText.integrations_api_keys_restricted_nothing()
-    : integrationsText.integrations_api_keys_restricted({ reach: list.format(parts) });
-}
 
 function joined(parts: readonly string[]): string {
   return parts.reduce((list, part) => integrationsText.integrations_detail_join({ list, part }));

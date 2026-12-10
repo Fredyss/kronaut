@@ -1,4 +1,5 @@
 import type { Keyring } from '@kronaut/credentials';
+import type { TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { MediaStore } from '@kronaut/media';
 import { channelRoutes } from './access/channels/routes.ts';
@@ -20,13 +21,16 @@ import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
-import type { BoundRoute } from './base/http/request.ts';
+import type { BoundRoute, RequestContext } from './base/http/request.ts';
 import { systemRoutes } from './base/http/system-routes.ts';
 import type { ProviderRegistry } from './base/providers/providers.ts';
 import { postRoutes } from './flow/posts/routes.ts';
 import { endCover } from './flow/posts/schedule/standing-end.ts';
 import { authenticate } from './identity/auth/authenticate.ts';
 import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
+import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
+import { connectedAgentRoutes } from './identity/auth/oauth/connected/connected-routes.ts';
+import { consentRoutes } from './identity/auth/oauth/consent/consent-routes.ts';
 import { passwordChangeRoutes } from './identity/auth/password-change.ts';
 import { profileRoutes } from './identity/auth/profile-routes.ts';
 import { reauthRoutes } from './identity/auth/reauth.ts';
@@ -65,6 +69,7 @@ export interface ApiRouteDeps {
   readonly cronTasks: readonly CronTask[];
   readonly feedHttp?: HttpClient | undefined;
   readonly shortenerHttp?: HttpClient | undefined;
+  readonly metadataHttp?: HttpClient | undefined;
 }
 
 export function apiRoutes({
@@ -77,7 +82,11 @@ export function apiRoutes({
   cronTasks,
   feedHttp,
   shortenerHttp,
+  metadataHttp,
 }: ApiRouteDeps): BoundRoute[] {
+  const origin = new URL(http.publicBaseUrl).origin;
+  const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
+    endCover(trx, ctx, workspaceId, { kind: 'grant', grantId });
   const routes = [
     ...systemRoutes(http),
     ...authRoutes(http),
@@ -104,11 +113,10 @@ export function apiRoutes({
     ...analyticsRoutes(),
     ...shortLinkRoutes({ keyring, http: shortenerHttp }),
     ...notificationRoutes(),
-    ...grantRoutes({
-      grantKey: http.keys.grant,
-      onRevoked: (trx, ctx, workspaceId, grantId) =>
-        endCover(trx, ctx, workspaceId, { kind: 'grant', grantId }),
-    }),
+    ...grantRoutes({ grantKey: http.keys.grant, onRevoked }),
+    ...agentAuthRoutes({ db: http.db, grantKey: http.keys.grant, origin }),
+    ...consentRoutes({ db: http.db, grantKey: http.keys.grant, origin, http: metadataHttp }),
+    ...connectedAgentRoutes({ grantKey: http.keys.grant, onRevoked }),
     ...standingApprovalRoutes({ providers }),
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),

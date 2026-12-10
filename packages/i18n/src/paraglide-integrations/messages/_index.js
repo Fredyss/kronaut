@@ -94,6 +94,38 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Api_Keys_Token_TitleInputs */
 /** @typedef {{}} Integrations_Api_Keys_Token_UseInputs */
 /** @typedef {{}} Integrations_Api_Keys_Whole_WorkspaceInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Connected_ByInputs */
+/** @typedef {{}} Integrations_Connected_By_MemberInputs */
+/** @typedef {{}} Integrations_Connected_By_YouInputs */
+/** @typedef {{}} Integrations_Connected_EmptyInputs */
+/** @typedef {{}} Integrations_Connected_IntroInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Connected_Last_UsedInputs */
+/** @typedef {{}} Integrations_Connected_Revoke_BodyInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Connected_Revoke_NamedInputs */
+/** @typedef {{}} Integrations_Connected_Revoke_TitleInputs */
+/** @typedef {{}} Integrations_Connected_RevokedInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Connected_SinceInputs */
+/** @typedef {{}} Integrations_Connected_TitleInputs */
+/** @typedef {{}} Integrations_Consent_AllowInputs */
+/** @typedef {{}} Integrations_Consent_DenyInputs */
+/** @typedef {{}} Integrations_Consent_Error_Client_DocumentInputs */
+/** @typedef {{}} Integrations_Consent_Error_FailedInputs */
+/** @typedef {{}} Integrations_Consent_Error_ForbiddenInputs */
+/** @typedef {{}} Integrations_Consent_Error_MissingInputs */
+/** @typedef {{}} Integrations_Consent_Error_RedirectInputs */
+/** @typedef {{}} Integrations_Consent_Error_ResourceInputs */
+/** @typedef {{}} Integrations_Consent_Error_TitleInputs */
+/** @typedef {{}} Integrations_Consent_Error_Unknown_ClientInputs */
+/** @typedef {{}} Integrations_Consent_HomeInputs */
+/** @typedef {{ client: NonNullable<unknown>, workspace: NonNullable<unknown> }} Integrations_Consent_IntroInputs */
+/** @typedef {{}} Integrations_Consent_LeavingInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_LoopbackInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_RedirectInputs */
+/** @typedef {{}} Integrations_Consent_ScopesInputs */
+/** @typedef {{}} Integrations_Consent_Scopes_HintInputs */
+/** @typedef {{ client: NonNullable<unknown> }} Integrations_Consent_TitleInputs */
+/** @typedef {{}} Integrations_Consent_UnverifiedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_VerifiedInputs */
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
@@ -1595,6 +1627,486 @@ export const integrations_api_keys_whole_workspace = /** @type {((inputs?: Integ
 	if (locale === "sk") return __sk.integrations_api_keys_whole_workspace(inputs)
 	if (locale === "cs") return __cs.integrations_api_keys_whole_workspace(inputs)
 	return __en.integrations_api_keys_whole_workspace(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connected by {name}" |
+*
+* @param {Integrations_Connected_ByInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_by = /** @type {((inputs: Integrations_Connected_ByInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_ByInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_by(inputs)
+	if (locale === "cs") return __cs.integrations_connected_by(inputs)
+	return __en.integrations_connected_by(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connected by another member" |
+*
+* @param {Integrations_Connected_By_MemberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_by_member = /** @type {((inputs?: Integrations_Connected_By_MemberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_By_MemberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_by_member(inputs)
+	if (locale === "cs") return __cs.integrations_connected_by_member(inputs)
+	return __en.integrations_connected_by_member(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connected by you" |
+*
+* @param {Integrations_Connected_By_YouInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_by_you = /** @type {((inputs?: Integrations_Connected_By_YouInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_By_YouInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_by_you(inputs)
+	if (locale === "cs") return __cs.integrations_connected_by_you(inputs)
+	return __en.integrations_connected_by_you(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No connected agents." |
+*
+* @param {Integrations_Connected_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_empty = /** @type {((inputs?: Integrations_Connected_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_empty(inputs)
+	if (locale === "cs") return __cs.integrations_connected_empty(inputs)
+	return __en.integrations_connected_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Agents you allowed through their own sign-in, such as chat apps. Revoking one signs it out at once." |
+*
+* @param {Integrations_Connected_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_intro = /** @type {((inputs?: Integrations_Connected_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_intro(inputs)
+	if (locale === "cs") return __cs.integrations_connected_intro(inputs)
+	return __en.integrations_connected_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Last used {time}" |
+*
+* @param {Integrations_Connected_Last_UsedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_last_used = /** @type {((inputs: Integrations_Connected_Last_UsedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_Last_UsedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_last_used(inputs)
+	if (locale === "cs") return __cs.integrations_connected_last_used(inputs)
+	return __en.integrations_connected_last_used(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The agent loses access at once. To use it again, someone has to allow it again." |
+*
+* @param {Integrations_Connected_Revoke_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_revoke_body = /** @type {((inputs?: Integrations_Connected_Revoke_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_Revoke_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_revoke_body(inputs)
+	if (locale === "cs") return __cs.integrations_connected_revoke_body(inputs)
+	return __en.integrations_connected_revoke_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke {name}" |
+*
+* @param {Integrations_Connected_Revoke_NamedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_revoke_named = /** @type {((inputs: Integrations_Connected_Revoke_NamedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_Revoke_NamedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_revoke_named(inputs)
+	if (locale === "cs") return __cs.integrations_connected_revoke_named(inputs)
+	return __en.integrations_connected_revoke_named(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke this agent?" |
+*
+* @param {Integrations_Connected_Revoke_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_revoke_title = /** @type {((inputs?: Integrations_Connected_Revoke_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_Revoke_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_revoke_title(inputs)
+	if (locale === "cs") return __cs.integrations_connected_revoke_title(inputs)
+	return __en.integrations_connected_revoke_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Agent revoked" |
+*
+* @param {Integrations_Connected_RevokedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_revoked = /** @type {((inputs?: Integrations_Connected_RevokedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_RevokedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_revoked(inputs)
+	if (locale === "cs") return __cs.integrations_connected_revoked(inputs)
+	return __en.integrations_connected_revoked(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connected {time}" |
+*
+* @param {Integrations_Connected_SinceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_since = /** @type {((inputs: Integrations_Connected_SinceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_SinceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_since(inputs)
+	if (locale === "cs") return __cs.integrations_connected_since(inputs)
+	return __en.integrations_connected_since(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Connected agents" |
+*
+* @param {Integrations_Connected_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_connected_title = /** @type {((inputs?: Integrations_Connected_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Connected_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_connected_title(inputs)
+	if (locale === "cs") return __cs.integrations_connected_title(inputs)
+	return __en.integrations_connected_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Allow" |
+*
+* @param {Integrations_Consent_AllowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_allow = /** @type {((inputs?: Integrations_Consent_AllowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_AllowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_allow(inputs)
+	if (locale === "cs") return __cs.integrations_consent_allow(inputs)
+	return __en.integrations_consent_allow(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Deny" |
+*
+* @param {Integrations_Consent_DenyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_deny = /** @type {((inputs?: Integrations_Consent_DenyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_DenyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_deny(inputs)
+	if (locale === "cs") return __cs.integrations_consent_deny(inputs)
+	return __en.integrations_consent_deny(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut couldn't read this app's details from its website. Try again later." |
+*
+* @param {Integrations_Consent_Error_Client_DocumentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_error_client_document = /** @type {((inputs?: Integrations_Consent_Error_Client_DocumentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Error_Client_DocumentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_error_client_document(inputs)
+	if (locale === "cs") return __cs.integrations_consent_error_client_document(inputs)
+	return __en.integrations_consent_error_client_document(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Something went wrong. Start connecting again from the app." |
+*
+* @param {Integrations_Consent_Error_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_error_failed = /** @type {((inputs?: Integrations_Consent_Error_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Error_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_error_failed(inputs)
+	if (locale === "cs") return __cs.integrations_consent_error_failed(inputs)
+	return __en.integrations_consent_error_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Only owners and admins with access to the whole workspace can connect agents." |
+*
+* @param {Integrations_Consent_Error_ForbiddenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_error_forbidden = /** @type {((inputs?: Integrations_Consent_Error_ForbiddenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Error_ForbiddenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_error_forbidden(inputs)
+	if (locale === "cs") return __cs.integrations_consent_error_forbidden(inputs)
+	return __en.integrations_consent_error_forbidden(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The link the app opened is missing details Kronaut needs." |
+*
+* @param {Integrations_Consent_Error_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_error_missing = /** @type {((inputs?: Integrations_Consent_Error_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Error_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_error_missing(inputs)
+	if (locale === "cs") return __cs.integrations_consent_error_missing(inputs)
+	return __en.integrations_consent_error_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The app asked to send you to an address it never registered, so Kronaut stopped here." |
+*
+* @param {Integrations_Consent_Error_RedirectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_error_redirect = /** @type {((inputs?: Integrations_Consent_Error_RedirectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Error_RedirectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_error_redirect(inputs)
+	if (locale === "cs") return __cs.integrations_consent_error_redirect(inputs)
+	return __en.integrations_consent_error_redirect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The app asked for a workspace address that isn't on this server." |
+*
+* @param {Integrations_Consent_Error_ResourceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_error_resource = /** @type {((inputs?: Integrations_Consent_Error_ResourceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Error_ResourceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_error_resource(inputs)
+	if (locale === "cs") return __cs.integrations_consent_error_resource(inputs)
+	return __en.integrations_consent_error_resource(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This app can't connect" |
+*
+* @param {Integrations_Consent_Error_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_error_title = /** @type {((inputs?: Integrations_Consent_Error_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Error_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_error_title(inputs)
+	if (locale === "cs") return __cs.integrations_consent_error_title(inputs)
+	return __en.integrations_consent_error_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut doesn't know this app. Start connecting again from the app." |
+*
+* @param {Integrations_Consent_Error_Unknown_ClientInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_error_unknown_client = /** @type {((inputs?: Integrations_Consent_Error_Unknown_ClientInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Error_Unknown_ClientInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_error_unknown_client(inputs)
+	if (locale === "cs") return __cs.integrations_consent_error_unknown_client(inputs)
+	return __en.integrations_consent_error_unknown_client(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Go to Kronaut" |
+*
+* @param {Integrations_Consent_HomeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_home = /** @type {((inputs?: Integrations_Consent_HomeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_HomeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_home(inputs)
+	if (locale === "cs") return __cs.integrations_consent_home(inputs)
+	return __en.integrations_consent_home(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{client} wants to work in the {workspace} workspace for you, with the permissions you choose below. It never gets more than your own role allows." |
+*
+* @param {Integrations_Consent_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_intro = /** @type {((inputs: Integrations_Consent_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_intro(inputs)
+	if (locale === "cs") return __cs.integrations_consent_intro(inputs)
+	return __en.integrations_consent_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Taking you back to the app…" |
+*
+* @param {Integrations_Consent_LeavingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_leaving = /** @type {((inputs?: Integrations_Consent_LeavingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_LeavingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_leaving(inputs)
+	if (locale === "cs") return __cs.integrations_consent_leaving(inputs)
+	return __en.integrations_consent_leaving(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This app runs on this computer ({host}). Allow it only if you just started it yourself." |
+*
+* @param {Integrations_Consent_LoopbackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_loopback = /** @type {((inputs: Integrations_Consent_LoopbackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_LoopbackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_loopback(inputs)
+	if (locale === "cs") return __cs.integrations_consent_loopback(inputs)
+	return __en.integrations_consent_loopback(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "When you choose, you go back to {host}." |
+*
+* @param {Integrations_Consent_RedirectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_redirect = /** @type {((inputs: Integrations_Consent_RedirectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_RedirectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_redirect(inputs)
+	if (locale === "cs") return __cs.integrations_consent_redirect(inputs)
+	return __en.integrations_consent_redirect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "What it may do" |
+*
+* @param {Integrations_Consent_ScopesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_scopes = /** @type {((inputs?: Integrations_Consent_ScopesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_ScopesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_scopes(inputs)
+	if (locale === "cs") return __cs.integrations_consent_scopes(inputs)
+	return __en.integrations_consent_scopes(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Seeing posts is always included, because an agent needs it to connect." |
+*
+* @param {Integrations_Consent_Scopes_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_scopes_hint = /** @type {((inputs?: Integrations_Consent_Scopes_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_Scopes_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_scopes_hint(inputs)
+	if (locale === "cs") return __cs.integrations_consent_scopes_hint(inputs)
+	return __en.integrations_consent_scopes_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Allow {client} to work in Kronaut?" |
+*
+* @param {Integrations_Consent_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_title = /** @type {((inputs: Integrations_Consent_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_title(inputs)
+	if (locale === "cs") return __cs.integrations_consent_title(inputs)
+	return __en.integrations_consent_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not verified: Kronaut can't confirm who made this app." |
+*
+* @param {Integrations_Consent_UnverifiedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_unverified = /** @type {((inputs?: Integrations_Consent_UnverifiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_UnverifiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_unverified(inputs)
+	if (locale === "cs") return __cs.integrations_consent_unverified(inputs)
+	return __en.integrations_consent_unverified(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "App details published at {host}" |
+*
+* @param {Integrations_Consent_VerifiedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_consent_verified = /** @type {((inputs: Integrations_Consent_VerifiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Consent_VerifiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_consent_verified(inputs)
+	if (locale === "cs") return __cs.integrations_consent_verified(inputs)
+	return __en.integrations_consent_verified(inputs)
 });
 /**
 * | output |

@@ -7,6 +7,7 @@ import { LoadState } from '../../base/ui/load-state.tsx';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import { channelsQuery } from '../../records/channels/queries.ts';
 import { standingApprovalsQuery } from '../../records/standing-approvals/queries.ts';
+import { ConnectedAgents } from './connected-agents.tsx';
 import { CreateDialog } from './create-dialog.tsx';
 import { KeyRow } from './key-row.tsx';
 import { McpAddress } from './mcp-address.tsx';
@@ -109,6 +110,7 @@ function ApiKeys({ workspaceId }: { readonly workspaceId: string }) {
         {integrationsText.integrations_api_keys_add()}
       </Button>
       <KeyList workspaceId={workspaceId} />
+      <ConnectedAgents workspaceId={workspaceId} />
       <McpAddress workspaceId={workspaceId} />
       {open === null ? null : <OpenDialog workspaceId={workspaceId} open={open} onOpen={setOpen} />}
     </>
