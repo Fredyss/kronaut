@@ -1,6 +1,10 @@
 import { POST_METRICS, type PostMetric } from '@kronaut/core';
-import { type ChannelTotal, plus } from './fold.ts';
+import type { ChannelTotal } from './decode.ts';
 import type { SumsDto, TotalsDto } from './schema.ts';
+
+function plus(sum: number | null, value: number | null): number | null {
+  return value === null ? sum : (sum ?? 0) + value;
+}
 
 export function sumTotals(parts: readonly TotalsDto[]): TotalsDto {
   const metrics: Partial<Record<PostMetric, number | null>> = {};
