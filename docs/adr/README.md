@@ -33,13 +33,14 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0010](0010-per-destination-content-hash-and-canonicalisation.md) | Per-destination content hash and canonicalisation; amended by 0084 (a standing approval binds no content hash) |
 | [0011](0011-schedule-bound-as-columns.md) | Schedule bound as columns |
 | [0012](0012-agent-authorship-derived-in-the-database.md) | Agent authorship derived in the database |
-| [0016](0016-client-review-links.md) | Client review links; not built yet (Phase 2) |
+| [0016](0016-client-review-links.md) | Client review links; extended by 0090; not built yet (Phase 2) |
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
 | [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077 |
 | [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077 |
 | [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; server built, web screens next (amends 0010, 0027); amended by 0085 and by 0087 (no standing approval on a channel that needs consent, such as TikTok) |
 | [0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md) | A partly published destination that loses its standing cover goes to `blocked`, not `draft`; a canceled destination that may have gone out still counts toward the daily cap (amends 0084) |
 | [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's consent: the TikTok choices (privacy, interactions, disclosure) leave `settings` and the hash and are stored per content hash in the insert-only `destination_consents`, written only with a person's approve decision or schedule; no standing approval, `manualOnly`, `creator_info` read live; built for self-hosters too (amends 0043, 0063, 0064, 0084; extends 0036) |
+| [0090](0090-what-a-reviewer-sees-and-decides.md) | What a reviewer sees and decides: deciding links only from members who may approve, one email code per 12-hour session, the creator's self-approval rule applies, never edits or consent (extends 0016, 0028) |
 
 ## Publishing pipeline
 
@@ -67,7 +68,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0021](0021-credential-envelope-encryption.md) | Credential envelope encryption |
 | [0026](0026-principal-types.md) | Principal types |
 | [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`) |
-| [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag |
+| [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag; extended by 0090 (who may make a deciding review link) |
 | [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089 |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086 |
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools |
