@@ -1,4 +1,4 @@
-import type { DocJson } from '@kronaut/compose';
+import { storedDoc } from '@kronaut/compose';
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
@@ -119,7 +119,7 @@ async function excerpts(
   return new Map(
     visible.map((id) => {
       const main = mainOf.get(id);
-      return [id, main === undefined ? '' : excerptOf(main.doc as unknown as DocJson)];
+      return [id, main === undefined ? '' : excerptOf(storedDoc(main.doc))];
     }),
   );
 }
