@@ -31,7 +31,7 @@
   - `REV-02 link_lifecycle_otp_lockout`
   - `REV-03 review_headers_xss`
   - `REV-04 reviewer_self_approval` (a link made by the requester, or by the sponsor of the requesting key, counts only where self-approval is allowed)
-  - `REV-05 reviewer_live_checks` (a decision is refused once the creator loses `can_approve` or access, the invitee becomes a member, the policy stops allowing reviewer approvals, or the link is revoked)
+  - `REV-05 reviewer_live_checks` (a decision is refused when the policy doesn't allow reviewer approvals, the creator loses `can_approve` or access, the invitee's email matches a member's after normalization, or the link is revoked or expired; an approval already given stops counting the same way; a soft-deleted post leaves the set; one email votes once across links)
   - `REV-06 reviewer_session_window` (a decision more than 12 h after the code was verified is refused; a forwarded token without the code can't decide)
   - `REV-07 reviewer_never_consents` (a request holding a consent-needing destination can't be approved by a reviewer)
 - **Publishing:**

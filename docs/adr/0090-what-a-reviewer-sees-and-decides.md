@@ -15,7 +15,7 @@ A review link lets a person outside the workspace read a fixed set of posts, com
 - A member in a session, never an API key, an MCP tool or an agent (`review_links:create` stays never grantable).
 - A comment-only link needs `review_links:create` and access to every post in the set.
 - A deciding link (`can_decide`) also needs the approval flag (`can_approve`) and step-up, like an approval. An editor who can't approve can't hand approval to someone else.
-- The invitee's email must not belong to a member of the workspace, compared without case. Members decide in the app.
+- The invitee's email must not belong to a member of the workspace. It is stored and compared with the same normalization as members' emails, and the one-vote rule uses it too. Members decide in the app.
 - Reviewer approvals count only where the approval policy allows them (`allow_reviewer_links`, off by default). A post's combined policy allows them only if every source does.
 - A deciding link needs working mail, since the code goes by email. Without mail, only comment-only links can be made.
 
@@ -38,11 +38,11 @@ A review link lets a person outside the workspace read a fixed set of posts, com
 - Approves, rejects or asks for changes on an open approval request, when the link allows it and every destination of the request is in the set. The decision is bound to the content hashes and schedule shown, the same as a member's.
 - It counts as one approval towards the policy's count. One email address is one vote, however many links it has (`ux_decision_reviewer`).
 - It can approve content an agent wrote: the reviewer is a person whose email was checked.
-- Each decision checks again, live: the link is unrevoked and unexpired, its creator is still a member with `can_approve` who reaches every destination, the policy still allows reviewer approvals, and the invitee's email still isn't a member's. A failed check refuses the decision; the link can still be read and commented on.
+- Each decision checks again, live: the link is unrevoked and unexpired, its creator is still a member with `can_approve` who reaches every destination, the policy still allows reviewer approvals, and the invitee's email still isn't a member's. A failed check refuses the decision; the link can still be read and commented on. An approval already given counts only while the same checks still hold when the request closes.
 - It can't approve a request that holds a destination needing consent, such as TikTok (ADR-0087). The page says why.
 - It never edits content or the schedule, never publishes and never grants a standing approval.
 
-**Self-approval:** a reviewer's approval counts as the link creator's for the self-approval rule. Where the creator is the requester, or the sponsor of the key that requested it (ADR-0077), it counts only where the policy allows self-approval. A member can't approve their own post by sending a link to a second address. The database guard changes to match: today it counts every reviewer approval.
+**Self-approval:** a reviewer's approval counts as the link creator's for the self-approval rule. Where the creator is the requester, or the sponsor of the key that requested it (ADR-0077), it counts only where the policy allows self-approval. A member can't approve their own post by sending a link to a second address. The database guard changes to match, and also counts a reviewer approval only while the policy allows reviewer approvals: today it counts every reviewer approval.
 
 **The set never grows** (ADR-0016). An edit to a post in the set shows the new version; the hash change voids an approval already given, as for members. A deleted post, soft or hard, leaves the set.
 
