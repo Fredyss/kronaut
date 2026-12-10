@@ -13,19 +13,24 @@ const EVIDENCE_USERS: ReadonlyMap<string, string | undefined> = new Map([
 const MENTIONS_EVIDENCE = /evidence/i;
 const NAMES_WITNESS = /\bwitness(?:PublishError|VerifyAnswer|RecordedAttempt)?\b/g;
 const CASTS_TO_WITNESSED = /\bas\s+Witnessed\b|<\s*Witnessed\s*</;
-const ESCAPE = /\\u/;
+const LISTED_FORBIDS =
+  /\bimport\s*\*[^;]*evidence|\bexport\s*(?:\*|(?:type\s*)?\{[^}]*\})[^;]*evidence|\bimport\s*\(|\brequire\s*\(|\\[ux]/;
+const ESCAPED_PATH = /['"`][^'"`\n]*\\[ux][^'"`\n]*\.[cm]?[jt]sx?['"`]/;
 
-function misuses(file: string, source: string): boolean {
+function isMisuse(file: string, source: string): boolean {
   const named = [...source.matchAll(NAMES_WITNESS)].map(([name]) => name);
-  if (!EVIDENCE_USERS.has(file)) return MENTIONS_EVIDENCE.test(source) || named.length > 0;
+  if (!EVIDENCE_USERS.has(file)) {
+    return MENTIONS_EVIDENCE.test(source) || named.length > 0 || ESCAPED_PATH.test(source);
+  }
   const own = EVIDENCE_USERS.get(file);
-  return ESCAPE.test(source) || named.some((name) => name !== own);
+  const ownMissing = own !== undefined && !named.includes(own);
+  return LISTED_FORBIDS.test(source) || ownMissing || named.some((name) => name !== own);
 }
 
 export function evidenceMisuses(sources: ReadonlyMap<string, string>): string[] {
   return [...sources]
     .filter(([file]) => file !== DEFINED_IN && !isTesting(file))
-    .filter(([file, source]) => misuses(file, source) || CASTS_TO_WITNESSED.test(source))
+    .filter(([file, source]) => isMisuse(file, source) || CASTS_TO_WITNESSED.test(source))
     .map(([file]) => file)
     .sort();
 }

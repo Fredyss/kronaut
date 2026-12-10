@@ -27,6 +27,13 @@ describe('evidence that nothing was sent', () => {
     ]);
     expect(flagged(TASK, `${OWN}witness\\u0052ecordedAttempt(e);`)).toEqual([TASK]);
     expect(flagged(PLAN, "import { witnessPublishError } from './evidence.ts';")).toEqual([PLAN]);
+    expect(flagged(TASK, 'const e = error;')).toEqual([TASK]);
+    const ns = "import * as ev from './evidence.ts';\n";
+    expect(flagged(TASK, `${OWN}${ns}ev['wit' + 'nessRecordedAttempt'](e);`)).toEqual([TASK]);
+    expect(flagged(PLAN, `${ns}Object.values(ev)[1](e);`)).toEqual([PLAN]);
+    expect(flagged(PLAN, "export * from './evidence.ts';")).toEqual([PLAN]);
+    expect(flagged(PLAN, "export { assertWitnessed } from './evidence.ts';")).toEqual([PLAN]);
+    expect(flagged(TASK, `${OWN}ev['\\x77itnessRecordedAttempt'](e);`)).toEqual([TASK]);
   });
 
   it('flags any other server file that reaches evidence.ts in any spelling, outside tests', () => {
@@ -40,6 +47,9 @@ describe('evidence that nothing was sent', () => {
       'witnessRecordedAttempt(e);',
       'const e = raw as Witnessed<ProviderError>;',
       'const e = <Witnessed<ProviderError>>raw;',
+      "import * as ev from './steps/publish/\\x65vidence.ts';",
+      "import { witnessPublishError as f } from './steps/publish/\\u0065vidence.ts';",
+      "const ev = createRequire(import.meta.url)('./steps/publish/\\x65vidence.ts');",
     ];
     for (const text of reaches) expect(flagged(OTHER, text)).toEqual([OTHER]);
     expect(flagged(OTHER, 'const plain = 1;')).toEqual([]);
