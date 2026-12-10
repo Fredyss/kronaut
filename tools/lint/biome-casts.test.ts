@@ -17,6 +17,12 @@ const DOUBLE_CASTS = [
   'v as unknown | never as string',
   '(v as unknown)! as string',
   '(v as unknown) satisfies unknown as string',
+  '(String(v), v as unknown) as string',
+  '(v > 0 ? (v as unknown) : 0) as string',
+  '(v > 0 ? 0 : (v as never)) as string',
+  '((v as unknown) ?? 0) as string',
+  '(0 || (v as unknown)) as string',
+  '((v as unknown) && 1) as string',
 ];
 
 describe('biome cast rules', () => {
@@ -59,6 +65,8 @@ describe('biome cast rules', () => {
     ['apps/server/src/a.ts', `${DECLARED}export const n = v as never;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const n = [v as unknown] as const;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const n = v satisfies number;\n`],
+    ['apps/server/src/a.ts', `${DECLARED}export const n = (v > 0 ? 1 : 2) as number;\n`],
+    ['apps/server/src/a.ts', `${DECLARED}export const n = (v ?? 0) as number;\n`],
     ['apps/server/src/a.ts', 'export function f(x: unknown): string {\n  return String(x);\n}\n'],
   ])('allows %s', (path, code) => {
     expect(lint(path, code)).toEqual({ status: 0, rules: [] });

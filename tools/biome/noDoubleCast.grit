@@ -6,7 +6,12 @@ pattern asserted() {
     TsSatisfiesExpression(),
     TsTypeAssertionExpression(),
     JsParenthesizedExpression(expression=asserted()),
-    TsNonNullAssertionExpression(expression=asserted())
+    TsNonNullAssertionExpression(expression=asserted()),
+    JsSequenceExpression(right=asserted()),
+    JsConditionalExpression(consequent=asserted()),
+    JsConditionalExpression(alternate=asserted()),
+    JsLogicalExpression(left=asserted()),
+    JsLogicalExpression(right=asserted())
   }
 }
 
