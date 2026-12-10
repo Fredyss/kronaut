@@ -428,7 +428,7 @@ export const system_guide_tiktok_step_7 = /** @type {(inputs: System_Guide_Tikto
 };
 
 export const system_guide_tiktok_step_8 = /** @type {(inputs: System_Guide_Tiktok_Step_8Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Aby boli príspevky verejné, aplikácia musí po posúdení prejsť auditom Direct Post od TikToku. Dovtedy príspevky vidí len ich autor a každý účet, z ktorého sa uverejňuje, musí byť súkromný.`)
+	return /** @type {LocalizedString} */ (`Aby boli príspevky verejné, aplikácia musí po posúdení prejsť auditom Direct Post od TikToku. Dovtedy príspevky vidí len ich autor a každý účet, z ktorého sa uverejňuje, musí byť súkromný. Keď aplikácia audit prejde, spustite na serveri kronaut provider-app review tiktok approved, aby Kronaut ponúkol všetky úrovne súkromia.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {

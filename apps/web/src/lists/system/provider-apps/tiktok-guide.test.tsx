@@ -8,7 +8,7 @@ afterEach(() => {
   cleanup();
 });
 
-const NAME = 'tiktok';
+const NAME = 'TikTok';
 
 const TIKTOK_APP: ProviderAppState = {
   ...providerApp('tiktok', 'none'),
@@ -24,7 +24,7 @@ const TIKTOK_STEPS = [
   'Under Scopes, add each permission listed below.',
   'Under App review, explain how Kronaut uses each product and scope, upload a demo video, select Save and then "Submit for review".',
   'Copy the Client key and Client secret from Credentials and run the command below on the server.',
-  "To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private.",
+  "To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private. Once the app passes the audit, run kronaut provider-app review tiktok approved on the server so Kronaut offers every privacy level.",
 ];
 
 describe('TikTok setup guide', () => {

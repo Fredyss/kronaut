@@ -8,7 +8,7 @@ import {
   type PolicyResponse,
   policyForBrands,
 } from '../../records/approval-policy/queries.ts';
-import { channelsQuery } from '../../records/channels/queries.ts';
+import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
 import type { Post } from '../../records/posts/queries.ts';
 import type { PostScope } from './actions.ts';
 import { RequestApproval, ScheduleApproved, ScheduleUnbound } from './follow-up.tsx';
@@ -21,20 +21,27 @@ interface Viewer {
   readonly canApprove: boolean;
   readonly policy: PolicyResponse | undefined;
   readonly brandIds: readonly (string | null)[];
+  readonly channels: readonly Channel[];
 }
 
 function openedByMe(request: ApprovalRequest, me: Me): boolean {
   return request.requestedBy.kind === 'user' && request.requestedBy.id === me.user.id;
 }
 
-function OpenActions({ scope, request, viewer }: Actions) {
+function OpenActions({ scope, post, request, viewer }: Actions) {
   const selfAllowed =
     viewer.policy !== undefined &&
     policyForBrands(viewer.policy, viewer.brandIds).allowSelfApproval;
   const canDecide = viewer.canApprove && (!request.isOwnRequest || selfAllowed);
   return (
     <>
-      {canDecide ? <DecideActions scope={scope} requestId={request.id} /> : null}
+      {canDecide ? (
+        <DecideActions
+          key={request.id}
+          scope={scope}
+          source={{ request, post, channels: viewer.channels }}
+        />
+      ) : null}
       {openedByMe(request, viewer.me) ? (
         <WithdrawAction scope={scope} requestId={request.id} />
       ) : null}
@@ -81,7 +88,7 @@ export function ApprovalSection({ workspaceId, post }: { workspaceId: string; po
     return <RequestApproval scope={scope} version={post.version} again={false} />;
   }
   const canApprove = me.workspaces.find((w) => w.id === workspaceId)?.canApprove === true;
-  const viewer = { me, canApprove, policy, brandIds };
+  const viewer = { me, canApprove, policy, brandIds, channels };
   return (
     <section className="flex flex-col gap-3 rounded-xl border p-4">
       <h2 className="font-medium text-lg">{m.approval_title()}</h2>

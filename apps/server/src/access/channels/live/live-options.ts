@@ -31,9 +31,10 @@ const liveOptionsRoute = defineRoute({
     options: z.record(z.string(), z.array(OptionSchema)),
     disabled: z.array(z.string()),
     maxVideoDurationSec: z.number().nullable(),
+    appReviewed: z.boolean(),
   }),
   summary: "Read a channel's options live from the network",
-  description: `For a network whose rules ask for the account's options to be read when the post screen opens (ADR-0087): the account name, the choices per consent setting, the settings the account turned off, and the longest video it may post. Names and labels come from the network and are untrusted. At most ${LIVE_OPTIONS_PER_MINUTE} reads a minute per account (429 rate_limited). A network that can't be reached is 503 unavailable; a channel whose network has no live options is 404. Session only.`,
+  description: `For a network whose rules ask for the account's options to be read when the post screen opens (ADR-0087): the account name, the choices per consent setting, the settings the account turned off, the longest video it may post, and whether the server's app for the network passed its review (set with the provider-app review command). Names and labels come from the network and are untrusted. At most ${LIVE_OPTIONS_PER_MINUTE} reads a minute per account (429 rate_limited). A network that can't be reached is 503 unavailable; a channel whose network has no live options is 404. Session only.`,
   tags: ['channels'],
 });
 
@@ -41,6 +42,7 @@ interface LiveTarget {
   readonly entry: ProviderEntry;
   readonly read: NonNullable<ProviderEntry['runtime']['liveAccountOptions']>;
   readonly input: Parameters<NonNullable<ProviderEntry['runtime']['liveAccountOptions']>>[1];
+  readonly appReviewed: boolean;
 }
 
 function selectChannel(trx: TenantDb, workspaceId: string, accountId: string) {
@@ -50,6 +52,12 @@ function selectChannel(trx: TenantDb, workspaceId: string, accountId: string) {
       'id',
       'provider',
       'provider_app_id',
+      (eb) =>
+        eb
+          .selectFrom('provider_apps')
+          .select('review_state')
+          .whereRef('provider_apps.id', '=', 'social_accounts.provider_app_id')
+          .as('review_state'),
       'provider_account_id',
       'handle',
       'status',
@@ -138,11 +146,13 @@ async function liveTarget(
     ...(channel.handle === null ? {} : { handle: channel.handle }),
   };
   const credentials = parsedCredentials(ctx, entry, credential.value);
-  return { entry, read, input: { app: app.app, account, credentials } };
+  const appReviewed = channel.review_state === 'approved';
+  return { entry, read, input: { app: app.app, account, credentials }, appReviewed };
 }
 
-function present(options: LiveAccountOptions) {
+function present(options: LiveAccountOptions, appReviewed: boolean) {
   return {
+    appReviewed,
     nickname: options.nickname ?? null,
     avatarUrl: options.avatarUrl ?? null,
     options: Object.fromEntries(
@@ -162,7 +172,7 @@ export function bindLiveOptions(deps: ChannelRouteDeps) {
     );
     try {
       const options = await target.read(providerContext(deps, target.entry, ctx), target.input);
-      return { body: present(options) };
+      return { body: present(options, target.appReviewed) };
     } catch (err) {
       unreachable(ctx, target.entry, err);
     }

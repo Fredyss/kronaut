@@ -6,5 +6,5 @@ or {
   JsExportFromClause(source=$src)
 } as $imp where {
   $src <: r"[\x27\x22]\.{1,2}/[^\x27\x22]*\.js[\x27\x22]",
-  register_diagnostic(span=$imp, message="Relative imports use the .ts extension (CLAUDE.md code style).", severity="error")
+  register_diagnostic(span=$imp, message="Relative imports use the .ts extension.", severity="error")
 }

@@ -2,8 +2,16 @@ import { approvalsWithdraw } from '@kronaut/sdk';
 import { Button } from '@kronaut/ui';
 import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { ConsentPanels } from '../../base/providers/tiktok/consent-panels.tsx';
 import { PasswordDialog } from '../../records/auth/password-dialog.tsx';
-import { type Decision, type PostScope, useApprovalCall, useDecide } from './actions.ts';
+import {
+  type Decision,
+  decisionBody,
+  type PostScope,
+  useApprovalCall,
+  useDecide,
+} from './actions.ts';
+import { type ConsentSource, useDecideConsent } from './decide-consent.ts';
 import { approvalErrorMessage } from './messages.ts';
 
 const DECISIONS: readonly [Decision, () => string][] = [
@@ -23,22 +31,25 @@ function ErrorLine({ error }: { readonly error: unknown }) {
 
 export function DecideActions({
   scope,
-  requestId,
+  source,
 }: {
   readonly scope: PostScope;
-  readonly requestId: string;
+  readonly source: ConsentSource;
 }) {
-  const { decide, action, dialog } = useDecide(scope, requestId);
+  const { decide, action, dialog } = useDecide(scope, source.request.id);
+  const consent = useDecideConsent(scope.workspaceId, source);
+  const busy = action.isPending || dialog !== null;
   return (
     <div className="flex flex-col gap-2">
+      <ConsentPanels entries={consent.entries} disabled={busy} />
       <div className="flex flex-wrap gap-2">
         {DECISIONS.map(([decision, label], index) => (
           <Button
             key={decision}
             size="sm"
             variant={index === 0 ? 'default' : 'outline'}
-            disabled={action.isPending || dialog !== null}
-            onClick={() => decide(decision)}
+            disabled={busy || (decision === 'approve' && consent.value === null)}
+            onClick={() => decide(decisionBody(decision, consent.value ?? {}))}
           >
             {label()}
           </Button>

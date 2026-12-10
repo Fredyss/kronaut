@@ -15,6 +15,7 @@ import { toProviderFailure } from '@kronaut/providers/failure';
 import { Temporal } from 'temporal-polyfill';
 import { createBaseContext, type ProviderEntry } from '../../base/providers/providers.ts';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
+import { type PullOutcome, pullFailure, resumeAt } from './failure-policy.ts';
 import { deferFollowerRead, pullFollowers } from './followers.ts';
 import { pullPlanOf, stepInside } from './seed.ts';
 import {
@@ -32,9 +33,7 @@ import {
   endPulls,
   insertSnapshots,
   latestSnapshots,
-  type PullOutcome,
   purgeSnapshots,
-  resumeAt,
   type Snapshot,
   settlePull,
   snapshotKey,
@@ -72,7 +71,7 @@ interface Fetched {
 function outcomeOf(result: RowResult): PullOutcome | null {
   if (result.kind === 'unread') return null;
   if (result.kind === 'metrics') return 'advance';
-  return result.error.kind === 'permanent' ? 'done' : 'transient';
+  return pullFailure(result.error);
 }
 
 // A provider may read only part of the batch to stay in its budget; the rest stays due.

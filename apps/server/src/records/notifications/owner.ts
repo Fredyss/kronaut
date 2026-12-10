@@ -11,14 +11,14 @@ export interface Owner {
 }
 
 export function ownerOf(ctx: RequestContext, workspaceId: string): Owner {
-  const decision = ctx.authorize('posts:read', { workspaceId });
+  const scope = ctx.readScope('posts:read', workspaceId).filter();
   const principal = ctx.principal;
   if (principal?.kind !== 'user')
     throw new HttpError('internal', 'No user is bound to this request.');
   return {
     workspaceId,
     userId: principal.userId,
-    scope: decision.kind === 'allow_scoped' ? decision.scope : null,
+    scope,
   };
 }
 

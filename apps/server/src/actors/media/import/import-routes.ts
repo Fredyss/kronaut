@@ -48,9 +48,11 @@ export function importRoutes(): BoundRoute[] {
       const workspaceId = internalId('workspace', params.workspaceId);
       const importId = internalId('mediaImport', params.importId);
       // Same reasoning as media.get: nothing here carries a brand, location or account.
-      if (ctx.authorize('media:read', { workspaceId }).kind === 'allow_scoped') {
-        throw new MediaError('forbidden', 'media is not available to restricted principals');
-      }
+      ctx
+        .readScope('media:read', workspaceId)
+        .refuse(
+          () => new MediaError('forbidden', 'media is not available to restricted principals'),
+        );
       return { body: await ctx.tenant((trx) => findImport(trx, workspaceId, importId)) };
     }),
   ];

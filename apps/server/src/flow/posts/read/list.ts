@@ -1,4 +1,4 @@
-import type { DocJson } from '@kronaut/compose';
+import { storedDoc } from '@kronaut/compose';
 import { defineRoute } from '@kronaut/contract';
 import { type AccessScope, decodePublicId, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
@@ -162,7 +162,7 @@ function summaryOf(post: PostRow, { main, destinations, tags }: SummaryParts): P
     scheduleTz: post.schedule_tz,
     tags: tags.map(tagFields),
     updatedAt: iso(post.updated_at),
-    excerpt: main === undefined ? '' : excerptOf(main.doc as unknown as DocJson),
+    excerpt: main === undefined ? '' : excerptOf(storedDoc(main.doc)),
     mediaCount: Number(main?.media_count ?? 0),
     destinations: destinations.map((d) => ({
       id: encodePublicId('destination', d.id),
@@ -221,8 +221,7 @@ export function listRoutes(): BoundRoute[] {
   return [
     bindRoute(postListRoute, async ({ params, query }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const decision = ctx.authorize('posts:read', { workspaceId });
-      const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+      const scope = ctx.readScope('posts:read', workspaceId).filter();
       const filter = listFilter(query);
       if (filter.group !== undefined && hidesGroups(ctx.principal))
         throw denyError('scope_missing');

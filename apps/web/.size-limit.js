@@ -68,6 +68,7 @@ const LAZY = {
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],
   'standing approvals shared JS': [['standing', 'reauthenticate'], '6 KB'],
+  'TikTok consent JS': ['consent', '4 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 

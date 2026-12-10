@@ -1,5 +1,6 @@
 import { defineRoute } from '@kronaut/contract';
 import {
+  byKind,
   type ChatRuntime,
   type ConnectedAccount,
   decodePublicId,
@@ -86,13 +87,21 @@ async function lookUp(
     if (!isProviderFailure(err)) throw err;
     const { error } = err;
     ctx.logger.warn({ kind: error.kind }, 'telegram channel connect failed');
-    if (error.kind === 'app_config') {
-      await markAppMisconfigured(deps.db, { appId, workspaceId });
-      throw appConfig();
-    }
-    if (error.kind === 'permanent' && CHAT_CODES.has(error.code)) throw chatIssue(error.code);
-    if (error.kind === 'permanent') throw chatIssue('provider_rejected');
-    throw new HttpError('unavailable', 'Telegram could not be reached. Try again later.');
+    const unreachable = async () =>
+      new HttpError('unavailable', 'Telegram could not be reached. Try again later.');
+    throw await byKind<Promise<HttpError>>(error, {
+      app_config: async () => {
+        await markAppMisconfigured(deps.db, { appId, workspaceId });
+        return appConfig();
+      },
+      permanent: async ({ code }) => chatIssue(CHAT_CODES.has(code) ? code : 'provider_rejected'),
+      transient: unreachable,
+      ambiguous: unreachable,
+      rate_limited: unreachable,
+      duplicate: unreachable,
+      auth_expired: unreachable,
+      auth_revoked: unreachable,
+    });
   }
 }
 

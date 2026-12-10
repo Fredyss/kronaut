@@ -1,12 +1,11 @@
-import { isCreditsDepleted, type PostMetric, type ProviderError, toDate } from '@kronaut/core';
+import { type PostMetric, type ProviderError, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
+import { type PullOutcome, resumeAt } from './failure-policy.ts';
 import { type PullPlan, pullSteps } from './seed.ts';
 
 export const MAX_ATTEMPTS = 3;
-const MAX_DEFER_HOURS = 3;
-const CREDITS_DEFER_HOURS = 24;
 
 export interface DueRow {
   readonly destinationId: string;
@@ -173,8 +172,6 @@ export async function insertSnapshots(
   return Number(result.numInsertedOrUpdatedRows ?? 0n);
 }
 
-export type PullOutcome = 'advance' | 'transient' | 'done';
-
 export interface PullScope {
   readonly workspaceId: string;
   readonly now: Temporal.Instant;
@@ -237,16 +234,6 @@ export async function endPulls(
       rows.map((row) => row.destinationId),
     )
     .execute();
-}
-
-export function resumeAt(now: Temporal.Instant, error: ProviderError | null): Date {
-  if (isCreditsDepleted(error)) return toDate(now.add({ hours: CREDITS_DEFER_HOURS }));
-  if (error?.kind !== 'rate_limited') return toDate(now.add({ hours: 1 }));
-  const floor = now.add({ minutes: 15 });
-  const ceiling = now.add({ hours: MAX_DEFER_HOURS });
-  const reset = Temporal.Instant.compare(error.resetAt, ceiling) < 0 ? error.resetAt : ceiling;
-  const at = Temporal.Instant.compare(reset, floor) > 0 ? reset : floor;
-  return toDate(at);
 }
 
 export async function deferPulls(

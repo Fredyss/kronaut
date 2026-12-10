@@ -51,6 +51,9 @@
     }
   ],
   "provider_app_not_found": "no provider app has this id",
+  "provider_app_missing": "no active {provider} app is registered on this server",
+  "review_state_invalid": "the review state must be unknown, development, in_review, approved or limited",
+  "expected_review_args": "expected a provider and a review state",
   "key_not_found": "no key with this kid for this app",
   "key_not_next": "only a next key can be activated; this one is {status}",
   "key_active": "an active key cannot be deleted; activate a next key first",

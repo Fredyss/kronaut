@@ -51,7 +51,7 @@ export async function revokeStanding(
   workspaceId: string,
   id: string,
 ): Promise<void> {
-  ctx.authorize('channels:read', { workspaceId });
+  ctx.readScope('channels:read', workspaceId).entryGate();
   const row = await readStanding(trx, workspaceId, id);
   if (!(await mayRevoke(trx, ctx, workspaceId, row))) {
     throw new HttpError('forbidden', 'You may not revoke this standing approval.');

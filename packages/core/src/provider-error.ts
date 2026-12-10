@@ -12,6 +12,17 @@ export type ProviderError =
   | { kind: 'auth_revoked' }
   | { kind: 'app_config'; code: string; detail?: string };
 
+type ProviderErrorKind = ProviderError['kind'];
+
+export type ByKind<T> = {
+  readonly [K in ProviderErrorKind]: (error: Extract<ProviderError, { kind: K }>) => T;
+};
+
+export function byKind<T>(error: ProviderError, table: ByKind<T>): T {
+  const outcome = table[error.kind] as (error: ProviderError) => T;
+  return outcome(error);
+}
+
 function describe(error: ProviderError): string {
   return error.kind === 'permanent' || error.kind === 'app_config'
     ? `${error.kind}:${error.code}`

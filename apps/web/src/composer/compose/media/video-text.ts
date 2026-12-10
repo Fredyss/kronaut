@@ -17,7 +17,8 @@ type DurationFormatCtor = new (
 
 // Intl.DurationFormat isn't in the es2024 lib yet, and older browsers lack it.
 function durationFormat(): DurationFormatCtor | undefined {
-  return (Intl as unknown as { readonly DurationFormat?: DurationFormatCtor }).DurationFormat;
+  const intl: typeof Intl & { readonly DurationFormat?: DurationFormatCtor } = Intl;
+  return intl.DurationFormat;
 }
 
 export function formatDuration(ms: number, locale: string): string {

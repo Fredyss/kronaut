@@ -15,6 +15,7 @@ secrets/
 playwright-report/
 test-results/
 .auth/
+/.verify/
 *.tsbuildinfo
 .claude/worktrees/
 .claude/settings.local.json

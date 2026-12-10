@@ -1,14 +1,9 @@
-import {
-  type Action,
-  authorize,
-  type Decision,
-  type Principal,
-  type Resource,
-} from '@kronaut/core';
+import { type Action, authorize, type Decision, type Principal } from '@kronaut/core';
 import { type Actor, actorSetting, type TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../../base/http/errors.ts';
+import type { ResourceFor } from '../../../base/http/read-scope.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { schedulerPrincipal } from '../../../steps/publish/principal.ts';
 
@@ -28,7 +23,11 @@ export interface OwnerActing
   extends Pick<RequestContext, 'principal' | 'accessScope' | 'now' | 'authorize'> {
   readonly actor: Actor;
   readonly principal: Principal;
-  decide(action: Action, resource: Resource, approval: 'exempt' | 'approved' | 'missing'): Decision;
+  readonly decide: <A extends Action>(
+    action: A,
+    resource: ResourceFor<A>,
+    approval: 'exempt' | 'approved' | 'missing',
+  ) => Decision;
 }
 
 export function ownerColumns(principal: Principal | null) {

@@ -75,6 +75,11 @@ export default defineConfig({
               test: /\/src\/records\/standing-approvals\/(?:covered|notice|revoke-button|standing-row|writes)\.tsx?$/,
               includeDependenciesRecursively: false,
             },
+            {
+              name: 'consent',
+              test: /\/src\/base\/providers\/tiktok\/(?!.*\.test\.)[^/]+\.tsx?$/,
+              includeDependenciesRecursively: false,
+            },
           ],
         },
         chunkFileNames: (chunk) =>

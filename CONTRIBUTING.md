@@ -8,7 +8,7 @@ Bug reports and feature ideas are welcome as GitHub issues. Report security prob
 
 ## Pull requests and the CLA
 
-External pull requests **can't be merged yet**. Every contribution will need a signed Contributor License Agreement (CLA), which lets the licensor keep relicensing the project, for example under the Apache-2.0 future license that [FSL-1.1-ALv2](LICENSE.md) grants. A CLA bot will ask you to sign on your pull request once it's set up. Until then, please open an issue to discuss a change instead of sending code.
+External pull requests **can't be merged yet**. Every contribution will need a signed Contributor License Agreement (CLA), which lets the licensor offer the project under other terms beside [AGPL-3.0-only](LICENSE.md), such as a commercial licence. A CLA bot will ask you to sign on your pull request once it's set up. Until then, please open an issue to discuss a change instead of sending code.
 
 ## Clean-room rule
 

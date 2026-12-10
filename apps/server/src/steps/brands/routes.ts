@@ -79,8 +79,7 @@ export function brandRoutes(): BoundRoute[] {
   return [
     bindRoute(brandListRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const decision = ctx.authorize('brands:read', { workspaceId });
-      const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+      const scope = ctx.readScope('brands:read', workspaceId).filter();
       const rows = await ctx.tenant((trx) => listBrands(trx, workspaceId, scope));
       return { body: { items: rows.map(brandDto) } };
     }),

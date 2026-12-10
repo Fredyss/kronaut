@@ -3,14 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "AGPL-3.0-only",
   "packageManager": "pnpm@12.14.0",
   "engines": {
     "node": ">=24.11"
   },
   "scripts": {
     "check": "biome check . && jscpd && tsc -b && vitest run && pnpm licenses:check",
-    "gate": "pnpm check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
+    "gate": "pnpm check && pnpm gen:check && node tools/adr-check/check.ts && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
     "lint": "biome check .",
     "dup": "jscpd --reporters console",
     "fallow": "fallow audit",
@@ -22,8 +22,14 @@
     "tlds:update": "node tools/tlds/update.ts",
     "clean": "tsc -b --clean",
     "test:db": "vitest run --config vitest.db.config.ts",
+    "verify:launch": "node apps/server/e2e/verify/launch.ts",
+    "verify:doctor": "node apps/server/e2e/verify/doctor.ts",
+    "verify:drive": "node apps/server/e2e/verify/drive.ts",
+    "verify:cleanup": "node apps/server/e2e/verify/cleanup.ts",
     "test:e2e": "pnpm --filter @kronaut/web build && pnpm --filter @kronaut/server exec playwright test -c e2e/playwright.config.ts",
-    "gen:api": "node apps/server/scripts/gen-openapi.ts && pnpm --filter @kronaut/sdk gen"
+    "gen:api": "node apps/server/scripts/gen-openapi.ts && pnpm --filter @kronaut/sdk gen",
+    "gen:check": "pnpm --filter @kronaut/sdk gen && node tools/gen-check/check.ts",
+    "prepare": "git config core.hooksPath tools/git-hooks || echo \"pre-push hook NOT set up: git could not write core.hooksPath here\""
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",

@@ -163,7 +163,7 @@
 - **Length:**
   - sk/cs UI strings run ~20–35% longer than English, so there are no fixed-width buttons.
   - Playwright visual snapshots run in `cs` (the longest).
-  - The `cs` visual snapshots are **not in yet**. Today `pnpm test:e2e` (`apps/server/e2e/`) runs a Chromium smoke suite against the real server, the built web app and a throwaway Postgres: setting the first password and signing in and out, the channel list, scheduling a post with Slovak diacritics, and the display name and language settings.
+  - The `cs` visual snapshots are **not in yet**. Today `pnpm test:e2e` (`apps/server/e2e/`) runs a Chromium smoke suite against the real server, the built web app and a throwaway Postgres: setting the first password and signing in and out, the channel list, scheduling a post with Slovak diacritics, and the display name and language settings. It also runs every drive of the agent's UI check ([Verify the UI](../../tools/verify/README.md)): the composer, the calendar post menu, API keys, the add-channel dialog and approvals.
 - **Server-side text:** notification emails and API error `message` use the same message catalog. The CLI has its own catalog in the same package (`messages/cli/`), so operator strings never ship to the browser. The machine-readable `code` stays English.
 - **Translation flow:**
   - English source → AI draft → native review by you.

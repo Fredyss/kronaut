@@ -5,6 +5,7 @@ export default defineConfig({
     include: [
       '{apps,packages}/*/src/**/*.test.{ts,tsx}',
       'apps/server/e2e/proof/*.test.ts',
+      'apps/server/e2e/verify/*.test.ts',
       'tools/**/*.test.ts',
     ],
     exclude: ['**/*.db.test.ts', '**/node_modules/**'],
