@@ -74,7 +74,7 @@ Local `fallow` compares against `origin/main`, CI against the PR's base: on a st
 
 ## 8. A PR takes at most two review rounds
 
-#267 took 23 commits and 15 review threads. 11 threads sat on one regex lint that was added mid-PR, and each round found a new way past it or a new false positive. Every fix was a patch to the same mechanism, so every round reopened it. A round is the reviews of one head commit: the routine review it starts plus any `reviewer` sub-agent run on it. The PR's first review is round one; for a new check, the review of its design is round one. A push that only fixes red CI, with no change for a finding, starts no round. These steps stop that:
+#267 took 23 commits and 15 review threads. 11 threads sat on one regex lint that was added mid-PR, and each round found a new way past it or a new false positive. Every fix was a patch to the same mechanism, so every round reopened it. A round is the reviews of one head commit: the routine review it starts plus any `reviewer` sub-agent run on it. The PR's first review is round one; for a new check, the review of its design is round one. A push that only fixes red CI, with no change for a finding, starts no round: findings on its routine review count toward the current round. These steps stop that:
 
 - **Design before code.** A new check, guard or branded type starts with a design in the PR body: what it defends against, what it does not catch, and a table of cases. One review of that design comes before any code.
 - **A new mechanism is a new PR.** When a finding needs a mechanism that was not in the plan, open its own PR. Don't grow the current one.
