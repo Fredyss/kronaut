@@ -26,7 +26,6 @@ export class OAuthError extends Error {
 const FROM_API: Partial<Record<ApiErrorCode, OAuthErrorCode>> = {
   invalid_request: 'invalid_request',
   unsupported_media_type: 'invalid_request',
-  payload_too_large: 'invalid_request',
   unavailable: 'temporarily_unavailable',
   rate_limited: 'rate_limited',
 };

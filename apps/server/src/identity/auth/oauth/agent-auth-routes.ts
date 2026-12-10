@@ -7,7 +7,7 @@ import { registerClient } from './clients.ts';
 import { AGENT_AUTH_PATHS } from './endpoints.ts';
 import { exchange } from './exchange.ts';
 import { metadataRoutes } from './metadata-routes.ts';
-import { clientMetadata, grantTypes } from './registration.ts';
+import { clientMetadata, GRANT_TYPES } from './registration.ts';
 import { revokeToken } from './revoke.ts';
 import type { OAuthDeps } from './tokens.ts';
 
@@ -144,7 +144,7 @@ export function agentAuthRoutes(deps: AgentAuthDeps): BoundRoute[] {
             client_name: client.name,
             redirect_uris: [...client.redirectUris],
             token_endpoint_auth_method: 'none' as const,
-            grant_types: grantTypes(body),
+            grant_types: [...GRANT_TYPES],
             response_types: ['code'],
           },
         };

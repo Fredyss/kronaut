@@ -203,6 +203,7 @@ describe('dynamic client registration', () => {
     });
     expect(((await codeOnly.json()) as Record<string, unknown>).grant_types).toEqual([
       'authorization_code',
+      'refresh_token',
     ]);
   });
 

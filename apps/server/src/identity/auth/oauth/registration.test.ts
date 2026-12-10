@@ -46,6 +46,8 @@ describe('clientMetadata', () => {
       'invalid_client_metadata',
     ],
     [{ redirect_uris: [REDIRECT], response_types: ['token'] }, 'invalid_client_metadata'],
+    [{ redirect_uris: [REDIRECT], grant_types: ['refresh_token'] }, 'invalid_client_metadata'],
+    [{ redirect_uris: [REDIRECT], grant_types: [] }, 'invalid_client_metadata'],
   ] as const)('refuses %j with %s', (req, error) => {
     expect(refusal(req)).toBe(error);
   });
