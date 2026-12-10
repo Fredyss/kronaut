@@ -24,10 +24,10 @@ function accountFilter(query: SummaryQuery, scope: AccessScope | null): AccountF
 export function bindSummary(): BoundRoute {
   return bindRoute(summaryRoute, async ({ params, query }, ctx) => {
     const workspaceId = pathId('workspace', params.workspaceId);
-    const decision = ctx.authorize('analytics:read', { workspaceId });
+    const scope = ctx.readScope('analytics:read', workspaceId).filter();
     if (query.group !== undefined && hidesGroups(ctx.principal)) throw denyError('scope_missing');
     const range = dayRange({ from: query.from, to: query.to }, ctx.now);
-    const filter = accountFilter(query, decision.kind === 'allow_scoped' ? decision.scope : null);
+    const filter = accountFilter(query, scope);
     if (filter === 'unknown') return { body: emptySummary(range) };
     const showPosts = !grantLacks(ctx.principal, 'posts:read');
     const body = await ctx.tenant((trx) =>
