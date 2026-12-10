@@ -82,6 +82,10 @@
     {
       "path": "./tools/biome/noRelativeJsImport.grit",
       "includes": ["**"]
+    },
+    {
+      "path": "./tools/biome/noUnknownCast.grit",
+      "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/testing.ts", "!**/testing/**"]
     }
   ],
   "formatter": {
@@ -132,6 +136,7 @@
         "noDangerouslySetInnerHtml": "error"
       },
       "suspicious": {
+        "noExplicitAny": "error",
         "noImportCycles": "error"
       },
       "style": {
