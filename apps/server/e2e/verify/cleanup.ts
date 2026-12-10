@@ -36,7 +36,9 @@ async function stop(pid: number): Promise<string> {
   const exited = await waitForExit(pid);
   if (!exited) {
     sendSignal(pid, 'SIGKILL');
-    await waitForExit(pid);
+    if (!(await waitForExit(pid))) {
+      return `pid ${pid} survived SIGKILL; its files are kept. Run cleanup again once it is gone`;
+    }
   }
   releaseAll(pid);
   if (exited) return `stopped pid ${pid}; evidence kept in .verify/evidence`;

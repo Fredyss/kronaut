@@ -62,7 +62,7 @@ A claim that the UI works names the run folder and the screenshot that shows it.
 pnpm verify:cleanup
 ```
 
-- Running: stops the instance, waits for it to exit (SIGKILL after 15 s), then removes only that launch's state and session and releases its lock, so a launch started meanwhile keeps its own. It keeps `.verify/evidence/`.
+- Running: stops the instance, waits for it to exit (SIGKILL after 15 s), then removes only that launch's state and session and releases its lock, so a launch started meanwhile keeps its own. A pid that survives SIGKILL keeps its files. It keeps `.verify/evidence/`.
 - Stale, broken or none: signals nothing, removes `state.json` and the session files of the stored launch and of every launch that is gone, and marks the lock released unless a live launch holds it. It keeps the session of a live pid that isn't the stored one: a launch still signing in removes its own when it stops; for a reused pid the file goes at the first cleanup after that process exits.
 - Starting or unanswered: changes nothing and says what to do.
 - A pid it may not signal: changes nothing and says so.
