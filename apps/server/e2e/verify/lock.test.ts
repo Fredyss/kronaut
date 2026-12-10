@@ -72,6 +72,12 @@ describe('claimLaunch', () => {
     expect(claim).toEqual({ claimed: false, by: 'another launch' });
   });
 
+  it('reports a failed create as an error, not as a lost race', () => {
+    const d = dir();
+    mkdirSync(join(d, `launch-1.lock.${process.pid}.tmp`));
+    expect(() => takeOver(process.pid, NOW, d, 0)).toThrow(/EISDIR/);
+  });
+
   it('releases only its own lock', () => {
     const d = dir();
     const lockFile = join(d, 'launch-1.lock');

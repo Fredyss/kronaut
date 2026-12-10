@@ -97,7 +97,8 @@ export function takeOver(pid: number, nowMs: number, dir: string, observed: numb
   const next = lockFile(dir, observed + 1);
   try {
     createLock(next, JSON.stringify({ pid, at: nowMs }));
-  } catch {
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
     const winner = parseLock(readLock(next));
     return { claimed: false, by: winner === null ? 'another launch' : `pid ${winner.pid}` };
   }
