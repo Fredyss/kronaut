@@ -1,6 +1,7 @@
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId, SELF_ACTION } from '@kronaut/core';
 import * as z from 'zod';
+import { DEFAULT_SOURCE_URL } from '../../base/config/config.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
@@ -78,6 +79,7 @@ const meRoute = defineRoute({
     user: UserSchema,
     instanceAdmin: z.boolean(),
     instanceAdminsConfigured: z.boolean(),
+    sourceUrl: z.string(),
     workspaces: z.array(
       z.object({ id: z.string(), name: z.string(), role: z.string(), canApprove: z.boolean() }),
     ),
@@ -86,7 +88,7 @@ const meRoute = defineRoute({
   tags: ['auth'],
 });
 
-export type AuthDeps = Pick<HttpDeps, 'db' | 'keys' | 'instanceAdmins'>;
+export type AuthDeps = Pick<HttpDeps, 'db' | 'keys' | 'instanceAdmins' | 'sourceUrl'>;
 
 function bindLogin(deps: AuthDeps) {
   return bindRoute(loginRoute, async ({ body }, ctx) => {
@@ -179,6 +181,7 @@ function bindMe(deps: AuthDeps) {
         user,
         instanceAdmin: isInstanceAdmin(deps.instanceAdmins, user.email),
         instanceAdminsConfigured: (deps.instanceAdmins ?? []).length > 0,
+        sourceUrl: deps.sourceUrl ?? DEFAULT_SOURCE_URL,
         workspaces: sorted.map((w) => ({
           id: encodePublicId('workspace', w.workspace_id),
           name: w.name,

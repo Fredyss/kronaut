@@ -20,6 +20,7 @@ const VALUES = {
 interface Flags {
   readonly instanceAdmin?: boolean;
   readonly instanceAdminsConfigured?: boolean;
+  readonly sourceUrl?: string;
 }
 
 function me(role: string, flags: Flags) {
@@ -136,5 +137,14 @@ describe('instance admins hint', () => {
     mount('/settings/account', me('owner', { instanceAdmin: false }));
     expect(await screen.findByRole('link', { name: 'Tags' })).toBeDefined();
     expect(queryHints()).toHaveLength(0);
+  });
+});
+
+describe('source code link', () => {
+  it('links every member to the source the server names', async () => {
+    mount('/settings/account', me('viewer', { sourceUrl: 'https://git.example.test/fork' }));
+    const link = await screen.findByRole('link', { name: 'Source code' });
+    expect(link.getAttribute('href')).toBe('https://git.example.test/fork');
+    expect(link.getAttribute('target')).toBe('_blank');
   });
 });
