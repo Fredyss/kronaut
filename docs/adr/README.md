@@ -93,7 +93,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 |---|---|
 | [0017](0017-phase-0-gate-bluesky-and-instagram.md) | Phase 0 gate: Bluesky and Instagram |
 | [0018](0018-phase-1-provider-set.md) | ~~Phase 1 provider set~~ Superseded by 0052 |
-| [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams |
+| [0025](0025-owner-first-product-with-agency-seams.md) | Owner-first product with agency seams; amended by 0091 (the licence no longer blocks competing hosting) |
+| [0091](0091-agpl-licence.md) | Kronaut is licensed under AGPL-3.0-only from 2026-12-10; earlier versions keep FSL-1.1-ALv2; the name isn't licensed; CLA kept for a commercial licence beside it (amends 0025) |
 | [0035](0035-bluesky-confidential-oauth-client.md) | Bluesky confidential OAuth client |
 | [0036](0036-provider-manifest-contract.md) | Provider manifest contract; amended by 0073, extended by 0079, 0082 and 0087 |
 | [0037](0037-analytics-snapshots.md) | Analytics snapshots |

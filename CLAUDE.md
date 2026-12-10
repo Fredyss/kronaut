@@ -95,4 +95,4 @@ Read [Fixing review findings](docs/guides/fixing-review-findings.md) once per se
 
 ## Licence
 
-FSL-1.1-ALv2 (`LICENSE.md`, `NOTICE`), with Frederik Schlentc as licensor. The repo is public ([Licensing](docs/architecture/12-licensing.md)). External PRs aren't merged until the CLA bot is set up ([CONTRIBUTING](CONTRIBUTING.md)). Write everything as if it were public: never commit secrets, personal hostnames or IPs.
+AGPL-3.0-only (`LICENSE.md`, `NOTICE`; [ADR-0091](docs/adr/0091-agpl-licence.md)), with Frederik Schlentc as licensor. The repo is public ([Licensing](docs/architecture/12-licensing.md)). External PRs aren't merged until the CLA bot is set up ([CONTRIBUTING](CONTRIBUTING.md)). Write everything as if it were public: never commit secrets, personal hostnames or IPs.
