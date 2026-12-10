@@ -55,7 +55,7 @@ function recordedDuplicate(attempt: RecordedAttempt, facts: PlanFacts): Plan | u
 }
 
 function recordedFailure(error: ProviderError, facts: PlanFacts): Plan {
-  return plan({ kind: 'failure', error: witness(error) }, facts);
+  return plan({ kind: 'failure', error: witness(error, 'recorded_attempt') }, facts);
 }
 
 export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan | undefined {
@@ -82,7 +82,7 @@ export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan |
       return retry(
         'rate_limited',
         'rate_limited',
-        recordedRefusal(facts, witness({ outcome: attempt.outcome })),
+        recordedRefusal(facts, witness({ outcome: attempt.outcome }, 'recorded_attempt')),
         {
           retryAfter: attempt.retry_after === null ? undefined : instant(attempt.retry_after),
         },

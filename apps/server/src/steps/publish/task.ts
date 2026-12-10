@@ -69,7 +69,7 @@ export async function runPublish(deps: PublishDeps, job: DestinationJob): Promis
   try {
     result = fromOutcome(await entry.runtime.publish(run.ctx, claimed.claimed.input));
   } catch (err) {
-    const error = witness(toProviderFailure(err, run.effect()).error);
+    const error = witness(toProviderFailure(err, run.effect()).error, 'publish_error');
     result = { kind: 'failure', error };
     if (
       error.kind === 'auth_expired' &&

@@ -1,7 +1,7 @@
 import type { DestinationState, ItemAnchor, ProviderError, StateReason } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import { backoffMs, type RandomInt } from './backoff.ts';
-import { assertWitnessed, type Witnessed } from './evidence.ts';
+import { assertWitnessed, type Source, type Witnessed } from './evidence.ts';
 import type { RefreshOutcome } from './refresh/refresh.ts';
 import type { Probed } from './verify/verify-run.ts';
 
@@ -86,28 +86,38 @@ type ResendFacts = AttemptFacts &
 
 type Refusal = Extract<ProviderError, { readonly kind: 'transient' | 'rate_limited' }>;
 
-function provenNotSent(facts: PlanFacts, evidence: object, holds: boolean): ResendFacts {
+function provenNotSent(
+  facts: PlanFacts,
+  evidence: object,
+  from: readonly Source[],
+  holds: boolean,
+): ResendFacts {
   if (!facts.afterPublic) return facts;
-  assertWitnessed(evidence, holds);
+  assertWitnessed(evidence, from, holds);
   return { ...facts, notSent: { [NOT_SENT]: 'provider_refused' } };
 }
 
 export function refusedByProvider(facts: PlanFacts, error: Witnessed<Refusal>): ResendFacts {
-  return provenNotSent(facts, error, error.kind === 'transient' || error.kind === 'rate_limited');
+  return provenNotSent(
+    facts,
+    error,
+    ['publish_error', 'recorded_attempt'],
+    error.kind === 'transient' || error.kind === 'rate_limited',
+  );
 }
 
 export function recordedRefusal(
   facts: PlanFacts,
   attempt: Witnessed<{ readonly outcome: 'rate_limited' }>,
 ): ResendFacts {
-  return provenNotSent(facts, attempt, attempt.outcome === 'rate_limited');
+  return provenNotSent(facts, attempt, ['recorded_attempt'], attempt.outcome === 'rate_limited');
 }
 
 export function verifiedAbsent(
   facts: AttemptFacts,
   probed: Extract<Probed, { readonly kind: 'absent' }>,
 ): ResendFacts {
-  assertWitnessed(probed, probed.kind === 'absent');
+  assertWitnessed(probed, ['verify_answer'], probed.kind === 'absent');
   return { ...facts, afterPublic: true, notSent: { [NOT_SENT]: 'verified_absent' } };
 }
 

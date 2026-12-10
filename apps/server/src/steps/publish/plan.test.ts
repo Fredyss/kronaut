@@ -41,8 +41,9 @@ describe('plan', () => {
     const after = facts(true);
     // @ts-expect-error a retry after the public mark needs a not-sent proof
     const unproven = () => retry('transient_error', 'retry_not_sent', after);
+    const ambiguousError = witness({ kind: 'ambiguous' } as const, 'publish_error');
     // @ts-expect-error an ambiguous failure is no proof that nothing was sent
-    const ambiguous = () => refusedByProvider(after, witness({ kind: 'ambiguous' }));
+    const ambiguous = () => refusedByProvider(after, ambiguousError);
     // @ts-expect-error a refusal nobody witnessed is no proof either
     const unwitnessed = () => refusedByProvider(after, { kind: 'transient' });
     // @ts-expect-error a failure enters the plan only as a witnessed one
@@ -57,7 +58,7 @@ describe('plan', () => {
       });
     const refused = [unproven, ambiguous, unwitnessed, failure, absent, forged];
     expect(refused.map((call) => typeof call)).toEqual(Array(6).fill('function'));
-    const transient = witness({ kind: 'transient' } as const);
+    const transient = witness({ kind: 'transient' } as const, 'publish_error');
     expect(
       retry('transient_error', 'retry_not_sent', refusedByProvider(after, transient)),
     ).toMatchObject({ state: 'retry_wait', reason: 'transient_error' });
@@ -65,11 +66,16 @@ describe('plan', () => {
       state: 'retry_wait',
     });
     expect(
-      retry('absent_verified', 'verify_absent', verifiedAbsent(after, witness({ kind: 'absent' }))),
+      retry(
+        'absent_verified',
+        'verify_absent',
+        verifiedAbsent(after, witness({ kind: 'absent' }, 'verify_answer')),
+      ),
     ).toMatchObject({ state: 'retry_wait' });
-    expect(plan({ kind: 'failure', error: witness({ kind: 'ambiguous' }) }, after).state).toBe(
-      'verifying',
-    );
+    expect(
+      plan({ kind: 'failure', error: witness({ kind: 'ambiguous' }, 'publish_error') }, after)
+        .state,
+    ).toBe('verifying');
     const before = { ...after, afterPublic: false } as const;
     expect(
       retry('transient_error', 'retry_not_sent', refusedByProvider(before, transient)).state,
@@ -80,7 +86,7 @@ describe('plan', () => {
   it('refuses evidence that only a cast or a copy made witnessed', () => {
     const after = facts(true);
     const cast = { kind: 'transient' } as Witnessed<{ readonly kind: 'transient' }>;
-    const real = witness({ kind: 'ambiguous' } as const);
+    const real = witness({ kind: 'ambiguous' } as const, 'publish_error');
     const relabeled = { ...real, kind: 'transient' } as const;
     const absent = { kind: 'absent' } as Witnessed<{ readonly kind: 'absent' }>;
     expect(() => refusedByProvider(after, cast)).toThrow(/not witnessed/);
@@ -92,10 +98,10 @@ describe('plan', () => {
 
   it('refuses witnessed evidence of the wrong kind, and witnessed evidence cannot change', () => {
     const after = facts(true);
-    const ambiguous = witness({ kind: 'ambiguous' } as const);
+    const ambiguous = witness({ kind: 'ambiguous' } as const, 'publish_error');
     const asRefusal = ambiguous as unknown as Witnessed<{ readonly kind: 'transient' }>;
     const asAbsent = ambiguous as unknown as Witnessed<{ readonly kind: 'absent' }>;
-    const sent = witness({ outcome: 'ok' } as const);
+    const sent = witness({ outcome: 'ok' } as const, 'recorded_attempt');
     const asRecorded = sent as unknown as Witnessed<{ readonly outcome: 'rate_limited' }>;
     expect(() => refusedByProvider(after, asRefusal)).toThrow(/does not show/);
     expect(() => verifiedAbsent(after, asAbsent)).toThrow(/does not show/);
@@ -104,12 +110,21 @@ describe('plan', () => {
     expect(plan({ kind: 'failure', error: ambiguous }, after).state).toBe('verifying');
   });
 
-  it('retries a recorded rate limit after the public mark only when it was witnessed', () => {
+  it('retries a recorded rate limit after the public mark only when the record was witnessed', () => {
     const after = facts(true);
-    const recorded = witness({ outcome: 'rate_limited' } as const);
+    const recorded = witness({ outcome: 'rate_limited' } as const, 'recorded_attempt');
     expect(retry('rate_limited', 'rate_limited', recordedRefusal(after, recorded)).state).toBe(
       'retry_wait',
     );
+    const fromProvider = witness(
+      { kind: 'ambiguous', outcome: 'rate_limited' } as const,
+      'publish_error',
+    );
+    expect(() => recordedRefusal(after, fromProvider)).toThrow(/does not show/);
+    const answered = witness({ kind: 'transient' } as const, 'verify_answer');
+    expect(() => refusedByProvider(after, answered)).toThrow(/does not show/);
+    const refusal = witness({ kind: 'absent' } as const, 'publish_error');
+    expect(() => verifiedAbsent(after, refusal)).toThrow(/does not show/);
     const unrecorded = { outcome: 'rate_limited' } as Witnessed<{
       readonly outcome: 'rate_limited';
     }>;

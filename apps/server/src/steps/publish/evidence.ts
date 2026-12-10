@@ -2,14 +2,19 @@ declare const WITNESSED: unique symbol;
 
 export type Witnessed<T> = T & { readonly [WITNESSED]: true };
 
-const witnessed = new WeakSet<object>();
+export type Source = 'publish_error' | 'verify_answer' | 'recorded_attempt';
 
-export function witness<T extends object>(value: T): Witnessed<T> {
-  witnessed.add(Object.freeze(value));
+const witnessed = new WeakMap<object, Source>();
+
+export function witness<T extends object>(value: T, source: Source): Witnessed<T> {
+  witnessed.set(Object.freeze(value), source);
   return value as Witnessed<T>;
 }
 
-export function assertWitnessed(value: object, holds: boolean): void {
-  if (!witnessed.has(value)) throw new Error('evidence that nothing was sent was not witnessed');
-  if (!holds) throw new Error('witnessed evidence does not show that nothing was sent');
+export function assertWitnessed(value: object, from: readonly Source[], holds: boolean): void {
+  const source = witnessed.get(value);
+  if (source === undefined) throw new Error('evidence that nothing was sent was not witnessed');
+  if (!from.includes(source) || !holds) {
+    throw new Error('witnessed evidence does not show that nothing was sent');
+  }
 }

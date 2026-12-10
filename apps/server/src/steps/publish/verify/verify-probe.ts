@@ -73,7 +73,7 @@ export async function probe(deps: PublishDeps, run: VerifyRun): Promise<Probed> 
     }
     if (runtime.verify === undefined) return inconclusive('verify_unsupported');
     const outcome = await runtime.verify(ctx, call.input);
-    if (outcome.kind === 'absent') return witness({ kind: 'absent' });
+    if (outcome.kind === 'absent') return witness({ kind: 'absent' }, 'verify_answer');
     if (outcome.kind !== 'found') return { kind: outcome.kind };
     return found(outcome);
   } catch (err) {
