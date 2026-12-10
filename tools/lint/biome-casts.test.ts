@@ -23,6 +23,8 @@ const DOUBLE_CASTS = [
   '((v as unknown) ?? 0) as string',
   '(0 || (v as unknown)) as string',
   '((v as unknown) && 1) as string',
+  'v as never',
+  '<never>v',
 ];
 
 describe('biome cast rules', () => {
@@ -62,7 +64,6 @@ describe('biome cast rules', () => {
     ['apps/server/src/posts/testing.ts', `${DECLARED}export const s = v as unknown as string;\n`],
     ['packages/db/src/testing/a.ts', `${DECLARED}export const s = v as unknown as string;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const u = v as unknown;\n`],
-    ['apps/server/src/a.ts', `${DECLARED}export const n = v as never;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const n = [v as unknown] as const;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const n = v satisfies number;\n`],
     ['apps/server/src/a.ts', `${DECLARED}export const n = (v > 0 ? 1 : 2) as number;\n`],

@@ -17,7 +17,9 @@ pattern asserted() {
 
 or {
   TsAsExpression(expression=asserted()),
-  TsTypeAssertionExpression(expression=asserted())
+  TsTypeAssertionExpression(expression=asserted()),
+  TsAsExpression(ty=TsNeverType()),
+  TsTypeAssertionExpression(ty=TsNeverType())
 } as $cast where {
-  register_diagnostic(span=$cast, message="A cast of a cast hides a type error; narrow the value with a type guard or fix the type.", severity="error")
+  register_diagnostic(span=$cast, message="A cast to never or of a cast hides a type error; narrow the value with a type guard or fix the type.", severity="error")
 }
