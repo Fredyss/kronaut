@@ -2,7 +2,7 @@ import type { ProviderError, VerifyMode } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import { backoffMs, type RandomInt } from '../backoff.ts';
 import { anchorOf } from '../chain.ts';
-import { witness } from '../evidence.ts';
+import { witnessRecordedAttempt } from '../evidence.ts';
 import {
   type AttemptOutcome,
   type Plan,
@@ -55,7 +55,7 @@ function recordedDuplicate(attempt: RecordedAttempt, facts: PlanFacts): Plan | u
 }
 
 function recordedFailure(error: ProviderError, facts: PlanFacts): Plan {
-  return plan({ kind: 'failure', error: witness(error, 'recorded_attempt') }, facts);
+  return plan({ kind: 'failure', error: witnessRecordedAttempt(error) }, facts);
 }
 
 export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan | undefined {
@@ -82,7 +82,7 @@ export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan |
       return retry(
         'rate_limited',
         'rate_limited',
-        recordedRefusal(facts, witness({ outcome: attempt.outcome }, 'recorded_attempt')),
+        recordedRefusal(facts, witnessRecordedAttempt({ outcome: attempt.outcome })),
         {
           retryAfter: attempt.retry_after === null ? undefined : instant(attempt.retry_after),
         },

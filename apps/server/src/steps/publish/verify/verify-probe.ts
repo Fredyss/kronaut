@@ -3,7 +3,7 @@ import { toProviderFailure } from '@kronaut/providers/failure';
 import { sql } from 'kysely';
 import { SYSTEM } from '../../../access/post-access/lock.ts';
 import { createBaseContext, PROVIDER_EGRESS } from '../../../base/providers/providers.ts';
-import { witness } from '../evidence.ts';
+import { witnessVerifyAnswer } from '../evidence.ts';
 import { errorFields } from '../plan.ts';
 import { StepRefused } from '../run/context.ts';
 import type { PublishDeps } from '../task.ts';
@@ -73,7 +73,7 @@ export async function probe(deps: PublishDeps, run: VerifyRun): Promise<Probed> 
     }
     if (runtime.verify === undefined) return inconclusive('verify_unsupported');
     const outcome = await runtime.verify(ctx, call.input);
-    if (outcome.kind === 'absent') return witness({ kind: 'absent' }, 'verify_answer');
+    if (outcome.kind === 'absent') return witnessVerifyAnswer({ kind: 'absent' });
     if (outcome.kind !== 'found') return { kind: outcome.kind };
     return found(outcome);
   } catch (err) {

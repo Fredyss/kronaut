@@ -10,29 +10,31 @@ describe('evidence that nothing was sent', () => {
     expect(witnessFiles(serverSources(ROOT))).toEqual([...WITNESSES.keys()].sort());
   });
 
-  it('is witnessed in each listed file only as the source listed for it', () => {
+  it('is witnessed in each listed file only by its own function', () => {
     expect(misnamedWitnesses(serverSources(ROOT))).toEqual([]);
   });
 
-  it('flags a listed file that names another source or passes a source that is not a literal', () => {
+  it('flags a listed file that names another witness function or reaches evidence.ts whole', () => {
     const task = 'apps/server/src/steps/publish/task.ts';
     const flagged = (text: string) => misnamedWitnesses(new Map([[task, text]]));
-    expect(flagged("witness(error, 'publish_error');")).toEqual([]);
-    expect(flagged("witness(error, 'recorded_attempt');")).toEqual([task]);
-    expect(flagged('witness(error, source);')).toEqual([task]);
-    expect(flagged("witness(a, 'publish_error');\nwitness(b, kind);")).toEqual([task]);
+    const own = "import { witnessPublishError } from './evidence.ts';\n";
+    expect(flagged(`${own}witnessPublishError(error);`)).toEqual([]);
+    expect(flagged("import { witnessPublishError as w } from './evidence.ts';\nw(e);")).toEqual([]);
+    expect(flagged('const e = error;')).toEqual([task]);
+    expect(flagged(`${own}witnessRecordedAttempt(error);`)).toEqual([task]);
+    expect(flagged(`${own}// witnessVerifyAnswer\nwitnessPublishError(e);`)).toEqual([task]);
+    expect(
+      flagged(`${own}import { witnessRecordedAttempt as w } from './evidence.ts';\nw(e);`),
+    ).toEqual([task]);
+    expect(flagged(`${own}witness(error, 'recorded_attempt');`)).toEqual([task]);
+    expect(
+      flagged(`${own}import * as ev from './evidence.ts';\nev['witness' + 'RecordedAttempt'](e);`),
+    ).toEqual([task]);
     expect(
       flagged(
-        "import { type Witnessed, witness } from './evidence.ts';\nwitness(\n  toFailure(err, run.effect()).error,\n  'publish_error',\n);",
+        `${own}const ev = await import('./evidence.ts');\nev['witness' + 'Verify' + 'Answer'](e);`,
       ),
-    ).toEqual([]);
-    const s = 'const s = row.source;\n';
-    expect(flagged(`${s}witness(error, s);\nif (x === 'publish_error') {}`)).toEqual([task]);
-    expect(flagged(`${s}// 'publish_error'\nwitness(error, s);`)).toEqual([task]);
-    expect(flagged("import { witness as w } from './evidence.ts';\nw(error, s);")).toEqual([task]);
-    expect(flagged('witness.call(undefined, error, s);')).toEqual([task]);
-    expect(flagged('const f = witness;\nf(error, s);')).toEqual([task]);
-    expect(flagged("witness(error, ('recorded' + '_attempt') as Source);")).toEqual([task]);
+    ).toEqual([task]);
   });
 
   it('finds a witness call in any form and a cast to Witnessed, outside tests and evidence.ts', () => {
@@ -43,6 +45,8 @@ describe('evidence that nothing was sent', () => {
       ['apps/server/src/d.ts', 'const e = raw as Witnessed<ProviderError>;'],
       ['apps/server/src/e.ts', 'const e = <Witnessed<ProviderError>>raw;'],
       ['apps/server/src/f.ts', "import type { Witnessed } from './evidence.ts';"],
+      ['apps/server/src/g.ts', "import { witnessVerifyAnswer } from './evidence.ts';"],
+      ['apps/server/src/h.ts', "const ev = await import('../publish/evidence.ts');"],
       ['apps/server/src/a.test.ts', 'witness(e);'],
       ['apps/server/src/steps/publish/evidence.ts', 'return value as Witnessed<T>;'],
     ]);
@@ -52,6 +56,8 @@ describe('evidence that nothing was sent', () => {
       'apps/server/src/c.ts',
       'apps/server/src/d.ts',
       'apps/server/src/e.ts',
+      'apps/server/src/g.ts',
+      'apps/server/src/h.ts',
     ]);
   });
 });
