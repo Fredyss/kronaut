@@ -4,8 +4,8 @@
 - **Date:** 2026-12-10
 - **Deciders:** Frederik Schlentc
 - **Area:** Tenancy & data
-- **Amends:** [ADR-0088](0088-oauth-sign-in-for-mcp-clients.md) (its "Instance-wide tables" rule, for `oauth_codes` only), [ADR-0056](0056-least-privilege-global-tables-third-revision.md) (its entry-point list)
-- **Enforced by:** the database tests TEN-04 to TEN-07 (`packages/db/test/privileges.sql`), which compare the live grants, policies and definer functions with these lists
+- **Amends:** [ADR-0088](0088-oauth-sign-in-for-mcp-clients.md) (its "Instance-wide tables" rule, for `oauth_codes` only), [ADR-0056](0056-least-privilege-global-tables-third-revision.md) (its entry-point list and the scope of `purge_instance_retention`)
+- **Enforced by:** the database tests in `packages/db/test/privileges.sql`: TEN-04 for the `oauth_codes` policy and grants and for `oauth_clients` being default-deny, TEN-05 for the definer function list
 
 ## Decision
 
@@ -15,10 +15,10 @@ ADR-0056's entry points gain six `SECURITY DEFINER` functions for `kronaut_app`:
 
 | Function | Purpose |
 |---|---|
-| `oauth_client_register`, `oauth_client_put_document`, `oauth_client_find`, `oauth_client_consented` | Create, refresh, read and mark consented an `oauth_clients` row; the only way to reach that table. |
+| `oauth_client_register`, `oauth_client_put_document`, `oauth_client_find`, `oauth_client_consented` | Create, refresh, read and mark consented an `oauth_clients` row. With the purge, the only way to reach that table. |
 | `auth_lookup_oauth_code`, `auth_lookup_oauth_token` | Resolve a code or token hash to its workspace (and grant), and nothing else. The caller then works inside `withTenant()`. |
 
-The purge of both tables stays in `purge_instance_retention`. This rules out reading or writing an OAuth code across workspaces outside those two lookups.
+`purge_instance_retention` widens to delete expired `oauth_codes` rows, though that table is a tenant table, and unused `oauth_clients` rows. Reading or writing OAuth codes across workspaces is allowed only in `auth_lookup_oauth_code` and that purge.
 
 ## Why
 
