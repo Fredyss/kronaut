@@ -77,6 +77,25 @@ describe('loadServerConfig', () => {
     );
   });
 
+  it('points at the upstream source unless KRONAUT_SOURCE_URL names a fork', () => {
+    expect(load({}).sourceUrl).toBe('https://github.com/Fredyss/kronaut');
+    expect(load({ KRONAUT_SOURCE_URL: 'https://git.example.test/fork' }).sourceUrl).toBe(
+      'https://git.example.test/fork',
+    );
+  });
+
+  it('refuses a source url that is not https or carries credentials', () => {
+    for (const value of [
+      'git.example.test/fork',
+      'http://git.example.test/fork',
+      'https://u:p@git.example.test/fork',
+    ]) {
+      expect(failure(() => load({ KRONAUT_SOURCE_URL: value })).variable).toBe(
+        'KRONAUT_SOURCE_URL',
+      );
+    }
+  });
+
   it('needs both Access settings or neither', () => {
     expect(failure(() => load({ ACCESS_AUD: 'aud' })).variable).toBe('ACCESS_TEAM_DOMAIN');
     expect(

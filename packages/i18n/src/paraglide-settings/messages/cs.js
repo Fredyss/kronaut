@@ -193,6 +193,7 @@
 /** @typedef {{}} Settings_Short_Links_TitleInputs */
 /** @typedef {{}} Settings_Short_Links_UnauthorizedInputs */
 /** @typedef {{}} Settings_Short_Links_UnreachableInputs */
+/** @typedef {{}} Settings_Source_Code_LinkInputs */
 /** @typedef {{}} Settings_System_TitleInputs */
 /** @typedef {{ color: NonNullable<unknown> }} Settings_Tag_ColorInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Settings_Tag_Color_OfInputs */
@@ -1065,6 +1066,10 @@ export const settings_short_links_unauthorized = /** @type {(inputs: Settings_Sh
 
 export const settings_short_links_unreachable = /** @type {(inputs: Settings_Short_Links_UnreachableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Služba není dostupná. Zkontrolujte adresu a zkuste to znovu.`)
+};
+
+export const settings_source_code_link = /** @type {(inputs: Settings_Source_Code_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zdrojový kód`)
 };
 
 export const settings_system_title = /** @type {(inputs: Settings_System_TitleInputs) => LocalizedString} */ () => {

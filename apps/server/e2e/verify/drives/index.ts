@@ -3,6 +3,7 @@ import { approvals } from './approvals.ts';
 import { calendarPostMenu } from './calendar-post-menu.ts';
 import { channelConnect } from './channel-connect.ts';
 import { composer } from './composer.ts';
+import { sourceCodeLink } from './source-code-link.ts';
 import type { Drive } from './support.ts';
 
 export const drives: Readonly<Record<string, Drive>> = {
@@ -11,4 +12,5 @@ export const drives: Readonly<Record<string, Drive>> = {
   'api-keys': apiKeys,
   'channel-connect': channelConnect,
   approvals,
+  'source-code-link': sourceCodeLink,
 };

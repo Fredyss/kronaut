@@ -228,6 +228,7 @@ async function startApi(boot: Boot): Promise<void> {
     clock,
     publicBaseUrl: config.publicUrl.origin,
     instanceAdmins: config.instanceAdmins,
+    sourceUrl: config.sourceUrl,
     readiness: async () => !state.stopping && (await workerAlive(db)),
     ...API_SIGN_IN,
     routeBodyLimits: API_BODY_LIMITS,

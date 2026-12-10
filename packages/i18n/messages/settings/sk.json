@@ -378,5 +378,6 @@
   "settings_webhooks_nav": "Webhooky",
   "settings_api_keys_nav": "API kľúče",
   "settings_provider_guides_hint": "Návody na nastavenie aplikácií sietí potrebujú váš e-mail v KRONAUT_INSTANCE_ADMINS.",
-  "settings_provider_guides_hint_link": "Návod na vlastné hosťovanie"
+  "settings_provider_guides_hint_link": "Návod na vlastné hosťovanie",
+  "settings_source_code_link": "Zdrojový kód"
 }

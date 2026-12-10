@@ -366,5 +366,6 @@
   "settings_webhooks_nav": "Webhooks",
   "settings_api_keys_nav": "API keys",
   "settings_provider_guides_hint": "Network app setup guides need your email in KRONAUT_INSTANCE_ADMINS.",
-  "settings_provider_guides_hint_link": "Self-hosting guide"
+  "settings_provider_guides_hint_link": "Self-hosting guide",
+  "settings_source_code_link": "Source code"
 }
