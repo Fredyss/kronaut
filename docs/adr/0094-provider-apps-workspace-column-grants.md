@@ -13,7 +13,7 @@ ADR-0056's `provider_apps` row for `kronaut_app` reads in full:
 
 | Table | Access |
 |---|---|
-| `provider_apps` | `SELECT`; `INSERT` per-instance apps (`instance_host <> ''`) and the current workspace's apps (ADR-0067), never setting or changing `workspace_id`; `UPDATE` of these columns only: `status`, `last_verified_at`; the client secret `client_secret_ciphertext`, `client_secret_nonce`, `client_secret_wrapped_dek`, `kek_version`; the bot token `bot_token_ciphertext`, `bot_token_nonce`, `bot_token_wrapped_dek`, `bot_token_kek_version`; and `bot_username`. |
+| `provider_apps` | `SELECT`; `INSERT` per-instance apps (`instance_host <> ''`) and the current workspace's apps (ADR-0067), with `workspace_id` always the current workspace and never changed afterwards; `UPDATE` of these columns only: `status`, `last_verified_at`; the client secret `client_secret_ciphertext`, `client_secret_nonce`, `client_secret_wrapped_dek`, `kek_version`; the bot token `bot_token_ciphertext`, `bot_token_nonce`, `bot_token_wrapped_dek`, `bot_token_kek_version`; and `bot_username`. |
 
 Column grants reach every row, so the row rules stay as they are: `workspace_app_update` keeps updates of a workspace app to the current workspace's rows; `app_health` keeps updates of an instance app away from `disabled`, and `trg_provider_app_instance_guard` keeps them to `status` and `last_verified_at`. `bot_username` is display data that is set only with a sealed bot token.
 
@@ -23,7 +23,7 @@ Migrations `0039_workspace_provider_apps.sql` and `0045_workspace_app_bot_token.
 
 ## Rejected
 
-- A table-level `UPDATE` grant limited by the policies and the trigger alone: the trigger guards only instance rows, so on its own workspace's rows the app could rewrite `client_id` or `provider`. The column grant is the only guard there.
+- A table-level `UPDATE` grant limited by the policies and the trigger alone: the trigger guards only instance rows, and the permissive `app_health` `WITH CHECK` admits `workspace_id IS NULL`, so on its own workspace's rows the app could rewrite `client_id` or `provider`, or set `workspace_id` to NULL and make its app instance-wide. The column grant is the only guard there.
 - Keep `bot_username` out of the grant and read it from `getMe` each time: a Bot API call on every page that shows the app, for a name that changes only when the token does.
 
 ## Revisit when
