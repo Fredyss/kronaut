@@ -42,6 +42,12 @@ describe('evidence that nothing was sent', () => {
     ).toEqual([TASK]);
     expect(flagged(TASK, `${OWN}export default witnessPublishError;`)).toEqual([TASK]);
     expect(flagged(PLAN, `${assertion}import type * as ev from './evidence.ts';`)).toEqual([PLAN]);
+    expect(
+      flagged(
+        PLAN,
+        `${assertion}import { createRequire } from 'node:module';\nconst ev = createRequire(import.meta.url)('./evidence.ts');`,
+      ),
+    ).toEqual([PLAN]);
     expect(flagged(TASK, `${OWN}ev['\\x77itnessRecordedAttempt'](e);`)).toEqual([TASK]);
   });
 
@@ -59,12 +65,15 @@ describe('evidence that nothing was sent', () => {
       "import * as ev from './steps/publish/\\x65vidence.ts';",
       "import { witnessPublishError as f } from './steps/publish/\\u0065vidence.ts';",
       "const ev = createRequire(import.meta.url)('./steps/publish/\\x65vidence.ts');",
+      "import * as ev from './steps/publish/\\x65vidence\\x2ets';",
+      "log('loading\\u2026');",
     ];
     for (const text of reaches) expect(flagged(OTHER, text)).toEqual([OTHER]);
     expect(flagged(OTHER, 'assertWitnessed(v, [], true);')).toEqual([OTHER]);
     expect(flagged(OTHER, 'const plain = 1;')).toEqual([]);
     expect(flagged(OTHER, "const p = 'C:\\\\xampp\\\\app.js';")).toEqual([]);
     expect(flagged(OTHER, "log('the witness of a click');")).toEqual([]);
+    expect(flagged(OTHER, 'const SECRET = /^[\\x21-\\x7e]+$/;')).toEqual([]);
     expect(flagged('apps/server/src/x.test.ts', 'witnessRecordedAttempt(e);')).toEqual([]);
   });
 });

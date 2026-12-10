@@ -15,13 +15,13 @@ const NAMES_WITNESS =
   /\b(?:witness(?:PublishError|VerifyAnswer|RecordedAttempt)|assertWitnessed)\b/g;
 const CASTS_TO_WITNESSED = /\bas\s+Witnessed\b|<\s*Witnessed\s*</;
 const LISTED_FORBIDS =
-  /\bimport\s*(?:type\s*)?\*[^;]*evidence|\bexport\s*(?:type\s*)?(?:\*|\{)|\bexport\s+default\b|\bimport\s*\(|\brequire\s*\(|\\[ux]/;
-const ESCAPED_PATH = /['"`][^'"`\n]*(?<!\\)\\[ux][^'"`\n]*\.[cm]?[jt]sx?['"`]/;
+  /\bimport\s*(?:type\s*)?\*[^;]*evidence|\bexport\s*(?:type\s*)?(?:\*|\{)|\bexport\s+default\b|\bimport\s*\(|require\s*\(|createRequire|getBuiltinModule|node:module|\\[ux]/;
+const ESCAPED_STRING = /['"`][^'"`\n]*(?<!\\)\\[ux][^'"`\n]*['"`]/;
 
 function isMisuse(file: string, source: string): boolean {
   const named = [...source.matchAll(NAMES_WITNESS)].map(([name]) => name);
   if (!EVIDENCE_USERS.has(file)) {
-    return MENTIONS_EVIDENCE.test(source) || named.length > 0 || ESCAPED_PATH.test(source);
+    return MENTIONS_EVIDENCE.test(source) || named.length > 0 || ESCAPED_STRING.test(source);
   }
   const own = EVIDENCE_USERS.get(file);
   const ownMissing = own !== undefined && !named.includes(own);
