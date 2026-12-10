@@ -6,16 +6,17 @@ const EVIDENCE_USERS: ReadonlyMap<string, string | undefined> = new Map([
   ['apps/server/src/steps/publish/task.ts', 'witnessPublishError'],
   ['apps/server/src/steps/publish/verify/verify-probe.ts', 'witnessVerifyAnswer'],
   ['apps/server/src/steps/publish/verify/verify-decision.ts', 'witnessRecordedAttempt'],
-  ['apps/server/src/steps/publish/plan.ts', undefined],
+  ['apps/server/src/steps/publish/plan.ts', 'assertWitnessed'],
   ['apps/server/src/steps/publish/verify/verify-run.ts', undefined],
 ]);
 
 const MENTIONS_EVIDENCE = /evidence/i;
-const NAMES_WITNESS = /\bwitness(?:PublishError|VerifyAnswer|RecordedAttempt)?\b/g;
+const NAMES_WITNESS =
+  /\b(?:witness(?:PublishError|VerifyAnswer|RecordedAttempt)|assertWitnessed)\b/g;
 const CASTS_TO_WITNESSED = /\bas\s+Witnessed\b|<\s*Witnessed\s*</;
 const LISTED_FORBIDS =
-  /\bimport\s*\*[^;]*evidence|\bexport\s*(?:\*|(?:type\s*)?\{[^}]*\})[^;]*evidence|\bimport\s*\(|\brequire\s*\(|\\[ux]/;
-const ESCAPED_PATH = /['"`][^'"`\n]*\\[ux][^'"`\n]*\.[cm]?[jt]sx?['"`]/;
+  /\bimport\s*(?:type\s*)?\*[^;]*evidence|\bexport\s*(?:type\s*)?(?:\*|\{)|\bexport\s+default\b|\bimport\s*\(|\brequire\s*\(|\\[ux]/;
+const ESCAPED_PATH = /['"`][^'"`\n]*(?<!\\)\\[ux][^'"`\n]*\.[cm]?[jt]sx?['"`]/;
 
 function isMisuse(file: string, source: string): boolean {
   const named = [...source.matchAll(NAMES_WITNESS)].map(([name]) => name);
