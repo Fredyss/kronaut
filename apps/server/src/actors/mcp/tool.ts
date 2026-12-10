@@ -59,6 +59,12 @@ function pathParams(route: Route): Record<string, z.ZodType> {
 // A key's consent is refused (ADR-0087), so no tool shows the field.
 const SESSION_ONLY_FIELD = 'consent';
 
+function isDiscriminable(
+  schema: z.ZodType | undefined,
+): schema is z.ZodType & z.core.$ZodTypeDiscriminable {
+  return schema !== undefined && schema._zod.propValues !== undefined;
+}
+
 function keyBody(body: z.ZodType): z.ZodType {
   if (body instanceof z.ZodObject) {
     if (!Object.hasOwn(body.shape, SESSION_ONLY_FIELD)) return body;
@@ -67,10 +73,11 @@ function keyBody(body: z.ZodType): z.ZodType {
   if (body instanceof z.ZodDiscriminatedUnion) {
     const options = body.options.map((option) => keyBody(option as z.ZodType));
     if (options.every((option, i) => option === body.options[i])) return body;
-    return z.discriminatedUnion(
-      body._zod.def.discriminator,
-      options as unknown as Parameters<typeof z.discriminatedUnion>[1],
-    );
+    const [first, ...rest] = options;
+    if (!isDiscriminable(first) || !rest.every(isDiscriminable)) {
+      throw new Error('a discriminated union option lost its discriminator');
+    }
+    return z.discriminatedUnion(body._zod.def.discriminator, [first, ...rest]);
   }
   return body;
 }

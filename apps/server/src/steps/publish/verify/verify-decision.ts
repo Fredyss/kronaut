@@ -1,14 +1,16 @@
-import type { VerifyMode } from '@kronaut/core';
+import type { ProviderError, VerifyMode } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import { backoffMs, type RandomInt } from '../backoff.ts';
 import { anchorOf } from '../chain.ts';
+import { witnessRecordedAttempt } from '../evidence.ts';
 import {
   type AttemptOutcome,
   type Plan,
   type PlanFacts,
   plan,
-  refusedByProvider,
+  recordedRefusal,
   retry,
+  verifiedAbsent,
 } from '../plan.ts';
 import { instant, type Probed, type VerifyRun } from './verify-run.ts';
 
@@ -49,7 +51,11 @@ function recordedPublished(attempt: RecordedAttempt, facts: PlanFacts): Plan | u
 function recordedDuplicate(attempt: RecordedAttempt, facts: PlanFacts): Plan | undefined {
   return attempt.remote_id === null
     ? undefined
-    : plan({ kind: 'failure', error: { kind: 'duplicate', remoteId: attempt.remote_id } }, facts);
+    : recordedFailure({ kind: 'duplicate', remoteId: attempt.remote_id }, facts);
+}
+
+function recordedFailure(error: ProviderError, facts: PlanFacts): Plan {
+  return plan({ kind: 'failure', error: witnessRecordedAttempt(error) }, facts);
 }
 
 export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan | undefined {
@@ -60,31 +66,30 @@ export function recordedPlan(attempt: RecordedAttempt, facts: PlanFacts): Plan |
     case 'duplicate':
       return recordedDuplicate(attempt, facts);
     case 'permanent':
-      return plan(
-        {
-          kind: 'failure',
-          error: { kind: 'permanent', code: attempt.error_code ?? 'permanent', ...detail },
-        },
+      return recordedFailure(
+        { kind: 'permanent', code: attempt.error_code ?? 'permanent', ...detail },
         facts,
       );
     case 'auth_expired':
     case 'auth_revoked':
-      return plan({ kind: 'failure', error: { kind: attempt.outcome } }, facts);
+      return recordedFailure({ kind: attempt.outcome }, facts);
     case 'app_config':
-      return plan(
-        {
-          kind: 'failure',
-          error: { kind: 'app_config', code: attempt.error_code ?? 'app_config', ...detail },
-        },
+      return recordedFailure(
+        { kind: 'app_config', code: attempt.error_code ?? 'app_config', ...detail },
         facts,
       );
     case 'rate_limited':
-      return retry('rate_limited', 'rate_limited', refusedByProvider(facts, 'rate_limited'), {
-        retryAfter: attempt.retry_after === null ? undefined : instant(attempt.retry_after),
-      });
+      return retry(
+        'rate_limited',
+        'rate_limited',
+        recordedRefusal(facts, witnessRecordedAttempt({ outcome: attempt.outcome })),
+        {
+          retryAfter: attempt.retry_after === null ? undefined : instant(attempt.retry_after),
+        },
+      );
     case 'retry_not_sent':
       return attempt.error_code === 'transient' || attempt.error_code === 'ambiguous'
-        ? plan({ kind: 'failure', error: { kind: attempt.error_code, ...detail } }, facts)
+        ? recordedFailure({ kind: attempt.error_code, ...detail }, facts)
         : undefined;
     default:
       return undefined;
@@ -118,16 +123,15 @@ export function settlement(
     };
   }
   if (probed.kind === 'absent' && run.mode !== null && ID_MODES.has(run.mode)) {
-    const planned = retry('absent_verified', 'verify_absent', {
-      afterPublic: true,
-      notSent: 'verified_absent',
+    const facts = {
       attemptCount: run.attemptCount,
       deadlineAt: run.deadlineAt,
       now,
       random,
       asyncElapsedMs: null,
       asyncGiveUpAfterMs: null,
-    });
+    };
+    const planned = retry('absent_verified', 'verify_absent', verifiedAbsent(facts, probed));
     return { kind: 'apply', plan: planned };
   }
   if (Temporal.Instant.compare(now, run.windowEnd) >= 0) {

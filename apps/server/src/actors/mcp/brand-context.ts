@@ -1,4 +1,4 @@
-import { type DocJson, toPlainText } from '@kronaut/compose';
+import { storedDoc, toPlainText } from '@kronaut/compose';
 import * as z from 'zod';
 import type { RouteReply } from '../../base/http/request.ts';
 import { BRAND_PARTS, type BrandContextResult } from './results.ts';
@@ -76,7 +76,7 @@ export async function gatherBrandContext(invoke: Invoke): Promise<RouteReply> {
 }
 
 function plain(saved: SavedText) {
-  return untrusted('post', toPlainText(saved.doc as unknown as DocJson));
+  return untrusted('post', toPlainText(storedDoc(saved.doc)));
 }
 
 function signaturesOf(groupChannels: readonly Channel[], savedTexts: readonly SavedText[]) {

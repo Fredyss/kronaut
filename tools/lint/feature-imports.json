@@ -158,6 +158,7 @@
   "web/actions/post-actions -> composer/compose/leave-guard.tsx",
   "web/actions/post-actions -> composer/compose/preview/preview.tsx",
   "web/actions/post-actions -> records/channels/queries.ts",
+  "web/actions/post-actions -> records/posts/doc.ts",
   "web/actions/post-actions -> records/posts/post-media.ts",
   "web/actions/post-actions -> records/posts/post-signature.ts",
   "web/actions/post-actions -> records/posts/queries.ts",

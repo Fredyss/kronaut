@@ -18,7 +18,7 @@ export function browserLanguage(): string | undefined {
 export function firstDayOfWeek(locale: Locale, language: string | undefined): number {
   if (locale !== 'en' || language === undefined) return MONDAY;
   try {
-    const tag = new Intl.Locale(language) as unknown as WeekInfoSource;
+    const tag: Intl.Locale & WeekInfoSource = new Intl.Locale(language);
     const first = (tag.getWeekInfo?.() ?? tag.weekInfo)?.firstDay;
     return first !== undefined && first >= 1 && first <= 7 ? first : MONDAY;
   } catch {
