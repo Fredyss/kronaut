@@ -106,9 +106,11 @@ export function mediaRoutes(deps: MediaRouteDeps): BoundRoute[] {
       const workspaceId = internalId('workspace', params.workspaceId);
       const mediaId = internalId('media', params.mediaId);
       // Media carries no brand, location or account, so a scoped read has nothing to filter on.
-      if (ctx.authorize('media:read', { workspaceId }).kind === 'allow_scoped') {
-        throw new MediaError('forbidden', 'media is not available to restricted principals');
-      }
+      ctx
+        .readScope('media:read', workspaceId)
+        .refuse(
+          () => new MediaError('forbidden', 'media is not available to restricted principals'),
+        );
       const asset = await ctx.tenant((trx) =>
         findLibraryAsset(trx, deps.signer, workspaceId, mediaId),
       );

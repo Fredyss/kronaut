@@ -221,8 +221,7 @@ export function listRoutes(): BoundRoute[] {
   return [
     bindRoute(postListRoute, async ({ params, query }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const decision = ctx.authorize('posts:read', { workspaceId });
-      const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+      const scope = ctx.readScope('posts:read', workspaceId).filter();
       const filter = listFilter(query);
       if (filter.group !== undefined && hidesGroups(ctx.principal))
         throw denyError('scope_missing');

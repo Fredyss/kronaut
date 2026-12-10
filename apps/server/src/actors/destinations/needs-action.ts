@@ -193,8 +193,7 @@ export function needsActionRoutes(): BoundRoute[] {
   return [
     bindRoute(needsActionRoute, async ({ params, query }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
-      const decision = ctx.authorize('posts:read', { workspaceId });
-      const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+      const scope = ctx.readScope('posts:read', workspaceId).filter();
       const limit = limitOf(query);
       const brand = brandFilter(query.brand);
       if (query.group !== undefined && hidesGroups(ctx.principal)) throw denyError('scope_missing');

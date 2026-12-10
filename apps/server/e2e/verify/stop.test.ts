@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -67,6 +67,18 @@ describe('releaseInstance', () => {
     releaseInstance(OLD, d);
     expect(heldLaunch(d)?.pid).toBe(process.pid);
     expect(readState(d).kind).toBe('running');
+    expect(existsSync(authFile(OLD, d))).toBe(false);
+  });
+
+  it("releases the stopped launch's own state, session and lock", () => {
+    const d = dir();
+    claimLaunch(process.pid, NOW, d);
+    writeState({ pid: process.pid, baseUrl: 'http://localhost:1', startedAt: 'x' }, d);
+    writeFileSync(authFile(process.pid, d), '{}');
+    releaseInstance(process.pid, d);
+    expect(heldLaunch(d)).toBeNull();
+    expect(readState(d).kind).toBe('none');
+    expect(existsSync(authFile(process.pid, d))).toBe(false);
   });
 });
 

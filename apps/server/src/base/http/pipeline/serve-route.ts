@@ -72,7 +72,7 @@ export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Res
   const scopeInput = accessScope === undefined ? {} : { accessScope };
   const target = tenantOf(principal);
   const owed = preauthorize({ route: bound, principal, target, now, scopeInput });
-  const state: RequestState = { owed, shared: null };
+  const state: RequestState = { owed, shared: null, unusedReads: 0 };
   const authorized = { ...req, cookies, principal, session, scopeInput, target, state };
   return await finish(kernel, await prepare(kernel, authorized));
 }

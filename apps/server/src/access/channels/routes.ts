@@ -30,8 +30,7 @@ function bindList(deps: ChannelRouteDeps) {
   return bindRoute(channelListRoute, async ({ params }, ctx) => {
     const workspaceId = decodePublicId('workspace', params.workspaceId);
     if (workspaceId === null) throw new HttpError('not_found', 'Not found.');
-    const decision = ctx.authorize('channels:read', { workspaceId });
-    const scope = decision.kind === 'allow_scoped' ? decision.scope : null;
+    const scope = ctx.readScope('channels:read', workspaceId).filter();
     const options = {
       scope,
       hideSignatures: grantLacks(ctx.principal, 'posts:read'),

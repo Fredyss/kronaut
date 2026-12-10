@@ -5,6 +5,7 @@ import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
+import type { NarrowedResource } from '../read-scope.ts';
 import { type BoundRoute, bindRoute } from '../request.ts';
 import { createContext, preauthorize } from './context.ts';
 import { execute } from './execute.ts';
@@ -52,8 +53,16 @@ function owed(restricted: boolean): boolean {
   return preauthorize(entry(restricted));
 }
 
-function scopedContext(state = { owed: preauthorize(entry(true)), shared: null }) {
-  const input = entry(true);
+function fresh(restricted: boolean) {
+  return { owed: owed(restricted), shared: null, unusedReads: 0 };
+}
+
+function scopedContext(state = fresh(true)) {
+  return context(true, state);
+}
+
+function context(restricted: boolean, state = fresh(restricted)) {
+  const input = entry(restricted);
   return createContext({
     ...input,
     db: DB as unknown as Database,
@@ -85,22 +94,79 @@ describe('preauthorize', () => {
     );
   });
 
-  it('lets the handler through once it authorizes the scoped read', async () => {
+  it('lets the handler through once it applies the read scope', async () => {
     const ctx = scopedContext();
     const result = await ctx.tenant(async () => {
-      expect(ctx.authorize('posts:read', { workspaceId: WORKSPACE }).kind).toBe('allow_scoped');
+      expect(ctx.readScope('posts:read', WORKSPACE).filter()).toEqual(SCOPE);
       return 1;
     });
     expect(result).toBe(1);
   });
 
+  it('refuses a read scope the handler takes but never applies', async () => {
+    const ctx = scopedContext();
+    const run = ctx.tenant(async () => {
+      ctx.readScope('posts:read', WORKSPACE);
+      return 1;
+    });
+    await expect(run).rejects.toThrow(
+      'route probe.read read a workspace without applying its read scope',
+    );
+  });
+
+  it('counts each read scope once, so using one twice does not cover another', async () => {
+    const ctx = scopedContext();
+    const run = ctx.tenant(async () => {
+      const used = ctx.readScope('posts:read', WORKSPACE);
+      ctx.readScope('posts:read', WORKSPACE);
+      used.filter();
+      used.entryGate();
+      return 1;
+    });
+    await expect(run).rejects.toThrow('without applying its read scope');
+  });
+
+  it('refuses through the handler error only when the read is scoped', () => {
+    const refused = new Error('refused');
+    expect(() =>
+      scopedContext()
+        .readScope('posts:read', WORKSPACE)
+        .refuse(() => refused),
+    ).toThrow(refused);
+    const whole = context(false).readScope('posts:read', WORKSPACE);
+    expect(() => whole.refuse(() => refused)).not.toThrow();
+    expect(context(false).readScope('posts:read', WORKSPACE).filter()).toBeNull();
+  });
+
+  it('fails an authorize that would have returned a scope to drop', () => {
+    const workspaceOnly = { workspaceId: WORKSPACE } as unknown as NarrowedResource;
+    expect(() => scopedContext().authorize('posts:read', workspaceOnly)).toThrow(
+      'route probe.read authorized posts:read without a post or a unit',
+    );
+  });
+
   it('refuses a scoped read whose handler returns without opening a transaction', async () => {
-    const state = { owed: preauthorize(entry(true)), shared: null };
+    const state = fresh(true);
     const bound = bindRoute(readRoute, async () => ({ body: {} })) as unknown as BoundRoute;
     const input = { params: { workspaceId: WORKSPACE }, query: undefined, body: undefined };
     const run = { input, logger: pino({ level: 'silent' }), bound };
     await expect(execute({ ...run, ctx: scopedContext(state), state })).rejects.toThrow(
       'route probe.read used the database before authorizing',
     );
+  });
+});
+
+describe('a handler that returns without applying its read scope', () => {
+  it('fails at settle even when it opened no transaction', async () => {
+    const state = fresh(false);
+    const ctx = context(false, state);
+    const handler = async () => {
+      ctx.readScope('posts:read', WORKSPACE);
+      return { body: {} };
+    };
+    const bound = bindRoute(readRoute, handler) as unknown as BoundRoute;
+    const input = { params: { workspaceId: WORKSPACE }, query: undefined, body: undefined };
+    const run = { input, logger: pino({ level: 'silent' }), bound, ctx, state };
+    await expect(execute(run)).rejects.toThrow('without applying its read scope');
   });
 });
