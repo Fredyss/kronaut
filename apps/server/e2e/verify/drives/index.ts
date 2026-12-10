@@ -1,3 +1,4 @@
+import { agentConsent } from './agent-consent.ts';
 import { apiKeys } from './api-keys.ts';
 import { approvals } from './approvals.ts';
 import { calendarPostMenu } from './calendar-post-menu.ts';
@@ -10,6 +11,7 @@ export const drives: Readonly<Record<string, Drive>> = {
   composer,
   'calendar-post-menu': calendarPostMenu,
   'api-keys': apiKeys,
+  'agent-consent': agentConsent,
   'channel-connect': channelConnect,
   approvals,
   'source-code-link': sourceCodeLink,

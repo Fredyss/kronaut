@@ -92,6 +92,38 @@
 /** @typedef {{}} Integrations_Api_Keys_Token_TitleInputs */
 /** @typedef {{}} Integrations_Api_Keys_Token_UseInputs */
 /** @typedef {{}} Integrations_Api_Keys_Whole_WorkspaceInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Connected_ByInputs */
+/** @typedef {{}} Integrations_Connected_By_MemberInputs */
+/** @typedef {{}} Integrations_Connected_By_YouInputs */
+/** @typedef {{}} Integrations_Connected_EmptyInputs */
+/** @typedef {{}} Integrations_Connected_IntroInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Connected_Last_UsedInputs */
+/** @typedef {{}} Integrations_Connected_Revoke_BodyInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Connected_Revoke_NamedInputs */
+/** @typedef {{}} Integrations_Connected_Revoke_TitleInputs */
+/** @typedef {{}} Integrations_Connected_RevokedInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Connected_SinceInputs */
+/** @typedef {{}} Integrations_Connected_TitleInputs */
+/** @typedef {{}} Integrations_Consent_AllowInputs */
+/** @typedef {{}} Integrations_Consent_DenyInputs */
+/** @typedef {{}} Integrations_Consent_Error_Client_DocumentInputs */
+/** @typedef {{}} Integrations_Consent_Error_FailedInputs */
+/** @typedef {{}} Integrations_Consent_Error_ForbiddenInputs */
+/** @typedef {{}} Integrations_Consent_Error_MissingInputs */
+/** @typedef {{}} Integrations_Consent_Error_RedirectInputs */
+/** @typedef {{}} Integrations_Consent_Error_ResourceInputs */
+/** @typedef {{}} Integrations_Consent_Error_TitleInputs */
+/** @typedef {{}} Integrations_Consent_Error_Unknown_ClientInputs */
+/** @typedef {{}} Integrations_Consent_HomeInputs */
+/** @typedef {{ client: NonNullable<unknown>, workspace: NonNullable<unknown> }} Integrations_Consent_IntroInputs */
+/** @typedef {{}} Integrations_Consent_LeavingInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_LoopbackInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_RedirectInputs */
+/** @typedef {{}} Integrations_Consent_ScopesInputs */
+/** @typedef {{}} Integrations_Consent_Scopes_HintInputs */
+/** @typedef {{ client: NonNullable<unknown> }} Integrations_Consent_TitleInputs */
+/** @typedef {{}} Integrations_Consent_UnverifiedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_VerifiedInputs */
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
@@ -581,6 +613,134 @@ export const integrations_api_keys_token_use = /** @type {(inputs: Integrations_
 
 export const integrations_api_keys_whole_workspace = /** @type {(inputs: Integrations_Api_Keys_Whole_WorkspaceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Celý pracovní prostor`)
+};
+
+export const integrations_connected_by = /** @type {(inputs: Integrations_Connected_ByInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Připojil(a) ${i?.name}`)
+};
+
+export const integrations_connected_by_member = /** @type {(inputs: Integrations_Connected_By_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Připojil jiný člen`)
+};
+
+export const integrations_connected_by_you = /** @type {(inputs: Integrations_Connected_By_YouInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Připojili jste vy`)
+};
+
+export const integrations_connected_empty = /** @type {(inputs: Integrations_Connected_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žádní připojení agenti.`)
+};
+
+export const integrations_connected_intro = /** @type {(inputs: Integrations_Connected_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agenti, které jste povolili přes jejich vlastní přihlášení, například chatovací aplikace. Odvoláním agenta ho okamžitě odhlásíte.`)
+};
+
+export const integrations_connected_last_used = /** @type {(inputs: Integrations_Connected_Last_UsedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Naposledy použit ${i?.time}`)
+};
+
+export const integrations_connected_revoke_body = /** @type {(inputs: Integrations_Connected_Revoke_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agent okamžitě ztratí přístup. Pokud ho chcete znovu používat, někdo ho musí znovu povolit.`)
+};
+
+export const integrations_connected_revoke_named = /** @type {(inputs: Integrations_Connected_Revoke_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odvolat ${i?.name}`)
+};
+
+export const integrations_connected_revoke_title = /** @type {(inputs: Integrations_Connected_Revoke_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odvolat tohoto agenta?`)
+};
+
+export const integrations_connected_revoked = /** @type {(inputs: Integrations_Connected_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agent byl odvolán`)
+};
+
+export const integrations_connected_since = /** @type {(inputs: Integrations_Connected_SinceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Připojen ${i?.time}`)
+};
+
+export const integrations_connected_title = /** @type {(inputs: Integrations_Connected_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Připojení agenti`)
+};
+
+export const integrations_consent_allow = /** @type {(inputs: Integrations_Consent_AllowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Povolit`)
+};
+
+export const integrations_consent_deny = /** @type {(inputs: Integrations_Consent_DenyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zamítnout`)
+};
+
+export const integrations_consent_error_client_document = /** @type {(inputs: Integrations_Consent_Error_Client_DocumentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut nedokázal načíst údaje o aplikaci z jejího webu. Zkuste to později.`)
+};
+
+export const integrations_consent_error_failed = /** @type {(inputs: Integrations_Consent_Error_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Něco se pokazilo. Začněte připojování znovu v aplikaci.`)
+};
+
+export const integrations_consent_error_forbidden = /** @type {(inputs: Integrations_Consent_Error_ForbiddenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agenty mohou připojovat jen vlastníci a správci s přístupem k celému pracovnímu prostoru.`)
+};
+
+export const integrations_consent_error_missing = /** @type {(inputs: Integrations_Consent_Error_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V odkazu, který aplikace otevřela, chybějí údaje, které Kronaut potřebuje.`)
+};
+
+export const integrations_consent_error_redirect = /** @type {(inputs: Integrations_Consent_Error_RedirectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikace vás chtěla poslat na adresu, kterou nikdy nezaregistrovala, proto Kronaut skončil zde.`)
+};
+
+export const integrations_consent_error_resource = /** @type {(inputs: Integrations_Consent_Error_ResourceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikace žádala adresu pracovního prostoru, která není na tomto serveru.`)
+};
+
+export const integrations_consent_error_title = /** @type {(inputs: Integrations_Consent_Error_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tato aplikace se nemůže připojit`)
+};
+
+export const integrations_consent_error_unknown_client = /** @type {(inputs: Integrations_Consent_Error_Unknown_ClientInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut tuto aplikaci nezná. Začněte připojování znovu v aplikaci.`)
+};
+
+export const integrations_consent_home = /** @type {(inputs: Integrations_Consent_HomeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přejít do Kronautu`)
+};
+
+export const integrations_consent_intro = /** @type {(inputs: Integrations_Consent_IntroInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.client} chce za vás pracovat v pracovním prostoru ${i?.workspace} s oprávněními, která vyberete níže. Nikdy nedostane víc, než dovoluje vaše vlastní role.`)
+};
+
+export const integrations_consent_leaving = /** @type {(inputs: Integrations_Consent_LeavingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vracíme vás do aplikace…`)
+};
+
+export const integrations_consent_loopback = /** @type {(inputs: Integrations_Consent_LoopbackInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tato aplikace běží na tomto počítači (${i?.host}). Povolte ji, jen pokud jste ji právě sami spustili.`)
+};
+
+export const integrations_consent_redirect = /** @type {(inputs: Integrations_Consent_RedirectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Po výběru se vrátíte na ${i?.host}.`)
+};
+
+export const integrations_consent_scopes = /** @type {(inputs: Integrations_Consent_ScopesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Co smí dělat`)
+};
+
+export const integrations_consent_scopes_hint = /** @type {(inputs: Integrations_Consent_Scopes_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zobrazení příspěvků je vždy zahrnuto, protože ho agent potřebuje k připojení.`)
+};
+
+export const integrations_consent_title = /** @type {(inputs: Integrations_Consent_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Povolit aplikaci ${i?.client} pracovat v Kronautu?`)
+};
+
+export const integrations_consent_unverified = /** @type {(inputs: Integrations_Consent_UnverifiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Neověřeno: Kronaut nemůže potvrdit, kdo tuto aplikaci vytvořil.`)
+};
+
+export const integrations_consent_verified = /** @type {(inputs: Integrations_Consent_VerifiedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Údaje o aplikaci zveřejněné na ${i?.host}`)
 };
 
 export const integrations_detail_join = /** @type {(inputs: Integrations_Detail_JoinInputs) => LocalizedString} */ (i) => {
