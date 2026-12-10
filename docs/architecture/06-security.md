@@ -52,7 +52,7 @@
 - **Rate limits (ADR-0070):** token buckets in `rate_buckets`. Each API key gets `endpoint:grant:<id>` at its `rate_limit_per_min`, else 300 a minute; each client address gets an `endpoint:ip:<family>:<HMAC>` bucket of 30 a minute per route family (`auth`, `oauth`, `meta`, `public`), except `/healthz` and `/readyz`. Sessions aren't limited. Past a limit: `429 rate_limited` with `Retry-After`.
   - The address is `CF-Connecting-IP` when the Access gate is configured (the tunnel is the only ingress), else the socket address if it is public; a non-public socket address means a proxy, and those requests get no per-IP limit (warned at startup). `X-Forwarded-For` is never read. IPv6 counts by /64. The bucket id is an HMAC under the `rate-ip/v1` purpose key, so no address is stored.
 
-## Approval (ADR-0010, ADR-0011, ADR-0016, ADR-0042, ADR-0084)
+## Approval (ADR-0010, ADR-0011, ADR-0016, ADR-0042, ADR-0084, ADR-0090)
 
 - **Per-destination content hash** over the canonical JCS payload (canonicalisation rules: ADR-0010).
   - ADR-0010's `\r\n → \n` and NFC are applied together until the text stops changing, so canonicalisation is idempotent. A run of CRs before an LF collapses to one LF (`x\r\r\n` → `x\n`); any other lone CR stays.
@@ -77,11 +77,14 @@
 - **Who can decide:**
   - The requester's own decision is refused, and their approval never counts, unless both the live policy and the request's snapshot allow self-approval (`authorize()` and trigger). On a request an API key opened, the key's sponsor is the requester ([ADR-0077](../adr/0077-key-sponsor-is-the-requester-for-self-approval.md)).
   - User approvals need a session authenticated in the last 12 h. `POST /v1/auth/reauthenticate` refreshes it with the password; 5 failures revoke the session.
-- **Review links:**
-  - An explicit post set (`review_link_posts`); the `kro_rvw_` token is exchanged for a `__Host-` cookie.
-  - Deciding needs `can_decide` + an email OTP.
-  - 5 failed OTPs lock the link; links last ≤ 90 days and are revocable.
-  - Reviewer uniqueness is checked on `lower(email)`.
+- **Review links ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)):**
+  - An explicit post set (`review_link_posts`); the `kro_rvw_` token is shown once, and is exchanged for a `__Host-` cookie.
+  - Made by a member in a session only. A deciding link (`can_decide`) needs `can_approve`, step-up and working mail; the invitee's email can't be a member's.
+  - Deciding needs an email OTP; a correct one verifies the reviewer's cookie session for 12 h.
+  - 5 failed OTPs lock the link; links last ≤ 90 days and are revocable, and a revoke ends their sessions at once.
+  - Reviewer uniqueness is checked on the normalized email, the same normalization as members'.
+  - Reviewer approvals count only where the policy's `allow_reviewer_links` allows them (off by default; every source must allow it). Each decision re-checks the link, the creator's `can_approve` and access, the policy, and that the invitee isn't a member; an approval already given stops counting when one of these fails before the request closes (expiry aside), and the database guard backs it.
+  - A reviewer's approval counts as the link creator's for the self-approval rule and for the approval count: a member's own approval and those through all their links are one vote. A reviewer never edits, consents or grants a standing approval.
 
 ## Agents & AI (ADR-0012, ADR-0030, ADR-0039)
 

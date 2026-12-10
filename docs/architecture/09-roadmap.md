@@ -8,7 +8,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 - **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3.
 - **Built for Outcome 1:** the MCP planning tools (#233), the Connect-an-agent screen with its first-run checklist (#234), and the proof judge with its fixed brief (#237, #238; [Agent proof run](../guides/agent-proof-run.md)).
 - **Next:** the first-release proof runs from [Goal, What counts as proof](../GOAL.md#what-counts-as-proof). The owner picks two proof networks, connects their test channels and grants the standing approvals; then two agents from different vendors run the brief, and the judge scores each run.
-- **Waiting on a decision:** review links. They need a new ADR first.
+- **Decided, not built:** review links ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)).
 - **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187); webhooks, API keys and MCP. Every provider stays `experimental` until it has run live.
 - **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; MCP OAuth sign-in (ADR-0088); the audit seal job.
 
