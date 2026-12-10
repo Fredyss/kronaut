@@ -62,10 +62,10 @@ A claim that the UI works names the run folder and the screenshot that shows it.
 pnpm verify:cleanup
 ```
 
-- Stops a running instance, removes `state.json` and the session files of the stored launch and of every launch that is gone, and marks the lock released. It keeps `.verify/evidence/` and the session of a live pid that isn't the stored one (a launch still signing in, or a reused pid: that file goes once the process exits).
-- A stale or broken status: removes the files and signals nothing.
+- Running: stops the instance, waits for it to exit (SIGKILL after 15 s), then removes only that launch's state and session and releases its lock, so a launch started meanwhile keeps its own. It keeps `.verify/evidence/`.
+- Stale, broken or none: signals nothing, removes `state.json` and the session files of the stored launch and of every launch that is gone, and marks the lock released unless a live launch holds it. It keeps the session of a live pid that isn't the stored one: a launch still signing in removes its own when it stops; for a reused pid the file goes at the first cleanup after that process exits.
 - Starting or unanswered: changes nothing and says what to do.
 - A pid it may not signal: changes nothing and says so.
-- `pnpm verify:cleanup --forget` does the same file cleanup and signals nothing, whatever the status.
+- `pnpm verify:cleanup --forget` does the same file cleanup, also releases a lock a live process holds, and signals nothing, whatever the status.
 
 Run cleanup after the last drive and after a launch that failed halfway.

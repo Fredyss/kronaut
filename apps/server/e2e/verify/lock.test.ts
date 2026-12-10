@@ -101,4 +101,14 @@ describe('claimLaunch', () => {
     releaseLaunch(process.pid, d);
     expect(readdirSync(d)).toEqual(['launch-1.lock']);
   });
+
+  it("cleanup without --forget never releases a live launch's lock", () => {
+    const d = dir();
+    writeFileSync(join(d, 'launch-1.lock'), lock(2 ** 22 + 13, NOW));
+    expect(claimLaunch(process.pid, NOW, d)).toEqual({ claimed: true });
+    dropLaunchLock(d, (pid) => pid === process.pid);
+    expect(heldLaunch(d)?.pid).toBe(process.pid);
+    dropLaunchLock(d);
+    expect(heldLaunch(d)).toBeNull();
+  });
 });

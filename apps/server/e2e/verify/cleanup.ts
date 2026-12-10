@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { dropLaunchLock } from './lock.ts';
+import { dropLaunchLock, releaseLaunch } from './lock.ts';
 import { sendSignal } from './shutdown.ts';
-import { forgetState, isAlive } from './state.ts';
+import { forgetState, isAlive, releaseState } from './state.ts';
 import { advice, cleanupAction, readStatus } from './status.ts';
 
 const GRACE_MS = 15_000;
@@ -14,9 +14,14 @@ async function waitForExit(pid: number): Promise<boolean> {
   return !isAlive(pid);
 }
 
-function forgetAll(): void {
+function forgetAll(forget: boolean): void {
   forgetState();
-  dropLaunchLock();
+  dropLaunchLock(undefined, forget ? undefined : isAlive);
+}
+
+function releaseAll(pid: number): void {
+  releaseState(pid);
+  releaseLaunch(pid);
 }
 
 async function stop(pid: number): Promise<string> {
@@ -24,10 +29,17 @@ async function stop(pid: number): Promise<string> {
   if (term === 'not-ours') {
     return `pid ${pid} can't be signalled from here; stop it with Ctrl-C where launch runs, then run cleanup again`;
   }
-  forgetAll();
-  if (term === 'gone') return `pid ${pid} had already exited`;
-  if (await waitForExit(pid)) return `stopped pid ${pid}; evidence kept in .verify/evidence`;
-  sendSignal(pid, 'SIGKILL');
+  if (term === 'gone') {
+    releaseAll(pid);
+    return `pid ${pid} had already exited`;
+  }
+  const exited = await waitForExit(pid);
+  if (!exited) {
+    sendSignal(pid, 'SIGKILL');
+    await waitForExit(pid);
+  }
+  releaseAll(pid);
+  if (exited) return `stopped pid ${pid}; evidence kept in .verify/evidence`;
   return `pid ${pid} ignored SIGTERM and was killed; its test database container is left for Docker to reap`;
 }
 
@@ -37,7 +49,7 @@ async function main(): Promise<string> {
   const action = cleanupAction(status, forget);
   if (action === 'leave') return advice(status);
   if (action === 'stop' && status.kind === 'running') return stop(status.state.pid);
-  forgetAll();
+  forgetAll(forget);
   return forget
     ? 'forgot the state and lock files; no process was signalled'
     : 'removed the state and lock files; no process was signalled';

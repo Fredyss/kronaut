@@ -119,9 +119,18 @@ export function releaseLaunch(pid: number, dir = VERIFY_DIR): void {
   }
 }
 
-export function dropLaunchLock(dir = VERIFY_DIR): void {
+export function dropLaunchLock(
+  dir = VERIFY_DIR,
+  spare: (pid: number) => boolean = () => false,
+): void {
+  const spared = (generation: number) => {
+    const lock = parseLock(readLock(lockFile(dir, generation)));
+    return lock !== null && spare(lock.pid);
+  };
   const all = generations(dir);
   const last = all.pop();
-  for (const generation of all) rmSync(lockFile(dir, generation), { force: true, recursive: true });
-  if (last !== undefined) replaceLock(lockFile(dir, last), RELEASED);
+  for (const generation of all) {
+    if (!spared(generation)) rmSync(lockFile(dir, generation), { force: true, recursive: true });
+  }
+  if (last !== undefined && !spared(last)) replaceLock(lockFile(dir, last), RELEASED);
 }
