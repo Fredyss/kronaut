@@ -67,6 +67,16 @@ describe('the tag picker keyboard', () => {
     expect(changes).toHaveBeenCalledWith([PROMO.id]);
   });
 
+  it('picks an option that has the focus itself with Enter or Space, not with other keys', async () => {
+    const { changes, input } = mount([]);
+    fireEvent.focus(input);
+    fireEvent.keyDown(await screen.findByRole('option', { name: 'Promo' }), { key: 'a' });
+    expect(changes).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('option', { name: 'Promo' }), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByRole('option', { name: 'Launch' }), { key: ' ' });
+    expect(changes.mock.calls).toEqual([[['tag_2']], [['tag_2', 'tag_1']]]);
+  });
+
   it('keeps Escape while the list is shown and lets it through otherwise', async () => {
     const { input } = mount([]);
     fireEvent.focus(input);
