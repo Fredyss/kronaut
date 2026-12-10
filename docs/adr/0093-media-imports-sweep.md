@@ -5,7 +5,7 @@
 - **Deciders:** Frederik Schlentc
 - **Area:** Tenancy & data
 - **Amends:** [ADR-0056](0056-least-privilege-global-tables-third-revision.md) (its entry-point list)
-- **Enforced by:** the database tests in `packages/db/test/privileges.sql`: TEN-05 for the definer function list and its `EXECUTE` grants, TEN-06 for sweeps returning ids only
+- **Enforced by:** the database tests in `packages/db/test/privileges.sql`: TEN-05 for the definer function list and its `EXECUTE` grants, TEN-06 for sweeps returning ids only, AR-03 for the empty result while paused
 
 ## Decision
 
@@ -13,7 +13,7 @@ ADR-0056's entry points gain one `SECURITY DEFINER` function for `kronaut_app`:
 
 | Function | Role | Purpose |
 |---|---|---|
-| `sweep_media_imports` | app | Media imports to settle: pending for over 7 days, still fetching 24 hours after their last update, or finished over 7 days ago. The media GC job re-checks each row inside `withTenant()`, fails the stale ones as `stalled` and deletes the expired ones. |
+| `sweep_media_imports` | app | Media imports that are stale or long finished, for the media GC job to fail or delete after it re-checks each row inside `withTenant()`. |
 
 It follows ADR-0056's sweep rules: it returns `(workspace_id, id)`, caps the batch at 1000 and orders by `workspace_id, id`. Its work stays in the database, so the pause rule does not bind it, yet it returns nothing while publishing is paused, like `sweep_media_gc`.
 
