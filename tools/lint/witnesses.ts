@@ -15,7 +15,7 @@ const NAMES_WITNESS =
   /\b(?:witness(?:PublishError|VerifyAnswer|RecordedAttempt)|assertWitnessed)\b/g;
 const CASTS_TO_WITNESSED = /\bas\s+Witnessed\b|<\s*Witnessed\s*</;
 const LISTED_FORBIDS =
-  /\bimport\s*(?:type\s*)?\*[^;]*evidence|\bexport\s*(?:type\s*)?(?:\*|\{)|\bexport\s+default\b|\bimport\s*\(|require\s*\(|createRequire|getBuiltinModule|node:module|\\[ux]/;
+  /\bimport\s*(?:type\s*)?\*[^;]*evidence|\bexport\s*(?:type\s*)?(?:\*|\{)|\bexport\s+default\b|\bimport\s*\(|require\s*\(|createRequire|getBuiltinModule|node:module|(?<!\\)\\[ux]/;
 const ESCAPED_STRING = /['"`][^'"`\n]*(?<!\\)\\[ux][^'"`\n]*['"`]/;
 
 function isMisuse(file: string, source: string): boolean {

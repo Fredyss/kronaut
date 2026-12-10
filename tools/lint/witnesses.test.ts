@@ -28,6 +28,7 @@ describe('evidence that nothing was sent', () => {
     expect(flagged(TASK, `${OWN}witness\\u0052ecordedAttempt(e);`)).toEqual([TASK]);
     expect(flagged(PLAN, "import { witnessPublishError } from './evidence.ts';")).toEqual([PLAN]);
     expect(flagged(TASK, 'const e = error;')).toEqual([TASK]);
+    expect(flagged(TASK, `${OWN}witnessPublishError(e);\nconst re = /\\\\x/;`)).toEqual([]);
     const ns = "import * as ev from './evidence.ts';\n";
     expect(flagged(TASK, `${OWN}${ns}ev['wit' + 'nessRecordedAttempt'](e);`)).toEqual([TASK]);
     expect(flagged(PLAN, `${ns}Object.values(ev)[1](e);`)).toEqual([PLAN]);
