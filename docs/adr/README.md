@@ -24,9 +24,10 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048, then 0056: read [0056](0056-least-privilege-global-tables-third-revision.md). Its `provider_apps` grants are partly superseded by 0067 |
 | [0046](0046-job-queue-schema-owned-by-the-migration-role.md) | Job queue schema owned by the migration role |
 | [0048](0048-least-privilege-global-tables-and-cross-tenant-entry-points-revised.md) | ~~Least-privilege global tables and bounded cross-tenant entry points (revised)~~ Superseded by 0056: read [0056](0056-least-privilege-global-tables-third-revision.md) |
-| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`) and 0093 (`sweep_media_imports` joins the entry points) |
+| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`) 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants) |
 | [0092](0092-oauth-codes-are-a-tenant-table.md) | `oauth_codes` is a tenant table under `tenant_isolation`; `oauth_clients` stays instance-wide; six OAuth definer functions join the entry points (amends 0056, 0088) |
 | [0093](0093-media-imports-sweep.md) | `sweep_media_imports` is an allowlisted entry point: stale and expired media imports for the hourly media GC, ids only, paused with publishing (amends 0056) |
+| [0094](0094-provider-apps-workspace-column-grants.md) | The app role may update only the health, client-secret and bot-token columns and `bot_username` of `provider_apps`; row rules unchanged (amends 0056, 0067, 0075) |
 
 ## Content & approval
 
@@ -81,7 +82,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070); amended by 0086 (query passthrough); authentication and the Access-gate bypass superseded in part by 0088 (a bypass needs `ACCESS_EXEMPT_AGENT_AUTH`, not built yet) |
 | [0073](0073-provider-setup-guides.md) | In-app setup guides for provider apps; registration stays in the CLI (amends 0036); amended by 0074 |
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
-| [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067) |
+| [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067); its grant line amended by 0094 |
 | [0076](0076-telegram-plain-text-until-marks.md) | Telegram sends plain text without `entities` until the ProseMirror schema has marks; `parse_mode` stays banned (amends 0075) |
 | [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059) |
 | [0078](0078-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
@@ -118,7 +119,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0064](0064-manual-only-providers.md) | A provider may require that a person chooses each post; amended by 0087 (no CSV import scheduling to a consent provider) |
 | [0065](0065-pinterest-analytics-storage.md) | Kronaut stores Pinterest analytics despite the no-storage guideline |
 | [0066](0066-no-repeat-providers.md) | A provider may forbid repeats and warn on the same text across channels |
-| [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app (supersedes in part 0044, 0049, 0051, 0053). Its grant amendment applies to 0056, which superseded 0044 |
+| [0067](0067-workspace-provider-apps.md) | A workspace may bring its own provider app (supersedes in part 0044, 0049, 0051, 0053). Its grant amendment applies to 0056, which superseded 0044; the columns are listed in 0094 |
 | [0068](0068-per-provider-analytics-schedule.md) | A provider may set its own analytics schedule |
 | [0079](0079-credential-kinds.md) | Four credential kinds: `oauth`, `page_token`, `bot_token`, and `app_password` reserved (extends 0036) |
 | [0091](0091-agpl-licence.md) | Kronaut is licensed under AGPL-3.0-only; earlier versions keep FSL-1.1-ALv2; the name isn't licensed; CLA kept for a commercial licence beside it (amends 0025) |
