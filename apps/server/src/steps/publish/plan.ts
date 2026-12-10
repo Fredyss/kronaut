@@ -1,6 +1,7 @@
 import type { DestinationState, ItemAnchor, ProviderError, StateReason } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import { backoffMs, type RandomInt } from './backoff.ts';
+import type { Witnessed } from './evidence.ts';
 import type { RefreshOutcome } from './refresh/refresh.ts';
 import type { Probed } from './verify/verify-run.ts';
 
@@ -33,7 +34,7 @@ export type RunResult =
   | { readonly kind: 'pending'; readonly pollAfterMs: number }
   | {
       readonly kind: 'failure';
-      readonly error: ProviderError;
+      readonly error: Witnessed<ProviderError>;
       readonly refresh?: RefreshOutcome;
     }
   | { readonly kind: 'canceled' };
@@ -89,13 +90,13 @@ function provenNotSent(facts: PlanFacts): ResendFacts {
   return facts.afterPublic ? { ...facts, notSent: { [NOT_SENT]: 'provider_refused' } } : facts;
 }
 
-export function refusedByProvider(facts: PlanFacts, _error: Refusal): ResendFacts {
+export function refusedByProvider(facts: PlanFacts, _error: Witnessed<Refusal>): ResendFacts {
   return provenNotSent(facts);
 }
 
 export function recordedRefusal(
   facts: PlanFacts,
-  _attempt: { readonly outcome: 'rate_limited' },
+  _attempt: Witnessed<{ readonly outcome: 'rate_limited' }>,
 ): ResendFacts {
   return provenNotSent(facts);
 }
@@ -226,7 +227,7 @@ function refreshPlan(refresh: RefreshOutcome, facts: BeforePublic): Plan {
   }
 }
 
-function failurePlan(error: ProviderError, facts: PlanFacts): Plan {
+function failurePlan(error: Witnessed<ProviderError>, facts: PlanFacts): Plan {
   switch (error.kind) {
     case 'transient':
       return retry('transient_error', 'retry_not_sent', refusedByProvider(facts, error));

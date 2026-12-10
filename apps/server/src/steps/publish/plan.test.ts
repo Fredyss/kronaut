@@ -1,6 +1,7 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
-import { type PlanFacts, plan, refusedByProvider, retry } from './plan.ts';
+import { witness } from './evidence.ts';
+import { type PlanFacts, plan, refusedByProvider, retry, verifiedAbsent } from './plan.ts';
 
 const NOW = Temporal.Instant.from('2026-11-02T09:00:00Z');
 
@@ -34,21 +35,34 @@ describe('plan', () => {
     // @ts-expect-error a retry after the public mark needs a not-sent proof
     const unproven = () => retry('transient_error', 'retry_not_sent', after);
     // @ts-expect-error an ambiguous failure is no proof that nothing was sent
-    const ambiguous = () => refusedByProvider(after, { kind: 'ambiguous' });
+    const ambiguous = () => refusedByProvider(after, witness({ kind: 'ambiguous' }));
+    // @ts-expect-error a refusal nobody witnessed is no proof either
+    const unwitnessed = () => refusedByProvider(after, { kind: 'transient' });
+    // @ts-expect-error a failure enters the plan only as a witnessed one
+    const failure = () => plan({ kind: 'failure', error: { kind: 'transient' } }, after);
+    // @ts-expect-error an absent result nobody witnessed proves nothing
+    const absent = () => verifiedAbsent(after, { kind: 'absent' });
     const forged = () =>
       retry('transient_error', 'retry_not_sent', {
         ...after,
         // @ts-expect-error only plan.ts mints the proof that nothing was sent
         notSent: 'verified_absent',
       });
-    expect([typeof unproven, typeof ambiguous, typeof forged]).toEqual([
-      'function',
-      'function',
-      'function',
-    ]);
+    const refused = [unproven, ambiguous, unwitnessed, failure, absent, forged];
+    expect(refused.map((call) => typeof call)).toEqual(Array(6).fill('function'));
+    const transient = witness({ kind: 'transient' } as const);
     expect(
-      retry('transient_error', 'retry_not_sent', refusedByProvider(after, { kind: 'transient' })),
+      retry('transient_error', 'retry_not_sent', refusedByProvider(after, transient)),
     ).toMatchObject({ state: 'retry_wait', reason: 'transient_error' });
+    expect(plan({ kind: 'failure', error: transient }, after)).toMatchObject({
+      state: 'retry_wait',
+    });
+    expect(
+      retry('absent_verified', 'verify_absent', verifiedAbsent(after, witness({ kind: 'absent' }))),
+    ).toMatchObject({ state: 'retry_wait' });
+    expect(plan({ kind: 'failure', error: witness({ kind: 'ambiguous' }) }, after).state).toBe(
+      'verifying',
+    );
     const before = { ...after, afterPublic: false } as const;
     expect(retry('transient_error', 'retry_not_sent', before).state).toBe('retry_wait');
   });

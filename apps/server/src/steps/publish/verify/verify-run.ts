@@ -2,6 +2,7 @@ import type { ItemAnchor, PublishInput, VerifyMode } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import type { PlanContext } from '../apply.ts';
+import type { Witnessed } from '../evidence.ts';
 import type { DestinationRef } from '../transition.ts';
 
 export type Probed =
@@ -11,7 +12,7 @@ export type Probed =
       readonly url?: string;
       readonly anchor?: ItemAnchor;
     }
-  | { readonly kind: 'absent' }
+  | Witnessed<{ readonly kind: 'absent' }>
   | { readonly kind: 'pending'; readonly pollAfterMs: number }
   | {
       readonly kind: 'inconclusive';
