@@ -6,7 +6,8 @@ import { isTesting } from './structure.ts';
 const CHECKED = /\.(?:[cm]?[jt]sx?|css|jsonc?|grit)$/;
 const GENERATED = /^packages\/(?:sdk\/src\/gen|i18n\/src\/paraglide[^/]*)\//;
 const SELF = ['tools/lint/suppressions.ts', 'tools/lint/suppressions.test.ts'];
-const EVERYWHERE = /biome-ignore|@ts-ignore|@ts-nocheck/;
+const EVERYWHERE =
+  /biome-ignore|@ts-ignore|@ts-nocheck|fallow-ignore|jscpd:ignore|(?:istanbul|c8|v8) ignore/;
 const OUTSIDE_TESTS = /@ts-expect-error/;
 
 export function repoSources(root: string): Map<string, string> {

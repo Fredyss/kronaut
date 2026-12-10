@@ -12,7 +12,7 @@ describe('suppression comments', () => {
     expect(suppressions(sources)).toEqual([]);
   });
 
-  it('finds every biome and TypeScript suppression, and allows expect-error in tests', () => {
+  it('finds every lint, type, duplication and coverage suppression, and allows expect-error in tests', () => {
     const sources = new Map([
       ['apps/web/src/a.tsx', 'ok\n{/* biome-ignore lint/a11y/x: y */}'],
       ['apps/server/src/b.ts', '// biome-ignore-all lint/style/x: y'],
@@ -22,6 +22,12 @@ describe('suppression comments', () => {
       ['apps/server/src/f.ts', '// @ts-expect-error not a test'],
       ['apps/server/src/g.test.ts', '// @ts-expect-error a type test'],
       ['apps/server/src/testing.ts', '// @ts-expect-error a test helper'],
+      ['apps/server/src/h.ts', '// fallow-ignore-next-line unused-export'],
+      ['apps/server/src/i.ts', '/* jscpd:ignore-start */'],
+      [
+        'apps/server/src/j.ts',
+        '/* v8 ignore next */\n/* istanbul ignore next */\n/* c8 ignore next */',
+      ],
     ]);
     expect(suppressions(sources)).toEqual([
       'apps/web/src/a.tsx:2',
@@ -30,6 +36,11 @@ describe('suppression comments', () => {
       'apps/server/src/d.ts:1',
       'apps/server/src/e.test.ts:1',
       'apps/server/src/f.ts:1',
+      'apps/server/src/h.ts:1',
+      'apps/server/src/i.ts:1',
+      'apps/server/src/j.ts:1',
+      'apps/server/src/j.ts:2',
+      'apps/server/src/j.ts:3',
     ]);
   });
 });
