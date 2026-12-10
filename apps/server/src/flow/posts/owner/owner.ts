@@ -1,9 +1,4 @@
-import {
-  type Action,
-  authorize,
-  type Decision,
-  type Principal,
-} from '@kronaut/core';
+import { type Action, authorize, type Decision, type Principal } from '@kronaut/core';
 import { type Actor, actorSetting, type TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
