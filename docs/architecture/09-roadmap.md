@@ -2,7 +2,7 @@
 
 The order of work comes from the [Goal](../GOAL.md), not from the Status section or the phase lists below. The phases record what exists; "Feature parity" is the old name of Phase 2 and no longer a target.
 
-## Status (2026-12-05)
+## Status (2026-12-11)
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
 - **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3.

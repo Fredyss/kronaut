@@ -267,15 +267,11 @@ describe('GET /onboarding', () => {
   });
 
   it('turns apiKey off when every key is expired or revoked', async () => {
+    await create(agent, draft());
     await setKeys({ expires_at: new Date(Date.now() - 60_000) });
     expect(await progressOf()).toMatchObject({ apiKey: false, agentDraft: true });
     await setKeys({ expires_at: null });
     expect(await progressOf()).toMatchObject({ apiKey: true });
-    await published(
-      await approved(await create(agent, draft()), agent),
-      agent,
-      'r-onboarding-oauth',
-    );
     await setKeys({ revoked_at: new Date() });
     expect(await progressOf()).toMatchObject({ apiKey: false });
   });
