@@ -220,6 +220,7 @@ INSERT INTO expected_definer VALUES
   ('auth_create_user(text,text,text,text,text)', true, false),
   ('auth_user_workspaces(uuid)', true, false),
   ('workspace_member_profiles()', true, false),
+  ('workspace_member_email(text)', true, false),
   ('provision_organization(text,text,text,text)', true, false),
   ('provision_workspace(uuid,text,text,text)', true, false),
   ('instance_fence(uuid)', true, false),

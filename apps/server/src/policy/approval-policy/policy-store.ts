@@ -48,6 +48,7 @@ const COLUMNS = [
   'mode',
   'required_approvals',
   'allow_self_approval',
+  'allow_reviewer_links',
   'reschedule_tolerance_min',
   'updated_at',
 ] as const;

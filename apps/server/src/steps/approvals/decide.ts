@@ -2,6 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import type { UserPrincipal } from '@kronaut/core';
 import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { pathId } from '../../base/http/params.ts';
@@ -48,7 +49,6 @@ interface Deciding {
   readonly workspaceId: string;
   readonly request: LockedRequest;
   readonly policy: EffectivePolicy;
-  readonly allowSelf: boolean;
 }
 
 function actingUser(ctx: RequestContext): UserPrincipal {
@@ -96,22 +96,10 @@ async function insertDecision(
 }
 
 async function qualifyingApprovals(trx: TenantDb, d: Deciding): Promise<number> {
-  let query = trx
-    .selectFrom('approval_decisions')
-    .select((eb) => eb.fn.countAll<string>().as('n'))
-    .where('workspace_id', '=', d.workspaceId)
-    .where('request_id', '=', d.request.id)
-    .where('decision', '=', 'approve');
-  if (!d.allowSelf) {
-    query = query.where((eb) =>
-      eb.or([
-        eb('approver_kind', '=', 'reviewer'),
-        eb('user_id', 'is distinct from', requestingUser(d.request)),
-      ]),
-    );
-  }
-  const { n } = await query.executeTakeFirstOrThrow();
-  return Number(n);
+  const { rows } = await sql<{
+    n: number;
+  }>`select approval_qualifying_votes(${d.workspaceId}, ${d.request.id}) as n`.execute(trx);
+  return rows[0]?.n ?? 0;
 }
 
 async function settle(trx: TenantDb, d: Deciding, decision: Decision): Promise<void> {
@@ -152,7 +140,7 @@ export function decideRoutes(deps: DecideRouteDeps): BoundRoute[] {
         if (request.state !== 'open') {
           throw new HttpError('conflict', 'The approval request is already closed.');
         }
-        const deciding = { workspaceId, request, policy, allowSelf };
+        const deciding = { workspaceId, request, policy };
         const consented = { workspaceId, requestId, decision: body.decision, given: body.consent };
         const consents = await approvalConsents(trx, deps.providers, consented);
         await insertDecision(trx, deciding, user, body.decision);

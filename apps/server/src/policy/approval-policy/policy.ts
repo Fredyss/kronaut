@@ -6,6 +6,7 @@ export interface EffectivePolicy {
   readonly mode: 'none' | 'required';
   readonly requiredApprovals: number;
   readonly allowSelfApproval: boolean;
+  readonly allowReviewerLinks: boolean;
   readonly rescheduleToleranceMin: number;
 }
 
@@ -15,6 +16,7 @@ export interface PolicyRow {
   readonly mode: string;
   readonly required_approvals: number;
   readonly allow_self_approval: boolean;
+  readonly allow_reviewer_links: boolean;
   readonly reschedule_tolerance_min: number;
 }
 
@@ -24,6 +26,7 @@ const STRICTEST_POLICY: EffectivePolicy = {
   mode: 'required',
   requiredApprovals: 1,
   allowSelfApproval: false,
+  allowReviewerLinks: false,
   rescheduleToleranceMin: 0,
 };
 
@@ -35,6 +38,7 @@ export function policyOf(row: PolicyRow | undefined): EffectivePolicy {
     mode: row.mode === 'none' ? 'none' : 'required',
     requiredApprovals: row.required_approvals,
     allowSelfApproval: row.allow_self_approval,
+    allowReviewerLinks: row.allow_reviewer_links,
     rescheduleToleranceMin: row.reschedule_tolerance_min,
   };
 }
@@ -55,6 +59,7 @@ function combined(sources: readonly EffectivePolicy[]): EffectivePolicy {
     mode: required.length > 0 ? 'required' : 'none',
     requiredApprovals: Math.max(1, ...counted.map((source) => source.requiredApprovals)),
     allowSelfApproval: sources.every((source) => source.allowSelfApproval),
+    allowReviewerLinks: sources.every((source) => source.allowReviewerLinks),
     rescheduleToleranceMin: Math.min(...sources.map((source) => source.rescheduleToleranceMin)),
   };
 }
@@ -77,6 +82,7 @@ const POLICY_COLUMNS = [
   'mode',
   'required_approvals',
   'allow_self_approval',
+  'allow_reviewer_links',
   'reschedule_tolerance_min',
 ] as const;
 
@@ -131,6 +137,7 @@ export function policySnapshot(policy: EffectivePolicy): string {
     mode: policy.mode,
     required_approvals: policy.requiredApprovals,
     allow_self_approval: policy.allowSelfApproval,
+    allow_reviewer_links: policy.allowReviewerLinks,
     reschedule_tolerance_min: policy.rescheduleToleranceMin,
   });
 }
