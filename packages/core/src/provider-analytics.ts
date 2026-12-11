@@ -18,6 +18,18 @@ export const POST_METRICS = [
 export type PostMetric = (typeof POST_METRICS)[number];
 export type PostMetrics = Readonly<Partial<Record<PostMetric, number | null>>>;
 
+export const ENGAGEMENT_METRICS = [
+  'likes',
+  'reposts',
+  'replies',
+  'quotes',
+  'comments',
+  'shares',
+  'reactions',
+  'bookmarks',
+  'saves',
+] as const satisfies readonly PostMetric[];
+
 export interface AnalyticsInput<C> extends RefreshInput<C> {
   readonly remoteIds: readonly string[];
   readonly postTypes: Readonly<Record<string, string>>;

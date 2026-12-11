@@ -7,7 +7,7 @@ import type {
   ProviderError,
   ProviderRuntime,
 } from '@kronaut/core';
-import { ProviderFailure } from '@kronaut/core';
+import { decodePublicId, ProviderFailure } from '@kronaut/core';
 import type { HttpClient } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { pino } from 'pino';
@@ -148,15 +148,22 @@ function firstPullMs(): number {
   return (scenario.analytics?.pullHours?.[0] ?? 1) * HOUR_MS;
 }
 
-export async function publishOne(label: string, existing?: string): Promise<Published> {
+export async function publishOne(
+  label: string,
+  existing?: string,
+  alsoScheduledOn?: string,
+): Promise<Published> {
   const channel = existing ?? (await insertAccount(`${label} ${published}`));
   published++;
-  const post = await scheduled(await create(ownerAuth, draft(channel)));
+  const channels = alsoScheduledOn === undefined ? [channel] : [channel, alsoScheduledOn];
+  const destinations = channels.map((accountId) => ({ accountId, publishType: 'post' }));
+  const post = await scheduled(await create(ownerAuth, { ...draft(channel), destinations }));
   const destination = await owner.withActor(SYSTEM, (trx) =>
     trx
       .updateTable('post_destinations')
       .set({ run_at: sql<Date>`now() - interval '1 second'` })
       .where('post_id', '=', internal(post.id))
+      .where('social_account_id', '=', decodePublicId('socialAccount', channel) ?? '')
       .returning('id')
       .executeTakeFirstOrThrow(),
   );

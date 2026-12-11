@@ -780,6 +780,93 @@ export type AgentAuthRequestResponses = {
 
 export type AgentAuthRequestResponse = AgentAuthRequestResponses[keyof AgentAuthRequestResponses];
 
+export type AnalyticsSummaryData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: {
+        from?: string;
+        to?: string;
+        channel?: string;
+        brand?: string;
+        group?: string;
+    };
+    url: '/v1/workspaces/{workspaceId}/analytics/summary';
+};
+
+export type AnalyticsSummaryErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AnalyticsSummaryError = AnalyticsSummaryErrors[keyof AnalyticsSummaryErrors];
+
+export type AnalyticsSummaryResponses = {
+    /**
+     * OK
+     */
+    200: {
+        channels: Array<{
+            before: {
+                day: string;
+                value: number | null;
+            } | null;
+            channelId: string;
+            destinations: number;
+            engagements: number | null;
+            followers: Array<{
+                day: string;
+                value: number | null;
+            }>;
+            metrics: {
+                [key: string]: number | null;
+            };
+            provider: string;
+            viewed: {
+                engagements: number;
+                views: number;
+            } | null;
+        }>;
+        days: Array<{
+            day: string;
+            destinations: number;
+            engagements: number | null;
+            views: number | null;
+        }>;
+        from: string;
+        to: string;
+        topPosts: Array<{
+            channelId: string;
+            destinationId: string;
+            engagements: number | null;
+            excerpt: string | null;
+            metrics: {
+                [key: string]: number | null;
+            };
+            postId: string;
+            publishedAt: string;
+            remoteUrl: string | null;
+            views: number | null;
+        }>;
+        totals: {
+            destinations: number;
+            engagements: number | null;
+            metrics: {
+                [key: string]: number | null;
+            };
+            viewed: {
+                engagements: number;
+                views: number;
+            } | null;
+        };
+    };
+};
+
+export type AnalyticsSummaryResponse = AnalyticsSummaryResponses[keyof AnalyticsSummaryResponses];
+
 export type ApprovalsPolicyData = {
     body?: never;
     path: {
