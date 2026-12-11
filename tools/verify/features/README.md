@@ -4,8 +4,10 @@ One file per feature an agent can drive. Each has the same four sections: what i
 
 - [Composer](./composer.md): write a post, schedule it or keep it as a draft.
 - [Calendar post menu](./calendar-post-menu.md): the options menu on a calendar entry.
+- [Agent consent](./agent-consent.md): allow an agent through its sign-in, see it under Connected agents, revoke it; loopback warning and error page.
 - [API keys](./api-keys.md): create a key, see its secret once, revoke it.
 - [Channel connect](./channel-connect.md): the channel list and the add-channel dialog.
 - [Approvals](./approvals.md): the approval rule, a request and the decision on the post page.
+- [Source code link](./source-code-link.md): the link to the instance's source under Settings.
 
 `pnpm check` fails when a feature file lacks a section, the list above misses a file, or a feature and its drive don't come in pairs.

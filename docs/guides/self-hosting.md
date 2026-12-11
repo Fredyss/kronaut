@@ -72,7 +72,7 @@ These are the dashboard names as of 2026-10-24. Sources:
 4. **AUD tag:** in **Applications**, select **Configure** on the app application (the first one). Under **Additional settings**, copy the **Application Audience (AUD) Tag** into `ACCESS_AUD` in `.env`.
 5. **Team domain:** under **Zero Trust > Settings**, copy `<team>.cloudflareaccess.com` into `ACCESS_TEAM_DOMAIN`.
 
-With both set, the app also verifies the `Cf-Access-Jwt-Assertion` header on every request. The exceptions are `/healthz`, `/readyz`, `GET /oauth/*` and `/v1/meta/*` (see [Security](../architecture/06-security.md)).
+With both set, the app also verifies the `Cf-Access-Jwt-Assertion` header on every request. The exceptions are `/healthz`, `/readyz`, `GET /oauth/*` and `/v1/meta/*`, plus the agent sign-in paths when `ACCESS_EXEMPT_AGENT_AUTH=true` ([Chat apps](#chat-apps-oauth-sign-in), [Security](../architecture/06-security.md)).
 
 ### Machine access (scripts and MCP clients)
 
@@ -104,6 +104,19 @@ curl -sS https://kronaut.example.com/v1/workspaces/ws_…/posts/post_… \
 - **Results on a local machine:** webhook endpoints must be `https` URLs on port 443 with a public address, so a laptop or a LAN host can't receive them. Poll `GET /v1/workspaces/<ws_… id>/posts/<post id>` instead.
 - **Keep both secrets out of scripts:** read them from the environment or a secret store, and rotate the service token before its duration ends.
 
+### Chat apps (OAuth sign-in)
+
+Chat apps such as ChatGPT sign in to MCP with OAuth from their own cloud and can't send a service token ([ADR-0088](../adr/0088-oauth-sign-in-for-mcp-clients.md)). The app sends you to `/agent-auth/authorize`, where a workspace owner or admin picks what it may do and allows it; **Settings → API keys → Connected agents** lists and revokes connected apps. An app identified by an HTTPS URL is read from its own site on port 443, so the server needs outbound HTTPS for it.
+
+1. **Setting:** set `ACCESS_EXEMPT_AGENT_AUTH=true` in `.env`. Kronaut then skips its own Access check for:
+   - `POST /v1/agent-auth/token`, `/v1/agent-auth/register` and `/v1/agent-auth/revoke`;
+   - `GET /.well-known/oauth-authorization-server` and `GET /.well-known/oauth-protected-resource/v1/workspaces/<id>/mcp`;
+   - `POST /v1/workspaces/<id>/mcp` from a request that carries no Access assertion.
+2. **Bypass application:** add these paths to a **Bypass** application, like the OAuth bypass above: `kronaut.example.com/v1/agent-auth/*`, `kronaut.example.com/.well-known/*` and `kronaut.example.com/v1/workspaces/*/mcp`.
+3. **What protects them then:** the OAuth token or API key alone. The consent page `/agent-auth/authorize`, Connected agents and every other route stay behind Access, so the person allowing an app signs in to Access first.
+
+With the setting off, an instance behind Access keeps today's behaviour, and chat apps can't connect.
+
 ## 4. Start
 
 ```sh
@@ -127,6 +140,7 @@ docker compose ps
 
   It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. `kronaut user reset-password <email>` issues a new one.
 - **Instance health page (optional):** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` and restart. Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides. It is off while the variable is empty.
+- **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then restart.
 
 ## 5. Provider apps
 

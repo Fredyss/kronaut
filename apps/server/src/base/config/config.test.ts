@@ -77,14 +77,49 @@ describe('loadServerConfig', () => {
     );
   });
 
+  it('points at the upstream source unless KRONAUT_SOURCE_URL names a fork', () => {
+    expect(load({}).sourceUrl).toBe('https://github.com/Fredyss/kronaut');
+    expect(load({ KRONAUT_SOURCE_URL: 'https://git.example.test/fork' }).sourceUrl).toBe(
+      'https://git.example.test/fork',
+    );
+  });
+
+  it('refuses a source url that is not https or carries credentials', () => {
+    for (const value of [
+      'git.example.test/fork',
+      'http://git.example.test/fork',
+      'https://u:p@git.example.test/fork',
+    ]) {
+      expect(failure(() => load({ KRONAUT_SOURCE_URL: value })).variable).toBe(
+        'KRONAUT_SOURCE_URL',
+      );
+    }
+  });
+
   it('needs both Access settings or neither', () => {
     expect(failure(() => load({ ACCESS_AUD: 'aud' })).variable).toBe('ACCESS_TEAM_DOMAIN');
     expect(
       load({ ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'https://team.cloudflareaccess.com/' }).access,
-    ).toEqual({ aud: 'aud', teamDomain: 'team.cloudflareaccess.com' });
+    ).toEqual({ aud: 'aud', teamDomain: 'team.cloudflareaccess.com', exemptAgentAuth: false });
     expect(
       failure(() => load({ ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'evil.example' })).variable,
     ).toBe('ACCESS_TEAM_DOMAIN');
+  });
+
+  it('turns on the agent sign-in exemption only explicitly, and only behind Access', () => {
+    const access = { ACCESS_AUD: 'aud', ACCESS_TEAM_DOMAIN: 'team.cloudflareaccess.com' };
+    expect(load({ ...access, ACCESS_EXEMPT_AGENT_AUTH: 'true' }).access?.exemptAgentAuth).toBe(
+      true,
+    );
+    expect(load({ ...access, ACCESS_EXEMPT_AGENT_AUTH: 'false' }).access?.exemptAgentAuth).toBe(
+      false,
+    );
+    expect(failure(() => load({ ...access, ACCESS_EXEMPT_AGENT_AUTH: '1' })).variable).toBe(
+      'ACCESS_EXEMPT_AGENT_AUTH',
+    );
+    expect(failure(() => load({ ACCESS_EXEMPT_AGENT_AUTH: 'true' })).variable).toBe(
+      'ACCESS_EXEMPT_AGENT_AUTH',
+    );
   });
 });
 

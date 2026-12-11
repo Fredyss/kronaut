@@ -2,7 +2,6 @@ import { defineRoute } from '@kronaut/contract';
 import { encodePublicId, GRANTABLE_SCOPES } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
-import { HttpError } from '../../../base/http/errors.ts';
 import { pathId } from '../../../base/http/params.ts';
 import { DEFAULT_RATE_LIMITS } from '../../../base/http/rate-limit/limit.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
@@ -18,7 +17,7 @@ import {
   NAME_MAX,
   RATE_LIMIT_MAX,
 } from './input.ts';
-import { createGrant, type GrantActor, revokeGrant } from './save.ts';
+import { createGrant, grantActor, revokeGrant } from './save.ts';
 import { grantDto, type ListedGrant, listGrants } from './store.ts';
 
 const PATH = '/v1/workspaces/:workspaceId/grants';
@@ -106,13 +105,6 @@ const revokeRoute = defineRoute({
   tags: ['grants'],
 });
 
-function actorOf(grantKey: Uint8Array, ctx: RequestContext, workspace: string): GrantActor {
-  const workspaceId = pathId('workspace', workspace);
-  ctx.authorize('grants:manage', { workspaceId });
-  if (ctx.session === null) throw new HttpError('internal', 'The route needs a session.');
-  return { ctx, grantKey, workspaceId, userId: ctx.session.userId };
-}
-
 function bodyOf(ctx: RequestContext, grant: ListedGrant) {
   return GrantSchema.parse(grantDto(grant, ctx.now));
 }
@@ -132,7 +124,7 @@ export interface GrantRouteDeps {
 export function grantRoutes({ grantKey, onRevoked }: GrantRouteDeps): BoundRoute[] {
   return [
     bindRoute(listRoute, async ({ params, query }, ctx) => {
-      const { workspaceId } = actorOf(grantKey, ctx, params.workspaceId);
+      const { workspaceId } = grantActor(grantKey, ctx, params.workspaceId);
       const page = grantPage(query.cursor, query.limit);
       const listed = await ctx.tenant((trx) => listGrants(trx, workspaceId, page));
       const nextCursor =
@@ -140,7 +132,7 @@ export function grantRoutes({ grantKey, onRevoked }: GrantRouteDeps): BoundRoute
       return { body: { items: listed.grants.map((grant) => bodyOf(ctx, grant)), nextCursor } };
     }),
     bindRoute(createRoute, async ({ params, body }, ctx) => {
-      const actor = actorOf(grantKey, ctx, params.workspaceId);
+      const actor = grantActor(grantKey, ctx, params.workspaceId);
       const restricted = body.resourceScope === 'restricted';
       const created = await createGrant(actor, {
         name: grantName(body.name),
@@ -154,7 +146,7 @@ export function grantRoutes({ grantKey, onRevoked }: GrantRouteDeps): BoundRoute
       return { status: 201, body: CreatedSchema.parse({ ...dto, token: created.token }) };
     }),
     bindRoute(revokeRoute, async ({ params }, ctx) => {
-      const actor = actorOf(grantKey, ctx, params.workspaceId);
+      const actor = grantActor(grantKey, ctx, params.workspaceId);
       const ended = (trx: TenantDb, grantId: string) =>
         onRevoked(trx, ctx, actor.workspaceId, grantId);
       await revokeGrant(actor, pathId('grant', params.grantId), ended);

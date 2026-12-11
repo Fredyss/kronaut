@@ -7,6 +7,7 @@ import {
   createRouter,
   lazyRouteComponent,
   Outlet,
+  type ParsedLocation,
   type RouterHistory,
   redirect,
 } from '@tanstack/react-router';
@@ -15,6 +16,7 @@ import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
 import { browserLanguages, loadLocale, m, pickLocale } from './base/locale/i18n.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
+import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
 import { ChannelsPage, type ChannelsSearch } from './routes/channels.tsx';
@@ -63,21 +65,45 @@ const resetPasswordRoute = createRoute({
   component: ResetPasswordPage,
 });
 
+async function signedIn({
+  context,
+  location,
+}: {
+  readonly context: RouterContext;
+  readonly location: ParsedLocation;
+}): Promise<void> {
+  try {
+    const me = await context.queryClient.ensureQueryData(meQuery(context.client));
+    await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
+  } catch (error) {
+    if (isUnauthenticated(error)) {
+      throw redirect({ to: '/login', search: { next: location.href } });
+    }
+    throw error;
+  }
+}
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
-  beforeLoad: async ({ context, location }) => {
-    try {
-      const me = await context.queryClient.ensureQueryData(meQuery(context.client));
-      await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
-    } catch (error) {
-      if (isUnauthenticated(error)) {
-        throw redirect({ to: '/login', search: { next: location.href } });
-      }
-      throw error;
-    }
-  },
+  beforeLoad: signedIn,
   component: AppShell,
+});
+
+const signedInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'signed-in',
+  beforeLoad: signedIn,
+});
+
+const agentConsentRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: '/agent-auth/authorize',
+  validateSearch: consentSearch,
+  component: lazyRouteComponent(
+    () => import('./routes/settings/integrations-api-keys.tsx'),
+    'AgentConsentPage',
+  ),
 });
 
 export type AppRoute = typeof appRoute;
@@ -149,6 +175,7 @@ const postRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   resetPasswordRoute,
+  signedInRoute.addChildren([agentConsentRoute]),
   appRoute.addChildren([
     homeRoute,
     channelsRoute,
@@ -190,6 +217,8 @@ function buildRouter(context: RouterContext, history?: RouterHistory) {
     routeTree,
     context,
     defaultPreload: 'intent',
+    parseSearch,
+    stringifySearch,
     scrollRestoration: true,
     ...(history === undefined ? {} : { history }),
   });

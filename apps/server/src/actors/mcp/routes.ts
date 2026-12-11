@@ -11,7 +11,8 @@ import { mcpServer } from './server.ts';
 import { type Invoke, MCP_IDEMPOTENCY_RETENTION_MS } from './tool.ts';
 
 const MCP_REQUEST_TIMEOUT_MS = 35_000;
-const CHALLENGE = 'Bearer realm="kronaut"';
+const challenge = (origin: string, path: string): string =>
+  `Bearer realm="kronaut", resource_metadata="${origin}/.well-known/oauth-protected-resource${path}"`;
 const Message = z.looseObject({ jsonrpc: z.literal('2.0') });
 const LATE = `The MCP request did not finish within ${MCP_REQUEST_TIMEOUT_MS / 1000} s.`;
 const TransportError = z.object({ error: z.object({ message: z.string().max(500) }) });
@@ -28,7 +29,7 @@ const mcpRoute = defineRoute({
   idempotency: false,
   summary: 'Model Context Protocol endpoint for agents',
   description:
-    'Streamable HTTP without sessions; every answer is JSON, and a request carries exactly one JSON-RPC message (no batches). Only an API key with posts:read signs in; a request without one gets 401 with WWW-Authenticate: Bearer realm="kronaut". tools/list shows the tools the key\'s scopes and its sponsor\'s current role both allow, and each tool runs its REST route with the same key, so scopes, resource access, approvals, rate limits and idempotency apply as on REST; MCP idempotency keys last 7 days. A request whose Host or Origin is not this server is refused with 403 before authentication. Each tool result is capped at 512 KiB, each tool call at 30 s and the whole request at 35 s.',
+    "Streamable HTTP without sessions; every answer is JSON, and a request carries exactly one JSON-RPC message (no batches). An API key or an OAuth access token issued for this workspace's MCP URL signs in, either with posts:read; a request without one gets 401 with WWW-Authenticate: Bearer realm=\"kronaut\" and a resource_metadata URL naming this route's protected-resource document. tools/list shows the tools the key's scopes and its sponsor's current role both allow, and each tool runs its REST route with the same credential, so scopes, resource access, approvals, rate limits and idempotency apply as on REST; MCP idempotency keys last 7 days. A request whose Host or Origin is not this server is refused with 403 before authentication. Each tool result is capped at 512 KiB, each tool call at 30 s and the whole request at 35 s.",
   tags: ['mcp'],
 });
 
@@ -102,7 +103,7 @@ export function mcpRoutes(deps: McpRouteDeps): BoundRoute[] {
           await server.close();
         }
       },
-      { sameHost: true, challenge: CHALLENGE },
+      { sameHost: true, challenge },
     ),
   ];
 }

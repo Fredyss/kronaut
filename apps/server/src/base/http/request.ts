@@ -86,16 +86,22 @@ export type RouteHandler<R extends Route> = (
   ctx: RequestContext,
 ) => Promise<RouteResult<R>>;
 
+export type Challenge = string | ((origin: string, path: string) => string);
+
+export type ErrorShape = 'api' | 'oauth';
+
 export interface BoundRoute<R extends Route = Route> {
   readonly route: R;
   readonly handler: RouteHandler<R>;
   readonly sameHost?: boolean;
-  readonly challenge?: string;
+  readonly challenge?: Challenge;
+  readonly errorShape?: ErrorShape;
 }
 
 export interface BindOptions {
   readonly sameHost?: boolean;
-  readonly challenge?: string;
+  readonly challenge?: Challenge;
+  readonly errorShape?: ErrorShape;
 }
 
 export function bindRoute<R extends Route>(
@@ -108,5 +114,6 @@ export function bindRoute<R extends Route>(
     handler,
     ...(options.sameHost === true ? { sameHost: true } : {}),
     ...(options.challenge === undefined ? {} : { challenge: options.challenge }),
+    ...(options.errorShape === 'oauth' ? { errorShape: 'oauth' as const } : {}),
   };
 }

@@ -42,7 +42,7 @@ interface ScopeRow {
   readonly social_account_id: string | null;
 }
 
-function accessOf(rows: readonly ScopeRow[]): AccessIds {
+export function accessOf(rows: readonly ScopeRow[]): AccessIds {
   const pick = (value: (row: ScopeRow) => string | null) =>
     rows.flatMap((row) => {
       const id = value(row);
@@ -72,6 +72,20 @@ function byGrant<T extends { readonly grant_id: string | null }>(
   return grouped;
 }
 
+export async function scopeRowsOf(
+  trx: TenantDb,
+  workspaceId: string,
+  ids: readonly string[],
+): Promise<Map<string, ScopeRow[]>> {
+  const rows = await trx
+    .selectFrom('access_scopes')
+    .select(['grant_id', 'brand_id', 'location_id', 'social_account_id'])
+    .where('workspace_id', '=', workspaceId)
+    .where('grant_id', 'in', [...ids])
+    .execute();
+  return byGrant(rows);
+}
+
 export async function listGrants(
   trx: TenantDb,
   workspaceId: string,
@@ -97,14 +111,8 @@ export async function listGrants(
     .where('kind', '=', 'key')
     .where('grant_id', 'in', ids)
     .execute();
-  const scopes = await trx
-    .selectFrom('access_scopes')
-    .select(['grant_id', 'brand_id', 'location_id', 'social_account_id'])
-    .where('workspace_id', '=', workspaceId)
-    .where('grant_id', 'in', ids)
-    .execute();
   const keyOf = byGrant(keys);
-  const scopesOf = byGrant(scopes);
+  const scopesOf = await scopeRowsOf(trx, workspaceId, ids);
   const grants = rows.map((row) => ({
     row,
     keyId: keyOf.get(row.id)?.[0]?.key_id ?? null,
@@ -125,6 +133,14 @@ function iso(value: Date | null): string | null {
   return value === null ? null : value.toISOString();
 }
 
+export function accessDto(access: AccessIds) {
+  return {
+    brandIds: access.brandIds.map((id) => encodePublicId('brand', id)),
+    locationIds: access.locationIds.map((id) => encodePublicId('location', id)),
+    accountIds: access.accountIds.map((id) => encodePublicId('socialAccount', id)),
+  };
+}
+
 export function grantDto({ row, keyId, access }: ListedGrant, now: Temporal.Instant) {
   const restricted = row.resource_scope === 'restricted';
   return {
@@ -134,13 +150,7 @@ export function grantDto({ row, keyId, access }: ListedGrant, now: Temporal.Inst
     status: statusOf(row, now),
     scopes: row.scopes,
     resourceScope: restricted ? ('restricted' as const) : ('workspace' as const),
-    access: restricted
-      ? {
-          brandIds: access.brandIds.map((id) => encodePublicId('brand', id)),
-          locationIds: access.locationIds.map((id) => encodePublicId('location', id)),
-          accountIds: access.accountIds.map((id) => encodePublicId('socialAccount', id)),
-        }
-      : null,
+    access: restricted ? accessDto(access) : null,
     tokenPrefix: keyId === null ? null : `kro_${keyId}`,
     rateLimitPerMinute: row.rate_limit_per_min,
     sponsorId: encodePublicId('user', row.sponsor_user_id),

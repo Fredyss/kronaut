@@ -1,6 +1,9 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
+import { LIVE_FAMILY } from '../../identity/auth/oauth/connected/connected.ts';
+
+const AGENT_KINDS = ['api_key', 'oauth'] as const;
 
 export const OnboardingSchema = z.object({
   channel: z.boolean(),
@@ -25,7 +28,25 @@ function agentPosts(trx: TenantDb, workspaceId: string) {
         .onRef('g.id', '=', 'p.created_by_grant_id'),
     )
     .where('p.workspace_id', '=', workspaceId)
-    .where('g.kind', '=', 'api_key');
+    .where('g.kind', 'in', AGENT_KINDS);
+}
+
+function liveCredential(trx: TenantDb, workspaceId: string) {
+  return trx
+    .selectFrom('access_grants as g')
+    .select(sql`1`.as('one'))
+    .where('g.workspace_id', '=', workspaceId)
+    .where('g.revoked_at', 'is', null)
+    .where((eb) =>
+      eb.or([
+        eb.and([
+          eb('g.kind', '=', 'api_key'),
+          eb.or([eb('g.expires_at', 'is', null), eb('g.expires_at', '>', sql<Date>`now()`)]),
+        ]),
+        eb.and([eb('g.kind', '=', 'oauth'), LIVE_FAMILY]),
+      ]),
+    )
+    .limit(1);
 }
 
 export async function readProgress(
@@ -40,16 +61,7 @@ export async function readProgress(
       .where('status', '<>', 'disconnected')
       .limit(1),
   );
-  const apiKey = await exists(
-    trx
-      .selectFrom('access_grants')
-      .select(sql`1`.as('one'))
-      .where('workspace_id', '=', workspaceId)
-      .where('kind', '=', 'api_key')
-      .where('revoked_at', 'is', null)
-      .where((eb) => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', sql<Date>`now()`)]))
-      .limit(1),
-  );
+  const apiKey = await exists(liveCredential(trx, workspaceId));
   const agentDraft = await exists(agentPosts(trx, workspaceId).select(sql`1`.as('one')).limit(1));
   const agentApproved = await exists(
     agentPosts(trx, workspaceId)

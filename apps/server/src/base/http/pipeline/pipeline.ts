@@ -4,14 +4,15 @@ import { checkAccess } from '../caller/access-check.ts';
 import { checkSameHost } from '../caller/same-host.ts';
 import { challenged, errorBody, HttpError } from '../errors.ts';
 import { readLimited } from '../input.ts';
+import { oauthFailure } from '../oauth-error.ts';
 import { clientIp } from '../rate-limit/client-ip.ts';
-import type { Via } from '../request.ts';
+import type { Challenge, Via } from '../request.ts';
 import type { Reentry } from './dispatch.ts';
 import { IDEMPOTENCY_RETENTION_MS } from './idempotency.ts';
 import type { HttpDeps } from './kernel.ts';
 import { headersFor, respond } from './respond.ts';
 import type { RouteMatch } from './router.ts';
-import { serveRoute } from './serve-route.ts';
+import { type FoundRequest, serveRoute } from './serve-route.ts';
 
 export interface Kernel {
   readonly deps: HttpDeps;
@@ -63,7 +64,8 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
   const { deps } = kernel;
   const { request, requestId, logger } = arrival;
   const url = new URL(request.url);
-  await checkAccess(deps.access, request, url, logger);
+  // A tool's in-process route call comes from a request that already passed Access, possibly exempted.
+  if (arrival.via === undefined) await checkAccess(deps, request, url, logger);
   const now = deps.clock();
   const matched = kernel.route(request.method, url.pathname);
   if (matched.kind === 'not_found') {
@@ -92,10 +94,20 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
     idempotencyRetentionMs: arrival.idempotencyRetentionMs ?? IDEMPOTENCY_RETENTION_MS,
     via: arrival.via ?? null,
   };
-  const challenge = matched.bound.challenge;
+  return await served(kernel, { ...inbound, matched, raw, raised });
+}
+
+async function served(kernel: Kernel, req: FoundRequest): Promise<Response> {
+  const { challenge, errorShape } = req.matched.bound;
   try {
-    return await serveRoute(kernel, { ...inbound, matched, raw, raised });
+    return await serveRoute(kernel, req);
   } catch (err) {
-    throw challenge === undefined ? err : challenged(err, challenge);
+    const shaped = errorShape === 'oauth' ? oauthFailure(err, req.requestId, kernel.hsts) : null;
+    if (shaped !== null) return shaped;
+    throw challenge === undefined ? err : challenged(err, challengeFor(challenge, kernel, req.url));
   }
+}
+
+function challengeFor(challenge: Challenge, kernel: Kernel, url: URL): string {
+  return typeof challenge === 'string' ? challenge : challenge(kernel.origin, url.pathname);
 }

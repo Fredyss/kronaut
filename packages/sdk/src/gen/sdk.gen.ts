@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import { type Client, type ClientMeta, type Options as Options2, type RequestResult, type TDataShape, urlSearchParamsBodySerializer } from './client/index.ts';
-import type { AnalyticsChannelMetricsData, AnalyticsChannelMetricsErrors, AnalyticsChannelMetricsResponses, AnalyticsPostMetricsData, AnalyticsPostMetricsErrors, AnalyticsPostMetricsResponses, AnalyticsSummaryData, AnalyticsSummaryErrors, AnalyticsSummaryResponses, ApprovalsBrandPolicyDeleteData, ApprovalsBrandPolicyDeleteErrors, ApprovalsBrandPolicyDeleteResponses, ApprovalsBrandPolicyUpdateData, ApprovalsBrandPolicyUpdateErrors, ApprovalsBrandPolicyUpdateResponses, ApprovalsDecideData, ApprovalsDecideErrors, ApprovalsDecideResponses, ApprovalsPolicyData, ApprovalsPolicyErrors, ApprovalsPolicyResponses, ApprovalsPolicyUpdateData, ApprovalsPolicyUpdateErrors, ApprovalsPolicyUpdateResponses, ApprovalsWithdrawData, ApprovalsWithdrawErrors, ApprovalsWithdrawResponses, AuthLoginData, AuthLoginErrors, AuthLoginResponses, AuthLogoutData, AuthLogoutErrors, AuthLogoutResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthMeUpdateData, AuthMeUpdateErrors, AuthMeUpdateResponses, AuthPasswordChangeData, AuthPasswordChangeErrors, AuthPasswordChangeResponses, AuthPasswordResetData, AuthPasswordResetErrors, AuthPasswordResetResponses, AuthReauthenticateData, AuthReauthenticateErrors, AuthReauthenticateResponses, BrandsCreateData, BrandsCreateErrors, BrandsCreateResponses, BrandsListData, BrandsListErrors, BrandsListResponses, BrandsUpdateData, BrandsUpdateErrors, BrandsUpdateResponses, ChannelsConnectCallbackData, ChannelsConnectCallbackErrors, ChannelsConnectCallbackResponses, ChannelsConnectChatData, ChannelsConnectChatErrors, ChannelsConnectChatResponses, ChannelsConnectStartData, ChannelsConnectStartErrors, ChannelsConnectStartResponses, ChannelsDisconnectData, ChannelsDisconnectErrors, ChannelsDisconnectResponses, ChannelsListData, ChannelsListErrors, ChannelsListResponses, ChannelsLiveOptionsData, ChannelsLiveOptionsErrors, ChannelsLiveOptionsResponses, ChannelsProvidersData, ChannelsProvidersErrors, ChannelsProvidersResponses, ChannelsQueueData, ChannelsQueueErrors, ChannelsQueueResponses, ChannelsQueueUpdateData, ChannelsQueueUpdateErrors, ChannelsQueueUpdateResponses, ChannelsSelectionCancelData, ChannelsSelectionCancelErrors, ChannelsSelectionCancelResponses, ChannelsSelectionConfirmData, ChannelsSelectionConfirmErrors, ChannelsSelectionConfirmResponses, ChannelsSelectionReadData, ChannelsSelectionReadErrors, ChannelsSelectionReadResponses, ChannelsSetBrandData, ChannelsSetBrandErrors, ChannelsSetBrandResponses, ChannelsSetShortenLinksData, ChannelsSetShortenLinksErrors, ChannelsSetShortenLinksResponses, ChannelsSetSignatureData, ChannelsSetSignatureErrors, ChannelsSetSignatureResponses, DestinationsCancelData, DestinationsCancelErrors, DestinationsCancelResponses, DestinationsMarkPublishedData, DestinationsMarkPublishedErrors, DestinationsMarkPublishedResponses, DestinationsNeedsActionData, DestinationsNeedsActionErrors, DestinationsNeedsActionResponses, DestinationsReturnToDraftData, DestinationsReturnToDraftErrors, DestinationsReturnToDraftResponses, DestinationsSendAgainData, DestinationsSendAgainErrors, DestinationsSendAgainResponses, EvergreenGetData, EvergreenGetErrors, EvergreenGetResponses, EvergreenMarkData, EvergreenMarkErrors, EvergreenMarkResponses, EvergreenUnmarkData, EvergreenUnmarkErrors, EvergreenUnmarkResponses, GrantsCreateData, GrantsCreateErrors, GrantsCreateResponses, GrantsListData, GrantsListErrors, GrantsListResponses, GrantsRevokeData, GrantsRevokeErrors, GrantsRevokeResponses, GroupsAddChannelData, GroupsAddChannelErrors, GroupsAddChannelResponses, GroupsCreateData, GroupsCreateErrors, GroupsCreateResponses, GroupsDeleteData, GroupsDeleteErrors, GroupsDeleteResponses, GroupsListData, GroupsListErrors, GroupsListResponses, GroupsRemoveChannelData, GroupsRemoveChannelErrors, GroupsRemoveChannelResponses, GroupsUpdateData, GroupsUpdateErrors, GroupsUpdateResponses, LinkShortenerConnectData, LinkShortenerConnectErrors, LinkShortenerConnectResponses, LinkShortenerGetData, LinkShortenerGetErrors, LinkShortenerGetResponses, LinkShortenerRemoveData, LinkShortenerRemoveErrors, LinkShortenerRemoveResponses, LinkShortenerUpdateData, LinkShortenerUpdateErrors, LinkShortenerUpdateResponses, McpEndpointData, McpEndpointErrors, McpEndpointResponses, MediaClearAiData, MediaClearAiErrors, MediaClearAiResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MediaImportCreateData, MediaImportCreateErrors, MediaImportCreateResponses, MediaImportGetData, MediaImportGetErrors, MediaImportGetResponses, MediaListData, MediaListErrors, MediaListResponses, MediaMarkAiData, MediaMarkAiErrors, MediaMarkAiResponses, MediaUpdateData, MediaUpdateErrors, MediaUpdateResponses, MediaUploadData, MediaUploadErrors, MediaUploadResponses, MediaUsageData, MediaUsageErrors, MediaUsageResponses, MediaVideoCompleteData, MediaVideoCompleteErrors, MediaVideoCompleteResponses, MediaVideoPartData, MediaVideoPartErrors, MediaVideoPartResponses, MediaVideoUploadData, MediaVideoUploadErrors, MediaVideoUploadResponses, MetaDeauthorizeData, MetaDeauthorizeErrors, MetaDeauthorizeResponses, MetaDeletionData, MetaDeletionErrors, MetaDeletionResponses, MetaDeletionStatusData, MetaDeletionStatusErrors, MetaDeletionStatusResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsPreferencesData, NotificationsPreferencesErrors, NotificationsPreferencesResponses, NotificationsPreferencesUpdateData, NotificationsPreferencesUpdateErrors, NotificationsPreferencesUpdateResponses, OauthPublicDocumentData, OauthPublicDocumentErrors, OauthPublicDocumentResponses, OnboardingGetData, OnboardingGetErrors, OnboardingGetResponses, PostsApprovalRequestsData, PostsApprovalRequestsErrors, PostsApprovalRequestsResponses, PostsCancelData, PostsCancelErrors, PostsCancelResponses, PostsCreateData, PostsCreateErrors, PostsCreateResponses, PostsDeleteData, PostsDeleteErrors, PostsDeleteResponses, PostsDuplicateData, PostsDuplicateErrors, PostsDuplicateResponses, PostsGetData, PostsGetErrors, PostsGetResponses, PostsImportCheckData, PostsImportCheckErrors, PostsImportCheckResponses, PostsImportData, PostsImportErrors, PostsImportResponses, PostsListData, PostsListErrors, PostsListResponses, PostsPreflightData, PostsPreflightErrors, PostsPreflightResponses, PostsRequestApprovalData, PostsRequestApprovalErrors, PostsRequestApprovalResponses, PostsRescheduleData, PostsRescheduleErrors, PostsRescheduleResponses, PostsScheduleData, PostsScheduleErrors, PostsScheduleResponses, PostsTagsReplaceData, PostsTagsReplaceErrors, PostsTagsReplaceResponses, PostsUnscheduleData, PostsUnscheduleErrors, PostsUnscheduleResponses, PostsUpdateData, PostsUpdateErrors, PostsUpdateResponses, ProviderAppsDisableData, ProviderAppsDisableErrors, ProviderAppsDisableResponses, ProviderAppsListData, ProviderAppsListErrors, ProviderAppsListResponses, ProviderAppsRegisterData, ProviderAppsRegisterErrors, ProviderAppsRegisterResponses, ProviderAppsReplaceSecretData, ProviderAppsReplaceSecretErrors, ProviderAppsReplaceSecretResponses, ProviderAppsSaveBotTokenData, ProviderAppsSaveBotTokenErrors, ProviderAppsSaveBotTokenResponses, RssFeedsCreateData, RssFeedsCreateErrors, RssFeedsCreateResponses, RssFeedsDeleteData, RssFeedsDeleteErrors, RssFeedsDeleteResponses, RssFeedsListData, RssFeedsListErrors, RssFeedsListResponses, RssFeedsUpdateData, RssFeedsUpdateErrors, RssFeedsUpdateResponses, SavedTextsCreateData, SavedTextsCreateErrors, SavedTextsCreateResponses, SavedTextsDeleteData, SavedTextsDeleteErrors, SavedTextsDeleteResponses, SavedTextsListData, SavedTextsListErrors, SavedTextsListResponses, SavedTextsUpdateData, SavedTextsUpdateErrors, SavedTextsUpdateResponses, SeriesGetData, SeriesGetErrors, SeriesGetResponses, SeriesResumeData, SeriesResumeErrors, SeriesResumeResponses, SeriesStopData, SeriesStopErrors, SeriesStopResponses, ShortLinksPostData, ShortLinksPostErrors, ShortLinksPostResponses, StandingApprovalsGrantData, StandingApprovalsGrantErrors, StandingApprovalsGrantResponses, StandingApprovalsListData, StandingApprovalsListErrors, StandingApprovalsListResponses, StandingApprovalsRevokeData, StandingApprovalsRevokeErrors, StandingApprovalsRevokeResponses, SystemHealthData, SystemHealthErrors, SystemHealthResponses, SystemProviderAppsData, SystemProviderAppsErrors, SystemProviderAppsResponses, SystemReadyData, SystemReadyErrors, SystemReadyResponses, SystemStatusData, SystemStatusErrors, SystemStatusResponses, TagsCreateData, TagsCreateErrors, TagsCreateResponses, TagsDeleteData, TagsDeleteErrors, TagsDeleteResponses, TagsListData, TagsListErrors, TagsListResponses, TagsUpdateData, TagsUpdateErrors, TagsUpdateResponses, WebhooksCreateData, WebhooksCreateErrors, WebhooksCreateResponses, WebhooksDeleteData, WebhooksDeleteErrors, WebhooksDeleteResponses, WebhooksDeliveriesData, WebhooksDeliveriesErrors, WebhooksDeliveriesResponses, WebhooksListData, WebhooksListErrors, WebhooksListResponses, WebhooksRotateSecretData, WebhooksRotateSecretErrors, WebhooksRotateSecretResponses, WebhooksTestData, WebhooksTestErrors, WebhooksTestResponses, WebhooksUpdateData, WebhooksUpdateErrors, WebhooksUpdateResponses } from './types.gen.ts';
+import type { AgentAuthConnectedListData, AgentAuthConnectedListErrors, AgentAuthConnectedListResponses, AgentAuthConnectedRevokeData, AgentAuthConnectedRevokeErrors, AgentAuthConnectedRevokeResponses, AgentAuthConsentData, AgentAuthConsentErrors, AgentAuthConsentResponses, AgentAuthRegisterData, AgentAuthRegisterErrors, AgentAuthRegisterResponses, AgentAuthRequestData, AgentAuthRequestErrors, AgentAuthRequestResponses, AgentAuthResourceMetadataData, AgentAuthResourceMetadataErrors, AgentAuthResourceMetadataResponses, AgentAuthRevokeData, AgentAuthRevokeErrors, AgentAuthRevokeResponses, AgentAuthServerMetadataData, AgentAuthServerMetadataErrors, AgentAuthServerMetadataResponses, AgentAuthTokenData, AgentAuthTokenErrors, AgentAuthTokenResponses, AnalyticsChannelMetricsData, AnalyticsChannelMetricsErrors, AnalyticsChannelMetricsResponses, AnalyticsPostMetricsData, AnalyticsPostMetricsErrors, AnalyticsPostMetricsResponses, AnalyticsSummaryData, AnalyticsSummaryErrors, AnalyticsSummaryResponses, ApprovalsBrandPolicyDeleteData, ApprovalsBrandPolicyDeleteErrors, ApprovalsBrandPolicyDeleteResponses, ApprovalsBrandPolicyUpdateData, ApprovalsBrandPolicyUpdateErrors, ApprovalsBrandPolicyUpdateResponses, ApprovalsDecideData, ApprovalsDecideErrors, ApprovalsDecideResponses, ApprovalsPolicyData, ApprovalsPolicyErrors, ApprovalsPolicyResponses, ApprovalsPolicyUpdateData, ApprovalsPolicyUpdateErrors, ApprovalsPolicyUpdateResponses, ApprovalsWithdrawData, ApprovalsWithdrawErrors, ApprovalsWithdrawResponses, AuthLoginData, AuthLoginErrors, AuthLoginResponses, AuthLogoutData, AuthLogoutErrors, AuthLogoutResponses, AuthMeData, AuthMeErrors, AuthMeResponses, AuthMeUpdateData, AuthMeUpdateErrors, AuthMeUpdateResponses, AuthPasswordChangeData, AuthPasswordChangeErrors, AuthPasswordChangeResponses, AuthPasswordResetData, AuthPasswordResetErrors, AuthPasswordResetResponses, AuthReauthenticateData, AuthReauthenticateErrors, AuthReauthenticateResponses, BrandsCreateData, BrandsCreateErrors, BrandsCreateResponses, BrandsListData, BrandsListErrors, BrandsListResponses, BrandsUpdateData, BrandsUpdateErrors, BrandsUpdateResponses, ChannelsConnectCallbackData, ChannelsConnectCallbackErrors, ChannelsConnectCallbackResponses, ChannelsConnectChatData, ChannelsConnectChatErrors, ChannelsConnectChatResponses, ChannelsConnectStartData, ChannelsConnectStartErrors, ChannelsConnectStartResponses, ChannelsDisconnectData, ChannelsDisconnectErrors, ChannelsDisconnectResponses, ChannelsListData, ChannelsListErrors, ChannelsListResponses, ChannelsLiveOptionsData, ChannelsLiveOptionsErrors, ChannelsLiveOptionsResponses, ChannelsProvidersData, ChannelsProvidersErrors, ChannelsProvidersResponses, ChannelsQueueData, ChannelsQueueErrors, ChannelsQueueResponses, ChannelsQueueUpdateData, ChannelsQueueUpdateErrors, ChannelsQueueUpdateResponses, ChannelsSelectionCancelData, ChannelsSelectionCancelErrors, ChannelsSelectionCancelResponses, ChannelsSelectionConfirmData, ChannelsSelectionConfirmErrors, ChannelsSelectionConfirmResponses, ChannelsSelectionReadData, ChannelsSelectionReadErrors, ChannelsSelectionReadResponses, ChannelsSetBrandData, ChannelsSetBrandErrors, ChannelsSetBrandResponses, ChannelsSetShortenLinksData, ChannelsSetShortenLinksErrors, ChannelsSetShortenLinksResponses, ChannelsSetSignatureData, ChannelsSetSignatureErrors, ChannelsSetSignatureResponses, DestinationsCancelData, DestinationsCancelErrors, DestinationsCancelResponses, DestinationsMarkPublishedData, DestinationsMarkPublishedErrors, DestinationsMarkPublishedResponses, DestinationsNeedsActionData, DestinationsNeedsActionErrors, DestinationsNeedsActionResponses, DestinationsReturnToDraftData, DestinationsReturnToDraftErrors, DestinationsReturnToDraftResponses, DestinationsSendAgainData, DestinationsSendAgainErrors, DestinationsSendAgainResponses, EvergreenGetData, EvergreenGetErrors, EvergreenGetResponses, EvergreenMarkData, EvergreenMarkErrors, EvergreenMarkResponses, EvergreenUnmarkData, EvergreenUnmarkErrors, EvergreenUnmarkResponses, GrantsCreateData, GrantsCreateErrors, GrantsCreateResponses, GrantsListData, GrantsListErrors, GrantsListResponses, GrantsRevokeData, GrantsRevokeErrors, GrantsRevokeResponses, GroupsAddChannelData, GroupsAddChannelErrors, GroupsAddChannelResponses, GroupsCreateData, GroupsCreateErrors, GroupsCreateResponses, GroupsDeleteData, GroupsDeleteErrors, GroupsDeleteResponses, GroupsListData, GroupsListErrors, GroupsListResponses, GroupsRemoveChannelData, GroupsRemoveChannelErrors, GroupsRemoveChannelResponses, GroupsUpdateData, GroupsUpdateErrors, GroupsUpdateResponses, LinkShortenerConnectData, LinkShortenerConnectErrors, LinkShortenerConnectResponses, LinkShortenerGetData, LinkShortenerGetErrors, LinkShortenerGetResponses, LinkShortenerRemoveData, LinkShortenerRemoveErrors, LinkShortenerRemoveResponses, LinkShortenerUpdateData, LinkShortenerUpdateErrors, LinkShortenerUpdateResponses, McpEndpointData, McpEndpointErrors, McpEndpointResponses, MediaClearAiData, MediaClearAiErrors, MediaClearAiResponses, MediaDeleteData, MediaDeleteErrors, MediaDeleteResponses, MediaGetData, MediaGetErrors, MediaGetResponses, MediaImportCreateData, MediaImportCreateErrors, MediaImportCreateResponses, MediaImportGetData, MediaImportGetErrors, MediaImportGetResponses, MediaListData, MediaListErrors, MediaListResponses, MediaMarkAiData, MediaMarkAiErrors, MediaMarkAiResponses, MediaUpdateData, MediaUpdateErrors, MediaUpdateResponses, MediaUploadData, MediaUploadErrors, MediaUploadResponses, MediaUsageData, MediaUsageErrors, MediaUsageResponses, MediaVideoCompleteData, MediaVideoCompleteErrors, MediaVideoCompleteResponses, MediaVideoPartData, MediaVideoPartErrors, MediaVideoPartResponses, MediaVideoUploadData, MediaVideoUploadErrors, MediaVideoUploadResponses, MetaDeauthorizeData, MetaDeauthorizeErrors, MetaDeauthorizeResponses, MetaDeletionData, MetaDeletionErrors, MetaDeletionResponses, MetaDeletionStatusData, MetaDeletionStatusErrors, MetaDeletionStatusResponses, NotificationsListData, NotificationsListErrors, NotificationsListResponses, NotificationsMarkReadData, NotificationsMarkReadErrors, NotificationsMarkReadResponses, NotificationsPreferencesData, NotificationsPreferencesErrors, NotificationsPreferencesResponses, NotificationsPreferencesUpdateData, NotificationsPreferencesUpdateErrors, NotificationsPreferencesUpdateResponses, OauthPublicDocumentData, OauthPublicDocumentErrors, OauthPublicDocumentResponses, OnboardingGetData, OnboardingGetErrors, OnboardingGetResponses, PostsApprovalRequestsData, PostsApprovalRequestsErrors, PostsApprovalRequestsResponses, PostsCancelData, PostsCancelErrors, PostsCancelResponses, PostsCreateData, PostsCreateErrors, PostsCreateResponses, PostsDeleteData, PostsDeleteErrors, PostsDeleteResponses, PostsDuplicateData, PostsDuplicateErrors, PostsDuplicateResponses, PostsGetData, PostsGetErrors, PostsGetResponses, PostsImportCheckData, PostsImportCheckErrors, PostsImportCheckResponses, PostsImportData, PostsImportErrors, PostsImportResponses, PostsListData, PostsListErrors, PostsListResponses, PostsPreflightData, PostsPreflightErrors, PostsPreflightResponses, PostsRequestApprovalData, PostsRequestApprovalErrors, PostsRequestApprovalResponses, PostsRescheduleData, PostsRescheduleErrors, PostsRescheduleResponses, PostsScheduleData, PostsScheduleErrors, PostsScheduleResponses, PostsTagsReplaceData, PostsTagsReplaceErrors, PostsTagsReplaceResponses, PostsUnscheduleData, PostsUnscheduleErrors, PostsUnscheduleResponses, PostsUpdateData, PostsUpdateErrors, PostsUpdateResponses, ProviderAppsDisableData, ProviderAppsDisableErrors, ProviderAppsDisableResponses, ProviderAppsListData, ProviderAppsListErrors, ProviderAppsListResponses, ProviderAppsRegisterData, ProviderAppsRegisterErrors, ProviderAppsRegisterResponses, ProviderAppsReplaceSecretData, ProviderAppsReplaceSecretErrors, ProviderAppsReplaceSecretResponses, ProviderAppsSaveBotTokenData, ProviderAppsSaveBotTokenErrors, ProviderAppsSaveBotTokenResponses, RssFeedsCreateData, RssFeedsCreateErrors, RssFeedsCreateResponses, RssFeedsDeleteData, RssFeedsDeleteErrors, RssFeedsDeleteResponses, RssFeedsListData, RssFeedsListErrors, RssFeedsListResponses, RssFeedsUpdateData, RssFeedsUpdateErrors, RssFeedsUpdateResponses, SavedTextsCreateData, SavedTextsCreateErrors, SavedTextsCreateResponses, SavedTextsDeleteData, SavedTextsDeleteErrors, SavedTextsDeleteResponses, SavedTextsListData, SavedTextsListErrors, SavedTextsListResponses, SavedTextsUpdateData, SavedTextsUpdateErrors, SavedTextsUpdateResponses, SeriesGetData, SeriesGetErrors, SeriesGetResponses, SeriesResumeData, SeriesResumeErrors, SeriesResumeResponses, SeriesStopData, SeriesStopErrors, SeriesStopResponses, ShortLinksPostData, ShortLinksPostErrors, ShortLinksPostResponses, StandingApprovalsGrantData, StandingApprovalsGrantErrors, StandingApprovalsGrantResponses, StandingApprovalsListData, StandingApprovalsListErrors, StandingApprovalsListResponses, StandingApprovalsRevokeData, StandingApprovalsRevokeErrors, StandingApprovalsRevokeResponses, SystemHealthData, SystemHealthErrors, SystemHealthResponses, SystemProviderAppsData, SystemProviderAppsErrors, SystemProviderAppsResponses, SystemReadyData, SystemReadyErrors, SystemReadyResponses, SystemStatusData, SystemStatusErrors, SystemStatusResponses, TagsCreateData, TagsCreateErrors, TagsCreateResponses, TagsDeleteData, TagsDeleteErrors, TagsDeleteResponses, TagsListData, TagsListErrors, TagsListResponses, TagsUpdateData, TagsUpdateErrors, TagsUpdateResponses, WebhooksCreateData, WebhooksCreateErrors, WebhooksCreateResponses, WebhooksDeleteData, WebhooksDeleteErrors, WebhooksDeleteResponses, WebhooksDeliveriesData, WebhooksDeliveriesErrors, WebhooksDeliveriesResponses, WebhooksListData, WebhooksListErrors, WebhooksListResponses, WebhooksRotateSecretData, WebhooksRotateSecretErrors, WebhooksRotateSecretResponses, WebhooksTestData, WebhooksTestErrors, WebhooksTestResponses, WebhooksUpdateData, WebhooksUpdateErrors, WebhooksUpdateResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,6 +19,20 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
+ * OAuth authorization-server metadata for agent sign-in (RFC 8414)
+ *
+ * Authorization code with PKCE (S256 only) for public clients, refresh-token rotation, dynamic client registration and client ID metadata documents.
+ */
+export const agentAuthServerMetadata = <ThrowOnError extends boolean = true>(options?: Options<AgentAuthServerMetadataData, ThrowOnError>): RequestResult<AgentAuthServerMetadataResponses, AgentAuthServerMetadataErrors, ThrowOnError> => (options?.client ?? client).get<AgentAuthServerMetadataResponses, AgentAuthServerMetadataErrors, ThrowOnError>({ url: '/.well-known/oauth-authorization-server', ...options });
+
+/**
+ * OAuth protected-resource metadata for a workspace's MCP endpoint (RFC 9728)
+ *
+ * Names the workspace's MCP URL as the resource, this server as its authorization server and the grantable scopes. The bare /.well-known/oauth-protected-resource has no document, because a resource is one workspace.
+ */
+export const agentAuthResourceMetadata = <ThrowOnError extends boolean = true>(options: Options<AgentAuthResourceMetadataData, ThrowOnError>): RequestResult<AgentAuthResourceMetadataResponses, AgentAuthResourceMetadataErrors, ThrowOnError> => (options.client ?? client).get<AgentAuthResourceMetadataResponses, AgentAuthResourceMetadataErrors, ThrowOnError>({ url: '/.well-known/oauth-protected-resource/v1/workspaces/{workspaceId}/mcp', ...options });
+
+/**
  * Liveness probe
  */
 export const systemHealth = <ThrowOnError extends boolean = true>(options?: Options<SystemHealthData, ThrowOnError>): RequestResult<SystemHealthResponses, SystemHealthErrors, ThrowOnError> => (options?.client ?? client).get<SystemHealthResponses, SystemHealthErrors, ThrowOnError>({ url: '/healthz', ...options });
@@ -32,6 +46,50 @@ export const oauthPublicDocument = <ThrowOnError extends boolean = true>(options
  * Readiness probe
  */
 export const systemReady = <ThrowOnError extends boolean = true>(options?: Options<SystemReadyData, ThrowOnError>): RequestResult<SystemReadyResponses, SystemReadyErrors, ThrowOnError> => (options?.client ?? client).get<SystemReadyResponses, SystemReadyErrors, ThrowOnError>({ url: '/readyz', ...options });
+
+/**
+ * OAuth dynamic client registration for agents (RFC 7591)
+ *
+ * Public clients only: no secret is issued. Registering grants nothing; only a person who allows the agent on the consent page creates a grant. A client nobody consents to within 24 hours is deleted, and past 10,000 such clients registration answers 503.
+ */
+export const agentAuthRegister = <ThrowOnError extends boolean = true>(options: Options<AgentAuthRegisterData, ThrowOnError>): RequestResult<AgentAuthRegisterResponses, AgentAuthRegisterErrors, ThrowOnError> => (options.client ?? client).post<AgentAuthRegisterResponses, AgentAuthRegisterErrors, ThrowOnError>({
+    url: '/v1/agent-auth/register',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * OAuth token revocation for agents (RFC 7009)
+ *
+ * A refresh token revokes the grant and all its tokens; an access token revokes only itself. An unknown token, or one another client holds, gets the same 200 and changes nothing.
+ */
+export const agentAuthRevoke = <ThrowOnError extends boolean = true>(options: Options<AgentAuthRevokeData, ThrowOnError>): RequestResult<AgentAuthRevokeResponses, AgentAuthRevokeErrors, ThrowOnError> => (options.client ?? client).post<AgentAuthRevokeResponses, AgentAuthRevokeErrors, ThrowOnError>({
+    ...urlSearchParamsBodySerializer,
+    url: '/v1/agent-auth/revoke',
+    ...options,
+    headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        ...options.headers
+    }
+});
+
+/**
+ * OAuth token endpoint for agents (authorization_code with PKCE, refresh_token)
+ *
+ * A public client sends its client_id and no secret. A code works once and for 60 seconds; a second redeem revokes its grant. Refresh tokens rotate on every use and a spent one revokes the grant. The access token works only on the MCP route of the consented workspace. Errors follow RFC 6749: status 400 with a flat error string.
+ */
+export const agentAuthToken = <ThrowOnError extends boolean = true>(options: Options<AgentAuthTokenData, ThrowOnError>): RequestResult<AgentAuthTokenResponses, AgentAuthTokenErrors, ThrowOnError> => (options.client ?? client).post<AgentAuthTokenResponses, AgentAuthTokenErrors, ThrowOnError>({
+    ...urlSearchParamsBodySerializer,
+    url: '/v1/agent-auth/token',
+    ...options,
+    headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        ...options.headers
+    }
+});
 
 /**
  * Sign in with email and password
@@ -181,6 +239,70 @@ export const metaDeletion = <ThrowOnError extends boolean = true>(options: Optio
  * Finish connecting a channel after the provider redirects back
  */
 export const channelsConnectCallback = <ThrowOnError extends boolean = true>(options: Options<ChannelsConnectCallbackData, ThrowOnError>): RequestResult<ChannelsConnectCallbackResponses, ChannelsConnectCallbackErrors, ThrowOnError> => (options.client ?? client).get<ChannelsConnectCallbackResponses, ChannelsConnectCallbackErrors, ThrowOnError>({ url: '/v1/oauth/{provider}/callback', ...options });
+
+/**
+ * List the workspace's connected agents
+ *
+ * The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.
+ */
+export const agentAuthConnectedList = <ThrowOnError extends boolean = true>(options: Options<AgentAuthConnectedListData, ThrowOnError>): RequestResult<AgentAuthConnectedListResponses, AgentAuthConnectedListErrors, ThrowOnError> => (options.client ?? client).get<AgentAuthConnectedListResponses, AgentAuthConnectedListErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/workspaces/{workspaceId}/agent-auth/connected',
+    ...options
+});
+
+/**
+ * Disconnect an agent
+ *
+ * Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. Owners and admins with access to the whole workspace only, signed in; never an API key.
+ */
+export const agentAuthConnectedRevoke = <ThrowOnError extends boolean = true>(options: Options<AgentAuthConnectedRevokeData, ThrowOnError>): RequestResult<AgentAuthConnectedRevokeResponses, AgentAuthConnectedRevokeErrors, ThrowOnError> => (options.client ?? client).post<AgentAuthConnectedRevokeResponses, AgentAuthConnectedRevokeErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/workspaces/{workspaceId}/agent-auth/connected/{grantId}/revoke',
+    ...options
+});
+
+/**
+ * Allow an agent: store a one-time code and answer where to send the person
+ *
+ * The consent page sends the authorize request back with the person's choice; every part is checked again, and the resource must name the workspace in the path. An unknown client, an unreadable client metadata document, a redirect URI the client never registered, or a resource other than this workspace's MCP address is 422 with the detail codes unknown_client, client_document_failed, redirect_mismatch or foreign_resource; nothing is sent to the client then. posts:read is always included. Scopes and restricted access follow the rules for creating an API key (422 never_grantable, unknown_scope, not_restricted, not_found). The answer is the client's redirect URI with a code that works once within 60 seconds, and the state; no grant exists until the client redeems it. Owners and admins with access to the whole workspace only, signed in; never an API key.
+ */
+export const agentAuthConsent = <ThrowOnError extends boolean = true>(options: Options<AgentAuthConsentData, ThrowOnError>): RequestResult<AgentAuthConsentResponses, AgentAuthConsentErrors, ThrowOnError> => (options.client ?? client).post<AgentAuthConsentResponses, AgentAuthConsentErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/workspaces/{workspaceId}/agent-auth/consent',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Check an agent's authorize request and describe it for the consent page
+ *
+ * Reads the OAuth authorize request an agent sent the person to (ADR-0088). An unknown client, an unreadable client metadata document, a redirect URI the client never registered, or a resource other than this workspace's MCP address is 422 with the detail codes unknown_client, client_document_failed, redirect_mismatch or foreign_resource; nothing is sent to the client then. Once those pass, a response_type other than code or a missing or non-S256 PKCE challenge gives `errorUrl`, the client's redirect URI with the OAuth error, where the page sends the person. `verifiedHost` is the host of a client metadata document URL, and null for a registered client. `offeredScopes` are the grantable scopes the person's role allows; `checkedScopes` start as posts:read plus the requested ones among posts:draft and posts:submit, or both when none are requested. `denyUrl` answers access_denied. Owners and admins with access to the whole workspace only, signed in; never an API key.
+ */
+export const agentAuthRequest = <ThrowOnError extends boolean = true>(options: Options<AgentAuthRequestData, ThrowOnError>): RequestResult<AgentAuthRequestResponses, AgentAuthRequestErrors, ThrowOnError> => (options.client ?? client).get<AgentAuthRequestResponses, AgentAuthRequestErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: '__Host-kronaut_session',
+            type: 'apiKey'
+        }],
+    url: '/v1/workspaces/{workspaceId}/agent-auth/request',
+    ...options
+});
 
 /**
  * Read the analytics summary of a date range
@@ -819,7 +941,7 @@ export const linkShortenerConnect = <ThrowOnError extends boolean = true>(option
 /**
  * Model Context Protocol endpoint for agents
  *
- * Streamable HTTP without sessions; every answer is JSON, and a request carries exactly one JSON-RPC message (no batches). Only an API key with posts:read signs in; a request without one gets 401 with WWW-Authenticate: Bearer realm="kronaut". tools/list shows the tools the key's scopes and its sponsor's current role both allow, and each tool runs its REST route with the same key, so scopes, resource access, approvals, rate limits and idempotency apply as on REST; MCP idempotency keys last 7 days. A request whose Host or Origin is not this server is refused with 403 before authentication. Each tool result is capped at 512 KiB, each tool call at 30 s and the whole request at 35 s.
+ * Streamable HTTP without sessions; every answer is JSON, and a request carries exactly one JSON-RPC message (no batches). An API key or an OAuth access token issued for this workspace's MCP URL signs in, either with posts:read; a request without one gets 401 with WWW-Authenticate: Bearer realm="kronaut" and a resource_metadata URL naming this route's protected-resource document. tools/list shows the tools the key's scopes and its sponsor's current role both allow, and each tool runs its REST route with the same credential, so scopes, resource access, approvals, rate limits and idempotency apply as on REST; MCP idempotency keys last 7 days. A request whose Host or Origin is not this server is refused with 403 before authentication. Each tool result is capped at 512 KiB, each tool call at 30 s and the whole request at 35 s.
  */
 export const mcpEndpoint = <ThrowOnError extends boolean = true>(options: Options<McpEndpointData, ThrowOnError>): RequestResult<McpEndpointResponses, McpEndpointErrors, ThrowOnError> => (options.client ?? client).post<McpEndpointResponses, McpEndpointErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -1129,7 +1251,7 @@ export const notificationsMarkRead = <ThrowOnError extends boolean = true>(optio
 /**
  * Read the workspace's first-run progress
  *
- * channel is true while the workspace has a channel that is not disconnected. apiKey is true while it has an API key that is neither revoked nor expired. agentDraft is true once an API key ever created a post, even a deleted one. agentApproved is true once such a post has an approved approval request or a destination scheduled under a standing approval. agentPublished is true once a destination of such a post was published. Owners and admins only; session only.
+ * channel is true while the workspace has a channel that is not disconnected. apiKey is true while it has an API key that is neither revoked nor expired, or a live OAuth grant: one not revoked with a refresh token still usable. agentDraft is true once an API key or an OAuth grant ever created a post, even a deleted one. agentApproved is true once such a post has an approved approval request or a destination scheduled under a standing approval. agentPublished is true once a destination of such a post was published. Owners and admins only; session only.
  */
 export const onboardingGet = <ThrowOnError extends boolean = true>(options: Options<OnboardingGetData, ThrowOnError>): RequestResult<OnboardingGetResponses, OnboardingGetErrors, ThrowOnError> => (options.client ?? client).get<OnboardingGetResponses, OnboardingGetErrors, ThrowOnError>({
     security: [{
