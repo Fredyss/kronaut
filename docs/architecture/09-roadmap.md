@@ -2,15 +2,15 @@
 
 The order of work comes from the [Goal](../GOAL.md), not from the Status section or the phase lists below. The phases record what exists; "Feature parity" is the old name of Phase 2 and no longer a target.
 
-## Status (2026-12-05)
+## Status (2026-12-11)
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
 - **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3.
 - **Built for Outcome 1:** the MCP planning tools (#233), the Connect-an-agent screen with its first-run checklist (#234), and the proof judge with its fixed brief (#237, #238; [Agent proof run](../guides/agent-proof-run.md)).
 - **Next:** the first-release proof runs from [Goal, What counts as proof](../GOAL.md#what-counts-as-proof). The owner picks two proof networks, connects their test channels and grants the standing approvals; then two agents from different vendors run the brief, and the judge scores each run.
 - **Decided, not built:** review links ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)).
-- **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187); webhooks, API keys and MCP. Every provider stays `experimental` until it has run live.
-- **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; MCP OAuth sign-in (ADR-0088); the audit seal job.
+- **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187); webhooks, API keys and MCP; MCP OAuth sign-in for chat apps (ADR-0088), where whether Meta Muse can connect is still unchecked. Every provider stays `experimental` until it has run live.
+- **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the audit seal job.
 
 **Phase 0: Spine** (gate: **Bluesky + Instagram** image/carousel publish end-to-end, ADR-0017; fallback Bluesky + Mastodon if Meta access is blocked for more than 2 weeks)
 
@@ -74,7 +74,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
   - Webhooks UI: done.
   - Public API + API keys UI + per-key rate limits: done.
   - MCP (19 tools, with the six planning tools of ADR-0086): done.
-  - MCP OAuth sign-in for chat apps such as ChatGPT (grant kind `oauth`, ADR-0088): schema and token core, the public discovery, register, token and revoke endpoints, Client ID Metadata Documents, the consent page, Connected agents and the daily dead-grant sweep, built; a live test with a chat app open.
+  - MCP OAuth sign-in for chat apps such as ChatGPT (grant kind `oauth`, ADR-0088): schema and token core, the public discovery, register, token and revoke endpoints, Client ID Metadata Documents, the consent page, Connected agents, the daily dead-grant sweep and OAuth grants in the first-run checklist, built; a live test with a chat app open.
   - AI (per-network rewrite, hashtags, alt text, optional image gen): open.
 - **Admin:**
   - Per-provider **setup guides** with caveats: done as in-app guides (ADR-0073, ADR-0074). Registering an app stays in the CLI.
