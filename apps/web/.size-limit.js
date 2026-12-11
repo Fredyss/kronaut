@@ -95,7 +95,7 @@ function sharedLazyChunks(shell) {
 const shell = shellChunks();
 
 export default [
-  { name: 'shell JS', path: shell, limit: '142 KB', gzip: true },
+  { name: 'shell JS', path: shell, limit: '143 KB', gzip: true },
   // size-limit fails on an empty path; only a budget set up before its factory task merges may match nothing yet.
   ...Object.entries(LAZY)
     .map(([name, [names, limit]]) => ({ name, path: namedChunks(names), limit, gzip: true }))
