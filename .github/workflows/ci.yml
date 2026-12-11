@@ -145,20 +145,19 @@ jobs:
 
   image:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       - run: docker compose --env-file infra/compose/.env.example -f infra/compose/compose.yaml config --quiet
       - run: docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d --shell=sh infra/compose/init-secrets.sh infra/compose/postgres-init/10-login-roles.sh
-      - run: docker build --platform linux/amd64 -f infra/docker/Dockerfile -t kronaut:ci .
-      - run: |
-          for attempt in 1 2 3; do
-            docker run --rm -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222 image --download-db-only && exit 0
-            sleep $((attempt * 20))
-          done
-          exit 1
-      - run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/trivy -v "$PWD/infra/docker/.trivyignore:/trivyignore:ro" aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222 image --skip-db-update --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /trivyignore --exit-code 1 kronaut:ci
+      - run: node tools/image-scan/check.ts
+        env:
+          MODE: ${{ github.event_name == 'pull_request' && 'pr' || 'all' }}

@@ -50,8 +50,10 @@ export interface HttpDeps {
   readonly maxBodyBytes?: number;
   readonly routeBodyLimits?: Readonly<Record<string, number>>;
   readonly access?: AccessGate;
+  readonly accessExemptAgentAuth?: boolean;
   readonly web?: WebApp;
   readonly instanceAdmins?: readonly string[];
+  readonly sourceUrl?: string;
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
   readonly authenticate: typeof authenticate;

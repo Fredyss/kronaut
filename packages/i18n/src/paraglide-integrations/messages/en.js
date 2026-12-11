@@ -92,6 +92,38 @@
 /** @typedef {{}} Integrations_Api_Keys_Token_TitleInputs */
 /** @typedef {{}} Integrations_Api_Keys_Token_UseInputs */
 /** @typedef {{}} Integrations_Api_Keys_Whole_WorkspaceInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Connected_ByInputs */
+/** @typedef {{}} Integrations_Connected_By_MemberInputs */
+/** @typedef {{}} Integrations_Connected_By_YouInputs */
+/** @typedef {{}} Integrations_Connected_EmptyInputs */
+/** @typedef {{}} Integrations_Connected_IntroInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Connected_Last_UsedInputs */
+/** @typedef {{}} Integrations_Connected_Revoke_BodyInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Integrations_Connected_Revoke_NamedInputs */
+/** @typedef {{}} Integrations_Connected_Revoke_TitleInputs */
+/** @typedef {{}} Integrations_Connected_RevokedInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Connected_SinceInputs */
+/** @typedef {{}} Integrations_Connected_TitleInputs */
+/** @typedef {{}} Integrations_Consent_AllowInputs */
+/** @typedef {{}} Integrations_Consent_DenyInputs */
+/** @typedef {{}} Integrations_Consent_Error_Client_DocumentInputs */
+/** @typedef {{}} Integrations_Consent_Error_FailedInputs */
+/** @typedef {{}} Integrations_Consent_Error_ForbiddenInputs */
+/** @typedef {{}} Integrations_Consent_Error_MissingInputs */
+/** @typedef {{}} Integrations_Consent_Error_RedirectInputs */
+/** @typedef {{}} Integrations_Consent_Error_ResourceInputs */
+/** @typedef {{}} Integrations_Consent_Error_TitleInputs */
+/** @typedef {{}} Integrations_Consent_Error_Unknown_ClientInputs */
+/** @typedef {{}} Integrations_Consent_HomeInputs */
+/** @typedef {{ client: NonNullable<unknown>, workspace: NonNullable<unknown> }} Integrations_Consent_IntroInputs */
+/** @typedef {{}} Integrations_Consent_LeavingInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_LoopbackInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_RedirectInputs */
+/** @typedef {{}} Integrations_Consent_ScopesInputs */
+/** @typedef {{}} Integrations_Consent_Scopes_HintInputs */
+/** @typedef {{ client: NonNullable<unknown> }} Integrations_Consent_TitleInputs */
+/** @typedef {{}} Integrations_Consent_UnverifiedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_VerifiedInputs */
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
@@ -573,6 +605,134 @@ export const integrations_api_keys_token_use = /** @type {(inputs: Integrations_
 
 export const integrations_api_keys_whole_workspace = /** @type {(inputs: Integrations_Api_Keys_Whole_WorkspaceInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Whole workspace`)
+};
+
+export const integrations_connected_by = /** @type {(inputs: Integrations_Connected_ByInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Connected by ${i?.name}`)
+};
+
+export const integrations_connected_by_member = /** @type {(inputs: Integrations_Connected_By_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Connected by another member`)
+};
+
+export const integrations_connected_by_you = /** @type {(inputs: Integrations_Connected_By_YouInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Connected by you`)
+};
+
+export const integrations_connected_empty = /** @type {(inputs: Integrations_Connected_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No connected agents.`)
+};
+
+export const integrations_connected_intro = /** @type {(inputs: Integrations_Connected_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agents you allowed through their own sign-in, such as chat apps. Revoking one signs it out at once.`)
+};
+
+export const integrations_connected_last_used = /** @type {(inputs: Integrations_Connected_Last_UsedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Last used ${i?.time}`)
+};
+
+export const integrations_connected_revoke_body = /** @type {(inputs: Integrations_Connected_Revoke_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The agent loses access at once. To use it again, someone has to allow it again.`)
+};
+
+export const integrations_connected_revoke_named = /** @type {(inputs: Integrations_Connected_Revoke_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Revoke ${i?.name}`)
+};
+
+export const integrations_connected_revoke_title = /** @type {(inputs: Integrations_Connected_Revoke_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoke this agent?`)
+};
+
+export const integrations_connected_revoked = /** @type {(inputs: Integrations_Connected_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agent revoked`)
+};
+
+export const integrations_connected_since = /** @type {(inputs: Integrations_Connected_SinceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Connected ${i?.time}`)
+};
+
+export const integrations_connected_title = /** @type {(inputs: Integrations_Connected_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Connected agents`)
+};
+
+export const integrations_consent_allow = /** @type {(inputs: Integrations_Consent_AllowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Allow`)
+};
+
+export const integrations_consent_deny = /** @type {(inputs: Integrations_Consent_DenyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Deny`)
+};
+
+export const integrations_consent_error_client_document = /** @type {(inputs: Integrations_Consent_Error_Client_DocumentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut couldn't read this app's details from its website. Try again later.`)
+};
+
+export const integrations_consent_error_failed = /** @type {(inputs: Integrations_Consent_Error_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Something went wrong. Start connecting again from the app.`)
+};
+
+export const integrations_consent_error_forbidden = /** @type {(inputs: Integrations_Consent_Error_ForbiddenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Only owners and admins with access to the whole workspace can connect agents.`)
+};
+
+export const integrations_consent_error_missing = /** @type {(inputs: Integrations_Consent_Error_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The link the app opened is missing details Kronaut needs.`)
+};
+
+export const integrations_consent_error_redirect = /** @type {(inputs: Integrations_Consent_Error_RedirectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The app asked to send you to an address it never registered, so Kronaut stopped here.`)
+};
+
+export const integrations_consent_error_resource = /** @type {(inputs: Integrations_Consent_Error_ResourceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The app asked for a workspace address that isn't on this server.`)
+};
+
+export const integrations_consent_error_title = /** @type {(inputs: Integrations_Consent_Error_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This app can't connect`)
+};
+
+export const integrations_consent_error_unknown_client = /** @type {(inputs: Integrations_Consent_Error_Unknown_ClientInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut doesn't know this app. Start connecting again from the app.`)
+};
+
+export const integrations_consent_home = /** @type {(inputs: Integrations_Consent_HomeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Go to Kronaut`)
+};
+
+export const integrations_consent_intro = /** @type {(inputs: Integrations_Consent_IntroInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.client} wants to work in the ${i?.workspace} workspace for you, with the permissions you choose below. It never gets more than your own role allows.`)
+};
+
+export const integrations_consent_leaving = /** @type {(inputs: Integrations_Consent_LeavingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Taking you back to the app…`)
+};
+
+export const integrations_consent_loopback = /** @type {(inputs: Integrations_Consent_LoopbackInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`This app runs on this computer (${i?.host}). Allow it only if you just started it yourself.`)
+};
+
+export const integrations_consent_redirect = /** @type {(inputs: Integrations_Consent_RedirectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`When you choose, you go back to ${i?.host}.`)
+};
+
+export const integrations_consent_scopes = /** @type {(inputs: Integrations_Consent_ScopesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`What it may do`)
+};
+
+export const integrations_consent_scopes_hint = /** @type {(inputs: Integrations_Consent_Scopes_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Seeing posts is always included, because an agent needs it to connect.`)
+};
+
+export const integrations_consent_title = /** @type {(inputs: Integrations_Consent_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Allow ${i?.client} to work in Kronaut?`)
+};
+
+export const integrations_consent_unverified = /** @type {(inputs: Integrations_Consent_UnverifiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not verified: Kronaut can't confirm who made this app.`)
+};
+
+export const integrations_consent_verified = /** @type {(inputs: Integrations_Consent_VerifiedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`App details published at ${i?.host}`)
 };
 
 export const integrations_detail_join = /** @type {(inputs: Integrations_Detail_JoinInputs) => LocalizedString} */ (i) => {

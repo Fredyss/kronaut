@@ -1,0 +1,48 @@
+import type { Database, TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
+import type { Logger } from 'pino';
+import { CRON_TASKS } from '../../../../infrastructure/jobs/cron-tasks.ts';
+import { sweepCron } from '../../../../infrastructure/jobs/workspace-sweep.ts';
+import { type GrantEvent, revokeOAuthGrant } from '../grant-audit.ts';
+import { SYSTEM } from '../tokens.ts';
+import { LIVE_FAMILY } from './connected.ts';
+
+const REQUEST_ID = 'oauth-grant-sweep';
+
+async function revokeDeadIn(trx: TenantDb, workspaceId: string): Promise<number> {
+  const dead = await trx
+    .selectFrom('access_grants as g')
+    .select('g.id')
+    .where('g.workspace_id', '=', workspaceId)
+    .where('g.kind', '=', 'oauth')
+    .where('g.revoked_at', 'is', null)
+    .where(sql<boolean>`not ${LIVE_FAMILY}`)
+    .forUpdate()
+    .execute();
+  let revoked = 0;
+  for (const grant of dead) {
+    const event: GrantEvent = {
+      workspaceId,
+      grantId: grant.id,
+      actor: { kind: 'system' },
+      requestId: REQUEST_ID,
+      surface: 'worker',
+    };
+    if (await revokeOAuthGrant(trx, event, 'family_expired')) revoked++;
+  }
+  return revoked;
+}
+
+// A dead family can't come back to life, so revoking it changes what Connected agents shows, not who gets in.
+export async function revokeDeadGrants(deps: {
+  readonly db: Database;
+  readonly logger: Logger;
+}): Promise<string> {
+  const counts = { workspaces: 0, revoked: 0, failed: 0 };
+  return await sweepCron(deps, CRON_TASKS.oauthGrantSweep, counts, async (workspaceId) => {
+    counts.workspaces++;
+    counts.revoked += await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
+      revokeDeadIn(trx, workspaceId),
+    );
+  });
+}

@@ -20,6 +20,8 @@ import { grantBucketKey } from './limit.ts';
 const CLI = { kind: 'cli' } as const;
 const GRANT_LIMIT = 3;
 const PUBLIC_LIMIT = 2;
+const REGISTER_LIMIT = 3;
+const TOKEN_LIMIT = 4;
 
 let test: TestDatabase;
 let root: Database;
@@ -74,6 +76,21 @@ async function deletion(ip: string): Promise<Response> {
   });
 }
 
+async function agentAuth(path: string, ip: string | null): Promise<Response> {
+  const from: Record<string, string> = ip === null ? {} : { 'cf-connecting-ip': ip };
+  const registering = path === 'register';
+  return await app.request(`${BASE}/v1/agent-auth/${path}`, {
+    method: 'POST',
+    headers: {
+      'content-type': registering ? 'application/json' : 'application/x-www-form-urlencoded',
+      ...from,
+    },
+    body: registering
+      ? JSON.stringify({ redirect_uris: ['https://chat.example.test/cb'] })
+      : 'grant_type=refresh_token',
+  });
+}
+
 async function statuses(count: number, send: () => Promise<Response>): Promise<number[]> {
   const seen: number[] = [];
   for (let i = 0; i < count; i++) seen.push((await send()).status);
@@ -86,7 +103,11 @@ beforeAll(async () => {
   db = createDatabase({ connectionString: test.appUrl });
   const instance = createTestInstance({
     db,
-    rateLimits: { grantPerMinute: GRANT_LIMIT, publicPerMinute: PUBLIC_LIMIT },
+    rateLimits: {
+      grantPerMinute: GRANT_LIMIT,
+      publicPerMinute: PUBLIC_LIMIT,
+      familyPerMinute: { agent_register: REGISTER_LIMIT, agent_token: TOKEN_LIMIT },
+    },
     trustCloudflareIp: true,
   });
   app = instance.app;
@@ -169,5 +190,28 @@ describe('per-IP limit on public routes (RL-02)', () => {
     );
     expect(keys.length).toBeGreaterThan(0);
     for (const { key } of keys) expect(key).toMatch(/^endpoint:ip:(auth|meta):[0-9a-f]{32}$/);
+  });
+});
+
+describe('agent sign-in families (ADR-0088)', () => {
+  it('sizes register and token per family, apart from the other public routes', async () => {
+    const ip = '203.0.113.20';
+    await statuses(PUBLIC_LIMIT, () => login(ip));
+    const registers = await statuses(REGISTER_LIMIT + 1, () => agentAuth('register', ip));
+    expect(registers).toEqual([201, 201, 201, 429]);
+    const tokens = await statuses(TOKEN_LIMIT + 1, () => agentAuth('token', ip));
+    expect(tokens.slice(0, TOKEN_LIMIT)).not.toContain(429);
+    expect(tokens[TOKEN_LIMIT]).toBe(429);
+    const revoke = await agentAuth('revoke', ip);
+    expect(revoke.status).toBe(429);
+    expect(revoke.headers.get('retry-after')).not.toBeNull();
+    expect(((await revoke.json()) as { error: unknown }).error).toBe('rate_limited');
+  });
+
+  it('caps register instance-wide when the client address is unknown, and nothing else', async () => {
+    const registers = await statuses(REGISTER_LIMIT + 1, () => agentAuth('register', null));
+    expect(registers).toEqual([201, 201, 201, 429]);
+    const tokens = await statuses(TOKEN_LIMIT + 1, () => agentAuth('token', null));
+    expect(tokens).not.toContain(429);
   });
 });

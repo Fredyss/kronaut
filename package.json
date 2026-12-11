@@ -18,6 +18,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "licenses:check": "node tools/licenses/check.ts",
+    "image:scan": "node tools/image-scan/check.ts",
     "licenses:notices": "node tools/licenses/notices.ts",
     "tlds:update": "node tools/tlds/update.ts",
     "clean": "tsc -b --clean",

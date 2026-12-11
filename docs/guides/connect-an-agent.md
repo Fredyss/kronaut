@@ -85,10 +85,10 @@ Most MCP clients take a remote server as an address plus headers. In a client th
 }
 ```
 
-**ChatGPT can't connect yet:** its custom MCP connectors offer only OAuth or no authentication, so it can't send an API key (OpenAI, developers.openai.com/api/docs/guides/developer-mode, checked 2026-12-08). Kronaut has no OAuth sign-in for agents yet.
+**Chat apps such as ChatGPT sign in instead of using a key:** their custom MCP connectors offer only OAuth or no authentication (OpenAI, developers.openai.com/api/docs/guides/developer-mode, checked 2026-12-08). Give the app the MCP address and choose OAuth; it sends you to Kronaut, where a workspace owner or admin ticks what it may do, the same permissions as a key, and selects **Allow** ([ADR-0088](../adr/0088-oauth-sign-in-for-mcp-clients.md)). The server needs the setup in [Self-hosting guide, Chat apps](self-hosting.md#chat-apps-oauth-sign-in). **Settings → API keys → Connected agents** lists and revokes connected apps, and the first-run checklist counts a connected app as its key step. A chat app can't hold a standing approval, so its posts always wait for a person's approval.
 
 - **Only the public address works.** A LAN address, a Tailscale name or `localhost` gets 403, also from the same machine.
-- **No sign-in window:** the key is the whole login. There is no OAuth step yet.
+- **No sign-in window with a key:** the key is the whole login. Only chat apps sign in.
 - **Keep the key out of chat.** Put it in the client's configuration or a secret store, never in a prompt. With Grok, your program adds the key to each request from its own secret store.
 
 **Check it without an agent:**

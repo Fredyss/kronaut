@@ -84,12 +84,15 @@ describe('mcp endpoint', () => {
     expect(response.headers.get('mcp-session-id')).toBeNull();
     const cookie = await rpc(ownerAuth, 'initialize', init);
     expect(cookie.status).toBe(401);
-    expect(cookie.headers.get('www-authenticate')).toBe('Bearer realm="kronaut"');
+    const metadata = `${BASE}/.well-known/oauth-protected-resource${new URL(mcpUrl()).pathname}`;
+    expect(cookie.headers.get('www-authenticate')).toBe(
+      `Bearer realm="kronaut", resource_metadata="${metadata}"`,
+    );
     const get = await app.request(mcpUrl(), { method: 'GET', headers: headersFor(agent) });
     expect(get.status).toBe(405);
   });
 
-  it('takes one message per request and has no OAuth metadata', async () => {
+  it('takes one message per request', async () => {
     const message = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
     const batch = await app.request(mcpUrl(), {
       method: 'POST',
@@ -97,11 +100,6 @@ describe('mcp endpoint', () => {
       body: JSON.stringify([message, { ...message, id: 2 }]),
     });
     expect(batch.status).toBe(400);
-    const path = new URL(mcpUrl()).pathname;
-    for (const metadata of ['', path]) {
-      const url = `${BASE}/.well-known/oauth-protected-resource${metadata}`;
-      expect((await app.request(url)).status).toBe(404);
-    }
   });
 
   it('refuses a foreign Host or Origin and another workspace in the path', async () => {

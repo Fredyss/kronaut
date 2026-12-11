@@ -84,6 +84,19 @@ function ProviderGuidesHint() {
   );
 }
 
+function SourceCodeLink({ href }: { readonly href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="text-muted-foreground text-xs underline underline-offset-4 hover:text-foreground"
+    >
+      {settingsText.settings_source_code_link()}
+    </a>
+  );
+}
+
 export function SettingsLayout() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
@@ -123,6 +136,7 @@ export function SettingsLayout() {
           </ul>
         </nav>
         {showGuidesHint ? <ProviderGuidesHint /> : null}
+        {me?.sourceUrl === undefined ? null : <SourceCodeLink href={me.sourceUrl} />}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <Outlet />
