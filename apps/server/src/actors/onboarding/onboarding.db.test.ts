@@ -36,6 +36,7 @@ import {
   TZ,
   workspaceId,
 } from '../../flow/posts/testing.ts';
+import { connectAgent } from '../../identity/auth/oauth/testing.ts';
 import {
   addMember,
   decided,
@@ -272,5 +273,46 @@ describe('GET /onboarding', () => {
     expect(await progressOf()).toMatchObject({ apiKey: true });
     await setKeys({ revoked_at: new Date() });
     expect(await progressOf()).toMatchObject({ apiKey: false });
+  });
+
+  it('counts a live OAuth grant as the key step, and posts it created as agent posts', async () => {
+    expect(await progressOf()).toMatchObject({ apiKey: false });
+    const cookie = 'cookie' in ownerAuth ? ownerAuth.cookie : '';
+    const connection = await connectAgent(app, cookie, workspaceId);
+    expect(await progressOf()).toMatchObject({ apiKey: true });
+    await owner.withActor(CLI, async (trx) => {
+      const grant = await trx
+        .selectFrom('access_grants as g')
+        .innerJoin('oauth_clients as c', 'c.id', 'g.oauth_client_id')
+        .select('g.id')
+        .where('c.client_id', '=', connection.clientId)
+        .executeTakeFirstOrThrow();
+      const keys = trx
+        .selectFrom('access_grants')
+        .select('id')
+        .where('workspace_id', '=', workspaceId)
+        .where('kind', '=', 'api_key');
+      await trx
+        .updateTable('posts')
+        .set({ created_by_grant_id: grant.id })
+        .where('workspace_id', '=', workspaceId)
+        .where('created_by_grant_id', 'in', keys)
+        .execute();
+    });
+    expect(await progressOf()).toMatchObject({
+      apiKey: true,
+      agentDraft: true,
+      agentApproved: true,
+      agentPublished: true,
+    });
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('grant_tokens')
+        .set({ expires_at: new Date(Date.now() - 60_000) })
+        .where('workspace_id', '=', workspaceId)
+        .where('kind', '=', 'refresh')
+        .execute(),
+    );
+    expect(await progressOf()).toMatchObject({ apiKey: false, agentPublished: true });
   });
 });

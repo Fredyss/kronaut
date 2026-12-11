@@ -41,6 +41,7 @@
   "server/actors/meta -> infrastructure/credentials/credential-store.ts",
   "server/actors/meta -> infrastructure/jobs/jobs.ts",
   "server/actors/meta -> steps/publish/incidents.ts",
+  "server/actors/onboarding -> identity/auth/oauth/connected/connected.ts",
   "server/actors/post-import -> access/post-access/locks.ts",
   "server/actors/post-import -> access/post-access/units.ts",
   "server/actors/post-import -> flow/posts/draft/create.ts",

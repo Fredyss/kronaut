@@ -74,7 +74,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
   - Webhooks UI: done.
   - Public API + API keys UI + per-key rate limits: done.
   - MCP (19 tools, with the six planning tools of ADR-0086): done.
-  - MCP OAuth sign-in for chat apps such as ChatGPT (grant kind `oauth`, ADR-0088): schema and token core, the public discovery, register, token and revoke endpoints, Client ID Metadata Documents, the consent page, Connected agents and the daily dead-grant sweep, built; a live test with a chat app open.
+  - MCP OAuth sign-in for chat apps such as ChatGPT (grant kind `oauth`, ADR-0088): schema and token core, the public discovery, register, token and revoke endpoints, Client ID Metadata Documents, the consent page, Connected agents, the daily dead-grant sweep and OAuth grants in the first-run checklist, built; a live test with a chat app open.
   - AI (per-network rewrite, hashtags, alt text, optional image gen): open.
 - **Admin:**
   - Per-provider **setup guides** with caveats: done as in-app guides (ADR-0073, ADR-0074). Registering an app stays in the CLI.
