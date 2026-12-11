@@ -271,11 +271,23 @@ describe('GET /onboarding', () => {
     expect(await progressOf()).toMatchObject({ apiKey: false, agentDraft: true });
     await setKeys({ expires_at: null });
     expect(await progressOf()).toMatchObject({ apiKey: true });
+    await published(
+      await approved(await create(agent, draft()), agent),
+      agent,
+      'r-onboarding-oauth',
+    );
     await setKeys({ revoked_at: new Date() });
     expect(await progressOf()).toMatchObject({ apiKey: false });
   });
 
   it('counts a live OAuth grant as the key step, and posts it created as agent posts', async () => {
+    await setKeys({ revoked_at: null, expires_at: null });
+    await published(
+      await approved(await create(agent, draft()), agent),
+      agent,
+      'r-onboarding-oauth',
+    );
+    await setKeys({ revoked_at: new Date() });
     expect(await progressOf()).toMatchObject({ apiKey: false });
     const cookie = 'cookie' in ownerAuth ? ownerAuth.cookie : '';
     const connection = await connectAgent(app, cookie, workspaceId);
