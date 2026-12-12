@@ -173,6 +173,8 @@ INSERT INTO approval_requests (workspace_id, id, post_id, post_version, content_
 VALUES (app_workspace_id(), '01900000-0000-7000-8000-000000000356', '01900000-0000-7000-8000-000000000346', 1,
         decode(repeat('ab', 32), 'hex'), 1, '{"allow_reviewer_links": true}', 1, '01900000-0000-7000-8000-0000000003c1');
 
+INSERT INTO review_link_posts (workspace_id, review_link_id, post_id)
+VALUES (app_workspace_id(), '01900000-0000-7000-8000-0000000003d1', '01900000-0000-7000-8000-000000000346');
 SELECT set_config('app.actor', 'reviewer:01900000-0000-7000-8000-0000000003d1', true);
 INSERT INTO approval_decisions (workspace_id, request_id, decision, approver_kind, review_link_id,
                                 reviewer_email, reviewer_email_normalized, otp_verified_at)

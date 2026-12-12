@@ -52,6 +52,9 @@ INSERT INTO review_links (workspace_id, id, token_hash, invitee_email, invitee_e
 VALUES ('01900000-0000-7000-8000-000000000001', '01900000-0000-7000-8000-0000000000c1',
         decode(repeat('cd', 32), 'hex'), 'client@x', 'client@x', true, now() + interval '1 day',
         '01900000-0000-7000-8000-0000000000b2');
+INSERT INTO review_link_posts (workspace_id, review_link_id, post_id)
+VALUES ('01900000-0000-7000-8000-000000000001', '01900000-0000-7000-8000-0000000000c1',
+        '01900000-0000-7000-8000-000000000104');
 INSERT INTO brands (workspace_id, id, name, slug)
 VALUES ('01900000-0000-7000-8000-000000000001', '01900000-0000-7000-8000-0000000000e1', 'Strict', 'strict');
 INSERT INTO posts (workspace_id, id, brand_id, origin)

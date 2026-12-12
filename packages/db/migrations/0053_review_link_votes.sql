@@ -97,7 +97,7 @@ BEGIN
       JOIN public.memberships m ON m.workspace_id = l.workspace_id AND m.user_id = l.created_by AND m.can_approve
      WHERE allow_reviewers AND d.workspace_id = p_workspace AND d.request_id = p_request
        AND d.decision = 'approve' AND d.approver_kind = 'reviewer' AND l.revoked_at IS NULL
-       AND NOT public.workspace_member_email(d.reviewer_email_normalized)
+       AND l.can_decide AND NOT public.workspace_member_email(l.invitee_email_normalized)
        AND (m.resource_scope = 'workspace' OR NOT EXISTS (
          SELECT 1 FROM public.approval_request_destinations ard
            JOIN public.post_destinations pd ON pd.workspace_id = ard.workspace_id AND pd.id = ard.destination_id
@@ -169,6 +169,25 @@ BEGIN
      IS DISTINCT FROM (OLD.post_id, OLD.post_version, OLD.content_hash, OLD.policy_snapshot, OLD.required_approvals,
       OLD.requested_by_user_id, OLD.requested_by_grant_id) THEN
     RAISE EXCEPTION 'approval request content is immutable' USING ERRCODE = 'KR005';
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- A reviewer decision comes through a deciding link, on a post in that link's set, under the link's own invitee.
+CREATE OR REPLACE FUNCTION trg_decision_actor() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT ((NEW.approver_kind = 'user' AND NEW.user_id IS NOT DISTINCT FROM app_actor_id('user'))
+       OR (NEW.approver_kind = 'reviewer' AND NEW.review_link_id IS NOT DISTINCT FROM app_actor_id('reviewer'))) THEN
+    RAISE EXCEPTION 'decision must come from the acting human or reviewer' USING ERRCODE = 'KR006';
+  END IF;
+  IF NEW.approver_kind = 'reviewer' AND NOT EXISTS (
+      SELECT 1 FROM public.review_links l
+        JOIN public.approval_requests r ON r.workspace_id = l.workspace_id AND r.id = NEW.request_id
+        JOIN public.review_link_posts p ON p.workspace_id = l.workspace_id AND p.review_link_id = l.id
+                                       AND p.post_id = r.post_id
+       WHERE l.workspace_id = NEW.workspace_id AND l.id = NEW.review_link_id AND l.can_decide
+         AND l.invitee_email_normalized = NEW.reviewer_email_normalized) THEN
+    RAISE EXCEPTION 'a reviewer decides through a deciding link, on its posts, as its invitee' USING ERRCODE = 'KR006';
   END IF;
   RETURN NEW;
 END $$;

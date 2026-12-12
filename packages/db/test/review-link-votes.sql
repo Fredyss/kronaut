@@ -12,6 +12,21 @@ CREATE FUNCTION pg_temp.votes(request uuid) RETURNS integer LANGUAGE sql AS $$
   SELECT approval_qualifying_votes('01900000-0000-7000-8000-000000000501', request)
 $$;
 
+CREATE FUNCTION pg_temp.decide_as(link uuid, request uuid, email text) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO approval_decisions (workspace_id, request_id, decision, approver_kind, review_link_id, reviewer_email,
+                                  reviewer_email_normalized, otp_verified_at)
+  VALUES (app_workspace_id(), request, 'reject', 'reviewer', link, email, email, now())
+$$;
+CREATE FUNCTION pg_temp.refused(label text, link uuid, request uuid, email text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('app.actor', 'reviewer:' || link, true);
+  BEGIN
+    PERFORM pg_temp.decide_as(link, request, email);
+  EXCEPTION WHEN SQLSTATE 'KR006' THEN RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL %', label;
+END $$;
+
 SET session_replication_role = replica;
 INSERT INTO organizations (id, name) VALUES ('01900000-0000-7000-8000-000000000510', 'Votes Org');
 INSERT INTO workspaces (id, organization_id, name, slug, timezone)
@@ -38,9 +53,9 @@ INSERT INTO review_links (workspace_id, id, token_hash, invitee_email, invitee_e
 SELECT '01900000-0000-7000-8000-000000000501', ('01900000-0000-7000-8000-0000000005c' || n)::uuid,
        decode(repeat('c' || n, 32), 'hex'), e, lower(btrim(e)), true, now() + interval '7 days',
        ('01900000-0000-7000-8000-0000000005a' || creator)::uuid, revoked
-  FROM (VALUES (1, 'r-a@x', 1, NULL::timestamptz), (2, 'r1@x', 2, NULL), (3, 'r2@x', 2, NULL),
-               (4, 'r-f@x', 3, NULL), (5, 'r-c@x', 4, NULL), (6, 'r-g@x', 5, NULL), (7, 'member@x', 2, NULL),
-               (8, 'r-rev@x', 2, now()), (9, ' R1@X', 1, NULL)) t(n, e, creator, revoked);
+  FROM (VALUES ('1', 'r-a@x', 1, NULL::timestamptz), ('2', 'r1@x', 2, NULL), ('3', 'r2@x', 2, NULL),
+               ('4', 'r-f@x', 3, NULL), ('5', 'r-c@x', 4, NULL), ('6', 'r-g@x', 5, NULL), ('7', 'member@x', 2, NULL),
+               ('8', 'r-rev@x', 2, now()), ('9', ' R1@X', 1, NULL), ('a', 'r3@x', 2, NULL)) t(n, e, creator, revoked);
 INSERT INTO approval_policies (workspace_id, brand_id, mode, required_approvals, allow_self_approval,
                                allow_reviewer_links)
 VALUES ('01900000-0000-7000-8000-000000000501', NULL, 'required', 1, false, true);
@@ -89,6 +104,15 @@ SELECT '01900000-0000-7000-8000-000000000501', ('01900000-0000-7000-8000-0000000
   FROM (VALUES ('01', 2), ('02', 2), ('02', 3), ('03', 1), ('04', 1), ('05', 1), ('06', 8), ('07', 4), ('08', 7),
                ('09', 2), ('10', 5), ('11', 6), ('12', 2)) t(n, link)
   JOIN review_links l ON l.id = ('01900000-0000-7000-8000-0000000005c' || link)::uuid;
+INSERT INTO review_link_posts (workspace_id, review_link_id, post_id) VALUES
+  ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005c9',
+   '01900000-0000-7000-8000-000000000602'),
+  ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005c2',
+   '01900000-0000-7000-8000-000000000612');
+UPDATE review_links SET can_decide = false WHERE id = '01900000-0000-7000-8000-0000000005ca';
+INSERT INTO review_link_posts (workspace_id, review_link_id, post_id)
+VALUES ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005ca',
+        '01900000-0000-7000-8000-000000000612');
 SET session_replication_role = origin;
 
 SET ROLE kronaut_app;
@@ -129,6 +153,13 @@ SELECT pg_temp.must('REV-05 a restricted creator who reaches every destination g
 SELECT pg_temp.must('a reviewer approval through a qualifying link counts',
                     pg_temp.votes('01900000-0000-7000-8000-000000000712') = 1);
 
+SELECT pg_temp.refused('a reviewer decision under another address than the link''s invitee',
+  '01900000-0000-7000-8000-0000000005c2', '01900000-0000-7000-8000-000000000712', 'someone@x');
+SELECT pg_temp.refused('a reviewer decision through a comment-only link',
+  '01900000-0000-7000-8000-0000000005ca', '01900000-0000-7000-8000-000000000712', 'r3@x');
+SELECT pg_temp.refused('a reviewer decision on a post outside the link''s set',
+  '01900000-0000-7000-8000-0000000005c2', '01900000-0000-7000-8000-000000000711', 'r1@x');
+
 SELECT set_config('app.actor', 'reviewer:01900000-0000-7000-8000-0000000005c9', true);
 DO $$
 BEGIN
@@ -139,6 +170,13 @@ BEGIN
   RAISE EXCEPTION 'FAIL REV-08 one normalized email voted twice across links';
 EXCEPTION WHEN unique_violation THEN NULL;
 END $$;
+
+UPDATE review_links SET can_decide = false WHERE id = '01900000-0000-7000-8000-0000000005c2';
+SELECT pg_temp.must('REV-05 a link turned comment-only stops its given approval counting',
+                    pg_temp.votes('01900000-0000-7000-8000-000000000712') = 0);
+UPDATE review_links SET can_decide = true WHERE id = '01900000-0000-7000-8000-0000000005c2';
+SELECT pg_temp.must('a link that can decide again counts again',
+                    pg_temp.votes('01900000-0000-7000-8000-000000000712') = 1);
 
 RESET ROLE;
 UPDATE approval_policies SET allow_reviewer_links = false
