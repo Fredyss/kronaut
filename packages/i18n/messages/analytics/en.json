@@ -1,0 +1,48 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "stats_range_label": "Period",
+  "stats_range_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Last {count} day",
+        "countPlural=*": "Last {count} days"
+      }
+    }
+  ],
+  "stats_range_note": "{from} – {to} (UTC), by publish date",
+  "stats_load_failed": "The statistics couldn't be loaded. Try again.",
+  "stats_empty": "Nothing was published in this period.",
+  "stats_published": "Published",
+  "stats_published_hint": "A post on three channels counts three times.",
+  "stats_views": "Views",
+  "stats_views_hint": "Only from networks that report views.",
+  "stats_engagements": "Engagements",
+  "stats_engagements_hint": "Likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves.",
+  "stats_rate": "Engagement rate",
+  "stats_rate_hint": "Engagements per view, only from posts that report both.",
+  "stats_follower_change": "Follower change",
+  "stats_follower_change_hint": "Channels that report their followers, over this period.",
+  "stats_per_day_title": "Published per day",
+  "stats_per_day_value": [
+    {
+      "declarations": ["input count", "input day", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{day}: {count} published",
+        "countPlural=*": "{day}: {count} published"
+      }
+    }
+  ],
+  "stats_show_table": "Show as a table",
+  "stats_day": "Day",
+  "stats_channels_title": "Channels",
+  "stats_channel": "Channel",
+  "stats_followers": "Followers",
+  "stats_no_access": "Your role can't see statistics in this workspace. Ask an admin.",
+  "stats_top_title": "Top posts",
+  "stats_post": "Post",
+  "stats_published_at": "Published at",
+  "stats_open_post": "Open the post"
+}

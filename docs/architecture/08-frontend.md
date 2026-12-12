@@ -18,6 +18,12 @@
   - "Repeat" sits under a fixed time: presets only (daily, weekly on days, monthly on a day, every N, end never/on a date/after N). The post page shows the series, its next time and a stop action.
   - The post page has an "Evergreen" switch (add to or remove from the pool) and lists its recent copies. The queue editor says that free slots are filled from the pool 24 h ahead.
   - The post page shows each published destination's latest counts and when they were read; a missing value shows as a dash, never 0. The channel page shows the follower count and its change over 30 days, and for a Meta channel connected without its insight scope, a line that reconnecting adds insights.
+- **Analytics page** (`/analytics`, every role with `analytics:read`): one screen over `analytics.summary`, by UTC publish date.
+  - A period select (last 7, 30 or 90 days, both ends included, today counting; 30 by default and left out of the URL) and the brand and group filters, kept in the URL (`?days=7&brand=…&group=…`).
+  - Tiles: published destinations (a post on three channels counts three), views, engagements, the engagement rate from `viewed` (engagements per view of the posts that report both) and the follower change, the sum over the channels whose change is known: the last count in the period minus the count in effect at its start, or the first count in the period when there was none before. A value no network reported shows as a dash with "not reported" for screen readers, never 0.
+  - A column chart of destinations published per day, one hue, every day of the period with 0 where nothing was published; hovering a column names its day and count, and a "Show as a table" disclosure lists the same numbers.
+  - A channel table ranked by engagements (unreported last), with a bar of each channel's share of the top value, its destinations, views, latest follower count and change; then the top posts, each linking to its post page.
+  - Charts are hand-drawn SVG in the route chunk; no chart library.
 - **Previews** are React components per archetype (short-feed, pro-feed, media-grid, vertical-video, chat, article):
   - They use real truncation cutoffs and crop overlays.
   - Golden tests per network keep preview == published.

@@ -52,7 +52,7 @@ function closure(graph: ReadonlyMap<string, Source>, root: string): Set<string> 
 }
 
 function routeGroup(route: string): string {
-  const name = /^routes\/(.+)\.tsx$/.exec(route)?.[1] ?? route;
+  const name = /^routes\/(?:settings\/)?(.+)\.tsx$/.exec(route)?.[1] ?? route;
   return ROUTE_GROUPS.find((group) => name === group || name.startsWith(`${group}-`)) ?? route;
 }
 

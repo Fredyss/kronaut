@@ -20,6 +20,7 @@ const ROUTE_CATALOGS = [
   ['settings', '11 KB'],
   ['integrations', '8 KB'],
   ['system', '8 KB'],
+  ['analytics', '8 KB'],
 ].flatMap(([group, limit]) =>
   ['en', 'sk', 'cs'].map((locale) => [
     `${group}-${locale} messages JS`,
@@ -50,6 +51,7 @@ const LAZY = {
   'webhook settings route JS': ['integrations-webhooks', '40 KB'],
   'API key settings route JS': ['integrations-api-keys', '40 KB'],
   'system settings route JS': ['system', '40 KB'],
+  'analytics route JS': ['analytics', '40 KB'],
   'notifications panel JS': ['panel', '10 KB'],
   'editor JS': ['editor', '130 KB'],
   'text limits JS': ['text-limits', '5 KB'],
@@ -67,7 +69,7 @@ const LAZY = {
   'CSV import JS': ['import-dialog', '10 KB'],
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],
-  'standing approvals shared JS': [['standing', 'reauthenticate'], '6 KB'],
+  'standing approvals shared JS': [['standing', 'reauthenticate', 'password-dialog'], '6 KB'],
   'TikTok consent JS': ['consent', '4 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
@@ -93,7 +95,7 @@ function sharedLazyChunks(shell) {
 const shell = shellChunks();
 
 export default [
-  { name: 'shell JS', path: shell, limit: '142 KB', gzip: true },
+  { name: 'shell JS', path: shell, limit: '143 KB', gzip: true },
   // size-limit fails on an empty path; only a budget set up before its factory task merges may match nothing yet.
   ...Object.entries(LAZY)
     .map(([name, [names, limit]]) => ({ name, path: namedChunks(names), limit, gzip: true }))

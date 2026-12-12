@@ -83,7 +83,7 @@ export function AppShell() {
   const name = me.user.displayName ?? me.user.email ?? m.account_menu();
   return (
     <div className="flex min-h-svh">
-      <Rail workspaceId={workspace?.id} />
+      <Rail workspaceId={workspace?.id} role={workspace?.role} />
       <div className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
         <header className="flex items-center gap-4 border-b px-4 py-2">
           {workspace === undefined ? null : (
