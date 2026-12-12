@@ -15,6 +15,7 @@ import { MEDIA_BODY_LIMITS, uploadRoutes } from './actors/media/video/upload-rou
 import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';
 import { onboardingRoutes } from './actors/onboarding/routes.ts';
 import { postImportRoutes } from './actors/post-import/routes.ts';
+import { reviewLinkRoutes } from './actors/review-links/routes.ts';
 import { rssFeedRoutes } from './actors/rss-feeds/routes.ts';
 import { seriesRoutes } from './actors/series/routes.ts';
 import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
@@ -70,6 +71,7 @@ export interface ApiRouteDeps {
   readonly feedHttp?: HttpClient | undefined;
   readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
+  readonly mailEnabled?: boolean | undefined;
 }
 
 export function apiRoutes({
@@ -83,6 +85,7 @@ export function apiRoutes({
   feedHttp,
   shortenerHttp,
   metadataHttp,
+  mailEnabled = false,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
   const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
@@ -118,6 +121,7 @@ export function apiRoutes({
     ...consentRoutes({ db: http.db, grantKey: http.keys.grant, origin, http: metadataHttp }),
     ...connectedAgentRoutes({ grantKey: http.keys.grant, onRevoked }),
     ...standingApprovalRoutes({ providers }),
+    ...reviewLinkRoutes({ reviewKey: http.keys.review, mailEnabled }),
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),

@@ -17,6 +17,7 @@ VALUES ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-0000000
         'Agent', '01900000-0000-7000-8000-0000000003a1', ARRAY['posts:submit']);
 INSERT INTO memberships (workspace_id, user_id, role, can_approve)
 VALUES ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-0000000003b1', 'editor', true);
+SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000003b1', true);
 INSERT INTO review_links (workspace_id, id, token_hash, invitee_email, invitee_email_normalized, can_decide,
                           expires_at, created_by)
 VALUES ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-0000000003d1',
@@ -173,6 +174,7 @@ INSERT INTO approval_requests (workspace_id, id, post_id, post_version, content_
 VALUES (app_workspace_id(), '01900000-0000-7000-8000-000000000356', '01900000-0000-7000-8000-000000000346', 1,
         decode(repeat('ab', 32), 'hex'), 1, '{"allow_reviewer_links": true}', 1, '01900000-0000-7000-8000-0000000003c1');
 
+SELECT set_config('app.actor', 'user:01900000-0000-7000-8000-0000000003b1', true);
 INSERT INTO review_link_posts (workspace_id, review_link_id, post_id)
 VALUES (app_workspace_id(), '01900000-0000-7000-8000-0000000003d1', '01900000-0000-7000-8000-000000000346');
 SELECT set_config('app.actor', 'reviewer:01900000-0000-7000-8000-0000000003d1', true);

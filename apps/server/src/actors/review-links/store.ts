@@ -1,0 +1,136 @@
+import { type AccessScope, encodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
+import type { Temporal } from 'temporal-polyfill';
+import * as z from 'zod';
+import { visibleIn } from '../../access/post-access/reads.ts';
+
+export const LINK_MAX_DAYS = 90;
+export const LINK_POSTS_MAX = 100;
+export const LIST_MAX = 200;
+
+export const ReviewLinkSchema = z.object({
+  id: z.string(),
+  postIds: z.array(z.string()),
+  inviteeEmail: z.string(),
+  inviteeName: z.string().nullable(),
+  canComment: z.boolean(),
+  canDecide: z.boolean(),
+  language: z.enum(['en', 'sk', 'cs']).nullable(),
+  status: z.enum(['active', 'expired', 'revoked']),
+  expiresAt: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+  createdBy: z.string(),
+  revokedAt: z.iso.datetime().nullable(),
+  revokedBy: z.string().nullable(),
+  lastUsedAt: z.iso.datetime().nullable(),
+});
+
+export type ReviewLinkDto = z.output<typeof ReviewLinkSchema>;
+
+export interface LinkFilter {
+  readonly workspaceId: string;
+  readonly id?: string;
+  readonly postId?: string;
+  readonly scope?: AccessScope | null;
+}
+
+function listQuery(trx: TenantDb, filter: LinkFilter) {
+  let query = trx
+    .selectFrom('review_links as l')
+    .select([
+      'l.id',
+      'l.invitee_email',
+      'l.invitee_name',
+      'l.can_comment',
+      'l.can_decide',
+      'l.language',
+      'l.expires_at',
+      'l.created_at',
+      'l.created_by',
+      'l.revoked_at',
+      'l.revoked_by',
+      'l.last_used_at',
+    ])
+    .select(
+      sql<string[]>`array(
+        SELECT rp.post_id FROM review_link_posts rp
+          JOIN posts p ON p.workspace_id = rp.workspace_id AND p.id = rp.post_id
+         WHERE rp.workspace_id = l.workspace_id AND rp.review_link_id = l.id AND p.deleted_at IS NULL
+         ORDER BY rp.post_id)`.as('post_ids'),
+    )
+    .where('l.workspace_id', '=', filter.workspaceId);
+  if (filter.id !== undefined) query = query.where('l.id', '=', filter.id);
+  if (filter.postId !== undefined) {
+    const { postId } = filter;
+    query = query.where(({ exists, selectFrom }) =>
+      exists(
+        selectFrom('review_link_posts as rp')
+          .select(sql`1`.as('one'))
+          .whereRef('rp.workspace_id', '=', 'l.workspace_id')
+          .whereRef('rp.review_link_id', '=', 'l.id')
+          .where('rp.post_id', '=', postId),
+      ),
+    );
+  }
+  const { scope } = filter;
+  if (scope !== undefined && scope !== null) {
+    query = query.where(
+      sql<boolean>`NOT EXISTS (
+        SELECT 1 FROM review_link_posts rp
+          JOIN posts p ON p.workspace_id = rp.workspace_id AND p.id = rp.post_id
+         WHERE rp.workspace_id = l.workspace_id AND rp.review_link_id = l.id AND p.deleted_at IS NULL
+           AND NOT ${visibleIn(scope)})`,
+    );
+  }
+  return query.orderBy('l.created_at', 'desc').orderBy('l.id', 'desc');
+}
+
+type Row = Awaited<ReturnType<ReturnType<typeof listQuery>['execute']>>[number];
+
+function iso(date: Date | null): string | null {
+  return date === null ? null : date.toISOString();
+}
+
+function status(row: Row, now: Temporal.Instant): ReviewLinkDto['status'] {
+  if (row.revoked_at !== null) return 'revoked';
+  return row.expires_at.getTime() <= now.epochMilliseconds ? 'expired' : 'active';
+}
+
+function linkDto(row: Row, now: Temporal.Instant): ReviewLinkDto {
+  return {
+    id: encodePublicId('reviewLink', row.id),
+    postIds: row.post_ids.map((id) => encodePublicId('post', id)),
+    inviteeEmail: row.invitee_email ?? '',
+    inviteeName: row.invitee_name,
+    canComment: row.can_comment,
+    canDecide: row.can_decide,
+    language: ReviewLinkSchema.shape.language.parse(row.language),
+    status: status(row, now),
+    expiresAt: row.expires_at.toISOString(),
+    createdAt: row.created_at.toISOString(),
+    createdBy: encodePublicId('user', row.created_by),
+    revokedAt: iso(row.revoked_at),
+    revokedBy: row.revoked_by === null ? null : encodePublicId('user', row.revoked_by),
+    lastUsedAt: iso(row.last_used_at),
+  };
+}
+
+export async function listLinks(
+  trx: TenantDb,
+  filter: LinkFilter,
+  now: Temporal.Instant,
+): Promise<ReviewLinkDto[]> {
+  const rows = await listQuery(trx, filter).limit(LIST_MAX).execute();
+  return rows.map((row) => linkDto(row, now));
+}
+
+export async function readLink(
+  trx: TenantDb,
+  workspaceId: string,
+  id: string,
+  now: Temporal.Instant,
+): Promise<ReviewLinkDto | undefined> {
+  const [found] = await listLinks(trx, { workspaceId, id }, now);
+  return found;
+}
