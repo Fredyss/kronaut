@@ -126,6 +126,7 @@ export interface ApprovalDecisions {
   request_id: string;
   review_link_id: string | null;
   reviewer_email: string | null;
+  reviewer_email_normalized: string | null;
   session_reauth_at: Timestamp | null;
   user_id: string | null;
   workspace_id: string;
@@ -289,6 +290,7 @@ export interface Comments {
   resolved_at: Timestamp | null;
   resolved_by: string | null;
   review_link_id: string | null;
+  reviewer_verified_at: Timestamp | null;
   updated_at: Generated<Timestamp>;
   variant_id: string | null;
   workspace_id: string;
@@ -886,7 +888,9 @@ export interface ReviewLinks {
   expires_at: Timestamp;
   id: Generated<string>;
   invitee_email: string | null;
+  invitee_email_normalized: string | null;
   invitee_name: string | null;
+  language: string | null;
   last_used_at: Timestamp | null;
   otp_failures: Generated<number>;
   otp_locked_until: Timestamp | null;
@@ -895,6 +899,19 @@ export interface ReviewLinks {
   token_hash: Buffer;
   updated_at: Generated<Timestamp>;
   use_count: Generated<number>;
+  workspace_id: string;
+}
+
+export interface ReviewSessions {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  last_seen_at: Generated<Timestamp>;
+  otp_expires_at: Timestamp | null;
+  otp_hash: Buffer | null;
+  review_link_id: string;
+  token_hash: Buffer;
+  verified_at: Timestamp | null;
   workspace_id: string;
 }
 
@@ -1216,6 +1233,7 @@ export interface DB {
   rate_buckets: RateBuckets;
   review_link_posts: ReviewLinkPosts;
   review_links: ReviewLinks;
+  review_sessions: ReviewSessions;
   revision_destinations: RevisionDestinations;
   rss_feed_channels: RssFeedChannels;
   rss_feeds: RssFeeds;

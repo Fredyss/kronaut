@@ -48,6 +48,10 @@ INSERT INTO posts (workspace_id, id, origin)
 SELECT '01900000-0000-7000-8000-000000000501', ('01900000-0000-7000-8000-0000000006' || lpad(n::text, 2, '0'))::uuid,
        'ui'
   FROM generate_series(1, 12) n;
+INSERT INTO post_revisions (workspace_id, post_id, post_version, snapshot, snapshot_v, content_hash, content_hash_v,
+                            reason)
+SELECT workspace_id, id, 1, '{}', 1, decode(repeat('ab', 32), 'hex'), 1, 'submit' FROM posts
+ WHERE workspace_id = '01900000-0000-7000-8000-000000000501';
 INSERT INTO social_accounts (workspace_id, id, provider, provider_app_id, provider_account_id, account_kind,
                              display_name, brand_id)
 VALUES ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005d1', 'bluesky',

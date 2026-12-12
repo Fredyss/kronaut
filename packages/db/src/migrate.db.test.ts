@@ -61,6 +61,8 @@ const ALL = [
   '0050_oauth_clients',
   '0051_access_grants_oauth_client_index',
   '0052_dest_published_index',
+  '0053_review_link_votes',
+  '0054_decision_reviewer_normalized_index',
 ];
 
 let container: StartedPostgreSqlContainer;
