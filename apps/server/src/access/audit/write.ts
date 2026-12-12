@@ -33,6 +33,9 @@ export async function auditActor(trx: TenantDb, workspaceId: string, caller: Aud
       ...tool,
     };
   }
+  if (principal?.kind === 'reviewer') {
+    return { actor_kind: 'reviewer', actor_id: principal.reviewerId, surface: 'public_link' };
+  }
   throw new HttpError('internal', 'No actor is bound to this request.');
 }
 

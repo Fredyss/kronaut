@@ -283,6 +283,27 @@ describe('reviewers, system and cli', () => {
     });
   });
 
+  it('lets a reviewer read its own link without a post, and do nothing else without one', () => {
+    const link: Resource = { workspaceId: WS };
+    expect(authorize(reviewer(), 'posts:read', link, IN).kind).toBe('allow');
+    expect(authorize(reviewer({ postIds: [] }), 'posts:read', link, IN).kind).toBe('allow');
+    for (const a of [
+      'media:read',
+      'comments:read',
+      'comments:write',
+      'approvals:decide',
+    ] as const) {
+      expect(authorize(reviewer(), a, link, IN)).toEqual({
+        kind: 'deny',
+        code: 'not_in_review_set',
+      });
+    }
+    expect(authorize(reviewer(), 'posts:read', { workspaceId: 'other' }, IN)).toEqual({
+      kind: 'deny',
+      code: 'workspace_mismatch',
+    });
+  });
+
   it('gives the system principal no authority of its own', () => {
     for (const a of ACTIONS) {
       expect(authorize({ kind: 'system', workspaceId: WS }, a, RES, IN).kind).toBe('deny');

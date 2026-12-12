@@ -1,0 +1,141 @@
+import { randomInt } from 'node:crypto';
+import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
+import { constantTimeEqual, hmacToken } from '../../../base/crypto/crypto.ts';
+import { denyError, HttpError } from '../../../base/http/errors.ts';
+import type { RequestContext } from '../../../base/http/request.ts';
+import type { Addressed } from './mail.ts';
+import {
+  actingReviewer,
+  auditReviewer,
+  type CurrentSession,
+  currentSession,
+  linkFacts,
+} from './session.ts';
+
+export const CODE_TTL_SECONDS = 10 * 60;
+export const CODE_RESEND_SECONDS = 60;
+export const CODE_MAX_FAILURES = 5;
+
+export type CodeCheck = 'verified' | 'wrong' | 'locked';
+
+function codeHash(key: Uint8Array, sessionId: string, code: string): Buffer {
+  return hmacToken(key, `${sessionId}:${code}`);
+}
+
+export function lockedError(): HttpError {
+  return new HttpError(
+    'forbidden',
+    'Too many wrong codes: this review link can no longer decide.',
+    {
+      details: [{ path: 'authorization', code: 'locked' }],
+    },
+  );
+}
+
+function refuseResend(session: CurrentSession): void {
+  const waited = CODE_TTL_SECONDS - session.code_left;
+  if (session.code_live && waited < CODE_RESEND_SECONDS) {
+    throw new HttpError('rate_limited', 'A code was just sent. Wait before asking again.', {
+      retryAfterSeconds: CODE_RESEND_SECONDS - waited,
+    });
+  }
+}
+
+export async function issueCode(
+  trx: TenantDb,
+  ctx: RequestContext,
+  key: Uint8Array,
+): Promise<{ readonly addressed: Addressed; readonly code: string }> {
+  const reviewer = actingReviewer(ctx);
+  if (!reviewer.canDecide) throw denyError('not_approver');
+  const link = await linkFacts(trx, reviewer);
+  if (link.locked) throw lockedError();
+  const session = await currentSession(trx, ctx, key);
+  refuseResend(session);
+  const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+  await trx
+    .updateTable('review_sessions')
+    .set({
+      otp_hash: codeHash(key, session.id, code),
+      otp_expires_at: sql<Date>`now() + make_interval(secs => ${CODE_TTL_SECONDS})`,
+    })
+    .where('workspace_id', '=', reviewer.workspaceId)
+    .where('id', '=', session.id)
+    .execute();
+  await auditReviewer(trx, {
+    workspaceId: reviewer.workspaceId,
+    linkId: reviewer.reviewerId,
+    action: 'review_link.code_sent',
+    requestId: ctx.requestId,
+  });
+  const addressed = {
+    to: link.invitee_email ?? '',
+    language: link.language,
+    workspace: link.workspace,
+  };
+  return { addressed, code };
+}
+
+async function recordFailure(trx: TenantDb, ctx: RequestContext, failures: number) {
+  const reviewer = actingReviewer(ctx);
+  const locks = failures + 1 >= CODE_MAX_FAILURES;
+  await trx
+    .updateTable('review_links')
+    .set({
+      otp_failures: failures + 1,
+      ...(locks ? { otp_locked_until: sql<Date>`expires_at` } : {}),
+    })
+    .where('workspace_id', '=', reviewer.workspaceId)
+    .where('id', '=', reviewer.reviewerId)
+    .execute();
+  const ids = { workspaceId: reviewer.workspaceId, linkId: reviewer.reviewerId };
+  await auditReviewer(trx, { ...ids, action: 'review_link.code_failed', requestId: ctx.requestId });
+  if (!locks) return 'wrong';
+  // A locked link can't decide through any session, so the pending codes and verified sessions all end.
+  await trx
+    .updateTable('review_sessions')
+    .set({ otp_hash: null, otp_expires_at: null, verified_at: null })
+    .where('workspace_id', '=', reviewer.workspaceId)
+    .where('review_link_id', '=', reviewer.reviewerId)
+    .execute();
+  await auditReviewer(trx, { ...ids, action: 'review_link.locked', requestId: ctx.requestId });
+  return 'locked';
+}
+
+export async function checkCode(
+  trx: TenantDb,
+  ctx: RequestContext,
+  key: Uint8Array,
+  code: string,
+): Promise<CodeCheck> {
+  const reviewer = actingReviewer(ctx);
+  if (!reviewer.canDecide) throw denyError('not_approver');
+  const link = await linkFacts(trx, reviewer);
+  if (link.locked) return 'locked';
+  const session = await currentSession(trx, ctx, key);
+  const matches =
+    session.code_live &&
+    session.otp_hash !== null &&
+    constantTimeEqual(codeHash(key, session.id, code), session.otp_hash);
+  if (!matches) return await recordFailure(trx, ctx, link.otp_failures);
+  await trx
+    .updateTable('review_sessions')
+    .set({ verified_at: sql<Date>`now()`, otp_hash: null, otp_expires_at: null })
+    .where('workspace_id', '=', reviewer.workspaceId)
+    .where('id', '=', session.id)
+    .execute();
+  await trx
+    .updateTable('review_links')
+    .set({ otp_failures: 0 })
+    .where('workspace_id', '=', reviewer.workspaceId)
+    .where('id', '=', reviewer.reviewerId)
+    .execute();
+  await auditReviewer(trx, {
+    workspaceId: reviewer.workspaceId,
+    linkId: reviewer.reviewerId,
+    action: 'review_link.verified',
+    requestId: ctx.requestId,
+  });
+  return 'verified';
+}

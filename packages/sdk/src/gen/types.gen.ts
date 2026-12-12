@@ -611,6 +611,150 @@ export type ChannelsConnectCallbackResponses = {
 
 export type ChannelsConnectCallbackResponse = ChannelsConnectCallbackResponses[keyof ChannelsConnectCallbackResponses];
 
+export type ReviewDecideData = {
+    body: {
+        decision: 'approve' | 'reject' | 'request_changes';
+    };
+    path: {
+        requestId: string;
+    };
+    query?: never;
+    url: '/v1/review/approval-requests/{requestId}/decisions';
+};
+
+export type ReviewDecideErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewDecideError = ReviewDecideErrors[keyof ReviewDecideErrors];
+
+export type ReviewDecideResponses = {
+    /**
+     * OK
+     */
+    200: {
+        state: string;
+    };
+};
+
+export type ReviewDecideResponse = ReviewDecideResponses[keyof ReviewDecideResponses];
+
+export type ReviewCodeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/review/code';
+};
+
+export type ReviewCodeErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewCodeError = ReviewCodeErrors[keyof ReviewCodeErrors];
+
+export type ReviewCodeResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type ReviewCodeResponse = ReviewCodeResponses[keyof ReviewCodeResponses];
+
+export type ReviewVerifyData = {
+    body: {
+        code: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/review/code/verify';
+};
+
+export type ReviewVerifyErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewVerifyError = ReviewVerifyErrors[keyof ReviewVerifyErrors];
+
+export type ReviewVerifyResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type ReviewVerifyResponse = ReviewVerifyResponses[keyof ReviewVerifyResponses];
+
+export type ReviewOpenData = {
+    body: {
+        token: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/review/open';
+};
+
+export type ReviewOpenErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewOpenError = ReviewOpenErrors[keyof ReviewOpenErrors];
+
+export type ReviewOpenResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type ReviewOpenResponse = ReviewOpenResponses[keyof ReviewOpenResponses];
+
+export type ReviewSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/review/session';
+};
+
+export type ReviewSessionErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewSessionError = ReviewSessionErrors[keyof ReviewSessionErrors];
+
+export type ReviewSessionResponses = {
+    /**
+     * OK
+     */
+    200: {
+        canComment: boolean;
+        canDecide: boolean;
+        expiresAt: string;
+        inviteeName: string | null;
+        language: 'en' | 'sk' | 'cs' | null;
+        locked: boolean;
+        postIds: Array<string>;
+        verifiedUntil: string | null;
+    };
+};
+
+export type ReviewSessionResponse = ReviewSessionResponses[keyof ReviewSessionResponses];
+
 export type AgentAuthConnectedListData = {
     body?: never;
     path: {
@@ -5713,6 +5857,7 @@ export type ReviewLinksCreateResponses = {
         createdBy: string;
         expiresAt: string;
         id: string;
+        invited: boolean;
         inviteeEmail: string;
         inviteeName: string | null;
         language: 'en' | 'sk' | 'cs' | null;

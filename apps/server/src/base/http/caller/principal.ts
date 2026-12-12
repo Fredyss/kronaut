@@ -1,13 +1,16 @@
 import {
   type AccessScope,
   type GrantPrincipal,
+  type ReviewerPrincipal,
   ROLES,
   type Role,
   type UserPrincipal,
 } from '@kronaut/core';
 import type { Database, TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import type { GrantTokenRecord } from '../../../identity/auth/grant.ts';
+import type { ReviewSessionRecord } from '../../../identity/auth/review-session.ts';
 import type { SessionInfo } from '../request.ts';
 
 export interface Bound<P> {
@@ -121,4 +124,44 @@ export async function bindGrant(
   return await db.withTenant(grant.workspaceId, { kind: 'grant', id: grant.grantId }, (trx) =>
     bindGrantIn(trx, grant),
   );
+}
+
+// A deleted post leaves the set (ADR-0090); a code counts for 12 hours by the database's clock, and not on a locked link.
+export async function bindReviewer(
+  db: Database,
+  record: ReviewSessionRecord,
+): Promise<ReviewerPrincipal | null> {
+  const { workspaceId, linkId } = record;
+  return await db.withTenant(workspaceId, { kind: 'reviewer', id: linkId }, async (trx) => {
+    const link = await trx
+      .selectFrom('review_links as l')
+      .innerJoin('review_sessions as s', (join) =>
+        join.onRef('s.workspace_id', '=', 'l.workspace_id').onRef('s.review_link_id', '=', 'l.id'),
+      )
+      .select('l.can_decide')
+      .select(
+        sql<boolean>`coalesce(s.verified_at > now() - interval '12 hours', false)
+          AND NOT coalesce(l.otp_locked_until > now(), false)`.as('fresh'),
+      )
+      .select(
+        sql<string[]>`array(
+          SELECT rp.post_id FROM review_link_posts rp
+            JOIN posts p ON p.workspace_id = rp.workspace_id AND p.id = rp.post_id
+           WHERE rp.workspace_id = l.workspace_id AND rp.review_link_id = l.id AND p.deleted_at IS NULL
+           ORDER BY rp.post_id)`.as('post_ids'),
+      )
+      .where('l.workspace_id', '=', workspaceId)
+      .where('l.id', '=', linkId)
+      .where('s.id', '=', record.sessionId)
+      .executeTakeFirst();
+    if (link === undefined) return null;
+    return {
+      kind: 'reviewer',
+      reviewerId: linkId,
+      workspaceId,
+      postIds: link.post_ids,
+      canDecide: link.can_decide,
+      otpVerified: link.fresh,
+    };
+  });
 }

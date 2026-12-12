@@ -8,6 +8,7 @@ import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { EMAIL_MAX_LENGTH } from '../../identity/auth/email.ts';
 import { makeLink } from './make.ts';
+import { inviteMessage, type ReviewMailDeps, sendReviewMail } from './reviewer/mail.ts';
 import { revokeLink } from './revoke.ts';
 import {
   LINK_MAX_DAYS,
@@ -54,11 +55,11 @@ const createRoute = defineRoute({
     language: z.enum(['en', 'sk', 'cs']).optional(),
     expiresAt: z.iso.datetime({ offset: true }),
   }),
-  response: ReviewLinkSchema.extend({ token: z.string() }),
+  response: ReviewLinkSchema.extend({ token: z.string(), invited: z.boolean() }),
   status: 201,
   idempotency: false,
   summary: 'Make a review link',
-  description: `Lets one person outside the workspace read a fixed set of posts and, with \`canComment\`, comment on them. The response is the only place the token \`kro_rvw_…\` appears; the server keeps only its HMAC, so the request is never replayed and a retry makes a second link. The set never grows. Every post must exist (422 not_found on body.postIds) and you must reach all of it. \`canDecide\` also lets the invitee decide approval requests on those posts: it needs the right to approve on all of it and a recent sign-in, like an approval, and working mail for the invitee's code (422 mail_unavailable). The invitee's address must not belong to a member (422 is_member). \`expiresAt\` lies ahead (422 in_past), at most ${LINK_MAX_DAYS} days away (422 too_long). ${RULES}`,
+  description: `Lets one person outside the workspace read a fixed set of posts and, with \`canComment\`, comment on them. The response is the only place the token \`kro_rvw_…\` appears; the server keeps only its HMAC, so the request is never replayed and a retry makes a second link. When mail works, the link is also emailed to the invitee in the link's language; \`invited\` says whether that email went out. The set never grows. Every post must exist (422 not_found on body.postIds) and you must reach all of it. \`canDecide\` also lets the invitee decide approval requests on those posts: it needs the right to approve on all of it and a recent sign-in, like an approval, and working mail for the invitee's code (422 mail_unavailable). The invitee's address must not belong to a member (422 is_member). \`expiresAt\` lies ahead (422 in_past), at most ${LINK_MAX_DAYS} days away (422 too_long). ${RULES}`,
   tags: ['review-links'],
 });
 
@@ -91,9 +92,8 @@ function bodyPostIds(values: readonly string[]): string[] {
   return [...new Set(ids.filter((id) => id !== null))];
 }
 
-export interface ReviewLinkRouteDeps {
+export interface ReviewLinkRouteDeps extends ReviewMailDeps {
   readonly reviewKey: Uint8Array;
-  readonly mailEnabled: boolean;
 }
 
 export function reviewLinkRoutes(deps: ReviewLinkRouteDeps): BoundRoute[] {
@@ -128,12 +128,21 @@ export function reviewLinkRoutes(deps: ReviewLinkRouteDeps): BoundRoute[] {
         expiresAt: Temporal.Instant.from(body.expiresAt),
       };
       const made = await ctx.tenant(async (trx) => {
-        const { id, token } = await makeLink(trx, ctx, input, deps);
+        const mailEnabled = deps.mailer !== null;
+        const { id, token, invite } = await makeLink(trx, ctx, input, { ...deps, mailEnabled });
         const link = await readLink(trx, workspaceId, id, ctx.now);
-        return link === undefined ? undefined : { ...link, token };
+        return link === undefined ? undefined : { link: { ...link, token }, invite };
       });
       if (made === undefined) throw new HttpError('internal', 'The review link vanished.');
-      return { status: 201, body: made };
+      const { link, invite } = made;
+      const invited =
+        invite !== null &&
+        (await sendReviewMail(
+          deps,
+          inviteMessage(invite, link.token, deps.publicBaseUrl),
+          ctx.logger,
+        ));
+      return { status: 201, body: { ...link, invited } };
     }),
     bindRoute(revokeRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { keyringFromEnv } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient } from '@kronaut/egress';
-import type { Mailer } from '@kronaut/egress/smtp';
+import { createMailer, type Mailer } from '@kronaut/egress/smtp';
 import { createLocalStore, deriveMediaSigningKey } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
@@ -103,6 +103,7 @@ interface Running {
   http: Server | null;
   access: AccessVerifier | null;
   mailer: Mailer | null;
+  apiMailer: Mailer | null;
 }
 
 interface Boot {
@@ -143,6 +144,7 @@ async function stopAll(db: Database, state: Running): Promise<void> {
     if (failed !== undefined) throw failed.reason;
   } finally {
     state.mailer?.close();
+    state.apiMailer?.close();
     await db.destroy();
   }
 }
@@ -237,6 +239,13 @@ async function startApi(boot: Boot): Promise<void> {
     accessExemptAgentAuth: config.access?.exemptAgentAuth === true,
     ...(config.webDir === null ? {} : { web: loadWebApp(config.webDir, config.mediaUrl) }),
   };
+  // Review link invites and codes go out while the request waits, so the API process has a mailer of its own.
+  state.apiMailer =
+    config.smtp === null
+      ? null
+      : createMailer(config.smtp, {
+          onFailure: (failure) => logger.warn({ smtp: failure }, 'smtp send failed'),
+        });
   const store = createLocalStore(join(config.dataDir, 'media'));
   const staging = stagingIn(config.dataDir);
   const signer = createMediaSigner({
@@ -252,7 +261,7 @@ async function startApi(boot: Boot): Promise<void> {
     keyring,
     providers,
     cronTasks: cronTasks(config.smtp !== null),
-    mailEnabled: config.smtp !== null,
+    mailer: state.apiMailer,
   });
   const api = createHttpApp(deps, routes);
   state.http = await listen(api.fetch, config.port);
@@ -284,6 +293,7 @@ export async function startServer(
     http: null,
     access: null,
     mailer: null,
+    apiMailer: null,
   };
   const stop = (): Promise<void> => stopAll(db, state);
 

@@ -142,7 +142,7 @@ describe('making a review link', () => {
   it('makes a deciding link for a member who may approve, only while mail works', async () => {
     const post = await create(ownerAuth, draft());
     expect((await make(ownerAuth, linkBody([post.id], { canDecide: true }))).canDecide).toBe(true);
-    const quiet = createTestInstance({ db, mailEnabled: false });
+    const quiet = createTestInstance({ db, mailer: null });
     const auth = await loginAs(quiet.app, 'owner');
     const url = `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/review-links`;
     const body = linkBody([post.id], { canDecide: true });
@@ -178,6 +178,40 @@ describe('making a review link', () => {
     const refused = await refusal(ownerAuth, linkBody([post.id], extra));
     expect(refused.status).toBe(422);
     expect(refused.error.details).toEqual([{ path, code }]);
+  });
+
+  it('keeps one copy of a post named twice', async () => {
+    const post = await create(ownerAuth, draft());
+    expect((await make(ownerAuth, linkBody([post.id, post.id]))).postIds).toEqual([post.id]);
+  });
+
+  it('refuses a deciding link to a member whose sign-in is older than 12 hours', async () => {
+    const staleId = await addMember('stale', { role: 'editor', can_approve: true });
+    const stale = await login('stale');
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('sessions')
+        .set({ reauthenticated_at: new Date(Date.now() - 13 * 3_600_000) })
+        .where('user_id', '=', staleId)
+        .execute(),
+    );
+    const post = await create(ownerAuth, draft());
+    const refused = await refusal(stale, linkBody([post.id], { canDecide: true }));
+    expect(refused.error.details).toEqual([{ path: 'authorization', code: 'reauth_required' }]);
+    await make(stale, linkBody([post.id]));
+  });
+
+  it('measures the 90 days from the database clock, not the server clock', async () => {
+    const ahead = createTestInstance({ db, clock: () => Temporal.Now.instant().add({ hours: 2 }) });
+    const auth = await loginAs(ahead.app, 'owner');
+    const post = await create(ownerAuth, draft());
+    const url = `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/review-links`;
+    const body = linkBody([post.id], { expiresAt: inDays(90 + 1 / 24) });
+    const response = await requestAs(ahead.app, auth, { method: 'POST', url, body });
+    expect(response.status).toBe(422);
+    expect((await errorOf(response)).details).toEqual([
+      { path: 'body.expiresAt', code: 'too_long' },
+    ]);
   });
 
   it('refuses a deleted post', async () => {
@@ -240,7 +274,7 @@ describe('listing and revoking', () => {
   it('REV-02 revokes once, ends the reviewer sessions, and revoking again changes nothing', async () => {
     const post = await create(ownerAuth, draft());
     const made = await make(editorAuth, linkBody([post.id]));
-    await owner.withActor(CLI, (trx) =>
+    await db.withTenant(workspaceId, { kind: 'reviewer', id: linkId(made) }, (trx) =>
       trx
         .insertInto('review_sessions')
         .values({
@@ -252,7 +286,7 @@ describe('listing and revoking', () => {
         .execute(),
     );
     const path = `review-links/${made.id}/revoke`;
-    expect((await call('POST', path, viewerAuth)).status).toBe(403);
+    expect((await call('POST', path, viewerAuth)).status).toBe(404);
     expect((await call('POST', path, ownerAuth)).status).toBe(204);
     expect((await call('POST', path, editorAuth)).status).toBe(204);
     const [after] = await listed(ownerAuth, `?post=${post.id}`);
@@ -267,9 +301,56 @@ describe('listing and revoking', () => {
     expect(sessions).toEqual([]);
   });
 
-  it('refuses a member who neither made the link nor reaches its posts', async () => {
+  it('hides a link from a member who neither made it nor reaches its posts', async () => {
     const post = await create(ownerAuth, draft(accountA));
     const made = await make(ownerAuth, linkBody([post.id]));
-    expect((await call('POST', `review-links/${made.id}/revoke`, restrictedAuth)).status).toBe(403);
+    const refused = await call('POST', `review-links/${made.id}/revoke`, restrictedAuth);
+    expect(refused.status).toBe(404);
+    const unknown = encodePublicId('reviewLink', '00000000-0000-0000-0000-000000000000');
+    expect((await call('POST', `review-links/${unknown}/revoke`, restrictedAuth)).status).toBe(404);
+  });
+
+  it('lets the creator revoke a link after losing reach of its posts', async () => {
+    const creatorId = await addMember('restricted-creator', { role: 'editor' });
+    const creator = await login('restricted-creator');
+    const post = await create(ownerAuth, draft(accountB));
+    const made = await make(creator, linkBody([post.id]));
+    await owner.withActor(CLI, (trx) =>
+      trx.deleteFrom('access_scopes').where('user_id', '=', creatorId).execute(),
+    );
+    expect((await call('POST', `review-links/${made.id}/revoke`, creator)).status).toBe(204);
+  });
+
+  it('judges list reach over every post in the set, a deleted one and other channels included', async () => {
+    const reached = await create(ownerAuth, draft(accountB));
+    const other = await create(ownerAuth, draft(accountA));
+    const deleted = await create(ownerAuth, draft(accountA));
+    const mixed = await make(ownerAuth, linkBody([reached.id, other.id]));
+    const withDeleted = await make(ownerAuth, linkBody([reached.id, deleted.id]));
+    expect((await call('DELETE', `posts/${deleted.id}`, ownerAuth)).status).toBe(204);
+    const ids = (await listed(restrictedAuth, `?post=${reached.id}`)).map((l) => l.id);
+    expect(ids).not.toContain(mixed.id);
+    expect(ids).not.toContain(withDeleted.id);
+    expect((await listed(ownerAuth, `?post=${reached.id}`)).map((l) => l.id)).toContain(
+      withDeleted.id,
+    );
+  });
+
+  it('audits making and revoking a link as the acting member', async () => {
+    const post = await create(ownerAuth, draft());
+    const made = await make(ownerAuth, linkBody([post.id]));
+    expect((await call('POST', `review-links/${made.id}/revoke`, ownerAuth)).status).toBe(204);
+    const rows = await owner.withActor(CLI, (trx) =>
+      trx
+        .selectFrom('audit_events')
+        .select(['action', 'actor_kind', 'actor_id'])
+        .where('resource_id', '=', linkId(made))
+        .orderBy('occurred_at')
+        .execute(),
+    );
+    expect(rows).toEqual([
+      { action: 'review_link.created', actor_kind: 'user', actor_id: ownerId },
+      { action: 'review_link.revoked', actor_kind: 'user', actor_id: ownerId },
+    ]);
   });
 });

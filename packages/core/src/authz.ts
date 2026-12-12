@@ -190,6 +190,8 @@ function reviewerDecision(
   resource: Resource,
 ): Decision {
   if (!REVIEWER_ACTIONS.has(action)) return deny('not_permitted');
+  // Without a post, a reviewer reads only its own link: the principal is bound to one link and nothing else.
+  if (action === 'posts:read' && resource.postId === undefined) return ALLOW;
   if (resource.postId === undefined || !principal.postIds.includes(resource.postId)) {
     return deny('not_in_review_set');
   }

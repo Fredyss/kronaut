@@ -39,9 +39,9 @@ export async function revokeLink(
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', id)
     .executeTakeFirst();
-  if (link === undefined) throw new HttpError('not_found', 'Not found.');
-  if (!(await mayRevoke(trx, ctx, workspaceId, link))) {
-    throw new HttpError('forbidden', 'You may not revoke this review link.');
+  // A link the caller may not revoke reads as missing, so its id can't be probed.
+  if (link === undefined || !(await mayRevoke(trx, ctx, workspaceId, link))) {
+    throw new HttpError('not_found', 'Not found.');
   }
   const userId = ctx.session?.userId;
   if (userId === undefined) throw new HttpError('internal', 'The route needs a session.');

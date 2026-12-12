@@ -12,5 +12,6 @@
   "POST /v1/auth/login",
   "POST /v1/auth/password",
   "POST /v1/meta/:provider/deauthorize",
-  "POST /v1/meta/:provider/deletion"
+  "POST /v1/meta/:provider/deletion",
+  "POST /v1/review/open"
 ]

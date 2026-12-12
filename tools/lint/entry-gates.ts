@@ -8,6 +8,10 @@ export const ENTRY_GATES: ReadonlyMap<string, string> = new Map([
     'every tool runs its own route, which applies the scope',
   ],
   [
+    'apps/server/src/actors/review-links/reviewer/routes.ts',
+    'a reviewer reads its own link here; every post it reaches is in principal.postIds',
+  ],
+  [
     'apps/server/src/actors/review-links/revoke.ts',
     'mayRevoke then needs the creator or review_links:create on every post in the set',
   ],
