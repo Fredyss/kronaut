@@ -191,3 +191,21 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+
+CREATE FUNCTION trg_review_link_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF (NEW.workspace_id, NEW.id, NEW.created_by, NEW.created_at, NEW.invitee_email, NEW.invitee_email_normalized)
+     IS DISTINCT FROM (OLD.workspace_id, OLD.id, OLD.created_by, OLD.created_at, OLD.invitee_email,
+                       OLD.invitee_email_normalized) THEN
+    RAISE EXCEPTION 'a review link''s creator and invitee are immutable' USING ERRCODE = 'KR005';
+  END IF;
+  IF OLD.revoked_at IS NOT NULL AND (NEW.revoked_at, NEW.revoked_by) IS DISTINCT FROM (OLD.revoked_at, OLD.revoked_by) THEN
+    RAISE EXCEPTION 'a review link can only be revoked, once' USING ERRCODE = 'KR005';
+  END IF;
+  IF NEW.can_decide AND NOT OLD.can_decide THEN
+    RAISE EXCEPTION 'a comment-only review link never becomes a deciding one' USING ERRCODE = 'KR005';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_review_link_guard BEFORE UPDATE ON review_links
+  FOR EACH ROW EXECUTE FUNCTION trg_review_link_guard();

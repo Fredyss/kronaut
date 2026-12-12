@@ -27,6 +27,15 @@ BEGIN
   RAISE EXCEPTION 'FAIL %', label;
 END $$;
 
+CREATE FUNCTION pg_temp.frozen(label text, stmt text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  BEGIN
+    EXECUTE stmt;
+  EXCEPTION WHEN SQLSTATE 'KR005' THEN RETURN;
+  END;
+  RAISE EXCEPTION 'FAIL %', label;
+END $$;
+
 SET session_replication_role = replica;
 INSERT INTO organizations (id, name) VALUES ('01900000-0000-7000-8000-000000000510', 'Votes Org');
 INSERT INTO workspaces (id, organization_id, name, slug, timezone)
@@ -171,19 +180,33 @@ BEGIN
 EXCEPTION WHEN unique_violation THEN NULL;
 END $$;
 
-UPDATE review_links SET can_decide = false WHERE id = '01900000-0000-7000-8000-0000000005c2';
-SELECT pg_temp.must('REV-05 a link turned comment-only stops its given approval counting',
-                    pg_temp.votes('01900000-0000-7000-8000-000000000712') = 0);
-UPDATE review_links SET can_decide = true WHERE id = '01900000-0000-7000-8000-0000000005c2';
-SELECT pg_temp.must('a link that can decide again counts again',
-                    pg_temp.votes('01900000-0000-7000-8000-000000000712') = 1);
-
 RESET ROLE;
 UPDATE approval_policies SET allow_reviewer_links = false
  WHERE workspace_id = '01900000-0000-7000-8000-000000000501';
 SET ROLE kronaut_app;
 SELECT pg_temp.must('REV-05 a live policy without reviewer approvals stops a given approval counting',
                     pg_temp.votes('01900000-0000-7000-8000-000000000712') = 0);
+RESET ROLE;
+UPDATE approval_policies SET allow_reviewer_links = true
+ WHERE workspace_id = '01900000-0000-7000-8000-000000000501';
+SET ROLE kronaut_app;
+SELECT pg_temp.must('the policy allowing reviewer approvals again counts the approval again',
+                    pg_temp.votes('01900000-0000-7000-8000-000000000712') = 1);
+
+UPDATE review_links SET can_decide = false WHERE id = '01900000-0000-7000-8000-0000000005c2';
+SELECT pg_temp.must('REV-05 a link turned comment-only stops its given approval counting',
+                    pg_temp.votes('01900000-0000-7000-8000-000000000712') = 0);
+SELECT pg_temp.frozen('a comment-only link never becomes a deciding one',
+  $q$UPDATE review_links SET can_decide = true WHERE id = '01900000-0000-7000-8000-0000000005c2'$q$);
+SELECT pg_temp.frozen('REV-08 a link''s creator never changes',
+  $q$UPDATE review_links SET created_by = '01900000-0000-7000-8000-0000000005a2'
+      WHERE id = '01900000-0000-7000-8000-0000000005c9'$q$);
+SELECT pg_temp.frozen('a link''s invitee never changes',
+  $q$UPDATE review_links SET invitee_email = 'other@x', invitee_email_normalized = 'other@x'
+      WHERE id = '01900000-0000-7000-8000-0000000005c3'$q$);
+SELECT pg_temp.frozen('REV-05 a revoked link is never revived',
+  $q$UPDATE review_links SET revoked_at = NULL WHERE id = '01900000-0000-7000-8000-0000000005c8'$q$);
+UPDATE review_links SET revoked_at = now(), otp_failures = 1 WHERE id = '01900000-0000-7000-8000-0000000005c3';
 
 RESET ROLE;
 ROLLBACK;
