@@ -10,9 +10,13 @@ describe('effective policy', () => {
       mode: 'required',
       requiredApprovals: 1,
       allowSelfApproval: false,
+      allowReviewerLinks: false,
       rescheduleToleranceMin: 0,
     });
-    expect(JSON.parse(policySnapshot(policy))).toMatchObject({ allow_self_approval: false });
+    expect(JSON.parse(policySnapshot(policy))).toMatchObject({
+      allow_self_approval: false,
+      allow_reviewer_links: false,
+    });
   });
 
   it('reads an unknown mode as required', () => {
@@ -22,6 +26,7 @@ describe('effective policy', () => {
       mode: 'later',
       required_approvals: 2,
       allow_self_approval: true,
+      allow_reviewer_links: false,
       reschedule_tolerance_min: 15,
     };
     expect(policyOf(row)).toMatchObject({ mode: 'required', requiredApprovals: 2, version: 3 });
@@ -37,6 +42,7 @@ function row(brandId: string | null, values: Partial<Parameters<typeof policyOf>
     mode: 'required',
     required_approvals: 1,
     allow_self_approval: false,
+    allow_reviewer_links: false,
     reschedule_tolerance_min: 0,
     ...values,
   };
@@ -48,6 +54,7 @@ describe('combined policy', () => {
     version: 4,
     required_approvals: 3,
     allow_self_approval: true,
+    allow_reviewer_links: true,
     reschedule_tolerance_min: 30,
   });
 
@@ -59,6 +66,7 @@ describe('combined policy', () => {
       mode: 'required',
       requiredApprovals: 2,
       allowSelfApproval: false,
+      allowReviewerLinks: false,
       rescheduleToleranceMin: 15,
     });
   });
@@ -79,6 +87,15 @@ describe('combined policy', () => {
     expect(combinePolicies(['a', null], [workspace, open]).allowSelfApproval).toBe(true);
     const closed = row('b', { mode: 'none', allow_self_approval: false });
     expect(combinePolicies(['a', 'b'], [workspace, open, closed]).allowSelfApproval).toBe(false);
+  });
+
+  it('allows reviewer links only when every source allows them, and snapshots the result', () => {
+    const open = row('a', { allow_reviewer_links: true });
+    const both = combinePolicies(['a', null], [workspace, open]);
+    expect(both.allowReviewerLinks).toBe(true);
+    expect(JSON.parse(policySnapshot(both))).toMatchObject({ allow_reviewer_links: true });
+    const closed = row('b');
+    expect(combinePolicies(['a', 'b'], [workspace, open, closed]).allowReviewerLinks).toBe(false);
   });
 
   it('takes the lowest tolerance', () => {

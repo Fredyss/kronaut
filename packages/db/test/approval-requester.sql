@@ -15,18 +15,22 @@ INSERT INTO users (id, email, email_normalized) VALUES
 INSERT INTO access_grants (workspace_id, id, kind, name, sponsor_user_id, scopes)
 VALUES ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-0000000003c1', 'api_key',
         'Agent', '01900000-0000-7000-8000-0000000003a1', ARRAY['posts:submit']);
-INSERT INTO review_links (workspace_id, id, token_hash, invitee_email, can_decide, expires_at, created_by)
+INSERT INTO memberships (workspace_id, user_id, role, can_approve)
+VALUES ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-0000000003b1', 'editor', true);
+INSERT INTO review_links (workspace_id, id, token_hash, invitee_email, invitee_email_normalized, can_decide,
+                          expires_at, created_by)
 VALUES ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-0000000003d1',
-        decode(repeat('ef', 32), 'hex'), 'client@example.test', true, now() + interval '7 days',
-        '01900000-0000-7000-8000-0000000003b1');
+        decode(repeat('ef', 32), 'hex'), 'client@example.test', 'client@example.test', true,
+        now() + interval '7 days', '01900000-0000-7000-8000-0000000003b1');
 INSERT INTO brands (workspace_id, id, name, slug) VALUES
   ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-000000000321', 'Solo', 'solo'),
   ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-000000000322', 'Strict', 'strict'),
   ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-000000000323', 'Plain', 'plain');
-INSERT INTO approval_policies (workspace_id, brand_id, mode, required_approvals, allow_self_approval) VALUES
-  ('01900000-0000-7000-8000-000000000301', NULL, 'required', 1, false),
-  ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-000000000321', 'required', 1, true),
-  ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-000000000322', 'required', 2, false);
+INSERT INTO approval_policies (workspace_id, brand_id, mode, required_approvals, allow_self_approval,
+                               allow_reviewer_links) VALUES
+  ('01900000-0000-7000-8000-000000000301', NULL, 'required', 1, false, true),
+  ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-000000000321', 'required', 1, true, false),
+  ('01900000-0000-7000-8000-000000000301', '01900000-0000-7000-8000-000000000322', 'required', 2, false, false);
 INSERT INTO provider_apps (id, provider, instance_host, client_id)
 VALUES ('01900000-0000-7000-8000-0000000003e1', 'bluesky', '', 'requester-app');
 INSERT INTO social_accounts (workspace_id, id, provider, provider_app_id, provider_account_id, account_kind,
@@ -167,13 +171,15 @@ SELECT set_config('app.actor', 'grant:01900000-0000-7000-8000-0000000003c1', tru
 INSERT INTO approval_requests (workspace_id, id, post_id, post_version, content_hash, content_hash_v,
                                policy_snapshot, required_approvals, requested_by_grant_id)
 VALUES (app_workspace_id(), '01900000-0000-7000-8000-000000000356', '01900000-0000-7000-8000-000000000346', 1,
-        decode(repeat('ab', 32), 'hex'), 1, '{}', 1, '01900000-0000-7000-8000-0000000003c1');
+        decode(repeat('ab', 32), 'hex'), 1, '{"allow_reviewer_links": true}', 1, '01900000-0000-7000-8000-0000000003c1');
 
+INSERT INTO review_link_posts (workspace_id, review_link_id, post_id)
+VALUES (app_workspace_id(), '01900000-0000-7000-8000-0000000003d1', '01900000-0000-7000-8000-000000000346');
 SELECT set_config('app.actor', 'reviewer:01900000-0000-7000-8000-0000000003d1', true);
 INSERT INTO approval_decisions (workspace_id, request_id, decision, approver_kind, review_link_id,
-                                reviewer_email, otp_verified_at)
+                                reviewer_email, reviewer_email_normalized, otp_verified_at)
 VALUES (app_workspace_id(), '01900000-0000-7000-8000-000000000356', 'approve', 'reviewer',
-        '01900000-0000-7000-8000-0000000003d1', 'client@example.test', now());
+        '01900000-0000-7000-8000-0000000003d1', 'client@example.test', 'client@example.test', now());
 UPDATE approval_requests SET state = 'approved', resolved_at = now()
  WHERE id = '01900000-0000-7000-8000-000000000356';
 
