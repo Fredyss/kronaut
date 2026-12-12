@@ -122,6 +122,42 @@ UPDATE review_links SET can_decide = false WHERE id = '01900000-0000-7000-8000-0
 INSERT INTO review_link_posts (workspace_id, review_link_id, post_id)
 VALUES ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005ca',
         '01900000-0000-7000-8000-000000000612');
+-- Post 13 spans a brand that turns reviewer approvals off; post 14 sits in a brand that allows self-approval.
+INSERT INTO brands (workspace_id, id, name, slug) VALUES
+  ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005e2', 'No reviewers', 'no-reviewers'),
+  ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005e3', 'Solo', 'solo');
+INSERT INTO approval_policies (workspace_id, brand_id, mode, required_approvals, allow_self_approval,
+                               allow_reviewer_links) VALUES
+  ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005e2', 'required', 1, false, false),
+  ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-0000000005e3', 'required', 1, true, true);
+INSERT INTO social_accounts (workspace_id, id, provider, provider_app_id, provider_account_id, account_kind,
+                             display_name, brand_id)
+SELECT '01900000-0000-7000-8000-000000000501', ('01900000-0000-7000-8000-0000000005d' || n)::uuid, 'bluesky',
+       '01900000-0000-7000-8000-0000000005f1', 'did:brand-' || n, 'profile', 'Brand ' || n,
+       ('01900000-0000-7000-8000-0000000005e' || n)::uuid
+  FROM generate_series(2, 3) n;
+INSERT INTO posts (workspace_id, id, origin) VALUES
+  ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-000000000613', 'ui'),
+  ('01900000-0000-7000-8000-000000000501', '01900000-0000-7000-8000-000000000614', 'ui');
+INSERT INTO post_destinations (workspace_id, id, post_id, variant_id, social_account_id, provider, publish_type,
+                               selection_source, account_label)
+SELECT '01900000-0000-7000-8000-000000000501', ('01900000-0000-7000-8000-0000000008' || d)::uuid,
+       ('01900000-0000-7000-8000-0000000006' || p)::uuid, ('01900000-0000-7000-8000-0000000006' || p)::uuid,
+       ('01900000-0000-7000-8000-0000000005d' || a)::uuid, 'bluesky', 'post', 'manual', 'Brand'
+  FROM (VALUES ('13', '13', '1'), ('31', '13', '2'), ('14', '14', '3')) t(d, p, a);
+INSERT INTO approval_requests (workspace_id, id, post_id, post_version, content_hash, content_hash_v,
+                               policy_snapshot, required_approvals, requested_by_user_id)
+SELECT '01900000-0000-7000-8000-000000000501', ('01900000-0000-7000-8000-0000000007' || n)::uuid,
+       ('01900000-0000-7000-8000-0000000006' || n)::uuid, 1, decode(repeat('ab', 32), 'hex'), 1, snap::jsonb, 1,
+       ('01900000-0000-7000-8000-0000000005a' || requester)::uuid
+  FROM (VALUES ('13', 0, '{"allow_reviewer_links": true}'),
+               ('14', 2, '{"allow_reviewer_links": true, "allow_self_approval": true}')) t(n, requester, snap);
+INSERT INTO approval_decisions (workspace_id, request_id, decision, approver_kind, review_link_id, reviewer_email,
+                                reviewer_email_normalized, otp_verified_at)
+SELECT '01900000-0000-7000-8000-000000000501', ('01900000-0000-7000-8000-0000000007' || n)::uuid, 'approve',
+       'reviewer', l.id, l.invitee_email, l.invitee_email_normalized, now()
+  FROM (VALUES ('13'), ('14')) t(n)
+  JOIN review_links l ON l.id = '01900000-0000-7000-8000-0000000005c2';
 SET session_replication_role = origin;
 
 SET ROLE kronaut_app;
@@ -161,6 +197,10 @@ SELECT pg_temp.must('REV-05 a restricted creator who reaches every destination g
                     pg_temp.votes('01900000-0000-7000-8000-000000000711') = 1);
 SELECT pg_temp.must('a reviewer approval through a qualifying link counts',
                     pg_temp.votes('01900000-0000-7000-8000-000000000712') = 1);
+SELECT pg_temp.must('REV-05 one source whose policy turns reviewer approvals off gives no vote',
+                    pg_temp.votes('01900000-0000-7000-8000-000000000713') = 0);
+SELECT pg_temp.must('REV-04 a link by the requester counts where self-approval is allowed',
+                    pg_temp.votes('01900000-0000-7000-8000-000000000714') = 1);
 
 SELECT pg_temp.refused('a reviewer decision under another address than the link''s invitee',
   '01900000-0000-7000-8000-0000000005c2', '01900000-0000-7000-8000-000000000712', 'someone@x');
@@ -206,7 +246,8 @@ SELECT pg_temp.frozen('a link''s invitee never changes',
       WHERE id = '01900000-0000-7000-8000-0000000005c3'$q$);
 SELECT pg_temp.frozen('REV-05 a revoked link is never revived',
   $q$UPDATE review_links SET revoked_at = NULL WHERE id = '01900000-0000-7000-8000-0000000005c8'$q$);
-UPDATE review_links SET revoked_at = now(), otp_failures = 1 WHERE id = '01900000-0000-7000-8000-0000000005c3';
+UPDATE review_links SET revoked_at = now(), revoked_by = app_actor_id('user'), otp_failures = 1
+ WHERE id = '01900000-0000-7000-8000-0000000005c3';
 
 RESET ROLE;
 ROLLBACK;

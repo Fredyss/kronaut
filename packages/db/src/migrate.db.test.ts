@@ -63,6 +63,7 @@ const ALL = [
   '0052_dest_published_index',
   '0053_review_link_votes',
   '0054_decision_reviewer_normalized_index',
+  '0055_review_link_making',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -321,7 +322,7 @@ describe('migrate', () => {
     expect(rows[0]).toEqual({ publish_summary: 'completed_all', settle_seq: 1 });
   });
 
-  it('produces a schema that passes the privilege, workspace app, agent-dirty, approval, scheduler, summary, consent and review-link vote test scripts', async () => {
+  it('produces a schema that passes the privilege, workspace app, agent-dirty, approval, scheduler, summary, consent, review-link vote and review-link making test scripts', async () => {
     const url = await freshDatabase('scripts');
     await migrate({ connectionString: url });
     await runScript(url, 'privileges.sql');
@@ -334,6 +335,7 @@ describe('migrate', () => {
     await runScript(url, 'publish-summary.sql');
     await runScript(url, 'destination-consents.sql');
     await runScript(url, 'review-link-votes.sql');
+    await runScript(url, 'review-link-making.sql');
   });
 
   it('gives a database migrated from scratch the notification email column and index', async () => {

@@ -56,6 +56,7 @@ export interface TestInstanceOptions {
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
+  readonly mailEnabled?: boolean;
 }
 
 export interface TestInstance {
@@ -87,6 +88,7 @@ export function createTestInstance({
   rateLimits = UNLIMITED,
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
+  mailEnabled = false,
 }: TestInstanceOptions): TestInstance {
   const deps: HttpDeps = {
     db,
@@ -107,6 +109,7 @@ export function createTestInstance({
     http: deps,
     ...{ store, signer, staging, keyring, providers, cronTasks, feedHttp, shortenerHttp },
     metadataHttp,
+    mailEnabled,
   });
   return { app: createHttpApp(deps, routes), deps, routes };
 }

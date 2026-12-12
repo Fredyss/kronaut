@@ -58,6 +58,7 @@ describe('ID_PREFIXES', () => {
       webhookEndpoint: 'whk',
       webhookDelivery: 'whd',
       standingApproval: 'sapr',
+      reviewLink: 'rvl',
     });
   });
 

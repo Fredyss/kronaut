@@ -24,6 +24,7 @@ export interface HttpKeys {
   readonly session: Uint8Array;
   readonly grant: Uint8Array;
   readonly reset: Uint8Array;
+  readonly review: Uint8Array;
   readonly oauthPending: Uint8Array;
   readonly metaSubject: Uint8Array;
   readonly rateIp: Uint8Array;
@@ -34,6 +35,7 @@ export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
     session: purposeKey(secret, 'session-token/v1'),
     grant: purposeKey(secret, 'grant-token/v1'),
     reset: purposeKey(secret, 'reset-token/v1'),
+    review: purposeKey(secret, 'review-token/v1'),
     oauthPending: purposeKey(secret, 'oauth-pending/v1'),
     metaSubject: purposeKey(secret, 'meta-subject/v1'),
     rateIp: purposeKey(secret, 'rate-ip/v1'),

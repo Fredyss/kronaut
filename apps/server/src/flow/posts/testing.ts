@@ -192,6 +192,7 @@ export async function startPosts(
     logger,
     clock,
     cronTasks: cronTasks(true),
+    mailEnabled: true,
     instanceAdmins: ['owner@example.test'],
     ...(outbound === undefined ? {} : { feedHttp: outbound, shortenerHttp: outbound }),
   });

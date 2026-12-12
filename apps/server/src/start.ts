@@ -252,6 +252,7 @@ async function startApi(boot: Boot): Promise<void> {
     keyring,
     providers,
     cronTasks: cronTasks(config.smtp !== null),
+    mailEnabled: config.smtp !== null,
   });
   const api = createHttpApp(deps, routes);
   state.http = await listen(api.fetch, config.port);

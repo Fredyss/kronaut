@@ -5630,6 +5630,134 @@ export type ProviderAppsReplaceSecretResponses = {
 
 export type ProviderAppsReplaceSecretResponse = ProviderAppsReplaceSecretResponses[keyof ProviderAppsReplaceSecretResponses];
 
+export type ReviewLinksListData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: {
+        post?: string;
+    };
+    url: '/v1/workspaces/{workspaceId}/review-links';
+};
+
+export type ReviewLinksListErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewLinksListError = ReviewLinksListErrors[keyof ReviewLinksListErrors];
+
+export type ReviewLinksListResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            canComment: boolean;
+            canDecide: boolean;
+            createdAt: string;
+            createdBy: string;
+            expiresAt: string;
+            id: string;
+            inviteeEmail: string;
+            inviteeName: string | null;
+            language: 'en' | 'sk' | 'cs' | null;
+            lastUsedAt: string | null;
+            postIds: Array<string>;
+            revokedAt: string | null;
+            revokedBy: string | null;
+            status: 'active' | 'expired' | 'revoked';
+        }>;
+    };
+};
+
+export type ReviewLinksListResponse = ReviewLinksListResponses[keyof ReviewLinksListResponses];
+
+export type ReviewLinksCreateData = {
+    body: {
+        canComment?: boolean;
+        canDecide?: boolean;
+        expiresAt: string;
+        inviteeEmail: string;
+        inviteeName?: string;
+        language?: 'en' | 'sk' | 'cs';
+        postIds: Array<string>;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/review-links';
+};
+
+export type ReviewLinksCreateErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewLinksCreateError = ReviewLinksCreateErrors[keyof ReviewLinksCreateErrors];
+
+export type ReviewLinksCreateResponses = {
+    /**
+     * OK
+     */
+    201: {
+        canComment: boolean;
+        canDecide: boolean;
+        createdAt: string;
+        createdBy: string;
+        expiresAt: string;
+        id: string;
+        inviteeEmail: string;
+        inviteeName: string | null;
+        language: 'en' | 'sk' | 'cs' | null;
+        lastUsedAt: string | null;
+        postIds: Array<string>;
+        revokedAt: string | null;
+        revokedBy: string | null;
+        status: 'active' | 'expired' | 'revoked';
+        token: string;
+    };
+};
+
+export type ReviewLinksCreateResponse = ReviewLinksCreateResponses[keyof ReviewLinksCreateResponses];
+
+export type ReviewLinksRevokeData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        reviewLinkId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/review-links/{reviewLinkId}/revoke';
+};
+
+export type ReviewLinksRevokeErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewLinksRevokeError = ReviewLinksRevokeErrors[keyof ReviewLinksRevokeErrors];
+
+export type ReviewLinksRevokeResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type ReviewLinksRevokeResponse = ReviewLinksRevokeResponses[keyof ReviewLinksRevokeResponses];
+
 export type RssFeedsListData = {
     body?: never;
     path: {
