@@ -47,7 +47,7 @@ const createRoute = defineRoute({
   params: z.object({ workspaceId: z.string() }),
   body: z.strictObject({
     postIds: z.array(z.string()).min(1).max(LINK_POSTS_MAX),
-    inviteeEmail: z.email().max(EMAIL_MAX_LENGTH),
+    inviteeEmail: z.string().trim().max(EMAIL_MAX_LENGTH).pipe(z.email()),
     inviteeName: z.string().trim().min(1).max(NAME_MAX).optional(),
     canComment: z.boolean().default(true),
     canDecide: z.boolean().default(false),
