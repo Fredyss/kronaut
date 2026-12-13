@@ -21,8 +21,8 @@ export async function readReviewSession(
   key: Uint8Array,
 ): Promise<z.input<typeof ReviewSessionSchema>> {
   const reviewer = actingReviewer(ctx);
-  const link = await linkFacts(trx, reviewer);
-  const session = await currentSession(trx, ctx, key);
+  const link = await linkFacts(trx, reviewer, false);
+  const session = await currentSession(trx, ctx, key, false);
   const verified = reviewer.otpVerified ? session.verified_at : null;
   return {
     inviteeName: link.invitee_name,

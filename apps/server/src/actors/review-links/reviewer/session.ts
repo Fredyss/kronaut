@@ -14,7 +14,9 @@ import {
 
 export type ReviewerAction =
   | 'review_link.opened'
+  | 'review_link.code_issued'
   | 'review_link.code_sent'
+  | 'review_link.code_unsent'
   | 'review_link.verified'
   | 'review_link.code_failed'
   | 'review_link.locked'
@@ -28,6 +30,8 @@ export interface ReviewerAudit {
   readonly args?: Readonly<Record<string, unknown>>;
   readonly approvalRequestId?: string;
   readonly postId?: string;
+  readonly outcome?: 'ok' | 'error';
+  readonly correlationId?: string;
 }
 
 export async function auditReviewer(trx: TenantDb, audit: ReviewerAudit): Promise<void> {
@@ -43,9 +47,9 @@ export async function auditReviewer(trx: TenantDb, audit: ReviewerAudit): Promis
       resource_id: audit.linkId,
       post_id: audit.postId ?? null,
       approval_request_id: audit.approvalRequestId ?? null,
-      outcome: 'ok',
+      outcome: audit.outcome ?? 'ok',
       args_summary: JSON.stringify(audit.args ?? {}),
-      correlation_id: randomUUID(),
+      correlation_id: audit.correlationId ?? randomUUID(),
       request_id: audit.requestId,
     })
     .execute();
@@ -107,24 +111,29 @@ export async function openLink(
   });
 }
 
-export async function currentSession(trx: TenantDb, ctx: RequestContext, key: Uint8Array) {
+// A read takes no row locks, so a page polling its session never waits behind a decision or a code check.
+export async function currentSession(
+  trx: TenantDb,
+  ctx: RequestContext,
+  key: Uint8Array,
+  lock = true,
+) {
   const reviewer = actingReviewer(ctx);
   const token = ctx.cookie(REVIEW_COOKIE) ?? '';
-  const row = await trx
+  const query = trx
     .selectFrom('review_sessions')
     .select(['id', 'verified_at', 'otp_hash'])
     .select(sql<boolean>`coalesce(otp_expires_at > now(), false)`.as('code_live'))
     .where('workspace_id', '=', reviewer.workspaceId)
     .where('review_link_id', '=', reviewer.reviewerId)
-    .where('token_hash', '=', hmacToken(key, token))
-    .forUpdate()
-    .executeTakeFirst();
+    .where('token_hash', '=', hmacToken(key, token));
+  const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
   if (row === undefined) throw new HttpError('unauthenticated', 'The review session has ended.');
   return row;
 }
 
-export async function linkFacts(trx: TenantDb, reviewer: ReviewerPrincipal) {
-  return await trx
+export async function linkFacts(trx: TenantDb, reviewer: ReviewerPrincipal, lock = true) {
+  const query = trx
     .selectFrom('review_links as l')
     .innerJoin('workspaces as w', 'w.id', 'l.workspace_id')
     .select([
@@ -142,9 +151,8 @@ export async function linkFacts(trx: TenantDb, reviewer: ReviewerPrincipal) {
     .select(sql<boolean>`coalesce(l.otp_locked_until > now(), false)`.as('locked'))
     .select(sql<boolean>`l.revoked_at IS NULL AND l.expires_at > now()`.as('live'))
     .where('l.workspace_id', '=', reviewer.workspaceId)
-    .where('l.id', '=', reviewer.reviewerId)
-    .modifyEnd(sql`for update of l`)
-    .executeTakeFirstOrThrow();
+    .where('l.id', '=', reviewer.reviewerId);
+  return await (lock ? query.modifyEnd(sql`for update of l`) : query).executeTakeFirstOrThrow();
 }
 
 export type LinkFacts = Awaited<ReturnType<typeof linkFacts>>;

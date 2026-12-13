@@ -293,6 +293,10 @@
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Review_RejectedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
@@ -1717,6 +1721,22 @@ export const notification_needs_reauth = /** @type {(inputs: Notification_Needs_
 
 export const notification_rejected = /** @type {(inputs: Notification_RejectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Váš příspěvek byl zamítnut`)
+};
+
+export const notification_review_approved = /** @type {(inputs: Notification_Review_ApprovedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Recenzent schválil příspěvek pro kanál ${i?.account}`)
+};
+
+export const notification_review_changes_requested = /** @type {(inputs: Notification_Review_Changes_RequestedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Recenzent žádá úpravy příspěvku pro kanál ${i?.account}`)
+};
+
+export const notification_review_commented = /** @type {(inputs: Notification_Review_CommentedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Recenzent přidal komentář k příspěvku pro kanál ${i?.account}`)
+};
+
+export const notification_review_rejected = /** @type {(inputs: Notification_Review_RejectedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Recenzent zamítl příspěvek pro kanál ${i?.account}`)
 };
 
 export const notification_standing_revoked = /** @type {(inputs: Notification_Standing_RevokedInputs) => LocalizedString} */ (i) => {

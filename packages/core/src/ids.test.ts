@@ -59,6 +59,7 @@ describe('ID_PREFIXES', () => {
       webhookDelivery: 'whd',
       standingApproval: 'sapr',
       reviewLink: 'rvl',
+      comment: 'cmt',
     });
   });
 

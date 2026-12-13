@@ -35,7 +35,7 @@ const listRoute = defineRoute({
   query: z.object({ post: z.string().optional() }),
   response: z.object({ items: z.array(ReviewLinkSchema) }),
   summary: 'List review links',
-  description: `Newest first, at most ${LIST_MAX}, revoked and expired ones included. Filter by post. Members who may make links see them; a member limited to some channels sees only links whose posts they all reach. \`postIds\` leaves out deleted posts. The token is never listed. ${RULES}`,
+  description: `Newest first, at most ${LIST_MAX}, revoked and expired ones included. Filter by post. Members who may make links see them; a member limited to some channels sees the links they made and those whose posts they all reach. \`postIds\` leaves out deleted posts. The token is never listed. ${RULES}`,
   tags: ['review-links'],
 });
 
@@ -109,7 +109,12 @@ export function reviewLinkRoutes(deps: ReviewLinkRouteDeps): BoundRoute[] {
       const items = await ctx.tenant((trx) =>
         listLinks(
           trx,
-          { workspaceId, scope, ...(postId === undefined ? {} : { postId }) },
+          {
+            workspaceId,
+            scope,
+            ...(ctx.session === null ? {} : { creatorId: ctx.session.userId }),
+            ...(postId === undefined ? {} : { postId }),
+          },
           ctx.now,
         ),
       );

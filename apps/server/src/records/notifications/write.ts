@@ -23,7 +23,7 @@ interface NotificationPayload {
   readonly reason: string | null;
 }
 
-interface Notification {
+export interface Notification {
   readonly workspaceId: string;
   readonly kind: string;
   readonly dedupeKey: string;
@@ -59,7 +59,7 @@ function channelPayload(event: WebhookEventInput): NotificationPayload | null {
   }
 }
 
-async function insertForMembers(trx: TenantDb, n: Notification): Promise<void> {
+export async function insertForMembers(trx: TenantDb, n: Notification): Promise<void> {
   const { workspaceId, postId, audience } = n;
   await trx
     .insertInto('notifications')

@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { constantTimeEqual, hmacToken } from '../../../base/crypto/crypto.ts';
@@ -11,7 +11,7 @@ const CODE_TTL_SECONDS = 10 * 60;
 const CODE_RESEND_SECONDS = 60;
 const CODE_MAX_FAILURES = 5;
 
-export type CodeCheck = 'verified' | 'wrong' | 'locked';
+export type CodeCheck = 'verified' | 'wrong' | 'no_code' | 'locked';
 
 function codeHash(key: Uint8Array, sessionId: string, code: string): Buffer {
   return hmacToken(key, `${sessionId}:${code}`);
@@ -28,18 +28,30 @@ export function lockedError(): HttpError {
 }
 
 // The wait is read from the link's audit trail: evicting a session or using its code must not buy another mail.
+// A code whose mail failed is left out, so a failed send can be retried at once.
 async function refuseResend(trx: TenantDb, reviewer: { workspaceId: string; reviewerId: string }) {
   const row = await trx
-    .selectFrom('audit_events')
+    .selectFrom('audit_events as e')
     .select(
-      sql<number>`coalesce(extract(epoch from now() - max(occurred_at)), ${CODE_RESEND_SECONDS})::int`.as(
+      sql<number>`coalesce(floor(extract(epoch from now() - max(e.occurred_at))), ${CODE_RESEND_SECONDS})::int`.as(
         'waited',
       ),
     )
-    .where('workspace_id', '=', reviewer.workspaceId)
-    .where('actor_id', '=', reviewer.reviewerId)
-    .where('action', '=', 'review_link.code_sent')
-    .where('occurred_at', '>', sql<Date>`now() - make_interval(secs => ${CODE_RESEND_SECONDS})`)
+    .where('e.workspace_id', '=', reviewer.workspaceId)
+    .where('e.actor_id', '=', reviewer.reviewerId)
+    .where('e.action', '=', 'review_link.code_issued')
+    .where('e.occurred_at', '>', sql<Date>`now() - make_interval(secs => ${CODE_RESEND_SECONDS})`)
+    .where(({ not, exists, selectFrom }) =>
+      not(
+        exists(
+          selectFrom('audit_events as u')
+            .select(sql`1`.as('one'))
+            .whereRef('u.workspace_id', '=', 'e.workspace_id')
+            .whereRef('u.correlation_id', '=', 'e.correlation_id')
+            .where('u.action', '=', 'review_link.code_unsent'),
+        ),
+      ),
+    )
     .executeTakeFirstOrThrow();
   if (row.waited < CODE_RESEND_SECONDS) {
     throw new HttpError('rate_limited', 'A code was just sent. Wait before asking again.', {
@@ -48,11 +60,18 @@ async function refuseResend(trx: TenantDb, reviewer: { workspaceId: string; revi
   }
 }
 
+export interface IssuedCode {
+  readonly addressed: Addressed;
+  readonly code: string;
+  readonly sessionId: string;
+  readonly correlationId: string;
+}
+
 export async function issueCode(
   trx: TenantDb,
   ctx: RequestContext,
   key: Uint8Array,
-): Promise<{ readonly addressed: Addressed; readonly code: string }> {
+): Promise<IssuedCode> {
   const reviewer = actingReviewer(ctx);
   if (!reviewer.canDecide) throw denyError('not_approver');
   const link = await linkFacts(trx, reviewer);
@@ -69,18 +88,49 @@ export async function issueCode(
     .where('workspace_id', '=', reviewer.workspaceId)
     .where('id', '=', session.id)
     .execute();
+  const correlationId = randomUUID();
   await auditReviewer(trx, {
     workspaceId: reviewer.workspaceId,
     linkId: reviewer.reviewerId,
-    action: 'review_link.code_sent',
+    action: 'review_link.code_issued',
     requestId: ctx.requestId,
+    correlationId,
   });
   const addressed = {
     to: link.invitee_email ?? '',
     language: link.language,
     workspace: link.workspace,
   };
-  return { addressed, code };
+  return { addressed, code, sessionId: session.id, correlationId };
+}
+
+// A code that never reached the invitee is cleared, unless a later request has replaced it already.
+export async function recordCodeMail(
+  trx: TenantDb,
+  ctx: RequestContext,
+  key: Uint8Array,
+  mail: { readonly issued: IssuedCode; readonly sent: boolean },
+): Promise<void> {
+  const reviewer = actingReviewer(ctx);
+  const { issued, sent } = mail;
+  await linkFacts(trx, reviewer);
+  if (!sent) {
+    await trx
+      .updateTable('review_sessions')
+      .set({ otp_hash: null, otp_expires_at: null })
+      .where('workspace_id', '=', reviewer.workspaceId)
+      .where('id', '=', issued.sessionId)
+      .where('otp_hash', '=', codeHash(key, issued.sessionId, issued.code))
+      .execute();
+  }
+  await auditReviewer(trx, {
+    workspaceId: reviewer.workspaceId,
+    linkId: reviewer.reviewerId,
+    action: sent ? 'review_link.code_sent' : 'review_link.code_unsent',
+    requestId: ctx.requestId,
+    correlationId: issued.correlationId,
+    outcome: sent ? 'ok' : 'error',
+  });
 }
 
 async function recordFailure(trx: TenantDb, ctx: RequestContext, failures: number) {
@@ -120,11 +170,11 @@ export async function checkCode(
   const link = await linkFacts(trx, reviewer);
   if (link.locked) return 'locked';
   const session = await currentSession(trx, ctx, key);
-  const matches =
-    session.code_live &&
-    session.otp_hash !== null &&
-    constantTimeEqual(codeHash(key, session.id, code), session.otp_hash);
-  if (!matches) return await recordFailure(trx, ctx, link.otp_failures);
+  // Only a guess at a live code counts towards the lock, so a reviewer who switched devices can't lock the link.
+  if (!session.code_live || session.otp_hash === null) return 'no_code';
+  if (!constantTimeEqual(codeHash(key, session.id, code), session.otp_hash)) {
+    return await recordFailure(trx, ctx, link.otp_failures);
+  }
   await trx
     .updateTable('review_sessions')
     .set({ verified_at: sql<Date>`now()`, otp_hash: null, otp_expires_at: null })

@@ -19,6 +19,8 @@ export type Made = ReviewLinkDto & { readonly token: string; readonly invited: b
 export interface LinkOptions {
   readonly inviteeEmail?: string;
   readonly canDecide?: boolean;
+  readonly canComment?: boolean;
+  readonly inviteeName?: string;
   readonly language?: 'en' | 'sk' | 'cs';
 }
 

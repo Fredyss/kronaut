@@ -7,7 +7,13 @@ import { pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { REVIEW_COOKIE } from '../../../identity/auth/review-session.ts';
-import { checkCode, issueCode, lockedError } from './code.ts';
+import {
+  COMMENTS_MAX,
+  CommentSchema,
+  NewCommentSchema,
+} from '../../../records/comments/comments.ts';
+import { checkCode, issueCode, lockedError, recordCodeMail } from './code.ts';
+import { commentAsReviewer, reviewerComments } from './comments.ts';
 import { decideAsReviewer } from './decide.ts';
 import { codeMessage, type ReviewMailDeps, sendReviewMail } from './mail.ts';
 import { actingReviewer, openLink } from './session.ts';
@@ -53,7 +59,7 @@ const codeRoute = defineRoute({
   status: 204,
   idempotency: false,
   summary: 'Email a code to decide',
-  description: `Emails a 6-digit code to the invitee; it works for 10 minutes and replaces any earlier one. A comment-only link is 403 not_approver, a locked link 403 locked, a second request within a minute 429, and a failed send 503. ${RULES}`,
+  description: `Emails a 6-digit code to the invitee; it works for 10 minutes and replaces any earlier one. A comment-only link is 403 not_approver, a locked link 403 locked, a second request within a minute 429, and a failed send 503; a code whose mail failed is dropped and does not hold up the next request. ${RULES}`,
   tags: ['review'],
 });
 
@@ -68,7 +74,7 @@ const verifyRoute = defineRoute({
   status: 204,
   idempotency: false,
   summary: 'Verify the code',
-  description: `A correct code lets this session decide for 12 hours. A wrong or expired one is 422 invalid at body.code; the fifth wrong code in a row locks the link for deciding (403 locked) and ends every session's verification. ${RULES}`,
+  description: `A correct code lets this session decide for 12 hours. A wrong code is 422 invalid at body.code; the fifth wrong code in a row locks the link for deciding (403 locked) and ends every session's verification. With no live code for this session (none asked for, expired, used, or asked for on another device) it is 422 no_code, which never counts towards the lock. ${RULES}`,
   tags: ['review'],
 });
 
@@ -83,7 +89,38 @@ const decideRoute = defineRoute({
   response: z.object({ state: z.string() }),
   idempotency: false,
   summary: 'Decide an approval request as a reviewer',
-  description: `Needs a deciding link, a code verified in the last 12 hours, and the request's post in the link's set. Each decision checks again that the link is live, its creator may still approve every destination, the policy allows reviewer approvals now and when the request was made, and the invitee is not a member (403 with the reason at authorization). An approval counts as the link creator's vote; it can't approve a request that holds a destination needing a person's consent (403 consent_required). One address decides a request once (409). ${RULES}`,
+  description: `Needs a deciding link, a code verified in the last 12 hours, and the request's post in the link's set; a request on any other post is 404, as is an unknown one. Each decision checks again that the link is live, its creator may still approve every destination, the policy allows reviewer approvals now and when the request was made, and the invitee is not a member (403 with the reason at authorization). An approval counts as the link creator's vote; it can't approve a request that holds a destination needing a person's consent (403 consent_required). One address decides a request once (409). ${RULES}`,
+  tags: ['review'],
+});
+
+const COMMENTS_PATH = '/v1/review/posts/:postId/comments';
+
+const commentsRoute = defineRoute({
+  id: 'review.comments',
+  method: 'GET',
+  path: COMMENTS_PATH,
+  auth: 'reviewer',
+  action: 'comments:read',
+  params: z.object({ postId: z.string() }),
+  response: z.object({ items: z.array(CommentSchema) }),
+  summary: "List a post's comments as a reviewer",
+  description: `Oldest first, at most ${COMMENTS_MAX}: the members' and keys' comments and this link's own, never another link's. A post outside the link's set is 403 not_in_review_set. ${RULES}`,
+  tags: ['review'],
+});
+
+const commentRoute = defineRoute({
+  id: 'review.comment',
+  method: 'POST',
+  path: COMMENTS_PATH,
+  auth: 'reviewer',
+  action: 'comments:write',
+  params: z.object({ postId: z.string() }),
+  body: NewCommentSchema,
+  response: CommentSchema,
+  status: 201,
+  idempotency: false,
+  summary: 'Comment on a post as a reviewer',
+  description: `Needs a link that allows comments (403 not_commenter). The comment shows the invitee's name and whether this session had verified the code. At most 30 comments an hour per link (429). The requester of the post's open approval request and the link's creator are notified of each comment. ${RULES}`,
   tags: ['review'],
 });
 
@@ -113,7 +150,9 @@ export function reviewerRoutes(deps: ReviewerRouteDeps): BoundRoute[] {
       ctx.readScope('posts:read', actingReviewer(ctx).workspaceId).entryGate();
       const issued = await ctx.tenant((trx) => issueCode(trx, ctx, key));
       const message = codeMessage(issued.addressed, issued.code);
-      if (!(await sendReviewMail(deps, message, ctx.logger))) {
+      const sent = await sendReviewMail(deps, message, ctx.logger);
+      await ctx.tenant((trx) => recordCodeMail(trx, ctx, key, { issued, sent }));
+      if (!sent) {
         throw new HttpError('unavailable', 'The code could not be sent. Try again later.');
       }
       return { status: 204, body: undefined };
@@ -123,7 +162,22 @@ export function reviewerRoutes(deps: ReviewerRouteDeps): BoundRoute[] {
       const checked = await ctx.tenant((trx) => checkCode(trx, ctx, key, body.code));
       if (checked === 'locked') throw lockedError();
       if (checked === 'wrong') throw unprocessable([{ path: 'body.code', code: 'invalid' }]);
+      if (checked === 'no_code') throw unprocessable([{ path: 'body.code', code: 'no_code' }]);
       return { status: 204, body: undefined };
+    }),
+    bindRoute(commentsRoute, async ({ params }, ctx) => {
+      const postId = pathId('post', params.postId);
+      const items = await ctx.tenant((trx) => reviewerComments(trx, ctx, postId));
+      return { body: { items } };
+    }),
+    bindRoute(commentRoute, async ({ params, body }, ctx) => {
+      const input = {
+        postId: pathId('post', params.postId),
+        body: body.body,
+        ...(body.parentId === undefined ? {} : { parentId: body.parentId }),
+      };
+      const created = await ctx.tenant((trx) => commentAsReviewer(trx, ctx, key, input));
+      return { status: 201, body: created };
     }),
     bindRoute(decideRoute, async ({ params, body }, ctx) => {
       const requestId = pathId('approvalRequest', params.requestId);

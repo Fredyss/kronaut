@@ -56,6 +56,7 @@ const DENY_MESSAGES: Readonly<Record<DenyCode, string>> = {
   reauth_required: 'Reauthentication required: sign in again to continue.',
   otp_required: 'One-time code required: verify the code sent to you to continue.',
   not_in_review_set: 'The post is not part of this review link.',
+  not_commenter: 'This review link does not allow comments.',
 };
 
 export function denyError(code: DenyCode): HttpError {

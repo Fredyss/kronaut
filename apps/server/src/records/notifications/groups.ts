@@ -12,6 +12,10 @@ const GROUP_OF: ReadonlyMap<string, EmailGroup> = new Map([
   ['standing_approval.used', 'approvals'],
   ['standing_approval.voided', 'approvals'],
   ['standing_approval.revoked', 'approvals'],
+  ['review_link.commented', 'approvals'],
+  ['review_link.approved', 'approvals'],
+  ['review_link.rejected', 'approvals'],
+  ['review_link.changes_requested', 'approvals'],
   ['channel.needs_reauth', 'channels'],
   ['channel.expiring', 'channels'],
 ]);

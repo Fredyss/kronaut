@@ -22,6 +22,7 @@ export const ID_PREFIXES = {
   webhookDelivery: 'whd',
   standingApproval: 'sapr',
   reviewLink: 'rvl',
+  comment: 'cmt',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

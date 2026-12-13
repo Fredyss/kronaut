@@ -138,7 +138,7 @@ export async function bindReviewer(
       .innerJoin('review_sessions as s', (join) =>
         join.onRef('s.workspace_id', '=', 'l.workspace_id').onRef('s.review_link_id', '=', 'l.id'),
       )
-      .select('l.can_decide')
+      .select(['l.can_decide', 'l.can_comment'])
       .select(
         sql<boolean>`coalesce(s.verified_at > now() - interval '12 hours', false)
           AND NOT coalesce(l.otp_locked_until > now(), false)`.as('fresh'),
@@ -161,6 +161,7 @@ export async function bindReviewer(
       workspaceId,
       postIds: link.post_ids,
       canDecide: link.can_decide,
+      canComment: link.can_comment,
       otpVerified: link.fresh,
     };
   });

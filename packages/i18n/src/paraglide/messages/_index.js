@@ -295,6 +295,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Review_RejectedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
@@ -4924,6 +4928,66 @@ export const notification_rejected = /** @type {((inputs?: Notification_Rejected
 	if (locale === "sk") return __sk.notification_rejected(inputs)
 	if (locale === "cs") return __cs.notification_rejected(inputs)
 	return __en.notification_rejected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A reviewer approved a post for {account}" |
+*
+* @param {Notification_Review_ApprovedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_review_approved = /** @type {((inputs: Notification_Review_ApprovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Review_ApprovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_review_approved(inputs)
+	if (locale === "cs") return __cs.notification_review_approved(inputs)
+	return __en.notification_review_approved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A reviewer asked for changes to a post for {account}" |
+*
+* @param {Notification_Review_Changes_RequestedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_review_changes_requested = /** @type {((inputs: Notification_Review_Changes_RequestedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Review_Changes_RequestedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_review_changes_requested(inputs)
+	if (locale === "cs") return __cs.notification_review_changes_requested(inputs)
+	return __en.notification_review_changes_requested(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A reviewer commented on a post for {account}" |
+*
+* @param {Notification_Review_CommentedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_review_commented = /** @type {((inputs: Notification_Review_CommentedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Review_CommentedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_review_commented(inputs)
+	if (locale === "cs") return __cs.notification_review_commented(inputs)
+	return __en.notification_review_commented(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A reviewer rejected a post for {account}" |
+*
+* @param {Notification_Review_RejectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_review_rejected = /** @type {((inputs: Notification_Review_RejectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Review_RejectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_review_rejected(inputs)
+	if (locale === "cs") return __cs.notification_review_rejected(inputs)
+	return __en.notification_review_rejected(inputs)
 });
 /**
 * | output |

@@ -721,6 +721,93 @@ export type ReviewOpenResponses = {
 
 export type ReviewOpenResponse = ReviewOpenResponses[keyof ReviewOpenResponses];
 
+export type ReviewCommentsData = {
+    body?: never;
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/review/posts/{postId}/comments';
+};
+
+export type ReviewCommentsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewCommentsError = ReviewCommentsErrors[keyof ReviewCommentsErrors];
+
+export type ReviewCommentsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            author: {
+                kind: 'member' | 'key' | 'reviewer';
+                name: string | null;
+                reviewLinkId: string | null;
+                userId: string | null;
+            };
+            body: string;
+            createdAt: string;
+            id: string;
+            parentId: string | null;
+            postId: string;
+            postVersion: number;
+            verified: boolean | null;
+        }>;
+    };
+};
+
+export type ReviewCommentsResponse = ReviewCommentsResponses[keyof ReviewCommentsResponses];
+
+export type ReviewCommentData = {
+    body: {
+        body: string;
+        parentId?: string;
+    };
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/review/posts/{postId}/comments';
+};
+
+export type ReviewCommentErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewCommentError = ReviewCommentErrors[keyof ReviewCommentErrors];
+
+export type ReviewCommentResponses = {
+    /**
+     * OK
+     */
+    201: {
+        author: {
+            kind: 'member' | 'key' | 'reviewer';
+            name: string | null;
+            reviewLinkId: string | null;
+            userId: string | null;
+        };
+        body: string;
+        createdAt: string;
+        id: string;
+        parentId: string | null;
+        postId: string;
+        postVersion: number;
+        verified: boolean | null;
+    };
+};
+
+export type ReviewCommentResponse = ReviewCommentResponses[keyof ReviewCommentResponses];
+
 export type ReviewSessionData = {
     body?: never;
     path?: never;
@@ -4336,6 +4423,98 @@ export type PostsCancelResponses = {
 };
 
 export type PostsCancelResponse = PostsCancelResponses[keyof PostsCancelResponses];
+
+export type CommentsListData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/posts/{postId}/comments';
+};
+
+export type CommentsListErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type CommentsListError = CommentsListErrors[keyof CommentsListErrors];
+
+export type CommentsListResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            author: {
+                kind: 'member' | 'key' | 'reviewer';
+                name: string | null;
+                reviewLinkId: string | null;
+                userId: string | null;
+            };
+            body: string;
+            createdAt: string;
+            id: string;
+            parentId: string | null;
+            postId: string;
+            postVersion: number;
+            verified: boolean | null;
+        }>;
+    };
+};
+
+export type CommentsListResponse = CommentsListResponses[keyof CommentsListResponses];
+
+export type CommentsCreateData = {
+    body: {
+        body: string;
+        parentId?: string;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/posts/{postId}/comments';
+};
+
+export type CommentsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type CommentsCreateError = CommentsCreateErrors[keyof CommentsCreateErrors];
+
+export type CommentsCreateResponses = {
+    /**
+     * OK
+     */
+    201: {
+        author: {
+            kind: 'member' | 'key' | 'reviewer';
+            name: string | null;
+            reviewLinkId: string | null;
+            userId: string | null;
+        };
+        body: string;
+        createdAt: string;
+        id: string;
+        parentId: string | null;
+        postId: string;
+        postVersion: number;
+        verified: boolean | null;
+    };
+};
+
+export type CommentsCreateResponse = CommentsCreateResponses[keyof CommentsCreateResponses];
 
 export type DestinationsCancelData = {
     body: {
