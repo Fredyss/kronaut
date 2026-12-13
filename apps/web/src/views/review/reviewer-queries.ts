@@ -62,6 +62,7 @@ export function postsQuery(client: Client) {
     queryKey: POSTS_KEY,
     queryFn: async () => (await reviewPosts({ client })).data.items,
     refetchInterval: MEDIA_REFRESH_MS,
+    staleTime: 60_000,
     meta: { authAttempt: true },
   });
 }

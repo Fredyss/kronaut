@@ -1,10 +1,11 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@kronaut/ui';
+import { useState } from 'react';
 import { useWallFormat } from '../../base/locale/format.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m } from '../../i18n/review.ts';
 import { docParagraphs } from '../../records/posts/doc.ts';
 import { Comments } from './comments.tsx';
-import { Decision } from './decision.tsx';
+import { type Choice, DECIDED, Decision } from './decision.tsx';
 import { MediaList } from './media-list.tsx';
 import type { ReviewDestination, ReviewItem, ReviewPost } from './reviewer-queries.ts';
 
@@ -61,6 +62,8 @@ interface PostCardProps {
 
 export function PostCard({ post, canComment, canDecide, verified }: PostCardProps) {
   const wall = useWallFormat();
+  // A reject, a request for changes or a deciding approval closes the request, and the refetched post no longer carries it.
+  const [decided, setDecided] = useState<Choice | null>(null);
   const when =
     post.scheduleLocal === null || post.scheduleTz === null
       ? m.review_unscheduled()
@@ -76,8 +79,12 @@ export function PostCard({ post, canComment, canDecide, verified }: PostCardProp
         {post.destinations.map((destination) => (
           <DestinationView key={destination.id} destination={destination} />
         ))}
-        {post.approval === null || !canDecide ? null : (
-          <Decision approval={post.approval} verified={verified} />
+        {post.approval !== null && canDecide ? (
+          <Decision approval={post.approval} verified={verified} onDecided={setDecided} />
+        ) : decided === null ? null : (
+          <p role="status" className="rounded-md border p-3 text-sm">
+            {DECIDED[decided]()}
+          </p>
         )}
         <Comments postId={post.id} canComment={canComment} />
       </CardContent>

@@ -6,9 +6,9 @@ import { errorStatus } from '../../base/api/errors.ts';
 import { m } from '../../i18n/review.ts';
 import { type ReviewApproval, refreshReview } from './reviewer-queries.ts';
 
-type Choice = 'approve' | 'reject' | 'request_changes';
+export type Choice = 'approve' | 'reject' | 'request_changes';
 
-const DECIDED: Readonly<Record<Choice, () => string>> = {
+export const DECIDED: Readonly<Record<Choice, () => string>> = {
   approve: () => m.review_decided_approve(),
   reject: () => m.review_decided_reject(),
   request_changes: () => m.review_decided_request_changes(),
@@ -24,19 +24,60 @@ function decideProblem(error: unknown): string {
 interface DecisionProps {
   readonly approval: ReviewApproval;
   readonly verified: boolean;
+  readonly onDecided: (choice: Choice) => void;
 }
 
 function Note({ text }: { readonly text: string }) {
   return <p className="text-muted-foreground text-sm">{text}</p>;
 }
 
-export function Decision({ approval, verified }: DecisionProps) {
+interface ChoicesProps {
+  readonly disabled: boolean;
+  readonly approvable: boolean;
+  readonly onChoose: (choice: Choice) => void;
+}
+
+function Choices({ disabled, approvable, onChoose }: ChoicesProps) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        type="button"
+        size="sm"
+        disabled={disabled || !approvable}
+        onClick={() => onChoose('approve')}
+      >
+        {m.review_approve()}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={disabled}
+        onClick={() => onChoose('request_changes')}
+      >
+        {m.review_request_changes()}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={disabled}
+        onClick={() => onChoose('reject')}
+      >
+        {m.review_reject()}
+      </Button>
+    </div>
+  );
+}
+
+export function Decision({ approval, verified, onDecided }: DecisionProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const decide = useMutation({
     mutationFn: (decision: Choice) =>
       reviewDecide({ client, path: { requestId: approval.requestId }, body: { decision } }),
     meta: { authAttempt: true },
+    onSuccess: (_result, choice) => onDecided(choice),
     onSettled: () => refreshReview(queryClient),
   });
   const decided = approval.yourDecision;
@@ -63,34 +104,11 @@ export function Decision({ approval, verified }: DecisionProps) {
       {decided !== null ? null : (
         <>
           {verified ? null : <Note text={m.review_verify_to_decide()} />}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              disabled={!verified || approval.needsConsent || decide.isPending}
-              onClick={() => decide.mutate('approve')}
-            >
-              {m.review_approve()}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!verified || decide.isPending}
-              onClick={() => decide.mutate('request_changes')}
-            >
-              {m.review_request_changes()}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!verified || decide.isPending}
-              onClick={() => decide.mutate('reject')}
-            >
-              {m.review_reject()}
-            </Button>
-          </div>
+          <Choices
+            disabled={!verified || decide.isPending}
+            approvable={!approval.needsConsent}
+            onChoose={(choice) => decide.mutate(choice)}
+          />
           {decide.isPending ? <Note text={m.review_deciding()} /> : null}
         </>
       )}

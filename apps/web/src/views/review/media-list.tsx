@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { m } from '../../i18n/review.ts';
 import type { ReviewMedia } from './reviewer-queries.ts';
 
@@ -21,14 +22,37 @@ function Shown({ media }: { readonly media: ReviewMedia }) {
     return <p className="text-muted-foreground text-sm">{m.review_video_unavailable()}</p>;
   }
   return (
+    <Video
+      url={media.playUrl}
+      poster={media.previewUrl}
+      label={alt === '' ? m.review_video() : alt}
+    />
+  );
+}
+
+interface VideoProps {
+  readonly url: string;
+  readonly poster: string | null;
+  readonly label: string;
+}
+
+// Each read of the posts signs fresh URLs; swapping src mid-play would restart the video, so a playing one keeps its URL.
+function Video({ url, poster, label }: VideoProps) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [src, setSrc] = useState(url);
+  useEffect(() => {
+    if (ref.current?.paused !== false) setSrc(url);
+  }, [url]);
+  return (
     <video
-      src={media.playUrl}
-      poster={media.previewUrl ?? undefined}
+      ref={ref}
+      src={src}
+      poster={poster ?? undefined}
       muted
       controls
       playsInline
       preload="metadata"
-      aria-label={alt === '' ? m.review_video() : alt}
+      aria-label={label}
       className="max-h-96 w-full rounded-md bg-black"
     />
   );
@@ -39,7 +63,7 @@ export function MediaList({ media }: { readonly media: readonly ReviewMedia[] })
   return (
     <ul className="flex flex-wrap gap-2">
       {media.map((item, index) => (
-        <li key={`${index}:${item.previewUrl ?? item.playUrl ?? ''}`}>
+        <li key={index}>
           <Shown media={item} />
         </li>
       ))}

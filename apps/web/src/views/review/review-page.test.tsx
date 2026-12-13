@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 
@@ -17,6 +17,7 @@ interface State {
   decision: string | null;
   comments: { id: string; body: string }[];
   cookie: boolean;
+  reads: number;
 }
 
 function session(state: State) {
@@ -32,7 +33,20 @@ function session(state: State) {
   };
 }
 
+function video(reads: number) {
+  return {
+    kind: 'video',
+    width: null,
+    height: null,
+    altText: 'Shop tour',
+    previewUrl: null,
+    playUrl: `https://media.example.test/v.mp4?exp=${reads}`,
+  };
+}
+
 function posts(state: State) {
+  state.reads += 1;
+  const closed = state.decision === 'reject' || state.decision === 'request_changes';
   return {
     items: [
       {
@@ -47,17 +61,19 @@ function posts(state: State) {
             publishType: 'post',
             state: 'draft',
             scheduledAt: null,
-            items: [{ role: 'main', doc: DOC, media: [] }],
+            items: [{ role: 'main', doc: DOC, media: [video(state.reads)] }],
           },
         ],
-        approval: {
-          requestId: 'apr_1',
-          note: null,
-          destinationIds: ['dst_1'],
-          needsConsent: false,
-          creatorVoted: true,
-          yourDecision: state.decision,
-        },
+        approval: closed
+          ? null
+          : {
+              requestId: 'apr_1',
+              note: `Read ${state.reads}`,
+              destinationIds: ['dst_1'],
+              needsConsent: false,
+              creatorVoted: true,
+              yourDecision: state.decision,
+            },
       },
     ],
   };
@@ -124,7 +140,13 @@ function route(state: State, method: string, path: string, body: unknown): Respo
 }
 
 function start(entry: string) {
-  const state: State = { verifiedUntil: null, decision: null, comments: [], cookie: false };
+  const state: State = {
+    verifiedUntil: null,
+    decision: null,
+    comments: [],
+    cookie: false,
+    reads: 0,
+  };
   const calls: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -139,7 +161,16 @@ function start(entry: string) {
   const history = createMemoryHistory({ initialEntries: [entry] });
   const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
-  return { router, calls };
+  return { router, calls, queryClient };
+}
+
+async function verify(): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+  fireEvent.change(await screen.findByLabelText('Code from the email'), {
+    target: { value: '123456' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  await screen.findByText(/You can approve or reject until/);
 }
 
 describe('the review page', () => {
@@ -175,6 +206,27 @@ describe('the review page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await screen.findByText('You approved this post.');
+  });
+
+  it('still says what the reviewer chose once a rejection closes the request', async () => {
+    start('/review#good-token');
+    await verify();
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await screen.findByText('You rejected this post.');
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+
+  it('keeps a playing video on its URL when the posts are read again', async () => {
+    const { queryClient } = start('/review#good-token');
+    const player = (await screen.findByLabelText('Shop tour')) as HTMLVideoElement;
+    const first = player.getAttribute('src');
+    Object.defineProperty(player, 'paused', { value: false, configurable: true });
+
+    await act(() => queryClient.refetchQueries({ queryKey: ['review', 'posts'] }));
+    await screen.findByText(/Read 2/);
+    const after = screen.getByLabelText('Shop tour');
+    expect(after).toBe(player);
+    expect(after.getAttribute('src')).toBe(first);
   });
 
   it('sends a comment and lists it under the post', async () => {
