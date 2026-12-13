@@ -25,6 +25,7 @@ import {
   opened,
   openLink,
   verified,
+  verifiedHoursAgo,
 } from './testing.ts';
 
 let test: TestDatabase;
@@ -188,9 +189,10 @@ describe('the code to decide', () => {
 
   it('REV-02 locks the link after five wrong codes, even for a session verified before', async () => {
     const made = await freshLink({ inviteeEmail: 'lock@outside.test' });
-    const earlier = await verified(made, 'lock@outside.test');
+    const earlier = await opened(made.token);
+    await verifiedHoursAgo(made, 1);
     const cookie = await opened(made.token);
-    expect((await asReviewer('POST', { cookie, path: 'code' })).status).toBe(429);
+    expect((await asReviewer('POST', { cookie, path: 'code' })).status).toBe(204);
     const right = lastCode('lock@outside.test');
     const wrong = right === '000000' ? '111111' : '000000';
     const statuses: number[] = [];
@@ -204,6 +206,13 @@ describe('the code to decide', () => {
     const { body } = await session(earlier);
     expect(body).toMatchObject({ locked: true, verifiedUntil: null });
     expect((await auditActionsOf(made)).map((row) => row.action)).toContain('review_link.locked');
+  });
+
+  it('keeps the wait after a code is used', async () => {
+    const made = await freshLink({ inviteeEmail: 'used@outside.test' });
+    await verified(made, 'used@outside.test');
+    const cookie = await opened(made.token);
+    expect((await asReviewer('POST', { cookie, path: 'code' })).status).toBe(429);
   });
 
   it('refuses an expired code', async () => {
