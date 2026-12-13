@@ -23,7 +23,6 @@ export async function reviewerComments(
 }
 
 const COMMENTS_PER_HOUR = 30;
-const NOTICE_WINDOW_MS = 60 * 60 * 1000;
 
 // Counted from the link's audit trail under the link's lock, so neither new sessions nor parallel requests buy more.
 async function refuseFlood(trx: TenantDb, workspaceId: string, linkId: string): Promise<void> {
@@ -53,7 +52,6 @@ export interface ReviewerComment {
   readonly parentId?: string;
 }
 
-// One notice per link and post an hour, so a burst of comments sends one email, not one per comment.
 // The comment carries whether this session checked the code, so a member can weigh it (ADR-0090).
 export async function commentAsReviewer(
   trx: TenantDb,
@@ -81,7 +79,7 @@ export async function commentAsReviewer(
   await notifyReview(trx, {
     workspaceId: view.workspaceId,
     kind: 'review_link.commented',
-    dedupeKey: `review_link.commented:${reviewer.reviewerId}:${input.postId}:${Math.floor(ctx.now.epochMilliseconds / NOTICE_WINDOW_MS)}`,
+    dedupeKey: `review_link.commented:${comment.id}`,
     postId: input.postId,
     linkCreatorId: link.created_by,
     requestId: null,

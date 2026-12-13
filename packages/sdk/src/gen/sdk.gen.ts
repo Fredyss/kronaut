@@ -325,7 +325,7 @@ export const reviewComments = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Comment on a post as a reviewer
  *
- * Needs a link that allows comments (403 not_commenter). The comment shows the invitee's name and whether this session had verified the code. At most 30 comments an hour per link (429). The requester of the post's open approval request and the link's creator are notified, once an hour per link and post. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.
+ * Needs a link that allows comments (403 not_commenter). The comment shows the invitee's name and whether this session had verified the code. At most 30 comments an hour per link (429). The requester of the post's open approval request and the link's creator are notified of each comment. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.
  */
 export const reviewComment = <ThrowOnError extends boolean = true>(options: Options<ReviewCommentData, ThrowOnError>): RequestResult<ReviewCommentResponses, ReviewCommentErrors, ThrowOnError> => (options.client ?? client).post<ReviewCommentResponses, ReviewCommentErrors, ThrowOnError>({
     security: [{

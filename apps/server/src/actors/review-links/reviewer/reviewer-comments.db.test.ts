@@ -170,19 +170,19 @@ describe('a reviewer commenting', () => {
 });
 
 describe('a flood of reviewer comments', () => {
-  it('allows 30 comments an hour per link, across sessions, and sends one notice per post', async () => {
-    const { post, link, cookie } = await linked();
-    let session = cookie;
-    for (let i = 0; i < 30; i++) {
-      if (i % 10 === 9) session = await opened(link.token);
-      expect((await reviewerSays(session, post, { body: `Note ${i}` })).status).toBe(201);
-    }
-    const fresh = await opened(link.token);
-    const refused = await reviewerSays(fresh, post, { body: 'One more' });
-    expect(refused.status).toBe(429);
-    expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
-    expect(await notificationsFor(maker.id, 'review_link.commented', post)).toHaveLength(1);
-    expect(await notificationsFor(ownerId, 'review_link.commented', post)).toHaveLength(1);
+  it('allows 30 comments an hour per link, across sessions and parallel requests', async () => {
+    const { post, link } = await linked();
+    const sessions = [await opened(link.token), await opened(link.token), await opened(link.token)];
+    const responses = await Promise.all(
+      Array.from({ length: 31 }, (_, i) =>
+        reviewerSays(sessions[i % 3] ?? '', post, { body: `Note ${i}` }),
+      ),
+    );
+    const statuses = responses.map((r) => r.status).sort();
+    expect(statuses).toEqual([...Array.from({ length: 30 }, () => 201), 429]);
+    const refused = responses.find((r) => r.status === 429);
+    expect(Number(refused?.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(await notificationsFor(maker.id, 'review_link.commented', post)).toHaveLength(30);
   });
 });
 
