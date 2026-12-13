@@ -4932,7 +4932,7 @@ export const notification_rejected = /** @type {((inputs?: Notification_Rejected
 /**
 * | output |
 * | --- |
-* | "A reviewer approved a post for {account} through a review link" |
+* | "A reviewer approved a post for {account}" |
 *
 * @param {Notification_Review_ApprovedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -4977,7 +4977,7 @@ export const notification_review_commented = /** @type {((inputs: Notification_R
 /**
 * | output |
 * | --- |
-* | "A reviewer rejected a post for {account} through a review link" |
+* | "A reviewer rejected a post for {account}" |
 *
 * @param {Notification_Review_RejectedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

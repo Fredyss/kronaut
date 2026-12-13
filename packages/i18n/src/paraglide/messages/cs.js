@@ -1724,7 +1724,7 @@ export const notification_rejected = /** @type {(inputs: Notification_RejectedIn
 };
 
 export const notification_review_approved = /** @type {(inputs: Notification_Review_ApprovedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Recenzent přes odkaz k recenzi schválil příspěvek pro kanál ${i?.account}`)
+	return /** @type {LocalizedString} */ (`Recenzent schválil příspěvek pro kanál ${i?.account}`)
 };
 
 export const notification_review_changes_requested = /** @type {(inputs: Notification_Review_Changes_RequestedInputs) => LocalizedString} */ (i) => {
@@ -1736,7 +1736,7 @@ export const notification_review_commented = /** @type {(inputs: Notification_Re
 };
 
 export const notification_review_rejected = /** @type {(inputs: Notification_Review_RejectedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Recenzent přes odkaz k recenzi zamítl příspěvek pro kanál ${i?.account}`)
+	return /** @type {LocalizedString} */ (`Recenzent zamítl příspěvek pro kanál ${i?.account}`)
 };
 
 export const notification_standing_revoked = /** @type {(inputs: Notification_Standing_RevokedInputs) => LocalizedString} */ (i) => {
