@@ -36,6 +36,7 @@ const ROUTE_FAMILIES: Readonly<Record<string, string>> = {
   'agent_auth.revoke': 'agent_token',
   'agent_auth.resource_metadata': 'agent_token',
   'agent_auth.server_metadata': 'agent_token',
+  'review.open': 'review',
 };
 
 // Without a client address the other public routes go unlimited, but register still needs a ceiling (ADR-0088).

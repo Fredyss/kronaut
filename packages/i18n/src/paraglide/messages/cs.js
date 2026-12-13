@@ -412,6 +412,13 @@
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
+/** @typedef {{ code: NonNullable<unknown> }} Review_Code_BodyInputs */
+/** @typedef {{}} Review_Code_ExpiryInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Code_SubjectInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_BodyInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
+/** @typedef {{}} Review_Invite_PrivateInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -2214,6 +2221,34 @@ export const reset_subtitle = /** @type {(inputs: Reset_SubtitleInputs) => Local
 
 export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nastavte si heslo`)
+};
+
+export const review_code_body = /** @type {(inputs: Review_Code_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Zadejte tento kód, pokud chcete příspěvky schválit nebo zamítnout: ${i?.code}`)
+};
+
+export const review_code_expiry = /** @type {(inputs: Review_Code_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kód platí 10 minut. Pokud jste o něj nežádali, tento e-mail ignorujte.`)
+};
+
+export const review_code_subject = /** @type {(inputs: Review_Code_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Váš kód pro kontrolu pro ${i?.workspace}`)
+};
+
+export const review_invite_body = /** @type {(inputs: Review_Invite_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Pracovní prostor ${i?.workspace} vás v Kronautu žádá o kontrolu příspěvků. Účet k tomu nepotřebujete.`)
+};
+
+export const review_invite_open = /** @type {(inputs: Review_Invite_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Otevřít kontrolu: ${i?.url}`)
+};
+
+export const review_invite_private = /** @type {(inputs: Review_Invite_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento e-mail nikomu nepřeposílejte: kdo má odkaz, může si tyto příspěvky přečíst.`)
+};
+
+export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Příspěvky z ${i?.workspace} čekají na vaši kontrolu`)
 };
 
 export const series_count = /** @type {(inputs: Series_CountInputs) => LocalizedString} */ (i) => {

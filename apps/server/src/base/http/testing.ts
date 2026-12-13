@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
+import type { Mailer } from '@kronaut/egress/smtp';
 import { createLocalStore, type MediaStore } from '@kronaut/media';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
@@ -56,7 +57,7 @@ export interface TestInstanceOptions {
   readonly rateLimits?: RateLimits;
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
-  readonly mailEnabled?: boolean;
+  readonly mailer?: Mailer | null;
 }
 
 export interface TestInstance {
@@ -88,7 +89,7 @@ export function createTestInstance({
   rateLimits = UNLIMITED,
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
-  mailEnabled = false,
+  mailer = null,
 }: TestInstanceOptions): TestInstance {
   const deps: HttpDeps = {
     db,
@@ -109,7 +110,7 @@ export function createTestInstance({
     http: deps,
     ...{ store, signer, staging, keyring, providers, cronTasks, feedHttp, shortenerHttp },
     metadataHttp,
-    mailEnabled,
+    mailer,
   });
   return { app: createHttpApp(deps, routes), deps, routes };
 }

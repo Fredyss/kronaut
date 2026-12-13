@@ -80,8 +80,9 @@
 - **Review links ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)):**
   - An explicit post set (`review_link_posts`); the `kro_rvw_` token is shown once, and is exchanged for a `__Host-` cookie.
   - Made by a member in a session only. A deciding link (`can_decide`) needs `can_approve`, step-up and working mail; the invitee's email can't be a member's.
-  - Deciding needs an email OTP; a correct one verifies the reviewer's cookie session for 12 h.
-  - 5 failed OTPs lock the link; links last ≤ 90 days and are revocable, and a revoke ends their sessions at once.
+  - Opening the link (`POST /v1/review/open`, same host, rate-limited per address) sets the cookie for at most 7 days and never past the link's end; a link keeps only its 10 newest sessions. Every reviewer write must carry this origin.
+  - Deciding needs an email OTP (10 minutes, at most one a minute per link, timed from the link's audit trail so that no session change resets it, stored as an HMAC); a correct one verifies the reviewer's cookie session for 12 h by the database clock.
+  - 5 failed OTPs in a row lock the link for deciding until it ends and drop every session's verification; links last ≤ 90 days (measured from the database's `now()`) and are revocable, and a revoke ends their sessions at once.
   - Reviewer uniqueness is checked on the normalized email, the same normalization as members'.
   - Reviewer approvals count only where the policy's `allow_reviewer_links` allows them (off by default; every source must allow it). Each decision re-checks the link, the creator's `can_approve` and access, the policy, and that the invitee isn't a member; an approval already given stops counting when one of these fails before the request closes (expiry aside), and the database guard backs it.
   - A reviewer's approval counts as the link creator's for the self-approval rule and for the approval count: a member's own approval and those through all their links are one vote. A reviewer never edits, consents or grants a standing approval.

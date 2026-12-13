@@ -1,7 +1,7 @@
 import type { Database } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
-import { HttpError } from '../../base/http/errors.ts';
+import { checkSameOrigin } from '../../base/http/caller/same-host.ts';
 import { type SessionRecord, slideSession, slideTarget } from './session.ts';
 
 export interface SessionRequest {
@@ -10,8 +10,6 @@ export interface SessionRequest {
   readonly logger: Logger;
 }
 
-const UNSAFE_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-
 export async function guardSession(
   db: Database,
   origin: string,
@@ -19,9 +17,7 @@ export async function guardSession(
   req: SessionRequest,
 ): Promise<void> {
   const { request, now, logger } = req;
-  if (UNSAFE_METHODS.has(request.method) && request.headers.get('origin') !== origin) {
-    throw new HttpError('forbidden', 'Cross-site request rejected.');
-  }
+  checkSameOrigin(origin, request);
   if (slideTarget(record, now) !== null) {
     try {
       await slideSession(db, record, now);

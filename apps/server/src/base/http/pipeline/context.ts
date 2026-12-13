@@ -52,7 +52,11 @@ export function settle(state: RequestState, route: Route): void {
   }
 }
 
-const OWED_DENIALS: ReadonlySet<DenyCode> = new Set<DenyCode>(['out_of_scope', 'self_approval']);
+const OWED_DENIALS: ReadonlySet<DenyCode> = new Set<DenyCode>([
+  'out_of_scope',
+  'self_approval',
+  'not_in_review_set',
+]);
 
 // The route knows neither the units, the approval nor the requester yet; the handler must settle these.
 export function deniedAtEntry(decision: Decision): DenyCode | null {

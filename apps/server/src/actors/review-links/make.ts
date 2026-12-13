@@ -8,6 +8,7 @@ import { unprocessable } from '../../base/http/issues.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { normalizeEmail } from '../../identity/auth/email.ts';
 import { auditLink } from './audit.ts';
+import type { Addressed } from './reviewer/mail.ts';
 import { LINK_MAX_DAYS } from './store.ts';
 import { postsUnits } from './units.ts';
 
@@ -27,6 +28,12 @@ export interface MakeDeps {
   readonly mailEnabled: boolean;
 }
 
+export interface Made {
+  readonly id: string;
+  readonly token: string;
+  readonly invite: Addressed | null;
+}
+
 async function livePosts(trx: TenantDb, workspaceId: string, postIds: readonly string[]) {
   const found = await trx
     .selectFrom('posts')
@@ -40,13 +47,15 @@ async function livePosts(trx: TenantDb, workspaceId: string, postIds: readonly s
   }
 }
 
-function checkExpiry(now: Temporal.Instant, expiresAt: Temporal.Instant): void {
-  if (expiresAt.epochMilliseconds <= now.epochMilliseconds) {
-    throw unprocessable([{ path: 'body.expiresAt', code: 'in_past' }]);
-  }
-  if (expiresAt.epochMilliseconds > now.add({ hours: 24 * LINK_MAX_DAYS }).epochMilliseconds) {
-    throw unprocessable([{ path: 'body.expiresAt', code: 'too_long' }]);
-  }
+// The table's CHECK measures from the transaction's now(), so the route measures from it too.
+async function checkExpiry(trx: TenantDb, expiresAt: Temporal.Instant): Promise<void> {
+  const { rows } = await sql<{ past: boolean; long: boolean }>`
+    select ${toDate(expiresAt)}::timestamptz <= now() as past,
+           ${toDate(expiresAt)}::timestamptz > now() + make_interval(days => ${LINK_MAX_DAYS}) as long`.execute(
+    trx,
+  );
+  if (rows[0]?.past !== false) throw unprocessable([{ path: 'body.expiresAt', code: 'in_past' }]);
+  if (rows[0]?.long !== false) throw unprocessable([{ path: 'body.expiresAt', code: 'too_long' }]);
 }
 
 async function refuseMember(trx: TenantDb, normalized: string): Promise<void> {
@@ -78,11 +87,11 @@ export async function makeLink(
   ctx: RequestContext,
   input: MakeInput,
   deps: MakeDeps,
-): Promise<{ readonly id: string; readonly token: string }> {
+): Promise<Made> {
   const userId = ctx.session?.userId;
   if (userId === undefined) throw new HttpError('internal', 'The route needs a session.');
   await authorizeLink(trx, ctx, input, deps.mailEnabled);
-  checkExpiry(ctx.now, input.expiresAt);
+  await checkExpiry(trx, input.expiresAt);
   const normalized = normalizeEmail(input.inviteeEmail);
   await refuseMember(trx, normalized);
   const token = randomToken(TOKEN_PREFIX.review);
@@ -124,5 +133,15 @@ export async function makeLink(
       expires_at: input.expiresAt.toString(),
     },
   });
-  return { id, token };
+  const invite = deps.mailEnabled ? await inviteAddress(trx, input) : null;
+  return { id, token, invite };
+}
+
+async function inviteAddress(trx: TenantDb, input: MakeInput): Promise<Addressed> {
+  const { name } = await trx
+    .selectFrom('workspaces')
+    .select('name')
+    .where('id', '=', input.workspaceId)
+    .executeTakeFirstOrThrow();
+  return { to: input.inviteeEmail.trim(), language: input.language ?? null, workspace: name };
 }

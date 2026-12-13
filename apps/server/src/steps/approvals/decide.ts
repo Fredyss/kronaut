@@ -2,25 +2,18 @@ import { defineRoute } from '@kronaut/contract';
 import type { UserPrincipal } from '@kronaut/core';
 import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { sql } from 'kysely';
 import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import { postApprovedEvent, postRejectedEvent } from '../../identity/webhooks/events.ts';
 import { ConsentBody } from '../../policy/approval-policy/consent/consent-settings.ts';
-import { type EffectivePolicy, postPolicy } from '../../policy/approval-policy/policy.ts';
+import { postPolicy } from '../../policy/approval-policy/policy.ts';
 import { approvalConsents, recordApprovalConsents } from './decide-consent.ts';
 import { ApprovalRequestSchema, readRequest } from './dto.ts';
-import {
-  announce,
-  closeRequest,
-  type LockedRequest,
-  lockRequest,
-  RequestParams,
-} from './locked.ts';
+import { lockRequest, RequestParams } from './locked.ts';
 import { requestingUser } from './requester.ts';
+import { type Deciding, type DecisionKind, settle } from './settle.ts';
 
 const DECISION_UNIQUE = 'approval_decisions_workspace_id_request_id_user_id_key';
 
@@ -42,14 +35,6 @@ const decideRoute = defineRoute({
     "Records the caller's decision on an open request. Approve closes it as approved once the qualifying approvals reach the greater of the request's and the live policy's count; reject and request_changes close it as rejected. An approve carries consent, keyed by destination id, with the choices for every destination whose provider asks a person for them (the channel's live options); one missing is 422 unprocessable setting_required at body.consent.<destinationId>.<field>. Reject and request_changes carry none.",
   tags: ['approvals'],
 });
-
-type Decision = z.output<typeof decideRoute.body>['decision'];
-
-interface Deciding {
-  readonly workspaceId: string;
-  readonly request: LockedRequest;
-  readonly policy: EffectivePolicy;
-}
 
 function actingUser(ctx: RequestContext): UserPrincipal {
   const principal = ctx.principal;
@@ -75,7 +60,7 @@ async function insertDecision(
   trx: TenantDb,
   { workspaceId, request }: Deciding,
   user: UserPrincipal,
-  decision: Decision,
+  decision: DecisionKind,
 ): Promise<void> {
   try {
     await trx
@@ -93,26 +78,6 @@ async function insertDecision(
     if (isDuplicate(err)) throw new HttpError('conflict', 'You already decided this request.');
     throw err;
   }
-}
-
-async function qualifyingApprovals(trx: TenantDb, d: Deciding): Promise<number> {
-  const { rows } = await sql<{
-    n: number;
-  }>`select approval_qualifying_votes(${d.workspaceId}, ${d.request.id}) as n`.execute(trx);
-  return rows[0]?.n ?? 0;
-}
-
-async function settle(trx: TenantDb, d: Deciding, decision: Decision): Promise<void> {
-  const ref = { postId: d.request.post_id, requestId: d.request.id };
-  if (decision !== 'approve') {
-    await closeRequest(trx, d.workspaceId, { requestId: d.request.id }, { state: 'rejected' });
-    await announce(trx, postRejectedEvent(d.workspaceId, ref));
-    return;
-  }
-  const needed = Math.max(d.request.required_approvals, d.policy.requiredApprovals);
-  if ((await qualifyingApprovals(trx, d)) < needed) return;
-  await closeRequest(trx, d.workspaceId, { requestId: d.request.id }, { state: 'approved' });
-  await announce(trx, postApprovedEvent(d.workspaceId, ref));
 }
 
 export interface DecideRouteDeps {

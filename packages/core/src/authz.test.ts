@@ -283,6 +283,31 @@ describe('reviewers, system and cli', () => {
     });
   });
 
+  it('gives a reviewer without a post an empty read scope, and nothing else', () => {
+    const link: Resource = { workspaceId: WS };
+    const none = {
+      kind: 'allow_scoped',
+      scope: { brandIds: [], locationIds: [], socialAccountIds: [] },
+    };
+    expect(authorize(reviewer(), 'posts:read', link, IN)).toEqual(none);
+    expect(authorize(reviewer({ postIds: [] }), 'posts:read', link, IN)).toEqual(none);
+    for (const a of [
+      'media:read',
+      'comments:read',
+      'comments:write',
+      'approvals:decide',
+    ] as const) {
+      expect(authorize(reviewer(), a, link, IN)).toEqual({
+        kind: 'deny',
+        code: 'not_in_review_set',
+      });
+    }
+    expect(authorize(reviewer(), 'posts:read', { workspaceId: 'other' }, IN)).toEqual({
+      kind: 'deny',
+      code: 'workspace_mismatch',
+    });
+  });
+
   it('gives the system principal no authority of its own', () => {
     for (const a of ACTIONS) {
       expect(authorize({ kind: 'system', workspaceId: WS }, a, RES, IN).kind).toBe('deny');

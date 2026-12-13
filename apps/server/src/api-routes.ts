@@ -1,6 +1,7 @@
 import type { Keyring } from '@kronaut/credentials';
 import type { TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
+import type { Mailer } from '@kronaut/egress/smtp';
 import type { MediaStore } from '@kronaut/media';
 import { channelRoutes } from './access/channels/routes.ts';
 import { destinationRoutes } from './actors/destinations/routes.ts';
@@ -15,6 +16,7 @@ import { MEDIA_BODY_LIMITS, uploadRoutes } from './actors/media/video/upload-rou
 import { META_BODY_LIMITS, metaRoutes } from './actors/meta/routes.ts';
 import { onboardingRoutes } from './actors/onboarding/routes.ts';
 import { postImportRoutes } from './actors/post-import/routes.ts';
+import { reviewerRoutes } from './actors/review-links/reviewer/routes.ts';
 import { reviewLinkRoutes } from './actors/review-links/routes.ts';
 import { rssFeedRoutes } from './actors/rss-feeds/routes.ts';
 import { seriesRoutes } from './actors/series/routes.ts';
@@ -71,7 +73,12 @@ export interface ApiRouteDeps {
   readonly feedHttp?: HttpClient | undefined;
   readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
-  readonly mailEnabled?: boolean | undefined;
+  readonly mailer?: Mailer | null | undefined;
+}
+
+function reviewRoutes(http: HttpDeps, providers: ProviderRegistry, mailer: Mailer | null) {
+  const deps = { reviewKey: http.keys.review, mailer, publicBaseUrl: http.publicBaseUrl };
+  return [...reviewLinkRoutes(deps), ...reviewerRoutes({ ...deps, db: http.db, providers })];
 }
 
 export function apiRoutes({
@@ -85,7 +92,7 @@ export function apiRoutes({
   feedHttp,
   shortenerHttp,
   metadataHttp,
-  mailEnabled = false,
+  mailer = null,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
   const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
@@ -121,7 +128,7 @@ export function apiRoutes({
     ...consentRoutes({ db: http.db, grantKey: http.keys.grant, origin, http: metadataHttp }),
     ...connectedAgentRoutes({ grantKey: http.keys.grant, onRevoked }),
     ...standingApprovalRoutes({ providers }),
-    ...reviewLinkRoutes({ reviewKey: http.keys.review, mailEnabled }),
+    ...reviewRoutes(http, providers, mailer),
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),

@@ -74,12 +74,13 @@ function listQuery(trx: TenantDb, filter: LinkFilter) {
     );
   }
   const { scope } = filter;
+  // Judged over every post in the set, deleted ones included, the same reach revoke asks for.
   if (scope !== undefined && scope !== null) {
     query = query.where(
       sql<boolean>`NOT EXISTS (
         SELECT 1 FROM review_link_posts rp
           JOIN posts p ON p.workspace_id = rp.workspace_id AND p.id = rp.post_id
-         WHERE rp.workspace_id = l.workspace_id AND rp.review_link_id = l.id AND p.deleted_at IS NULL
+         WHERE rp.workspace_id = l.workspace_id AND rp.review_link_id = l.id
            AND NOT ${visibleIn(scope)})`,
     );
   }

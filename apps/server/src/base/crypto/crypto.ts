@@ -13,6 +13,7 @@ export type KeyPurpose =
 export const TOKEN_PREFIX = {
   session: 'kro_sess_',
   review: 'kro_rvw_',
+  reviewSession: 'kro_rvs_',
   reset: 'kro_rst_',
 } as const;
 

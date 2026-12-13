@@ -13,3 +13,12 @@ export function checkSameHost(origin: string, request: Request, url: URL): void 
     throw new HttpError('forbidden', 'This origin may not use this endpoint.');
   }
 }
+
+const UNSAFE_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+// A cookie rides along with a cross-site form post, so a write on one must come from this origin.
+export function checkSameOrigin(origin: string, request: Request): void {
+  if (UNSAFE_METHODS.has(request.method) && request.headers.get('origin') !== origin) {
+    throw new HttpError('forbidden', 'Cross-site request rejected.');
+  }
+}

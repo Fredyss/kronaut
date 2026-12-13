@@ -412,6 +412,13 @@
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
+/** @typedef {{ code: NonNullable<unknown> }} Review_Code_BodyInputs */
+/** @typedef {{}} Review_Code_ExpiryInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Code_SubjectInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_BodyInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
+/** @typedef {{}} Review_Invite_PrivateInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -2184,6 +2191,34 @@ export const reset_subtitle = /** @type {(inputs: Reset_SubtitleInputs) => Local
 
 export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Set your password`)
+};
+
+export const review_code_body = /** @type {(inputs: Review_Code_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Enter this code to approve or reject posts: ${i?.code}`)
+};
+
+export const review_code_expiry = /** @type {(inputs: Review_Code_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The code works for 10 minutes. If you didn't ask for it, ignore this email.`)
+};
+
+export const review_code_subject = /** @type {(inputs: Review_Code_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Your code for the ${i?.workspace} review`)
+};
+
+export const review_invite_body = /** @type {(inputs: Review_Invite_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The ${i?.workspace} workspace asks you to review posts in Kronaut. You don't need an account.`)
+};
+
+export const review_invite_open = /** @type {(inputs: Review_Invite_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Open the review: ${i?.url}`)
+};
+
+export const review_invite_private = /** @type {(inputs: Review_Invite_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Don't forward this email: anyone with the link can read these posts.`)
+};
+
+export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Posts from ${i?.workspace} are waiting for your review`)
 };
 
 export const series_count = /** @type {(inputs: Series_CountInputs) => LocalizedString} */ (i) => {

@@ -5,7 +5,7 @@ import type { Authn } from '../../../identity/auth/authenticate.ts';
 import { HttpError } from '../errors.ts';
 import { scoped } from '../pipeline/registry.ts';
 import type { SessionInfo } from '../request.ts';
-import { bindGrant, bindUser } from './principal.ts';
+import { bindGrant, bindReviewer, bindUser } from './principal.ts';
 
 export interface Binding {
   readonly authn: Authn;
@@ -69,6 +69,11 @@ async function bindOne(
   const workspaceId = raw === undefined ? undefined : decodePublicId('workspace', raw);
   if (workspaceId === null) return null;
   if (authn.kind === 'session') return bindSession(db, workspaceId, authn);
+  if (authn.kind === 'reviewer') {
+    if (workspaceId !== undefined) return null;
+    const principal = await bindReviewer(db, authn.record);
+    return principal === null ? null : { authn, principal, accessScope: undefined, session: null };
+  }
   if (workspaceId !== undefined && workspaceId !== authn.grant.workspaceId) return null;
   const result = await bindGrant(db, authn.grant);
   if (result === null) return null;

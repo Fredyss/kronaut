@@ -113,6 +113,7 @@ export type Decision =
 
 const ALLOW: Decision = { kind: 'allow' };
 const REQUIRE_APPROVAL: Decision = { kind: 'require_approval' };
+const NO_SCOPE: AccessScope = { brandIds: [], locationIds: [], socialAccountIds: [] };
 
 function deny(code: DenyCode): Decision {
   return { kind: 'deny', code };
@@ -190,6 +191,10 @@ function reviewerDecision(
   resource: Resource,
 ): Decision {
   if (!REVIEWER_ACTIONS.has(action)) return deny('not_permitted');
+  // Without a post, a reviewer reads only its own link; the empty scope keeps any list it filters empty.
+  if (action === 'posts:read' && resource.postId === undefined) {
+    return { kind: 'allow_scoped', scope: NO_SCOPE };
+  }
   if (resource.postId === undefined || !principal.postIds.includes(resource.postId)) {
     return deny('not_in_review_set');
   }

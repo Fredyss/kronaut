@@ -1,0 +1,136 @@
+import { defineRoute } from '@kronaut/contract';
+import type { Database } from '@kronaut/db';
+import * as z from 'zod';
+import { HttpError } from '../../../base/http/errors.ts';
+import { unprocessable } from '../../../base/http/issues.ts';
+import { pathId } from '../../../base/http/params.ts';
+import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import type { ProviderRegistry } from '../../../base/providers/providers.ts';
+import { REVIEW_COOKIE } from '../../../identity/auth/review-session.ts';
+import { checkCode, issueCode, lockedError } from './code.ts';
+import { decideAsReviewer } from './decide.ts';
+import { codeMessage, type ReviewMailDeps, sendReviewMail } from './mail.ts';
+import { actingReviewer, openLink } from './session.ts';
+import { ReviewSessionSchema, readReviewSession } from './status.ts';
+
+const RULES =
+  'For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.';
+
+const openRoute = defineRoute({
+  id: 'review.open',
+  method: 'POST',
+  path: '/v1/review/open',
+  auth: 'public',
+  action: null,
+  body: z.strictObject({ token: z.string().max(128) }),
+  response: z.undefined(),
+  status: 204,
+  summary: 'Open a review link',
+  description:
+    "Exchanges a review link's token for the reviewer cookie `__Host-kronaut_review`, which lasts at most 7 days and never past the link's end. A revoked, expired or unknown token is 401. Opening again starts a new session; a session's code verification does not carry over.",
+  tags: ['review'],
+});
+
+const sessionRoute = defineRoute({
+  id: 'review.session',
+  method: 'GET',
+  path: '/v1/review/session',
+  auth: 'reviewer',
+  action: 'posts:read',
+  response: ReviewSessionSchema,
+  summary: 'The review link this cookie opened',
+  description: `What the link allows, when it ends, and until when this session may decide. \`postIds\` leaves out deleted posts. ${RULES}`,
+  tags: ['review'],
+});
+
+const codeRoute = defineRoute({
+  id: 'review.code',
+  method: 'POST',
+  path: '/v1/review/code',
+  auth: 'reviewer',
+  action: 'posts:read',
+  response: z.undefined(),
+  status: 204,
+  idempotency: false,
+  summary: 'Email a code to decide',
+  description: `Emails a 6-digit code to the invitee; it works for 10 minutes and replaces any earlier one. A comment-only link is 403 not_approver, a locked link 403 locked, a second request within a minute 429, and a failed send 503. ${RULES}`,
+  tags: ['review'],
+});
+
+const verifyRoute = defineRoute({
+  id: 'review.verify',
+  method: 'POST',
+  path: '/v1/review/code/verify',
+  auth: 'reviewer',
+  action: 'posts:read',
+  body: z.strictObject({ code: z.string().regex(/^\d{6}$/) }),
+  response: z.undefined(),
+  status: 204,
+  idempotency: false,
+  summary: 'Verify the code',
+  description: `A correct code lets this session decide for 12 hours. A wrong or expired one is 422 invalid at body.code; the fifth wrong code in a row locks the link for deciding (403 locked) and ends every session's verification. ${RULES}`,
+  tags: ['review'],
+});
+
+const decideRoute = defineRoute({
+  id: 'review.decide',
+  method: 'POST',
+  path: '/v1/review/approval-requests/:requestId/decisions',
+  auth: 'reviewer',
+  action: 'approvals:decide',
+  params: z.object({ requestId: z.string() }),
+  body: z.strictObject({ decision: z.enum(['approve', 'reject', 'request_changes']) }),
+  response: z.object({ state: z.string() }),
+  idempotency: false,
+  summary: 'Decide an approval request as a reviewer',
+  description: `Needs a deciding link, a code verified in the last 12 hours, and the request's post in the link's set. Each decision checks again that the link is live, its creator may still approve every destination, the policy allows reviewer approvals now and when the request was made, and the invitee is not a member (403 with the reason at authorization). An approval counts as the link creator's vote; it can't approve a request that holds a destination needing a person's consent (403 consent_required). One address decides a request once (409). ${RULES}`,
+  tags: ['review'],
+});
+
+export interface ReviewerRouteDeps extends ReviewMailDeps {
+  readonly db: Database;
+  readonly reviewKey: Uint8Array;
+  readonly providers: ProviderRegistry;
+}
+
+export function reviewerRoutes(deps: ReviewerRouteDeps): BoundRoute[] {
+  const key = deps.reviewKey;
+  return [
+    bindRoute(
+      openRoute,
+      async ({ body }, ctx) => {
+        const opened = await openLink(deps.db, key, body.token, ctx.requestId);
+        ctx.setCookie(REVIEW_COOKIE, opened.token, { maxAgeSeconds: opened.maxAgeSeconds });
+        return { status: 204, body: undefined };
+      },
+      { sameHost: true },
+    ),
+    bindRoute(sessionRoute, async (_input, ctx) => {
+      ctx.readScope('posts:read', actingReviewer(ctx).workspaceId).entryGate();
+      return { body: await ctx.tenant((trx) => readReviewSession(trx, ctx, key)) };
+    }),
+    bindRoute(codeRoute, async (_input, ctx) => {
+      ctx.readScope('posts:read', actingReviewer(ctx).workspaceId).entryGate();
+      const issued = await ctx.tenant((trx) => issueCode(trx, ctx, key));
+      const message = codeMessage(issued.addressed, issued.code);
+      if (!(await sendReviewMail(deps, message, ctx.logger))) {
+        throw new HttpError('unavailable', 'The code could not be sent. Try again later.');
+      }
+      return { status: 204, body: undefined };
+    }),
+    bindRoute(verifyRoute, async ({ body }, ctx) => {
+      ctx.readScope('posts:read', actingReviewer(ctx).workspaceId).entryGate();
+      const checked = await ctx.tenant((trx) => checkCode(trx, ctx, key, body.code));
+      if (checked === 'locked') throw lockedError();
+      if (checked === 'wrong') throw unprocessable([{ path: 'body.code', code: 'invalid' }]);
+      return { status: 204, body: undefined };
+    }),
+    bindRoute(decideRoute, async ({ params, body }, ctx) => {
+      const requestId = pathId('approvalRequest', params.requestId);
+      const state = await ctx.tenant((trx) =>
+        decideAsReviewer(trx, ctx, deps, { requestId, decision: body.decision }),
+      );
+      return { body: { state } };
+    }),
+  ];
+}

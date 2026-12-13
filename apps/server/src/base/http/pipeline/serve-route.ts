@@ -1,6 +1,7 @@
 import type { Route } from '@kronaut/contract';
 import type { AccessScope, Principal } from '@kronaut/core';
 import { bind, type TenantTarget, tenantOf } from '../caller/bind.ts';
+import { checkSameOrigin } from '../caller/same-host.ts';
 import { parseInput, readLimited } from '../input.ts';
 import { DEFAULT_RATE_LIMITS, limitRate } from '../rate-limit/limit.ts';
 import type { SessionInfo } from '../request.ts';
@@ -69,6 +70,7 @@ export async function serveRoute(kernel: Kernel, req: FoundRequest): Promise<Res
     },
   );
   if (authn.kind === 'session') await deps.guardSession(deps.db, kernel.origin, authn.record, req);
+  if (authn.kind === 'reviewer') checkSameOrigin(kernel.origin, request);
   const scopeInput = accessScope === undefined ? {} : { accessScope };
   const target = tenantOf(principal);
   const owed = preauthorize({ route: bound, principal, target, now, scopeInput });

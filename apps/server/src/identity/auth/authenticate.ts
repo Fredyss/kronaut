@@ -5,14 +5,14 @@ import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import type { Via } from '../../base/http/request.ts';
 import { bearerToken, findGrantToken, type GrantTokenRecord } from './grant.ts';
+import { findReviewSession, REVIEW_COOKIE, type ReviewSessionRecord } from './review-session.ts';
 import { findSession, SESSION_COOKIE, type SessionRecord, sessionActive } from './session.ts';
-
-export const REVIEW_COOKIE = '__Host-kronaut_review';
 
 export type Authn =
   | { readonly kind: 'public' }
   | { readonly kind: 'session'; readonly record: SessionRecord }
-  | { readonly kind: 'grant'; readonly grant: GrantTokenRecord };
+  | { readonly kind: 'grant'; readonly grant: GrantTokenRecord }
+  | { readonly kind: 'reviewer'; readonly record: ReviewSessionRecord };
 
 export type AuthnDeps = Pick<HttpDeps, 'db' | 'keys'>;
 
@@ -48,13 +48,18 @@ async function tryGrant(deps: AuthnDeps, req: AuthnRequest): Promise<Attempt> {
   return 'The API key is invalid, expired or revoked.';
 }
 
+async function tryReviewer(deps: AuthnDeps, req: AuthnRequest): Promise<Attempt> {
+  const token = req.cookies.get(REVIEW_COOKIE);
+  if (token === undefined) return null;
+  const record = await findReviewSession(deps.db, deps.keys.review, token);
+  if (record !== null) return { kind: 'reviewer', record };
+  return 'The review link is invalid, expired or revoked.';
+}
+
 function tryMode(deps: AuthnDeps, mode: AuthMode, req: AuthnRequest): Promise<Attempt> {
   if (mode === 'session') return trySession(deps, req);
   if (mode === 'grant') return tryGrant(deps, req);
-  if (req.cookies.has(REVIEW_COOKIE)) {
-    req.logger.warn({ routeId: req.route.id }, 'review link sessions are not supported yet');
-  }
-  return Promise.resolve(null);
+  return tryReviewer(deps, req);
 }
 
 export async function authenticate(deps: AuthnDeps, req: AuthnRequest): Promise<Authn[]> {

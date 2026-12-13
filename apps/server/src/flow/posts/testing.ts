@@ -3,6 +3,7 @@ import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
+import type { Mailer, MailMessage } from '@kronaut/egress/smtp';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import { type Logger, pino } from 'pino';
@@ -32,6 +33,16 @@ import {
   fakeProvider,
 } from '../../steps/publish/testing.ts';
 import type { PostDto } from './read/dto.ts';
+
+export const mailbox: MailMessage[] = [];
+
+const testMailer: Mailer = {
+  send: (message) => {
+    mailbox.push(message);
+    return Promise.resolve('sent');
+  },
+  close: () => undefined,
+};
 
 export {
   type Auth,
@@ -192,7 +203,7 @@ export async function startPosts(
     logger,
     clock,
     cronTasks: cronTasks(true),
-    mailEnabled: true,
+    mailer: testMailer,
     instanceAdmins: ['owner@example.test'],
     ...(outbound === undefined ? {} : { feedHttp: outbound, shortenerHttp: outbound }),
   });
