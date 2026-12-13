@@ -10,6 +10,7 @@ import { mcpRoutes } from './actors/mcp/routes.ts';
 import type { MediaSigner } from './actors/media/access.ts';
 import { importRoutes } from './actors/media/import/import-routes.ts';
 import { libraryRoutes } from './actors/media/library/library-routes.ts';
+import { assetPreviews } from './actors/media/preview.ts';
 import { mediaRoutes } from './actors/media/routes.ts';
 import type { Staging } from './actors/media/staging.ts';
 import { MEDIA_BODY_LIMITS, uploadRoutes } from './actors/media/video/upload-routes.ts';
@@ -77,9 +78,19 @@ export interface ApiRouteDeps {
   readonly mailer?: Mailer | null | undefined;
 }
 
-function reviewRoutes(http: HttpDeps, providers: ProviderRegistry, mailer: Mailer | null) {
+interface ReviewRouteDeps {
+  readonly http: HttpDeps;
+  readonly providers: ProviderRegistry;
+  readonly signer: MediaSigner;
+  readonly mailer: Mailer | null;
+}
+
+function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
   const deps = { reviewKey: http.keys.review, mailer, publicBaseUrl: http.publicBaseUrl };
-  return [...reviewLinkRoutes(deps), ...reviewerRoutes({ ...deps, db: http.db, providers })];
+  return [
+    ...reviewLinkRoutes(deps),
+    ...reviewerRoutes({ ...deps, db: http.db, providers, previews: assetPreviews(signer) }),
+  ];
 }
 
 export function apiRoutes({
@@ -130,7 +141,7 @@ export function apiRoutes({
     ...consentRoutes({ db: http.db, grantKey: http.keys.grant, origin, http: metadataHttp }),
     ...connectedAgentRoutes({ grantKey: http.keys.grant, onRevoked }),
     ...standingApprovalRoutes({ providers }),
-    ...reviewRoutes(http, providers, mailer),
+    ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),

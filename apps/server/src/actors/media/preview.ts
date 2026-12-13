@@ -79,3 +79,34 @@ export async function findLibraryAsset(
   if (asset === undefined) throw new Error('preview lost its row');
   return asset;
 }
+
+export interface AssetPreviews {
+  find(
+    trx: TenantDb,
+    workspaceId: string,
+    assetIds: readonly string[],
+    ttlSeconds: number,
+  ): Promise<Map<string, LibraryAssetDto>>;
+}
+
+export function assetPreviews(signer: MediaSigner): AssetPreviews {
+  return {
+    async find(trx, workspaceId, assetIds, ttlSeconds) {
+      if (assetIds.length === 0) return new Map();
+      const rows = await trx
+        .selectFrom('media_assets')
+        .select(PREVIEW_COLUMNS)
+        .where('workspace_id', '=', workspaceId)
+        .where('id', 'in', assetIds)
+        .execute();
+      const short: MediaSigner = { sign: (key) => signer.sign(key, ttlSeconds) };
+      const assets = await withPreviews(trx, short, workspaceId, rows);
+      return new Map(
+        rows.flatMap((row, index) => {
+          const asset = assets[index];
+          return asset === undefined ? [] : [[row.id, asset] as const];
+        }),
+      );
+    },
+  };
+}

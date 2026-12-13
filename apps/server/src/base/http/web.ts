@@ -12,6 +12,7 @@ interface WebFile {
 }
 
 const INDEX = '/index.html';
+const REVIEW_PAGE = '/review';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const RESERVED_EXACT: ReadonlySet<string> = new Set(['/healthz', '/readyz']);
 const RESERVED_PREFIXES: readonly string[] = ['/v1/', '/oauth/', '/.well-known/'];
@@ -54,6 +55,10 @@ function reserved(path: string): boolean {
   );
 }
 
+function isReviewPage(path: string): boolean {
+  return path === REVIEW_PAGE || path.startsWith(`${REVIEW_PAGE}/`);
+}
+
 function acceptsHtml(request: Request): boolean {
   return (request.headers.get('accept') ?? '').toLowerCase().includes('text/html');
 }
@@ -83,14 +88,16 @@ export function loadWebApp(root: string, mediaUrl: URL): WebApp {
   if (index === undefined) throw new ConfigError('KRONAUT_WEB_DIR', 'has no index.html');
   const csp = webCsp(mediaUrl);
 
-  const send = (file: WebFile, cache: string, base: Headers, document: boolean): Response => {
+  // The review page carries a reviewer's link, so search engines must not keep it and no request may leak its URL.
+  const send = (file: WebFile, cache: string, base: Headers, path: string): Response => {
     const headers = new Headers(base);
     headers.set('Content-Type', file.type);
     headers.set('Cache-Control', cache);
     headers.set('X-Content-Type-Options', 'nosniff');
-    if (document) {
+    if (file.type.startsWith('text/html')) {
       headers.set('Content-Security-Policy', csp);
-      headers.set('Referrer-Policy', 'same-origin');
+      headers.set('Referrer-Policy', isReviewPage(path) ? 'no-referrer' : 'same-origin');
+      if (isReviewPage(path)) headers.set('X-Robots-Tag', 'noindex, nofollow');
     }
     return new Response(file.body, { status: 200, headers });
   };
@@ -103,10 +110,10 @@ export function loadWebApp(root: string, mediaUrl: URL): WebApp {
       const file = path === INDEX ? undefined : files.get(path);
       if (file !== undefined) {
         const cache = path.startsWith('/assets/') ? IMMUTABLE : 'no-cache';
-        return send(file, cache, base, file.type.startsWith('text/html'));
+        return send(file, cache, base, path);
       }
       if (!acceptsHtml(request)) return null;
-      return send(index, 'no-cache', base, true);
+      return send(index, 'no-cache', base, path);
     },
   };
 }

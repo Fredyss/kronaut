@@ -90,4 +90,17 @@ describe('web app serving', () => {
     expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
     expect(page.headers.get('content-security-policy')).toContain("form-action 'self'");
   });
+
+  it('keeps the review page out of search engines and out of referrers (REV-03)', async () => {
+    const page = await app(true).request('/review', { headers: HTML });
+    expect(page.status).toBe(200);
+    expect(page.headers.get('content-security-policy')).toBe(webCsp(MEDIA));
+    expect(page.headers.get('content-security-policy')).not.toContain('unsafe-inline');
+    expect(page.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(page.headers.get('referrer-policy')).toBe('no-referrer');
+
+    const other = await app(true).request('/reviewers', { headers: HTML });
+    expect(other.headers.get('x-robots-tag')).toBeNull();
+    expect(other.headers.get('referrer-policy')).toBe('same-origin');
+  });
 });

@@ -721,12 +721,81 @@ export type ReviewOpenResponses = {
 
 export type ReviewOpenResponse = ReviewOpenResponses[keyof ReviewOpenResponses];
 
+export type ReviewPostsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/review/posts';
+};
+
+export type ReviewPostsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ReviewPostsError = ReviewPostsErrors[keyof ReviewPostsErrors];
+
+export type ReviewPostsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            approval: {
+                /**
+                 * The link's creator already approved, in the app or through another of their links, so an approval here adds no vote (ADR-0090).
+                 */
+                creatorVoted: boolean;
+                destinationIds: Array<string>;
+                /**
+                 * A destination of the request needs a person to consent in the app, so a reviewer cannot approve it.
+                 */
+                needsConsent: boolean;
+                note: string | null;
+                requestId: string;
+                yourDecision: 'approve' | 'reject' | 'request_changes' | null;
+            } | null;
+            destinations: Array<{
+                channelName: string;
+                id: string;
+                items: Array<{
+                    doc: {
+                        [key: string]: unknown;
+                    };
+                    media: Array<{
+                        altText: string | null;
+                        height: number | null;
+                        kind: 'image' | 'video';
+                        previewUrl: string | null;
+                        width: number | null;
+                    }>;
+                    role: 'main' | 'thread' | 'comment';
+                }>;
+                network: string;
+                publishType: string;
+                scheduledAt: string | null;
+                state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
+            }>;
+            id: string;
+            scheduleLocal: string | null;
+            scheduleTz: string | null;
+        }>;
+    };
+};
+
+export type ReviewPostsResponse = ReviewPostsResponses[keyof ReviewPostsResponses];
+
 export type ReviewCommentsData = {
     body?: never;
     path: {
         postId: string;
     };
-    query?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
     url: '/v1/review/posts/{postId}/comments';
 };
 
@@ -759,6 +828,7 @@ export type ReviewCommentsResponses = {
             postVersion: number;
             verified: boolean | null;
         }>;
+        nextCursor: string | null;
     };
 };
 
@@ -4430,7 +4500,10 @@ export type CommentsListData = {
         workspaceId: string;
         postId: string;
     };
-    query?: never;
+    query?: {
+        cursor?: string;
+        limit?: string;
+    };
     url: '/v1/workspaces/{workspaceId}/posts/{postId}/comments';
 };
 
@@ -4463,6 +4536,7 @@ export type CommentsListResponses = {
             postVersion: number;
             verified: boolean | null;
         }>;
+        nextCursor: string | null;
     };
 };
 

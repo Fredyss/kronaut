@@ -58,6 +58,27 @@ describe('comments on a post', () => {
     ]);
   });
 
+  it('measures the body after NFC, so a body that grows past 5000 is refused as invalid, not a 500', async () => {
+    const post = await create(ownerAuth, draft());
+    const grown = await call('POST', path(post), ownerAuth, { body: '\u0958'.repeat(5000) });
+    expect(grown.status).toBe(400);
+    expect((await errorOf(grown)).details).toEqual([{ path: 'body.body', code: 'too_big' }]);
+  });
+
+  it('pages the list with a cursor', async () => {
+    const post = await create(ownerAuth, draft());
+    const written = [];
+    for (const body of ['one', 'two', 'three']) written.push(await commented(post, { body }));
+    const first = await call('GET', `${path(post)}?limit=2`, ownerAuth);
+    const page = (await first.json()) as { items: CommentDto[]; nextCursor: string | null };
+    expect(page.items.map((c) => c.body)).toEqual(['one', 'two']);
+    expect(page.nextCursor).toBe(written[1]?.id);
+    const next = await call('GET', `${path(post)}?limit=2&cursor=${page.nextCursor}`, ownerAuth);
+    const rest = (await next.json()) as { items: CommentDto[]; nextCursor: string | null };
+    expect(rest.items.map((c) => c.body)).toEqual(['three']);
+    expect(rest.nextCursor).toBeNull();
+  });
+
   it('writes a key’s comment under the key’s name and needs comments:write', async () => {
     const post = await create(ownerAuth, draft());
     const refused = await call('POST', path(post), grantAuth, { body: 'Hi' });

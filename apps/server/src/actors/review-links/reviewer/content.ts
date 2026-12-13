@@ -1,0 +1,145 @@
+import { DESTINATION_STATES, encodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
+import * as z from 'zod';
+import type { RequestContext } from '../../../base/http/request.ts';
+import { iso, plainLocal } from '../../../base/http/time.ts';
+import type { AssetPreviews } from '../../media/preview.ts';
+import { loadOpenRequests, ReviewRequestSchema } from './content-approval.ts';
+import { loadItemMedia, type ReviewMedia, ReviewMediaSchema } from './content-media.ts';
+import type { ReviewerDecideDeps } from './decide.ts';
+import { actingReviewer } from './session.ts';
+
+const ReviewItemSchema = z.object({
+  role: z.enum(['main', 'thread', 'comment']),
+  doc: z.record(z.string(), z.unknown()),
+  media: z.array(ReviewMediaSchema),
+});
+
+const ReviewDestinationSchema = z.object({
+  id: z.string(),
+  channelName: z.string(),
+  network: z.string(),
+  publishType: z.string(),
+  state: z.enum(DESTINATION_STATES),
+  scheduledAt: z.iso.datetime().nullable(),
+  items: z.array(ReviewItemSchema),
+});
+
+export const ReviewPostSchema = z.object({
+  id: z.string(),
+  scheduleLocal: z.iso.datetime({ local: true }).nullable(),
+  scheduleTz: z.string().nullable(),
+  destinations: z.array(ReviewDestinationSchema),
+  approval: ReviewRequestSchema.nullable(),
+});
+
+export type ReviewPostDto = z.output<typeof ReviewPostSchema>;
+
+interface LooseItem {
+  readonly role: string;
+  readonly doc: unknown;
+  readonly media: readonly ReviewMedia[];
+}
+
+export interface ReviewContentDeps extends ReviewerDecideDeps {
+  readonly previews: AssetPreviews;
+}
+
+function loadPosts(trx: TenantDb, workspaceId: string, postIds: readonly string[]) {
+  return trx
+    .selectFrom('posts')
+    .select(['id', 'schedule_local', 'schedule_tz'])
+    .where('workspace_id', '=', workspaceId)
+    .where('id', 'in', postIds)
+    .where('deleted_at', 'is', null)
+    .orderBy('schedule_local', (ob) => ob.asc().nullsLast())
+    .orderBy('id')
+    .execute();
+}
+
+function loadDestinations(trx: TenantDb, workspaceId: string, postIds: readonly string[]) {
+  return trx
+    .selectFrom('post_destinations as d')
+    .innerJoin('social_accounts as a', (join) =>
+      join.onRef('a.workspace_id', '=', 'd.workspace_id').onRef('a.id', '=', 'd.social_account_id'),
+    )
+    .leftJoin('post_variants as v', (join) =>
+      join.onRef('v.workspace_id', '=', 'd.workspace_id').onRef('v.id', '=', 'd.variant_id'),
+    )
+    .select(['d.id', 'd.post_id', 'd.variant_id', 'v.is_default', 'a.display_name'])
+    .select(['d.provider', 'd.publish_type', 'd.state', 'd.scheduled_at'])
+    .where('d.workspace_id', '=', workspaceId)
+    .where('d.post_id', 'in', postIds)
+    .orderBy('a.created_at')
+    .orderBy('a.id')
+    .orderBy('d.publish_type')
+    .execute();
+}
+
+function loadItems(trx: TenantDb, workspaceId: string, postIds: readonly string[]) {
+  return trx
+    .selectFrom('variant_items as i')
+    .innerJoin('post_variants as v', (join) =>
+      join.onRef('v.workspace_id', '=', 'i.workspace_id').onRef('v.id', '=', 'i.variant_id'),
+    )
+    .select(['i.id', 'i.post_id', 'i.variant_id', 'v.is_default', 'i.role', 'i.doc'])
+    .where('i.workspace_id', '=', workspaceId)
+    .where('i.post_id', 'in', postIds)
+    .orderBy('i.position')
+    .execute();
+}
+
+type ItemRow = Awaited<ReturnType<typeof loadItems>>[number];
+type DestinationRow = Awaited<ReturnType<typeof loadDestinations>>[number];
+
+function itemsFor(
+  destination: DestinationRow,
+  items: readonly ItemRow[],
+  media: ReadonlyMap<string, readonly ReviewMedia[]>,
+): LooseItem[] {
+  const own = destination.is_default === false ? destination.variant_id : null;
+  return items
+    .filter((item) =>
+      own === null
+        ? item.post_id === destination.post_id && item.is_default
+        : item.variant_id === own,
+    )
+    .map((item) => ({ role: item.role, doc: item.doc, media: media.get(item.id) ?? [] }));
+}
+
+// Media URLs are signed only here, after the cookie lookup found the link live, and die within minutes, so a revoked link stops showing media soon after.
+export async function reviewPosts(
+  trx: TenantDb,
+  ctx: RequestContext,
+  deps: ReviewContentDeps,
+): Promise<ReviewPostDto[]> {
+  const reviewer = actingReviewer(ctx);
+  const { workspaceId, postIds } = reviewer;
+  if (postIds.length === 0) return [];
+  const posts = await loadPosts(trx, workspaceId, postIds);
+  const ids = posts.map((post) => post.id);
+  if (ids.length === 0) return [];
+  const destinations = await loadDestinations(trx, workspaceId, ids);
+  const items = await loadItems(trx, workspaceId, ids);
+  const media = await loadItemMedia(trx, deps.previews, workspaceId, items);
+  const requests = await loadOpenRequests(trx, ctx, deps, ids);
+  return posts.map((post) =>
+    ReviewPostSchema.parse({
+      id: encodePublicId('post', post.id),
+      scheduleLocal: plainLocal(post.schedule_local),
+      scheduleTz: post.schedule_tz,
+      destinations: destinations
+        .filter((d) => d.post_id === post.id)
+        .map((d) => ({
+          id: encodePublicId('destination', d.id),
+          channelName: d.display_name,
+          network: d.provider,
+          publishType: d.publish_type,
+          state: d.state,
+          scheduledAt: iso(d.scheduled_at),
+          items: itemsFor(d, items, media),
+        })),
+      approval: requests.get(post.id) ?? null,
+    }),
+  );
+}

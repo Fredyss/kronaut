@@ -1674,9 +1674,302 @@
         ]
       }
     },
+    "/v1/review/posts": {
+      "get": {
+        "description": "Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video shows its poster image only. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
+        "operationId": "review.posts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "approval": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "creatorVoted": {
+                                    "description": "The link's creator already approved, in the app or through another of their links, so an approval here adds no vote (ADR-0090).",
+                                    "type": "boolean"
+                                  },
+                                  "destinationIds": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "needsConsent": {
+                                    "description": "A destination of the request needs a person to consent in the app, so a reviewer cannot approve it.",
+                                    "type": "boolean"
+                                  },
+                                  "note": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "requestId": {
+                                    "type": "string"
+                                  },
+                                  "yourDecision": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "approve",
+                                          "reject",
+                                          "request_changes"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "requestId",
+                                  "note",
+                                  "destinationIds",
+                                  "needsConsent",
+                                  "creatorVoted",
+                                  "yourDecision"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "destinations": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "channelName": {
+                                  "type": "string"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "items": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "doc": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "media": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "altText": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "height": {
+                                              "anyOf": [
+                                                {
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 9007199254740991,
+                                                  "type": "integer"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "kind": {
+                                              "enum": [
+                                                "image",
+                                                "video"
+                                              ],
+                                              "type": "string"
+                                            },
+                                            "previewUrl": {
+                                              "anyOf": [
+                                                {
+                                                  "format": "uri",
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "width": {
+                                              "anyOf": [
+                                                {
+                                                  "exclusiveMinimum": 0,
+                                                  "maximum": 9007199254740991,
+                                                  "type": "integer"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "width",
+                                            "height",
+                                            "altText",
+                                            "previewUrl"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "role": {
+                                        "enum": [
+                                          "main",
+                                          "thread",
+                                          "comment"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "role",
+                                      "doc",
+                                      "media"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "network": {
+                                  "type": "string"
+                                },
+                                "publishType": {
+                                  "type": "string"
+                                },
+                                "scheduledAt": {
+                                  "anyOf": [
+                                    {
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "state": {
+                                  "enum": [
+                                    "draft",
+                                    "scheduled",
+                                    "publishing",
+                                    "retry_wait",
+                                    "verifying",
+                                    "published",
+                                    "unconfirmed",
+                                    "failed",
+                                    "blocked",
+                                    "awaiting_manual",
+                                    "canceled"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "channelName",
+                                "network",
+                                "publishType",
+                                "state",
+                                "scheduledAt",
+                                "items"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "scheduleLocal": {
+                            "anyOf": [
+                              {
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "scheduleTz": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "scheduleLocal",
+                          "scheduleTz",
+                          "destinations",
+                          "approval"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "reviewer": []
+          }
+        ],
+        "summary": "The posts of this cookie's review link",
+        "tags": [
+          "review"
+        ],
+        "x-kronaut-action": "posts:read",
+        "x-kronaut-auth": [
+          "reviewer"
+        ]
+      }
+    },
     "/v1/review/posts/{postId}/comments": {
       "get": {
-        "description": "Oldest first, at most 500: the members' and keys' comments and this link's own, never another link's. A post outside the link's set is 403 not_in_review_set. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
+        "description": "Oldest first; limit 1–500, default 500; pass nextCursor as cursor for the next page. The members' and keys' comments and this link's own, never another link's. A post outside the link's set is 403 not_in_review_set. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
         "operationId": "review.comments",
         "parameters": [
           {
@@ -1684,6 +1977,24 @@
             "name": "postId",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "pattern": "^[0-9]{1,3}$",
               "type": "string"
             }
           }
@@ -1782,10 +2093,17 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "nextCursor"
                   ],
                   "type": "object"
                 }
@@ -16558,7 +16876,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/comments": {
       "get": {
-        "description": "Oldest first, at most 500. `author.kind` says who wrote it: a member, an API key, or the invitee of a review link (`reviewer`, with the name the link was made for and never the address). `verified` says whether a reviewer's session had checked the emailed code; it is null for everyone else.",
+        "description": "Oldest first; limit 1–500, default 500; pass nextCursor as cursor for the next page. `author.kind` says who wrote it: a member, an API key, or the invitee of a review link (`reviewer`, with the name the link was made for and never the address). `verified` says whether a reviewer's session had checked the emailed code; it is null for everyone else.",
         "operationId": "comments.list",
         "parameters": [
           {
@@ -16574,6 +16892,24 @@
             "name": "postId",
             "required": true,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "pattern": "^[0-9]{1,3}$",
               "type": "string"
             }
           }
@@ -16672,10 +17008,17 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "nextCursor"
                   ],
                   "type": "object"
                 }
@@ -23502,7 +23845,7 @@
     },
     "/v1/workspaces/{workspaceId}/review-links": {
       "get": {
-        "description": "Newest first, at most 200, revoked and expired ones included. Filter by post. Members who may make links see them; a member limited to some channels sees the links they made and those whose posts they all reach. `postIds` leaves out deleted posts. The token is never listed. Session only: no API key, MCP tool or agent can list, make or revoke a review link (ADR-0090).",
+        "description": "Newest first, at most 200, revoked and expired ones included. Filter by post. Members who may make links see them; a member limited to some channels sees the links they made and those whose posts they all reach. `postIds` leaves out deleted posts and posts you don't reach. The token is never listed. Session only: no API key, MCP tool or agent can list, make or revoke a review link (ADR-0090).",
         "operationId": "review_links.list",
         "parameters": [
           {
@@ -23680,7 +24023,7 @@
         ]
       },
       "post": {
-        "description": "Lets one person outside the workspace read a fixed set of posts and, with `canComment`, comment on them. The response is the only place the token `kro_rvw_…` appears; the server keeps only its HMAC, so the request is never replayed and a retry makes a second link. When mail works, the link is also emailed to the invitee in the link's language; `invited` says whether that email went out. The set never grows. Every post must exist (422 not_found on body.postIds) and you must reach all of it. `canDecide` also lets the invitee decide approval requests on those posts: it needs the right to approve on all of it and a recent sign-in, like an approval, and working mail for the invitee's code (422 mail_unavailable). The invitee's address must not belong to a member (422 is_member). `expiresAt` lies ahead (422 in_past), at most 90 days away (422 too_long). Session only: no API key, MCP tool or agent can list, make or revoke a review link (ADR-0090).",
+        "description": "Lets one person outside the workspace read a fixed set of posts and, with `canComment`, comment on them. The response is the only place the token `kro_rvw_…` appears; the server keeps only its HMAC, so the request is never replayed and a retry makes a second link. When mail works, the link is also emailed to the invitee in the link's language; `invited` says whether that email went out. The set never grows. Every post must exist (422 not_found on body.postIds) and have a destination (422 no_destinations), and you must reach all of it. `canDecide` also lets the invitee decide approval requests on those posts: it needs the right to approve on all of it and a recent sign-in, like an approval, and working mail for the invitee's code (422 mail_unavailable). The invitee's address must not belong to a member (422 is_member). `expiresAt` lies ahead (422 in_past), at most 90 days away (422 too_long). Session only: no API key, MCP tool or agent can list, make or revoke a review link (ADR-0090).",
         "operationId": "review_links.create",
         "parameters": [
           {

@@ -1,9 +1,17 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
 import { postResource } from '../../access/post-access/units.ts';
+import { cursorPageFields } from '../../base/http/cursor-page.ts';
 import { PostParams, pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
-import { COMMENTS_MAX, CommentSchema, listComments, NewCommentSchema } from './comments.ts';
+import {
+  COMMENTS_MAX,
+  CommentPageSchema,
+  CommentSchema,
+  commentPage,
+  listComments,
+  NewCommentSchema,
+} from './comments.ts';
 import { memberAuthor, writeComment } from './write.ts';
 
 const PATH = '/v1/workspaces/:workspaceId/posts/:postId/comments';
@@ -18,9 +26,10 @@ const listRoute = defineRoute({
   auth: ['session', 'grant'],
   action: 'comments:read',
   params: PostParams,
-  response: z.object({ items: z.array(CommentSchema) }),
+  query: z.object(cursorPageFields(COMMENTS_MAX)),
+  response: CommentPageSchema,
   summary: "List a post's comments",
-  description: `Oldest first, at most ${COMMENTS_MAX}. ${AUTHORS}`,
+  description: `Oldest first; limit 1–${COMMENTS_MAX}, default ${COMMENTS_MAX}; pass nextCursor as cursor for the next page. ${AUTHORS}`,
   tags: ['comments'],
 });
 
@@ -42,14 +51,15 @@ const createRoute = defineRoute({
 
 export function commentRoutes(): BoundRoute[] {
   return [
-    bindRoute(listRoute, async ({ params }, ctx) => {
+    bindRoute(listRoute, async ({ params, query }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       const postId = pathId('post', params.postId);
-      const items = await ctx.tenant(async (trx) => {
+      const page = commentPage(query);
+      const listed = await ctx.tenant(async (trx) => {
         ctx.authorize('comments:read', await postResource(trx, workspaceId, postId));
-        return await listComments(trx, { workspaceId, postId });
+        return await listComments(trx, { workspaceId, postId }, page);
       });
-      return { body: { items } };
+      return { body: listed };
     }),
     bindRoute(createRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
