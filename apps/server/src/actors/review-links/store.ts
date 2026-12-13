@@ -36,6 +36,11 @@ export interface LinkFilter {
   readonly creatorId?: string;
 }
 
+// A creator who lost reach still lists their own link, but not the ids of posts they can no longer see.
+function reachable(scope: AccessScope | null | undefined) {
+  return scope === undefined || scope === null ? sql<boolean>`true` : visibleIn(scope);
+}
+
 function listQuery(trx: TenantDb, filter: LinkFilter) {
   let query = trx
     .selectFrom('review_links as l')
@@ -58,6 +63,7 @@ function listQuery(trx: TenantDb, filter: LinkFilter) {
         SELECT rp.post_id FROM review_link_posts rp
           JOIN posts p ON p.workspace_id = rp.workspace_id AND p.id = rp.post_id
          WHERE rp.workspace_id = l.workspace_id AND rp.review_link_id = l.id AND p.deleted_at IS NULL
+           AND ${reachable(filter.scope)}
          ORDER BY rp.post_id)`.as('post_ids'),
     )
     .where('l.workspace_id', '=', filter.workspaceId);

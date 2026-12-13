@@ -1,6 +1,7 @@
 import { defineRoute } from '@kronaut/contract';
 import type { Database } from '@kronaut/db';
 import * as z from 'zod';
+import { cursorPageFields } from '../../../base/http/cursor-page.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import { pathId } from '../../../base/http/params.ts';
@@ -9,11 +10,16 @@ import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { REVIEW_COOKIE } from '../../../identity/auth/review-session.ts';
 import {
   COMMENTS_MAX,
+  CommentPageSchema,
   CommentSchema,
+  commentPage,
   NewCommentSchema,
 } from '../../../records/comments/comments.ts';
+import type { AssetPreviews } from '../../media/preview.ts';
 import { checkCode, issueCode, lockedError, recordCodeMail } from './code.ts';
 import { commentAsReviewer, reviewerComments } from './comments.ts';
+import { ReviewPostSchema, reviewPosts } from './content.ts';
+import { REVIEW_MEDIA_TTL_SECONDS } from './content-media.ts';
 import { decideAsReviewer } from './decide.ts';
 import { codeMessage, type ReviewMailDeps, sendReviewMail } from './mail.ts';
 import { actingReviewer, openLink } from './session.ts';
@@ -93,6 +99,18 @@ const decideRoute = defineRoute({
   tags: ['review'],
 });
 
+const postsRoute = defineRoute({
+  id: 'review.posts',
+  method: 'GET',
+  path: '/v1/review/posts',
+  auth: 'reviewer',
+  action: 'posts:read',
+  response: z.object({ items: z.array(ReviewPostSchema) }),
+  summary: "The posts of this cookie's review link",
+  description: `Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, the media and the first comment, and the post's open approval request. Media preview URLs work for ${REVIEW_MEDIA_TTL_SECONDS / 60} minutes; read the posts again for fresh ones. A video shows its poster image only. ${RULES}`,
+  tags: ['review'],
+});
+
 const COMMENTS_PATH = '/v1/review/posts/:postId/comments';
 
 const commentsRoute = defineRoute({
@@ -102,9 +120,10 @@ const commentsRoute = defineRoute({
   auth: 'reviewer',
   action: 'comments:read',
   params: z.object({ postId: z.string() }),
-  response: z.object({ items: z.array(CommentSchema) }),
+  query: z.object(cursorPageFields(COMMENTS_MAX)),
+  response: CommentPageSchema,
   summary: "List a post's comments as a reviewer",
-  description: `Oldest first, at most ${COMMENTS_MAX}: the members' and keys' comments and this link's own, never another link's. A post outside the link's set is 403 not_in_review_set. ${RULES}`,
+  description: `Oldest first; limit 1–${COMMENTS_MAX}, default ${COMMENTS_MAX}; pass nextCursor as cursor for the next page. The members' and keys' comments and this link's own, never another link's. A post outside the link's set is 403 not_in_review_set. ${RULES}`,
   tags: ['review'],
 });
 
@@ -128,6 +147,7 @@ export interface ReviewerRouteDeps extends ReviewMailDeps {
   readonly db: Database;
   readonly reviewKey: Uint8Array;
   readonly providers: ProviderRegistry;
+  readonly previews: AssetPreviews;
 }
 
 export function reviewerRoutes(deps: ReviewerRouteDeps): BoundRoute[] {
@@ -165,10 +185,15 @@ export function reviewerRoutes(deps: ReviewerRouteDeps): BoundRoute[] {
       if (checked === 'no_code') throw unprocessable([{ path: 'body.code', code: 'no_code' }]);
       return { status: 204, body: undefined };
     }),
-    bindRoute(commentsRoute, async ({ params }, ctx) => {
-      const postId = pathId('post', params.postId);
-      const items = await ctx.tenant((trx) => reviewerComments(trx, ctx, postId));
+    bindRoute(postsRoute, async (_input, ctx) => {
+      ctx.readScope('posts:read', actingReviewer(ctx).workspaceId).entryGate();
+      const items = await ctx.tenant((trx) => reviewPosts(trx, ctx, deps));
       return { body: { items } };
+    }),
+    bindRoute(commentsRoute, async ({ params, query }, ctx) => {
+      const postId = pathId('post', params.postId);
+      const page = commentPage(query);
+      return { body: await ctx.tenant((trx) => reviewerComments(trx, ctx, postId, page)) };
     }),
     bindRoute(commentRoute, async ({ params, body }, ctx) => {
       const input = {

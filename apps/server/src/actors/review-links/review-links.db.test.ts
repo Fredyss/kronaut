@@ -220,6 +220,12 @@ describe('making a review link', () => {
     const refused = await refusal(ownerAuth, linkBody([post.id]));
     expect(refused.error.details).toEqual([{ path: 'body.postIds', code: 'not_found' }]);
   });
+
+  it('refuses a post with no destination, whose reviewer notices would reach nobody', async () => {
+    const post = await create(ownerAuth, { items: draft().items, destinations: [] });
+    const refused = await refusal(ownerAuth, linkBody([post.id]));
+    expect(refused.error.details).toEqual([{ path: 'body.postIds', code: 'no_destinations' }]);
+  });
 });
 
 describe('the database behind a link', () => {
@@ -323,7 +329,9 @@ describe('listing and revoking', () => {
         .executeTakeFirst(),
     );
     expect(Number(moved.numUpdatedRows)).toBe(1);
-    expect((await listed(creator, `?post=${post.id}`)).map((l) => l.id)).toEqual([made.id]);
+    const [own] = await listed(creator, `?post=${post.id}`);
+    expect(own?.id).toBe(made.id);
+    expect(own?.postIds).toEqual([]);
     expect((await call('POST', `review-links/${made.id}/revoke`, creator)).status).toBe(204);
   });
 

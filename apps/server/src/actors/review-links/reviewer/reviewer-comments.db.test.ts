@@ -139,6 +139,25 @@ describe('a reviewer commenting', () => {
     expect(all.map((c) => c.body)).toEqual(['From B', 'From us', 'From A']);
   });
 
+  it('shows a member’s reply to another link’s comment without the comment it answers', async () => {
+    const first = await linked();
+    const second = await makeLink(maker.auth, [first.post.id], {
+      inviteeEmail: `parent${counter}@outside.test`,
+    });
+    const secondCookie = await opened(second.token);
+    const theirs = (await (
+      await reviewerSays(secondCookie, first.post, { body: 'From B' })
+    ).json()) as CommentDto;
+    const answer = { body: 'Answer to B', parentId: theirs.id };
+    expect((await call('POST', commentsPath(first.post), ownerAuth, answer)).status).toBe(201);
+
+    const [reply] = await reviewerReads(first.cookie, first.post);
+    expect(reply).toMatchObject({ body: 'Answer to B', parentId: null });
+    const own = await reviewerReads(secondCookie, first.post);
+    expect(own.map((c) => c.parentId)).toEqual([null, theirs.id]);
+    expect((await memberReads(first.post)).at(-1)?.parentId).toBe(theirs.id);
+  });
+
   it('answers only a comment it can see, on the same post', async () => {
     const first = await linked();
     const second = await makeLink(maker.auth, [first.post.id], {

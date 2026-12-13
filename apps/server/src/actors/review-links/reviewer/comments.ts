@@ -2,7 +2,12 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
-import { type CommentDto, listComments } from '../../../records/comments/comments.ts';
+import {
+  type CommentDto,
+  type CommentPage,
+  listComments,
+  type PageRequest,
+} from '../../../records/comments/comments.ts';
 import { writeComment } from '../../../records/comments/write.ts';
 import { notifyReview } from '../../../records/notifications/review.ts';
 import { actingReviewer, currentSession, linkFacts } from './session.ts';
@@ -16,10 +21,11 @@ export async function reviewerComments(
   trx: TenantDb,
   ctx: RequestContext,
   postId: string,
-): Promise<CommentDto[]> {
+  page: PageRequest,
+): Promise<CommentPage> {
   const view = viewOf(ctx, postId);
   ctx.authorize('comments:read', { workspaceId: view.workspaceId, postId });
-  return await listComments(trx, view);
+  return await listComments(trx, view, page);
 }
 
 const COMMENTS_PER_HOUR = 30;

@@ -1,0 +1,179 @@
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  accountA,
+  accountB,
+  call,
+  create,
+  doc,
+  draft,
+  fake,
+  ownerAuth,
+  readyMedia,
+  requested,
+  startPosts,
+  stopPosts,
+} from '../../../flow/posts/testing.ts';
+import { ConsentTestSettings } from '../../../policy/approval-policy/consent/testing.ts';
+import {
+  addMember,
+  decided,
+  type Member,
+  openRequestOf,
+  setPolicy,
+} from '../../../steps/approvals/testing.ts';
+import type { ReviewPostDto } from './content.ts';
+import { allowReviewers, asReviewer, makeLink, opened, verified } from './testing.ts';
+
+let test: TestDatabase;
+let maker: Member;
+let counter = 0;
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  await startPosts(test);
+  maker = await addMember('shower', true);
+});
+
+afterAll(async () => {
+  await stopPosts();
+  await test?.stop();
+});
+
+beforeEach(async () => {
+  await setPolicy({ mode: 'required', required_approvals: 2, allow_self_approval: false });
+  await allowReviewers(true);
+});
+
+afterEach(() => {
+  fake.requireConsent(undefined);
+});
+
+function nextEmail(): string {
+  counter += 1;
+  return `viewer${counter}@outside.test`;
+}
+
+async function postsOf(cookie: string): Promise<ReviewPostDto[]> {
+  const response = await asReviewer('GET', { cookie, path: 'posts' });
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { items: ReviewPostDto[] }).items;
+}
+
+function textOf(item: { doc: Record<string, unknown> } | undefined): string {
+  return JSON.stringify(item?.doc ?? null);
+}
+
+const varied = () => ({
+  items: [
+    { doc: doc('Default'), media: [{ mediaId: readyMedia, altText: 'Default alt' }] },
+    { role: 'comment', doc: doc('First comment') },
+  ],
+  variants: [{ items: [{ doc: doc('Own text') }] }],
+  destinations: [
+    { accountId: accountA, publishType: 'post' },
+    { accountId: accountB, publishType: 'post', variant: 0 },
+  ],
+});
+
+describe('a reviewer reading the posts of a link', () => {
+  it('shows each destination its own text, media and first comment, with media URLs that end in 10 minutes', async () => {
+    const post = await create(ownerAuth, varied());
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(link.token));
+
+    expect(shown?.id).toBe(post.id);
+    expect(shown?.approval).toBeNull();
+    const [first, second] = shown?.destinations ?? [];
+    expect(first?.channelName).toBe('Account A');
+    expect(first?.network).toBe(post.destinations[0]?.provider);
+    expect(first?.items.map((item) => item.role)).toEqual(['main', 'comment']);
+    expect(textOf(first?.items[0])).toContain('Default');
+    expect(textOf(first?.items[1])).toContain('First comment');
+    expect(second?.channelName).toBe('Account B');
+    expect(second?.items).toHaveLength(1);
+    expect(textOf(second?.items[0])).toContain('Own text');
+
+    const media = first?.items[0]?.media[0];
+    expect(media).toMatchObject({ kind: 'image', altText: 'Default alt' });
+    const exp = Number(new URL(media?.previewUrl ?? 'http://x').searchParams.get('exp'));
+    const left = exp - Date.now() / 1000;
+    expect(left).toBeGreaterThan(500);
+    expect(left).toBeLessThanOrEqual(600);
+  });
+
+  it('leaves out deleted posts and never shows a post outside the set', async () => {
+    const kept = await create(ownerAuth, draft());
+    const gone = await create(ownerAuth, draft());
+    await create(ownerAuth, draft());
+    const link = await makeLink(maker.auth, [kept.id, gone.id], { inviteeEmail: nextEmail() });
+    expect((await call('DELETE', `posts/${gone.id}`, ownerAuth)).status).toBe(204);
+
+    const shown = await postsOf(await opened(link.token));
+    expect(shown.map((post) => post.id)).toEqual([kept.id]);
+  });
+});
+
+describe('the open approval request a reviewer sees', () => {
+  it('says when the link creator already voted, so an approval here adds no vote (REV-08)', async () => {
+    const post = await requested(await create(ownerAuth, draft()));
+    const request = await openRequestOf(post);
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const cookie = await opened(link.token);
+
+    const [before] = await postsOf(cookie);
+    expect(before?.approval).toMatchObject({
+      requestId: request.id,
+      destinationIds: post.destinations.map((d) => d.id),
+      needsConsent: false,
+      creatorVoted: false,
+      yourDecision: null,
+    });
+
+    await decided(request, 'approve', maker.auth);
+    const [after] = await postsOf(cookie);
+    expect(after?.approval?.creatorVoted).toBe(true);
+  });
+
+  it('counts a vote through another of the creator’s links, and shows the reviewer their own decision', async () => {
+    const post = await requested(await create(ownerAuth, draft()));
+    const firstEmail = nextEmail();
+    const first = await makeLink(maker.auth, [post.id], { inviteeEmail: firstEmail });
+    const second = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const firstCookie = await verified(first, firstEmail);
+    const request = await openRequestOf(post);
+    const path = `approval-requests/${request.id}/decisions`;
+    const body = { decision: 'approve' };
+    expect((await asReviewer('POST', { cookie: firstCookie, path, body })).status).toBe(200);
+
+    const [own] = await postsOf(firstCookie);
+    expect(own?.approval).toMatchObject({ creatorVoted: false, yourDecision: 'approve' });
+    const [theirs] = await postsOf(await opened(second.token));
+    expect(theirs?.approval).toMatchObject({ creatorVoted: true, yourDecision: null });
+  });
+
+  it('ignores a vote through a revoked link of the creator, which no longer counts (REV-08)', async () => {
+    const post = await requested(await create(ownerAuth, draft()));
+    const firstEmail = nextEmail();
+    const first = await makeLink(maker.auth, [post.id], { inviteeEmail: firstEmail });
+    const request = await openRequestOf(post);
+    const path = `approval-requests/${request.id}/decisions`;
+    const cookie = await verified(first, firstEmail);
+    expect((await asReviewer('POST', { cookie, path, body: { decision: 'approve' } })).status).toBe(
+      200,
+    );
+    expect((await call('POST', `review-links/${first.id}/revoke`, maker.auth)).status).toBe(204);
+
+    const second = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(second.token));
+    expect(shown?.approval?.creatorVoted).toBe(false);
+  });
+
+  it('says when a destination needs a person’s consent, which a reviewer cannot give (REV-07)', async () => {
+    fake.requireConsent(ConsentTestSettings);
+    const post = await requested(await create(ownerAuth, draft()));
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(link.token));
+    expect(shown?.approval?.needsConsent).toBe(true);
+  });
+});

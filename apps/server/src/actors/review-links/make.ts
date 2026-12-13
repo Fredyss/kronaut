@@ -38,12 +38,27 @@ async function livePosts(trx: TenantDb, workspaceId: string, postIds: readonly s
   const found = await trx
     .selectFrom('posts')
     .select('id')
+    .select((eb) =>
+      eb
+        .exists(
+          eb
+            .selectFrom('post_destinations as d')
+            .select(sql`1`.as('one'))
+            .whereRef('d.workspace_id', '=', 'posts.workspace_id')
+            .whereRef('d.post_id', '=', 'posts.id'),
+        )
+        .as('has_destination'),
+    )
     .where('workspace_id', '=', workspaceId)
     .where('id', 'in', postIds)
     .where('deleted_at', 'is', null)
     .execute();
   if (found.length !== postIds.length) {
     throw unprocessable([{ path: 'body.postIds', code: 'not_found' }]);
+  }
+  // A reviewer's comments and decisions are notified under the post's channel, so a post with none has nobody to tell.
+  if (found.some((post) => !post.has_destination)) {
+    throw unprocessable([{ path: 'body.postIds', code: 'no_destinations' }]);
   }
 }
 
