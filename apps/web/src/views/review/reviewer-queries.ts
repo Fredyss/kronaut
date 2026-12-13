@@ -76,6 +76,10 @@ export async function commentsPage(
   return (await reviewComments({ client, path: { postId }, query })).data;
 }
 
+export function refreshPosts(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: POSTS_KEY });
+}
+
 export function refreshReview(queryClient: QueryClient): Promise<void> {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: SESSION_KEY }),

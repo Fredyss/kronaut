@@ -1,12 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@kronaut/ui';
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useWallFormat } from '../../base/locale/format.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m } from '../../i18n/review.ts';
 import { docParagraphs } from '../../records/posts/doc.ts';
 import { Comments } from './comments.tsx';
-import { type Choice, DECIDED, Decision } from './decision.tsx';
+import { Decision } from './decision.tsx';
 import { MediaList } from './media-list.tsx';
+import { isProblem, outcomeText, useOutcome } from './outcome.ts';
 import type { ReviewDestination, ReviewItem, ReviewPost } from './reviewer-queries.ts';
 
 const ROLE_LABEL: Readonly<Record<ReviewItem['role'], (() => string) | null>> = {
@@ -62,8 +63,13 @@ interface PostCardProps {
 
 export function PostCard({ post, canComment, canDecide, verified }: PostCardProps) {
   const wall = useWallFormat();
-  // A reject, a request for changes or a deciding approval closes the request, and the refetched post no longer carries it.
-  const [decided, setDecided] = useState<Choice | null>(null);
+  const [outcome, setOutcome] = useOutcome(post.id);
+  const openId = post.approval?.requestId ?? null;
+  const stale = outcome !== null && openId !== null && outcome.requestId !== openId;
+  useEffect(() => {
+    if (stale) setOutcome(null);
+  }, [stale, setOutcome]);
+  const current = stale ? null : outcome;
   const when =
     post.scheduleLocal === null || post.scheduleTz === null
       ? m.review_unscheduled()
@@ -80,10 +86,18 @@ export function PostCard({ post, canComment, canDecide, verified }: PostCardProp
           <DestinationView key={destination.id} destination={destination} />
         ))}
         {post.approval !== null && canDecide ? (
-          <Decision approval={post.approval} verified={verified} onDecided={setDecided} />
-        ) : decided === null ? null : (
-          <p role="status" className="rounded-md border p-3 text-sm">
-            {DECIDED[decided]()}
+          <Decision
+            approval={post.approval}
+            verified={verified}
+            outcome={current}
+            onOutcome={setOutcome}
+          />
+        ) : current === null ? null : (
+          <p
+            role={isProblem(current) ? 'alert' : 'status'}
+            className="rounded-md border p-3 text-sm"
+          >
+            {outcomeText(current)}
           </p>
         )}
         <Comments postId={post.id} canComment={canComment} />

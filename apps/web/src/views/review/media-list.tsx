@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { m } from '../../i18n/review.ts';
-import type { ReviewMedia } from './reviewer-queries.ts';
+import { type ReviewMedia, refreshPosts } from './reviewer-queries.ts';
 
 function Shown({ media }: { readonly media: ReviewMedia }) {
   const alt = media.altText ?? '';
@@ -36,13 +37,36 @@ interface VideoProps {
   readonly label: string;
 }
 
-// Each read of the posts signs fresh URLs; swapping src mid-play would restart the video, so a playing one keeps its URL.
+// Each read of the posts signs fresh URLs that end after 10 minutes. A playing video keeps its URL, since swapping restarts it;
+// it moves to the newest one, at the same position, once paused or when the old one fails.
 function Video({ url, poster, label }: VideoProps) {
+  const queryClient = useQueryClient();
   const ref = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState(url);
+  const shown = useRef(url);
+  const latest = useRef(url);
+  const resumeAt = useRef<number | null>(null);
+  const swap = useCallback((): boolean => {
+    const video = ref.current;
+    if (video === null || shown.current === latest.current) return false;
+    resumeAt.current = video.currentTime > 0 ? video.currentTime : null;
+    shown.current = latest.current;
+    setSrc(latest.current);
+    return true;
+  }, []);
   useEffect(() => {
-    if (ref.current?.paused !== false) setSrc(url);
-  }, [url]);
+    latest.current = url;
+    const video = ref.current;
+    if (video === null || video.paused || video.error !== null) swap();
+  }, [url, swap]);
+  const failed = () => {
+    if (!swap()) void refreshPosts(queryClient);
+  };
+  const resume = () => {
+    const at = resumeAt.current;
+    resumeAt.current = null;
+    if (at !== null && ref.current !== null) ref.current.currentTime = at;
+  };
   return (
     <video
       ref={ref}
@@ -53,6 +77,9 @@ function Video({ url, poster, label }: VideoProps) {
       playsInline
       preload="metadata"
       aria-label={label}
+      onPause={swap}
+      onError={failed}
+      onLoadedMetadata={resume}
       className="max-h-96 w-full rounded-md bg-black"
     />
   );

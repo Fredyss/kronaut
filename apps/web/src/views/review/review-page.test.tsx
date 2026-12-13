@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 
@@ -18,6 +18,9 @@ interface State {
   comments: { id: string; body: string }[];
   cookie: boolean;
   reads: number;
+  requestId: string;
+  closed: boolean;
+  decideFails: boolean;
 }
 
 function session(state: State) {
@@ -46,7 +49,6 @@ function video(reads: number) {
 
 function posts(state: State) {
   state.reads += 1;
-  const closed = state.decision === 'reject' || state.decision === 'request_changes';
   return {
     items: [
       {
@@ -64,10 +66,10 @@ function posts(state: State) {
             items: [{ role: 'main', doc: DOC, media: [video(state.reads)] }],
           },
         ],
-        approval: closed
+        approval: state.closed
           ? null
           : {
-              requestId: 'apr_1',
+              requestId: state.requestId,
               note: `Read ${state.reads}`,
               destinationIds: ['dst_1'],
               needsConsent: false,
@@ -99,6 +101,16 @@ function unauthenticated(): Response {
   );
 }
 
+function decide(state: State, decision: string): Response {
+  if (state.decideFails) {
+    state.closed = true;
+    return Response.json({ error: { code: 'conflict', message: 'closed' } }, { status: 409 });
+  }
+  state.decision = decision;
+  state.closed = decision !== 'approve';
+  return Response.json({ state: state.closed ? 'rejected' : 'open' });
+}
+
 function route(state: State, method: string, path: string, body: unknown): Response {
   if (path === '/v1/review/open') {
     state.cookie = (body as { token: string }).token === 'good-token';
@@ -124,9 +136,8 @@ function route(state: State, method: string, path: string, body: unknown): Respo
     state.verifiedUntil = new Date(Date.now() + 3_600_000).toISOString();
     return new Response(null, { status: 204 });
   }
-  if (path === '/v1/review/approval-requests/apr_1/decisions') {
-    state.decision = (body as { decision: string }).decision;
-    return Response.json({ state: 'open' });
+  if (path === `/v1/review/approval-requests/${state.requestId}/decisions`) {
+    return decide(state, (body as { decision: string }).decision);
   }
   if (path === '/v1/review/posts/pst_1/comments' && method === 'POST') {
     const created = comment(`cmt_${state.comments.length + 1}`, (body as { body: string }).body);
@@ -146,6 +157,9 @@ function start(entry: string) {
     comments: [],
     cookie: false,
     reads: 0,
+    requestId: 'apr_1',
+    closed: false,
+    decideFails: false,
   };
   const calls: string[] = [];
   const client = createApiClient({
@@ -161,7 +175,7 @@ function start(entry: string) {
   const history = createMemoryHistory({ initialEntries: [entry] });
   const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
-  return { router, calls, queryClient };
+  return { router, calls, queryClient, state };
 }
 
 async function verify(): Promise<void> {
@@ -227,6 +241,62 @@ describe('the review page', () => {
     const after = screen.getByLabelText('Shop tour');
     expect(after).toBe(player);
     expect(after.getAttribute('src')).toBe(first);
+  });
+
+  it('moves a paused video to the newest URL at the same position', async () => {
+    const { queryClient } = start('/review#good-token');
+    const player = (await screen.findByLabelText('Shop tour')) as HTMLVideoElement;
+    Object.defineProperty(player, 'paused', { value: false, configurable: true });
+    await act(() => queryClient.refetchQueries({ queryKey: ['review', 'posts'] }));
+    await screen.findByText(/Read 2/);
+
+    player.currentTime = 42;
+    fireEvent.pause(player);
+    expect(player.getAttribute('src')).toContain('exp=2');
+    fireEvent.loadedMetadata(player);
+    expect(player.currentTime).toBe(42);
+  });
+
+  it('reads the posts again when the video URL fails, and plays the new one', async () => {
+    start('/review#good-token');
+    const player = (await screen.findByLabelText('Shop tour')) as HTMLVideoElement;
+    fireEvent.error(player);
+    await screen.findByText(/Read 2/);
+    expect(player.getAttribute('src')).toContain('exp=2');
+  });
+
+  it('keeps a refused decision on screen after the request closes', async () => {
+    const { state } = start('/review#good-token');
+    await verify();
+    state.decideFails = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await screen.findByText('This request is already closed or decided.');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull());
+    expect(screen.getByText('This request is already closed or decided.')).toBeDefined();
+  });
+
+  it('keeps the confirmation across a language switch', async () => {
+    start('/review#good-token');
+    await verify();
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await screen.findByText('You rejected this post.');
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'sk' } });
+    await screen.findByText('Tento príspevok ste zamietli.');
+  });
+
+  it('forgets an earlier choice once a new request opens on the post', async () => {
+    const { queryClient, state } = start('/review#good-token');
+    await verify();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for changes' }));
+    await screen.findByText('You asked for changes to this post.');
+
+    Object.assign(state, { requestId: 'apr_2', decision: null, closed: false });
+    await act(() => queryClient.refetchQueries({ queryKey: ['review', 'posts'] }));
+    await screen.findByRole('button', { name: 'Reject' });
+    state.closed = true;
+    await act(() => queryClient.refetchQueries({ queryKey: ['review', 'posts'] }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull());
+    expect(screen.queryByText('You asked for changes to this post.')).toBeNull();
   });
 
   it('sends a comment and lists it under the post', async () => {
