@@ -37,6 +37,10 @@ const LINES = {
   'standing_approval.used': 'notification_standing_used',
   'standing_approval.voided': 'notification_standing_voided',
   'standing_approval.revoked': 'notification_standing_revoked',
+  'review_link.commented': 'notification_review_commented',
+  'review_link.approved': 'notification_review_approved',
+  'review_link.rejected': 'notification_review_rejected',
+  'review_link.changes_requested': 'notification_review_changes_requested',
 } as const satisfies Readonly<Record<string, keyof Catalog>>;
 
 const PROVIDERS = {

@@ -9,8 +9,10 @@ import {
   draft,
   errorOf,
   fake,
+  insertGrant,
   owner,
   ownerAuth,
+  ownerId,
   requested,
   startPosts,
   stopPosts,
@@ -22,6 +24,7 @@ import {
   addMember,
   decided,
   type Member,
+  notificationsFor,
   openRequestOf,
   setPolicy,
 } from '../../../steps/approvals/testing.ts';
@@ -73,13 +76,14 @@ interface SetupOptions {
   readonly by?: Member;
   readonly verify?: boolean;
   readonly email?: string;
+  readonly post?: PostDto;
 }
 
 async function setup(options: SetupOptions = {}): Promise<Setup> {
   counter += 1;
   const by = options.by ?? maker;
   const email = options.email ?? `client${counter}@outside.test`;
-  const post = await requested(await create(ownerAuth, draft()));
+  const post = options.post ?? (await requested(await create(ownerAuth, draft())));
   const request = await openRequestOf(post);
   const link = await makeLink(by.auth, [post.id], { inviteeEmail: email });
   const cookie = options.verify === false ? await opened(link.token) : await verified(link, email);
@@ -136,14 +140,21 @@ describe('a reviewer deciding', () => {
     await refusedWith(stale, 'otp_required');
   });
 
-  it('refuses a request on a post outside the set', async () => {
+  it('answers a request outside the set as missing, like an unknown one', async () => {
     const s = await setup();
     const outside = await requested(await create(ownerAuth, draft()));
     const request = await openRequestOf(outside);
-    const response = await decide({ cookie: s.cookie, request });
-    expect((await errorOf(response)).details).toEqual([
-      { path: 'authorization', code: 'not_in_review_set' },
-    ]);
+    expect((await decide({ cookie: s.cookie, request })).status).toBe(404);
+    const unknown = { ...request, id: 'apr_00000000000000000000000000' };
+    expect((await decide({ cookie: s.cookie, request: unknown })).status).toBe(404);
+  });
+
+  it('notifies the requester and the link’s creator of each decision', async () => {
+    const s = await setup();
+    expect((await decide(s, 'request_changes')).status).toBe(200);
+    const kind = 'review_link.changes_requested';
+    expect(await notificationsFor(maker.id, kind, s.post)).toHaveLength(1);
+    expect(await notificationsFor(ownerId, kind, s.post)).toHaveLength(1);
   });
 });
 
@@ -175,6 +186,20 @@ describe('REV-05 live checks', () => {
     await refusedWith(s, 'creator_cannot_approve');
   });
 
+  it('refuses when the creator has left the workspace', async () => {
+    const leaver = await addMember(`leaver${counter}`, true);
+    const s = await setup({ by: leaver });
+    const removed = await owner.withActor(CLI, (trx) =>
+      trx
+        .deleteFrom('memberships')
+        .where('workspace_id', '=', workspaceId)
+        .where('user_id', '=', leaver.id)
+        .executeTakeFirst(),
+    );
+    expect(Number(removed.numDeletedRows)).toBe(1);
+    await refusedWith(s, 'creator_cannot_approve');
+  });
+
   it('refuses when the invitee has become a member', async () => {
     const label = `joiner${counter}`;
     const s = await setup({ email: `${label}@example.test` });
@@ -201,6 +226,31 @@ describe('votes', () => {
   it('REV-04 does not count a link made by the requester unless self-approval is allowed', async () => {
     const s = await setup({ by: { id: '', auth: ownerAuth } });
     expect(await (await decide(s)).json()).toEqual({ state: 'open' });
+  });
+
+  it('REV-04 does not count a link made by the sponsor of the requesting key', async () => {
+    const key = await insertGrant({
+      scopes: ['posts:read', 'posts:draft', 'posts:submit'],
+      sponsorUserId: maker.id,
+    });
+    const post = await requested(await create(ownerAuth, draft()), {}, key);
+    const s = await setup({ post });
+    expect(await (await decide(s)).json()).toEqual({ state: 'open' });
+    await setPolicy({ allow_self_approval: true });
+    const allowed = await setup({
+      by: maker,
+      post: await requested(await create(ownerAuth, draft()), {}, key),
+    });
+    expect(await (await decide(allowed)).json()).toEqual({ state: 'approved' });
+  });
+
+  it('REV-08 lets one address decide once across links, whatever its casing', async () => {
+    await setPolicy({ required_approvals: 2 });
+    const s = await setup({ email: `Twice${counter}@Outside.test` });
+    const second = await makeLink(other.auth, [s.post.id], { inviteeEmail: s.email.toLowerCase() });
+    const cookie = await verified(second, s.email.toLowerCase());
+    expect((await decide(s)).status).toBe(200);
+    expect((await decide({ cookie, request: s.request })).status).toBe(409);
   });
 
   it('REV-08 counts a member and their own links as one vote', async () => {

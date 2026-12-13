@@ -39,6 +39,7 @@ export interface ReviewerPrincipal {
   readonly workspaceId: string;
   readonly postIds: readonly string[];
   readonly canDecide: boolean;
+  readonly canComment: boolean;
   readonly otpVerified: boolean;
 }
 
@@ -103,7 +104,8 @@ export type DenyCode =
   | 'self_approval'
   | 'reauth_required'
   | 'otp_required'
-  | 'not_in_review_set';
+  | 'not_in_review_set'
+  | 'not_commenter';
 
 export type Decision =
   | { readonly kind: 'allow' }
@@ -198,6 +200,7 @@ function reviewerDecision(
   if (resource.postId === undefined || !principal.postIds.includes(resource.postId)) {
     return deny('not_in_review_set');
   }
+  if (action === 'comments:write' && !principal.canComment) return deny('not_commenter');
   if (action === 'approvals:decide') {
     if (!principal.canDecide) return deny('not_approver');
     if (!principal.otpVerified) return deny('otp_required');

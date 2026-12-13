@@ -7,6 +7,7 @@ import type { RequestContext } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { consentSchemaOf } from '../../../policy/approval-policy/consent/consent-settings.ts';
 import { postPolicy } from '../../../policy/approval-policy/policy.ts';
+import { notifyReview, type ReviewKind } from '../../../records/notifications/review.ts';
 import { lockRequest } from '../../../steps/approvals/locked.ts';
 import { type DecisionKind, settle } from '../../../steps/approvals/settle.ts';
 import {
@@ -125,6 +126,43 @@ function isDuplicate(err: unknown): boolean {
   return code === '23505' && typeof constraint === 'string' && DUPLICATES.has(constraint);
 }
 
+const NOTICE: Readonly<Record<DecisionKind, ReviewKind>> = {
+  approve: 'review_link.approved',
+  reject: 'review_link.rejected',
+  request_changes: 'review_link.changes_requested',
+};
+
+interface DecisionRow {
+  readonly checked: Checked;
+  readonly link: LinkFacts;
+  readonly linkId: string;
+  readonly session: { readonly verified_at: Date | null };
+}
+
+async function insertRow(trx: TenantDb, row: DecisionRow): Promise<string> {
+  const { checked, link, session } = row;
+  try {
+    const inserted = await trx
+      .insertInto('approval_decisions')
+      .values({
+        workspace_id: checked.workspaceId,
+        request_id: checked.requestId,
+        decision: checked.decision,
+        approver_kind: 'reviewer',
+        review_link_id: row.linkId,
+        reviewer_email: link.invitee_email,
+        reviewer_email_normalized: link.invitee_email_normalized,
+        otp_verified_at: session.verified_at,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return inserted.id;
+  } catch (err) {
+    if (isDuplicate(err)) throw new HttpError('conflict', 'You already decided this request.');
+    throw err;
+  }
+}
+
 async function insertDecision(
   trx: TenantDb,
   ctx: RequestContext,
@@ -135,23 +173,29 @@ async function insertDecision(
   const link = await linkFacts(trx, reviewer);
   const session = await currentSession(trx, ctx, key);
   if (session.verified_at === null) throw new HttpError('forbidden', 'Verify the code first.');
-  try {
-    await trx
-      .insertInto('approval_decisions')
-      .values({
-        workspace_id: checked.workspaceId,
-        request_id: checked.requestId,
-        decision: checked.decision,
-        approver_kind: 'reviewer',
-        review_link_id: reviewer.reviewerId,
-        reviewer_email: link.invitee_email,
-        reviewer_email_normalized: link.invitee_email_normalized,
-        otp_verified_at: session.verified_at,
-      })
-      .execute();
-  } catch (err) {
-    if (isDuplicate(err)) throw new HttpError('conflict', 'You already decided this request.');
-    throw err;
+  const id = await insertRow(trx, { checked, link, linkId: reviewer.reviewerId, session });
+  const kind = NOTICE[checked.decision];
+  await notifyReview(trx, {
+    workspaceId: checked.workspaceId,
+    kind,
+    dedupeKey: `${kind}:${id}`,
+    postId: checked.postId,
+    linkCreatorId: link.created_by,
+    requestId: checked.requestId,
+  });
+}
+
+// A request outside the set reads as missing, before any lock, so a reviewer can't probe request ids or block other posts.
+async function requireInSet(trx: TenantDb, ctx: RequestContext, requestId: string): Promise<void> {
+  const reviewer = actingReviewer(ctx);
+  const found = await trx
+    .selectFrom('approval_requests')
+    .select('post_id')
+    .where('workspace_id', '=', reviewer.workspaceId)
+    .where('id', '=', requestId)
+    .executeTakeFirst();
+  if (found === undefined || !reviewer.postIds.includes(found.post_id)) {
+    throw new HttpError('not_found', 'Approval request not found.');
   }
 }
 
@@ -163,6 +207,7 @@ export async function decideAsReviewer(
 ): Promise<string> {
   const reviewer = actingReviewer(ctx);
   const { workspaceId } = reviewer;
+  await requireInSet(trx, ctx, input.requestId);
   const { locked, units, request } = await lockRequest(trx, workspaceId, input.requestId);
   ctx.authorize('approvals:decide', { workspaceId, postId: locked.id, units });
   if (request.state !== 'open') {

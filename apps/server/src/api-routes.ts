@@ -43,6 +43,7 @@ import { webhookRoutes } from './identity/webhooks/endpoints/endpoint-routes.ts'
 import type { CronTask } from './infrastructure/jobs/cron-tasks.ts';
 import { policyRoutes } from './policy/approval-policy/policy-routes.ts';
 import { analyticsRoutes } from './records/analytics/routes.ts';
+import { commentRoutes } from './records/comments/routes.ts';
 import { notificationRoutes } from './records/notifications/routes.ts';
 import { shortLinkRoutes } from './records/short-links/routes.ts';
 import { approvalRoutes } from './steps/approvals/routes.ts';
@@ -122,6 +123,7 @@ export function apiRoutes({
     ...rssFeedRoutes({ providers, http: feedHttp }),
     ...analyticsRoutes(),
     ...shortLinkRoutes({ keyring, http: shortenerHttp }),
+    ...commentRoutes(),
     ...notificationRoutes(),
     ...grantRoutes({ grantKey: http.keys.grant, onRevoked }),
     ...agentAuthRoutes({ db: http.db, grantKey: http.keys.grant, origin }),

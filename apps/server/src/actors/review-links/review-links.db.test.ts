@@ -310,7 +310,7 @@ describe('listing and revoking', () => {
     expect((await call('POST', `review-links/${unknown}/revoke`, restrictedAuth)).status).toBe(404);
   });
 
-  it('lets the creator revoke a link after losing reach of its posts', async () => {
+  it('lets the creator list and revoke a link after losing reach of its posts', async () => {
     const creatorId = await addMember('restricted-creator', { role: 'editor' });
     const creator = await login('restricted-creator');
     const post = await create(ownerAuth, draft(accountB));
@@ -323,6 +323,7 @@ describe('listing and revoking', () => {
         .executeTakeFirst(),
     );
     expect(Number(moved.numUpdatedRows)).toBe(1);
+    expect((await listed(creator, `?post=${post.id}`)).map((l) => l.id)).toEqual([made.id]);
     expect((await call('POST', `review-links/${made.id}/revoke`, creator)).status).toBe(204);
   });
 

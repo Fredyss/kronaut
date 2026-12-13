@@ -7,6 +7,7 @@ import {
   db,
   draft,
   errorOf,
+  failMail,
   mailbox,
   owner,
   ownerAuth,
@@ -94,7 +95,7 @@ describe('opening a review link', () => {
     expect((await session(endedCookie)).status).toBe(401);
   });
 
-  it('REV-03 refuses a reviewer write from another origin', async () => {
+  it('AUTH-04 refuses a reviewer write from another origin', async () => {
     const cookie = await opened((await freshLink()).token);
     const response = await asReviewer('POST', {
       cookie,
@@ -140,6 +141,7 @@ describe('the code to decide', () => {
     expect(actions).toEqual([
       'review_link.created',
       'review_link.opened',
+      'review_link.code_issued',
       'review_link.code_sent',
       'review_link.verified',
     ]);
@@ -231,6 +233,104 @@ describe('the code to decide', () => {
     expect(Number(updated.numUpdatedRows)).toBe(1);
     const body = { code: lastCode('late@outside.test') };
     const response = await asReviewer('POST', { cookie, path: 'code/verify', body });
+    expect((await errorOf(response)).details).toEqual([{ path: 'body.code', code: 'no_code' }]);
+  });
+
+  it('answers no_code without counting towards the lock when the session has no live code', async () => {
+    const made = await freshLink({ inviteeEmail: 'switch@outside.test' });
+    const asked = await opened(made.token);
+    expect((await asReviewer('POST', { cookie: asked, path: 'code' })).status).toBe(204);
+    const other = await opened(made.token);
+    const code = lastCode('switch@outside.test');
+    for (let i = 0; i < 6; i++) {
+      const response = await asReviewer('POST', {
+        cookie: other,
+        path: 'code/verify',
+        body: { code },
+      });
+      expect((await errorOf(response)).details).toEqual([{ path: 'body.code', code: 'no_code' }]);
+    }
+    expect((await session(asked)).body).toMatchObject({ locked: false });
+    const ok = await asReviewer('POST', { cookie: asked, path: 'code/verify', body: { code } });
+    expect(ok.status).toBe(204);
+  });
+
+  it('binds a code to the session it was sent for', async () => {
+    const made = await freshLink({ inviteeEmail: 'bound@outside.test' });
+    const asked = await opened(made.token);
+    expect((await asReviewer('POST', { cookie: asked, path: 'code' })).status).toBe(204);
+    const other = await opened(made.token);
+    const id = linkIdOf(made);
+    const copied = await db.withTenant(workspaceId, { kind: 'reviewer', id }, async (trx) => {
+      const source = await trx
+        .selectFrom('review_sessions')
+        .select(['otp_hash', 'otp_expires_at'])
+        .where('review_link_id', '=', id)
+        .where('otp_hash', 'is not', null)
+        .executeTakeFirstOrThrow();
+      return await trx
+        .updateTable('review_sessions')
+        .set(source)
+        .where('review_link_id', '=', id)
+        .where('otp_hash', 'is', null)
+        .executeTakeFirst();
+    });
+    expect(Number(copied.numUpdatedRows)).toBe(1);
+    const body = { code: lastCode('bound@outside.test') };
+    const response = await asReviewer('POST', { cookie: other, path: 'code/verify', body });
     expect((await errorOf(response)).details).toEqual([{ path: 'body.code', code: 'invalid' }]);
+  });
+
+  it('drops a code whose mail failed, audits it, and lets the reviewer ask again at once', async () => {
+    const made = await freshLink({ inviteeEmail: 'bounce@outside.test' });
+    const cookie = await opened(made.token);
+    failMail(true);
+    try {
+      expect((await asReviewer('POST', { cookie, path: 'code' })).status).toBe(503);
+    } finally {
+      failMail(false);
+    }
+    const id = linkIdOf(made);
+    const pending = await db.withTenant(workspaceId, { kind: 'reviewer', id }, (trx) =>
+      trx
+        .selectFrom('review_sessions')
+        .select('otp_hash')
+        .where('review_link_id', '=', id)
+        .where('otp_hash', 'is not', null)
+        .execute(),
+    );
+    expect(pending).toEqual([]);
+    expect((await asReviewer('POST', { cookie, path: 'code' })).status).toBe(204);
+    const actions = (await auditActionsOf(made)).map((row) => row.action);
+    expect(actions.slice(-4)).toEqual([
+      'review_link.code_issued',
+      'review_link.code_unsent',
+      'review_link.code_issued',
+      'review_link.code_sent',
+    ]);
+  });
+});
+
+describe('the cookie', () => {
+  it('names its workspace, so it opens nothing under another one', async () => {
+    const cookie = await opened((await freshLink()).token);
+    const forged = cookie.replace(/kro_rvs_[A-Za-z0-9_-]{22}/, `kro_rvs_${'A'.repeat(21)}Q`);
+    expect(forged).not.toBe(cookie);
+    expect((await session(forged)).status).toBe(401);
+    expect((await session(cookie)).status).toBe(200);
+  });
+
+  it('keeps ten sessions when the link is opened many times at once', async () => {
+    const made = await freshLink();
+    const responses = await Promise.all(Array.from({ length: 15 }, () => openLink(made.token)));
+    expect(responses.map((r) => r.status)).toEqual(Array.from({ length: 15 }, () => 204));
+    const live = await owner.withActor(CLI, (trx) =>
+      trx
+        .selectFrom('review_sessions')
+        .select((eb) => eb.fn.countAll<number>().as('n'))
+        .where('review_link_id', '=', linkIdOf(made))
+        .executeTakeFirstOrThrow(),
+    );
+    expect(Number(live.n)).toBe(10);
   });
 });

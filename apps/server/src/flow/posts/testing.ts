@@ -35,9 +35,15 @@ import {
 import type { PostDto } from './read/dto.ts';
 
 export const mailbox: MailMessage[] = [];
+let mailFails = false;
+
+export function failMail(fails: boolean): void {
+  mailFails = fails;
+}
 
 const testMailer: Mailer = {
   send: (message) => {
+    if (mailFails) return Promise.resolve('transient');
     mailbox.push(message);
     return Promise.resolve('sent');
   },

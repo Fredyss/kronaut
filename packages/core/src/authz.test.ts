@@ -58,6 +58,7 @@ function reviewer(extra: Partial<ReviewerPrincipal> = {}): ReviewerPrincipal {
     workspaceId: WS,
     postIds: ['p-1'],
     canDecide: true,
+    canComment: true,
     otpVerified: true,
     ...extra,
   };
@@ -280,6 +281,23 @@ describe('reviewers, system and cli', () => {
     expect(authorize(reviewer(), 'posts:draft', post, IN)).toEqual({
       kind: 'deny',
       code: 'not_permitted',
+    });
+  });
+
+  it('lets a reviewer comment only on a link that allows it, and only in its set', () => {
+    const post: Resource = { workspaceId: WS, postId: 'p-1' };
+    expect(authorize(reviewer(), 'comments:write', post, IN).kind).toBe('allow');
+    expect(authorize(reviewer({ canComment: false }), 'comments:write', post, IN)).toEqual({
+      kind: 'deny',
+      code: 'not_commenter',
+    });
+    expect(authorize(reviewer({ canComment: false }), 'comments:read', post, IN).kind).toBe(
+      'allow',
+    );
+    const outside: Resource = { workspaceId: WS, postId: 'p-2' };
+    expect(authorize(reviewer(), 'comments:write', outside, IN)).toEqual({
+      kind: 'deny',
+      code: 'not_in_review_set',
     });
   });
 

@@ -33,6 +33,7 @@ export interface LinkFilter {
   readonly id?: string;
   readonly postId?: string;
   readonly scope?: AccessScope | null;
+  readonly creatorId?: string;
 }
 
 function listQuery(trx: TenantDb, filter: LinkFilter) {
@@ -74,14 +75,14 @@ function listQuery(trx: TenantDb, filter: LinkFilter) {
     );
   }
   const { scope } = filter;
-  // Judged over every post in the set, deleted ones included, the same reach revoke asks for.
+  // Judged over every post in the set, deleted ones included, the same reach revoke asks for; a creator always sees their own.
   if (scope !== undefined && scope !== null) {
     query = query.where(
-      sql<boolean>`NOT EXISTS (
+      sql<boolean>`(l.created_by = ${filter.creatorId ?? null}::uuid OR NOT EXISTS (
         SELECT 1 FROM review_link_posts rp
           JOIN posts p ON p.workspace_id = rp.workspace_id AND p.id = rp.post_id
          WHERE rp.workspace_id = l.workspace_id AND rp.review_link_id = l.id
-           AND NOT ${visibleIn(scope)})`,
+           AND NOT ${visibleIn(scope)}))`,
     );
   }
   return query.orderBy('l.created_at', 'desc').orderBy('l.id', 'desc');
