@@ -2,7 +2,7 @@ import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 
-export const COMMENT_BODY_MAX = 5000;
+const COMMENT_BODY_MAX = 5000;
 export const COMMENTS_MAX = 500;
 
 export const CommentSchema = z.object({
