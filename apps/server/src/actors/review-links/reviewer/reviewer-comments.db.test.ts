@@ -169,6 +169,23 @@ describe('a reviewer commenting', () => {
   });
 });
 
+describe('a flood of reviewer comments', () => {
+  it('allows 30 comments an hour per link, across sessions, and sends one notice per post', async () => {
+    const { post, link, cookie } = await linked();
+    let session = cookie;
+    for (let i = 0; i < 30; i++) {
+      if (i % 10 === 9) session = await opened(link.token);
+      expect((await reviewerSays(session, post, { body: `Note ${i}` })).status).toBe(201);
+    }
+    const fresh = await opened(link.token);
+    const refused = await reviewerSays(fresh, post, { body: 'One more' });
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(await notificationsFor(maker.id, 'review_link.commented', post)).toHaveLength(1);
+    expect(await notificationsFor(ownerId, 'review_link.commented', post)).toHaveLength(1);
+  });
+});
+
 describe('members and keys reading comments', () => {
   it('shows a reviewer’s name and never the address to an API key', async () => {
     const { post, cookie } = await linked();

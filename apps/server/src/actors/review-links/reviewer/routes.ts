@@ -120,7 +120,7 @@ const commentRoute = defineRoute({
   status: 201,
   idempotency: false,
   summary: 'Comment on a post as a reviewer',
-  description: `Needs a link that allows comments (403 not_commenter). The comment shows the invitee's name and whether this session had verified the code. The requester of the post's open approval request and the link's creator are notified. ${RULES}`,
+  description: `Needs a link that allows comments (403 not_commenter). The comment shows the invitee's name and whether this session had verified the code. At most 30 comments an hour per link (429). The requester of the post's open approval request and the link's creator are notified, once an hour per link and post. ${RULES}`,
   tags: ['review'],
 });
 
