@@ -59,6 +59,9 @@ export function actingReviewer(ctx: RequestContext): ReviewerPrincipal {
   return principal;
 }
 
+// Each open adds a session, so a link keeps only its newest few and opening in a loop grows nothing.
+const MAX_SESSIONS = 10;
+
 export async function openLink(
   db: Database,
   key: Uint8Array,
@@ -75,7 +78,20 @@ export async function openLink(
       .deleteFrom('review_sessions')
       .where('workspace_id', '=', link.workspaceId)
       .where('review_link_id', '=', link.linkId)
-      .where('expires_at', '<=', sql<Date>`now()`)
+      .where((eb) =>
+        eb.or([
+          eb('expires_at', '<=', sql<Date>`now()`),
+          eb('id', 'not in', (sub) =>
+            sub
+              .selectFrom('review_sessions')
+              .select('id')
+              .where('workspace_id', '=', link.workspaceId)
+              .where('review_link_id', '=', link.linkId)
+              .orderBy('created_at', 'desc')
+              .limit(MAX_SESSIONS - 1),
+          ),
+        ]),
+      )
       .execute();
     const created = await createReviewSession(trx, key, link);
     await trx
@@ -107,8 +123,6 @@ export async function currentSession(trx: TenantDb, ctx: RequestContext, key: Ui
   if (row === undefined) throw new HttpError('unauthenticated', 'The review session has ended.');
   return row;
 }
-
-export type CurrentSession = Awaited<ReturnType<typeof currentSession>>;
 
 export async function linkFacts(trx: TenantDb, reviewer: ReviewerPrincipal) {
   return await trx

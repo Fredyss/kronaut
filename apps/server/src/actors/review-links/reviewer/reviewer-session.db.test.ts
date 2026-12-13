@@ -156,6 +156,32 @@ describe('the code to decide', () => {
     expect(again.status).toBe(429);
   });
 
+  it('allows one code a minute per link, however often the link is opened', async () => {
+    const made = await freshLink({ inviteeEmail: 'flood@outside.test' });
+    const first = await opened(made.token);
+    expect((await asReviewer('POST', { cookie: first, path: 'code' })).status).toBe(204);
+    const second = await opened(made.token);
+    expect((await asReviewer('POST', { cookie: second, path: 'code' })).status).toBe(429);
+    const codes = mailbox.filter((m) => m.to === 'flood@outside.test' && /\b\d{6}\b/.test(m.text));
+    expect(codes).toHaveLength(1);
+  });
+
+  it('keeps only the newest ten sessions of a link', async () => {
+    const made = await freshLink();
+    const cookies: string[] = [];
+    for (let i = 0; i < 12; i++) cookies.push(await opened(made.token));
+    const live = await owner.withActor(CLI, (trx) =>
+      trx
+        .selectFrom('review_sessions')
+        .select((eb) => eb.fn.countAll<number>().as('n'))
+        .where('review_link_id', '=', linkIdOf(made))
+        .executeTakeFirstOrThrow(),
+    );
+    expect(Number(live.n)).toBe(10);
+    expect((await session(cookies[0] ?? '')).status).toBe(401);
+    expect((await session(cookies[11] ?? '')).status).toBe(200);
+  });
+
   it('REV-02 locks the link after five wrong codes, even for a session verified before', async () => {
     const made = await freshLink({ inviteeEmail: 'lock@outside.test' });
     const earlier = await verified(made, 'lock@outside.test');

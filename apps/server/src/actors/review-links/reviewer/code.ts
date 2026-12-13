@@ -5,13 +5,7 @@ import { constantTimeEqual, hmacToken } from '../../../base/crypto/crypto.ts';
 import { denyError, HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import type { Addressed } from './mail.ts';
-import {
-  actingReviewer,
-  auditReviewer,
-  type CurrentSession,
-  currentSession,
-  linkFacts,
-} from './session.ts';
+import { actingReviewer, auditReviewer, currentSession, linkFacts } from './session.ts';
 
 const CODE_TTL_SECONDS = 10 * 60;
 const CODE_RESEND_SECONDS = 60;
@@ -33,9 +27,18 @@ export function lockedError(): HttpError {
   );
 }
 
-function refuseResend(session: CurrentSession): void {
-  const waited = CODE_TTL_SECONDS - session.code_left;
-  if (session.code_live && waited < CODE_RESEND_SECONDS) {
+// The wait is per link, not per session: opening the link again must not buy another mail.
+async function refuseResend(trx: TenantDb, reviewer: { workspaceId: string; reviewerId: string }) {
+  const row = await trx
+    .selectFrom('review_sessions')
+    .select(
+      sql<number>`coalesce(max(extract(epoch from otp_expires_at - now())), 0)::int`.as('left'),
+    )
+    .where('workspace_id', '=', reviewer.workspaceId)
+    .where('review_link_id', '=', reviewer.reviewerId)
+    .executeTakeFirstOrThrow();
+  const waited = CODE_TTL_SECONDS - row.left;
+  if (row.left > 0 && waited < CODE_RESEND_SECONDS) {
     throw new HttpError('rate_limited', 'A code was just sent. Wait before asking again.', {
       retryAfterSeconds: CODE_RESEND_SECONDS - waited,
     });
@@ -52,7 +55,7 @@ export async function issueCode(
   const link = await linkFacts(trx, reviewer);
   if (link.locked) throw lockedError();
   const session = await currentSession(trx, ctx, key);
-  refuseResend(session);
+  await refuseResend(trx, reviewer);
   const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
   await trx
     .updateTable('review_sessions')

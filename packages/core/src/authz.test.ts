@@ -283,10 +283,14 @@ describe('reviewers, system and cli', () => {
     });
   });
 
-  it('lets a reviewer read its own link without a post, and do nothing else without one', () => {
+  it('gives a reviewer without a post an empty read scope, and nothing else', () => {
     const link: Resource = { workspaceId: WS };
-    expect(authorize(reviewer(), 'posts:read', link, IN).kind).toBe('allow');
-    expect(authorize(reviewer({ postIds: [] }), 'posts:read', link, IN).kind).toBe('allow');
+    const none = {
+      kind: 'allow_scoped',
+      scope: { brandIds: [], locationIds: [], socialAccountIds: [] },
+    };
+    expect(authorize(reviewer(), 'posts:read', link, IN)).toEqual(none);
+    expect(authorize(reviewer({ postIds: [] }), 'posts:read', link, IN)).toEqual(none);
     for (const a of [
       'media:read',
       'comments:read',
