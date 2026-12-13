@@ -190,7 +190,7 @@ describe('the code to decide', () => {
     const made = await freshLink({ inviteeEmail: 'lock@outside.test' });
     const earlier = await verified(made, 'lock@outside.test');
     const cookie = await opened(made.token);
-    expect((await asReviewer('POST', { cookie, path: 'code' })).status).toBe(204);
+    expect((await asReviewer('POST', { cookie, path: 'code' })).status).toBe(429);
     const right = lastCode('lock@outside.test');
     const wrong = right === '000000' ? '111111' : '000000';
     const statuses: number[] = [];
