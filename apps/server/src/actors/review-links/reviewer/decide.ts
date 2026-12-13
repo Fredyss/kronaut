@@ -22,7 +22,7 @@ const DUPLICATES: ReadonlySet<string> = new Set([
   'ux_decision_reviewer_normalized',
 ]);
 
-export type Refusal =
+type Refusal =
   | 'link_ended'
   | 'creator_cannot_approve'
   | 'reviewer_links_off'

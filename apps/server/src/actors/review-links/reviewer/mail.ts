@@ -6,7 +6,7 @@ import type { Logger } from 'pino';
 
 const CATALOGS = { en, sk, cs } as const;
 
-export const REVIEW_PAGE_PATH = '/review';
+const REVIEW_PAGE_PATH = '/review';
 
 export interface ReviewMailDeps {
   readonly mailer: Mailer | null;

@@ -13,9 +13,9 @@ import {
   linkFacts,
 } from './session.ts';
 
-export const CODE_TTL_SECONDS = 10 * 60;
-export const CODE_RESEND_SECONDS = 60;
-export const CODE_MAX_FAILURES = 5;
+const CODE_TTL_SECONDS = 10 * 60;
+const CODE_RESEND_SECONDS = 60;
+const CODE_MAX_FAILURES = 5;
 
 export type CodeCheck = 'verified' | 'wrong' | 'locked';
 

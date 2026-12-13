@@ -4,7 +4,7 @@ import { Temporal } from 'temporal-polyfill';
 import { hmacToken, randomToken, TOKEN_PREFIX } from '../../base/crypto/crypto.ts';
 
 export const REVIEW_COOKIE = '__Host-kronaut_review';
-export const REVIEW_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+const REVIEW_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 
 const SESSION_TOKEN = /^kro_rvs_([A-Za-z0-9_-]{22})[A-Za-z0-9_-]{43}$/;
 const LINK_TOKEN = /^kro_rvw_[A-Za-z0-9_-]{43}$/;
