@@ -152,6 +152,23 @@ describe('the open approval request a reviewer sees', () => {
     expect(theirs?.approval).toMatchObject({ creatorVoted: true, yourDecision: null });
   });
 
+  it('ignores a vote through a revoked link of the creator, which no longer counts (REV-08)', async () => {
+    const post = await requested(await create(ownerAuth, draft()));
+    const firstEmail = nextEmail();
+    const first = await makeLink(maker.auth, [post.id], { inviteeEmail: firstEmail });
+    const request = await openRequestOf(post);
+    const path = `approval-requests/${request.id}/decisions`;
+    const cookie = await verified(first, firstEmail);
+    expect((await asReviewer('POST', { cookie, path, body: { decision: 'approve' } })).status).toBe(
+      200,
+    );
+    expect((await call('POST', `review-links/${first.id}/revoke`, maker.auth)).status).toBe(204);
+
+    const second = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(second.token));
+    expect(shown?.approval?.creatorVoted).toBe(false);
+  });
+
   it('says when a destination needs a person’s consent, which a reviewer cannot give (REV-07)', async () => {
     fake.requireConsent(ConsentTestSettings);
     const post = await requested(await create(ownerAuth, draft()));
