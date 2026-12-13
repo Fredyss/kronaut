@@ -27,20 +27,23 @@ export function lockedError(): HttpError {
   );
 }
 
-// The wait is per link, not per session: opening the link again must not buy another mail.
+// The wait is read from the link's audit trail: evicting a session or using its code must not buy another mail.
 async function refuseResend(trx: TenantDb, reviewer: { workspaceId: string; reviewerId: string }) {
   const row = await trx
-    .selectFrom('review_sessions')
+    .selectFrom('audit_events')
     .select(
-      sql<number>`coalesce(max(extract(epoch from otp_expires_at - now())), 0)::int`.as('left'),
+      sql<number>`coalesce(extract(epoch from now() - max(occurred_at)), ${CODE_RESEND_SECONDS})::int`.as(
+        'waited',
+      ),
     )
     .where('workspace_id', '=', reviewer.workspaceId)
-    .where('review_link_id', '=', reviewer.reviewerId)
+    .where('actor_id', '=', reviewer.reviewerId)
+    .where('action', '=', 'review_link.code_sent')
+    .where('occurred_at', '>', sql<Date>`now() - make_interval(secs => ${CODE_RESEND_SECONDS})`)
     .executeTakeFirstOrThrow();
-  const waited = CODE_TTL_SECONDS - row.left;
-  if (row.left > 0 && waited < CODE_RESEND_SECONDS) {
+  if (row.waited < CODE_RESEND_SECONDS) {
     throw new HttpError('rate_limited', 'A code was just sent. Wait before asking again.', {
-      retryAfterSeconds: CODE_RESEND_SECONDS - waited,
+      retryAfterSeconds: CODE_RESEND_SECONDS - row.waited,
     });
   }
 }

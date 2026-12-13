@@ -74,6 +74,13 @@ export async function openLink(
   }
   const actor = { kind: 'reviewer', id: link.linkId } as const;
   return await db.withTenant(link.workspaceId, actor, async (trx) => {
+    // The link row is locked before any session, in the same order as the code and decide routes.
+    await trx
+      .updateTable('review_links')
+      .set({ last_used_at: sql<Date>`now()`, use_count: sql<number>`use_count + 1` })
+      .where('workspace_id', '=', link.workspaceId)
+      .where('id', '=', link.linkId)
+      .execute();
     await trx
       .deleteFrom('review_sessions')
       .where('workspace_id', '=', link.workspaceId)
@@ -88,18 +95,13 @@ export async function openLink(
               .where('workspace_id', '=', link.workspaceId)
               .where('review_link_id', '=', link.linkId)
               .orderBy('created_at', 'desc')
+              .orderBy('id', 'desc')
               .limit(MAX_SESSIONS - 1),
           ),
         ]),
       )
       .execute();
     const created = await createReviewSession(trx, key, link);
-    await trx
-      .updateTable('review_links')
-      .set({ last_used_at: sql<Date>`now()`, use_count: sql<number>`use_count + 1` })
-      .where('workspace_id', '=', link.workspaceId)
-      .where('id', '=', link.linkId)
-      .execute();
     await auditReviewer(trx, { ...link, action: 'review_link.opened', requestId });
     return created;
   });
@@ -112,9 +114,6 @@ export async function currentSession(trx: TenantDb, ctx: RequestContext, key: Ui
     .selectFrom('review_sessions')
     .select(['id', 'verified_at', 'otp_hash'])
     .select(sql<boolean>`coalesce(otp_expires_at > now(), false)`.as('code_live'))
-    .select(
-      sql<number>`coalesce(extract(epoch from otp_expires_at - now()), 0)::int`.as('code_left'),
-    )
     .where('workspace_id', '=', reviewer.workspaceId)
     .where('review_link_id', '=', reviewer.reviewerId)
     .where('token_hash', '=', hmacToken(key, token))

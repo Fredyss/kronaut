@@ -162,6 +162,10 @@ describe('the code to decide', () => {
     expect((await asReviewer('POST', { cookie: first, path: 'code' })).status).toBe(204);
     const second = await opened(made.token);
     expect((await asReviewer('POST', { cookie: second, path: 'code' })).status).toBe(429);
+    let last = second;
+    for (let i = 0; i < 10; i++) last = await opened(made.token);
+    expect((await session(first)).status).toBe(401);
+    expect((await asReviewer('POST', { cookie: last, path: 'code' })).status).toBe(429);
     const codes = mailbox.filter((m) => m.to === 'flood@outside.test' && /\b\d{6}\b/.test(m.text));
     expect(codes).toHaveLength(1);
   });
