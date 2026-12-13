@@ -6,7 +6,7 @@ import { hmacToken, randomToken, TOKEN_PREFIX } from '../../base/crypto/crypto.t
 export const REVIEW_COOKIE = '__Host-kronaut_review';
 export const REVIEW_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 
-const SESSION_TOKEN = /^kro_rvs_[A-Za-z0-9_-]{43}$/;
+const SESSION_TOKEN = /^kro_rvs_([A-Za-z0-9_-]{22})[A-Za-z0-9_-]{43}$/;
 const LINK_TOKEN = /^kro_rvw_[A-Za-z0-9_-]{43}$/;
 
 export interface ReviewSessionRecord {
@@ -21,15 +21,26 @@ export interface OpenedLink {
   readonly linkId: string;
 }
 
-interface SessionRow {
-  workspace_id: string;
-  session_id: string;
-  review_link_id: string;
-  verified_at: Date | null;
-}
-
 function instant(date: Date): Temporal.Instant {
   return Temporal.Instant.fromEpochMilliseconds(date.getTime());
+}
+
+function uuidOf(bytes: Buffer): string {
+  const hex = bytes.toString('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+// The cookie names its workspace, so it is found under that tenant's row security, with no cross-tenant lookup.
+function workspaceOf(token: string): string | null {
+  const part = SESSION_TOKEN.exec(token)?.[1];
+  if (part === undefined) return null;
+  const bytes = Buffer.from(part, 'base64url');
+  return bytes.length === 16 ? uuidOf(bytes) : null;
+}
+
+function sessionToken(workspaceId: string): string {
+  const workspace = Buffer.from(workspaceId.replaceAll('-', ''), 'hex').toString('base64url');
+  return randomToken(`${TOKEN_PREFIX.reviewSession}${workspace}`);
 }
 
 export async function findReviewSession(
@@ -37,16 +48,27 @@ export async function findReviewSession(
   key: Uint8Array,
   token: string,
 ): Promise<ReviewSessionRecord | null> {
-  if (!SESSION_TOKEN.test(token)) return null;
+  const workspaceId = workspaceOf(token);
+  if (workspaceId === null) return null;
   const hash = hmacToken(key, token);
-  const { rows } = await db.withActor({ kind: 'system' }, (trx) =>
-    sql<SessionRow>`select * from auth_lookup_review_session(${hash})`.execute(trx),
+  const row = await db.withTenant(workspaceId, { kind: 'system' }, (trx) =>
+    trx
+      .selectFrom('review_sessions as s')
+      .innerJoin('review_links as l', (join) =>
+        join.onRef('l.workspace_id', '=', 's.workspace_id').onRef('l.id', '=', 's.review_link_id'),
+      )
+      .select(['s.id', 's.review_link_id', 's.verified_at'])
+      .where('s.workspace_id', '=', workspaceId)
+      .where('s.token_hash', '=', hash)
+      .where('s.expires_at', '>', sql<Date>`now()`)
+      .where('l.revoked_at', 'is', null)
+      .where('l.expires_at', '>', sql<Date>`now()`)
+      .executeTakeFirst(),
   );
-  const row = rows[0];
   if (row === undefined) return null;
   return {
-    workspaceId: row.workspace_id,
-    sessionId: row.session_id,
+    workspaceId,
+    sessionId: row.id,
     linkId: row.review_link_id,
     verifiedAt: row.verified_at === null ? null : instant(row.verified_at),
   };
@@ -80,7 +102,7 @@ export async function createReviewSession(
   key: Uint8Array,
   link: OpenedLink,
 ): Promise<CreatedReviewSession> {
-  const token = randomToken(TOKEN_PREFIX.reviewSession);
+  const token = sessionToken(link.workspaceId);
   const row = await trx
     .insertInto('review_sessions')
     .values({

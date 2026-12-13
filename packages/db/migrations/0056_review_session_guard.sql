@@ -1,19 +1,5 @@
 SET LOCAL lock_timeout = '5s';
 
--- ADR-0090: a reviewer's cookie is looked up before the workspace is known, and only while its session, its link's
--- life and its link's revocation all allow it.
-CREATE FUNCTION auth_lookup_review_session(p_hash bytea)
-RETURNS TABLE (workspace_id uuid, session_id uuid, review_link_id uuid, verified_at timestamptz,
-               expires_at timestamptz)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-  SELECT s.workspace_id, s.id, s.review_link_id, s.verified_at, s.expires_at
-    FROM review_sessions s
-    JOIN review_links l ON l.workspace_id = s.workspace_id AND l.id = s.review_link_id
-   WHERE s.token_hash = p_hash AND s.expires_at > now() AND l.revoked_at IS NULL AND l.expires_at > now()
-$$;
-REVOKE ALL ON FUNCTION auth_lookup_review_session(bytea) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION auth_lookup_review_session(bytea) TO kronaut_app;
-
 -- A reviewer writes only its own link's sessions, and a session never moves to another link or outlives it.
 CREATE FUNCTION trg_review_session_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

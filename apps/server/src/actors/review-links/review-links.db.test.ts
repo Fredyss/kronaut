@@ -315,9 +315,14 @@ describe('listing and revoking', () => {
     const creator = await login('restricted-creator');
     const post = await create(ownerAuth, draft(accountB));
     const made = await make(creator, linkBody([post.id]));
-    await owner.withActor(CLI, (trx) =>
-      trx.deleteFrom('access_scopes').where('user_id', '=', creatorId).execute(),
+    const moved = await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('access_scopes')
+        .set({ social_account_id: decodePublicId('socialAccount', accountA) ?? '' })
+        .where('user_id', '=', creatorId)
+        .executeTakeFirst(),
     );
+    expect(Number(moved.numUpdatedRows)).toBe(1);
     expect((await call('POST', `review-links/${made.id}/revoke`, creator)).status).toBe(204);
   });
 

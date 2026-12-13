@@ -64,7 +64,7 @@ const ALL = [
   '0053_review_link_votes',
   '0054_decision_reviewer_normalized_index',
   '0055_review_link_making',
-  '0056_review_session_lookup',
+  '0056_review_session_guard',
 ];
 
 let container: StartedPostgreSqlContainer;
