@@ -36,7 +36,7 @@ export function webCsp(mediaUrl: URL): string {
     "script-src 'self'",
     "style-src 'self'",
     `img-src 'self' ${mediaUrl.origin} data:`,
-    'media-src blob:',
+    `media-src blob: ${mediaUrl.origin}`,
     "connect-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'none'",

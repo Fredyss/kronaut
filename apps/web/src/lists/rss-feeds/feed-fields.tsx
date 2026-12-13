@@ -1,12 +1,10 @@
+import { Textarea } from '@kronaut/ui';
 import { useId } from 'react';
 import { useLocale } from '../../base/locale/context.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import { FEED_TEMPLATE_MAX, type FeedMode, PLACEHOLDERS } from './feeds.ts';
-
-const TEXT_AREA =
-  'min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring aria-invalid:border-destructive';
 
 const PLACEHOLDER_TEXT: Readonly<Record<(typeof PLACEHOLDERS)[number], () => string>> = {
   title: () => settingsText.settings_feed_placeholder_title(),
@@ -216,14 +214,14 @@ export function TemplateField({
       <label htmlFor={id} className="font-medium">
         {settingsText.settings_feed_template()}
       </label>
-      <textarea
+      <Textarea
         id={id}
         value={template}
         maxLength={FEED_TEMPLATE_MAX}
         aria-invalid={error === undefined ? undefined : true}
         aria-describedby={error === undefined ? listId : `${listId} ${errorId}`}
         onChange={(event) => onChange(event.currentTarget.value)}
-        className={TEXT_AREA}
+        className="min-h-24"
       />
       <FieldError id={errorId} message={error} />
       <div id={listId} className="text-muted-foreground">

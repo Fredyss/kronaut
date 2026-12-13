@@ -22,7 +22,8 @@
       "!packages/i18n/src/paraglide-settings",
       "!packages/i18n/src/paraglide-integrations",
       "!packages/i18n/src/paraglide-system",
-      "!packages/i18n/src/paraglide-analytics"
+      "!packages/i18n/src/paraglide-analytics",
+      "!packages/i18n/src/paraglide-review"
     ]
   },
   "plugins": [

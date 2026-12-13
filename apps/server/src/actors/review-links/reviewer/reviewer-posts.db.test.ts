@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -5,14 +6,18 @@ import {
   accountB,
   call,
   create,
+  db,
   doc,
   draft,
   fake,
+  internal,
   ownerAuth,
+  ownerId,
   readyMedia,
   requested,
   startPosts,
   stopPosts,
+  workspaceId,
 } from '../../../flow/posts/testing.ts';
 import { ConsentTestSettings } from '../../../policy/approval-policy/consent/testing.ts';
 import {
@@ -64,6 +69,43 @@ function textOf(item: { doc: Record<string, unknown> } | undefined): string {
   return JSON.stringify(item?.doc ?? null);
 }
 
+async function attachVideo(postId: string, position: number, purgedAt: Date | null) {
+  const storageKey = randomBytes(32).toString('hex');
+  const post = internal(postId);
+  await db.withTenant(workspaceId, { kind: 'user', id: ownerId }, async (trx) => {
+    const item = await trx
+      .selectFrom('variant_items')
+      .select(['workspace_id', 'id'])
+      .where('post_id', '=', post)
+      .where('role', '=', 'main')
+      .executeTakeFirstOrThrow();
+    const asset = await trx
+      .insertInto('media_assets')
+      .values({
+        workspace_id: item.workspace_id,
+        kind: 'video',
+        state: 'ready',
+        storage_key: storageKey,
+        sha256: randomBytes(32),
+        mime: 'video/mp4',
+        bytes: '10',
+        original_purged_at: purgedAt,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .insertInto('item_media')
+      .values({
+        workspace_id: item.workspace_id,
+        item_id: item.id,
+        media_asset_id: asset.id,
+        position,
+      })
+      .execute();
+  });
+  return storageKey;
+}
+
 const varied = () => ({
   items: [
     { doc: doc('Default'), media: [{ mediaId: readyMedia, altText: 'Default alt' }] },
@@ -100,6 +142,21 @@ describe('a reviewer reading the posts of a link', () => {
     const left = exp - Date.now() / 1000;
     expect(left).toBeGreaterThan(500);
     expect(left).toBeLessThanOrEqual(600);
+  });
+
+  it('gives a video a playable URL while its original is kept, and none once it is purged', async () => {
+    const post = await create(ownerAuth, draft());
+    const kept = await attachVideo(post.id, 0, null);
+    await attachVideo(post.id, 1, new Date());
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(link.token));
+
+    const [playable, purged] = shown?.destinations[0]?.items[0]?.media ?? [];
+    expect(playable).toMatchObject({ kind: 'video', previewUrl: null });
+    expect(playable?.playUrl).toContain(kept);
+    const exp = Number(new URL(playable?.playUrl ?? 'http://x').searchParams.get('exp'));
+    expect(exp - Date.now() / 1000).toBeLessThanOrEqual(600);
+    expect(purged).toMatchObject({ kind: 'video', playUrl: null });
   });
 
   it('leaves out deleted posts and never shows a post outside the set', async () => {

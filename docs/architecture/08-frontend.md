@@ -137,7 +137,7 @@
   - emoji / cropper / AI / charts lazy, ≤ 40 KB each
   - INP < 100 ms with 500 posts/week
   - no prod source maps
-- **Public review pages:** server-rendered escaped HTML, token → cookie exchange, `noindex`, near-zero JS.
+- **Review page** (`/review`, for a review link's invitee, ADR-0090): a lazy route of the SPA under the strict CSP, `noindex` and `no-referrer`. It trades the token in the URL fragment for the reviewer cookie and drops the fragment from the address bar. It shows the link's posts as they stand, a code step that unlocks deciding for 12 hours on a deciding link, the decisions with the "your approval won't add a vote" note, and comments. It reads the posts again every 8 minutes, before their 10-minute media URLs end. Its strings are the `review` route catalog.
 - **Mobile and extension:**
   - A PWA for review/approve/status (Phase 3).
   - The extension does share-current-page only (WXT, later). It never reads third-party cookies.
@@ -147,7 +147,7 @@
 - **Locales:**
   - `en` (source), `sk`, `cs`.
   - Stored per user (`users.locale`); the first visit falls back to `Accept-Language`.
-  - No locale in URLs (the app is behind login). Public review pages use the viewer's `Accept-Language`.
+  - No locale in URLs (the app is behind login). The review page starts in the language the link's creator picked, else the browser's, and the reviewer can switch.
 - **Bundles:** only the active locale ships. Paraglide compiles one module per locale, so sk/cs add 0 KB to an English session. CI fails on a missing key in any locale.
 - **Route catalogs:** the strings of a lazy route ship with that route, not with the shell.
   - Each group (`compose`, `calendar`, `media`, `inbox`, `settings`) is its own Paraglide project, `messages/<group>/{en,sk,cs}.json`, compiled to `src/paraglide-<group>/`, next to the shell project and the CLI one.

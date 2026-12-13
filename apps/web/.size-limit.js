@@ -21,6 +21,7 @@ const ROUTE_CATALOGS = [
   ['integrations', '8 KB'],
   ['system', '8 KB'],
   ['analytics', '8 KB'],
+  ['review', '8 KB'],
 ].flatMap(([group, limit]) =>
   ['en', 'sk', 'cs'].map((locale) => [
     `${group}-${locale} messages JS`,
@@ -52,6 +53,7 @@ const LAZY = {
   'API key settings route JS': ['integrations-api-keys', '40 KB'],
   'system settings route JS': ['system', '40 KB'],
   'analytics route JS': ['analytics', '40 KB'],
+  'review route JS': ['review', '40 KB'],
   'notifications panel JS': ['panel', '10 KB'],
   'editor JS': ['editor', '130 KB'],
   'text limits JS': ['text-limits', '5 KB'],

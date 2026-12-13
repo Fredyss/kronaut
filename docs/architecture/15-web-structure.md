@@ -11,7 +11,7 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 | Tier | Tier folder | Features | Owns |
 |---|---|---|---|
 | 1. Pages | `pages/` | `post-page`, `channels-page`, `groups-page`, `analytics-page`, `shell`, `settings` | Pages that put several features on one screen (the group settings page lists channels in each group's members dialog; the Analytics page sits beside the brand and group filters), the app chrome, the account and notification settings |
-| 2. Views | `views/` | `calendar`, `approvals`, `evergreen` | The planning calendar, approval requests and decisions, the evergreen section |
+| 2. Views | `views/` | `calendar`, `approvals`, `evergreen`, `review` | The planning calendar, approval requests and decisions, the evergreen section, the review page a link's invitee opens |
 | 3. Actions | `actions/` | `post-actions`, `post-import`, `notifications` | Post menus and dialogs that open the composer, the CSV import dialog, the notification bell and panel |
 | 4. Lists | `lists/` | `inbox`, `media`, `system`, `rss-feeds`, `api-keys` | The needs-action inbox, the media library, system status, RSS feeds, API keys |
 | 5. Composer | `composer/` | `compose` | Drafting, editing, scheduling and submitting a post |
@@ -35,7 +35,7 @@ The tier check reads production value imports: a feature folder imports only low
 
 - **`app.tsx`** builds the route tree: paths, `validateSearch`, `beforeLoad`, and which route file each route loads, lazily unless the page is in the shell. It also creates the query client and the router. The settings pages are defined in **`settings-routes.tsx`**, which `app.tsx` mounts under its app route.
 - **`routes/`** holds one file per page, which re-exports that page from its feature, including `not-found.tsx` (from `shell/`), plus `locale-root.tsx`, the locale gate around the router. The pages that `settings-routes.tsx` loads have theirs in `routes/settings/`, so neither folder passes the 25-file limit; a file keeps its name there, and so does its chunk.
-- **`i18n/`** holds the message catalogs of the route groups (`compose`, `calendar`, `media`, `inbox`, `settings`, `integrations`, `system`, `analytics`). A file imports a group only if every route that loads it belongs to that group (checked by `i18n/route-catalogs.test.ts`).
+- **`i18n/`** holds the message catalogs of the route groups (`compose`, `calendar`, `media`, `inbox`, `settings`, `integrations`, `system`, `analytics`, `review`). A file imports a group only if every route that loads it belongs to that group (checked by `i18n/route-catalogs.test.ts`).
 - **`main.tsx`** applies the theme and renders the app. The `src` root holds only these three files, `styles.css`, `routes/`, `i18n/`, `base/` and the tier folders (checked).
 
 Each file in `routes/` and `i18n/` is a node of its own in the folder check, so `app.tsx` and `settings-routes.tsx` loading every page is no loop, but a feature importing a route file that imports the feature is.

@@ -119,6 +119,7 @@ export async function reviewPosts(
   const posts = await loadPosts(trx, workspaceId, postIds);
   const ids = posts.map((post) => post.id);
   if (ids.length === 0) return [];
+  for (const postId of ids) ctx.authorize('posts:read', { workspaceId, postId });
   const destinations = await loadDestinations(trx, workspaceId, ids);
   const items = await loadItems(trx, workspaceId, ids);
   const media = await loadItemMedia(trx, deps.previews, workspaceId, items);
