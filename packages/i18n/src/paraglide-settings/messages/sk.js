@@ -141,6 +141,7 @@
 /** @typedef {{}} Settings_Review_Links_ActiveInputs */
 /** @typedef {{}} Settings_Review_Links_Can_CommentInputs */
 /** @typedef {{}} Settings_Review_Links_Can_DecideInputs */
+/** @typedef {{}} Settings_Review_Links_Can_Decide_OnlyInputs */
 /** @typedef {{}} Settings_Review_Links_EmptyInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_EndedInputs */
 /** @typedef {{}} Settings_Review_Links_ExpiredInputs */
@@ -873,6 +874,10 @@ export const settings_review_links_can_comment = /** @type {(inputs: Settings_Re
 
 export const settings_review_links_can_decide = /** @type {(inputs: Settings_Review_Links_Can_DecideInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Môže schvaľovať a komentovať`)
+};
+
+export const settings_review_links_can_decide_only = /** @type {(inputs: Settings_Review_Links_Can_Decide_OnlyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Môže schvaľovať`)
 };
 
 export const settings_review_links_empty = /** @type {(inputs: Settings_Review_Links_EmptyInputs) => LocalizedString} */ () => {

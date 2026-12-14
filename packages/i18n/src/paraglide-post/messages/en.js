@@ -5,9 +5,12 @@
 /** @typedef {{}} Comments_Author_Reviewer_UnnamedInputs */
 /** @typedef {{}} Comments_EmptyInputs */
 /** @typedef {{}} Comments_FailedInputs */
+/** @typedef {{}} Comments_ForbiddenInputs */
 /** @typedef {{}} Comments_LabelInputs */
 /** @typedef {{}} Comments_MoreInputs */
 /** @typedef {{}} Comments_Not_SentInputs */
+/** @typedef {{}} Comments_Parent_GoneInputs */
+/** @typedef {{}} Comments_Post_GoneInputs */
 /** @typedef {{}} Comments_ReplyInputs */
 /** @typedef {{}} Comments_Reply_CancelInputs */
 /** @typedef {{}} Comments_Reply_LabelInputs */
@@ -42,6 +45,10 @@ export const comments_failed = /** @type {(inputs: Comments_FailedInputs) => Loc
 	return /** @type {LocalizedString} */ (`The comments couldn't be loaded.`)
 };
 
+export const comments_forbidden = /** @type {(inputs: Comments_ForbiddenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can no longer comment here.`)
+};
+
 export const comments_label = /** @type {(inputs: Comments_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Add a comment`)
 };
@@ -52,6 +59,14 @@ export const comments_more = /** @type {(inputs: Comments_MoreInputs) => Localiz
 
 export const comments_not_sent = /** @type {(inputs: Comments_Not_SentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your comment wasn't sent. Try again.`)
+};
+
+export const comments_parent_gone = /** @type {(inputs: Comments_Parent_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The comment you're answering was deleted. Send your text as a new comment instead.`)
+};
+
+export const comments_post_gone = /** @type {(inputs: Comments_Post_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This post was deleted, so your comment wasn't sent.`)
 };
 
 export const comments_reply = /** @type {(inputs: Comments_ReplyInputs) => LocalizedString} */ () => {

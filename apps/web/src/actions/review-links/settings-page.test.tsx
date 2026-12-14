@@ -84,6 +84,20 @@ describe('review link settings', () => {
     expect(within(expired).queryByRole('button', { name: 'Revoke' })).toBeNull();
   });
 
+  it.each([
+    [true, true, 'Can approve and comment'],
+    [true, false, 'Can approve'],
+    [false, true, 'Can comment'],
+    [false, false, 'Read only'],
+  ])(
+    'says what a link with decide %s and comment %s allows',
+    async (canDecide, canComment, text) => {
+      mount('editor', [link('ana', { canDecide, canComment })]);
+      const item = await row('ana@example.test');
+      expect(within(item).getByText(`Active · ${text} · 2 posts`)).toBeTruthy();
+    },
+  );
+
   it('revokes a link only after the member confirms', async () => {
     const { revoked } = mount('owner', [link('ana')]);
     const item = await row('ana@example.test');

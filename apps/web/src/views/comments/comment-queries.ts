@@ -1,5 +1,10 @@
 import { type Client, type CommentsListResponse, commentsCreate, commentsList } from '@kronaut/sdk';
-import { infiniteQueryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  infiniteQueryOptions,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
@@ -9,6 +14,12 @@ export type PostComment = CommentsListResponse['items'][number];
 export interface Thread {
   readonly root: PostComment;
   readonly replies: readonly PostComment[];
+}
+
+const REFRESH_MS = 30_000;
+
+export function refreshDelay(): number | false {
+  return document.visibilityState === 'visible' ? REFRESH_MS : false;
 }
 
 function commentsKey(workspaceId: string, postId: string) {
@@ -24,7 +35,24 @@ export function commentsQuery(client: Client, workspaceId: string, postId: strin
     },
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
+    refetchInterval: refreshDelay,
   });
+}
+
+export function flatten(pages: readonly { readonly items: readonly PostComment[] }[]) {
+  const all = pages.flatMap((page) => page.items);
+  const last = new Map(all.map((comment, index) => [comment.id, index]));
+  return all.filter((comment, index) => last.get(comment.id) === index);
+}
+
+type Cached = InfiniteData<CommentsListResponse, string | null>;
+
+function withComment(data: Cached | undefined, created: PostComment): Cached | undefined {
+  if (data === undefined || data.pages.length === 0) return data;
+  const pages = data.pages.map((page, index) =>
+    index === data.pages.length - 1 ? { ...page, items: [...page.items, created] } : page,
+  );
+  return { ...data, pages };
 }
 
 export function threads(comments: readonly PostComment[]): Thread[] {
@@ -59,14 +87,20 @@ export function useAddComment(workspaceId: string, postId: string) {
   const queryClient = useQueryClient();
   const keyed = useRef<Keyed | null>(null);
   return useMutation({
-    mutationFn: (comment: NewComment) => {
+    mutationFn: async (comment: NewComment) => {
       keyed.current = keyFor(keyed.current, JSON.stringify([comment.parentId, comment.body]));
       const headers = idempotency(keyed.current);
-      return commentsCreate({ client, path: { workspaceId, postId }, headers, body: comment });
+      return (
+        await commentsCreate({ client, path: { workspaceId, postId }, headers, body: comment })
+      ).data;
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
       keyed.current = null;
-      return queryClient.invalidateQueries({ queryKey: commentsKey(workspaceId, postId) });
+      const key = commentsKey(workspaceId, postId);
+      const more = queryClient.getQueryData<Cached>(key)?.pages.at(-1)?.nextCursor != null;
+      queryClient.setQueryData<Cached>(key, (data) => withComment(data, response));
+      // A refetch of the loaded pages would drop the new comment while its own page isn't loaded.
+      return more ? undefined : queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }

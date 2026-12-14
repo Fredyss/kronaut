@@ -7,9 +7,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Comments_Author_Reviewer_UnnamedInputs */
 /** @typedef {{}} Comments_EmptyInputs */
 /** @typedef {{}} Comments_FailedInputs */
+/** @typedef {{}} Comments_ForbiddenInputs */
 /** @typedef {{}} Comments_LabelInputs */
 /** @typedef {{}} Comments_MoreInputs */
 /** @typedef {{}} Comments_Not_SentInputs */
+/** @typedef {{}} Comments_Parent_GoneInputs */
+/** @typedef {{}} Comments_Post_GoneInputs */
 /** @typedef {{}} Comments_ReplyInputs */
 /** @typedef {{}} Comments_Reply_CancelInputs */
 /** @typedef {{}} Comments_Reply_LabelInputs */
@@ -114,6 +117,21 @@ export const comments_failed = /** @type {((inputs?: Comments_FailedInputs, opti
 /**
 * | output |
 * | --- |
+* | "You can no longer comment here." |
+*
+* @param {Comments_ForbiddenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const comments_forbidden = /** @type {((inputs?: Comments_ForbiddenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Comments_ForbiddenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.comments_forbidden(inputs)
+	if (locale === "cs") return __cs.comments_forbidden(inputs)
+	return __en.comments_forbidden(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Add a comment" |
 *
 * @param {Comments_LabelInputs} inputs
@@ -155,6 +173,36 @@ export const comments_not_sent = /** @type {((inputs?: Comments_Not_SentInputs, 
 	if (locale === "sk") return __sk.comments_not_sent(inputs)
 	if (locale === "cs") return __cs.comments_not_sent(inputs)
 	return __en.comments_not_sent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The comment you're answering was deleted. Send your text as a new comment instead." |
+*
+* @param {Comments_Parent_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const comments_parent_gone = /** @type {((inputs?: Comments_Parent_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Comments_Parent_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.comments_parent_gone(inputs)
+	if (locale === "cs") return __cs.comments_parent_gone(inputs)
+	return __en.comments_parent_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This post was deleted, so your comment wasn't sent." |
+*
+* @param {Comments_Post_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const comments_post_gone = /** @type {((inputs?: Comments_Post_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Comments_Post_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.comments_post_gone(inputs)
+	if (locale === "cs") return __cs.comments_post_gone(inputs)
+	return __en.comments_post_gone(inputs)
 });
 /**
 * | output |

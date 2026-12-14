@@ -388,6 +388,7 @@
   "settings_review_links_expired": "Platnost skončila",
   "settings_review_links_revoked": "Zrušený",
   "settings_review_links_can_decide": "Může schvalovat a komentovat",
+  "settings_review_links_can_decide_only": "Může schvalovat",
   "settings_review_links_can_comment": "Může komentovat",
   "settings_review_links_read_only": "Jen ke čtení",
   "settings_review_links_posts": [

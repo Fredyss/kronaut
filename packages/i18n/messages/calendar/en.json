@@ -233,6 +233,16 @@
       }
     }
   ],
+  "calendar_share_intro_view": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One person outside the workspace sees this post as it stands.",
+        "countPlural=*": "One person outside the workspace sees these {count} posts as they stand."
+      }
+    }
+  ],
   "calendar_share_email": "Their email",
   "calendar_share_email_hint": "Someone who isn't a member of this workspace. We email them the link.",
   "calendar_share_name": "Their name (optional)",

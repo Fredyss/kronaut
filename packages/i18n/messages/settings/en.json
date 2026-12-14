@@ -376,6 +376,7 @@
   "settings_review_links_expired": "Expired",
   "settings_review_links_revoked": "Revoked",
   "settings_review_links_can_decide": "Can approve and comment",
+  "settings_review_links_can_decide_only": "Can approve",
   "settings_review_links_can_comment": "Can comment",
   "settings_review_links_read_only": "Read only",
   "settings_review_links_posts": [

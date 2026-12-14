@@ -40,6 +40,10 @@ interface CheckProps {
 function Check({ label, hint, error, checked, onChange }: CheckProps) {
   const id = useId();
   const hintId = useId();
+  const errorId = useId();
+  const describedBy = [hint === undefined ? null : hintId, error === undefined ? null : errorId]
+    .filter((part) => part !== null)
+    .join(' ');
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-3">
@@ -48,7 +52,7 @@ function Check({ label, hint, error, checked, onChange }: CheckProps) {
           type="checkbox"
           className="size-4"
           checked={checked}
-          aria-describedby={hint === undefined ? undefined : hintId}
+          aria-describedby={describedBy === '' ? undefined : describedBy}
           aria-invalid={error === undefined ? undefined : true}
           onChange={(event) => onChange(event.currentTarget.checked)}
         />
@@ -61,7 +65,11 @@ function Check({ label, hint, error, checked, onChange }: CheckProps) {
           {hint}
         </p>
       )}
-      {error === undefined ? null : <p className="ps-7 text-destructive text-sm">{error}</p>}
+      {error === undefined ? null : (
+        <p id={errorId} className="ps-7 text-destructive text-sm">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

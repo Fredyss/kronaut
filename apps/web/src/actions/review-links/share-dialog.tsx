@@ -1,7 +1,13 @@
 import { Button, Modal, SecretDialog } from '@kronaut/ui';
 import { type FormEvent, useId, useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
-import { detailCodes, errorCode, errorStatus, needsReauth } from '../../base/api/errors.ts';
+import {
+  detailCodes,
+  errorCode,
+  errorDetails,
+  errorStatus,
+  needsReauth,
+} from '../../base/api/errors.ts';
 import { browserTimeZone } from '../../base/locale/browser.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
@@ -35,8 +41,17 @@ const FIELD_CODES: Readonly<Record<string, readonly [keyof FieldErrors, () => st
   mail_unavailable: ['decide', () => calendarText.calendar_share_mail_unavailable()],
 };
 
+function emailRefused(error: unknown): boolean {
+  const status = errorStatus(error);
+  return (
+    (status === 400 || status === 422) &&
+    errorDetails(error).some((detail) => detail.path === 'body.inviteeEmail')
+  );
+}
+
 function serverErrors(error: unknown, canDecide: boolean) {
   const fields: FieldErrors = {};
+  if (emailRefused(error)) fields.email = calendarText.calendar_share_email_invalid();
   for (const code of detailCodes(error)) {
     const field = FIELD_CODES[code];
     if (field !== undefined) fields[field[0]] = field[1]();
@@ -110,11 +125,11 @@ function useShareForm(
   onMade: (made: Made) => void,
 ) {
   const { locale } = useLocale();
-  const [today] = useState(() => Temporal.Now.plainDateISO(browserTimeZone()));
-  const [draft, setDraft] = useState<ShareDraft>(() => emptyDraft(locale, today));
+  const [now] = useState(() => Temporal.Now.zonedDateTimeISO(browserTimeZone()));
+  const [draft, setDraft] = useState<ShareDraft>(() => emptyDraft(locale, now.toPlainDate()));
   const [checked, setChecked] = useState(false);
   const { create, send, password, pending } = useCreate(workspaceId, onMade);
-  const problems = shareProblems(draft, today);
+  const problems = shareProblems(draft, now);
   const server =
     create.error === null || password !== null ? null : serverErrors(create.error, draft.canDecide);
   const submit = (event: FormEvent) => {
@@ -127,7 +142,7 @@ function useShareForm(
   return {
     draft,
     change: (change: Partial<ShareDraft>) => setDraft((current) => ({ ...current, ...change })),
-    bounds: expiryBounds(today),
+    bounds: expiryBounds(now),
     errors: fieldErrors(problems, checked, server?.fields),
     general: server?.general ?? null,
     pending,
@@ -184,7 +199,9 @@ export function ShareDialog({ workspaceId, postIds, onClose, onShared }: ShareDi
           {calendarText.calendar_share_action()}
         </h2>
         <p className="text-muted-foreground text-sm">
-          {calendarText.calendar_share_intro({ count: postIds.length })}
+          {form.draft.canComment
+            ? calendarText.calendar_share_intro({ count: postIds.length })
+            : calendarText.calendar_share_intro_view({ count: postIds.length })}
         </p>
         <fieldset disabled={form.pending} className="contents">
           <ShareFields
