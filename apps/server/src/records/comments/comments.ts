@@ -3,6 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import { cursorAfter } from '../../base/http/cursor-page.ts';
+import { invalid } from '../../base/http/issues.ts';
 
 const COMMENT_BODY_MAX = 5000;
 export const COMMENTS_MAX = 500;
@@ -120,6 +121,25 @@ export function commentPage(query: {
   return { after: cursorAfter('comment', query.cursor), limit: query.limit ?? COMMENTS_MAX };
 }
 
+// Looked up by what the viewer may see, not by deleted_at, so a comment deleted after its cursor was issued still pages.
+async function requireCursor(trx: TenantDb, view: CommentView, id: string): Promise<void> {
+  let query = trx
+    .selectFrom('comments')
+    .select('id')
+    .where('workspace_id', '=', view.workspaceId)
+    .where('post_id', '=', view.postId)
+    .where('id', '=', id);
+  const linkId = view.reviewLinkId;
+  if (linkId !== undefined) {
+    query = query.where((eb) =>
+      eb.or([eb('review_link_id', 'is', null), eb('review_link_id', '=', linkId)]),
+    );
+  }
+  if ((await query.executeTakeFirst()) === undefined) {
+    throw invalid([{ path: 'query.cursor', code: 'invalid_cursor' }]);
+  }
+}
+
 export async function listComments(
   trx: TenantDb,
   view: CommentView,
@@ -127,6 +147,7 @@ export async function listComments(
 ): Promise<CommentPage> {
   let query = visibleComments(trx, view);
   if (page.after !== null) {
+    await requireCursor(trx, view, page.after);
     query = query.where(
       sql<boolean>`(created_at, id) > (SELECT c.created_at, c.id FROM comments c
         WHERE c.workspace_id = ${view.workspaceId} AND c.id = ${page.after})`,

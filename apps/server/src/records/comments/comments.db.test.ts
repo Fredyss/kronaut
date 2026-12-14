@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
@@ -77,6 +79,20 @@ describe('comments on a post', () => {
     const rest = (await next.json()) as { items: CommentDto[]; nextCursor: string | null };
     expect(rest.items.map((c) => c.body)).toEqual(['three']);
     expect(rest.nextCursor).toBeNull();
+  });
+
+  it('answers 400 invalid_cursor for a well-formed cursor that names no comment of this post', async () => {
+    const post = await create(ownerAuth, draft());
+    await commented(post, { body: 'here' });
+    const elsewhere = await commented(await create(ownerAuth, draft(accountB)), { body: 'B' });
+    const missing = encodePublicId('comment', randomUUID());
+    for (const cursor of [elsewhere.id, missing]) {
+      const response = await call('GET', `${path(post)}?cursor=${cursor}`, ownerAuth);
+      expect(response.status).toBe(400);
+      expect((await errorOf(response)).details).toEqual([
+        { path: 'query.cursor', code: 'invalid_cursor' },
+      ]);
+    }
   });
 
   it('writes a key’s comment under the key’s name and needs comments:write', async () => {

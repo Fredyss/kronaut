@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PostDto } from '../../../flow/posts/read/dto.ts';
@@ -215,5 +217,40 @@ describe('members and keys reading comments', () => {
     const text = await response.text();
     expect(text).toContain('Jana Nováková');
     expect(text).not.toContain('@outside.test');
+  });
+});
+
+describe('a reviewer paging comments', () => {
+  it('answers 400 invalid_cursor for another link’s comment, another post’s comment and an unknown id', async () => {
+    const mine = await linked();
+    const theirs = await linked();
+    const other = await reviewerSays(theirs.cookie, theirs.post, { body: 'Theirs' });
+    const elsewhere = (await other.json()) as CommentDto;
+    const sharedResponse = await call('POST', commentsPath(mine.post), maker.auth, {
+      body: 'Member',
+    });
+    const shared = (await sharedResponse.json()) as CommentDto;
+    const linkB = await makeLink(maker.auth, [mine.post.id], {
+      inviteeEmail: 'second@outside.test',
+    });
+    const bCookie = await opened(linkB.token);
+    const bSays = await reviewerSays(bCookie, mine.post, { body: 'From link B' });
+    const fromB = (await bSays.json()) as CommentDto;
+    const missing = encodePublicId('comment', randomUUID());
+    for (const cursor of [elsewhere.id, fromB.id, missing]) {
+      const response = await asReviewer('GET', {
+        cookie: mine.cookie,
+        path: `${commentsPath(mine.post)}?cursor=${cursor}`,
+      });
+      expect(response.status).toBe(400);
+      expect((await errorOf(response)).details).toEqual([
+        { path: 'query.cursor', code: 'invalid_cursor' },
+      ]);
+    }
+    const allowed = await asReviewer('GET', {
+      cookie: mine.cookie,
+      path: `${commentsPath(mine.post)}?cursor=${shared.id}`,
+    });
+    expect(allowed.status).toBe(200);
   });
 });
