@@ -16,9 +16,9 @@ export interface ShareDraft {
 
 export type CreateBody = ReviewLinksCreateData['body'];
 
-export const DEFAULT_DAYS = 14;
+const DEFAULT_DAYS = 14;
 // The server allows 90 days from now; the end of day 89 always stays inside that.
-export const LAST_DAY = 89;
+const LAST_DAY = 89;
 export const LINK_POSTS_MAX = 100;
 export const NAME_MAX = 200;
 

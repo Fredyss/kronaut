@@ -324,6 +324,7 @@
   "web/views/calendar -> actions/post-actions/entry-actions.tsx",
   "web/views/calendar -> actions/post-import/import-button.tsx",
   "web/views/calendar -> actions/review-links/share-dialog.tsx",
+  "web/views/calendar -> actions/review-links/share-form.ts",
   "web/views/calendar -> composer/compose/load.ts",
   "web/views/calendar -> composer/compose/search.ts",
   "web/views/calendar -> content/tags/picker.tsx",

@@ -1,10 +1,9 @@
 import { Button } from '@kronaut/ui';
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { LINK_POSTS_MAX } from '../../actions/review-links/share-form.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import type { PostSummary } from '../../records/posts/queries.ts';
 import { EntryActionsContext } from './entry-menu.tsx';
-
-const LINK_POSTS_MAX = 100;
 
 interface Selection {
   readonly ids: ReadonlySet<string>;
