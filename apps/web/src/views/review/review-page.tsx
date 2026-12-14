@@ -44,8 +44,10 @@ function useOpenedSession() {
   const open = useQuery({ ...openQuery(client, token ?? ''), enabled: token !== null });
   const ready = token === null || open.isSuccess;
   const session = useQuery({ ...sessionQuery(client), enabled: ready, retry: false });
-  const closed = open.isError || isUnauthenticated(session.error);
-  return { session, closed, opening: token !== null && open.isPending };
+  const closed = isUnauthenticated(open.error) || isUnauthenticated(session.error);
+  const openFailed = open.isError && !closed;
+  const retryOpen = () => void open.refetch();
+  return { session, closed, openFailed, retryOpen, opening: token !== null && open.isPending };
 }
 
 function Header({ session }: { readonly session: ReviewSession | undefined }) {
@@ -84,19 +86,23 @@ function Message({ title, body }: { readonly title?: string; readonly body: stri
   );
 }
 
+function Retryable({ text, onRetry }: { readonly text: string; readonly onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2">
+      <p className="text-destructive text-sm">{text}</p>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+        {m.review_retry()}
+      </Button>
+    </div>
+  );
+}
+
 function Posts({ session }: { readonly session: ReviewSession }) {
   const client = useApiClient();
   const posts = useQuery(postsQuery(client));
   if (posts.isPending) return <Message body={appText.loading()} />;
   if (posts.isError) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-2">
-        <p className="text-destructive text-sm">{m.review_load_failed()}</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => void posts.refetch()}>
-          {m.review_retry()}
-        </Button>
-      </div>
-    );
+    return <Retryable text={m.review_load_failed()} onRetry={() => void posts.refetch()} />;
   }
   if (posts.data.length === 0) return <Message body={m.review_empty()} />;
   const verified = canDecideNow(session, Date.now());
@@ -115,6 +121,7 @@ function Posts({ session }: { readonly session: ReviewSession }) {
               canComment={session.canComment}
               canDecide={session.canDecide}
               verified={verified}
+              locked={session.locked}
             />
           </li>
         ))}
@@ -124,8 +131,9 @@ function Posts({ session }: { readonly session: ReviewSession }) {
 }
 
 function Body({ state }: { readonly state: ReturnType<typeof useOpenedSession> }) {
-  const { session, closed, opening } = state;
+  const { session, closed, openFailed, retryOpen, opening } = state;
   if (closed) return <Message title={m.review_closed_title()} body={m.review_closed_body()} />;
+  if (openFailed) return <Retryable text={m.review_open_failed()} onRetry={retryOpen} />;
   if (opening) return <Message body={m.review_opening()} />;
   if (session.isError) return <Message body={m.review_load_failed()} />;
   if (session.data === undefined) return <Message body={appText.loading()} />;

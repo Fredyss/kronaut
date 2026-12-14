@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorStatus } from '../../base/api/errors.ts';
 import { m } from '../../i18n/review.ts';
+import { reasonOf } from './reviewer-queries.ts';
 
 export type Choice = 'approve' | 'reject' | 'request_changes';
 
-type Problem = 'closed' | 'refused' | 'failed';
+type Problem = 'closed' | 'refused' | 'failed' | 'code_expired' | 'consent';
 
 export interface Outcome {
   readonly requestId: string;
@@ -18,21 +19,28 @@ const TEXT: Readonly<Record<Outcome['kind'], () => string>> = {
   closed: () => m.review_decide_closed(),
   refused: () => m.review_decide_refused(),
   failed: () => m.review_decide_failed(),
+  code_expired: () => m.review_decide_code_expired(),
+  consent: () => m.review_decide_consent(),
 };
+
+const CHOICES: ReadonlySet<string> = new Set<Choice>(['approve', 'reject', 'request_changes']);
 
 export function outcomeText(outcome: Outcome): string {
   return TEXT[outcome.kind]();
 }
 
 export function isProblem(outcome: Outcome): boolean {
-  return outcome.kind === 'closed' || outcome.kind === 'refused' || outcome.kind === 'failed';
+  return !CHOICES.has(outcome.kind);
 }
 
 export function problemOf(error: unknown): Problem {
   const status = errorStatus(error);
   if (status === 409 || status === 404) return 'closed';
-  if (status === 403) return 'refused';
-  return 'failed';
+  if (status !== 403) return 'failed';
+  const reason = reasonOf(error);
+  if (reason === 'otp_required') return 'code_expired';
+  if (reason === 'consent_required') return 'consent';
+  return 'refused';
 }
 
 function outcomeKey(postId: string) {
