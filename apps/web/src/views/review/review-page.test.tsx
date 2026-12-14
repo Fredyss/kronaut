@@ -420,6 +420,14 @@ describe('the review page', () => {
     await waitFor(() => expect(field.value).toBe(''));
   });
 
+  it('shows the dead-link message when a comment finds the link ended', async () => {
+    const { state } = start('/review#good-token');
+    fireEvent.change(await screen.findByLabelText('Add a comment'), { target: { value: 'Hi' } });
+    state.cookie = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Send comment' }));
+    await screen.findByText("This review link doesn't work");
+  });
+
   it.each([
     [403, 'forbidden', 'not_in_review_set', /no longer part of this link/],
     [403, 'forbidden', 'not_commenter', /doesn't allow comments/],

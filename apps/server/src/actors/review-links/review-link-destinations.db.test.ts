@@ -1,4 +1,6 @@
+import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
@@ -12,6 +14,7 @@ import {
   ownerAuth,
   startPosts,
   stopPosts,
+  workspaceId,
 } from '../../flow/posts/testing.ts';
 import { linkIdOf, makeLink } from './reviewer/testing.ts';
 
@@ -78,5 +81,52 @@ describe('removing every destination of a post in a review link', () => {
       destinations: [{ accountId: accountB, publishType: 'post' }],
     });
     expect(response.status).toBe(200);
+  });
+});
+
+describe('making a link while an edit removes the post’s destinations', () => {
+  it('waits for the edit and then refuses the link with no_destinations', async () => {
+    const post = await create(ownerAuth, draft());
+    const postId = decodePublicId('post', post.id) ?? '';
+    let finished = false;
+    let response: Response | undefined;
+    let making: Promise<void> = Promise.resolve();
+    await owner.withActor(CLI, async (trx) => {
+      await trx
+        .selectFrom('posts')
+        .select('id')
+        .where('workspace_id', '=', workspaceId)
+        .where('id', '=', postId)
+        .forNoKeyUpdate()
+        .execute();
+      const removed = await trx
+        .deleteFrom('post_destinations')
+        .where('workspace_id', '=', workspaceId)
+        .where('post_id', '=', postId)
+        .executeTakeFirst();
+      expect(removed.numDeletedRows).toBe(1n);
+      making = call('POST', 'review-links', ownerAuth, {
+        postIds: [post.id],
+        inviteeEmail: 'race@outside.test',
+        canDecide: false,
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+      }).then((answer) => {
+        finished = true;
+        response = answer;
+      });
+      while (!finished) {
+        const { rows } = await owner.withActor(CLI, (other) =>
+          sql`select 1 from pg_locks where not granted`.execute(other),
+        );
+        if (rows.length > 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    });
+    await making;
+    if (response === undefined) throw new Error('the link request never answered');
+    expect(response.status).toBe(422);
+    expect((await errorOf(response)).details).toEqual([
+      { path: 'body.postIds', code: 'no_destinations' },
+    ]);
   });
 });

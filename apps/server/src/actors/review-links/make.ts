@@ -35,6 +35,14 @@ export interface Made {
 }
 
 async function livePosts(trx: TenantDb, workspaceId: string, postIds: readonly string[]) {
+  // FOR SHARE waits for an edit that holds the post, and the next statement's snapshot then sees its destinations.
+  await trx
+    .selectFrom('posts')
+    .select('id')
+    .where('workspace_id', '=', workspaceId)
+    .where('id', 'in', postIds)
+    .forShare()
+    .execute();
   const found = await trx
     .selectFrom('posts')
     .select('id')

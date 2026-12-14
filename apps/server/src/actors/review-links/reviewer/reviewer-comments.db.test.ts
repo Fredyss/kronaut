@@ -221,7 +221,7 @@ describe('members and keys reading comments', () => {
 });
 
 describe('a reviewer paging comments', () => {
-  it('answers 400 invalid_cursor for another link’s comment, another post’s comment and an unknown id', async () => {
+  it('answers 422 invalid_cursor for another link’s comment, another post’s comment and an unknown id', async () => {
     const mine = await linked();
     const theirs = await linked();
     const other = await reviewerSays(theirs.cookie, theirs.post, { body: 'Theirs' });
@@ -242,7 +242,7 @@ describe('a reviewer paging comments', () => {
         cookie: mine.cookie,
         path: `${commentsPath(mine.post)}?cursor=${cursor}`,
       });
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(422);
       expect((await errorOf(response)).details).toEqual([
         { path: 'query.cursor', code: 'invalid_cursor' },
       ]);

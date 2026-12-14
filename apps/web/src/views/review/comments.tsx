@@ -7,7 +7,13 @@ import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
 import { commentKey, useDraft } from './drafts.ts';
-import { commentsKey, commentsPage, type ReviewComment, reasonOf } from './reviewer-queries.ts';
+import {
+  commentsKey,
+  commentsPage,
+  type ReviewComment,
+  reasonOf,
+  refreshReview,
+} from './reviewer-queries.ts';
 
 function CommentRow({ comment }: { readonly comment: ReviewComment }) {
   const format = useFormat(null);
@@ -45,6 +51,9 @@ function CommentForm({ postId }: { readonly postId: string }) {
     mutationFn: (body: string) => reviewComment({ client, path: { postId }, body: { body } }),
     meta: { authAttempt: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: commentsKey(postId) }),
+    onError: (error) => {
+      if (errorStatus(error) === 401) void refreshReview(queryClient);
+    },
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
