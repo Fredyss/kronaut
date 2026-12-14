@@ -1,5 +1,5 @@
 import { Button } from '@kronaut/ui';
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { LINK_POSTS_MAX } from '../../actions/review-links/share-form.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import type { PostSummary } from '../../records/posts/queries.ts';
@@ -9,6 +9,7 @@ interface Selection {
   readonly ids: ReadonlySet<string>;
   toggle(id: string, on: boolean): void;
   clear(): void;
+  keepOnly(listed: readonly string[]): void;
 }
 
 const SelectionContext = createContext<Selection | null>(null);
@@ -26,6 +27,11 @@ export function SelectionProvider({ children }: { readonly children: ReactNode }
           return next;
         }),
       clear: () => setIds(new Set()),
+      keepOnly: (listed) =>
+        setIds((current) => {
+          const next = new Set(listed.filter((id) => current.has(id)));
+          return next.size === current.size ? current : next;
+        }),
     }),
     [ids],
   );
@@ -35,6 +41,13 @@ export function SelectionProvider({ children }: { readonly children: ReactNode }
       <SelectionBar selection={selection} />
     </SelectionContext.Provider>
   );
+}
+
+export function PruneSelection({ listed }: { readonly listed: readonly string[] }) {
+  const selection = useContext(SelectionContext);
+  const keepOnly = selection?.keepOnly;
+  useEffect(() => keepOnly?.(listed), [keepOnly, listed]);
+  return null;
 }
 
 export function useSelectable(): boolean {

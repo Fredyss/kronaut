@@ -111,6 +111,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_Share_ForbiddenInputs */
 /** @typedef {{}} Calendar_Share_Forbidden_DecideInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_IntroInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_Intro_ViewInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_InvitedInputs */
 /** @typedef {{}} Calendar_Share_Is_MemberInputs */
 /** @typedef {{}} Calendar_Share_LanguageInputs */
@@ -1813,6 +1814,22 @@ export const calendar_share_intro = /** @type {((inputs: Calendar_Share_IntroInp
 	if (locale === "sk") return __sk.calendar_share_intro(inputs)
 	if (locale === "cs") return __cs.calendar_share_intro(inputs)
 	return __en.calendar_share_intro(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "One person outside the workspace sees this post as it stands." |
+* | * | "One person outside the workspace sees these {count} posts as they stand." |
+*
+* @param {Calendar_Share_Intro_ViewInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_intro_view = /** @type {((inputs: Calendar_Share_Intro_ViewInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Intro_ViewInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_intro_view(inputs)
+	if (locale === "cs") return __cs.calendar_share_intro_view(inputs)
+	return __en.calendar_share_intro_view(inputs)
 });
 /**
 * | output |

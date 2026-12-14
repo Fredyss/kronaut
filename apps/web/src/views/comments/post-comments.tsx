@@ -2,10 +2,17 @@ import { Button, Label, Textarea } from '@kronaut/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
+import { errorDetails, errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/post.ts';
 import { canComment } from '../../records/posts/permissions.ts';
-import { commentsQuery, type PostComment, threads, useAddComment } from './comment-queries.ts';
+import {
+  commentsQuery,
+  flatten,
+  type PostComment,
+  threads,
+  useAddComment,
+} from './comment-queries.ts';
 
 function authorName(author: PostComment['author']): string {
   switch (author.kind) {
@@ -32,6 +39,16 @@ function CommentBody({ comment }: { readonly comment: PostComment }) {
       <p className="whitespace-pre-wrap break-words text-sm">{comment.body}</p>
     </>
   );
+}
+
+function notSentText(error: unknown): string {
+  const status = errorStatus(error);
+  if (status === 422 && errorDetails(error).some((detail) => detail.path === 'body.parentId')) {
+    return m.comments_parent_gone();
+  }
+  if (status === 403) return m.comments_forbidden();
+  if (status === 404) return m.comments_post_gone();
+  return m.comments_not_sent();
 }
 
 interface FormProps {
@@ -66,7 +83,7 @@ function CommentForm({ workspaceId, postId, parentId, onDone }: FormProps) {
       <Textarea id={fieldId} name="body" rows={reply ? 2 : 3} maxLength={5000} required />
       {add.isError ? (
         <p role="alert" className="text-destructive text-sm">
-          {m.comments_not_sent()}
+          {notSentText(add.error)}
         </p>
       ) : null}
       <div className="flex gap-2">
@@ -87,6 +104,37 @@ function CommentForm({ workspaceId, postId, parentId, onDone }: FormProps) {
   );
 }
 
+interface ReplyProps {
+  readonly workspaceId: string;
+  readonly postId: string;
+  readonly parentId: string;
+}
+
+function ReplyControl({ workspaceId, postId, parentId }: ReplyProps) {
+  const [replying, setReplying] = useState(false);
+  if (!replying) {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        className="self-start"
+        onClick={() => setReplying(true)}
+      >
+        {m.comments_reply()}
+      </Button>
+    );
+  }
+  return (
+    <CommentForm
+      workspaceId={workspaceId}
+      postId={postId}
+      parentId={parentId}
+      onDone={() => setReplying(false)}
+    />
+  );
+}
+
 interface ThreadProps {
   readonly workspaceId: string;
   readonly postId: string;
@@ -96,36 +144,23 @@ interface ThreadProps {
 }
 
 function ThreadItem({ workspaceId, postId, root, replies, writable }: ThreadProps) {
-  const [replying, setReplying] = useState(false);
+  const reply = (comment: PostComment) =>
+    writable ? (
+      <ReplyControl workspaceId={workspaceId} postId={postId} parentId={comment.id} />
+    ) : null;
   return (
     <li className="flex flex-col gap-2 rounded-md bg-muted p-3">
       <CommentBody comment={root} />
+      {reply(root)}
       {replies.length === 0 ? null : (
         <ul className="flex flex-col gap-2 border-l-2 pl-3">
-          {replies.map((reply) => (
-            <li key={reply.id} className="flex flex-col gap-1">
-              <CommentBody comment={reply} />
+          {replies.map((item) => (
+            <li key={item.id} className="flex flex-col gap-1">
+              <CommentBody comment={item} />
+              {reply(item)}
             </li>
           ))}
         </ul>
-      )}
-      {!writable ? null : replying ? (
-        <CommentForm
-          workspaceId={workspaceId}
-          postId={postId}
-          parentId={root.id}
-          onDone={() => setReplying(false)}
-        />
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="self-start"
-          onClick={() => setReplying(true)}
-        >
-          {m.comments_reply()}
-        </Button>
       )}
     </li>
   );
@@ -140,7 +175,7 @@ interface PostCommentsProps {
 export function PostComments({ workspaceId, postId, role }: PostCommentsProps) {
   const client = useApiClient();
   const comments = useInfiniteQuery(commentsQuery(client, workspaceId, postId));
-  const items = threads(comments.data?.pages.flatMap((page) => page.items) ?? []);
+  const items = threads(flatten(comments.data?.pages ?? []));
   const writable = canComment(role);
   return (
     <section className="flex flex-col gap-3">

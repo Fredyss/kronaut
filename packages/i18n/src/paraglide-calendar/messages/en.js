@@ -109,6 +109,7 @@
 /** @typedef {{}} Calendar_Share_ForbiddenInputs */
 /** @typedef {{}} Calendar_Share_Forbidden_DecideInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_IntroInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_Intro_ViewInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_InvitedInputs */
 /** @typedef {{}} Calendar_Share_Is_MemberInputs */
 /** @typedef {{}} Calendar_Share_LanguageInputs */
@@ -612,6 +613,12 @@ export const calendar_share_intro = /** @type {(inputs: Calendar_Share_IntroInpu
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`One person outside the workspace sees this post as it stands and can comment on it.`);
 	return /** @type {LocalizedString} */ (`One person outside the workspace sees these ${i?.count} posts as they stand and can comment on them.`)
+};
+
+export const calendar_share_intro_view = /** @type {(inputs: Calendar_Share_Intro_ViewInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`One person outside the workspace sees this post as it stands.`);
+	return /** @type {LocalizedString} */ (`One person outside the workspace sees these ${i?.count} posts as they stand.`)
 };
 
 export const calendar_share_invited = /** @type {(inputs: Calendar_Share_InvitedInputs) => LocalizedString} */ (i) => {

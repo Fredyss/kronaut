@@ -5,9 +5,12 @@
 /** @typedef {{}} Comments_Author_Reviewer_UnnamedInputs */
 /** @typedef {{}} Comments_EmptyInputs */
 /** @typedef {{}} Comments_FailedInputs */
+/** @typedef {{}} Comments_ForbiddenInputs */
 /** @typedef {{}} Comments_LabelInputs */
 /** @typedef {{}} Comments_MoreInputs */
 /** @typedef {{}} Comments_Not_SentInputs */
+/** @typedef {{}} Comments_Parent_GoneInputs */
+/** @typedef {{}} Comments_Post_GoneInputs */
 /** @typedef {{}} Comments_ReplyInputs */
 /** @typedef {{}} Comments_Reply_CancelInputs */
 /** @typedef {{}} Comments_Reply_LabelInputs */
@@ -42,6 +45,10 @@ export const comments_failed = /** @type {(inputs: Comments_FailedInputs) => Loc
 	return /** @type {LocalizedString} */ (`Komentáre sa nepodarilo načítať.`)
 };
 
+export const comments_forbidden = /** @type {(inputs: Comments_ForbiddenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tu už nemôžete komentovať.`)
+};
+
 export const comments_label = /** @type {(inputs: Comments_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pridať komentár`)
 };
@@ -52,6 +59,14 @@ export const comments_more = /** @type {(inputs: Comments_MoreInputs) => Localiz
 
 export const comments_not_sent = /** @type {(inputs: Comments_Not_SentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Komentár sa neodoslal. Skúste to znova.`)
+};
+
+export const comments_parent_gone = /** @type {(inputs: Comments_Parent_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Komentár, na ktorý odpovedáte, bol zmazaný. Pošlite text ako nový komentár.`)
+};
+
+export const comments_post_gone = /** @type {(inputs: Comments_Post_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento príspevok bol zmazaný, preto sa komentár neodoslal.`)
 };
 
 export const comments_reply = /** @type {(inputs: Comments_ReplyInputs) => LocalizedString} */ () => {

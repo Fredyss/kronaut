@@ -5,9 +5,12 @@
 /** @typedef {{}} Comments_Author_Reviewer_UnnamedInputs */
 /** @typedef {{}} Comments_EmptyInputs */
 /** @typedef {{}} Comments_FailedInputs */
+/** @typedef {{}} Comments_ForbiddenInputs */
 /** @typedef {{}} Comments_LabelInputs */
 /** @typedef {{}} Comments_MoreInputs */
 /** @typedef {{}} Comments_Not_SentInputs */
+/** @typedef {{}} Comments_Parent_GoneInputs */
+/** @typedef {{}} Comments_Post_GoneInputs */
 /** @typedef {{}} Comments_ReplyInputs */
 /** @typedef {{}} Comments_Reply_CancelInputs */
 /** @typedef {{}} Comments_Reply_LabelInputs */
@@ -42,6 +45,10 @@ export const comments_failed = /** @type {(inputs: Comments_FailedInputs) => Loc
 	return /** @type {LocalizedString} */ (`Komentáře se nepodařilo načíst.`)
 };
 
+export const comments_forbidden = /** @type {(inputs: Comments_ForbiddenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tady už nemůžete komentovat.`)
+};
+
 export const comments_label = /** @type {(inputs: Comments_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Přidat komentář`)
 };
@@ -52,6 +59,14 @@ export const comments_more = /** @type {(inputs: Comments_MoreInputs) => Localiz
 
 export const comments_not_sent = /** @type {(inputs: Comments_Not_SentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Komentář se neodeslal. Zkuste to znovu.`)
+};
+
+export const comments_parent_gone = /** @type {(inputs: Comments_Parent_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Komentář, na který odpovídáte, byl smazán. Pošlete text jako nový komentář.`)
+};
+
+export const comments_post_gone = /** @type {(inputs: Comments_Post_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento příspěvek byl smazán, proto se komentář neodeslal.`)
 };
 
 export const comments_reply = /** @type {(inputs: Comments_ReplyInputs) => LocalizedString} */ () => {

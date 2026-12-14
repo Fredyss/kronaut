@@ -105,6 +105,43 @@ describe('share for review', () => {
     expect(sent).toEqual([]);
   });
 
+  it('words the intro after the comment box', () => {
+    mount();
+    const comment = within(dialog()).getByLabelText('They can comment');
+    expect(within(dialog()).getByText(/and can comment on them\.$/)).toBeTruthy();
+    fireEvent.click(comment);
+    expect(
+      within(dialog()).getByText(
+        'One person outside the workspace sees these 2 posts as they stand.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it.each([400, 422])('puts a %s on body.inviteeEmail on the email field', async (status) => {
+    const issue = {
+      error: {
+        code: 'invalid',
+        message: '',
+        details: [{ path: 'body.inviteeEmail', code: 'invalid_string' }],
+      },
+    };
+    mount(() => Response.json(issue, { status }));
+    fillEmail('odd@example.test');
+    submit();
+    await within(dialog()).findByText("This isn't an email address.");
+    expect(within(dialog()).queryByRole('alert')).toBeNull();
+  });
+
+  it('points the deciding checkbox at its error', async () => {
+    mount(() => failure(422, 'unprocessable', ['mail_unavailable']));
+    fillEmail();
+    fireEvent.click(within(dialog()).getByLabelText('They can approve or reject'));
+    submit();
+    const message = await within(dialog()).findByText(/can't send email/);
+    const box = within(dialog()).getByLabelText('They can approve or reject');
+    expect(box.getAttribute('aria-describedby')?.split(' ')).toContain(message.id);
+  });
+
   it('makes one link for the posts, in the reader language, and shows it once', async () => {
     const { sent, onShared } = mount();
     fillEmail();

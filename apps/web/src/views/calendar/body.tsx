@@ -22,7 +22,7 @@ import { CalendarCompose, EntryActionsProvider } from './entry-actions.tsx';
 import { ListView } from './list-view.tsx';
 import { MonthGrid } from './month-view.tsx';
 import type { CalendarView } from './search.ts';
-import { SelectionProvider } from './selection.tsx';
+import { PruneSelection, SelectionProvider } from './selection.tsx';
 import type { VisibleRange } from './time.ts';
 import { TimeGrid } from './time-grid.tsx';
 import { UndoNotice } from './undo.tsx';
@@ -31,6 +31,8 @@ import { type Mover, useMover } from './use-mover.ts';
 const CALENDAR_POLL_MS = 30_000;
 
 type Summary = PostSummary;
+
+const idOf = (post: Summary) => post.id;
 
 function calendarPollDelay(items: readonly Summary[] | undefined, now: number): number | false {
   let soonest: number | false = false;
@@ -102,6 +104,11 @@ function CalendarContent({
   const drafts = useQuery(draftsQuery(client, workspaceId, filter));
   const items = posts.data?.items;
   const entries = useMemo(() => byDay(items ?? [], formats.timeZone), [items, formats.timeZone]);
+  const draftItems = drafts.data?.items;
+  const listed = useMemo(
+    () => [...(items ?? []), ...(draftItems ?? [])].map(idOf),
+    [items, draftItems],
+  );
   if (posts.data === undefined) {
     return posts.isError ? (
       <p role="alert" className="text-destructive text-sm">
@@ -131,6 +138,7 @@ function CalendarContent({
       ) : (
         <TimeGrid {...grid} />
       )}
+      {view === 'list' ? <PruneSelection listed={listed} /> : null}
       {view === 'list' ? <DraftsSection drafts={drafts} formats={formats} role={role} /> : null}
     </>
   );

@@ -19,7 +19,8 @@ function statusText(status: ReviewLink['status']): string {
 }
 
 function rightsText(link: ReviewLink): string {
-  if (link.canDecide) return settingsText.settings_review_links_can_decide();
+  if (link.canDecide && link.canComment) return settingsText.settings_review_links_can_decide();
+  if (link.canDecide) return settingsText.settings_review_links_can_decide_only();
   if (link.canComment) return settingsText.settings_review_links_can_comment();
   return settingsText.settings_review_links_read_only();
 }

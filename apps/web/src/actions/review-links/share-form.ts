@@ -17,8 +17,8 @@ export interface ShareDraft {
 export type CreateBody = ReviewLinksCreateData['body'];
 
 const DEFAULT_DAYS = 14;
-// The server allows 90 days from now; the end of day 89 always stays inside that.
 const LAST_DAY = 89;
+const WINDOW_MAX_HOURS = 24 * 90;
 export const LINK_POSTS_MAX = 100;
 export const NAME_MAX = 200;
 
@@ -35,18 +35,27 @@ export function emptyDraft(language: LinkLanguage, today: Temporal.PlainDate): S
   };
 }
 
-export function expiryBounds(today: Temporal.PlainDate) {
-  return { min: today.toString(), max: today.add({ days: LAST_DAY }).toString() };
+function endOfDay(day: Temporal.PlainDate, timeZone: string): Temporal.ZonedDateTime {
+  return day.add({ days: 1 }).toZonedDateTime(timeZone).subtract({ seconds: 1 });
 }
 
-function inRange(value: string, today: Temporal.PlainDate): boolean {
+// The server measures 90 × 24 h from now; across a fall-back the end of day 89 can lie an hour past it.
+export function expiryBounds(now: Temporal.ZonedDateTime) {
+  const today = now.toPlainDate();
+  const limit = now.add({ hours: WINDOW_MAX_HOURS });
+  const last = today.add({ days: LAST_DAY });
+  const fits = Temporal.ZonedDateTime.compare(endOfDay(last, now.timeZoneId), limit) <= 0;
+  return { min: today.toString(), max: (fits ? last : last.subtract({ days: 1 })).toString() };
+}
+
+function inRange(value: string, now: Temporal.ZonedDateTime): boolean {
   let day: Temporal.PlainDate;
   try {
     day = Temporal.PlainDate.from(value, { overflow: 'reject' });
   } catch {
     return false;
   }
-  const { min, max } = expiryBounds(today);
+  const { min, max } = expiryBounds(now);
   return (
     Temporal.PlainDate.compare(day, Temporal.PlainDate.from(min)) >= 0 &&
     Temporal.PlainDate.compare(day, Temporal.PlainDate.from(max)) <= 0
@@ -55,7 +64,7 @@ function inRange(value: string, today: Temporal.PlainDate): boolean {
 
 export function shareProblems(
   draft: ShareDraft,
-  today: Temporal.PlainDate,
+  now: Temporal.ZonedDateTime,
 ): Partial<Record<ShareField, ShareProblem>> {
   const email = draft.email.trim();
   return {
@@ -64,7 +73,7 @@ export function shareProblems(
       : EMAIL.test(email)
         ? {}
         : { email: 'email_invalid' as const }),
-    ...(inRange(draft.expiresOn, today) ? {} : { expiry: 'expiry_range' as const }),
+    ...(inRange(draft.expiresOn, now) ? {} : { expiry: 'expiry_range' as const }),
   };
 }
 
@@ -81,11 +90,9 @@ export function shareBody(
     canComment: draft.canComment,
     canDecide: draft.canDecide,
     language: draft.language,
-    expiresAt: Temporal.PlainDate.from(draft.expiresOn)
-      .add({ days: 1 })
-      .toZonedDateTime(timeZone)
-      .subtract({ seconds: 1 })
-      .toString({ timeZoneName: 'never' }),
+    expiresAt: endOfDay(Temporal.PlainDate.from(draft.expiresOn), timeZone).toString({
+      timeZoneName: 'never',
+    }),
   };
 }
 
