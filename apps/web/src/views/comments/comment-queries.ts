@@ -49,7 +49,7 @@ export function threads(comments: readonly PostComment[]): Thread[] {
   return [...grouped.values()];
 }
 
-export interface NewComment {
+interface NewComment {
   readonly body: string;
   readonly parentId?: string;
 }
