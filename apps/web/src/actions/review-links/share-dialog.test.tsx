@@ -135,15 +135,51 @@ describe('share for review', () => {
     ).toBeTruthy();
   });
 
-  it('puts a member address error on the email field', async () => {
-    mount(() => failure(422, 'unprocessable', ['is_member']));
+  const FIELD_ERRORS = [
+    [
+      'is_member',
+      'Their email',
+      'This person is a member of the workspace. Members review in the app.',
+    ],
+    ['in_past', 'The link works until', 'Pick a day from today up to 90 days ahead.'],
+    ['too_long', 'The link works until', 'Pick a day from today up to 90 days ahead.'],
+    [
+      'mail_unavailable',
+      'They can approve or reject',
+      "This server can't send email, so they couldn't get a code. Turn off approving, or set up email first.",
+    ],
+  ] as const;
+
+  it.each(FIELD_ERRORS)('puts %s on the field it is about', async (code, label, message) => {
+    mount(() => failure(422, 'unprocessable', [code]));
     fillEmail();
     submit();
-    expect(
-      await within(dialog()).findByText(
-        'This person is a member of the workspace. Members review in the app.',
-      ),
-    ).toBeTruthy();
+    await within(dialog()).findByText(message);
+    const field = within(dialog()).getByLabelText(label);
+    expect(field.closest('.flex-col')?.textContent).toContain(message);
+    expect(within(dialog()).queryByRole('alert')).toBeNull();
+  });
+
+  const GENERAL_ERRORS = [
+    [
+      'no_destinations',
+      failure(422, 'unprocessable', ['no_destinations']),
+      'A post has no channel yet. Add a channel to every post first.',
+    ],
+    [
+      'not_found',
+      failure(422, 'unprocessable', ['not_found']),
+      'A post was deleted in the meantime. Refresh and try again.',
+    ],
+    ['forbidden', failure(403, 'forbidden'), "You can't share one of these posts."],
+  ] as const;
+
+  it.each(GENERAL_ERRORS)('shows %s as a message under the form', async (_, response, message) => {
+    mount(() => response.clone());
+    fillEmail();
+    submit();
+    const alert = await within(dialog()).findByRole('alert');
+    expect(alert.textContent).toBe(message);
   });
 
   it('says why a deciding link was refused', async () => {
