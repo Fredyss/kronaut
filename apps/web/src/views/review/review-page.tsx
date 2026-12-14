@@ -9,6 +9,7 @@ import { useFormat } from '../../base/locale/format.ts';
 import { m as appText } from '../../base/locale/i18n.ts';
 import { LocaleSelect } from '../../base/locale/select.tsx';
 import { m } from '../../i18n/review.ts';
+import { dropToken, heldToken } from './drafts.ts';
 import { PostCard } from './post-card.tsx';
 import {
   canDecideNow,
@@ -37,12 +38,15 @@ function useOpenedSession() {
   const client = useApiClient();
   const location = useLocation();
   const router = useRouter();
-  const [token] = useState(() => tokenFrom(location.hash));
+  const [token] = useState(() => heldToken(tokenFrom(location.hash)));
   useEffect(() => {
     if (location.hash !== '') router.history.replace(location.pathname);
   }, [location.hash, location.pathname, router]);
   const open = useQuery({ ...openQuery(client, token ?? ''), enabled: token !== null });
   const ready = token === null || open.isSuccess;
+  useEffect(() => {
+    if (open.isSuccess || isUnauthenticated(open.error)) dropToken();
+  }, [open.isSuccess, open.error]);
   const session = useQuery({ ...sessionQuery(client), enabled: ready, retry: false });
   const closed = isUnauthenticated(open.error) || isUnauthenticated(session.error);
   const openFailed = open.isError && !closed;

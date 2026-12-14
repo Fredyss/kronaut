@@ -29,6 +29,7 @@ interface State {
   commentError: Response | null;
   openFailures: number;
   locked: boolean;
+  assetId: string;
 }
 
 function session(state: State) {
@@ -44,8 +45,9 @@ function session(state: State) {
   };
 }
 
-function video(reads: number) {
+function video(reads: number, assetId: string) {
   return {
+    id: assetId,
     kind: 'video',
     width: null,
     height: null,
@@ -71,7 +73,7 @@ function posts(state: State) {
             publishType: 'post',
             state: 'draft',
             scheduledAt: null,
-            items: [{ role: 'main', doc: DOC, media: [video(state.reads)] }],
+            items: [{ role: 'main', doc: DOC, media: [video(state.reads, state.assetId)] }],
           },
         ],
         approval: state.closed
@@ -189,6 +191,7 @@ function start(entry: string) {
     commentError: null,
     openFailures: 0,
     locked: false,
+    assetId: 'media_1',
   };
   const calls: string[] = [];
   const client = createApiClient({
@@ -286,6 +289,19 @@ describe('the review page', () => {
     expect(player.currentTime).toBe(42);
   });
 
+  it('plays the new video at once when the creator swaps it mid-play', async () => {
+    const { queryClient, state } = start('/review#good-token');
+    const player = (await screen.findByLabelText('Shop tour')) as HTMLVideoElement;
+    Object.defineProperty(player, 'paused', { value: false, configurable: true });
+    state.assetId = 'media_2';
+
+    await act(() => queryClient.refetchQueries({ queryKey: ['review', 'posts'] }));
+    await screen.findByText(/Read 2/);
+    const after = screen.getByLabelText('Shop tour');
+    expect(after).not.toBe(player);
+    expect(after.getAttribute('src')).toContain('exp=2');
+  });
+
   it('reads the posts again when the video URL fails, and plays the new one', async () => {
     start('/review#good-token');
     const player = (await screen.findByLabelText('Shop tour')) as HTMLVideoElement;
@@ -371,6 +387,14 @@ describe('the review page', () => {
     expect(screen.queryByText("This review link doesn't work")).toBeNull();
     expect(router.state.location.hash).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Spring sale');
+  });
+
+  it('keeps the link open-able after a failed open and a language switch', async () => {
+    const { state } = start('/review#good-token');
+    state.openFailures = 1;
+    await screen.findByText(/couldn't be opened right now/);
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'sk' } });
     await screen.findByText('Spring sale');
   });
 

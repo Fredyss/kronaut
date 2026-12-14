@@ -1791,6 +1791,9 @@
                                                 }
                                               ]
                                             },
+                                            "id": {
+                                              "type": "string"
+                                            },
                                             "kind": {
                                               "enum": [
                                                 "image",
@@ -1835,6 +1838,7 @@
                                             }
                                           },
                                           "required": [
+                                            "id",
                                             "kind",
                                             "width",
                                             "height",

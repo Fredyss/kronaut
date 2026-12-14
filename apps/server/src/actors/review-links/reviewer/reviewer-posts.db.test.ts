@@ -156,6 +156,8 @@ describe('a reviewer reading the posts of a link', () => {
     const [playable, purged] = shown?.destinations[0]?.items[0]?.media ?? [];
     expect(playable).toMatchObject({ kind: 'video', previewUrl: null });
     expect(playable?.playUrl).toContain(kept);
+    expect(playable?.id).toMatch(/^media_/);
+    expect(playable?.id).not.toBe(purged?.id);
     const exp = Number(new URL(playable?.playUrl ?? 'http://x').searchParams.get('exp'));
     expect(exp - Date.now() / 1000).toBeLessThanOrEqual(600);
     expect(purged).toMatchObject({ kind: 'video', playUrl: null });

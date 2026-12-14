@@ -5,9 +5,19 @@ const drafts = new Map<string, string>();
 
 export const CODE_DRAFT = 'code';
 export const CODE_SENT = 'code-sent';
+const OPEN_TOKEN = 'open-token';
 
 export function commentKey(postId: string): string {
   return `comment:${postId}`;
+}
+
+export function heldToken(fromHash: string | null): string | null {
+  if (fromHash !== null) drafts.set(OPEN_TOKEN, fromHash);
+  return drafts.get(OPEN_TOKEN) ?? null;
+}
+
+export function dropToken(): void {
+  drafts.delete(OPEN_TOKEN);
 }
 
 export function clearDrafts(): void {

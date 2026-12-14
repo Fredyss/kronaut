@@ -767,6 +767,7 @@ export type ReviewPostsResponses = {
                     media: Array<{
                         altText: string | null;
                         height: number | null;
+                        id: string;
                         kind: 'image' | 'video';
                         /**
                          * A video file the page can play, while its original is kept; null for an image.
