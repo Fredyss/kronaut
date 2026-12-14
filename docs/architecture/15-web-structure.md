@@ -11,7 +11,7 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 | Tier | Tier folder | Features | Owns |
 |---|---|---|---|
 | 1. Pages | `pages/` | `post-page`, `channels-page`, `groups-page`, `analytics-page`, `shell`, `settings` | Pages that put several features on one screen (the group settings page lists channels in each group's members dialog; the Analytics page sits beside the brand and group filters), the app chrome, the account and notification settings |
-| 2. Views | `views/` | `calendar`, `approvals`, `evergreen`, `review` | The planning calendar, approval requests and decisions, the evergreen section, the review page a link's invitee opens |
+| 2. Views | `views/` | `calendar`, `approvals`, `evergreen`, `review`, `comments` | The planning calendar, approval requests and decisions, the evergreen section, the review page a link's invitee opens, a post's comment threads for members |
 | 3. Actions | `actions/` | `post-actions`, `post-import`, `notifications`, `review-links` | Post menus and dialogs that open the composer, the CSV import dialog, the notification bell and panel, the share-for-review dialog and the review link settings page |
 | 4. Lists | `lists/` | `inbox`, `media`, `system`, `rss-feeds`, `api-keys` | The needs-action inbox, the media library, system status, RSS feeds, API keys |
 | 5. Composer | `composer/` | `compose` | Drafting, editing, scheduling and submitting a post |

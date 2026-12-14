@@ -1,0 +1,20 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "comments_title": "Comments",
+  "comments_empty": "No comments yet.",
+  "comments_failed": "The comments couldn't be loaded.",
+  "comments_more": "Show more comments",
+  "comments_label": "Add a comment",
+  "comments_submit": "Send comment",
+  "comments_sending": "Sending…",
+  "comments_not_sent": "Your comment wasn't sent. Try again.",
+  "comments_verified": "Email confirmed",
+  "comments_reply": "Reply",
+  "comments_reply_label": "Your reply",
+  "comments_reply_submit": "Send reply",
+  "comments_reply_cancel": "Cancel",
+  "comments_author_member": "Team member",
+  "comments_author_key": "API key",
+  "comments_author_reviewer": "{name} (reviewer)",
+  "comments_author_reviewer_unnamed": "Reviewer"
+}

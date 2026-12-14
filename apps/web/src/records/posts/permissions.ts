@@ -31,3 +31,15 @@ const REVIEW_LINK_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'edito
 export function canShareForReview(role: string): boolean {
   return REVIEW_LINK_ROLES.has(role);
 }
+
+const COMMENT_ROLES: ReadonlySet<string> = new Set([
+  'owner',
+  'admin',
+  'editor',
+  'contributor',
+  'client',
+]);
+
+export function canComment(role: string): boolean {
+  return COMMENT_ROLES.has(role);
+}

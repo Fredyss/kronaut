@@ -22,6 +22,7 @@ const ROUTE_CATALOGS = [
   ['system', '8 KB'],
   ['analytics', '8 KB'],
   ['review', '8 KB'],
+  ['post', '8 KB'],
 ].flatMap(([group, limit]) =>
   ['en', 'sk', 'cs'].map((locale) => [
     `${group}-${locale} messages JS`,
@@ -71,6 +72,7 @@ const LAZY = {
   'repeat control JS': ['repeat-fieldset', '5 KB'],
   'CSV import JS': ['import-dialog', '10 KB'],
   'share for review JS': ['share-dialog', '10 KB'],
+  'post comments JS': ['post-comments', '10 KB'],
   'add channel JS': ['add-channel', '5 KB'],
   'standing approvals JS': ['channel-section', '5 KB'],
   'standing approvals shared JS': [['standing', 'reauthenticate', 'password-dialog'], '6 KB'],
