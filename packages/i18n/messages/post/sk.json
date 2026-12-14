@@ -1,0 +1,20 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "comments_title": "Komentáre",
+  "comments_empty": "Zatiaľ bez komentárov.",
+  "comments_failed": "Komentáre sa nepodarilo načítať.",
+  "comments_more": "Zobraziť ďalšie komentáre",
+  "comments_label": "Pridať komentár",
+  "comments_submit": "Odoslať komentár",
+  "comments_sending": "Odosielame…",
+  "comments_not_sent": "Komentár sa neodoslal. Skúste to znova.",
+  "comments_verified": "E-mail potvrdený",
+  "comments_reply": "Odpovedať",
+  "comments_reply_label": "Vaša odpoveď",
+  "comments_reply_submit": "Odoslať odpoveď",
+  "comments_reply_cancel": "Zrušiť",
+  "comments_author_member": "Člen tímu",
+  "comments_author_key": "API kľúč",
+  "comments_author_reviewer": "{name} (recenzent)",
+  "comments_author_reviewer_unnamed": "Recenzent"
+}

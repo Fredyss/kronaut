@@ -293,6 +293,7 @@
   "web/pages/post-page -> records/posts/queries.ts",
   "web/pages/post-page -> records/posts/summary.ts",
   "web/pages/post-page -> views/approvals/panel.tsx",
+  "web/pages/post-page -> views/comments/post-comments.tsx",
   "web/pages/post-page -> views/evergreen/section.tsx",
   "web/pages/settings -> i18n/settings.ts",
   "web/pages/settings -> lists/system/status.ts",
@@ -343,6 +344,8 @@
   "web/views/calendar -> records/posts/queries.ts",
   "web/views/calendar -> records/standing-approvals/covered.ts",
   "web/views/calendar -> records/standing-approvals/writes.ts",
+  "web/views/comments -> i18n/post.ts",
+  "web/views/comments -> records/posts/permissions.ts",
   "web/views/evergreen -> records/posts/queries.ts",
   "web/views/review -> i18n/review.ts",
   "web/views/review -> records/posts/doc.ts"
