@@ -4,8 +4,12 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { clearDrafts } from './drafts.ts';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearDrafts();
+});
 
 const DOC = {
   type: 'doc',
@@ -21,6 +25,10 @@ interface State {
   requestId: string;
   closed: boolean;
   decideFails: boolean;
+  decideError: Response | null;
+  commentError: Response | null;
+  openFailures: number;
+  locked: boolean;
 }
 
 function session(state: State) {
@@ -30,7 +38,7 @@ function session(state: State) {
     canDecide: true,
     language: null,
     expiresAt: '2027-01-30T10:00:00Z',
-    locked: false,
+    locked: state.locked,
     verifiedUntil: state.verifiedUntil,
     postIds: ['pst_1'],
   };
@@ -101,7 +109,13 @@ function unauthenticated(): Response {
   );
 }
 
+function failure(status: number, code: string, detail?: string): Response {
+  const details = detail === undefined ? undefined : [{ path: 'authorization', code: detail }];
+  return Response.json({ error: { code, message: 'x', details } }, { status });
+}
+
 function decide(state: State, decision: string): Response {
+  if (state.decideError !== null) return state.decideError.clone();
   if (state.decideFails) {
     state.closed = true;
     return Response.json({ error: { code: 'conflict', message: 'closed' } }, { status: 409 });
@@ -111,11 +125,24 @@ function decide(state: State, decision: string): Response {
   return Response.json({ state: state.closed ? 'rejected' : 'open' });
 }
 
-function route(state: State, method: string, path: string, body: unknown): Response {
-  if (path === '/v1/review/open') {
-    state.cookie = (body as { token: string }).token === 'good-token';
-    return state.cookie ? new Response(null, { status: 204 }) : unauthenticated();
+function open(state: State, body: unknown): Response {
+  if (state.openFailures > 0) {
+    state.openFailures -= 1;
+    return failure(503, 'unavailable');
   }
+  state.cookie = (body as { token: string }).token === 'good-token';
+  return state.cookie ? new Response(null, { status: 204 }) : unauthenticated();
+}
+
+function addComment(state: State, body: unknown): Response {
+  if (state.commentError !== null) return state.commentError.clone();
+  const created = comment(`cmt_${state.comments.length + 1}`, (body as { body: string }).body);
+  state.comments.push(created);
+  return Response.json(created, { status: 201 });
+}
+
+function route(state: State, method: string, path: string, body: unknown): Response {
+  if (path === '/v1/review/open') return open(state, body);
   if (!state.cookie) return unauthenticated();
   if (path === '/v1/review/session') return Response.json(session(state));
   if (path === '/v1/review/posts') return Response.json(posts(state));
@@ -140,9 +167,7 @@ function route(state: State, method: string, path: string, body: unknown): Respo
     return decide(state, (body as { decision: string }).decision);
   }
   if (path === '/v1/review/posts/pst_1/comments' && method === 'POST') {
-    const created = comment(`cmt_${state.comments.length + 1}`, (body as { body: string }).body);
-    state.comments.push(created);
-    return Response.json(created, { status: 201 });
+    return addComment(state, body);
   }
   if (path === '/v1/review/posts/pst_1/comments') {
     return Response.json({ items: state.comments, nextCursor: null });
@@ -160,6 +185,10 @@ function start(entry: string) {
     requestId: 'apr_1',
     closed: false,
     decideFails: false,
+    decideError: null,
+    commentError: null,
+    openFailures: 0,
+    locked: false,
   };
   const calls: string[] = [];
   const client = createApiClient({
@@ -305,5 +334,80 @@ describe('the review page', () => {
     fireEvent.change(field, { target: { value: 'Swap the photo, please' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send comment' }));
     await screen.findByText('Swap the photo, please');
+  });
+
+  it('asks for a new code when the confirmation ran out after the page loaded', async () => {
+    const { state } = start('/review#good-token');
+    await verify();
+    state.decideError = failure(403, 'forbidden', 'otp_required');
+    state.verifiedUntil = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await screen.findByText(/Your email confirmation has expired/);
+    await screen.findByRole('button', { name: 'Email me a code' });
+    expect(screen.queryByText(/can no longer decide this request/)).toBeNull();
+  });
+
+  it('gives a consent refusal its own explanation', async () => {
+    const { state } = start('/review#good-token');
+    await verify();
+    state.decideError = failure(403, 'forbidden', 'consent_required');
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await screen.findByText(/a team member has to confirm its settings/);
+  });
+
+  it('points no post card at a code step once the link is locked', async () => {
+    const { state } = start('/review#good-token');
+    state.locked = true;
+    await screen.findByText(/Too many wrong codes/);
+    await screen.findByText('This link can no longer approve or reject.');
+    expect(screen.queryByText(/Confirm your email above/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+  });
+
+  it('offers a retry, not the dead-link message, when opening fails for another reason', async () => {
+    const { state, router } = start('/review#good-token');
+    state.openFailures = 1;
+    await screen.findByText(/couldn't be opened right now/);
+    expect(screen.queryByText("This review link doesn't work")).toBeNull();
+    expect(router.state.location.hash).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Spring sale');
+  });
+
+  it('keeps the code and a comment draft across a language switch', async () => {
+    start('/review#good-token');
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    fireEvent.change(await screen.findByLabelText('Code from the email'), {
+      target: { value: '12345' },
+    });
+    fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'Half a thou' } });
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'sk' } });
+    await screen.findByText('Komentáre');
+    expect(screen.getByDisplayValue('12345')).toBeDefined();
+    expect(screen.getByDisplayValue('Half a thou')).toBeDefined();
+  });
+
+  it('clears a comment draft once it is sent', async () => {
+    start('/review#good-token');
+    const field = (await screen.findByLabelText('Add a comment')) as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: 'Swap the photo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send comment' }));
+    await screen.findByText('Swap the photo', { selector: 'p' });
+    await waitFor(() => expect(field.value).toBe(''));
+  });
+
+  it.each([
+    [403, 'forbidden', 'not_in_review_set', /no longer part of this link/],
+    [403, 'forbidden', 'not_commenter', /doesn't allow comments/],
+    [404, 'not_found', undefined, /no longer exists/],
+    [422, 'unprocessable', undefined, /was deleted/],
+    [429, 'rate_limited', undefined, /Too many comments/],
+    [500, 'internal', undefined, /wasn't sent\. Try again/],
+  ] as const)('explains a comment refused with %s %s %s', async (status, code, detail, text) => {
+    const { state } = start('/review#good-token');
+    state.commentError = failure(status, code, detail);
+    fireEvent.change(await screen.findByLabelText('Add a comment'), { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send comment' }));
+    await screen.findByText(text);
   });
 });

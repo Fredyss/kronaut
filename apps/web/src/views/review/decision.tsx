@@ -9,6 +9,7 @@ import { type ReviewApproval, refreshReview } from './reviewer-queries.ts';
 interface DecisionProps {
   readonly approval: ReviewApproval;
   readonly verified: boolean;
+  readonly locked: boolean;
   readonly outcome: Outcome | null;
   readonly onOutcome: (outcome: Outcome) => void;
 }
@@ -76,7 +77,7 @@ function Notes({ approval }: { readonly approval: ReviewApproval }) {
   );
 }
 
-export function Decision({ approval, verified, outcome, onOutcome }: DecisionProps) {
+export function Decision({ approval, verified, locked, outcome, onOutcome }: DecisionProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const decide = useMutation({
@@ -103,7 +104,9 @@ export function Decision({ approval, verified, outcome, onOutcome }: DecisionPro
           {outcomeText(problem)}
         </p>
       )}
-      {decided !== null ? null : (
+      {decided !== null ? null : locked ? (
+        <Note text={m.review_decide_locked()} />
+      ) : (
         <>
           {verified ? null : <Note text={m.review_verify_to_decide()} />}
           <Choices

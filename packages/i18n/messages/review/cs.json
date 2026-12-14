@@ -69,5 +69,13 @@
   "review_comment_failed": "Komentář se neodeslal. Zkuste to znovu.",
   "review_comment_too_many": "Přes tento odkaz přišlo příliš mnoho komentářů. Zkuste to později.",
   "review_comment_verified": "E-mail potvrzen",
-  "review_comment_team": "Tým"
+  "review_comment_team": "Tým",
+  "review_open_failed": "Odkaz se teď nepodařilo otevřít. Zkontrolujte připojení a zkuste to znovu.",
+  "review_decide_code_expired": "Platnost potvrzení e-mailu vypršela. Potvrďte e-mail znovu a pak rozhodněte.",
+  "review_decide_consent": "Tento příspěvek tu nelze schválit: nastavení musí v aplikaci potvrdit člen týmu. Můžete ale požádat o úpravy nebo komentovat.",
+  "review_decide_locked": "Přes tento odkaz už nelze schvalovat ani zamítat.",
+  "review_comment_not_in_set": "Tento příspěvek už není součástí odkazu, takže ho nelze komentovat.",
+  "review_comment_not_allowed": "Tento odkaz komentování nepovoluje.",
+  "review_comment_missing": "Tento příspěvek už neexistuje, proto se komentář neodeslal.",
+  "review_comment_parent_gone": "Komentář, na který odpovídáte, byl smazán, proto se odpověď neodeslala."
 }

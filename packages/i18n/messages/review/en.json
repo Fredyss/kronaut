@@ -67,5 +67,13 @@
   "review_comment_failed": "Your comment wasn't sent. Try again.",
   "review_comment_too_many": "Too many comments through this link. Try again later.",
   "review_comment_verified": "Email confirmed",
-  "review_comment_team": "Team"
+  "review_comment_team": "Team",
+  "review_open_failed": "The link couldn't be opened right now. Check your connection and try again.",
+  "review_decide_code_expired": "Your email confirmation has expired. Confirm your email again, then decide.",
+  "review_decide_consent": "This post can't be approved here: a team member has to confirm its settings in the app. You can still ask for changes or comment.",
+  "review_decide_locked": "This link can no longer approve or reject.",
+  "review_comment_not_in_set": "This post is no longer part of this link, so it can't be commented on.",
+  "review_comment_not_allowed": "This link doesn't allow comments.",
+  "review_comment_missing": "This post no longer exists, so your comment wasn't sent.",
+  "review_comment_parent_gone": "The comment you answered was deleted, so your reply wasn't sent."
 }
