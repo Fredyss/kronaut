@@ -379,5 +379,36 @@
   "settings_api_keys_nav": "API klíče",
   "settings_provider_guides_hint": "Návody k nastavení aplikací sítí potřebují váš e-mail v KRONAUT_INSTANCE_ADMINS.",
   "settings_provider_guides_hint_link": "Návod k vlastnímu hostování",
-  "settings_source_code_link": "Zdrojový kód"
+  "settings_source_code_link": "Zdrojový kód",
+  "settings_review_links_title": "Odkazy k posouzení",
+  "settings_review_links_intro": "Odkazy, přes které si jeden člověk mimo pracovní prostor přečte příspěvky, komentuje je a, pokud jste to povolili, schvaluje. Vytvoříte je v seznamu kalendáře.",
+  "settings_review_links_empty": "Zatím žádné odkazy k posouzení. Vyberte příspěvky v seznamu kalendáře a pošlete je k posouzení.",
+  "settings_review_links_not_allowed": "Vaše role nemůže vytvářet ani vidět odkazy k posouzení.",
+  "settings_review_links_active": "Aktivní",
+  "settings_review_links_expired": "Platnost skončila",
+  "settings_review_links_revoked": "Zrušený",
+  "settings_review_links_can_decide": "Může schvalovat a komentovat",
+  "settings_review_links_can_comment": "Může komentovat",
+  "settings_review_links_read_only": "Jen ke čtení",
+  "settings_review_links_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} příspěvek",
+        "countPlural=few": "{count} příspěvky",
+        "countPlural=*": "{count} příspěvků"
+      }
+    }
+  ],
+  "settings_review_links_until": "Platí do {when}",
+  "settings_review_links_revoked_at": "Zrušený {when}",
+  "settings_review_links_never_opened": "Zatím neotevřený",
+  "settings_review_links_last_opened": "Naposledy otevřený {when}",
+  "settings_review_links_revoke": "Zrušit",
+  "settings_review_links_revoke_title": "Zrušit odkaz pro {who}?",
+  "settings_review_links_revoke_body": "Odkaz hned přestane fungovat a schválení, která přes něj přišla k otevřeným žádostem, se přestanou počítat. Nejde to vrátit.",
+  "settings_review_links_keep": "Ponechat",
+  "settings_review_links_revoked_toast": "Odkaz pro {who} je zrušený",
+  "settings_review_links_ended": "Platnost skončila {when}"
 }

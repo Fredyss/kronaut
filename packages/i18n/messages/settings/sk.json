@@ -379,5 +379,36 @@
   "settings_api_keys_nav": "API kľúče",
   "settings_provider_guides_hint": "Návody na nastavenie aplikácií sietí potrebujú váš e-mail v KRONAUT_INSTANCE_ADMINS.",
   "settings_provider_guides_hint_link": "Návod na vlastné hosťovanie",
-  "settings_source_code_link": "Zdrojový kód"
+  "settings_source_code_link": "Zdrojový kód",
+  "settings_review_links_title": "Odkazy na posúdenie",
+  "settings_review_links_intro": "Odkazy, cez ktoré si jeden človek mimo pracovného priestoru prečíta príspevky, komentuje ich a, ak ste to povolili, schvaľuje. Vytvoríte ich v zozname kalendára.",
+  "settings_review_links_empty": "Zatiaľ žiadne odkazy na posúdenie. Vyberte príspevky v zozname kalendára a pošlite ich na posúdenie.",
+  "settings_review_links_not_allowed": "Vaša rola nemôže vytvárať ani vidieť odkazy na posúdenie.",
+  "settings_review_links_active": "Aktívny",
+  "settings_review_links_expired": "Platnosť skončila",
+  "settings_review_links_revoked": "Zrušený",
+  "settings_review_links_can_decide": "Môže schvaľovať a komentovať",
+  "settings_review_links_can_comment": "Môže komentovať",
+  "settings_review_links_read_only": "Iba na čítanie",
+  "settings_review_links_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} príspevok",
+        "countPlural=few": "{count} príspevky",
+        "countPlural=*": "{count} príspevkov"
+      }
+    }
+  ],
+  "settings_review_links_until": "Platí do {when}",
+  "settings_review_links_revoked_at": "Zrušený {when}",
+  "settings_review_links_never_opened": "Zatiaľ neotvorený",
+  "settings_review_links_last_opened": "Naposledy otvorený {when}",
+  "settings_review_links_revoke": "Zrušiť",
+  "settings_review_links_revoke_title": "Zrušiť odkaz pre {who}?",
+  "settings_review_links_revoke_body": "Odkaz hneď prestane fungovať a schválenia, ktoré cez neho prišli k otvoreným žiadostiam, sa prestanú počítať. Nedá sa to vrátiť.",
+  "settings_review_links_keep": "Ponechať",
+  "settings_review_links_revoked_toast": "Odkaz pre {who} je zrušený",
+  "settings_review_links_ended": "Platnosť skončila {when}"
 }

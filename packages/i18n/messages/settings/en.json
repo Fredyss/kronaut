@@ -367,5 +367,35 @@
   "settings_api_keys_nav": "API keys",
   "settings_provider_guides_hint": "Network app setup guides need your email in KRONAUT_INSTANCE_ADMINS.",
   "settings_provider_guides_hint_link": "Self-hosting guide",
-  "settings_source_code_link": "Source code"
+  "settings_source_code_link": "Source code",
+  "settings_review_links_title": "Review links",
+  "settings_review_links_intro": "Links that let one person outside the workspace read posts, comment and, if you allowed it, approve. Make one from the calendar's list view.",
+  "settings_review_links_empty": "No review links yet. Select posts in the calendar's list view and share them for review.",
+  "settings_review_links_not_allowed": "Your role can't make or see review links.",
+  "settings_review_links_active": "Active",
+  "settings_review_links_expired": "Expired",
+  "settings_review_links_revoked": "Revoked",
+  "settings_review_links_can_decide": "Can approve and comment",
+  "settings_review_links_can_comment": "Can comment",
+  "settings_review_links_read_only": "Read only",
+  "settings_review_links_posts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post",
+        "countPlural=*": "{count} posts"
+      }
+    }
+  ],
+  "settings_review_links_until": "Works until {when}",
+  "settings_review_links_revoked_at": "Revoked {when}",
+  "settings_review_links_never_opened": "Not opened yet",
+  "settings_review_links_last_opened": "Last opened {when}",
+  "settings_review_links_revoke": "Revoke",
+  "settings_review_links_revoke_title": "Revoke the link for {who}?",
+  "settings_review_links_revoke_body": "It stops working at once, and any approval given through it on an open request stops counting. You can't undo this.",
+  "settings_review_links_keep": "Keep",
+  "settings_review_links_revoked_toast": "The link for {who} is revoked",
+  "settings_review_links_ended": "Ended {when}"
 }

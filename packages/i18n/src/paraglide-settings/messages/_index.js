@@ -140,6 +140,27 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
 /** @typedef {{}} Settings_Required_ApprovalsInputs */
+/** @typedef {{}} Settings_Review_Links_ActiveInputs */
+/** @typedef {{}} Settings_Review_Links_Can_CommentInputs */
+/** @typedef {{}} Settings_Review_Links_Can_DecideInputs */
+/** @typedef {{}} Settings_Review_Links_EmptyInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_EndedInputs */
+/** @typedef {{}} Settings_Review_Links_ExpiredInputs */
+/** @typedef {{}} Settings_Review_Links_IntroInputs */
+/** @typedef {{}} Settings_Review_Links_KeepInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Last_OpenedInputs */
+/** @typedef {{}} Settings_Review_Links_Never_OpenedInputs */
+/** @typedef {{}} Settings_Review_Links_Not_AllowedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Review_Links_PostsInputs */
+/** @typedef {{}} Settings_Review_Links_Read_OnlyInputs */
+/** @typedef {{}} Settings_Review_Links_RevokeInputs */
+/** @typedef {{}} Settings_Review_Links_Revoke_BodyInputs */
+/** @typedef {{ who: NonNullable<unknown> }} Settings_Review_Links_Revoke_TitleInputs */
+/** @typedef {{}} Settings_Review_Links_RevokedInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Revoked_AtInputs */
+/** @typedef {{ who: NonNullable<unknown> }} Settings_Review_Links_Revoked_ToastInputs */
+/** @typedef {{}} Settings_Review_Links_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_UntilInputs */
 /** @typedef {{}} Settings_SavedInputs */
 /** @typedef {{}} Settings_Saved_Text_AddInputs */
 /** @typedef {{}} Settings_Saved_Text_CancelInputs */
@@ -2363,6 +2384,322 @@ export const settings_required_approvals = /** @type {((inputs?: Settings_Requir
 	if (locale === "sk") return __sk.settings_required_approvals(inputs)
 	if (locale === "cs") return __cs.settings_required_approvals(inputs)
 	return __en.settings_required_approvals(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Active" |
+*
+* @param {Settings_Review_Links_ActiveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_active = /** @type {((inputs?: Settings_Review_Links_ActiveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_ActiveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_active(inputs)
+	if (locale === "cs") return __cs.settings_review_links_active(inputs)
+	return __en.settings_review_links_active(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Can comment" |
+*
+* @param {Settings_Review_Links_Can_CommentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_can_comment = /** @type {((inputs?: Settings_Review_Links_Can_CommentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Can_CommentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_can_comment(inputs)
+	if (locale === "cs") return __cs.settings_review_links_can_comment(inputs)
+	return __en.settings_review_links_can_comment(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Can approve and comment" |
+*
+* @param {Settings_Review_Links_Can_DecideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_can_decide = /** @type {((inputs?: Settings_Review_Links_Can_DecideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Can_DecideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_can_decide(inputs)
+	if (locale === "cs") return __cs.settings_review_links_can_decide(inputs)
+	return __en.settings_review_links_can_decide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No review links yet. Select posts in the calendar's list view and share them for review." |
+*
+* @param {Settings_Review_Links_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_empty = /** @type {((inputs?: Settings_Review_Links_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_empty(inputs)
+	if (locale === "cs") return __cs.settings_review_links_empty(inputs)
+	return __en.settings_review_links_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Ended {when}" |
+*
+* @param {Settings_Review_Links_EndedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_ended = /** @type {((inputs: Settings_Review_Links_EndedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_EndedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_ended(inputs)
+	if (locale === "cs") return __cs.settings_review_links_ended(inputs)
+	return __en.settings_review_links_ended(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Expired" |
+*
+* @param {Settings_Review_Links_ExpiredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_expired = /** @type {((inputs?: Settings_Review_Links_ExpiredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_ExpiredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_expired(inputs)
+	if (locale === "cs") return __cs.settings_review_links_expired(inputs)
+	return __en.settings_review_links_expired(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Links that let one person outside the workspace read posts, comment and, if you allowed it, approve. Make one from the calendar's list view." |
+*
+* @param {Settings_Review_Links_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_intro = /** @type {((inputs?: Settings_Review_Links_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_intro(inputs)
+	if (locale === "cs") return __cs.settings_review_links_intro(inputs)
+	return __en.settings_review_links_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep" |
+*
+* @param {Settings_Review_Links_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_keep = /** @type {((inputs?: Settings_Review_Links_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_keep(inputs)
+	if (locale === "cs") return __cs.settings_review_links_keep(inputs)
+	return __en.settings_review_links_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Last opened {when}" |
+*
+* @param {Settings_Review_Links_Last_OpenedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_last_opened = /** @type {((inputs: Settings_Review_Links_Last_OpenedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Last_OpenedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_last_opened(inputs)
+	if (locale === "cs") return __cs.settings_review_links_last_opened(inputs)
+	return __en.settings_review_links_last_opened(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not opened yet" |
+*
+* @param {Settings_Review_Links_Never_OpenedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_never_opened = /** @type {((inputs?: Settings_Review_Links_Never_OpenedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Never_OpenedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_never_opened(inputs)
+	if (locale === "cs") return __cs.settings_review_links_never_opened(inputs)
+	return __en.settings_review_links_never_opened(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your role can't make or see review links." |
+*
+* @param {Settings_Review_Links_Not_AllowedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_not_allowed = /** @type {((inputs?: Settings_Review_Links_Not_AllowedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Not_AllowedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_not_allowed(inputs)
+	if (locale === "cs") return __cs.settings_review_links_not_allowed(inputs)
+	return __en.settings_review_links_not_allowed(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} post" |
+* | * | "{count} posts" |
+*
+* @param {Settings_Review_Links_PostsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_posts = /** @type {((inputs: Settings_Review_Links_PostsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_PostsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_posts(inputs)
+	if (locale === "cs") return __cs.settings_review_links_posts(inputs)
+	return __en.settings_review_links_posts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Read only" |
+*
+* @param {Settings_Review_Links_Read_OnlyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_read_only = /** @type {((inputs?: Settings_Review_Links_Read_OnlyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Read_OnlyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_read_only(inputs)
+	if (locale === "cs") return __cs.settings_review_links_read_only(inputs)
+	return __en.settings_review_links_read_only(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke" |
+*
+* @param {Settings_Review_Links_RevokeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_revoke = /** @type {((inputs?: Settings_Review_Links_RevokeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_RevokeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_revoke(inputs)
+	if (locale === "cs") return __cs.settings_review_links_revoke(inputs)
+	return __en.settings_review_links_revoke(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It stops working at once, and any approval given through it on an open request stops counting. You can't undo this." |
+*
+* @param {Settings_Review_Links_Revoke_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_revoke_body = /** @type {((inputs?: Settings_Review_Links_Revoke_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Revoke_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_revoke_body(inputs)
+	if (locale === "cs") return __cs.settings_review_links_revoke_body(inputs)
+	return __en.settings_review_links_revoke_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoke the link for {who}?" |
+*
+* @param {Settings_Review_Links_Revoke_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_revoke_title = /** @type {((inputs: Settings_Review_Links_Revoke_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Revoke_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_revoke_title(inputs)
+	if (locale === "cs") return __cs.settings_review_links_revoke_title(inputs)
+	return __en.settings_review_links_revoke_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoked" |
+*
+* @param {Settings_Review_Links_RevokedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_revoked = /** @type {((inputs?: Settings_Review_Links_RevokedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_RevokedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_revoked(inputs)
+	if (locale === "cs") return __cs.settings_review_links_revoked(inputs)
+	return __en.settings_review_links_revoked(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Revoked {when}" |
+*
+* @param {Settings_Review_Links_Revoked_AtInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_revoked_at = /** @type {((inputs: Settings_Review_Links_Revoked_AtInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Revoked_AtInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_revoked_at(inputs)
+	if (locale === "cs") return __cs.settings_review_links_revoked_at(inputs)
+	return __en.settings_review_links_revoked_at(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The link for {who} is revoked" |
+*
+* @param {Settings_Review_Links_Revoked_ToastInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_revoked_toast = /** @type {((inputs: Settings_Review_Links_Revoked_ToastInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Revoked_ToastInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_revoked_toast(inputs)
+	if (locale === "cs") return __cs.settings_review_links_revoked_toast(inputs)
+	return __en.settings_review_links_revoked_toast(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Review links" |
+*
+* @param {Settings_Review_Links_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_title = /** @type {((inputs?: Settings_Review_Links_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_title(inputs)
+	if (locale === "cs") return __cs.settings_review_links_title(inputs)
+	return __en.settings_review_links_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Works until {when}" |
+*
+* @param {Settings_Review_Links_UntilInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_until = /** @type {((inputs: Settings_Review_Links_UntilInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_UntilInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_until(inputs)
+	if (locale === "cs") return __cs.settings_review_links_until(inputs)
+	return __en.settings_review_links_until(inputs)
 });
 /**
 * | output |

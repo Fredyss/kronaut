@@ -138,6 +138,7 @@
   - INP < 100 ms with 500 posts/week
   - no prod source maps
 - **Review page** (`/review`, for a review link's invitee, ADR-0090): a lazy route of the SPA under the strict CSP, `noindex` and `no-referrer`. It trades the token in the URL fragment for the reviewer cookie and drops the fragment from the address bar. It shows the link's posts as they stand, a code step that unlocks deciding for 12 hours on a deciding link, the decisions with the "your approval won't add a vote" note, and comments. It reads the posts again every 8 minutes, before their 10-minute media URLs end. Its strings are the `review` route catalog.
+- **Making review links** (ADR-0090): members who may make links (owner, admin, editor) tick posts in the calendar's list view, or pick "Share for review" in one post's menu, and get a dialog for the invitee's email and name, commenting, deciding, the page language and the end date (at most 90 days). The token shows once, as the `/review#…` link to copy. Settings → Review links lists the links and revokes them. A deciding link asks for the password when the sign-in is stale, as an approval does.
 - **Mobile and extension:**
   - A PWA for review/approve/status (Phase 3).
   - The extension does share-current-page only (WXT, later). It never reads third-party cookies.

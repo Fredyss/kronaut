@@ -138,6 +138,27 @@
 /** @typedef {{}} Settings_Provider_Guides_Hint_LinkInputs */
 /** @typedef {{}} Settings_Read_OnlyInputs */
 /** @typedef {{}} Settings_Required_ApprovalsInputs */
+/** @typedef {{}} Settings_Review_Links_ActiveInputs */
+/** @typedef {{}} Settings_Review_Links_Can_CommentInputs */
+/** @typedef {{}} Settings_Review_Links_Can_DecideInputs */
+/** @typedef {{}} Settings_Review_Links_EmptyInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_EndedInputs */
+/** @typedef {{}} Settings_Review_Links_ExpiredInputs */
+/** @typedef {{}} Settings_Review_Links_IntroInputs */
+/** @typedef {{}} Settings_Review_Links_KeepInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Last_OpenedInputs */
+/** @typedef {{}} Settings_Review_Links_Never_OpenedInputs */
+/** @typedef {{}} Settings_Review_Links_Not_AllowedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Review_Links_PostsInputs */
+/** @typedef {{}} Settings_Review_Links_Read_OnlyInputs */
+/** @typedef {{}} Settings_Review_Links_RevokeInputs */
+/** @typedef {{}} Settings_Review_Links_Revoke_BodyInputs */
+/** @typedef {{ who: NonNullable<unknown> }} Settings_Review_Links_Revoke_TitleInputs */
+/** @typedef {{}} Settings_Review_Links_RevokedInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Revoked_AtInputs */
+/** @typedef {{ who: NonNullable<unknown> }} Settings_Review_Links_Revoked_ToastInputs */
+/** @typedef {{}} Settings_Review_Links_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_UntilInputs */
 /** @typedef {{}} Settings_SavedInputs */
 /** @typedef {{}} Settings_Saved_Text_AddInputs */
 /** @typedef {{}} Settings_Saved_Text_CancelInputs */
@@ -834,6 +855,92 @@ export const settings_read_only = /** @type {(inputs: Settings_Read_OnlyInputs) 
 
 export const settings_required_approvals = /** @type {(inputs: Settings_Required_ApprovalsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Approvals needed`)
+};
+
+export const settings_review_links_active = /** @type {(inputs: Settings_Review_Links_ActiveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Active`)
+};
+
+export const settings_review_links_can_comment = /** @type {(inputs: Settings_Review_Links_Can_CommentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Can comment`)
+};
+
+export const settings_review_links_can_decide = /** @type {(inputs: Settings_Review_Links_Can_DecideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Can approve and comment`)
+};
+
+export const settings_review_links_empty = /** @type {(inputs: Settings_Review_Links_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No review links yet. Select posts in the calendar's list view and share them for review.`)
+};
+
+export const settings_review_links_ended = /** @type {(inputs: Settings_Review_Links_EndedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ended ${i?.when}`)
+};
+
+export const settings_review_links_expired = /** @type {(inputs: Settings_Review_Links_ExpiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Expired`)
+};
+
+export const settings_review_links_intro = /** @type {(inputs: Settings_Review_Links_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Links that let one person outside the workspace read posts, comment and, if you allowed it, approve. Make one from the calendar's list view.`)
+};
+
+export const settings_review_links_keep = /** @type {(inputs: Settings_Review_Links_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep`)
+};
+
+export const settings_review_links_last_opened = /** @type {(inputs: Settings_Review_Links_Last_OpenedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Last opened ${i?.when}`)
+};
+
+export const settings_review_links_never_opened = /** @type {(inputs: Settings_Review_Links_Never_OpenedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not opened yet`)
+};
+
+export const settings_review_links_not_allowed = /** @type {(inputs: Settings_Review_Links_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your role can't make or see review links.`)
+};
+
+export const settings_review_links_posts = /** @type {(inputs: Settings_Review_Links_PostsInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts`)
+};
+
+export const settings_review_links_read_only = /** @type {(inputs: Settings_Review_Links_Read_OnlyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Read only`)
+};
+
+export const settings_review_links_revoke = /** @type {(inputs: Settings_Review_Links_RevokeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoke`)
+};
+
+export const settings_review_links_revoke_body = /** @type {(inputs: Settings_Review_Links_Revoke_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It stops working at once, and any approval given through it on an open request stops counting. You can't undo this.`)
+};
+
+export const settings_review_links_revoke_title = /** @type {(inputs: Settings_Review_Links_Revoke_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Revoke the link for ${i?.who}?`)
+};
+
+export const settings_review_links_revoked = /** @type {(inputs: Settings_Review_Links_RevokedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Revoked`)
+};
+
+export const settings_review_links_revoked_at = /** @type {(inputs: Settings_Review_Links_Revoked_AtInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Revoked ${i?.when}`)
+};
+
+export const settings_review_links_revoked_toast = /** @type {(inputs: Settings_Review_Links_Revoked_ToastInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The link for ${i?.who} is revoked`)
+};
+
+export const settings_review_links_title = /** @type {(inputs: Settings_Review_Links_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Review links`)
+};
+
+export const settings_review_links_until = /** @type {(inputs: Settings_Review_Links_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Works until ${i?.when}`)
 };
 
 export const settings_saved = /** @type {(inputs: Settings_SavedInputs) => LocalizedString} */ () => {

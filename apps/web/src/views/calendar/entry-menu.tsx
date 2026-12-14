@@ -14,7 +14,7 @@ import { createPortal } from 'react-dom';
 import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
-import { canDelete, canDuplicate } from '../../records/posts/permissions.ts';
+import { canDelete, canDuplicate, canShareForReview } from '../../records/posts/permissions.ts';
 import { editableBy } from '../../records/posts/post-editable.ts';
 import type { PostSummary } from '../../records/posts/queries.ts';
 import { MoreIcon } from './icons.tsx';
@@ -26,6 +26,7 @@ export interface EntryActions {
   show(dialog: EntryDialog, post: PostSummary): void;
   duplicate(post: PostSummary): void;
   edit(post: PostSummary): void;
+  share(postIds: readonly string[], onShared?: () => void): void;
 }
 
 export const EntryActionsContext = createContext<EntryActions | null>(null);
@@ -131,6 +132,81 @@ function published(post: PostSummary): boolean {
   return post.destinations.some((destination) => destination.state === 'published');
 }
 
+interface MenuItemsProps {
+  readonly post: PostSummary;
+  readonly actions: EntryActions;
+  pick(run: () => void): () => void;
+}
+
+function MenuItems({ post, actions, pick }: MenuItemsProps) {
+  return (
+    <>
+      <Link to="/posts/$postId" params={{ postId: post.id }} role="menuitem" className={ITEM}>
+        {calendarText.calendar_entry_open()}
+      </Link>
+      {ANALYTICS_ROLES.has(actions.role) && published(post) ? (
+        <Link
+          to="/posts/$postId"
+          params={{ postId: post.id }}
+          hash="analytics"
+          role="menuitem"
+          className={ITEM}
+        >
+          {m.post_action_stats()}
+        </Link>
+      ) : null}
+      {editableBy(actions.role, post) ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={ITEM}
+          onClick={pick(() => actions.edit(post))}
+        >
+          {m.post_action_edit()}
+        </button>
+      ) : null}
+      {canDuplicate(actions.role) ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={ITEM}
+          onClick={pick(() => actions.duplicate(post))}
+        >
+          {m.post_action_duplicate()}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        role="menuitem"
+        className={ITEM}
+        onClick={pick(() => actions.show('preview', post))}
+      >
+        {calendarText.calendar_entry_preview()}
+      </button>
+      {canShareForReview(actions.role) && post.destinations.length > 0 ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={ITEM}
+          onClick={pick(() => actions.share([post.id]))}
+        >
+          {calendarText.calendar_share_action()}
+        </button>
+      ) : null}
+      {canDelete(actions.role, post.destinations) ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={`${ITEM} text-destructive`}
+          onClick={pick(() => actions.show('delete', post))}
+        >
+          {m.post_action_delete()}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 export function EntryMenu({ post, text }: { readonly post: PostSummary; readonly text: string }) {
   const actions = useContext(EntryActionsContext);
   const button = useRef<HTMLButtonElement>(null);
@@ -162,58 +238,7 @@ export function EntryMenu({ post, text }: { readonly post: PostSummary; readonly
       </button>
       {open && button.current !== null ? (
         <Popup id={menuId} anchor={button.current} label={label} onClose={close}>
-          <Link to="/posts/$postId" params={{ postId: post.id }} role="menuitem" className={ITEM}>
-            {calendarText.calendar_entry_open()}
-          </Link>
-          {ANALYTICS_ROLES.has(actions.role) && published(post) ? (
-            <Link
-              to="/posts/$postId"
-              params={{ postId: post.id }}
-              hash="analytics"
-              role="menuitem"
-              className={ITEM}
-            >
-              {m.post_action_stats()}
-            </Link>
-          ) : null}
-          {editableBy(actions.role, post) ? (
-            <button
-              type="button"
-              role="menuitem"
-              className={ITEM}
-              onClick={pick(() => actions.edit(post))}
-            >
-              {m.post_action_edit()}
-            </button>
-          ) : null}
-          {canDuplicate(actions.role) ? (
-            <button
-              type="button"
-              role="menuitem"
-              className={ITEM}
-              onClick={pick(() => actions.duplicate(post))}
-            >
-              {m.post_action_duplicate()}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            className={ITEM}
-            onClick={pick(() => actions.show('preview', post))}
-          >
-            {calendarText.calendar_entry_preview()}
-          </button>
-          {canDelete(actions.role, post.destinations) ? (
-            <button
-              type="button"
-              role="menuitem"
-              className={`${ITEM} text-destructive`}
-              onClick={pick(() => actions.show('delete', post))}
-            >
-              {m.post_action_delete()}
-            </button>
-          ) : null}
+          <MenuItems post={post} actions={actions} pick={pick} />
         </Popup>
       ) : null}
     </>

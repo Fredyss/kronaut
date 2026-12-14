@@ -1,6 +1,7 @@
 import { Button, Modal } from '@kronaut/ui';
 import { type FormEvent, useId, useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
+import { needsReauth } from '../../../base/api/errors.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as integrationsText } from '../../../i18n/integrations.ts';
 import { PasswordDialog } from '../../../records/auth/password-dialog.tsx';
@@ -9,7 +10,7 @@ import { today } from '../draft.ts';
 import type { ApiKey } from '../queries.ts';
 import { type GrantDraft, GrantFields } from './grant-fields.tsx';
 import { type GrantProblem, grantProblem, windowEndOf } from './grant-form.ts';
-import { grantErrorMessage, needsReauth, useGrantStanding } from './writes.ts';
+import { grantErrorMessage, useGrantStanding } from './writes.ts';
 
 const DEFAULT_DAYS = 30;
 const DEFAULT_DAILY_CAP = '3';

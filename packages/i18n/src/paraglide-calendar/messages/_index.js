@@ -88,6 +88,40 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_Previous_DayInputs */
 /** @typedef {{}} Calendar_Previous_MonthInputs */
 /** @typedef {{}} Calendar_Previous_WeekInputs */
+/** @typedef {{}} Calendar_Select_ClearInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Calendar_Select_MaxInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Calendar_Select_PostInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_SelectedInputs */
+/** @typedef {{}} Calendar_Share_ActionInputs */
+/** @typedef {{}} Calendar_Share_CancelInputs */
+/** @typedef {{}} Calendar_Share_CommentInputs */
+/** @typedef {{}} Calendar_Share_CopiedInputs */
+/** @typedef {{}} Calendar_Share_CopyInputs */
+/** @typedef {{}} Calendar_Share_Copy_FailedInputs */
+/** @typedef {{}} Calendar_Share_DecideInputs */
+/** @typedef {{}} Calendar_Share_Decide_HintInputs */
+/** @typedef {{}} Calendar_Share_DoneInputs */
+/** @typedef {{}} Calendar_Share_EmailInputs */
+/** @typedef {{}} Calendar_Share_Email_HintInputs */
+/** @typedef {{}} Calendar_Share_Email_InvalidInputs */
+/** @typedef {{}} Calendar_Share_Email_MissingInputs */
+/** @typedef {{}} Calendar_Share_ExpiryInputs */
+/** @typedef {{}} Calendar_Share_Expiry_HintInputs */
+/** @typedef {{}} Calendar_Share_Expiry_RangeInputs */
+/** @typedef {{}} Calendar_Share_ForbiddenInputs */
+/** @typedef {{}} Calendar_Share_Forbidden_DecideInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_IntroInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_InvitedInputs */
+/** @typedef {{}} Calendar_Share_Is_MemberInputs */
+/** @typedef {{}} Calendar_Share_LanguageInputs */
+/** @typedef {{}} Calendar_Share_Mail_UnavailableInputs */
+/** @typedef {{}} Calendar_Share_NameInputs */
+/** @typedef {{}} Calendar_Share_No_DestinationsInputs */
+/** @typedef {{}} Calendar_Share_Not_FoundInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_Not_InvitedInputs */
+/** @typedef {{}} Calendar_Share_OnceInputs */
+/** @typedef {{}} Calendar_Share_Ready_TitleInputs */
+/** @typedef {{}} Calendar_Share_SubmitInputs */
 /** @typedef {{}} Calendar_Sidebar_CollapseInputs */
 /** @typedef {{}} Calendar_Sidebar_ExpandInputs */
 /** @typedef {{}} Calendar_Tag_CurrentInputs */
@@ -1432,6 +1466,518 @@ export const calendar_previous_week = /** @type {((inputs?: Calendar_Previous_We
 	if (locale === "sk") return __sk.calendar_previous_week(inputs)
 	if (locale === "cs") return __cs.calendar_previous_week(inputs)
 	return __en.calendar_previous_week(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Clear" |
+*
+* @param {Calendar_Select_ClearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_select_clear = /** @type {((inputs?: Calendar_Select_ClearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Select_ClearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_select_clear(inputs)
+	if (locale === "cs") return __cs.calendar_select_clear(inputs)
+	return __en.calendar_select_clear(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "At most {max} posts in one link." |
+*
+* @param {Calendar_Select_MaxInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_select_max = /** @type {((inputs: Calendar_Select_MaxInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Select_MaxInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_select_max(inputs)
+	if (locale === "cs") return __cs.calendar_select_max(inputs)
+	return __en.calendar_select_max(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Select for review: {text}" |
+*
+* @param {Calendar_Select_PostInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_select_post = /** @type {((inputs: Calendar_Select_PostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Select_PostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_select_post(inputs)
+	if (locale === "cs") return __cs.calendar_select_post(inputs)
+	return __en.calendar_select_post(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} post selected" |
+* | * | "{count} posts selected" |
+*
+* @param {Calendar_SelectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_selected = /** @type {((inputs: Calendar_SelectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_SelectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_selected(inputs)
+	if (locale === "cs") return __cs.calendar_selected(inputs)
+	return __en.calendar_selected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Share for review" |
+*
+* @param {Calendar_Share_ActionInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_action = /** @type {((inputs?: Calendar_Share_ActionInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_ActionInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_action(inputs)
+	if (locale === "cs") return __cs.calendar_share_action(inputs)
+	return __en.calendar_share_action(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+*
+* @param {Calendar_Share_CancelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_cancel = /** @type {((inputs?: Calendar_Share_CancelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_CancelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_cancel(inputs)
+	if (locale === "cs") return __cs.calendar_share_cancel(inputs)
+	return __en.calendar_share_cancel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "They can comment" |
+*
+* @param {Calendar_Share_CommentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_comment = /** @type {((inputs?: Calendar_Share_CommentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_CommentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_comment(inputs)
+	if (locale === "cs") return __cs.calendar_share_comment(inputs)
+	return __en.calendar_share_comment(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Link copied" |
+*
+* @param {Calendar_Share_CopiedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_copied = /** @type {((inputs?: Calendar_Share_CopiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_CopiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_copied(inputs)
+	if (locale === "cs") return __cs.calendar_share_copied(inputs)
+	return __en.calendar_share_copied(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy link" |
+*
+* @param {Calendar_Share_CopyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_copy = /** @type {((inputs?: Calendar_Share_CopyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_CopyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_copy(inputs)
+	if (locale === "cs") return __cs.calendar_share_copy(inputs)
+	return __en.calendar_share_copy(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Couldn't copy. Select the link and copy it yourself." |
+*
+* @param {Calendar_Share_Copy_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_copy_failed = /** @type {((inputs?: Calendar_Share_Copy_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Copy_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_copy_failed(inputs)
+	if (locale === "cs") return __cs.calendar_share_copy_failed(inputs)
+	return __en.calendar_share_copy_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "They can approve or reject" |
+*
+* @param {Calendar_Share_DecideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_decide = /** @type {((inputs?: Calendar_Share_DecideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_DecideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_decide(inputs)
+	if (locale === "cs") return __cs.calendar_share_decide(inputs)
+	return __en.calendar_share_decide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours." |
+*
+* @param {Calendar_Share_Decide_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_decide_hint = /** @type {((inputs?: Calendar_Share_Decide_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Decide_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_decide_hint(inputs)
+	if (locale === "cs") return __cs.calendar_share_decide_hint(inputs)
+	return __en.calendar_share_decide_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Done" |
+*
+* @param {Calendar_Share_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_done = /** @type {((inputs?: Calendar_Share_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_done(inputs)
+	if (locale === "cs") return __cs.calendar_share_done(inputs)
+	return __en.calendar_share_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Their email" |
+*
+* @param {Calendar_Share_EmailInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_email = /** @type {((inputs?: Calendar_Share_EmailInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_EmailInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_email(inputs)
+	if (locale === "cs") return __cs.calendar_share_email(inputs)
+	return __en.calendar_share_email(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Someone who isn't a member of this workspace. We email them the link." |
+*
+* @param {Calendar_Share_Email_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_email_hint = /** @type {((inputs?: Calendar_Share_Email_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Email_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_email_hint(inputs)
+	if (locale === "cs") return __cs.calendar_share_email_hint(inputs)
+	return __en.calendar_share_email_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This isn't an email address." |
+*
+* @param {Calendar_Share_Email_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_email_invalid = /** @type {((inputs?: Calendar_Share_Email_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Email_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_email_invalid(inputs)
+	if (locale === "cs") return __cs.calendar_share_email_invalid(inputs)
+	return __en.calendar_share_email_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter their email." |
+*
+* @param {Calendar_Share_Email_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_email_missing = /** @type {((inputs?: Calendar_Share_Email_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Email_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_email_missing(inputs)
+	if (locale === "cs") return __cs.calendar_share_email_missing(inputs)
+	return __en.calendar_share_email_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The link works until" |
+*
+* @param {Calendar_Share_ExpiryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_expiry = /** @type {((inputs?: Calendar_Share_ExpiryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_ExpiryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_expiry(inputs)
+	if (locale === "cs") return __cs.calendar_share_expiry(inputs)
+	return __en.calendar_share_expiry(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "At most 90 days from today." |
+*
+* @param {Calendar_Share_Expiry_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_expiry_hint = /** @type {((inputs?: Calendar_Share_Expiry_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Expiry_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_expiry_hint(inputs)
+	if (locale === "cs") return __cs.calendar_share_expiry_hint(inputs)
+	return __en.calendar_share_expiry_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Pick a day from today up to 90 days ahead." |
+*
+* @param {Calendar_Share_Expiry_RangeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_expiry_range = /** @type {((inputs?: Calendar_Share_Expiry_RangeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Expiry_RangeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_expiry_range(inputs)
+	if (locale === "cs") return __cs.calendar_share_expiry_range(inputs)
+	return __en.calendar_share_expiry_range(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can't share one of these posts." |
+*
+* @param {Calendar_Share_ForbiddenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_forbidden = /** @type {((inputs?: Calendar_Share_ForbiddenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_ForbiddenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_forbidden(inputs)
+	if (locale === "cs") return __cs.calendar_share_forbidden(inputs)
+	return __en.calendar_share_forbidden(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can't approve one of these posts, so they can't either." |
+*
+* @param {Calendar_Share_Forbidden_DecideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_forbidden_decide = /** @type {((inputs?: Calendar_Share_Forbidden_DecideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Forbidden_DecideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_forbidden_decide(inputs)
+	if (locale === "cs") return __cs.calendar_share_forbidden_decide(inputs)
+	return __en.calendar_share_forbidden_decide(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "One person outside the workspace sees this post as it stands and can comment on it." |
+* | * | "One person outside the workspace sees these {count} posts as they stand and can comment on them." |
+*
+* @param {Calendar_Share_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_intro = /** @type {((inputs: Calendar_Share_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_intro(inputs)
+	if (locale === "cs") return __cs.calendar_share_intro(inputs)
+	return __en.calendar_share_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "We emailed the link to {email}." |
+*
+* @param {Calendar_Share_InvitedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_invited = /** @type {((inputs: Calendar_Share_InvitedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_InvitedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_invited(inputs)
+	if (locale === "cs") return __cs.calendar_share_invited(inputs)
+	return __en.calendar_share_invited(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This person is a member of the workspace. Members review in the app." |
+*
+* @param {Calendar_Share_Is_MemberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_is_member = /** @type {((inputs?: Calendar_Share_Is_MemberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Is_MemberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_is_member(inputs)
+	if (locale === "cs") return __cs.calendar_share_is_member(inputs)
+	return __en.calendar_share_is_member(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Language of their page" |
+*
+* @param {Calendar_Share_LanguageInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_language = /** @type {((inputs?: Calendar_Share_LanguageInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_LanguageInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_language(inputs)
+	if (locale === "cs") return __cs.calendar_share_language(inputs)
+	return __en.calendar_share_language(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This server can't send email, so they couldn't get a code. Turn off approving, or set up email first." |
+*
+* @param {Calendar_Share_Mail_UnavailableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_mail_unavailable = /** @type {((inputs?: Calendar_Share_Mail_UnavailableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Mail_UnavailableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_mail_unavailable(inputs)
+	if (locale === "cs") return __cs.calendar_share_mail_unavailable(inputs)
+	return __en.calendar_share_mail_unavailable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Their name (optional)" |
+*
+* @param {Calendar_Share_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_name = /** @type {((inputs?: Calendar_Share_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_name(inputs)
+	if (locale === "cs") return __cs.calendar_share_name(inputs)
+	return __en.calendar_share_name(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A post has no channel yet. Add a channel to every post first." |
+*
+* @param {Calendar_Share_No_DestinationsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_no_destinations = /** @type {((inputs?: Calendar_Share_No_DestinationsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_No_DestinationsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_no_destinations(inputs)
+	if (locale === "cs") return __cs.calendar_share_no_destinations(inputs)
+	return __en.calendar_share_no_destinations(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A post was deleted in the meantime. Refresh and try again." |
+*
+* @param {Calendar_Share_Not_FoundInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_not_found = /** @type {((inputs?: Calendar_Share_Not_FoundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Not_FoundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_not_found(inputs)
+	if (locale === "cs") return __cs.calendar_share_not_found(inputs)
+	return __en.calendar_share_not_found(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The email to {email} didn't go out. Send them this link yourself." |
+*
+* @param {Calendar_Share_Not_InvitedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_not_invited = /** @type {((inputs: Calendar_Share_Not_InvitedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Not_InvitedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_not_invited(inputs)
+	if (locale === "cs") return __cs.calendar_share_not_invited(inputs)
+	return __en.calendar_share_not_invited(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This link is shown only now. You can revoke it under Settings, Review links." |
+*
+* @param {Calendar_Share_OnceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_once = /** @type {((inputs?: Calendar_Share_OnceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_OnceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_once(inputs)
+	if (locale === "cs") return __cs.calendar_share_once(inputs)
+	return __en.calendar_share_once(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Review link ready" |
+*
+* @param {Calendar_Share_Ready_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_ready_title = /** @type {((inputs?: Calendar_Share_Ready_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_Ready_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_ready_title(inputs)
+	if (locale === "cs") return __cs.calendar_share_ready_title(inputs)
+	return __en.calendar_share_ready_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Make link" |
+*
+* @param {Calendar_Share_SubmitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_share_submit = /** @type {((inputs?: Calendar_Share_SubmitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Share_SubmitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_share_submit(inputs)
+	if (locale === "cs") return __cs.calendar_share_submit(inputs)
+	return __en.calendar_share_submit(inputs)
 });
 /**
 * | output |

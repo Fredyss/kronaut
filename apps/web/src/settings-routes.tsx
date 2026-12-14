@@ -88,6 +88,14 @@ function workspacePages(settingsRoute: SettingsRoute) {
     }),
     createRoute({
       getParentRoute: () => settingsRoute,
+      path: 'review-links',
+      component: lazyRouteComponent(
+        () => import('./routes/settings/settings-review-links.tsx'),
+        'ReviewLinkSettingsPage',
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
       path: 'feeds',
       component: lazyRouteComponent(
         () => import('./routes/settings/settings-feeds.tsx'),

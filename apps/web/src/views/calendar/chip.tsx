@@ -8,6 +8,7 @@ import { m as calendarText } from '../../i18n/calendar.ts';
 import { stateLabel } from '../../records/posts/destinations.ts';
 import { type Entry, postText } from './entries.ts';
 import { EntryMenu } from './entry-menu.tsx';
+import { PostCheck } from './selection.tsx';
 import type { Mover } from './use-mover.ts';
 
 export const MOVE_HINT_ID = 'calendar-move-hint';
@@ -126,14 +127,21 @@ interface ChipListProps {
   readonly mover: Mover;
   readonly draggable: boolean;
   readonly compact?: boolean | undefined;
+  readonly selectable?: boolean | undefined;
 }
 
-export function ChipList({ entries, ...chip }: ChipListProps) {
+export function ChipList({ entries, selectable = false, ...chip }: ChipListProps) {
   return (
     <ul className="flex min-w-0 flex-col gap-1">
       {entries.map((entry) => (
-        <li key={entry.destination.id}>
-          <Chip entry={entry} {...chip} />
+        <li
+          key={entry.destination.id}
+          className={selectable ? 'flex items-center gap-2' : undefined}
+        >
+          {selectable ? <PostCheck post={entry.post} text={postText(entry.post)} /> : null}
+          <div className={selectable ? 'min-w-0 flex-1' : undefined}>
+            <Chip entry={entry} {...chip} />
+          </div>
         </li>
       ))}
     </ul>

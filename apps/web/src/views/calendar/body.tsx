@@ -6,6 +6,7 @@ import type { Formats } from '../../base/locale/formats.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { pollDelay } from '../../records/posts/destinations.ts';
+import { canShareForReview } from '../../records/posts/permissions.ts';
 import {
   draftsQuery,
   type PostFilter,
@@ -21,6 +22,7 @@ import { CalendarCompose, EntryActionsProvider } from './entry-actions.tsx';
 import { ListView } from './list-view.tsx';
 import { MonthGrid } from './month-view.tsx';
 import type { CalendarView } from './search.ts';
+import { SelectionProvider } from './selection.tsx';
 import type { VisibleRange } from './time.ts';
 import { TimeGrid } from './time-grid.tsx';
 import { UndoNotice } from './undo.tsx';
@@ -57,7 +59,13 @@ export function CalendarBody(props: BodyProps) {
   const moved = moves.moved;
   return (
     <EntryActionsProvider workspaceId={workspaceId} role={role}>
-      <CalendarContent {...props} mover={mover} />
+      {view === 'list' && canShareForReview(role) ? (
+        <SelectionProvider>
+          <CalendarContent {...props} mover={mover} />
+        </SelectionProvider>
+      ) : (
+        <CalendarContent {...props} mover={mover} />
+      )}
       <p id={MOVE_HINT_ID} hidden>
         {calendarText.calendar_move_hint()}
       </p>

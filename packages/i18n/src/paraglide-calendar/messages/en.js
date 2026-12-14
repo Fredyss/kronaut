@@ -86,6 +86,40 @@
 /** @typedef {{}} Calendar_Previous_DayInputs */
 /** @typedef {{}} Calendar_Previous_MonthInputs */
 /** @typedef {{}} Calendar_Previous_WeekInputs */
+/** @typedef {{}} Calendar_Select_ClearInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Calendar_Select_MaxInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Calendar_Select_PostInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_SelectedInputs */
+/** @typedef {{}} Calendar_Share_ActionInputs */
+/** @typedef {{}} Calendar_Share_CancelInputs */
+/** @typedef {{}} Calendar_Share_CommentInputs */
+/** @typedef {{}} Calendar_Share_CopiedInputs */
+/** @typedef {{}} Calendar_Share_CopyInputs */
+/** @typedef {{}} Calendar_Share_Copy_FailedInputs */
+/** @typedef {{}} Calendar_Share_DecideInputs */
+/** @typedef {{}} Calendar_Share_Decide_HintInputs */
+/** @typedef {{}} Calendar_Share_DoneInputs */
+/** @typedef {{}} Calendar_Share_EmailInputs */
+/** @typedef {{}} Calendar_Share_Email_HintInputs */
+/** @typedef {{}} Calendar_Share_Email_InvalidInputs */
+/** @typedef {{}} Calendar_Share_Email_MissingInputs */
+/** @typedef {{}} Calendar_Share_ExpiryInputs */
+/** @typedef {{}} Calendar_Share_Expiry_HintInputs */
+/** @typedef {{}} Calendar_Share_Expiry_RangeInputs */
+/** @typedef {{}} Calendar_Share_ForbiddenInputs */
+/** @typedef {{}} Calendar_Share_Forbidden_DecideInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_IntroInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_InvitedInputs */
+/** @typedef {{}} Calendar_Share_Is_MemberInputs */
+/** @typedef {{}} Calendar_Share_LanguageInputs */
+/** @typedef {{}} Calendar_Share_Mail_UnavailableInputs */
+/** @typedef {{}} Calendar_Share_NameInputs */
+/** @typedef {{}} Calendar_Share_No_DestinationsInputs */
+/** @typedef {{}} Calendar_Share_Not_FoundInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_Not_InvitedInputs */
+/** @typedef {{}} Calendar_Share_OnceInputs */
+/** @typedef {{}} Calendar_Share_Ready_TitleInputs */
+/** @typedef {{}} Calendar_Share_SubmitInputs */
 /** @typedef {{}} Calendar_Sidebar_CollapseInputs */
 /** @typedef {{}} Calendar_Sidebar_ExpandInputs */
 /** @typedef {{}} Calendar_Tag_CurrentInputs */
@@ -482,6 +516,146 @@ export const calendar_previous_month = /** @type {(inputs: Calendar_Previous_Mon
 
 export const calendar_previous_week = /** @type {(inputs: Calendar_Previous_WeekInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Previous week`)
+};
+
+export const calendar_select_clear = /** @type {(inputs: Calendar_Select_ClearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clear`)
+};
+
+export const calendar_select_max = /** @type {(inputs: Calendar_Select_MaxInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`At most ${i?.max} posts in one link.`)
+};
+
+export const calendar_select_post = /** @type {(inputs: Calendar_Select_PostInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Select for review: ${i?.text}`)
+};
+
+export const calendar_selected = /** @type {(inputs: Calendar_SelectedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post selected`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts selected`)
+};
+
+export const calendar_share_action = /** @type {(inputs: Calendar_Share_ActionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Share for review`)
+};
+
+export const calendar_share_cancel = /** @type {(inputs: Calendar_Share_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cancel`)
+};
+
+export const calendar_share_comment = /** @type {(inputs: Calendar_Share_CommentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`They can comment`)
+};
+
+export const calendar_share_copied = /** @type {(inputs: Calendar_Share_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Link copied`)
+};
+
+export const calendar_share_copy = /** @type {(inputs: Calendar_Share_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy link`)
+};
+
+export const calendar_share_copy_failed = /** @type {(inputs: Calendar_Share_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Couldn't copy. Select the link and copy it yourself.`)
+};
+
+export const calendar_share_decide = /** @type {(inputs: Calendar_Share_DecideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`They can approve or reject`)
+};
+
+export const calendar_share_decide_hint = /** @type {(inputs: Calendar_Share_Decide_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours.`)
+};
+
+export const calendar_share_done = /** @type {(inputs: Calendar_Share_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Done`)
+};
+
+export const calendar_share_email = /** @type {(inputs: Calendar_Share_EmailInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Their email`)
+};
+
+export const calendar_share_email_hint = /** @type {(inputs: Calendar_Share_Email_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Someone who isn't a member of this workspace. We email them the link.`)
+};
+
+export const calendar_share_email_invalid = /** @type {(inputs: Calendar_Share_Email_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This isn't an email address.`)
+};
+
+export const calendar_share_email_missing = /** @type {(inputs: Calendar_Share_Email_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Enter their email.`)
+};
+
+export const calendar_share_expiry = /** @type {(inputs: Calendar_Share_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The link works until`)
+};
+
+export const calendar_share_expiry_hint = /** @type {(inputs: Calendar_Share_Expiry_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`At most 90 days from today.`)
+};
+
+export const calendar_share_expiry_range = /** @type {(inputs: Calendar_Share_Expiry_RangeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pick a day from today up to 90 days ahead.`)
+};
+
+export const calendar_share_forbidden = /** @type {(inputs: Calendar_Share_ForbiddenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can't share one of these posts.`)
+};
+
+export const calendar_share_forbidden_decide = /** @type {(inputs: Calendar_Share_Forbidden_DecideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can't approve one of these posts, so they can't either.`)
+};
+
+export const calendar_share_intro = /** @type {(inputs: Calendar_Share_IntroInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`One person outside the workspace sees this post as it stands and can comment on it.`);
+	return /** @type {LocalizedString} */ (`One person outside the workspace sees these ${i?.count} posts as they stand and can comment on them.`)
+};
+
+export const calendar_share_invited = /** @type {(inputs: Calendar_Share_InvitedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`We emailed the link to ${i?.email}.`)
+};
+
+export const calendar_share_is_member = /** @type {(inputs: Calendar_Share_Is_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This person is a member of the workspace. Members review in the app.`)
+};
+
+export const calendar_share_language = /** @type {(inputs: Calendar_Share_LanguageInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Language of their page`)
+};
+
+export const calendar_share_mail_unavailable = /** @type {(inputs: Calendar_Share_Mail_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This server can't send email, so they couldn't get a code. Turn off approving, or set up email first.`)
+};
+
+export const calendar_share_name = /** @type {(inputs: Calendar_Share_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Their name (optional)`)
+};
+
+export const calendar_share_no_destinations = /** @type {(inputs: Calendar_Share_No_DestinationsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A post has no channel yet. Add a channel to every post first.`)
+};
+
+export const calendar_share_not_found = /** @type {(inputs: Calendar_Share_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A post was deleted in the meantime. Refresh and try again.`)
+};
+
+export const calendar_share_not_invited = /** @type {(inputs: Calendar_Share_Not_InvitedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The email to ${i?.email} didn't go out. Send them this link yourself.`)
+};
+
+export const calendar_share_once = /** @type {(inputs: Calendar_Share_OnceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This link is shown only now. You can revoke it under Settings, Review links.`)
+};
+
+export const calendar_share_ready_title = /** @type {(inputs: Calendar_Share_Ready_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Review link ready`)
+};
+
+export const calendar_share_submit = /** @type {(inputs: Calendar_Share_SubmitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Make link`)
 };
 
 export const calendar_sidebar_collapse = /** @type {(inputs: Calendar_Sidebar_CollapseInputs) => LocalizedString} */ () => {
