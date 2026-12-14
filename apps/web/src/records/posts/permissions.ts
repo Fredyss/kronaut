@@ -25,3 +25,9 @@ export function canDelete(role: string, destinations: readonly { readonly state:
   if (!DRAFT_ROLES.has(role)) return false;
   return CANCEL_ROLES.has(role) || !destinations.some((d) => CANCELED_ON_DELETE.has(d.state));
 }
+
+const REVIEW_LINK_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'editor']);
+
+export function canShareForReview(role: string): boolean {
+  return REVIEW_LINK_ROLES.has(role);
+}

@@ -221,5 +221,57 @@
   "onboarding_agent_approved": "Approve your agent's post",
   "onboarding_agent_published": "See it published",
   "onboarding_done": "Done",
-  "onboarding_hide": "Hide"
+  "onboarding_hide": "Hide",
+  "calendar_share_action": "Share for review",
+  "calendar_share_intro": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "One person outside the workspace sees this post as it stands and can comment on it.",
+        "countPlural=*": "One person outside the workspace sees these {count} posts as they stand and can comment on them."
+      }
+    }
+  ],
+  "calendar_share_email": "Their email",
+  "calendar_share_email_hint": "Someone who isn't a member of this workspace. We email them the link.",
+  "calendar_share_name": "Their name (optional)",
+  "calendar_share_comment": "They can comment",
+  "calendar_share_decide": "They can approve or reject",
+  "calendar_share_decide_hint": "Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours.",
+  "calendar_share_language": "Language of their page",
+  "calendar_share_expiry": "The link works until",
+  "calendar_share_expiry_hint": "At most 90 days from today.",
+  "calendar_share_submit": "Make link",
+  "calendar_share_cancel": "Cancel",
+  "calendar_share_email_missing": "Enter their email.",
+  "calendar_share_email_invalid": "This isn't an email address.",
+  "calendar_share_expiry_range": "Pick a day from today up to 90 days ahead.",
+  "calendar_share_is_member": "This person is a member of the workspace. Members review in the app.",
+  "calendar_share_mail_unavailable": "This server can't send email, so they couldn't get a code. Turn off approving, or set up email first.",
+  "calendar_share_no_destinations": "A post has no channel yet. Add a channel to every post first.",
+  "calendar_share_not_found": "A post was deleted in the meantime. Refresh and try again.",
+  "calendar_share_forbidden": "You can't share one of these posts.",
+  "calendar_share_forbidden_decide": "You can't approve one of these posts, so they can't either.",
+  "calendar_share_ready_title": "Review link ready",
+  "calendar_share_invited": "We emailed the link to {email}.",
+  "calendar_share_not_invited": "The email to {email} didn't go out. Send them this link yourself.",
+  "calendar_share_once": "This link is shown only now. You can revoke it under Settings, Review links.",
+  "calendar_share_copy": "Copy link",
+  "calendar_share_copied": "Link copied",
+  "calendar_share_copy_failed": "Couldn't copy. Select the link and copy it yourself.",
+  "calendar_share_done": "Done",
+  "calendar_select_post": "Select for review: {text}",
+  "calendar_selected": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post selected",
+        "countPlural=*": "{count} posts selected"
+      }
+    }
+  ],
+  "calendar_select_max": "At most {max} posts in one link.",
+  "calendar_select_clear": "Clear"
 }

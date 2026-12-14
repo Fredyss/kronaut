@@ -86,6 +86,40 @@
 /** @typedef {{}} Calendar_Previous_DayInputs */
 /** @typedef {{}} Calendar_Previous_MonthInputs */
 /** @typedef {{}} Calendar_Previous_WeekInputs */
+/** @typedef {{}} Calendar_Select_ClearInputs */
+/** @typedef {{ max: NonNullable<unknown> }} Calendar_Select_MaxInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Calendar_Select_PostInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_SelectedInputs */
+/** @typedef {{}} Calendar_Share_ActionInputs */
+/** @typedef {{}} Calendar_Share_CancelInputs */
+/** @typedef {{}} Calendar_Share_CommentInputs */
+/** @typedef {{}} Calendar_Share_CopiedInputs */
+/** @typedef {{}} Calendar_Share_CopyInputs */
+/** @typedef {{}} Calendar_Share_Copy_FailedInputs */
+/** @typedef {{}} Calendar_Share_DecideInputs */
+/** @typedef {{}} Calendar_Share_Decide_HintInputs */
+/** @typedef {{}} Calendar_Share_DoneInputs */
+/** @typedef {{}} Calendar_Share_EmailInputs */
+/** @typedef {{}} Calendar_Share_Email_HintInputs */
+/** @typedef {{}} Calendar_Share_Email_InvalidInputs */
+/** @typedef {{}} Calendar_Share_Email_MissingInputs */
+/** @typedef {{}} Calendar_Share_ExpiryInputs */
+/** @typedef {{}} Calendar_Share_Expiry_HintInputs */
+/** @typedef {{}} Calendar_Share_Expiry_RangeInputs */
+/** @typedef {{}} Calendar_Share_ForbiddenInputs */
+/** @typedef {{}} Calendar_Share_Forbidden_DecideInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_IntroInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_InvitedInputs */
+/** @typedef {{}} Calendar_Share_Is_MemberInputs */
+/** @typedef {{}} Calendar_Share_LanguageInputs */
+/** @typedef {{}} Calendar_Share_Mail_UnavailableInputs */
+/** @typedef {{}} Calendar_Share_NameInputs */
+/** @typedef {{}} Calendar_Share_No_DestinationsInputs */
+/** @typedef {{}} Calendar_Share_Not_FoundInputs */
+/** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_Not_InvitedInputs */
+/** @typedef {{}} Calendar_Share_OnceInputs */
+/** @typedef {{}} Calendar_Share_Ready_TitleInputs */
+/** @typedef {{}} Calendar_Share_SubmitInputs */
 /** @typedef {{}} Calendar_Sidebar_CollapseInputs */
 /** @typedef {{}} Calendar_Sidebar_ExpandInputs */
 /** @typedef {{}} Calendar_Tag_CurrentInputs */
@@ -502,6 +536,148 @@ export const calendar_previous_month = /** @type {(inputs: Calendar_Previous_Mon
 
 export const calendar_previous_week = /** @type {(inputs: Calendar_Previous_WeekInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Předchozí týden`)
+};
+
+export const calendar_select_clear = /** @type {(inputs: Calendar_Select_ClearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušit výběr`)
+};
+
+export const calendar_select_max = /** @type {(inputs: Calendar_Select_MaxInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`V jednom odkazu může být nejvýše ${i?.max} příspěvků.`)
+};
+
+export const calendar_select_post = /** @type {(inputs: Calendar_Select_PostInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vybrat k posouzení: ${i?.text}`)
+};
+
+export const calendar_selected = /** @type {(inputs: Calendar_SelectedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Vybrán ${i?.count} příspěvek`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Vybrány ${i?.count} příspěvky`);
+	return /** @type {LocalizedString} */ (`Vybráno ${i?.count} příspěvků`)
+};
+
+export const calendar_share_action = /** @type {(inputs: Calendar_Share_ActionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poslat k posouzení`)
+};
+
+export const calendar_share_cancel = /** @type {(inputs: Calendar_Share_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušit`)
+};
+
+export const calendar_share_comment = /** @type {(inputs: Calendar_Share_CommentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Může komentovat`)
+};
+
+export const calendar_share_copied = /** @type {(inputs: Calendar_Share_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz je zkopírovaný`)
+};
+
+export const calendar_share_copy = /** @type {(inputs: Calendar_Share_CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírovat odkaz`)
+};
+
+export const calendar_share_copy_failed = /** @type {(inputs: Calendar_Share_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kopírování selhalo. Označte odkaz a zkopírujte ho sami.`)
+};
+
+export const calendar_share_decide = /** @type {(inputs: Calendar_Share_DecideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Může schválit nebo zamítnout`)
+};
+
+export const calendar_share_decide_hint = /** @type {(inputs: Calendar_Share_Decide_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyžaduje vaše právo tyto příspěvky schvalovat. Potvrdí to kódem, který mu pošleme e-mailem, a jeho schválení se počítá jako vaše.`)
+};
+
+export const calendar_share_done = /** @type {(inputs: Calendar_Share_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hotovo`)
+};
+
+export const calendar_share_email = /** @type {(inputs: Calendar_Share_EmailInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jeho e-mail`)
+};
+
+export const calendar_share_email_hint = /** @type {(inputs: Calendar_Share_Email_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Někdo, kdo není členem tohoto pracovního prostoru. Odkaz mu pošleme e-mailem.`)
+};
+
+export const calendar_share_email_invalid = /** @type {(inputs: Calendar_Share_Email_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tohle není e-mailová adresa.`)
+};
+
+export const calendar_share_email_missing = /** @type {(inputs: Calendar_Share_Email_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zadejte jeho e-mail.`)
+};
+
+export const calendar_share_expiry = /** @type {(inputs: Calendar_Share_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz platí do`)
+};
+
+export const calendar_share_expiry_hint = /** @type {(inputs: Calendar_Share_Expiry_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejvýše 90 dní ode dneška.`)
+};
+
+export const calendar_share_expiry_range = /** @type {(inputs: Calendar_Share_Expiry_RangeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte den ode dneška nejvýše 90 dní dopředu.`)
+};
+
+export const calendar_share_forbidden = /** @type {(inputs: Calendar_Share_ForbiddenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jeden z těchto příspěvků nemůžete sdílet.`)
+};
+
+export const calendar_share_forbidden_decide = /** @type {(inputs: Calendar_Share_Forbidden_DecideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jeden z těchto příspěvků nemůžete schválit, takže ani on.`)
+};
+
+export const calendar_share_intro = /** @type {(inputs: Calendar_Share_IntroInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Jeden člověk mimo pracovní prostor uvidí tento příspěvek v aktuální podobě a může ho komentovat.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Jeden člověk mimo pracovní prostor uvidí tyto ${i?.count} příspěvky v aktuální podobě a může je komentovat.`);
+	return /** @type {LocalizedString} */ (`Jeden člověk mimo pracovní prostor uvidí těchto ${i?.count} příspěvků v aktuální podobě a může je komentovat.`)
+};
+
+export const calendar_share_invited = /** @type {(inputs: Calendar_Share_InvitedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odkaz jsme poslali na ${i?.email}.`)
+};
+
+export const calendar_share_is_member = /** @type {(inputs: Calendar_Share_Is_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento člověk je členem pracovního prostoru. Členové posuzují přímo v aplikaci.`)
+};
+
+export const calendar_share_language = /** @type {(inputs: Calendar_Share_LanguageInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jazyk jeho stránky`)
+};
+
+export const calendar_share_mail_unavailable = /** @type {(inputs: Calendar_Share_Mail_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento server neumí posílat e-maily, takže by nedostal kód. Vypněte schvalování, nebo nejdřív nastavte e-mail.`)
+};
+
+export const calendar_share_name = /** @type {(inputs: Calendar_Share_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jméno (nepovinné)`)
+};
+
+export const calendar_share_no_destinations = /** @type {(inputs: Calendar_Share_No_DestinationsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Některý příspěvek ještě nemá kanál. Nejdřív ho přidejte ke každému příspěvku.`)
+};
+
+export const calendar_share_not_found = /** @type {(inputs: Calendar_Share_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Některý příspěvek mezitím někdo smazal. Obnovte stránku a zkuste to znovu.`)
+};
+
+export const calendar_share_not_invited = /** @type {(inputs: Calendar_Share_Not_InvitedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`E-mail na ${i?.email} se neodeslal. Pošlete mu tento odkaz sami.`)
+};
+
+export const calendar_share_once = /** @type {(inputs: Calendar_Share_OnceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz se zobrazí jen teď. Zrušit ho můžete v Nastavení, část Odkazy k posouzení.`)
+};
+
+export const calendar_share_ready_title = /** @type {(inputs: Calendar_Share_Ready_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz k posouzení je připravený`)
+};
+
+export const calendar_share_submit = /** @type {(inputs: Calendar_Share_SubmitInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvořit odkaz`)
 };
 
 export const calendar_sidebar_collapse = /** @type {(inputs: Calendar_Sidebar_CollapseInputs) => LocalizedString} */ () => {

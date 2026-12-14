@@ -1,8 +1,10 @@
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { ChipList } from './chip.tsx';
 import type { GridProps } from './grid.ts';
+import { useSelectable } from './selection.tsx';
 
 export function ListView({ days, entries, formats, now, mover }: GridProps) {
+  const selectable = useSelectable();
   return (
     <ol className="flex flex-col gap-4">
       {days.map((day) => {
@@ -20,7 +22,13 @@ export function ListView({ days, entries, formats, now, mover }: GridProps) {
             {list.length === 0 ? (
               <p className="text-muted-foreground text-sm">{calendarText.calendar_day_empty()}</p>
             ) : (
-              <ChipList entries={list} formats={formats} mover={mover} draggable={false} />
+              <ChipList
+                entries={list}
+                formats={formats}
+                mover={mover}
+                draggable={false}
+                selectable={selectable}
+              />
             )}
           </li>
         );

@@ -26,3 +26,7 @@ export function errorDetails(error: unknown): readonly ErrorDetail[] {
   if (!(error instanceof ApiRequestError)) return [];
   return error.body.error.details ?? [];
 }
+
+export function needsReauth(error: unknown): boolean {
+  return errorCode(error) === 'forbidden' && detailCodes(error).includes('reauth_required');
+}

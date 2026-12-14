@@ -4,6 +4,7 @@ import { m as calendarText } from '../../i18n/calendar.ts';
 import { editableBy } from '../../records/posts/post-editable.ts';
 import type { PostSummary } from '../../records/posts/queries.ts';
 import { postText } from './entries.ts';
+import { PostCheck, useSelectable } from './selection.tsx';
 
 type Summary = PostSummary;
 
@@ -40,6 +41,7 @@ export function Drafts({
   readonly formats: Formats;
   readonly role: string;
 }) {
+  const selectable = useSelectable();
   return (
     <section className="flex flex-col gap-2">
       <h2 className="font-medium text-lg">{calendarText.calendar_drafts()}</h2>
@@ -49,6 +51,7 @@ export function Drafts({
         <ul className="flex flex-col gap-1">
           {items.map((post) => (
             <li key={post.id} className="flex flex-wrap items-baseline gap-x-3">
+              {selectable ? <PostCheck post={post} text={post.title ?? postText(post)} /> : null}
               <DraftLink post={post} role={role} />
               <span className="text-muted-foreground text-xs">
                 {calendarText.calendar_draft_updated({

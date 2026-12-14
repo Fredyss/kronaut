@@ -5,6 +5,7 @@ import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { canReadSystem } from '../../lists/system/status.ts';
+import { canShareForReview } from '../../records/posts/permissions.ts';
 
 const SECTIONS = [
   { to: '/settings/account', label: () => settingsText.settings_account_title() },
@@ -30,6 +31,11 @@ const GROUPS_SECTION = {
 const SAVED_TEXTS_SECTION = {
   to: '/settings/saved-texts',
   label: () => settingsText.settings_saved_texts_title(),
+} as const;
+
+const REVIEW_LINKS_SECTION = {
+  to: '/settings/review-links',
+  label: () => settingsText.settings_review_links_title(),
 } as const;
 
 const FEEDS_SECTION = {
@@ -106,6 +112,7 @@ export function SettingsLayout() {
     ...SECTIONS,
     ...(writer ? [TAGS_SECTION, BRANDS_SECTION, GROUPS_SECTION] : []),
     SAVED_TEXTS_SECTION,
+    ...(canShareForReview(me?.workspaces[0]?.role ?? '') ? [REVIEW_LINKS_SECTION] : []),
     ...(writer
       ? [
           FEEDS_SECTION,

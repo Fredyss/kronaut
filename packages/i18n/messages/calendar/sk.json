@@ -245,5 +245,59 @@
   "onboarding_agent_approved": "Schváľte príspevok agenta",
   "onboarding_agent_published": "Pozrite si zverejnený príspevok",
   "onboarding_done": "Hotovo",
-  "onboarding_hide": "Skryť"
+  "onboarding_hide": "Skryť",
+  "calendar_share_action": "Poslať na posúdenie",
+  "calendar_share_intro": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Jeden človek mimo pracovného priestoru uvidí tento príspevok v aktuálnej podobe a môže ho komentovať.",
+        "countPlural=few": "Jeden človek mimo pracovného priestoru uvidí tieto {count} príspevky v aktuálnej podobe a môže ich komentovať.",
+        "countPlural=*": "Jeden človek mimo pracovného priestoru uvidí týchto {count} príspevkov v aktuálnej podobe a môže ich komentovať."
+      }
+    }
+  ],
+  "calendar_share_email": "Jeho e-mail",
+  "calendar_share_email_hint": "Niekto, kto nie je členom tohto pracovného priestoru. Odkaz mu pošleme e-mailom.",
+  "calendar_share_name": "Meno (nepovinné)",
+  "calendar_share_comment": "Môže komentovať",
+  "calendar_share_decide": "Môže schváliť alebo zamietnuť",
+  "calendar_share_decide_hint": "Vyžaduje vaše právo tieto príspevky schvaľovať. Potvrdí to kódom, ktorý mu pošleme e-mailom, a jeho schválenie sa počíta ako vaše.",
+  "calendar_share_language": "Jazyk jeho stránky",
+  "calendar_share_expiry": "Odkaz platí do",
+  "calendar_share_expiry_hint": "Najviac 90 dní odo dneška.",
+  "calendar_share_submit": "Vytvoriť odkaz",
+  "calendar_share_cancel": "Zrušiť",
+  "calendar_share_email_missing": "Zadajte jeho e-mail.",
+  "calendar_share_email_invalid": "Toto nie je e-mailová adresa.",
+  "calendar_share_expiry_range": "Vyberte deň od dneška najviac 90 dní dopredu.",
+  "calendar_share_is_member": "Tento človek je členom pracovného priestoru. Členovia posudzujú priamo v aplikácii.",
+  "calendar_share_mail_unavailable": "Tento server nevie posielať e-maily, takže by nedostal kód. Vypnite schvaľovanie alebo najprv nastavte e-mail.",
+  "calendar_share_no_destinations": "Niektorý príspevok ešte nemá kanál. Najprv ho pridajte ku každému príspevku.",
+  "calendar_share_not_found": "Niektorý príspevok medzitým niekto zmazal. Obnovte stránku a skúste to znova.",
+  "calendar_share_forbidden": "Jeden z týchto príspevkov nemôžete zdieľať.",
+  "calendar_share_forbidden_decide": "Jeden z týchto príspevkov nemôžete schváliť, takže ani on.",
+  "calendar_share_ready_title": "Odkaz na posúdenie je pripravený",
+  "calendar_share_invited": "Odkaz sme poslali na {email}.",
+  "calendar_share_not_invited": "E-mail na {email} sa neodoslal. Pošlite mu tento odkaz sami.",
+  "calendar_share_once": "Odkaz sa zobrazí iba teraz. Zrušiť ho môžete v Nastaveniach, časť Odkazy na posúdenie.",
+  "calendar_share_copy": "Kopírovať odkaz",
+  "calendar_share_copied": "Odkaz je skopírovaný",
+  "calendar_share_copy_failed": "Kopírovanie zlyhalo. Označte odkaz a skopírujte ho sami.",
+  "calendar_share_done": "Hotovo",
+  "calendar_select_post": "Vybrať na posúdenie: {text}",
+  "calendar_selected": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Vybraný {count} príspevok",
+        "countPlural=few": "Vybrané {count} príspevky",
+        "countPlural=*": "Vybraných {count} príspevkov"
+      }
+    }
+  ],
+  "calendar_select_max": "V jednom odkaze môže byť najviac {max} príspevkov.",
+  "calendar_select_clear": "Zrušiť výber"
 }

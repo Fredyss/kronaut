@@ -9,13 +9,21 @@ const load = () => import('../../actions/post-actions/entry-actions.tsx');
 const DeleteDialog = lazy(() => load().then((module) => ({ default: module.DeleteDialog })));
 const PreviewDialog = lazy(() => load().then((module) => ({ default: module.PreviewDialog })));
 const ComposeDialog = lazy(() => load().then((module) => ({ default: module.ComposeDialog })));
+const ShareDialog = lazy(() =>
+  import('../../actions/review-links/share-dialog.tsx').then((module) => ({
+    default: module.ShareDialog,
+  })),
+);
 
 const route = getRouteApi('/app/');
 
-interface Shown {
-  readonly dialog: EntryDialog;
-  readonly post: PostSummary;
-}
+type Shown =
+  | { readonly dialog: EntryDialog; readonly post: PostSummary }
+  | {
+      readonly dialog: 'share';
+      readonly postIds: readonly string[];
+      readonly onShared: (() => void) | undefined;
+    };
 
 interface ProviderProps {
   readonly workspaceId: string;
@@ -45,6 +53,7 @@ export function EntryActionsProvider({ workspaceId, role, children }: ProviderPr
         );
       },
       edit: (post) => void open(post.id),
+      share: (postIds, onShared) => setShown({ dialog: 'share', postIds, onShared }),
     };
   }, [client, queryClient, navigate, workspaceId, role]);
   const close = () => setShown(null);
@@ -53,20 +62,44 @@ export function EntryActionsProvider({ workspaceId, role, children }: ProviderPr
       {children}
       {shown === null ? null : (
         <Suspense fallback={null}>
-          {shown.dialog === 'delete' ? (
-            <DeleteDialog
-              workspaceId={workspaceId}
-              post={shown.post}
-              onClose={close}
-              onDeleted={close}
-            />
-          ) : (
-            <PreviewDialog workspaceId={workspaceId} postId={shown.post.id} onClose={close} />
-          )}
+          <ShownDialog workspaceId={workspaceId} shown={shown} onClose={close} />
         </Suspense>
       )}
     </EntryActionsContext.Provider>
   );
+}
+
+function ShownDialog({
+  workspaceId,
+  shown,
+  onClose,
+}: {
+  readonly workspaceId: string;
+  readonly shown: Shown;
+  onClose(): void;
+}) {
+  switch (shown.dialog) {
+    case 'share':
+      return (
+        <ShareDialog
+          workspaceId={workspaceId}
+          postIds={shown.postIds}
+          onClose={onClose}
+          onShared={shown.onShared}
+        />
+      );
+    case 'delete':
+      return (
+        <DeleteDialog
+          workspaceId={workspaceId}
+          post={shown.post}
+          onClose={onClose}
+          onDeleted={onClose}
+        />
+      );
+    case 'preview':
+      return <PreviewDialog workspaceId={workspaceId} postId={shown.post.id} onClose={onClose} />;
+  }
 }
 
 export function CalendarCompose({ workspaceId, role }: Omit<ProviderProps, 'children'>) {
