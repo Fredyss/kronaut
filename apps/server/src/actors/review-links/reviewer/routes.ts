@@ -107,7 +107,7 @@ const postsRoute = defineRoute({
   action: 'posts:read',
   response: z.object({ items: z.array(ReviewPostSchema) }),
   summary: "The posts of this cookie's review link",
-  description: `Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, the media and the first comment, and the post's open approval request. Media preview URLs work for ${REVIEW_MEDIA_TTL_SECONDS / 60} minutes; read the posts again for fresh ones. A video shows its poster image only. ${RULES}`,
+  description: `Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, the media and the first comment, and the post's open approval request. Media preview URLs work for ${REVIEW_MEDIA_TTL_SECONDS / 60} minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. ${RULES}`,
   tags: ['review'],
 });
 

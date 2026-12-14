@@ -63,6 +63,8 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: routeEnglish },
+            // A lazy page that shares router hooks with the shell otherwise splits them into many small chunks, each with its own wrapper.
+            { name: 'router', test: /\/node_modules\/@tanstack\/(?:react-router|router-core)\// },
             { name: 'x-count', test: /\/packages\/compose\/src\/(?:count-x|tlds)\.ts/ },
             // Split into their own files, these small modules each became a chunk with its own wrapper.
             {

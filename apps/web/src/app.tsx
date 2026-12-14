@@ -65,6 +65,12 @@ const resetPasswordRoute = createRoute({
   component: ResetPasswordPage,
 });
 
+const reviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/review',
+  component: lazyRouteComponent(() => import('./routes/review.tsx'), 'ReviewPage'),
+});
+
 async function signedIn({
   context,
   location,
@@ -175,6 +181,7 @@ const postRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   resetPasswordRoute,
+  reviewRoute,
   signedInRoute.addChildren([agentConsentRoute]),
   appRoute.addChildren([
     homeRoute,

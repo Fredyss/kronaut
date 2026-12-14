@@ -1,0 +1,111 @@
+import { reviewComment } from '@kronaut/sdk';
+import { Button, Label, Textarea } from '@kronaut/ui';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { type FormEvent, useId } from 'react';
+import { useApiClient } from '../../base/api/client.ts';
+import { errorCode } from '../../base/api/errors.ts';
+import { useFormat } from '../../base/locale/format.ts';
+import { m } from '../../i18n/review.ts';
+import { commentsKey, commentsPage, type ReviewComment } from './reviewer-queries.ts';
+
+function CommentRow({ comment }: { readonly comment: ReviewComment }) {
+  const format = useFormat(null);
+  return (
+    <li className="flex flex-col gap-1 rounded-md bg-muted p-2 text-sm">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-muted-foreground text-xs">
+        <span className="font-medium text-foreground">
+          {comment.author.name ?? m.review_comment_team()}
+        </span>
+        <time dateTime={comment.createdAt}>{format(comment.createdAt)}</time>
+        {comment.verified === true ? <span>{m.review_comment_verified()}</span> : null}
+      </p>
+      <p className="whitespace-pre-wrap break-words">{comment.body}</p>
+    </li>
+  );
+}
+
+function CommentForm({ postId }: { readonly postId: string }) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const fieldId = useId();
+  const send = useMutation({
+    mutationFn: (body: string) => reviewComment({ client, path: { postId }, body: { body } }),
+    meta: { authAttempt: true },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: commentsKey(postId) }),
+  });
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = String(new FormData(form).get('body') ?? '').trim();
+    if (body === '') return;
+    send.mutate(body, { onSuccess: () => form.reset() });
+  };
+  const problem =
+    send.error === null
+      ? null
+      : errorCode(send.error) === 'rate_limited'
+        ? m.review_comment_too_many()
+        : m.review_comment_failed();
+  return (
+    <form className="flex flex-col gap-2" onSubmit={submit}>
+      <Label htmlFor={fieldId}>{m.review_comment_label()}</Label>
+      <Textarea id={fieldId} name="body" rows={3} maxLength={5000} required />
+      {problem === null ? null : (
+        <p role="alert" className="text-destructive text-sm">
+          {problem}
+        </p>
+      )}
+      <Button type="submit" size="sm" disabled={send.isPending} className="self-start">
+        {send.isPending ? m.review_comment_sending() : m.review_comment_submit()}
+      </Button>
+    </form>
+  );
+}
+
+interface CommentsProps {
+  readonly postId: string;
+  readonly canComment: boolean;
+}
+
+export function Comments({ postId, canComment }: CommentsProps) {
+  const client = useApiClient();
+  const comments = useInfiniteQuery({
+    queryKey: commentsKey(postId),
+    queryFn: ({ pageParam }) => commentsPage(client, postId, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    meta: { authAttempt: true },
+  });
+  const items = comments.data?.pages.flatMap((page) => page.items) ?? [];
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="font-medium text-sm">{m.review_comments_title()}</h3>
+      {comments.isError ? (
+        <p role="alert" className="text-destructive text-sm">
+          {m.review_comments_failed()}
+        </p>
+      ) : null}
+      {comments.isSuccess && items.length === 0 ? (
+        <p className="text-muted-foreground text-sm">{m.review_comments_empty()}</p>
+      ) : null}
+      <ul className="flex flex-col gap-2">
+        {items.map((comment) => (
+          <CommentRow key={comment.id} comment={comment} />
+        ))}
+      </ul>
+      {comments.hasNextPage ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={comments.isFetchingNextPage}
+          onClick={() => void comments.fetchNextPage()}
+          className="self-start"
+        >
+          {m.review_comments_more()}
+        </Button>
+      ) : null}
+      {canComment ? <CommentForm postId={postId} /> : null}
+    </section>
+  );
+}

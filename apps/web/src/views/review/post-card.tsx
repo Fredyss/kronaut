@@ -1,0 +1,107 @@
+import { Card, CardContent, CardHeader, CardTitle } from '@kronaut/ui';
+import { useEffect } from 'react';
+import { useWallFormat } from '../../base/locale/format.ts';
+import { providerUi } from '../../base/providers/ui.ts';
+import { m } from '../../i18n/review.ts';
+import { docParagraphs } from '../../records/posts/doc.ts';
+import { Comments } from './comments.tsx';
+import { Decision } from './decision.tsx';
+import { MediaList } from './media-list.tsx';
+import { isProblem, outcomeText, useOutcome } from './outcome.ts';
+import type { ReviewDestination, ReviewItem, ReviewPost } from './reviewer-queries.ts';
+
+const ROLE_LABEL: Readonly<Record<ReviewItem['role'], (() => string) | null>> = {
+  main: null,
+  thread: () => m.review_reply(),
+  comment: () => m.review_first_comment(),
+};
+
+function ItemView({ item }: { readonly item: ReviewItem }) {
+  const label = ROLE_LABEL[item.role];
+  const paragraphs = docParagraphs(item.doc).filter((paragraph) => paragraph.text !== '');
+  return (
+    <div className="flex flex-col gap-2">
+      {label === null ? null : (
+        <p className="font-medium text-muted-foreground text-xs">{label()}</p>
+      )}
+      {paragraphs.length === 0 && item.media.length === 0 ? (
+        <p className="text-muted-foreground text-sm italic">{m.review_no_text()}</p>
+      ) : (
+        paragraphs.map((paragraph) => (
+          <p key={paragraph.key} className="whitespace-pre-wrap break-words text-sm">
+            {paragraph.text}
+          </p>
+        ))
+      )}
+      <MediaList media={item.media} />
+    </div>
+  );
+}
+
+function DestinationView({ destination }: { readonly destination: ReviewDestination }) {
+  const network = providerUi(destination.network);
+  return (
+    <section className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0">
+      <h3 className="flex items-center gap-2 font-medium text-sm">
+        <span aria-hidden className={`size-2 rounded-full ${network.badge}`} />
+        <span>{destination.channelName}</span>
+        <span className="font-normal text-muted-foreground">{network.name()}</span>
+      </h3>
+      {destination.items.map((item, index) => (
+        <ItemView key={`${item.role}:${index}`} item={item} />
+      ))}
+    </section>
+  );
+}
+
+interface PostCardProps {
+  readonly post: ReviewPost;
+  readonly canComment: boolean;
+  readonly canDecide: boolean;
+  readonly verified: boolean;
+}
+
+export function PostCard({ post, canComment, canDecide, verified }: PostCardProps) {
+  const wall = useWallFormat();
+  const [outcome, setOutcome] = useOutcome(post.id);
+  const openId = post.approval?.requestId ?? null;
+  const stale = outcome !== null && openId !== null && outcome.requestId !== openId;
+  useEffect(() => {
+    if (stale) setOutcome(null);
+  }, [stale, setOutcome]);
+  const current = stale ? null : outcome;
+  const when =
+    post.scheduleLocal === null || post.scheduleTz === null
+      ? m.review_unscheduled()
+      : m.review_scheduled({ time: wall(post.scheduleLocal), zone: post.scheduleTz });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2 className="text-base">{when}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {post.destinations.map((destination) => (
+          <DestinationView key={destination.id} destination={destination} />
+        ))}
+        {post.approval !== null && canDecide ? (
+          <Decision
+            approval={post.approval}
+            verified={verified}
+            outcome={current}
+            onOutcome={setOutcome}
+          />
+        ) : current === null ? null : (
+          <p
+            role={isProblem(current) ? 'alert' : 'status'}
+            className="rounded-md border p-3 text-sm"
+          >
+            {outcomeText(current)}
+          </p>
+        )}
+        <Comments postId={post.id} canComment={canComment} />
+      </CardContent>
+    </Card>
+  );
+}

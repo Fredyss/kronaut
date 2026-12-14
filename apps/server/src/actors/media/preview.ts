@@ -43,7 +43,7 @@ async function posterKeys(trx: TenantDb, workspaceId: string, rows: readonly Pre
   return new Map(posters.map((poster) => [poster.media_asset_id, poster.storage_key]));
 }
 
-function imageKey(row: PreviewRow): string | null {
+function originalKey(row: PreviewRow): string | null {
   return row.state === 'ready' && row.original_purged_at === null ? row.storage_key : null;
 }
 
@@ -55,7 +55,7 @@ export async function withPreviews(
 ): Promise<LibraryAssetDto[]> {
   const posters = await posterKeys(trx, workspaceId, rows);
   return rows.map((row) => {
-    const key = row.kind === 'video' ? (posters.get(row.id) ?? null) : imageKey(row);
+    const key = row.kind === 'video' ? (posters.get(row.id) ?? null) : originalKey(row);
     const previewUrl = key === null ? null : signer.sign(key, PREVIEW_TTL_SECONDS);
     return { ...toMediaAssetDto(row), previewUrl };
   });
@@ -80,13 +80,17 @@ export async function findLibraryAsset(
   return asset;
 }
 
+export interface FoundAsset extends LibraryAssetDto {
+  readonly playUrl: string | null;
+}
+
 export interface AssetPreviews {
   find(
     trx: TenantDb,
     workspaceId: string,
     assetIds: readonly string[],
     ttlSeconds: number,
-  ): Promise<Map<string, LibraryAssetDto>>;
+  ): Promise<Map<string, FoundAsset>>;
 }
 
 export function assetPreviews(signer: MediaSigner): AssetPreviews {
@@ -104,7 +108,10 @@ export function assetPreviews(signer: MediaSigner): AssetPreviews {
       return new Map(
         rows.flatMap((row, index) => {
           const asset = assets[index];
-          return asset === undefined ? [] : [[row.id, asset] as const];
+          if (asset === undefined) return [];
+          const key = row.kind === 'video' ? originalKey(row) : null;
+          const playUrl = key === null ? null : short.sign(key, ttlSeconds);
+          return [[row.id, { ...asset, playUrl }] as const];
         }),
       );
     },

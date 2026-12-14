@@ -10,6 +10,10 @@ export const ReviewMediaSchema = z.object({
   height: z.number().int().positive().nullable(),
   altText: z.string().nullable(),
   previewUrl: z.url().nullable(),
+  playUrl: z
+    .url()
+    .nullable()
+    .describe('A video file the page can play, while its original is kept; null for an image.'),
 });
 
 export type ReviewMedia = z.input<typeof ReviewMediaSchema>;
@@ -46,6 +50,7 @@ export async function loadItemMedia(
       height: asset.height,
       altText: link.alt_text ?? asset.altText,
       previewUrl: asset.previewUrl,
+      playUrl: asset.playUrl,
     });
     byItem.set(link.item_id, list);
   }

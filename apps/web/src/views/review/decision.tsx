@@ -1,0 +1,119 @@
+import { reviewDecide } from '@kronaut/sdk';
+import { Button } from '@kronaut/ui';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useApiClient } from '../../base/api/client.ts';
+import { m } from '../../i18n/review.ts';
+import { type Choice, isProblem, type Outcome, outcomeText, problemOf } from './outcome.ts';
+import { type ReviewApproval, refreshReview } from './reviewer-queries.ts';
+
+interface DecisionProps {
+  readonly approval: ReviewApproval;
+  readonly verified: boolean;
+  readonly outcome: Outcome | null;
+  readonly onOutcome: (outcome: Outcome) => void;
+}
+
+function Note({ text }: { readonly text: string }) {
+  return <p className="text-muted-foreground text-sm">{text}</p>;
+}
+
+interface ChoicesProps {
+  readonly disabled: boolean;
+  readonly approvable: boolean;
+  readonly onChoose: (choice: Choice) => void;
+}
+
+function Choices({ disabled, approvable, onChoose }: ChoicesProps) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        type="button"
+        size="sm"
+        disabled={disabled || !approvable}
+        onClick={() => onChoose('approve')}
+      >
+        {m.review_approve()}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={disabled}
+        onClick={() => onChoose('request_changes')}
+      >
+        {m.review_request_changes()}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={disabled}
+        onClick={() => onChoose('reject')}
+      >
+        {m.review_reject()}
+      </Button>
+    </div>
+  );
+}
+
+function decidedOf(approval: ReviewApproval, outcome: Outcome | null): Choice | null {
+  if (approval.yourDecision !== null) return approval.yourDecision;
+  if (outcome === null || isProblem(outcome)) return null;
+  return outcome.kind as Choice;
+}
+
+function Notes({ approval }: { readonly approval: ReviewApproval }) {
+  return (
+    <>
+      {approval.note === null ? null : (
+        <Note text={m.review_approval_note({ note: approval.note })} />
+      )}
+      {approval.needsConsent ? <Note text={m.review_needs_consent()} /> : null}
+      {approval.creatorVoted && !approval.needsConsent ? (
+        <Note text={m.review_creator_voted()} />
+      ) : null}
+    </>
+  );
+}
+
+export function Decision({ approval, verified, outcome, onOutcome }: DecisionProps) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const decide = useMutation({
+    mutationFn: (decision: Choice) =>
+      reviewDecide({ client, path: { requestId: approval.requestId }, body: { decision } }),
+    meta: { authAttempt: true },
+    onSuccess: (_result, choice) => onOutcome({ requestId: approval.requestId, kind: choice }),
+    onError: (error) => onOutcome({ requestId: approval.requestId, kind: problemOf(error) }),
+    onSettled: () => refreshReview(queryClient),
+  });
+  const problem = outcome !== null && isProblem(outcome) ? outcome : null;
+  const decided = decidedOf(approval, outcome);
+  return (
+    <section className="flex flex-col gap-2 rounded-md border p-3">
+      <h3 className="font-medium text-sm">{m.review_approval_title()}</h3>
+      <Notes approval={approval} />
+      {decided === null ? null : (
+        <p role="status" className="text-sm">
+          {outcomeText({ requestId: approval.requestId, kind: decided })}
+        </p>
+      )}
+      {problem === null || decide.isPending ? null : (
+        <p role="alert" className="text-destructive text-sm">
+          {outcomeText(problem)}
+        </p>
+      )}
+      {decided !== null ? null : (
+        <>
+          {verified ? null : <Note text={m.review_verify_to_decide()} />}
+          <Choices
+            disabled={!verified || decide.isPending}
+            approvable={!approval.needsConsent}
+            onChoose={(choice) => decide.mutate(choice)}
+          />
+          {decide.isPending ? <Note text={m.review_deciding()} /> : null}
+        </>
+      )}
+    </section>
+  );
+}

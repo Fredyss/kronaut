@@ -768,6 +768,10 @@ export type ReviewPostsResponses = {
                         altText: string | null;
                         height: number | null;
                         kind: 'image' | 'video';
+                        /**
+                         * A video file the page can play, while its original is kept; null for an image.
+                         */
+                        playUrl: string | null;
                         previewUrl: string | null;
                         width: number | null;
                     }>;

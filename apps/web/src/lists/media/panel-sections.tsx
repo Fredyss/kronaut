@@ -1,4 +1,4 @@
-import { Button, Label } from '@kronaut/ui';
+import { Button, Label, Textarea } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState } from 'react';
@@ -62,14 +62,13 @@ export function AltTextForm({ asset, actions }: SectionProps) {
       }}
     >
       <Label htmlFor={id}>{mediaText.media_alt_label()}</Label>
-      <textarea
+      <Textarea
         id={id}
         value={value}
         maxLength={ALT_TEXT_MAX}
         rows={3}
         aria-describedby={hintId}
         onChange={(event) => setValue(event.currentTarget.value)}
-        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring"
       />
       <p id={hintId} className="text-muted-foreground text-xs">
         {mediaText.media_alt_hint({ count: ALT_TEXT_MAX })}

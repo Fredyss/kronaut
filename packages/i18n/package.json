@@ -14,7 +14,8 @@
     "#paraglide-settings/*": "./src/paraglide-settings/*",
     "#paraglide-integrations/*": "./src/paraglide-integrations/*",
     "#paraglide-system/*": "./src/paraglide-system/*",
-    "#paraglide-analytics/*": "./src/paraglide-analytics/*"
+    "#paraglide-analytics/*": "./src/paraglide-analytics/*",
+    "#paraglide-review/*": "./src/paraglide-review/*"
   },
   "exports": {
     "./runtime": "./src/paraglide/runtime.js",
@@ -45,6 +46,9 @@
     "./analytics/messages/en": "./src/paraglide-analytics/messages/en.js",
     "./analytics/messages/sk": "./src/paraglide-analytics/messages/sk.js",
     "./analytics/messages/cs": "./src/paraglide-analytics/messages/cs.js",
+    "./review/messages/en": "./src/paraglide-review/messages/en.js",
+    "./review/messages/sk": "./src/paraglide-review/messages/sk.js",
+    "./review/messages/cs": "./src/paraglide-review/messages/cs.js",
     "./notifications": "./src/notifications.ts",
     "./cli": "./src/cli.ts",
     "./config": "./i18n.config.ts"
