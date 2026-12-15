@@ -63,9 +63,9 @@ export async function takeTurn(
   at: OwnerAt,
   kind: Unattended,
 ): Promise<TurnOutcome> {
+  await refuseIneligible(trx, turn, kind);
   const newest = await newestRequest(trx, turn.env.workspaceId, turn.locked.id);
   if (newest !== undefined && newest.state !== 'approved') return 'idle';
-  await refuseIneligible(trx, turn, kind);
   if (newest !== undefined) return await scheduleOrRequest(trx, turn, at);
   return (await needsRequest(trx, turn, await agentDirty(trx, turn)))
     ? await requestAsOwner(trx, turn, at)

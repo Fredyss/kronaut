@@ -341,19 +341,27 @@ describe('advancing a series', () => {
     expect((await occurrences(post))[0]).toMatchObject({ state: 'draft' });
   });
 
-  it('leaves a rejected occurrence a draft, even once the policy no longer asks', async () => {
+  it('leaves a rejected occurrence a draft, and pauses once it gets a manual-only channel', async () => {
     await setPolicy({ mode: 'required', allow_self_approval: true });
     at('2027-01-04T06:00:00Z');
-    const created = await create(ownerAuth, draft());
+    const manual = await insertAccount('series-rejected-manual', undefined, MANUAL_PROVIDER);
     const schedule = { scheduleLocal: '2027-01-10T11:00', scheduleTz: TZ };
-    const post = await requested(created, { schedule, repeat: { freq: 'daily' } });
+    const post = await requested(await create(ownerAuth, draft()), {
+      schedule,
+      repeat: { freq: 'daily' },
+    });
     await reauth();
     await decided(await openRequestOf(post), 'reject', ownerAuth);
     await setPolicy({ mode: 'none', allow_self_approval: true, reschedule_tolerance_min: 0 });
     await advance();
-    expect(await occurrences(post)).toEqual([
-      expect.objectContaining({ publish_summary: 'draft', state: 'draft' }),
-    ]);
+    expect(await occurrences(post)).toEqual([expect.objectContaining({ state: 'draft' })]);
+    const edit = await call('PATCH', `posts/${post.id}`, ownerAuth, {
+      expectedVersion: (await postOf(post.id)).version,
+      destinations: [{ accountId: manual, publishType: 'post' }],
+    });
+    expect(edit.status).toBe(200);
+    await advance();
+    expect(await seriesOf(post)).toMatchObject({ state: 'paused', stateReason: 'advance_failed' });
   });
 
   it('voids a request still open when its time passes, and moves on', async () => {
