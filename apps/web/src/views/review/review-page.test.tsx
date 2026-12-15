@@ -363,6 +363,19 @@ describe('the review page', () => {
     expect(screen.queryByText(/can no longer decide this request/)).toBeNull();
   });
 
+  it('drops the expired-confirmation alert once the reviewer confirms again', async () => {
+    const { state } = start('/review#good-token');
+    await verify();
+    state.decideError = failure(403, 'forbidden', 'otp_required');
+    state.verifiedUntil = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await screen.findByText(/Your email confirmation has expired/);
+    state.decideError = null;
+    await verify();
+    expect(screen.queryByText(/Your email confirmation has expired/)).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Reject' }).disabled).toBe(false);
+  });
+
   it('gives a consent refusal its own explanation', async () => {
     const { state } = start('/review#good-token');
     await verify();
