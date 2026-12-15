@@ -1,16 +1,8 @@
 import { type Schedule, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { lockCurrent } from '../../access/post-access/locks.ts';
-import { postUnits } from '../../access/post-access/units.ts';
 import { clonePost } from '../../flow/posts/draft/clone.ts';
 import { actAs, ownerActing } from '../../flow/posts/owner/owner.ts';
-import {
-  needsRequest,
-  type OwnerEnv,
-  type OwnerTurn,
-  requestAsOwner,
-  scheduleOrRequest,
-} from '../../flow/posts/owner/owner-schedule.ts';
+import { type OwnerEnv, type OwnerTurn, openTurn, takeTurn } from '../../flow/posts/owner/turn.ts';
 import type { PoolRow } from './pool.ts';
 
 export interface SlotFill {
@@ -38,28 +30,13 @@ async function copyOf(trx: TenantDb, fill: SlotFill): Promise<OwnerTurn> {
       accountId: fill.accountId,
     },
   );
-  const locked = await lockCurrent(trx, workspaceId, copyId);
-  const units = await postUnits(trx, workspaceId, locked);
-  acting.decide('posts:schedule', { workspaceId, postId: copyId, units }, 'approved');
-  return { env, acting, locked, units };
-}
-
-async function agentDirty(trx: TenantDb, turn: OwnerTurn): Promise<boolean> {
-  const { agent_dirty } = await trx
-    .selectFrom('posts')
-    .select('agent_dirty')
-    .where('workspace_id', '=', turn.env.workspaceId)
-    .where('id', '=', turn.locked.id)
-    .executeTakeFirstOrThrow();
-  return agent_dirty;
+  return await openTurn(trx, env, acting, copyId);
 }
 
 export async function fillSlot(trx: TenantDb, fill: SlotFill) {
   const turn = await copyOf(trx, fill);
   const at = { scheduleLocal: fill.slot.local.toString(), scheduleTz: fill.slot.tz };
-  const outcome = (await needsRequest(trx, turn, await agentDirty(trx, turn)))
-    ? await requestAsOwner(trx, turn, at)
-    : await scheduleOrRequest(trx, turn, at);
+  const outcome = await takeTurn(trx, turn, at, 'repeat');
   await trx
     .insertInto('evergreen_runs')
     .values({

@@ -10,8 +10,8 @@ Which way imports run between the server folders that carry a post from draft to
 draft ──> pick a time ──> freeze ──> approval ──> scheduled ──> publish ──> analytics
            (queue)        (posts)   (approvals)                 (publish)
                              ^
-                             └── series and evergreen re-enter here, acting as the post's owner,
-                                 through scheduleOrRequest in flow/posts/owner/owner-schedule.ts
+                             └── series, evergreen and RSS autopost re-enter here, acting as the
+                                 post's owner, through flow/posts/owner/turn.ts
 ```
 
 ## Direction
@@ -36,16 +36,21 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 
 ## Where new code goes
 
-- **It creates or schedules posts** (CSV import, RSS autopost): a new folder in `actors/`, tier 1. One that acts within a member's request, like `post-import`, calls `scheduleLocked` or `openApprovalRequest` as that member. One that acts later on its own, like `evergreen`, schedules as the owner through `flow/posts/owner/owner-schedule.ts`.
+- **It creates or schedules posts** (CSV import, RSS autopost): a new folder in `actors/`, tier 1. One that acts within a member's request, like `post-import`, calls `scheduleLocked` or `openApprovalRequest` as that member. One that acts later on its own, like `evergreen`, schedules as the owner through `flow/posts/owner/turn.ts`.
 - **It changes who may schedule or publish** (a new approval source, such as a standing approval for an API key or a review link): `policy/approval-policy/scheduling-permission/`. Every scheduling flow and the claim read its verdicts, so a new source is one change there.
 - **Scheduling consults it** (a new rule on times or content): a module in tier 3 or 5 with no import of `posts`, which `flow/posts/schedule/` calls.
 - **It reshapes a draft** (signatures, templates): `flow/posts/draft/`, or its own folder below `posts` if it needs its own routes and tables.
 - **It reads or locks a post for another feature:** `post-access`.
 
-Every time and approval decision keeps going through `scheduleLocked` or `openApprovalRequest`, so a new entry point inherits freeze, binding and the audit trail. `authorizeSchedule` in `flow/posts/schedule/permission.ts` runs the before-freeze check of the scheduling permission; `scheduleLocked` runs the after-freeze check and turns its verdict into today's errors. An owner acting on its own, such as a series step or an evergreen copy, goes through `flow/posts/owner/owner-schedule.ts`:
-- `needsRequest` comes first. It runs the before-freeze check and says yes when it needs an approval or an agent wrote the content (`agent_dirty`), and the owner then opens a request with `requestAsOwner`.
-- Otherwise `scheduleOrRequest` schedules, and falls back to a request when scheduling still needs approval. It keeps a savepoint around the attempt, because whether an agent wrote the frozen content is only known after the freeze writes ([ADR-0012](../adr/0012-agent-authorship-derived-in-the-database.md)); the CSV import does the same per row.
-- `scheduleOrRequest` alone skips the agent check. Only a post whose newest request is already approved goes straight to it.
+Every time and approval decision keeps going through `scheduleLocked` or `openApprovalRequest`, so a new entry point inherits freeze, binding and the audit trail. `authorizeSchedule` in `flow/posts/schedule/permission.ts` runs the before-freeze check of the scheduling permission; `scheduleLocked` runs the after-freeze check and turns its verdict into today's errors. An owner acting on its own (a series step, an evergreen copy, an RSS autopost item) goes through `flow/posts/owner/turn.ts`, the only file of `owner/` other features import:
+- `openTurn` locks the post, reads its scope units, checks that the owner may still schedule and sets `app.actor` to the owner. It throws `OwnerLost` when the owner may not.
+- `takeTurn` decides what the owner does now:
+  - A request someone rejected, withdrew or voided leaves the post alone; a person follows it up.
+  - Otherwise it refuses a post on a channel no job may schedule to, with `preflight_failed`: manual-only or no-repeat for a repeat (series, evergreen), manual-only for an RSS feed ([ADR-0064](../adr/0064-manual-only-providers.md), [ADR-0066](../adr/0066-no-repeat-providers.md)).
+  - An approved request: schedule.
+  - No request yet: ask for one when the before-freeze check needs an approval or an agent wrote the content (`agent_dirty`), otherwise schedule.
+  - Scheduling falls back to a request when it still needs approval. It keeps a savepoint around the attempt, because whether an agent wrote the frozen content is only known after the freeze writes ([ADR-0012](../adr/0012-agent-authorship-derived-in-the-database.md)); the CSV import does the same per row.
+- `resumeTurn` is the follow-up of a job that already asked: it acts only once the newest request is approved, then as `takeTurn`.
 
 ## What stays
 

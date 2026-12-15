@@ -7,9 +7,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   CLI,
+  call,
   db,
   insertAccount,
+  MANUAL_PROVIDER,
   owner,
+  ownerAuth,
   providers,
   SYSTEM,
   startPosts,
@@ -183,6 +186,35 @@ describe('a check in queue mode', () => {
         state: 'scheduled',
       }),
     );
+  });
+
+  it('fails an approved item someone gave a manual-only channel, and schedules nothing', async () => {
+    await setPolicy({ mode: 'required', allow_self_approval: false });
+    const approver = await addMember('rss-manual-approver', true);
+    const manual = await insertAccount('rss-manual', workspaceId, MANUAL_PROVIDER);
+    await queueSlots(manual, [[1, '17:00']]);
+    const feed = await savedFeed('queue');
+    feeds.reply({ body: rssOf(entries('manual', 1)) });
+    await check(feed);
+    const [item] = await itemRows(feed.id);
+    const path = `posts/${encodePublicId('post', item?.post_id ?? '')}`;
+    const read = async () => (await (await call('GET', path, ownerAuth)).json()) as PostDto;
+    await decided(await openRequestOf(await read()), 'approve', approver.auth);
+    const edit = await call('PATCH', path, ownerAuth, {
+      expectedVersion: (await read()).version,
+      destinations: [
+        { accountId: channel, publishType: 'post' },
+        { accountId: manual, publishType: 'post' },
+      ],
+    });
+    expect(edit.status).toBe(200);
+    feeds.reply({ body: rssOf(entries('manual', 1)) });
+    await check(feed, silent, NOW.add({ minutes: 10 }));
+    expect((await itemRows(feed.id))[0]).toMatchObject({
+      outcome: 'failed',
+      error_code: 'preflight_failed',
+    });
+    expect(await postsOf(feed)).not.toContainEqual(expect.objectContaining({ state: 'scheduled' }));
   });
 
   it('leaves a draft when the queue has no slots', async () => {

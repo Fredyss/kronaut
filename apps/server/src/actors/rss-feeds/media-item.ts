@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../base/http/errors.ts';
 import { actAs, OwnerLost, ownerActing } from '../../flow/posts/owner/owner.ts';
-import type { OwnerEnv } from '../../flow/posts/owner/owner-schedule.ts';
+import type { OwnerEnv } from '../../flow/posts/owner/turn.ts';
 import { checkImportUrl, insertImport } from '../../records/media-imports/imports.ts';
 import type { FeedRef } from './audit.ts';
 import type { FeedImage } from './image.ts';
