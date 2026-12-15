@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { recomputePostBrand } from '../../../access/channels/post-brand.ts';
 import type { PostRef } from '../../../access/post-access/locks.ts';
 import { scopeUnit } from '../../../access/post-access/units.ts';
+import { unprocessable } from '../../../base/http/issues.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import type { Resolving } from '../deps.ts';
 import { UNFROZEN } from '../schedule/freeze.ts';
@@ -187,6 +188,25 @@ export async function insertDestinations(
     .execute();
 }
 
+// Reviewer notices are filed under the post's first channel, so a post in a live review link keeps one.
+async function refuseEmptyInLiveLink(trx: TenantDb, { workspaceId, postId }: PostRef) {
+  const live = await trx
+    .selectFrom('review_link_posts as p')
+    .innerJoin('review_links as l', (join) =>
+      join.onRef('l.workspace_id', '=', 'p.workspace_id').onRef('l.id', '=', 'p.review_link_id'),
+    )
+    .select('l.id')
+    .where('p.workspace_id', '=', workspaceId)
+    .where('p.post_id', '=', postId)
+    .where('l.revoked_at', 'is', null)
+    .where('l.expires_at', '>', sql<Date>`now()`)
+    .limit(1)
+    .executeTakeFirst();
+  if (live !== undefined) {
+    throw unprocessable([{ path: 'body.destinations', code: 'in_review_link' }]);
+  }
+}
+
 export async function replaceDestinations(
   trx: TenantDb,
   post: PostRef,
@@ -194,6 +214,7 @@ export async function replaceDestinations(
   next: readonly PlacedDestination[],
 ): Promise<void> {
   const { workspaceId } = post;
+  if (next.length === 0 && existing.length > 0) await refuseEmptyInLiveLink(trx, post);
   const byPair = new Map(existing.map((d) => [pairKey(d.social_account_id, d.publish_type), d]));
   const wanted = new Set(next.map((d) => pairKey(d.accountId, d.publishType)));
   const removed = existing

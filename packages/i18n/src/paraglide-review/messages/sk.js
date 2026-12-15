@@ -13,6 +13,10 @@
 /** @typedef {{}} Review_Code_WrongInputs */
 /** @typedef {{}} Review_Comment_FailedInputs */
 /** @typedef {{}} Review_Comment_LabelInputs */
+/** @typedef {{}} Review_Comment_MissingInputs */
+/** @typedef {{}} Review_Comment_Not_AllowedInputs */
+/** @typedef {{}} Review_Comment_Not_In_SetInputs */
+/** @typedef {{}} Review_Comment_Parent_GoneInputs */
 /** @typedef {{}} Review_Comment_SendingInputs */
 /** @typedef {{}} Review_Comment_SubmitInputs */
 /** @typedef {{}} Review_Comment_TeamInputs */
@@ -24,7 +28,10 @@
 /** @typedef {{}} Review_Comments_TitleInputs */
 /** @typedef {{}} Review_Creator_VotedInputs */
 /** @typedef {{}} Review_Decide_ClosedInputs */
+/** @typedef {{}} Review_Decide_Code_ExpiredInputs */
+/** @typedef {{}} Review_Decide_ConsentInputs */
 /** @typedef {{}} Review_Decide_FailedInputs */
+/** @typedef {{}} Review_Decide_LockedInputs */
 /** @typedef {{}} Review_Decide_RefusedInputs */
 /** @typedef {{}} Review_Decided_ApproveInputs */
 /** @typedef {{}} Review_Decided_RejectInputs */
@@ -39,6 +46,7 @@
 /** @typedef {{}} Review_LockedInputs */
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
+/** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
 /** @typedef {{}} Review_RejectInputs */
@@ -117,6 +125,22 @@ export const review_comment_label = /** @type {(inputs: Review_Comment_LabelInpu
 	return /** @type {LocalizedString} */ (`Pridať komentár`)
 };
 
+export const review_comment_missing = /** @type {(inputs: Review_Comment_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento príspevok už neexistuje, preto sa komentár neodoslal.`)
+};
+
+export const review_comment_not_allowed = /** @type {(inputs: Review_Comment_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento odkaz komentovanie nepovoľuje.`)
+};
+
+export const review_comment_not_in_set = /** @type {(inputs: Review_Comment_Not_In_SetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento príspevok už nie je súčasťou odkazu, takže ho nemožno komentovať.`)
+};
+
+export const review_comment_parent_gone = /** @type {(inputs: Review_Comment_Parent_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Komentár, na ktorý odpovedáte, bol odstránený, preto sa odpoveď neodoslala.`)
+};
+
 export const review_comment_sending = /** @type {(inputs: Review_Comment_SendingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odosielame…`)
 };
@@ -161,8 +185,20 @@ export const review_decide_closed = /** @type {(inputs: Review_Decide_ClosedInpu
 	return /** @type {LocalizedString} */ (`Táto žiadosť je už uzavretá alebo rozhodnutá.`)
 };
 
+export const review_decide_code_expired = /** @type {(inputs: Review_Decide_Code_ExpiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Platnosť potvrdenia e-mailu vypršala. Potvrďte e-mail znova a potom rozhodnite.`)
+};
+
+export const review_decide_consent = /** @type {(inputs: Review_Decide_ConsentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento príspevok tu nemožno schváliť: nastavenia musí v aplikácii potvrdiť člen tímu. Môžete však požiadať o úpravy alebo komentovať.`)
+};
+
 export const review_decide_failed = /** @type {(inputs: Review_Decide_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vaše rozhodnutie sa neuložilo. Skúste to znova.`)
+};
+
+export const review_decide_locked = /** @type {(inputs: Review_Decide_LockedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cez tento odkaz už nemožno schvaľovať ani zamietať.`)
 };
 
 export const review_decide_refused = /** @type {(inputs: Review_Decide_RefusedInputs) => LocalizedString} */ () => {
@@ -219,6 +255,10 @@ export const review_needs_consent = /** @type {(inputs: Review_Needs_ConsentInpu
 
 export const review_no_text = /** @type {(inputs: Review_No_TextInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Bez textu`)
+};
+
+export const review_open_failed = /** @type {(inputs: Review_Open_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz sa teraz nepodarilo otvoriť. Skontrolujte pripojenie a skúste to znova.`)
 };
 
 export const review_opening = /** @type {(inputs: Review_OpeningInputs) => LocalizedString} */ () => {

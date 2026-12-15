@@ -143,6 +143,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Review_Links_ActiveInputs */
 /** @typedef {{}} Settings_Review_Links_Can_CommentInputs */
 /** @typedef {{}} Settings_Review_Links_Can_DecideInputs */
+/** @typedef {{}} Settings_Review_Links_Can_Decide_OnlyInputs */
 /** @typedef {{}} Settings_Review_Links_EmptyInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_EndedInputs */
 /** @typedef {{}} Settings_Review_Links_ExpiredInputs */
@@ -2429,6 +2430,21 @@ export const settings_review_links_can_decide = /** @type {((inputs?: Settings_R
 	if (locale === "sk") return __sk.settings_review_links_can_decide(inputs)
 	if (locale === "cs") return __cs.settings_review_links_can_decide(inputs)
 	return __en.settings_review_links_can_decide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Can approve" |
+*
+* @param {Settings_Review_Links_Can_Decide_OnlyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_can_decide_only = /** @type {((inputs?: Settings_Review_Links_Can_Decide_OnlyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_Can_Decide_OnlyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_can_decide_only(inputs)
+	if (locale === "cs") return __cs.settings_review_links_can_decide_only(inputs)
+	return __en.settings_review_links_can_decide_only(inputs)
 });
 /**
 * | output |

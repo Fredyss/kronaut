@@ -109,6 +109,7 @@
 /** @typedef {{}} Calendar_Share_ForbiddenInputs */
 /** @typedef {{}} Calendar_Share_Forbidden_DecideInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_IntroInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_Share_Intro_ViewInputs */
 /** @typedef {{ email: NonNullable<unknown> }} Calendar_Share_InvitedInputs */
 /** @typedef {{}} Calendar_Share_Is_MemberInputs */
 /** @typedef {{}} Calendar_Share_LanguageInputs */
@@ -634,6 +635,13 @@ export const calendar_share_intro = /** @type {(inputs: Calendar_Share_IntroInpu
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Jeden človek mimo pracovného priestoru uvidí tento príspevok v aktuálnej podobe a môže ho komentovať.`);
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`Jeden človek mimo pracovného priestoru uvidí tieto ${i?.count} príspevky v aktuálnej podobe a môže ich komentovať.`);
 	return /** @type {LocalizedString} */ (`Jeden človek mimo pracovného priestoru uvidí týchto ${i?.count} príspevkov v aktuálnej podobe a môže ich komentovať.`)
+};
+
+export const calendar_share_intro_view = /** @type {(inputs: Calendar_Share_Intro_ViewInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Jeden človek mimo pracovného priestoru uvidí tento príspevok v aktuálnej podobe.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Jeden človek mimo pracovného priestoru uvidí tieto ${i?.count} príspevky v aktuálnej podobe.`);
+	return /** @type {LocalizedString} */ (`Jeden človek mimo pracovného priestoru uvidí týchto ${i?.count} príspevkov v aktuálnej podobe.`)
 };
 
 export const calendar_share_invited = /** @type {(inputs: Calendar_Share_InvitedInputs) => LocalizedString} */ (i) => {

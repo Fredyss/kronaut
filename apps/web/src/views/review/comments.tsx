@@ -3,10 +3,17 @@ import { Button, Label, Textarea } from '@kronaut/ui';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorCode } from '../../base/api/errors.ts';
+import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
-import { commentsKey, commentsPage, type ReviewComment } from './reviewer-queries.ts';
+import { commentKey, useDraft } from './drafts.ts';
+import {
+  commentsKey,
+  commentsPage,
+  type ReviewComment,
+  reasonOf,
+  refreshReview,
+} from './reviewer-queries.ts';
 
 function CommentRow({ comment }: { readonly comment: ReviewComment }) {
   const format = useFormat(null);
@@ -24,32 +31,49 @@ function CommentRow({ comment }: { readonly comment: ReviewComment }) {
   );
 }
 
+function sendProblem(error: unknown): string {
+  const status = errorStatus(error);
+  if (errorCode(error) === 'rate_limited') return m.review_comment_too_many();
+  if (status === 404) return m.review_comment_missing();
+  if (status === 422) return m.review_comment_parent_gone();
+  if (status !== 403) return m.review_comment_failed();
+  return reasonOf(error) === 'not_in_review_set'
+    ? m.review_comment_not_in_set()
+    : m.review_comment_not_allowed();
+}
+
 function CommentForm({ postId }: { readonly postId: string }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const fieldId = useId();
+  const [draft, setDraft] = useDraft(commentKey(postId));
   const send = useMutation({
     mutationFn: (body: string) => reviewComment({ client, path: { postId }, body: { body } }),
     meta: { authAttempt: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: commentsKey(postId) }),
+    onError: (error) => {
+      if (errorStatus(error) === 401) void refreshReview(queryClient);
+    },
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    const body = String(new FormData(form).get('body') ?? '').trim();
+    const body = draft.trim();
     if (body === '') return;
-    send.mutate(body, { onSuccess: () => form.reset() });
+    send.mutate(body, { onSuccess: () => setDraft('') });
   };
-  const problem =
-    send.error === null
-      ? null
-      : errorCode(send.error) === 'rate_limited'
-        ? m.review_comment_too_many()
-        : m.review_comment_failed();
+  const problem = send.error === null ? null : sendProblem(send.error);
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>
       <Label htmlFor={fieldId}>{m.review_comment_label()}</Label>
-      <Textarea id={fieldId} name="body" rows={3} maxLength={5000} required />
+      <Textarea
+        id={fieldId}
+        name="body"
+        rows={3}
+        maxLength={5000}
+        required
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+      />
       {problem === null ? null : (
         <p role="alert" className="text-destructive text-sm">
           {problem}

@@ -258,6 +258,17 @@
       }
     }
   ],
+  "calendar_share_intro_view": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Jeden člověk mimo pracovní prostor uvidí tento příspěvek v aktuální podobě.",
+        "countPlural=few": "Jeden člověk mimo pracovní prostor uvidí tyto {count} příspěvky v aktuální podobě.",
+        "countPlural=*": "Jeden člověk mimo pracovní prostor uvidí těchto {count} příspěvků v aktuální podobě."
+      }
+    }
+  ],
   "calendar_share_email": "Jeho e-mail",
   "calendar_share_email_hint": "Někdo, kdo není členem tohoto pracovního prostoru. Odkaz mu pošleme e-mailem.",
   "calendar_share_name": "Jméno (nepovinné)",

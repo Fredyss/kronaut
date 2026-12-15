@@ -59,9 +59,10 @@ interface PostCardProps {
   readonly canComment: boolean;
   readonly canDecide: boolean;
   readonly verified: boolean;
+  readonly locked: boolean;
 }
 
-export function PostCard({ post, canComment, canDecide, verified }: PostCardProps) {
+export function PostCard({ post, canComment, canDecide, verified, locked }: PostCardProps) {
   const wall = useWallFormat();
   const [outcome, setOutcome] = useOutcome(post.id);
   const openId = post.approval?.requestId ?? null;
@@ -89,6 +90,7 @@ export function PostCard({ post, canComment, canDecide, verified }: PostCardProp
           <Decision
             approval={post.approval}
             verified={verified}
+            locked={locked}
             outcome={current}
             onOutcome={setOutcome}
           />

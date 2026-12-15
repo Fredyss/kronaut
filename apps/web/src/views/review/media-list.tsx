@@ -90,7 +90,7 @@ export function MediaList({ media }: { readonly media: readonly ReviewMedia[] })
   return (
     <ul className="flex flex-wrap gap-2">
       {media.map((item, index) => (
-        <li key={index}>
+        <li key={`${item.id}-${index}`}>
           <Shown media={item} />
         </li>
       ))}

@@ -1,3 +1,4 @@
+import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { AssetPreviews } from '../../media/preview.ts';
@@ -5,6 +6,7 @@ import type { AssetPreviews } from '../../media/preview.ts';
 export const REVIEW_MEDIA_TTL_SECONDS = 600;
 
 export const ReviewMediaSchema = z.object({
+  id: z.string(),
   kind: z.enum(['image', 'video']),
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
@@ -45,6 +47,7 @@ export async function loadItemMedia(
     if (asset === undefined) continue;
     const list = byItem.get(link.item_id) ?? [];
     list.push({
+      id: encodePublicId('media', link.media_asset_id),
       kind: asset.kind,
       width: asset.width,
       height: asset.height,

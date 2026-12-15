@@ -15,6 +15,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_Code_WrongInputs */
 /** @typedef {{}} Review_Comment_FailedInputs */
 /** @typedef {{}} Review_Comment_LabelInputs */
+/** @typedef {{}} Review_Comment_MissingInputs */
+/** @typedef {{}} Review_Comment_Not_AllowedInputs */
+/** @typedef {{}} Review_Comment_Not_In_SetInputs */
+/** @typedef {{}} Review_Comment_Parent_GoneInputs */
 /** @typedef {{}} Review_Comment_SendingInputs */
 /** @typedef {{}} Review_Comment_SubmitInputs */
 /** @typedef {{}} Review_Comment_TeamInputs */
@@ -26,7 +30,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_Comments_TitleInputs */
 /** @typedef {{}} Review_Creator_VotedInputs */
 /** @typedef {{}} Review_Decide_ClosedInputs */
+/** @typedef {{}} Review_Decide_Code_ExpiredInputs */
+/** @typedef {{}} Review_Decide_ConsentInputs */
 /** @typedef {{}} Review_Decide_FailedInputs */
+/** @typedef {{}} Review_Decide_LockedInputs */
 /** @typedef {{}} Review_Decide_RefusedInputs */
 /** @typedef {{}} Review_Decided_ApproveInputs */
 /** @typedef {{}} Review_Decided_RejectInputs */
@@ -41,6 +48,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_LockedInputs */
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
+/** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
 /** @typedef {{}} Review_RejectInputs */
@@ -276,6 +284,66 @@ export const review_comment_label = /** @type {((inputs?: Review_Comment_LabelIn
 /**
 * | output |
 * | --- |
+* | "This post no longer exists, so your comment wasn't sent." |
+*
+* @param {Review_Comment_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_comment_missing = /** @type {((inputs?: Review_Comment_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Comment_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_comment_missing(inputs)
+	if (locale === "cs") return __cs.review_comment_missing(inputs)
+	return __en.review_comment_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This link doesn't allow comments." |
+*
+* @param {Review_Comment_Not_AllowedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_comment_not_allowed = /** @type {((inputs?: Review_Comment_Not_AllowedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Comment_Not_AllowedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_comment_not_allowed(inputs)
+	if (locale === "cs") return __cs.review_comment_not_allowed(inputs)
+	return __en.review_comment_not_allowed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This post is no longer part of this link, so it can't be commented on." |
+*
+* @param {Review_Comment_Not_In_SetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_comment_not_in_set = /** @type {((inputs?: Review_Comment_Not_In_SetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Comment_Not_In_SetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_comment_not_in_set(inputs)
+	if (locale === "cs") return __cs.review_comment_not_in_set(inputs)
+	return __en.review_comment_not_in_set(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The comment you answered was deleted, so your reply wasn't sent." |
+*
+* @param {Review_Comment_Parent_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_comment_parent_gone = /** @type {((inputs?: Review_Comment_Parent_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Comment_Parent_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_comment_parent_gone(inputs)
+	if (locale === "cs") return __cs.review_comment_parent_gone(inputs)
+	return __en.review_comment_parent_gone(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Sending…" |
 *
 * @param {Review_Comment_SendingInputs} inputs
@@ -441,6 +509,36 @@ export const review_decide_closed = /** @type {((inputs?: Review_Decide_ClosedIn
 /**
 * | output |
 * | --- |
+* | "Your email confirmation has expired. Confirm your email again, then decide." |
+*
+* @param {Review_Decide_Code_ExpiredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_decide_code_expired = /** @type {((inputs?: Review_Decide_Code_ExpiredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Decide_Code_ExpiredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_decide_code_expired(inputs)
+	if (locale === "cs") return __cs.review_decide_code_expired(inputs)
+	return __en.review_decide_code_expired(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This post can't be approved here: a team member has to confirm its settings in the app. You can still ask for changes or comment." |
+*
+* @param {Review_Decide_ConsentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_decide_consent = /** @type {((inputs?: Review_Decide_ConsentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Decide_ConsentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_decide_consent(inputs)
+	if (locale === "cs") return __cs.review_decide_consent(inputs)
+	return __en.review_decide_consent(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Your decision wasn't saved. Try again." |
 *
 * @param {Review_Decide_FailedInputs} inputs
@@ -452,6 +550,21 @@ export const review_decide_failed = /** @type {((inputs?: Review_Decide_FailedIn
 	if (locale === "sk") return __sk.review_decide_failed(inputs)
 	if (locale === "cs") return __cs.review_decide_failed(inputs)
 	return __en.review_decide_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This link can no longer approve or reject." |
+*
+* @param {Review_Decide_LockedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_decide_locked = /** @type {((inputs?: Review_Decide_LockedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Decide_LockedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_decide_locked(inputs)
+	if (locale === "cs") return __cs.review_decide_locked(inputs)
+	return __en.review_decide_locked(inputs)
 });
 /**
 * | output |
@@ -662,6 +775,21 @@ export const review_no_text = /** @type {((inputs?: Review_No_TextInputs, option
 	if (locale === "sk") return __sk.review_no_text(inputs)
 	if (locale === "cs") return __cs.review_no_text(inputs)
 	return __en.review_no_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The link couldn't be opened right now. Check your connection and try again." |
+*
+* @param {Review_Open_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_open_failed = /** @type {((inputs?: Review_Open_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Open_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_open_failed(inputs)
+	if (locale === "cs") return __cs.review_open_failed(inputs)
+	return __en.review_open_failed(inputs)
 });
 /**
 * | output |

@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import {
   accountA,
   accountB,
+  CLI,
   call,
   create,
   db,
@@ -11,6 +12,7 @@ import {
   draft,
   fake,
   internal,
+  owner,
   ownerAuth,
   ownerId,
   readyMedia,
@@ -154,6 +156,8 @@ describe('a reviewer reading the posts of a link', () => {
     const [playable, purged] = shown?.destinations[0]?.items[0]?.media ?? [];
     expect(playable).toMatchObject({ kind: 'video', previewUrl: null });
     expect(playable?.playUrl).toContain(kept);
+    expect(playable?.id).toMatch(/^media_/);
+    expect(playable?.id).not.toBe(purged?.id);
     const exp = Number(new URL(playable?.playUrl ?? 'http://x').searchParams.get('exp'));
     expect(exp - Date.now() / 1000).toBeLessThanOrEqual(600);
     expect(purged).toMatchObject({ kind: 'video', playUrl: null });
@@ -222,6 +226,34 @@ describe('the open approval request a reviewer sees', () => {
     expect((await call('POST', `review-links/${first.id}/revoke`, maker.auth)).status).toBe(204);
 
     const second = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(second.token));
+    expect(shown?.approval?.creatorVoted).toBe(false);
+  });
+
+  it('ignores a vote through a link whose invitee has since become a member of the workspace', async () => {
+    const post = await requested(await create(ownerAuth, draft()));
+    const firstEmail = nextEmail();
+    const first = await makeLink(maker.auth, [post.id], { inviteeEmail: firstEmail });
+    const request = await openRequestOf(post);
+    const path = `approval-requests/${request.id}/decisions`;
+    const cookie = await verified(first, firstEmail);
+    expect((await asReviewer('POST', { cookie, path, body: { decision: 'approve' } })).status).toBe(
+      200,
+    );
+    const second = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [counted] = await postsOf(await opened(second.token));
+    expect(counted?.approval?.creatorVoted).toBe(true);
+
+    const joined = await addMember('joiner', false);
+    const moved = await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('users')
+        .set({ email: firstEmail, email_normalized: firstEmail })
+        .where('id', '=', joined.id)
+        .executeTakeFirst(),
+    );
+    expect(moved.numUpdatedRows).toBe(1n);
+
     const [shown] = await postsOf(await opened(second.token));
     expect(shown?.approval?.creatorVoted).toBe(false);
   });

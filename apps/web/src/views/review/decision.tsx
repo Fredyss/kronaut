@@ -9,6 +9,7 @@ import { type ReviewApproval, refreshReview } from './reviewer-queries.ts';
 interface DecisionProps {
   readonly approval: ReviewApproval;
   readonly verified: boolean;
+  readonly locked: boolean;
   readonly outcome: Outcome | null;
   readonly onOutcome: (outcome: Outcome) => void;
 }
@@ -62,6 +63,12 @@ function decidedOf(approval: ReviewApproval, outcome: Outcome | null): Choice | 
   return outcome.kind as Choice;
 }
 
+function problemShown(outcome: Outcome | null, verified: boolean): Outcome | null {
+  if (outcome === null || !isProblem(outcome)) return null;
+  if (outcome.kind === 'code_expired' && verified) return null;
+  return outcome;
+}
+
 function Notes({ approval }: { readonly approval: ReviewApproval }) {
   return (
     <>
@@ -76,7 +83,7 @@ function Notes({ approval }: { readonly approval: ReviewApproval }) {
   );
 }
 
-export function Decision({ approval, verified, outcome, onOutcome }: DecisionProps) {
+export function Decision({ approval, verified, locked, outcome, onOutcome }: DecisionProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const decide = useMutation({
@@ -87,7 +94,7 @@ export function Decision({ approval, verified, outcome, onOutcome }: DecisionPro
     onError: (error) => onOutcome({ requestId: approval.requestId, kind: problemOf(error) }),
     onSettled: () => refreshReview(queryClient),
   });
-  const problem = outcome !== null && isProblem(outcome) ? outcome : null;
+  const problem = problemShown(outcome, verified);
   const decided = decidedOf(approval, outcome);
   return (
     <section className="flex flex-col gap-2 rounded-md border p-3">
@@ -103,7 +110,9 @@ export function Decision({ approval, verified, outcome, onOutcome }: DecisionPro
           {outcomeText(problem)}
         </p>
       )}
-      {decided !== null ? null : (
+      {decided !== null ? null : locked ? (
+        <Note text={m.review_decide_locked()} />
+      ) : (
         <>
           {verified ? null : <Note text={m.review_verify_to_decide()} />}
           <Choices

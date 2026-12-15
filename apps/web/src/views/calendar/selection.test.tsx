@@ -19,7 +19,10 @@ vi.mock('../../base/locale/browser.ts', async (importOriginal) => ({
   browserLanguage: () => 'en-US',
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  served = POSTS;
+});
 
 const DONE = {
   channel: true,
@@ -66,6 +69,8 @@ const POSTS = [
   post('post_2', 'Evening post', '2026-10-13T16:00:00.000Z'),
 ];
 
+let served = POSTS;
+
 function mount(role: string) {
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -80,7 +85,7 @@ function mount(role: string) {
       if (request.pathname === '/v1/workspaces/ws_1/onboarding') return Response.json(DONE);
       if (request.pathname === '/v1/workspaces/ws_1/posts') {
         const ranged = request.searchParams.has('from');
-        return Response.json({ items: ranged ? POSTS : [], truncated: false });
+        return Response.json({ items: ranged ? served : [], truncated: false });
       }
       return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
     },
@@ -88,6 +93,7 @@ function mount(role: string) {
   const history = createMemoryHistory({ initialEntries: ['/?view=list&date=2026-10-14'] });
   const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
+  return { history };
 }
 
 warmUp(async () => {
@@ -108,6 +114,19 @@ describe('selecting posts for review', () => {
         'One person outside the workspace sees these 2 posts as they stand and can comment on them.',
       ),
     ).toBeTruthy();
+  });
+
+  it('drops a selected post that is no longer listed', async () => {
+    const { history } = mount('owner');
+    fireEvent.click(await screen.findByLabelText('Select for review: Morning post'));
+    fireEvent.click(screen.getByLabelText('Select for review: Evening post'));
+    expect(screen.getByRole('region', { name: '2 posts selected' })).toBeTruthy();
+    served = [post('post_2', 'Evening post', '2026-10-28T16:00:00.000Z')];
+    history.push('/?view=list&date=2026-10-28');
+    await screen.findByRole('region', { name: '1 post selected' });
+    const kept = screen.getByLabelText('Select for review: Evening post') as HTMLInputElement;
+    expect(kept.checked).toBe(true);
+    expect(screen.queryByLabelText('Select for review: Morning post')).toBeNull();
   });
 
   it('clears the selection', async () => {

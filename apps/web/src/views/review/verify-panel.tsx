@@ -1,10 +1,12 @@
 import { reviewCode, reviewVerify } from '@kronaut/sdk';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
+import { errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
+import { CODE_DRAFT, CODE_SENT, useDraft } from './drafts.ts';
 import { canDecideNow, type ReviewSession, reasonOf, refreshReview } from './reviewer-queries.ts';
 
 function sendProblem(reason: string): string {
@@ -33,18 +35,25 @@ export function VerifyPanel({ session }: { readonly session: ReviewSession }) {
   const queryClient = useQueryClient();
   const format = useFormat(null);
   const codeId = useId();
-  const [sent, setSent] = useState(false);
+  const [sentFlag, setSentFlag] = useDraft(CODE_SENT);
+  const [code, setCode] = useDraft(CODE_DRAFT);
+  const sent = sentFlag !== '';
   const send = useMutation({
     mutationFn: () => reviewCode({ client }),
     meta: { authAttempt: true },
-    onSuccess: () => setSent(true),
+    onSuccess: () => setSentFlag('1'),
     onError: (error) => {
-      if (reasonOf(error) === 'locked') void refreshReview(queryClient);
+      if (reasonOf(error) === 'locked' || errorStatus(error) === 401)
+        void refreshReview(queryClient);
     },
   });
   const verify = useMutation({
-    mutationFn: (code: string) => reviewVerify({ client, body: { code } }),
+    mutationFn: (value: string) => reviewVerify({ client, body: { code: value } }),
     meta: { authAttempt: true },
+    onSuccess: () => {
+      setSentFlag('');
+      setCode('');
+    },
     onSettled: () => refreshReview(queryClient),
   });
 
@@ -64,8 +73,8 @@ export function VerifyPanel({ session }: { readonly session: ReviewSession }) {
   }
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const code = String(new FormData(event.currentTarget).get('code') ?? '').trim();
-    if (/^\d{6}$/.test(code)) verify.mutate(code);
+    const entered = code.trim();
+    if (/^\d{6}$/.test(entered)) verify.mutate(entered);
   };
   return (
     <Card>
@@ -97,6 +106,8 @@ export function VerifyPanel({ session }: { readonly session: ReviewSession }) {
               <Input
                 id={codeId}
                 name="code"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 pattern="\d{6}"
