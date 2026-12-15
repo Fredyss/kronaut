@@ -3,6 +3,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
+import { errorStatus } from '../../base/api/errors.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m } from '../../i18n/review.ts';
 import { CODE_DRAFT, CODE_SENT, useDraft } from './drafts.ts';
@@ -42,7 +43,8 @@ export function VerifyPanel({ session }: { readonly session: ReviewSession }) {
     meta: { authAttempt: true },
     onSuccess: () => setSentFlag('1'),
     onError: (error) => {
-      if (reasonOf(error) === 'locked') void refreshReview(queryClient);
+      if (reasonOf(error) === 'locked' || errorStatus(error) === 401)
+        void refreshReview(queryClient);
     },
   });
   const verify = useMutation({

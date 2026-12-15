@@ -420,6 +420,14 @@ describe('the review page', () => {
     await waitFor(() => expect(field.value).toBe(''));
   });
 
+  it('shows the dead-link message when asking for a code finds the link ended', async () => {
+    const { state } = start('/review#good-token');
+    const ask = await screen.findByRole('button', { name: 'Email me a code' });
+    state.cookie = false;
+    fireEvent.click(ask);
+    await screen.findByText("This review link doesn't work");
+  });
+
   it('shows the dead-link message when a comment finds the link ended', async () => {
     const { state } = start('/review#good-token');
     fireEvent.change(await screen.findByLabelText('Add a comment'), { target: { value: 'Hi' } });
