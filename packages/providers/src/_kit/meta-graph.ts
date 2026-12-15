@@ -5,6 +5,7 @@ import {
   type StepEffect,
 } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent, transient } from './failure.ts';
 import { readJson, retryAfter, send, tryJson } from './http.ts';
 
 const RATE_LIMIT_FALLBACK_MS = 60 * 60 * 1000;
@@ -12,14 +13,6 @@ export const RATE_LIMIT_CODES = new Set([4, 17, 32, 613]);
 export const TOKEN_INVALID = 190;
 const SUBCODES_REVOKED = new Set([458, 460, 467]);
 const SUBCODES_USER_FIXABLE = new Set([459, 464]);
-
-export function permanent(code: string, detail?: string): ProviderFailure {
-  return new ProviderFailure({
-    kind: 'permanent',
-    code,
-    ...(detail === undefined ? {} : { detail }),
-  });
-}
 
 export const longLivedToken = z.looseObject({
   access_token: z.string().min(1),
@@ -32,10 +25,6 @@ const graphError = z.looseObject({
     error_subcode: z.number().int().optional(),
   }),
 });
-
-export function transient(status: number): ProviderFailure {
-  return new ProviderFailure({ kind: 'transient', detail: `http_${status}` });
-}
 
 export interface GraphErrorCodes {
   readonly code?: number;

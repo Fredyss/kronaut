@@ -10,7 +10,7 @@ import type {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { callJson } from '../_kit/call.ts';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { checkImageFile, checkVideoFile, planOf } from '../_kit/meta-input.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { pinterestId } from './boards.ts';

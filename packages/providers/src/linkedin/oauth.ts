@@ -1,8 +1,8 @@
 import { type BaseContext, ProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
 import { callJson, isSuccess } from '../_kit/call.ts';
+import { permanent } from '../_kit/failure.ts';
 import { readJson } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { postForm, splitScopes } from '../_kit/oauth-token.ts';
 import { bodyFailure } from './errors.ts';
 import { LINKEDIN_SCOPES } from './manifest.ts';
@@ -37,13 +37,6 @@ export interface CodeGrant {
 
 export function authorUrn(sub: string): string {
   return `urn:li:person:${sub}`;
-}
-
-export function callbackCode(params: Readonly<Record<string, string>>): string {
-  if (params.error !== undefined) throw permanent('authorization_denied');
-  const code = params.code ?? '';
-  if (code === '') throw permanent('code_missing');
-  return code;
 }
 
 export function grantedScopes(scope: string | undefined): readonly string[] {

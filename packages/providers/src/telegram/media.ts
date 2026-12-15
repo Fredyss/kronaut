@@ -1,5 +1,5 @@
 import type { MediaRef, PublishContext, PublishItem } from '@kronaut/core';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import type { FilePart } from '../_kit/multipart.ts';
 import type { BotCall } from './api.ts';
 import {

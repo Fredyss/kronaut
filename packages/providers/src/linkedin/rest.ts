@@ -1,6 +1,6 @@
 import type { ProviderHttpResponse, PublishContext, StepEffect } from '@kronaut/core';
+import { permanent } from '../_kit/failure.ts';
 import { send } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { linkedinManifest } from './manifest.ts';
 
 const API_ORIGIN = 'https://api.linkedin.com';

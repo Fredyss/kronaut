@@ -9,7 +9,7 @@ import {
   type VerifyOutcome,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { checkVideoFile, planOf } from '../_kit/meta-input.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { type YoutubeSettings, youtubeManifest } from './manifest.ts';

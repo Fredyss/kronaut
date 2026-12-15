@@ -1,5 +1,5 @@
 import type { PublishContext, PublishOutcome } from '@kronaut/core';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { publishCarousel } from './carousel.ts';
 import { checkPin, createPin, type Input, pinState } from './pin.ts';
 import { publishVideo } from './video.ts';

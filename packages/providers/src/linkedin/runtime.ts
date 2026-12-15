@@ -1,15 +1,9 @@
 import type { ProviderRuntime } from '@kronaut/core';
 import * as z from 'zod';
+import { callbackCode } from '../_kit/oauth-callback.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import type { LinkedinSettings } from './manifest.ts';
-import {
-  AUTHORIZE_URL,
-  callbackCode,
-  exchangeCode,
-  grantedScopes,
-  readUserInfo,
-  SCOPES,
-} from './oauth.ts';
+import { AUTHORIZE_URL, exchangeCode, grantedScopes, readUserInfo, SCOPES } from './oauth.ts';
 import { publishPost } from './publish.ts';
 
 export const linkedinCredentials = z.object({

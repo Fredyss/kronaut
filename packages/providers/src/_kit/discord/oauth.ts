@@ -6,8 +6,9 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { isSuccess } from '../call.ts';
+import { permanent } from '../failure.ts';
 import { readJson, send, tryJson } from '../http.ts';
-import { permanent } from '../meta-graph.ts';
+
 import { appSecret } from '../oauth-token.ts';
 
 const AUTHORIZE_URL = 'https://discord.com/oauth2/authorize';

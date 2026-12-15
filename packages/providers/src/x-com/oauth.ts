@@ -9,8 +9,8 @@ import {
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { bodyText, isSuccess } from '../_kit/call.ts';
+import { permanent } from '../_kit/failure.ts';
 import { readJson } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { appSecret, basicAuth, postForm, splitScopes } from '../_kit/oauth-token.ts';
 import { creditsDepleted } from './errors.ts';
 import { X_SCOPES } from './manifest.ts';

@@ -7,8 +7,8 @@ import type {
   TextLimit,
 } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent } from './failure.ts';
 import type { CommentPath } from './items.ts';
-import { permanent } from './meta-graph.ts';
 
 const COMMENT_STEPS = [{ id: 'create_comment', effect: 'public' }] as const;
 

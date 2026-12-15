@@ -1,7 +1,7 @@
 import type { AnalyticsInput, AnalyticsResult, BaseContext, PostMetrics } from '@kronaut/core';
 import * as z from 'zod';
 import { countOf, eachPost } from '../_kit/analytics.ts';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { extraInsights, type InsightNames, insights } from '../_kit/meta-insights.ts';
 import { graphCall } from './graph.ts';
 import { GRAPH_VERSION, INSIGHTS_SCOPE } from './oauth.ts';

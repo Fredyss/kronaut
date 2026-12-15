@@ -1,5 +1,5 @@
 import type { MediaRef } from '@kronaut/core';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { type Interaction, type TiktokConsent, tiktokConsent } from './consent.ts';
 import { type CreatorInfo, disabledInteractions } from './creator.ts';
 import type { TiktokSettings } from './manifest.ts';

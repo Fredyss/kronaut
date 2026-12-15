@@ -1,7 +1,7 @@
 import { ProviderFailure, type PublishContext, type PublishOutcome } from '@kronaut/core';
 import * as z from 'zod';
 import { callJson } from '../_kit/call.ts';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { bodyFailure } from './errors.ts';
 import { videoPolling } from './manifest.ts';
 import { uploadVideo } from './media-upload.ts';

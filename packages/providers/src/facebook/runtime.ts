@@ -7,7 +7,7 @@ import {
 } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { scopeCapabilities } from '../_kit/meta-scopes.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { postAnalytics } from './analytics.ts';

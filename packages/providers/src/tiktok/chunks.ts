@@ -1,4 +1,4 @@
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 
 export const CHUNK_BYTES = 10_000_000;
 const MAX_CHUNKS = 1_000;

@@ -8,7 +8,8 @@ import type {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { callJson } from '../_kit/call.ts';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
+import { callbackCode, requireScopes } from '../_kit/oauth-callback.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { pkcePair } from '../_kit/pkce.ts';
 import { failureFromBody } from './errors.ts';
@@ -48,13 +49,6 @@ export async function connectStart(
   return { authorizationUrl: url.toString(), pending: { verifier } };
 }
 
-function callbackCode(params: Readonly<Record<string, string>>): string {
-  if (params.error !== undefined) throw permanent('authorization_denied');
-  const code = params.code ?? '';
-  if (code === '') throw permanent('code_missing');
-  return code;
-}
-
 export async function readMe(ctx: BaseContext, token: string, query = ''): Promise<Me> {
   const url = `${API_BASE}/users/me${query}`;
   const init = { headers: { Authorization: `Bearer ${token}` } };
@@ -83,8 +77,7 @@ export async function connectFinish(
     redirectUri: input.redirectUri,
     verifier: pending.data.verifier,
   });
-  if (!SCOPES.every((scope) => issued.grantedScopes.includes(scope)))
-    throw permanent('scope_missing');
+  requireScopes(issued.grantedScopes, SCOPES);
   const user = await readMe(ctx, issued.credentials.accessToken);
   return [
     {

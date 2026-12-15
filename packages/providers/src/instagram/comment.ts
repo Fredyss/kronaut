@@ -1,10 +1,11 @@
 import type { PublishContext, PublishOutcome } from '@kronaut/core';
+import { permanent } from '../_kit/failure.ts';
 import type { CommentPath } from '../_kit/items.ts';
 import { commentCreated, planComment, runComment } from '../_kit/meta-comment.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
 import { graph } from './graph-call.ts';
 import { instagramManifest } from './manifest.ts';
-import { COMMENTS_SCOPE, permanent } from './oauth.ts';
+import { COMMENTS_SCOPE } from './oauth.ts';
 import type { Input } from './publish-input.ts';
 
 export async function publishComment(

@@ -1,7 +1,8 @@
 import { createHmac } from 'node:crypto';
 import type { BaseContext } from '@kronaut/core';
 import * as z from 'zod';
-import { graphGet, permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
+import { graphGet } from '../_kit/meta-graph.ts';
 import { FACEBOOK_SCOPES } from './manifest.ts';
 
 export const GRAPH_VERSION = 'v26.0';

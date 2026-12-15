@@ -1,6 +1,6 @@
 import type { PostTypeSpec, PublishContext, PublishInput, PublishItem } from '@kronaut/core';
 import * as z from 'zod';
-import { permanent } from './meta-graph.ts';
+import { permanent } from './failure.ts';
 
 export interface MetaCredentials {
   readonly userId: string;
