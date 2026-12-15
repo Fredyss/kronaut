@@ -9,6 +9,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { permanent } from '../_kit/failure.ts';
 import { scopeCapabilities } from '../_kit/meta-scopes.ts';
+import { callbackCode } from '../_kit/oauth-callback.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { postAnalytics } from './analytics.ts';
 import type { FacebookSettings } from './manifest.ts';
@@ -103,9 +104,7 @@ export const facebookRuntime: ProviderRuntime<FacebookCredentials, FacebookSetti
   },
 
   async connectFinish(ctx, input) {
-    if (input.params.error !== undefined) throw permanent('authorization_denied');
-    const code = input.params.code ?? '';
-    if (code === '') throw permanent('code_missing');
+    const code = callbackCode(input.params);
     const app: MetaApp = {
       clientId: input.app.clientId,
       secret: appSecret(input.app.clientSecret),

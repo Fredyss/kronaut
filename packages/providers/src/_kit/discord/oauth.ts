@@ -8,6 +8,7 @@ import * as z from 'zod';
 import { isSuccess } from '../call.ts';
 import { permanent } from '../failure.ts';
 import { readJson, send, tryJson } from '../http.ts';
+import { callbackCode } from '../oauth-callback.ts';
 
 import { appSecret } from '../oauth-token.ts';
 
@@ -34,9 +35,7 @@ export async function exchangeCode<T>(
   input: ConnectFinishInput,
   schema: z.ZodType<T>,
 ): Promise<T> {
-  if (input.params.error !== undefined) throw permanent('authorization_denied');
-  const code = input.params.code ?? '';
-  if (code === '') throw permanent('code_missing');
+  const code = callbackCode(input.params);
   const response = await send(ctx, 'private', TOKEN_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },

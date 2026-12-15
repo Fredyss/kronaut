@@ -1,6 +1,7 @@
 import type { BaseContext, RevokeInput } from '@kronaut/core';
+import { retryable, transient } from '../_kit/failure.ts';
 import { send } from '../_kit/http.ts';
-import { apiUrl, errorCode, originOf, permanent, retryable, secretOf, transient } from './api.ts';
+import { apiUrl, errorCode, originOf, permanent, secretOf } from './api.ts';
 import type { MastodonCredentials } from './connect.ts';
 
 export async function revokeToken(

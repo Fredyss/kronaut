@@ -86,7 +86,7 @@ One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime
 
 `failureForStatus()` in `_kit/status-failure.ts` maps an HTTP status to an error. A provider supplies its rate-limit reading and known errors. The defaults keep unknown statuses safe: on a public step they stay `ambiguous`. Graph-based providers classify by error code instead, in `_kit/meta-graph-call.ts` and `facebook/graph.ts`.
 
-The shared error builders `permanent()` and `transient()`, and `retryable()` for a 429 or 5xx status, live in `_kit/failure.ts`. An OAuth2 code flow reads the callback with `callbackCode()` (`authorization_denied`, `code_missing`) and checks the granted scopes with `requireScopes()` (`scope_missing`), both in `_kit/oauth-callback.ts`; how a token endpoint's errors map to kinds stays in each provider, since the networks differ there.
+The shared error builders `permanent()` and `transient()`, and `retryable()` for a 429 or 5xx status, live in `_kit/failure.ts`. An OAuth2 code flow reads the callback with `callbackCode()` (`authorization_denied`, `code_missing`), except where a network needs more: Bluesky checks the issuer first, and Instagram and Threads strip a trailing `#_` from the code, and checks the granted scopes with `requireScopes()` (`scope_missing`), both in `_kit/oauth-callback.ts`; how a token endpoint's errors map to kinds stays in each provider, since the networks differ there.
 
 - An `ambiguous` error on a step whose effect is `public` → `unconfirmed`, never a blind retry.
 - `auth_revoked` is definitive only after a confirming call with fresh credentials.
