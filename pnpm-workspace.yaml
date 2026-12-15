@@ -44,7 +44,7 @@ catalog:
   fast-xml-parser: 5.12.1
   graphile-worker: 0.18.0
   happy-dom: 21.0.4
-  hono: 4.13.23
+  hono: 5.0.0
   jscpd: 5.4.3
   jose: 6.2.19
   kysely-codegen: 0.20.0
