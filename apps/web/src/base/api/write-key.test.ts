@@ -60,6 +60,16 @@ describe('writeKey', () => {
     },
   );
 
+  it('drops a key the server holds for a different request, even after a lost answer', () => {
+    const write = writeKey();
+    const first = key(write.headers('a'));
+    write.failed(answered(0));
+    key(write.headers('a'));
+    const reused = { error: { code: 'idempotency_key_reused', message: '' } };
+    write.failed(toApiRequestError(reused, 409));
+    expect(key(write.headers('a'))).not.toBe(first);
+  });
+
   it('starts over on a changed request, and a refusal then drops the new key', () => {
     const write = writeKey();
     const first = key(write.headers('a'));
