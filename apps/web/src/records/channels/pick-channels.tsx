@@ -5,10 +5,11 @@ import {
 } from '@kronaut/sdk';
 import { Button, Modal, toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorCode, errorStatus, isAmbiguous } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
+import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { channelsKey } from './queries.ts';
 
@@ -31,14 +32,18 @@ function pickProblem(error: unknown): string {
 function usePickWrites({ workspaceId, selectionId, onClose }: PickChannelsProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey();
   const path = { workspaceId, selectionId };
   const confirm = useMutation({
     mutationFn: async (accounts: readonly string[]) => {
       const body = { accounts: [...accounts].sort() };
-      keyed.current = keyFor(keyed.current, JSON.stringify({ selectionId, body }));
       return (
-        await channelsSelectionConfirm({ client, path, body, headers: idempotency(keyed.current) })
+        await channelsSelectionConfirm({
+          client,
+          path,
+          body,
+          headers: key.headers(JSON.stringify({ selectionId, body })),
+        })
       ).data;
     },
     onSuccess: async ({ connected }) => {
@@ -47,7 +52,7 @@ function usePickWrites({ workspaceId, selectionId, onClose }: PickChannelsProps)
       await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });
     },
     onError: (error) => {
-      if (!isAmbiguous(error)) keyed.current = null;
+      key.failed(error);
     },
   });
   const cancel = useMutation({
