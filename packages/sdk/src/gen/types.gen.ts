@@ -1647,6 +1647,16 @@ export type ChannelsListResponses = {
                     };
                 } | null;
                 maxLinks: number | null;
+                media: {
+                    image: {
+                        maxBytes: number;
+                        mimes: Array<string>;
+                    } | null;
+                    maxCount: number;
+                    maxTotalBytes: number | null;
+                    minCount: number;
+                    mixed: boolean;
+                };
                 text: Array<{
                     counting: 'x-weighted' | 'mastodon' | 'threads' | 'graphemes' | 'utf16' | 'utf8-bytes';
                     max: number;

@@ -15,14 +15,13 @@ import { checkImageFile, checkVideoFile, planOf } from '../_kit/meta-input.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { pinterestId } from './boards.ts';
 import { bodyFailure } from './errors.ts';
-import { type PinterestSettings, pinterestManifest } from './manifest.ts';
+import { PIN_MAX_TOTAL_BYTES, type PinterestSettings, pinterestManifest } from './manifest.ts';
 import { API_BASE, type PinterestCredentials } from './oauth.ts';
 
 export type Input = PublishInput<PinterestCredentials, PinterestSettings>;
 
 const PIN_URL = 'https://www.pinterest.com/pin/';
 const DESCRIPTION_MAX = 800;
-export const PIN_MAX_TOTAL_BYTES = 8_000_000;
 
 export const mediaId = z.string().regex(/^\d+$/);
 export const pinState = z.object({

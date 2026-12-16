@@ -27,6 +27,7 @@ const x: Channel = {
       id: 'post',
       text: [{ counting: 'x-weighted', max: 280 }],
       maxLinks: null,
+      media: { minCount: 0, maxCount: 4, mixed: false, maxTotalBytes: null, image: null },
       imageAspect: null,
       video: null,
       thread: { maxItems: 24 },

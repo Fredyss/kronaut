@@ -35,4 +35,5 @@ export interface MediaLimits {
     readonly maxLength: number;
   };
   readonly aiLabel: boolean;
+  readonly maxTotalBytes?: number;
 }

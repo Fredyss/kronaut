@@ -322,7 +322,7 @@ describe('channel listing', () => {
     ]);
     const rules = items.map(({ provider, postTypes, requiredSettings }) => ({
       provider,
-      postTypes,
+      postTypes: (postTypes as Record<string, unknown>[]).map(({ media: _media, ...rest }) => rest),
       requiredSettings,
     }));
     expect(rules).toEqual([
