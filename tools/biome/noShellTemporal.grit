@@ -1,0 +1,12 @@
+language js
+
+or {
+  `import $clause from $src`,
+  `import $src`,
+  `import($src)`,
+  JsExportNamedFromClause(source=$src),
+  JsExportFromClause(source=$src)
+} as $imp where {
+  $src <: r"^[\x27\x22`]temporal-polyfill(?:/[^\x27\x22`]*)?[\x27\x22`]$",
+  register_diagnostic(span=$imp, message="The app shell in apps/web/src/base doesn't load temporal-polyfill; keep time code in a feature.", severity="error")
+}

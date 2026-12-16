@@ -1,0 +1,20 @@
+language js
+
+or {
+  `useWriteKey($args)`,
+  `writeKey($args)`
+} as $call where {
+  $args <: not or {
+    `'create'`,
+    `"create"`,
+    `'repeatable-create'`,
+    `"repeatable-create"`,
+    `'replace'`,
+    `"replace"`,
+    `'copy'`,
+    `"copy"`,
+    `'delete'`,
+    `"delete"`
+  },
+  register_diagnostic(span=$call, message="Name the write's kind as a string literal: useWriteKey('create' | 'repeatable-create' | 'replace' | 'copy' | 'delete').", severity="error")
+}
