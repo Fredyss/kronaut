@@ -47,12 +47,34 @@ it('joins a second click while the copy is in flight', async () => {
   expect(keys).toHaveLength(1);
 });
 
-it('makes a new copy once the retry window after a lost answer has passed', async () => {
+it('replays within ten minutes of the last attempt and makes a new copy after', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-12-16T10:00:00Z'));
   const { keys, duplicate } = run([]);
-  await duplicate('post_later');
-  vi.setSystemTime(new Date('2026-12-16T10:11:00Z'));
-  await duplicate('post_later');
+  const at = async (time: string) => {
+    vi.setSystemTime(new Date(`2026-12-16T${time}Z`));
+    await duplicate('post_later');
+  };
+  await at('10:00:00');
+  await at('10:09:00');
+  await at('10:18:00');
+  await at('10:29:00');
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).toBe(keys[0]);
+  expect(keys[3]).not.toBe(keys[0]);
+});
+
+it('measures the window from the key the retry replays', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const refused = () =>
+    Response.json({ error: { code: 'forbidden', message: '' } }, { status: 403 });
+  const { keys, duplicate } = run([refused]);
+  const at = async (time: string) => {
+    vi.setSystemTime(new Date(`2026-12-16T${time}Z`));
+    await duplicate('post_refused');
+  };
+  await at('10:00:00');
+  await at('10:08:00');
+  await at('10:10:30');
   expect(keys[1]).not.toBe(keys[0]);
+  expect(keys[2]).toBe(keys[1]);
 });

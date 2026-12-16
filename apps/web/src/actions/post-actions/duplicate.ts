@@ -17,16 +17,15 @@ export interface DuplicateRun {
 
 const RETRY_WINDOW_MS = 10 * 60 * 1000;
 
-// A lost answer's key serves the retry; past the window a click is a new copy on purpose.
-const keys = new Map<string, { readonly key: WriteKey; readonly since: number }>();
+// A lost answer's key serves the retry; a click a window after the last attempt is a new copy on purpose.
+const keys = new Map<string, { readonly key: WriteKey; readonly at: number }>();
 
 function keyOf(workspaceId: string, postId: string): WriteKey {
   const id = `${workspaceId}:${postId}`;
   const now = Temporal.Now.instant().epochMilliseconds;
   const known = keys.get(id);
-  if (known !== undefined && now - known.since < RETRY_WINDOW_MS) return known.key;
-  const key = writeKey();
-  keys.set(id, { key, since: now });
+  const key = known !== undefined && now - known.at < RETRY_WINDOW_MS ? known.key : writeKey();
+  keys.set(id, { key, at: now });
   return key;
 }
 
