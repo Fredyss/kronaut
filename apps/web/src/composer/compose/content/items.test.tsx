@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mediaOf } from '../../../records/channels/testing/post-types.ts';
 import { type Call, channel, mount, warmComposer } from '../testing.tsx';
 
 vi.mock('./editor.tsx', async () => ({
@@ -16,6 +17,7 @@ const POSTS = '/v1/workspaces/ws_1/posts';
 
 const CHAIN_POST = {
   id: 'post',
+  media: mediaOf('threads', 'post'),
   text: [{ counting: 'threads', max: 500 }],
   maxLinks: 5,
   imageAspect: null,
@@ -25,7 +27,7 @@ const CHAIN_POST = {
 };
 
 const CHANNELS = [
-  channel('acct_bsky', 'bluesky', 'Ada on Bluesky'),
+  channel('acct_li', 'linkedin', 'Ada on LinkedIn'),
   { ...channel('acct_th', 'threads', 'Ada on Threads'), postTypes: [CHAIN_POST] },
 ];
 
@@ -79,23 +81,23 @@ describe('composer reply chains', () => {
   });
 
   it('offers no reply or comment when no selected channel supports them', async () => {
-    await start('Ada on Bluesky');
+    await start('Ada on LinkedIn');
     expect(screen.queryByRole('button', { name: 'Add reply' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add first comment' })).toBeNull();
   });
 
   it('notes a channel that publishes the main post only without blocking Publish', async () => {
-    const { router, mutations } = await start('Ada on Bluesky', 'Ada on Threads');
+    const { router, mutations } = await start('Ada on LinkedIn', 'Ada on Threads');
     fireEvent.click(button('Add reply'));
     await type('Reply 1', 'First');
-    expect(screen.getByText('Ada on Bluesky will publish the main post only.')).toBeDefined();
+    expect(screen.getByText('Ada on LinkedIn will publish the main post only.')).toBeDefined();
     expect(screen.queryByText('Ada on Threads will publish the main post only.')).toBeNull();
     fireEvent.click(button('Publish now'));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/posts/post_1'));
     expect(creates(mutations())[0]?.body).toMatchObject({
       items: [{ role: 'main' }, { role: 'thread', doc: doc('First') }],
-      destinations: [{ accountId: 'acct_bsky' }, { accountId: 'acct_th' }],
+      destinations: [{ accountId: 'acct_li' }, { accountId: 'acct_th' }],
     });
   });
 

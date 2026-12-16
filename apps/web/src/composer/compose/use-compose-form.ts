@@ -14,6 +14,7 @@ import { useComposeConsent } from './consent/use-compose-consent.ts';
 import { type Sources, storedSources, withoutPicks } from './content/group-picks.ts';
 import { type ContentsState, useContents } from './content/use-contents.ts';
 import type { OpenedForm } from './from-post.ts';
+import type { ComposeInput } from './submit/compose-input.ts';
 import { formFingerprint } from './submit/draft-body.ts';
 import {
   emptyProblem,
@@ -28,7 +29,8 @@ import {
   videoProblem,
   withSources,
 } from './submit/plan.ts';
-import { type ComposeInput, createSubmitter, type OpenedPost } from './submit/submit.ts';
+import type { OpenedPost } from './submit/save-session.ts';
+import { createSubmitter } from './submit/submit.ts';
 import { SubmitError, stalePickAccounts } from './submit/submit-error.ts';
 import { useOpenedWhen } from './when/opened-when.ts';
 import { useQueueChoice } from './when/queue-choice.ts';

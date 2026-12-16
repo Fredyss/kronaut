@@ -12,7 +12,7 @@ import { invalidTitle } from '../content/youtube.ts';
 import { blankItemProblem, issueMessage } from '../issues.ts';
 import type { VideoRegistry } from '../media/use-video.ts';
 import { waitProblem } from '../media/video-text.ts';
-import type { ComposeContent, ComposeDestination, ComposeInput } from './submit.ts';
+import type { ComposeContent, ComposeDestination, ComposeInput } from './compose-input.ts';
 
 export interface Plan {
   readonly destinations: ComposeDestination[];

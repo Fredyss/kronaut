@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { manifests } from '@kronaut/providers/manifests';
 import { describe, expect, it } from 'vitest';
 import { providerRules } from './channel-rules.ts';
@@ -45,5 +47,23 @@ describe('the media rules a channel carries', () => {
         },
       },
     ]);
+  });
+});
+
+// The web tests read the channels list from this file; regenerate it from this output when it fails.
+const WEB_FIXTURE = '../../../../web/src/records/channels/testing/post-types.json';
+
+describe('the web test fixture of post type rules', () => {
+  it('matches what the channels list sends for every provider', () => {
+    const sent = Object.fromEntries(
+      manifests.map((manifest) => [
+        manifest.id,
+        providerRules({ manifest } as ProviderEntry, {}).postTypes,
+      ]),
+    );
+    const fixture: unknown = JSON.parse(
+      readFileSync(join(import.meta.dirname, WEB_FIXTURE), 'utf8'),
+    );
+    expect(fixture).toEqual(sent);
   });
 });

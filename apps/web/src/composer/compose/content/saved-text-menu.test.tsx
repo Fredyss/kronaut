@@ -5,6 +5,7 @@ import type { Editor } from '@tiptap/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
+import { mediaOf } from '../../../records/channels/testing/post-types.ts';
 import { channel, mount } from '../testing.tsx';
 
 const LABEL = 'Insert saved text';
@@ -25,6 +26,7 @@ const CHANNEL = {
   postTypes: [
     {
       id: 'post',
+      media: mediaOf('threads', 'post'),
       text: [{ counting: 'threads', max: 500 }],
       maxLinks: 5,
       imageAspect: null,

@@ -4,13 +4,13 @@ import { type Dispatch, type SetStateAction, useId } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
-import { type PublishChoice, providerUi } from '../../../base/providers/ui.ts';
+import { providerUi } from '../../../base/providers/ui.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import { type Brand, brandsQuery, groupByBrand } from '../../../records/brands/queries.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { statusLabel } from '../../../records/channels/status-label.ts';
 import { type Group, groupsQuery } from '../../../records/groups/queries.ts';
-import { choiceFor, type MediaFacts } from './choice.ts';
+import { choiceFor, type MediaFacts, type PublishChoice } from './choice.ts';
 import { GroupChips } from './group-chips.tsx';
 import { groupSources, manualSources, type Sources, toggled } from './group-picks.ts';
 

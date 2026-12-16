@@ -1,7 +1,7 @@
 import { Button } from '@kronaut/ui';
 import { useId, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
-import type { ScheduleWhen } from '../../composer/compose/submit/submit.ts';
+import type { ScheduleWhen } from '../../composer/compose/submit/compose-input.ts';
 import { resolveWhen, submitLabel, useWhen } from '../../composer/compose/when/when.ts';
 import { WhenFieldset } from '../../composer/compose/when/when-fieldset.tsx';
 

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mediaOf } from '../../../records/channels/testing/post-types.ts';
 import { type Call, channel, mount, pickFiles, post, warmComposer } from '../testing.tsx';
 
 vi.mock('../content/editor.tsx', async () => ({
@@ -23,6 +24,7 @@ const MEDIA = `${BASE}/media`;
 
 const TIKTOK_VIDEO = {
   id: 'video',
+  media: mediaOf('tiktok', 'video'),
   text: [{ counting: 'utf16', max: 2200 }],
   maxLinks: null,
   imageAspect: null,

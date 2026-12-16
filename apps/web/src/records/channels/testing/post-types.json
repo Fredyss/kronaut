@@ -1,0 +1,710 @@
+{
+  "bluesky": [
+    {
+      "id": "post",
+      "text": [
+        {
+          "counting": "graphemes",
+          "max": 300
+        },
+        {
+          "counting": "utf8-bytes",
+          "max": 3000
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 0,
+        "maxCount": 4,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg", "image/png", "image/webp"],
+          "maxBytes": 2000000
+        }
+      },
+      "imageAspect": null,
+      "video": null,
+      "thread": {
+        "maxItems": 24
+      },
+      "comment": null
+    }
+  ],
+  "discord": [
+    {
+      "id": "message",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 2000
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 0,
+        "maxCount": 10,
+        "mixed": true,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg", "image/png", "image/gif", "image/webp"],
+          "maxBytes": 20971520
+        }
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 20971520,
+        "minDurationMs": 0,
+        "maxDurationMs": 9007199254740991,
+        "aspect": null,
+        "maxFrameRate": null,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "discord_bot": [
+    {
+      "id": "message",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 2000
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 0,
+        "maxCount": 10,
+        "mixed": true,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg", "image/png", "image/gif", "image/webp"],
+          "maxBytes": 20971520
+        }
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 20971520,
+        "minDurationMs": 0,
+        "maxDurationMs": 9007199254740991,
+        "aspect": null,
+        "maxFrameRate": null,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "facebook": [
+    {
+      "id": "post",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 63206
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 0,
+        "maxCount": 10,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg", "image/png"],
+          "maxBytes": 10000000
+        }
+      },
+      "imageAspect": null,
+      "video": null,
+      "thread": null,
+      "comment": null
+    },
+    {
+      "id": "reel",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 63206
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 300000000,
+        "minDurationMs": 3000,
+        "maxDurationMs": 90000,
+        "aspect": {
+          "min": {
+            "width": 9,
+            "height": 16
+          },
+          "max": {
+            "width": 9,
+            "height": 16
+          }
+        },
+        "maxFrameRate": 60,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "instagram": [
+    {
+      "id": "image",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 2200
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg"],
+          "maxBytes": 8000000
+        }
+      },
+      "imageAspect": {
+        "min": {
+          "width": 4,
+          "height": 5
+        },
+        "max": {
+          "width": 191,
+          "height": 100
+        }
+      },
+      "video": null,
+      "thread": null,
+      "comment": null
+    },
+    {
+      "id": "carousel",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 2200
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 2,
+        "maxCount": 20,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg"],
+          "maxBytes": 8000000
+        }
+      },
+      "imageAspect": {
+        "min": {
+          "width": 4,
+          "height": 5
+        },
+        "max": {
+          "width": 191,
+          "height": 100
+        }
+      },
+      "video": null,
+      "thread": null,
+      "comment": null
+    },
+    {
+      "id": "reel",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 2200
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 300000000,
+        "minDurationMs": 3000,
+        "maxDurationMs": 900000,
+        "aspect": {
+          "min": {
+            "width": 1,
+            "height": 100
+          },
+          "max": {
+            "width": 10,
+            "height": 1
+          }
+        },
+        "maxFrameRate": null,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "linkedin": [
+    {
+      "id": "post",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 3000
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 0,
+        "maxCount": 20,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg", "image/png"],
+          "maxBytes": 8000000
+        }
+      },
+      "imageAspect": null,
+      "video": null,
+      "thread": null,
+      "comment": null
+    },
+    {
+      "id": "video",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 3000
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 500000000,
+        "minDurationMs": 3000,
+        "maxDurationMs": 1800000,
+        "aspect": null,
+        "maxFrameRate": null,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "mastodon": [
+    {
+      "id": "post",
+      "text": [
+        {
+          "counting": "mastodon",
+          "max": 500,
+          "urlWeight": 23
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 0,
+        "maxCount": 4,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": [
+            "image/png",
+            "image/jpeg",
+            "image/heic",
+            "image/heif",
+            "image/webp",
+            "image/avif"
+          ],
+          "maxBytes": 16777216
+        }
+      },
+      "imageAspect": null,
+      "video": null,
+      "thread": {
+        "maxItems": 24
+      },
+      "comment": null
+    },
+    {
+      "id": "video",
+      "text": [
+        {
+          "counting": "mastodon",
+          "max": 500,
+          "urlWeight": 23
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 103809024,
+        "minDurationMs": 1,
+        "maxDurationMs": 900000,
+        "aspect": null,
+        "maxFrameRate": 120,
+        "maxPixels": 8294400
+      },
+      "thread": {
+        "maxItems": 24
+      },
+      "comment": null
+    }
+  ],
+  "pinterest": [
+    {
+      "id": "pin",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 800
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": 8000000,
+        "image": {
+          "mimes": ["image/jpeg", "image/png"],
+          "maxBytes": 8000000
+        }
+      },
+      "imageAspect": null,
+      "video": null,
+      "thread": null,
+      "comment": null
+    },
+    {
+      "id": "video",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 800
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 50000000,
+        "minDurationMs": 4000,
+        "maxDurationMs": 900000,
+        "aspect": null,
+        "maxFrameRate": null,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    },
+    {
+      "id": "carousel",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 800
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 2,
+        "maxCount": 5,
+        "mixed": false,
+        "maxTotalBytes": 8000000,
+        "image": {
+          "mimes": ["image/jpeg", "image/png"],
+          "maxBytes": 8000000
+        }
+      },
+      "imageAspect": null,
+      "video": null,
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "telegram": [
+    {
+      "id": "message",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 4096
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 0,
+        "maxCount": 0,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": null,
+      "thread": null,
+      "comment": null
+    },
+    {
+      "id": "media",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 1024
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 10,
+        "mixed": true,
+        "maxTotalBytes": 50000000,
+        "image": {
+          "mimes": ["image/jpeg", "image/png"],
+          "maxBytes": 10000000
+        }
+      },
+      "imageAspect": {
+        "min": {
+          "width": 1,
+          "height": 20
+        },
+        "max": {
+          "width": 20,
+          "height": 1
+        }
+      },
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 50000000,
+        "minDurationMs": 0,
+        "maxDurationMs": 9007199254740991,
+        "aspect": null,
+        "maxFrameRate": null,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "threads": [
+    {
+      "id": "post",
+      "text": [
+        {
+          "counting": "threads",
+          "max": 500
+        }
+      ],
+      "maxLinks": 5,
+      "media": {
+        "minCount": 0,
+        "maxCount": 20,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg", "image/png"],
+          "maxBytes": 8000000
+        }
+      },
+      "imageAspect": null,
+      "video": null,
+      "thread": null,
+      "comment": null
+    },
+    {
+      "id": "video",
+      "text": [
+        {
+          "counting": "threads",
+          "max": 500
+        }
+      ],
+      "maxLinks": 5,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 1000000000,
+        "minDurationMs": 1,
+        "maxDurationMs": 300000,
+        "aspect": {
+          "min": {
+            "width": 1,
+            "height": 100
+          },
+          "max": {
+            "width": 10,
+            "height": 1
+          }
+        },
+        "maxFrameRate": null,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "tiktok": [
+    {
+      "id": "video",
+      "text": [
+        {
+          "counting": "utf16",
+          "max": 2200
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4", "video/quicktime", "video/webm"],
+        "maxBytes": 4000000000,
+        "minDurationMs": 0,
+        "maxDurationMs": 600000,
+        "aspect": null,
+        "maxFrameRate": 60,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ],
+  "x_com": [
+    {
+      "id": "post",
+      "text": [
+        {
+          "counting": "x-weighted",
+          "max": 280
+        }
+      ],
+      "maxLinks": null,
+      "media": {
+        "minCount": 0,
+        "maxCount": 4,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": {
+          "mimes": ["image/jpeg", "image/png", "image/webp"],
+          "maxBytes": 5000000
+        }
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 8000000000,
+        "minDurationMs": 500,
+        "maxDurationMs": 1200000,
+        "aspect": {
+          "min": {
+            "width": 1,
+            "height": 3
+          },
+          "max": {
+            "width": 3,
+            "height": 1
+          }
+        },
+        "maxFrameRate": 60,
+        "maxPixels": null
+      },
+      "thread": {
+        "maxItems": 24
+      },
+      "comment": null
+    }
+  ],
+  "youtube": [
+    {
+      "id": "video",
+      "text": [
+        {
+          "counting": "utf8-bytes",
+          "max": 5000
+        }
+      ],
+      "maxLinks": null,
+      "forbiddenChars": "<>",
+      "media": {
+        "minCount": 1,
+        "maxCount": 1,
+        "mixed": false,
+        "maxTotalBytes": null,
+        "image": null
+      },
+      "imageAspect": null,
+      "video": {
+        "mimes": ["video/mp4"],
+        "maxBytes": 256000000000,
+        "minDurationMs": 3000,
+        "maxDurationMs": 900000,
+        "aspect": null,
+        "maxFrameRate": null,
+        "maxPixels": null
+      },
+      "thread": null,
+      "comment": null
+    }
+  ]
+}
