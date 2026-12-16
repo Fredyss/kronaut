@@ -79,7 +79,7 @@ export function SavedTextForm({
         />
       </div>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" disabled={pending} onClick={onCancel}>
           {settingsText.settings_saved_text_cancel()}
         </Button>
         <Button type="submit" disabled={blank || pending}>

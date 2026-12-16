@@ -49,3 +49,26 @@ it('adds a saved text under a new key once the form was closed after a lost answ
   await add(2);
   expect(keys[1]).not.toBe(keys[0]);
 });
+
+it('keeps the add form open while its save is pending', async () => {
+  const fetch = async (raw: Request | URL | string) => {
+    const request = raw as Request;
+    if (new URL(request.url).pathname === '/v1/me') return Response.json(ME);
+    if (request.method === 'GET') return Response.json({ items: [] });
+    return new Promise<Response>(() => undefined);
+  };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ApiClientContext.Provider value={createApiClient({ baseUrl: 'http://kronaut.test', fetch })}>
+        <SavedTextSettingsPage />
+      </ApiClientContext.Provider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Add saved text' }));
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Sign-off' } });
+  fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'Cheers' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await vi.waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', true),
+  );
+});

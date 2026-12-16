@@ -133,7 +133,9 @@ function useTagInput({
   const shown = open && !disabled && !full && (options.length > 0 || query !== '');
 
   const addCreated = (tag: PostTag) => {
-    if (latest.current.length < MAX_POST_TAGS) onChange([...latest.current, tag]);
+    const current = latest.current;
+    if (current.length >= MAX_POST_TAGS || current.some((chosen) => chosen.id === tag.id)) return;
+    onChange([...current, tag]);
   };
   const pick = (option: TagOption) => {
     if (option.kind === 'create' && create.isPending) return;
