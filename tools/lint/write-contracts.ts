@@ -5,8 +5,9 @@ import { isTesting } from './structure.ts';
 
 const DEFINED_IN = 'apps/web/src/base/api/write-key.ts';
 const WEB_SOURCE = /^apps\/web\/src\/.*\.tsx?$/;
-const KEYS_A_WRITE = /\b(?:useWriteKey|writeKey)\s*\(/;
-const RUNS_CONTRACT = /\bwriteContract\s*\(/;
+const KEYS_A_WRITE = /\b(?:useWriteKeys?|writeKey)\s*\(/g;
+const RUNS_CONTRACT = /\bwriteContract\s*\(/g;
+const COMMENT = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 
 export function webSources(root: string): Map<string, string> {
   const args = ['ls-files', '--cached', '--others', '--exclude-standard', 'apps/web/src'];
@@ -18,15 +19,17 @@ export function webSources(root: string): Map<string, string> {
   );
 }
 
-const KEYS_A_WRITE_ALL = new RegExp(KEYS_A_WRITE.source, 'g');
-const RUNS_CONTRACT_ALL = new RegExp(RUNS_CONTRACT.source, 'g');
+const count = (pattern: RegExp, text: string) =>
+  text.replace(COMMENT, '').match(pattern)?.length ?? 0;
 
-const count = (pattern: RegExp, text: string) => text.match(pattern)?.length ?? 0;
+function importsValue(source: string, file: string): boolean {
+  const from = new RegExp(`^import (?!type )[^;]*from '\\./${basename(file)}';`, 'm');
+  return from.test(source);
+}
 
 function contractsFor(test: string, source: string, file: string): number {
   if (!isTesting(test) || dirname(test) !== dirname(file)) return 0;
-  if (!source.includes(`from './${basename(file)}'`)) return 0;
-  return count(RUNS_CONTRACT_ALL, source);
+  return importsValue(source, file) ? count(RUNS_CONTRACT, source) : 0;
 }
 
 export function writesWithoutContract(sources: ReadonlyMap<string, string>): string[] {
@@ -34,7 +37,7 @@ export function writesWithoutContract(sources: ReadonlyMap<string, string>): str
   return [...sources]
     .filter(([file]) => file !== DEFINED_IN && !isTesting(file))
     .filter(([file, source]) => {
-      const keys = count(KEYS_A_WRITE_ALL, source);
+      const keys = count(KEYS_A_WRITE, source);
       const proven = tests.reduce((sum, [test, text]) => sum + contractsFor(test, text, file), 0);
       return keys > 0 && proven < keys;
     })

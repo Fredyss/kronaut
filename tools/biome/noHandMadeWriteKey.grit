@@ -1,0 +1,15 @@
+language js
+
+or {
+  `import $clause from $src` where {
+    $src <: r"^[\x27\x22][./]*(?:base/api/)?idempotency\.ts[\x27\x22]$"
+  },
+  JsStringLiteralExpression() as $text where {
+    $text <: r"(?i)^[\x27\x22]idempotency-key[\x27\x22]$"
+  },
+  JsLiteralMemberName() as $text where {
+    $text <: r"(?i)^[\x27\x22]idempotency-key[\x27\x22]$"
+  }
+} as $made where {
+  register_diagnostic(span=$made, message="Key a write with useWriteKey, useWriteKeys or writeKey from base/api/write-key.ts, never by hand.", severity="error")
+}

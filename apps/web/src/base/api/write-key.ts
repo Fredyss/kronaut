@@ -78,3 +78,19 @@ export function useWriteKey(kind: WriteKind): WriteKey {
   const [key] = useState(() => writeKey(kind));
   return key;
 }
+
+// One hook can write to many targets at once (a row per item); each target needs its own key,
+// or overlapping writes would overwrite each other's state.
+export function useWriteKeys(kind: WriteKind): (target: string) => WriteKey {
+  const [keyFor] = useState(() => {
+    const keys = new Map<string, WriteKey>();
+    return (target: string) => {
+      const known = keys.get(target);
+      if (known !== undefined) return known;
+      const key = writeKey(kind);
+      keys.set(target, key);
+      return key;
+    };
+  });
+  return keyFor;
+}

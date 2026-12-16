@@ -42,3 +42,29 @@ it('lets a feature and a shell test load temporal-polyfill', () => {
   );
   expect(lint('apps/web/src/base/x.test.ts', code).rules).not.toContain('plugin/noShellTemporal');
 });
+
+it.each([
+  "import { idempotency } from '../../base/api/idempotency.ts';\nexport const i = idempotency;\n",
+  "export const h = { 'Idempotency-Key': crypto.randomUUID() };\n",
+  'export const h = { "idempotency-key": "k" };\n',
+  "export const name = 'Idempotency-Key';\n",
+])('flags a hand-made write key: %s', (code) => {
+  expect(lint(WRITES, code).rules).toContain('plugin/noHandMadeWriteKey');
+});
+
+it('leaves the save session, base/api and tests their own keys', () => {
+  const code = "export const h = { 'Idempotency-Key': 'k' };\n";
+  for (const path of [
+    'apps/web/src/composer/compose/submit/submit.ts',
+    'apps/web/src/base/api/write-key.ts',
+    'apps/web/src/content/x/writes.test.ts',
+  ]) {
+    expect(lint(path, code).rules).not.toContain('plugin/noHandMadeWriteKey');
+  }
+});
+
+it('flags a per-target key without a literal kind', () => {
+  const code =
+    'declare function useWriteKeys(k?: string): unknown;\nexport const k = useWriteKeys();\n';
+  expect(lint(WRITES, code).rules).toContain('plugin/noUnkindWriteKey');
+});
