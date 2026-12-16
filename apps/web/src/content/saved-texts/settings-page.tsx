@@ -100,9 +100,24 @@ function ReadOnlyRow({ savedText }: { readonly savedText: SavedText }) {
   );
 }
 
+function NewSavedText({ workspaceId, onClose }: { readonly workspaceId: string; onClose(): void }) {
+  const create = useCreateSavedText(workspaceId, onClose);
+  return (
+    <SettingsCard title={settingsText.settings_saved_text_add()}>
+      <div className="px-6 py-4">
+        <SavedTextForm
+          initial={{ name: '', text: '' }}
+          pending={create.isPending}
+          onSave={(draft) => create.mutate(toBody(draft))}
+          onCancel={onClose}
+        />
+      </div>
+    </SettingsCard>
+  );
+}
+
 function AddSavedText({ workspaceId }: { readonly workspaceId: string }) {
   const [adding, setAdding] = useState(false);
-  const create = useCreateSavedText(workspaceId, () => setAdding(false));
   const addButton = useRef<HTMLButtonElement>(null);
   const wasAdding = useRef(false);
   useEffect(() => {
@@ -122,18 +137,7 @@ function AddSavedText({ workspaceId }: { readonly workspaceId: string }) {
       </Button>
     );
   }
-  return (
-    <SettingsCard title={settingsText.settings_saved_text_add()}>
-      <div className="px-6 py-4">
-        <SavedTextForm
-          initial={{ name: '', text: '' }}
-          pending={create.isPending}
-          onSave={(draft) => create.mutate(toBody(draft))}
-          onCancel={() => setAdding(false)}
-        />
-      </div>
-    </SettingsCard>
-  );
+  return <NewSavedText workspaceId={workspaceId} onClose={() => setAdding(false)} />;
 }
 
 function SavedTextList({

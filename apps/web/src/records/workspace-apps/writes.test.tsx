@@ -1,0 +1,14 @@
+// @vitest-environment happy-dom
+import { cleanup } from '@testing-library/react';
+import { afterEach, expect, it } from 'vitest';
+import { keysAcrossLostAnswer } from '../../base/api/testing.tsx';
+import { useRegisterApp } from './writes.ts';
+
+afterEach(cleanup);
+
+it('resends an app registration under the same key after a lost answer', async () => {
+  const draft = { clientId: 'id', clientSecret: 'secret' };
+  const keys = await keysAcrossLostAnswer(() => useRegisterApp('ws_1', 'x_com'), draft);
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toBe(keys[0]);
+});

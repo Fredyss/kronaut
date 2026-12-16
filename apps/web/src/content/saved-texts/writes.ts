@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
 import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { channelsKey } from '../../records/channels/queries.ts';
 import { savedTextError } from './error.ts';
@@ -30,16 +31,21 @@ function useInvalidate(workspaceId: string) {
 export function useCreateSavedText(workspaceId: string, onDone: () => void) {
   const client = useApiClient();
   const settled = useInvalidate(workspaceId);
+  const key = useWriteKey();
   return useMutation({
     mutationFn: async (body: SavedTextBody) => {
-      const headers = idempotency(keyFor(null, workspaceId));
+      const headers = key.headers(JSON.stringify(body));
       await savedTextsCreate({ client, path: { workspaceId }, body, headers });
     },
     onSuccess: () => {
+      key.done();
       toast(settingsText.settings_saved_text_saved());
       onDone();
     },
-    onError: reportFailure,
+    onError: (error) => {
+      key.failed(error);
+      reportFailure(error);
+    },
     onSettled: settled,
   });
 }

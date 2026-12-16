@@ -146,4 +146,39 @@ describe('creating a tag', () => {
     await act(async () => answer(Response.json(tag('tag_9', 'Fresh'), { status: 201 })));
     expect(changes.mock.calls.at(-1)).toEqual([[PROMO.id, 'tag_9']]);
   });
+
+  it('does not add a tag twice when a create is refused for a tag the post already has', async () => {
+    let made = false;
+    let reads = 0;
+    const fetch = async (raw: Request | URL | string) => {
+      if ((raw as Request).method === 'GET') {
+        if (made) reads += 1;
+        return Response.json({ items: made ? [LAUNCH] : [] });
+      }
+      made = true;
+      return Response.json({ error: { code: 'tag_exists', message: '' } }, { status: 409 });
+    };
+    const changes = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ApiClientContext.Provider
+          value={createApiClient({ baseUrl: 'http://kronaut.test', fetch })}
+        >
+          <TagPicker
+            workspaceId="ws_1"
+            value={[LAUNCH]}
+            onChange={(next) => changes(next.map((item) => item.id))}
+            editable
+          />
+        </ApiClientContext.Provider>
+      </QueryClientProvider>,
+    );
+    const input = screen.getByRole('combobox', { name: 'Add a tag' });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Launch' } });
+    fireEvent.click(await screen.findByRole('option', { name: /Launch/ }));
+    await vi.waitFor(() => expect(reads).toBe(2));
+    await act(async () => undefined);
+    expect(changes).not.toHaveBeenCalled();
+  });
 });

@@ -1,10 +1,9 @@
 import { postsTagsReplace, tagsCreate } from '@kronaut/sdk';
 import { Label, toast } from '@kronaut/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { type Post, postsKey } from '../../records/posts/queries.ts';
@@ -43,16 +42,38 @@ function reportCreateFailure(error: unknown): void {
   else reportFailure(error);
 }
 
-function useCreateTag(workspaceId: string) {
+type TagsQuery = ReturnType<typeof tagsQuery>;
+
+async function existingTag(queryClient: QueryClient, query: TagsQuery, name: string) {
+  const tags = await queryClient.fetchQuery({ ...query, staleTime: 0 }).catch(() => []);
+  return tags.find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+}
+
+export function useCreateTag(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  // The picker outlives each create, so the key needs a time limit. Tag names are unique, so a
+  // re-create after the window is refused with tag_exists; when the list shows that tag (a member
+  // restricted to some posts sees only tags in use), it is the answer, else the refusal stands.
+  const key = useWriteKey({ repeatable: true });
   return useMutation({
     mutationFn: async (name: string) => {
       const body = { name, color: FIRST_COLOR };
-      const headers = idempotency(keyFor(null, name));
-      return (await tagsCreate({ client, path: { workspaceId }, body, headers })).data;
+      const headers = key.headers(JSON.stringify(body));
+      try {
+        return (await tagsCreate({ client, path: { workspaceId }, body, headers })).data;
+      } catch (error) {
+        if (errorCode(error) !== 'tag_exists') throw error;
+        const known = await existingTag(queryClient, tagsQuery(client, workspaceId), name);
+        if (known === undefined) throw error;
+        return known;
+      }
     },
-    onError: reportCreateFailure,
+    onSuccess: () => key.done(),
+    onError: (error) => {
+      key.failed(error);
+      reportCreateFailure(error);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: tagsKey(workspaceId) }),
   });
 }
@@ -112,7 +133,9 @@ function useTagInput({
   const shown = open && !disabled && !full && (options.length > 0 || query !== '');
 
   const addCreated = (tag: PostTag) => {
-    if (latest.current.length < MAX_POST_TAGS) onChange([...latest.current, tag]);
+    const current = latest.current;
+    if (current.length >= MAX_POST_TAGS || current.some((chosen) => chosen.id === tag.id)) return;
+    onChange([...current, tag]);
   };
   const pick = (option: TagOption) => {
     if (option.kind === 'create' && create.isPending) return;

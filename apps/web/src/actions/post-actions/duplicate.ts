@@ -2,7 +2,7 @@ import { type Client, postsDuplicate } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import type { QueryClient } from '@tanstack/react-query';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { type WriteKey, writeKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { postKey, postsKey } from '../../records/posts/queries.ts';
 
@@ -14,15 +14,37 @@ export interface DuplicateRun {
   open(postId: string): Promise<void>;
 }
 
-export async function duplicatePost(run: DuplicateRun): Promise<void> {
+const keys = new Map<string, WriteKey>();
+
+function keyOf(workspaceId: string, postId: string): WriteKey {
+  const id = `${workspaceId}:${postId}`;
+  const known = keys.get(id) ?? writeKey({ repeatable: true });
+  keys.set(id, known);
+  return known;
+}
+
+const running = new Map<string, Promise<void>>();
+
+// A click while the copy is in flight joins it; a second request under the same key would be refused.
+export function duplicatePost(run: DuplicateRun): Promise<void> {
+  const id = `${run.workspaceId}:${run.postId}`;
+  const pending = running.get(id) ?? copy(run).finally(() => running.delete(id));
+  running.set(id, pending);
+  return pending;
+}
+
+async function copy(run: DuplicateRun): Promise<void> {
   const { client, queryClient, workspaceId, postId } = run;
+  const key = keyOf(workspaceId, postId);
   try {
-    const headers = idempotency(keyFor(null, postId));
+    const headers = key.headers(postId);
     const { data } = await postsDuplicate({ client, path: { workspaceId, postId }, headers });
+    keys.delete(`${workspaceId}:${postId}`);
     queryClient.setQueryData(postKey(workspaceId, data.id), data);
     await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
     await run.open(data.id);
   } catch (error) {
+    key.failed(error);
     if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
   }
 }
