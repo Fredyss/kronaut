@@ -1,12 +1,13 @@
-import { postsGet, postsTagsReplace, postsUnschedule } from '@kronaut/sdk';
+import { postsTagsReplace, postsUnschedule } from '@kronaut/sdk';
 import { Temporal } from 'temporal-polyfill';
 import { errorCode } from '../../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../../base/api/idempotency.ts';
+import { idempotency } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { needsApproval } from '../../../records/posts/refusal.ts';
 import { reschedulePost } from '../../../records/posts/reschedule.ts';
+import type { ComposeInput, ComposeWhen, ScheduleWhen } from './compose-input.ts';
 import { consentBody } from './consent-body.ts';
-import type { ComposeInput, ComposeWhen, ScheduleWhen, Submitter } from './submit.ts';
+import { keyedWrite, refresh, type SaveSession } from './save-session.ts';
 import { SubmitError, type SubmitStep, type SubmitTarget } from './submit-error.ts';
 
 type Targets = readonly SubmitTarget[];
@@ -15,17 +16,19 @@ export function isScheduled(post: Post): boolean {
   return post.destinations.some((destination) => destination.state === 'scheduled');
 }
 
-export async function unschedule(s: Submitter, post: Post, accounts: Targets): Promise<Post> {
+export async function unschedule(s: SaveSession, post: Post, accounts: Targets): Promise<Post> {
   const body = { expectedVersion: post.version };
-  s.unschedule = keyFor(s.unschedule, JSON.stringify({ postId: post.id, body }));
+  const path = { workspaceId: s.workspaceId, postId: post.id };
   try {
-    const { data } = await postsUnschedule({
-      client: s.client,
-      path: { workspaceId: s.workspaceId, postId: post.id },
-      body,
-      headers: idempotency(s.unschedule),
-    });
-    s.unschedule = null;
+    const data = await keyedWrite(
+      s,
+      'unschedule',
+      JSON.stringify({ postId: post.id, body }),
+      async (keyed) => {
+        const headers = idempotency(keyed);
+        return (await postsUnschedule({ client: s.client, path, body, headers })).data;
+      },
+    );
     s.unscheduled = true;
     return data;
   } catch (error) {
@@ -33,18 +36,9 @@ export async function unschedule(s: Submitter, post: Post, accounts: Targets): P
   }
 }
 
-export async function refresh(s: Submitter, post: Post): Promise<Post> {
-  const { data } = await postsGet({
-    client: s.client,
-    path: { workspaceId: s.workspaceId, postId: post.id },
-  });
-  s.stale = false;
-  return data;
-}
-
 // Ending a standing approval voids its scheduled destinations without a new post version, so the
 // opened copy still looks scheduled and its unschedule or reschedule meets a conflict.
-export async function adoptVoided(s: Submitter, error: unknown): Promise<boolean> {
+export async function adoptVoided(s: SaveSession, error: unknown): Promise<boolean> {
   const current = s.draft;
   if (!s.opened || current === null || !isScheduled(current.post)) return false;
   if (!(error instanceof SubmitError) || errorCode(error.cause) !== 'conflict') return false;
@@ -64,7 +58,7 @@ function voided(before: Post, after: Post): boolean {
   });
 }
 
-function tagStep(s: Submitter, when: ComposeWhen): SubmitStep {
+function tagStep(s: SaveSession, when: ComposeWhen): SubmitStep {
   if (s.opened) return 'tags_opened';
   return when.mode === 'draft' ? 'tags' : 'tags_unscheduled';
 }
@@ -72,7 +66,7 @@ function tagStep(s: Submitter, when: ComposeWhen): SubmitStep {
 // Compared with what the form last knew, not post.tags: tags don't bump the version, so someone
 // else's change would otherwise look like one to undo. They can run between any two other steps.
 export async function saveTags(
-  s: Submitter,
+  s: SaveSession,
   post: Post,
   { tags: tagIds, when }: ComposeInput,
   accounts: Targets,
@@ -80,15 +74,17 @@ export async function saveTags(
   const known = new Set(s.savedTags);
   if (known.size === tagIds.length && tagIds.every((id) => known.has(id))) return post;
   const body = { tagIds: [...tagIds] };
-  s.tags = keyFor(s.tags, JSON.stringify({ postId: post.id, body }));
+  const path = { workspaceId: s.workspaceId, postId: post.id };
   try {
-    const { data } = await postsTagsReplace({
-      client: s.client,
-      path: { workspaceId: s.workspaceId, postId: post.id },
-      body,
-      headers: idempotency(s.tags),
-    });
-    s.tags = null;
+    const data = await keyedWrite(
+      s,
+      'tags',
+      JSON.stringify({ postId: post.id, body }),
+      async (keyed) => {
+        const headers = idempotency(keyed);
+        return (await postsTagsReplace({ client: s.client, path, body, headers })).data;
+      },
+    );
     s.savedTags = tagIds;
     const saved = { ...post, tags: data.tags };
     if (s.draft !== null) s.draft.post = saved;
@@ -117,16 +113,16 @@ export function keepsSlot(post: Post, mode: ComposeWhen['mode']): boolean {
 
 // A schedule that timed out may have committed, so the opened copy can't say the post isn't scheduled.
 export async function settlePending(
-  s: Submitter,
+  s: SaveSession,
   when: ComposeWhen,
   accounts: Targets,
 ): Promise<void> {
   const current = s.draft;
-  if (!s.opened || current === null || s.schedule === null) return;
+  if (!s.opened || current === null || s.keys.schedule === null) return;
   if (when.mode !== 'draft' && !sameWhen(current.post, when)) return;
   try {
     current.post = await refresh(s, current.post);
-    s.schedule = null;
+    s.keys.schedule = null;
   } catch (error) {
     throw new SubmitError('unschedule', error, accounts);
   }
@@ -137,7 +133,12 @@ interface Move {
   readonly consent: ComposeInput['consent'];
 }
 
-async function reschedule(s: Submitter, post: Post, move: Move, accounts: Targets): Promise<Post> {
+async function reschedule(
+  s: SaveSession,
+  post: Post,
+  move: Move,
+  accounts: Targets,
+): Promise<Post> {
   const { scheduleLocal, scheduleTz } = move.when;
   const target = { scheduleLocal, scheduleTz };
   const { consent } = consentBody(post, move.consent, 'scheduled');
@@ -146,22 +147,14 @@ async function reschedule(s: Submitter, post: Post, move: Move, accounts: Target
     ...target,
     ...(consent === undefined ? {} : { consent }),
   };
-  s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, reschedule: body }));
+  const write = { client: s.client, workspaceId: s.workspaceId, post, target, attempts: 1 };
   try {
-    const write = {
-      client: s.client,
-      workspaceId: s.workspaceId,
-      post,
-      target,
-      key: s.schedule.key,
-    };
-    const data = await reschedulePost({
-      ...write,
-      ...(consent === undefined ? {} : { consent }),
-      attempts: 1,
-    });
-    s.schedule = null;
-    return data;
+    return await keyedWrite(
+      s,
+      'schedule',
+      JSON.stringify({ postId: post.id, reschedule: body }),
+      ({ key }) => reschedulePost({ ...write, ...(consent === undefined ? {} : { consent }), key }),
+    );
   } catch (error) {
     if (needsApproval(error)) s.refusedMove = scheduleLocal;
     throw new SubmitError('schedule', error, accounts);
@@ -169,7 +162,7 @@ async function reschedule(s: Submitter, post: Post, move: Move, accounts: Target
 }
 
 export async function moveOpened(
-  s: Submitter,
+  s: SaveSession,
   { when, request, consent }: ComposeInput,
   fingerprint: string,
   accounts: Targets,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { consentMode } from '../consent/use-compose-consent.ts';
-import type { ComposeWhen } from './submit.ts';
+import type { ComposeWhen } from './compose-input.ts';
 import {
   asPost,
   conflictOn,

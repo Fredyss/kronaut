@@ -1,7 +1,8 @@
 import { createApiClient } from '@kronaut/sdk';
 import type { Post } from '../../../records/posts/queries.ts';
+import type { ComposeInput, ComposeWhen } from './compose-input.ts';
 import { formFingerprint } from './draft-body.ts';
-import { type ComposeInput, type ComposeWhen, createSubmitter } from './submit.ts';
+import { createSubmitter } from './submit.ts';
 
 export const POST_PATH = '/v1/workspaces/ws_1/posts/post_1';
 const WHEN: ComposeWhen = { mode: 'asap' };

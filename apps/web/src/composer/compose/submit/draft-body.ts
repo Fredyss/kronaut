@@ -1,5 +1,5 @@
 import type { PostsCreateData } from '@kronaut/sdk';
-import type { ComposeContent, ComposeDestination, ComposeInput } from './submit.ts';
+import type { ComposeContent, ComposeDestination, ComposeInput } from './compose-input.ts';
 
 export type DraftBody = PostsCreateData['body'];
 
