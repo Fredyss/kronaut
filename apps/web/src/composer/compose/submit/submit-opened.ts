@@ -4,7 +4,7 @@ import { errorCode } from '../../../base/api/errors.ts';
 import { idempotency } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { needsApproval } from '../../../records/posts/refusal.ts';
-import { reschedulePost } from '../../../records/posts/reschedule.ts';
+import { rescheduleBody, reschedulePost } from '../../../records/posts/reschedule.ts';
 import type { ComposeInput, ComposeWhen, ScheduleWhen } from './compose-input.ts';
 import { consentBody } from './consent-body.ts';
 import { keyedWrite, refresh, type SaveSession } from './save-session.ts';
@@ -142,18 +142,14 @@ async function reschedule(
   const { scheduleLocal, scheduleTz } = move.when;
   const target = { scheduleLocal, scheduleTz };
   const { consent } = consentBody(post, move.consent, 'scheduled');
-  const body = {
-    expectedVersion: post.version,
-    ...target,
-    ...(consent === undefined ? {} : { consent }),
-  };
-  const write = { client: s.client, workspaceId: s.workspaceId, post, target, attempts: 1 };
+  const body = rescheduleBody({ post, target, consent });
+  const write = { client: s.client, workspaceId: s.workspaceId, postId: post.id, body };
   try {
     return await keyedWrite(
       s,
       'schedule',
       JSON.stringify({ postId: post.id, reschedule: body }),
-      ({ key }) => reschedulePost({ ...write, ...(consent === undefined ? {} : { consent }), key }),
+      ({ key }) => reschedulePost({ ...write, key, attempts: 1 }),
     );
   } catch (error) {
     if (needsApproval(error)) s.refusedMove = scheduleLocal;

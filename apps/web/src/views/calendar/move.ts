@@ -13,7 +13,7 @@ import {
   postsKey,
 } from '../../records/posts/queries.ts';
 import { postRefusal } from '../../records/posts/refusal.ts';
-import { reschedulePost } from '../../records/posts/reschedule.ts';
+import { rescheduleBody, reschedulePost } from '../../records/posts/reschedule.ts';
 import { type Covered, coveredBy } from '../../records/standing-approvals/covered.ts';
 import { currentInstant, today } from './time.ts';
 
@@ -150,8 +150,8 @@ function reschedule(client: Client, workspaceId: string, post: PostSummary, targ
   return reschedulePost({
     client,
     workspaceId,
-    post,
-    target,
+    postId: post.id,
+    body: rescheduleBody({ post, target }),
     key: crypto.randomUUID(),
     attempts: ATTEMPTS,
   });
