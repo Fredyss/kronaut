@@ -48,20 +48,18 @@ function refusal(types: readonly PostType[], { images, video }: Counted): Publis
   return { kind: 'unsupported' };
 }
 
-function fileProblem(type: PostType, images: readonly ImageFacts[]): PublishChoice | null {
-  const { image, maxTotalBytes } = type.media;
-  if (image === null || images.length === 0) return null;
+function fileProblem({ image, maxTotalBytes }: PostType['media'], images: readonly ImageFacts[]) {
+  if (image === null) return null;
   if (images.some((file) => !image.mimes.includes(file.type))) {
-    return { kind: 'image_type_unsupported' };
+    return { kind: 'image_type_unsupported' } as const;
   }
   if (images.some((file) => file.size > image.maxBytes)) {
-    return { kind: 'image_too_large', maxBytes: image.maxBytes };
+    return { kind: 'image_too_large', maxBytes: image.maxBytes } as const;
   }
   const total = images.reduce((sum, file) => sum + file.size, 0);
-  if (maxTotalBytes !== null && total > maxTotalBytes) {
-    return { kind: 'images_too_large', maxBytes: maxTotalBytes };
-  }
-  return null;
+  return maxTotalBytes !== null && total > maxTotalBytes
+    ? ({ kind: 'images_too_large', maxBytes: maxTotalBytes } as const)
+    : null;
 }
 
 // The first post type in the manifest's order that takes this media, as the server's RSS picker does.
@@ -70,5 +68,5 @@ export function choiceFor(channel: Channel, { images, video }: MediaFacts): Publ
   const counted = { images: images.length, video };
   const type = channel.postTypes.find((candidate) => takes(candidate, counted));
   if (type === undefined) return refusal(channel.postTypes, counted);
-  return fileProblem(type, images) ?? { kind: 'ok', publishType: type.id };
+  return fileProblem(type.media, images) ?? { kind: 'ok', publishType: type.id };
 }
