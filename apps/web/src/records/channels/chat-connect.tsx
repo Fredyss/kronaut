@@ -39,7 +39,7 @@ export interface ChatConnectProps {
   onConnected(): void;
 }
 
-function useConnectChat({ workspaceId, provider, onConnected }: ChatConnectProps) {
+export function useConnectChat({ workspaceId, provider, onConnected }: ChatConnectProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const key = useWriteKey('create');

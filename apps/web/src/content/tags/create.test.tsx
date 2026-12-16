@@ -5,7 +5,12 @@ import { cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
-import { keysAcrossLostAnswer, ok, tenMinutesPass } from '../../base/api/testing.tsx';
+import {
+  keysAcrossLostAnswer,
+  ok,
+  tenMinutesPass,
+  writeContract,
+} from '../../base/api/testing.tsx';
 import { useCreateTag } from './picker.tsx';
 
 vi.mock('@kronaut/ui', async (original) => ({
@@ -74,4 +79,9 @@ it('keeps the tag_exists refusal when the tag list cannot be read', async () => 
   const { result } = renderHook(() => useCreateTag('ws_1'), { wrapper });
   await expect(result.current.mutateAsync('Launch')).rejects.toMatchObject({ code: 'tag_exists' });
   expect(posts).toBe(1);
+});
+
+writeContract(() => useCreateTag('ws_1').mutateAsync, {
+  kind: 'repeatable-create',
+  input: 'Launch',
 });

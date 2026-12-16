@@ -5,7 +5,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
 import type { Post } from '../../records/posts/queries.ts';
-import { PostTags } from './picker.tsx';
+import { writeContract } from '../../base/api/testing.tsx';
+import { PostTags, useSavePostTags } from './picker.tsx';
 
 vi.mock('@kronaut/ui', async (original) => ({
   ...(await original<typeof import('@kronaut/ui')>()),
@@ -50,4 +51,10 @@ it('sends the same tags under a new key ten minutes after a lost answer', async 
   await remove('10:11:00');
   await vi.waitFor(() => expect(keys.length).toBe(count + 1));
   expect(keys.at(-1)).not.toBe(keys[0]);
+});
+
+const post = { id: 'post_1', tags: [LAUNCH] } as unknown as Post;
+writeContract(() => useSavePostTags('ws_1', post).mutateAsync, {
+  kind: 'replace',
+  input: [LAUNCH],
 });

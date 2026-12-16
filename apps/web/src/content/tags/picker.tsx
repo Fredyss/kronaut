@@ -237,19 +237,11 @@ export function TagPicker(props: TagPickerProps) {
   );
 }
 
-export function PostTags({
-  workspaceId,
-  post,
-  editable,
-}: {
-  readonly workspaceId: string;
-  readonly post: Post;
-  readonly editable: boolean;
-}) {
+export function useSavePostTags(workspaceId: string, post: Post) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const key = useWriteKey('replace');
-  const save = useMutation({
+  return useMutation({
     scope: { id: `post-tags:${post.id}` },
     mutationFn: async (tags: readonly PostTag[]) => {
       const postId = post.id;
@@ -268,6 +260,18 @@ export function PostTags({
         queryClient.invalidateQueries({ queryKey: tagsKey(workspaceId) }),
       ]),
   });
+}
+
+export function PostTags({
+  workspaceId,
+  post,
+  editable,
+}: {
+  readonly workspaceId: string;
+  readonly post: Post;
+  readonly editable: boolean;
+}) {
+  const save = useSavePostTags(workspaceId, post);
   return (
     <TagPicker
       workspaceId={workspaceId}
