@@ -2,20 +2,17 @@ import type { DraftMedia } from '@kronaut/compose';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { lockCurrent } from '../../access/post-access/locks.ts';
-import { postUnits } from '../../access/post-access/units.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { isManualOnly } from '../../base/providers/providers.ts';
 import { authorOf, insertDraft } from '../../flow/posts/draft/create.ts';
 import { actAs, type OwnerActing, ownerActing } from '../../flow/posts/owner/owner.ts';
 import {
-  needsRequest,
   type OwnerEnv,
-  type OwnerTurn,
+  openTurn,
   QUEUE,
-  requestAsOwner,
-  scheduleOrRequest,
-} from '../../flow/posts/owner/owner-schedule.ts';
+  type TurnOutcome,
+  takeTurn,
+} from '../../flow/posts/owner/turn.ts';
 import { type FeedChannel, publishTypeFor } from './pick.ts';
 import type { ItemOutcome } from './seen.ts';
 import { docOf } from './template.ts';
@@ -114,12 +111,7 @@ async function draftOf(trx: TenantDb, env: OwnerEnv, { feed, content, targets }:
 }
 
 async function queue(trx: TenantDb, env: OwnerEnv, acting: OwnerActing, postId: string) {
-  const locked = await lockCurrent(trx, env.workspaceId, postId);
-  const units = await postUnits(trx, env.workspaceId, locked);
-  const turn: OwnerTurn = { env, acting, locked, units };
-  return (await needsRequest(trx, turn, false))
-    ? await requestAsOwner(trx, turn, QUEUE)
-    : await scheduleOrRequest(trx, turn, QUEUE);
+  return await takeTurn(trx, await openTurn(trx, env, acting, postId), QUEUE, 'feed');
 }
 
 function queueFull(err: HttpError): boolean {
@@ -130,12 +122,13 @@ function queueFull(err: HttpError): boolean {
 export async function scheduleOrKeep(
   trx: TenantDb,
   postId: string,
-  schedule: () => Promise<'scheduled' | 'requested'>,
+  schedule: () => Promise<TurnOutcome>,
 ): Promise<ItemPost> {
   await sql`savepoint rss_schedule`.execute(trx);
   try {
-    const outcome = await schedule();
+    const turned = await schedule();
     await sql`release savepoint rss_schedule`.execute(trx);
+    const outcome = turned === 'idle' ? 'requested' : turned;
     return { outcome, errorCode: null, postId };
   } catch (err) {
     if (!(err instanceof HttpError) || !CONTENT_ERRORS.has(err.code)) throw err;

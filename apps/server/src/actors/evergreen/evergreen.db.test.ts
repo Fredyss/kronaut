@@ -388,6 +388,41 @@ describe('filling free queue slots', () => {
     ]);
   });
 
+  it.each([
+    ['manual-only', MANUAL_PROVIDER],
+    ['no-repeat', NO_REPEAT_PROVIDER],
+  ])(
+    'never schedules a copy someone gave a %s channel, even once approved',
+    async (kind, provider) => {
+      await setPolicy({ mode: 'required', allow_self_approval: true });
+      const channel = await channelWith(`eg-edited-${kind}`, [[1, '17:00']]);
+      const added = await channelWith(`eg-added-${kind}`, [[1, '17:00']], provider);
+      const post = await pooled(channel);
+      await fill();
+      const [copy] = await copiesOf(post);
+      const path = `posts/${encodePublicId('post', copy?.id ?? '')}`;
+      const read = async () => (await (await call('GET', path, ownerAuth)).json()) as PostDto;
+      await reauth();
+      await decided(await openRequestOf(await read()), 'approve', ownerAuth);
+      const edit = await call('PATCH', path, ownerAuth, {
+        expectedVersion: (await read()).version,
+        destinations: [
+          { accountId: channel, publishType: 'post' },
+          { accountId: added, publishType: 'post' },
+        ],
+      });
+      expect(edit.status).toBe(200);
+      await fill();
+      expect(await copiesOf(post)).not.toContainEqual(
+        expect.objectContaining({ state: 'scheduled' }),
+      );
+      expect(await (await evergreen('GET', post)).json()).toMatchObject({
+        state: 'removed',
+        stateReason: 'copy_failed',
+      });
+    },
+  );
+
   it('keeps a slot held by a copy waiting for approval from add to queue', async () => {
     const channel = await channelWith('eg-held', [
       [1, '12:00'],
