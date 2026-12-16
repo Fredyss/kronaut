@@ -86,6 +86,7 @@ jobs:
           done
           echo "::error::Could not install ffmpeg with apt after 3 attempts"
           exit 1
+      - uses: $/.github/actions/docker-hub-mirror
       - run: ffmpeg -version
       - run: pnpm test:db
 
@@ -106,6 +107,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - timeout-minutes: 5
         run: pnpm --filter @kronaut/server exec playwright install chromium
+      - uses: $/.github/actions/docker-hub-mirror
       - run: pnpm test:e2e
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,7 +123,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -156,6 +158,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      - uses: $/.github/actions/docker-hub-mirror
       - run: docker compose --env-file infra/compose/.env.example -f infra/compose/compose.yaml config --quiet
       - run: docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d --shell=sh infra/compose/init-secrets.sh infra/compose/postgres-init/10-login-roles.sh
       - run: node tools/image-scan/check.ts
