@@ -83,12 +83,12 @@ describe('writeKey', () => {
   });
 
   describe('retry window', () => {
-    const replacing = () => writeKey({ replaces: true });
+    const repeatable = () => writeKey({ repeatable: true });
     const at = (time: string) => vi.setSystemTime(new Date(`2026-12-16T${time}Z`));
 
     it('replays within ten minutes of the last attempt and starts over after', () => {
       vi.useFakeTimers({ toFake: ['Date'] });
-      const write = replacing();
+      const write = repeatable();
       at('10:00:00');
       const first = key(write.headers('a'));
       write.failed(answered(0));
@@ -104,7 +104,7 @@ describe('writeKey', () => {
 
     it('counts the window from when the attempt failed, not when it was sent', () => {
       vi.useFakeTimers({ toFake: ['Date'] });
-      const write = replacing();
+      const write = repeatable();
       at('10:00:00');
       const first = key(write.headers('a'));
       at('10:04:00');
@@ -113,7 +113,7 @@ describe('writeKey', () => {
       expect(key(write.headers('a'))).toBe(first);
     });
 
-    it('keeps the key of a write that does not replace a value for as long as it lives', () => {
+    it('keeps the key of a write that is not repeatable for as long as it lives', () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       const write = writeKey();
       at('10:00:00');
