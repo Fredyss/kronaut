@@ -91,6 +91,7 @@ function ShortenerSettings({ workspaceId }: { readonly workspaceId: string }) {
       }
     >
       <ShortenerForm
+        key={shortener.data === null ? 'connect' : 'edit'}
         workspaceId={workspaceId}
         shortener={shortener.data}
         onDone={() => setEditing(false)}
