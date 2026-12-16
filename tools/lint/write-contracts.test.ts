@@ -37,4 +37,11 @@ describe('keyed writes', () => {
       WRITE,
     ]);
   });
+
+  it('wants one contract per keyed write in the file', () => {
+    const two = `${KEYED}const other = useWriteKey('delete');\n`;
+    const test = 'apps/web/src/content/x/writes.test.ts';
+    expect(missing({ [WRITE]: two, [test]: CONTRACT })).toEqual([WRITE]);
+    expect(missing({ [WRITE]: two, [test]: `${CONTRACT}${CONTRACT}` })).toEqual([]);
+  });
 });
