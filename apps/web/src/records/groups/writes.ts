@@ -3,8 +3,8 @@ import { toast } from '@kronaut/ui';
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { useNamedCreate } from '../../base/api/named-create.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { groupsKey } from './queries.ts';
@@ -20,10 +20,16 @@ export function groupError(error: unknown): string {
 
 export function useCreateGroup(workspaceId: string, onCreated: () => void) {
   const client = useApiClient();
+  const key = useWriteKey('create');
   return useNamedCreate({
     queryKey: groupsKey(workspaceId),
-    create: async (name, headers) =>
-      (await groupsCreate({ client, path: { workspaceId }, body: { name }, headers })).data,
+    key,
+    create: async (name, write) =>
+      (
+        await write.send({ path: { workspaceId }, body: { name } }, (keyed) =>
+          groupsCreate({ client, ...keyed }),
+        )
+      ).data,
     created: ({ name }) => {
       toast(settingsText.settings_group_created({ name }));
       onCreated();
@@ -40,28 +46,39 @@ export function useGroupWrites(workspaceId: string, groupId: string, effects: Gr
   const client = useApiClient();
   const queryClient = useQueryClient();
   const path = { workspaceId, groupId };
-  const headers = () => idempotency(keyFor(null, groupId));
+  const renameKey = useWriteKey('replace');
+  const removeKey = useWriteKey('delete');
   const settled = () => queryClient.invalidateQueries({ queryKey: groupsKey(workspaceId) });
   const failed = (error: unknown) => {
     if (errorStatus(error) !== 401) toast(groupError(error), 'destructive');
   };
   const rename = useMutation({
     mutationFn: async (name: string) => {
-      await groupsUpdate({ client, path, body: { name }, headers: headers() });
+      await renameKey.send({ path, body: { name } }, (keyed) => groupsUpdate({ client, ...keyed }));
     },
-    onSuccess: () => toast(settingsText.settings_group_saved()),
-    onError: failed,
+    onSuccess: () => {
+      renameKey.done();
+      toast(settingsText.settings_group_saved());
+    },
+    onError: (error) => {
+      renameKey.failed(error);
+      failed(error);
+    },
     onSettled: settled,
   });
   const remove = useMutation({
     mutationFn: async () => {
-      await groupsDelete({ client, path, headers: headers() });
+      await removeKey.send({ path }, (keyed) => groupsDelete({ client, ...keyed }));
     },
     onSuccess: () => {
+      removeKey.done();
       toast(settingsText.settings_group_deleted());
       effects.onDeleted();
     },
-    onError: failed,
+    onError: (error) => {
+      removeKey.failed(error);
+      failed(error);
+    },
     onSettled: () =>
       Promise.all([
         settled(),

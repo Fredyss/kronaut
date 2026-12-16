@@ -4,6 +4,7 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { useApiClient } from '../../base/api/client.ts';
+import { sendKeyed, useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { BUSY } from '../../records/posts/destinations.ts';
 import {
@@ -146,15 +147,16 @@ function replace(
   );
 }
 
-function reschedule(client: Client, workspaceId: string, post: PostSummary, target: Target) {
-  return reschedulePost({
-    client,
-    workspaceId,
-    postId: post.id,
-    body: rescheduleBody({ post, target }),
-    key: crypto.randomUUID(),
-    attempts: ATTEMPTS,
-  });
+function reschedule(
+  client: Client,
+  key: WriteKey,
+  { workspaceId, post, target }: { workspaceId: string; post: PostSummary; target: Target },
+) {
+  const body = rescheduleBody({ post, target });
+  const path = { workspaceId, postId: post.id };
+  return sendKeyed(key, { path, body }, ({ headers }) =>
+    reschedulePost({ client, workspaceId, postId: post.id, body, headers, attempts: ATTEMPTS }),
+  );
 }
 
 export function moveError(error: unknown): string {
@@ -185,6 +187,7 @@ export function useMove(workspaceId: string) {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [moved, setMoved] = useState<Moved | null>(null);
   const sequence = useRef(0);
+  const keyFor = useWriteKeys('create');
 
   const send = useCallback(
     async (post: PostSummary, target: Target, options: MoveOptions) => {
@@ -196,7 +199,8 @@ export function useMove(workspaceId: string) {
       replace(queryClient, workspaceId, post.id, (item) => shifted(item, target));
       let result: PostSummary | null = null;
       try {
-        const server = await reschedule(client, workspaceId, post, target);
+        const key = keyFor(post.id);
+        const server = await reschedule(client, key, { workspaceId, post, target });
         result = merged(shifted(post, target), server);
         replace(queryClient, workspaceId, post.id, (item) => merged(item, server));
         if (options.back !== null) {
@@ -222,7 +226,7 @@ export function useMove(workspaceId: string) {
         options.onSettled?.(result);
       }
     },
-    [client, queryClient, workspaceId],
+    [client, keyFor, queryClient, workspaceId],
   );
 
   const undo = useCallback(

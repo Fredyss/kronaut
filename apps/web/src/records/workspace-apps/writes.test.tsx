@@ -2,7 +2,7 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { keysAcrossLostAnswer, writeContract } from '../../base/api/testing.tsx';
-import { useRegisterApp } from './writes.ts';
+import { useDisableApp, useRegisterApp, useReplaceSecret, useSaveBotToken } from './writes.ts';
 
 afterEach(cleanup);
 
@@ -16,4 +16,16 @@ it('resends an app registration under the same key after a lost answer', async (
 writeContract(() => useRegisterApp('ws_1', 'x_com').mutateAsync, {
   kind: 'create',
   input: { clientId: 'id', clientSecret: 'secret' },
+});
+writeContract(() => useReplaceSecret('ws_1', 'x_com', () => undefined).mutateAsync, {
+  kind: 'replace',
+  input: 'secret',
+});
+writeContract(() => useSaveBotToken('ws_1', 'telegram', () => undefined).mutateAsync, {
+  kind: 'replace',
+  input: 'token',
+});
+writeContract(() => useDisableApp('ws_1', 'x_com').mutateAsync, {
+  kind: 'delete',
+  input: undefined,
 });

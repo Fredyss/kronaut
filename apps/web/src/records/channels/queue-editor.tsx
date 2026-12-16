@@ -1,10 +1,10 @@
 import { type ChannelsQueueUpdateData, channelsQueueUpdate } from '@kronaut/sdk';
 import { Button, Input, Select, toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { useWeekdayFormat } from '../../base/locale/format.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import type { Channel } from './queries.ts';
@@ -29,24 +29,24 @@ function zones(current: string): string[] {
   return [...new Set([current, ...Intl.supportedValuesOf('timeZone')])].sort();
 }
 
-function useSave({ workspaceId, channel, onClose }: EditorProps) {
+export function useSave({ workspaceId, channel, onClose }: EditorProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey('replace');
   return useMutation({
     mutationFn: async (body: ChannelsQueueUpdateData['body']) => {
-      keyed.current = keyFor(keyed.current, JSON.stringify(body));
-      const headers = idempotency(keyed.current);
       const path = { workspaceId, channelId: channel.id };
-      return (await channelsQueueUpdate({ client, path, body, headers })).data;
+      return (await key.send({ path, body }, (keyed) => channelsQueueUpdate({ client, ...keyed })))
+        .data;
     },
     onSuccess: (queue) => {
-      keyed.current = null;
+      key.done();
       queryClient.setQueryData(queueQuery(client, workspaceId, channel.id).queryKey, queue);
       toast(m.queue_saved());
       onClose();
     },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
   });

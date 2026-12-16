@@ -14,6 +14,8 @@ export type KeyedRequest<R extends WriteRequest> = R & {
   readonly headers: ReturnType<typeof idempotency>;
 };
 
+export type KeyHeaders = KeyedRequest<WriteRequest>['headers'];
+
 export interface WriteKey {
   send<R extends WriteRequest, T>(
     request: R,
@@ -72,6 +74,21 @@ export function writeKey(kind: WriteKind): WriteKey {
     },
     done: forget,
   };
+}
+
+export async function sendKeyed<R extends WriteRequest, T>(
+  key: WriteKey,
+  request: R,
+  call: (keyed: KeyedRequest<R>) => Promise<T>,
+): Promise<T> {
+  try {
+    const result = await key.send(request, call);
+    key.done();
+    return result;
+  } catch (error) {
+    key.failed(error);
+    throw error;
+  }
 }
 
 export function useWriteKey(kind: WriteKind): WriteKey {

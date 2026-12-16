@@ -3,7 +3,7 @@ import { toast } from '@kronaut/ui';
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKeys } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { type Group, groupsKey } from './queries.ts';
 
@@ -26,20 +26,24 @@ export function useGroupMember(workspaceId: string, related: readonly QueryKey[]
   const client = useApiClient();
   const queryClient = useQueryClient();
   const queryKey = groupsKey(workspaceId);
+  const keyFor = useWriteKeys('replace');
   const patch = (change: Membership) =>
     queryClient.setQueryData<Group[]>(queryKey, (groups) => withMember(groups, change));
   return useMutation({
     mutationFn: async ({ groupId, channelId, member }: Membership) => {
       const path = { workspaceId, groupId, channelId };
-      const headers = idempotency(keyFor(null, `${groupId}:${channelId}:${member}`));
       const write = member ? groupsAddChannel : groupsRemoveChannel;
-      await write({ client, path, headers });
+      await keyFor(`${groupId}:${channelId}`).send({ path }, (keyed) =>
+        write({ client, ...keyed }),
+      );
     },
+    onSuccess: (_data, { groupId, channelId }) => keyFor(`${groupId}:${channelId}`).done(),
     onMutate: async (change) => {
       await queryClient.cancelQueries({ queryKey });
       patch(change);
     },
     onError: (error, change) => {
+      keyFor(`${change.groupId}:${change.channelId}`).failed(error);
       patch({ ...change, member: !change.member });
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
