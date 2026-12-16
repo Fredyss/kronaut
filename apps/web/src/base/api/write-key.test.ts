@@ -40,4 +40,26 @@ describe('writeKey', () => {
     write.failed(answered(0));
     expect(key(write.headers('b'))).not.toBe(first);
   });
+
+  it.each([409, 429, 401])(
+    'keeps the key when the resend after a lost answer is refused with %i',
+    (status) => {
+      const write = writeKey();
+      const first = key(write.headers('a'));
+      write.failed(answered(0));
+      key(write.headers('a'));
+      write.failed(answered(status));
+      expect(key(write.headers('a'))).toBe(first);
+    },
+  );
+
+  it('starts over on a changed request, and a refusal then drops the new key', () => {
+    const write = writeKey();
+    const first = key(write.headers('a'));
+    write.failed(answered(0));
+    const second = key(write.headers('b'));
+    expect(second).not.toBe(first);
+    write.failed(answered(422));
+    expect(key(write.headers('b'))).not.toBe(second);
+  });
 });

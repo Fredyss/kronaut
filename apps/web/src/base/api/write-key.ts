@@ -8,19 +8,25 @@ export interface WriteKey {
   done(): void;
 }
 
-// A write whose answer was lost may have committed, so its resend must replay under the same key.
+// A write whose answer was lost may have committed, so its key stays until done or the request
+// changes: a resend refused before the replay (409 in progress, 429, 401) must not drop it.
 export function writeKey(): WriteKey {
   let keyed: Keyed | null = null;
+  let uncertain = false;
   return {
     headers(fingerprint) {
-      keyed = keyFor(keyed, fingerprint);
+      const next = keyFor(keyed, fingerprint);
+      if (next !== keyed) uncertain = false;
+      keyed = next;
       return idempotency(keyed);
     },
     failed(error) {
-      if (!isAmbiguous(error)) keyed = null;
+      if (isAmbiguous(error)) uncertain = true;
+      else if (!uncertain) keyed = null;
     },
     done() {
       keyed = null;
+      uncertain = false;
     },
   };
 }
