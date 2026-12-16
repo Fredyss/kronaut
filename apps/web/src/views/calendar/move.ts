@@ -1,10 +1,9 @@
-import { type Client, postsReschedule } from '@kronaut/sdk';
+import type { Client } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { BUSY } from '../../records/posts/destinations.ts';
 import {
@@ -13,6 +12,8 @@ import {
   type PostSummary,
   postsKey,
 } from '../../records/posts/queries.ts';
+import { postRefusal } from '../../records/posts/refusal.ts';
+import { rescheduleBody, reschedulePost } from '../../records/posts/reschedule.ts';
 import { type Covered, coveredBy } from '../../records/standing-approvals/covered.ts';
 import { currentInstant, today } from './time.ts';
 
@@ -145,42 +146,23 @@ function replace(
   );
 }
 
-function isAmbiguous(error: unknown): boolean {
-  const status = errorStatus(error);
-  return status === null || status === 0 || status >= 500;
-}
-
-async function reschedule(
-  client: Client,
-  workspaceId: string,
-  post: PostSummary,
-  target: Target,
-): Promise<Post> {
-  const key = crypto.randomUUID();
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const { data } = await postsReschedule({
-        client,
-        path: { workspaceId, postId: post.id },
-        body: { expectedVersion: post.version, ...target },
-        headers: { 'Idempotency-Key': key },
-      });
-      return data;
-    } catch (error) {
-      if (attempt >= ATTEMPTS || !isAmbiguous(error)) throw error;
-    }
-  }
+function reschedule(client: Client, workspaceId: string, post: PostSummary, target: Target) {
+  return reschedulePost({
+    client,
+    workspaceId,
+    postId: post.id,
+    body: rescheduleBody({ post, target }),
+    key: crypto.randomUUID(),
+    attempts: ATTEMPTS,
+  });
 }
 
 export function moveError(error: unknown): string {
-  const code = errorCode(error);
-  if (code === 'unprocessable' && detailCodes(error).includes('in_past')) {
-    return calendarText.calendar_move_in_past();
-  }
-  if (code === 'unprocessable' && detailCodes(error).includes('outside_approved_schedule')) {
-    return calendarText.calendar_move_reapproval();
-  }
-  switch (code) {
+  switch (postRefusal(error)) {
+    case 'in_past':
+      return calendarText.calendar_move_in_past();
+    case 'outside_approved_schedule':
+      return calendarText.calendar_move_reapproval();
     case 'version_conflict':
       return calendarText.calendar_move_changed();
     case 'approval_required':

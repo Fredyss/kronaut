@@ -9,6 +9,7 @@ import { approvalPolicyQuery, approvalRequired } from '../../records/approval-po
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
 import { groupsKey } from '../../records/groups/queries.ts';
 import { type Post, postKey, postsKey } from '../../records/posts/queries.ts';
+import { needsApproval } from '../../records/posts/refusal.ts';
 import { useComposeConsent } from './consent/use-compose-consent.ts';
 import { type Sources, storedSources, withoutPicks } from './content/group-picks.ts';
 import { type ContentsState, useContents } from './content/use-contents.ts';
@@ -28,7 +29,7 @@ import {
   withSources,
 } from './submit/plan.ts';
 import { type ComposeInput, createSubmitter, type OpenedPost } from './submit/submit.ts';
-import { refusedForApproval, SubmitError, stalePickAccounts } from './submit/submit-error.ts';
+import { SubmitError, stalePickAccounts } from './submit/submit-error.ts';
 import { useOpenedWhen } from './when/opened-when.ts';
 import { useQueueChoice } from './when/queue-choice.ts';
 import { type RepeatControl, useRepeatControl } from './when/repeat.ts';
@@ -117,7 +118,7 @@ function useApprovalMode(
   const [forced, setForced] = useState(false);
   const [note, setNote] = useState('');
   const request = forced || approvalRequired(policy.data, brandIds);
-  const offer = !request && failure?.step === 'schedule' && refusedForApproval(failure.cause);
+  const offer = !request && failure?.step === 'schedule' && needsApproval(failure.cause);
   return { request, offer, force: () => setForced(true), note: { value: note, set: setNote } };
 }
 

@@ -1,4 +1,4 @@
-import { errorStatus } from './errors.ts';
+import { isAmbiguous } from './errors.ts';
 
 const BACKOFF_MS: readonly number[] = [1000, 2000, 4000];
 
@@ -25,11 +25,6 @@ export const sleep: Wait = (ms, signal) =>
     signal.addEventListener('abort', onAbort, { once: true });
   });
 
-function retryable(error: unknown): boolean {
-  const status = errorStatus(error);
-  return status === null || status === 0 || status >= 500;
-}
-
 export async function withRetry<T>(api: Waiting, signal: AbortSignal, call: () => Promise<T>) {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -37,7 +32,7 @@ export async function withRetry<T>(api: Waiting, signal: AbortSignal, call: () =
     } catch (error) {
       signal.throwIfAborted();
       const delay = BACKOFF_MS[attempt];
-      if (delay === undefined || !retryable(error)) throw error;
+      if (delay === undefined || !isAmbiguous(error)) throw error;
       await api.wait(delay, signal);
     }
   }

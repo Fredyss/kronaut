@@ -88,11 +88,11 @@ export function useAddComment(workspaceId: string, postId: string) {
   const keyed = useRef<Keyed | null>(null);
   return useMutation({
     mutationFn: async (comment: NewComment) => {
-      keyed.current = keyFor(keyed.current, JSON.stringify([comment.parentId, comment.body]));
+      const parent = comment.parentId === undefined ? {} : { parentId: comment.parentId };
+      const body = { body: comment.body, ...parent };
+      keyed.current = keyFor(keyed.current, JSON.stringify(body));
       const headers = idempotency(keyed.current);
-      return (
-        await commentsCreate({ client, path: { workspaceId, postId }, headers, body: comment })
-      ).data;
+      return (await commentsCreate({ client, path: { workspaceId, postId }, headers, body })).data;
     },
     onSuccess: (response) => {
       keyed.current = null;
