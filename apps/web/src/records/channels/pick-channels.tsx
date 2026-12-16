@@ -7,7 +7,7 @@ import { Button, Modal, toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
+import { detailCodes, errorCode, errorStatus, isAmbiguous } from '../../base/api/errors.ts';
 import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { channelsKey } from './queries.ts';
@@ -35,8 +35,8 @@ function usePickWrites({ workspaceId, selectionId, onClose }: PickChannelsProps)
   const path = { workspaceId, selectionId };
   const confirm = useMutation({
     mutationFn: async (accounts: readonly string[]) => {
-      keyed.current = keyFor(keyed.current, `${selectionId}|${[...accounts].sort().join(',')}`);
-      const body = { accounts: [...accounts] };
+      const body = { accounts: [...accounts].sort() };
+      keyed.current = keyFor(keyed.current, JSON.stringify({ selectionId, body }));
       return (
         await channelsSelectionConfirm({ client, path, body, headers: idempotency(keyed.current) })
       ).data;
@@ -47,7 +47,7 @@ function usePickWrites({ workspaceId, selectionId, onClose }: PickChannelsProps)
       await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });
     },
     onError: (error) => {
-      if (errorStatus(error) !== null) keyed.current = null;
+      if (!isAmbiguous(error)) keyed.current = null;
     },
   });
   const cancel = useMutation({
