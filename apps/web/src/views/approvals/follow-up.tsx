@@ -7,7 +7,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { approvalBody } from '../../composer/compose/submit/approval-body.ts';
 import type { ScheduleWhen } from '../../composer/compose/submit/compose-input.ts';
 import { postRefusal } from '../../records/posts/refusal.ts';
-import { type PostScope, useApprovalCall } from './actions.ts';
+import { jobOf, type PostScope, useApprovalCall } from './actions.ts';
 import { approvalErrorMessage } from './messages.ts';
 import { WhenForm } from './when-form.tsx';
 
@@ -36,10 +36,9 @@ export function RequestApproval({ scope, version, again }: FollowUpProps & { aga
   }
   const submit = (when: ScheduleWhen, note: string) => {
     const body = approvalBody(version, when, note);
-    action.mutate({
-      fingerprint: JSON.stringify({ request: scope.postId, body }),
-      call: (headers) => postsRequestApproval({ client, path: scope, body, headers }),
-    });
+    action.mutate(
+      jobOf({ path: scope, body }, (keyed) => postsRequestApproval({ client, ...keyed })),
+    );
   };
   return (
     <WhenForm
@@ -57,10 +56,7 @@ function useSchedule(scope: PostScope, version: number) {
   const action = useApprovalCall(scope);
   const run = (when: ScheduleWhen) => {
     const body = { expectedVersion: version, ...when };
-    action.mutate({
-      fingerprint: JSON.stringify({ schedule: scope.postId, body }),
-      call: (headers) => postsSchedule({ client, path: scope, body, headers }),
-    });
+    action.mutate(jobOf({ path: scope, body }, (keyed) => postsSchedule({ client, ...keyed })));
   };
   const changed = postRefusal(action.error) === 'approval_required';
   return { action, run, changed };

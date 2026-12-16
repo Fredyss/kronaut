@@ -7,6 +7,7 @@ import { PasswordDialog } from '../../records/auth/password-dialog.tsx';
 import {
   type Decision,
   decisionBody,
+  jobOf,
   type PostScope,
   useApprovalCall,
   useDecide,
@@ -78,15 +79,11 @@ export function WithdrawAction({
   const client = useApiClient();
   const action = useApprovalCall(scope);
   const withdraw = () =>
-    action.mutate({
-      fingerprint: JSON.stringify({ requestId, withdraw: true }),
-      call: (headers) =>
-        approvalsWithdraw({
-          client,
-          path: { workspaceId: scope.workspaceId, requestId },
-          headers,
-        }),
-    });
+    action.mutate(
+      jobOf({ path: { workspaceId: scope.workspaceId, requestId } }, (keyed) =>
+        approvalsWithdraw({ client, ...keyed }),
+      ),
+    );
   return (
     <div className="flex flex-col gap-2">
       <div>

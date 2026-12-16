@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKeys } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import {
@@ -15,16 +15,23 @@ import {
 import { type Brand, brandsQuery } from '../../records/brands/queries.ts';
 import { PolicyForm } from './policy-form.tsx';
 
-function useRemoveOverride(workspaceId: string) {
+export function useRemoveOverride(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const keyFor = useWriteKeys('delete');
   return useMutation({
     mutationFn: async (brandId: string) => {
-      const headers = idempotency(keyFor(null, brandId));
-      await approvalsBrandPolicyDelete({ client, path: { workspaceId, brandId }, headers });
+      const path = { workspaceId, brandId };
+      await keyFor(brandId).send({ path }, (keyed) =>
+        approvalsBrandPolicyDelete({ client, ...keyed }),
+      );
     },
-    onSuccess: () => toast(settingsText.settings_brand_override_removed()),
-    onError: (error) => {
+    onSuccess: (_data, brandId) => {
+      keyFor(brandId).done();
+      toast(settingsText.settings_brand_override_removed());
+    },
+    onError: (error, brandId) => {
+      keyFor(brandId).failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: approvalPolicyKey(workspaceId) }),

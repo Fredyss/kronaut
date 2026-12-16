@@ -3,8 +3,8 @@ import { Select, toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { activeBrands, brandsKey, brandsQuery } from '../../records/brands/queries.ts';
 import { type Channel, channelsKey } from '../../records/channels/queries.ts';
@@ -15,17 +15,21 @@ function brandFailure(error: unknown): string {
   return code === 'brand_archived' ? m.channels_brand_archived() : apiErrorMessage(code);
 }
 
-function useSetBrand(workspaceId: string, channelId: string) {
+export function useSetBrand(workspaceId: string, channelId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const key = useWriteKey('replace');
   return useMutation({
     mutationFn: async (brandId: string | null) => {
-      const headers = idempotency(keyFor(null, `${channelId}:${brandId}`));
-      const path = { workspaceId, channelId };
-      await channelsSetBrand({ client, path, body: { brandId }, headers });
+      const request = { path: { workspaceId, channelId }, body: { brandId } };
+      await key.send(request, (keyed) => channelsSetBrand({ client, ...keyed }));
     },
-    onSuccess: () => toast(m.channels_brand_saved()),
+    onSuccess: () => {
+      key.done();
+      toast(m.channels_brand_saved());
+    },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(brandFailure(error), 'destructive');
     },
     onSettled: () =>

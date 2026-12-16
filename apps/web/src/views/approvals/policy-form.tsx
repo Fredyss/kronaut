@@ -9,10 +9,10 @@ import {
   toast,
 } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { approvalPolicyKey, type PolicyValues } from '../../records/approval-policy/queries.ts';
@@ -31,27 +31,27 @@ interface PolicyTarget {
   readonly version: number | undefined;
 }
 
-function useSavePolicy({ workspaceId, brandId, version }: PolicyTarget) {
+export function useSavePolicy({ workspaceId, brandId, version }: PolicyTarget) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey('create');
   return useMutation({
     mutationFn: async (values: PolicyValues) => {
       const body = version === undefined ? values : { ...values, expectedVersion: version };
-      keyed.current = keyFor(keyed.current, JSON.stringify(body));
-      const headers = idempotency(keyed.current);
       if (brandId === undefined) {
-        await approvalsPolicyUpdate({ client, path: { workspaceId }, body, headers });
+        const path = { workspaceId };
+        await key.send({ path, body }, (keyed) => approvalsPolicyUpdate({ client, ...keyed }));
       } else {
         const path = { workspaceId, brandId };
-        await approvalsBrandPolicyUpdate({ client, path, body, headers });
+        await key.send({ path, body }, (keyed) => approvalsBrandPolicyUpdate({ client, ...keyed }));
       }
     },
     onSuccess: () => {
-      keyed.current = null;
+      key.done();
       toast(settingsText.settings_saved());
     },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) === 409) toast(settingsText.settings_conflict());
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: approvalPolicyKey(workspaceId) }),

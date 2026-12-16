@@ -5,9 +5,8 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 
 export type PostComment = CommentsListResponse['items'][number];
 
@@ -85,22 +84,22 @@ interface NewComment {
 export function useAddComment(workspaceId: string, postId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey('create');
   return useMutation({
     mutationFn: async (comment: NewComment) => {
       const parent = comment.parentId === undefined ? {} : { parentId: comment.parentId };
       const body = { body: comment.body, ...parent };
-      keyed.current = keyFor(keyed.current, JSON.stringify(body));
-      const headers = idempotency(keyed.current);
-      return (await commentsCreate({ client, path: { workspaceId, postId }, headers, body })).data;
+      const path = { workspaceId, postId };
+      return (await key.send({ path, body }, (keyed) => commentsCreate({ client, ...keyed }))).data;
     },
     onSuccess: (response) => {
-      keyed.current = null;
-      const key = commentsKey(workspaceId, postId);
-      const more = queryClient.getQueryData<Cached>(key)?.pages.at(-1)?.nextCursor != null;
-      queryClient.setQueryData<Cached>(key, (data) => withComment(data, response));
+      key.done();
+      const queryKey = commentsKey(workspaceId, postId);
+      const more = queryClient.getQueryData<Cached>(queryKey)?.pages.at(-1)?.nextCursor != null;
+      queryClient.setQueryData<Cached>(queryKey, (data) => withComment(data, response));
       // A refetch of the loaded pages would drop the new comment while its own page isn't loaded.
-      return more ? undefined : queryClient.invalidateQueries({ queryKey: key });
+      return more ? undefined : queryClient.invalidateQueries({ queryKey });
     },
+    onError: (error) => key.failed(error),
   });
 }
