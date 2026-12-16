@@ -1,7 +1,7 @@
 import type { PublishInput } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent } from '../_kit/failure.ts';
 import { graphId, type Plan } from '../_kit/meta-container-state.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { checkImageFile, checkVideoFile, planOf } from '../_kit/meta-input.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { type FacebookSettings, facebookManifest } from './manifest.ts';

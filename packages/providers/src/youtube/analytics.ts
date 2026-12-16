@@ -8,7 +8,7 @@ import type {
 import * as z from 'zod';
 import { PostResults } from '../_kit/analytics.ts';
 import { callJson } from '../_kit/call.ts';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { channelProfile, listChannels } from './channel.ts';
 import { failureFromBody } from './errors.ts';
 import { youtubeManifest } from './manifest.ts';

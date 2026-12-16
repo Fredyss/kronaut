@@ -1,5 +1,6 @@
 import type { MediaRef, PublishContext, PublishItem } from '@kronaut/core';
-import { permanent } from '../meta-graph.ts';
+import { permanent } from '../failure.ts';
+
 import { type FilePart, multipartFiles } from '../multipart.ts';
 import {
   type DiscordMessageSettings,

@@ -6,7 +6,7 @@ import {
   isProviderFailure,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { type BotCall, botToken, callBot } from './api.ts';
 import { type TelegramCredentials, USERNAME } from './credentials.ts';
 

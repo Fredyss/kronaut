@@ -7,9 +7,8 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { isSuccess } from '../_kit/call.ts';
-import { unexpectedResponse } from '../_kit/failure.ts';
+import { permanent, unexpectedResponse } from '../_kit/failure.ts';
 import { tryJson } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { appSecret, postForm, splitScopes } from '../_kit/oauth-token.ts';
 import { TIKTOK_SCOPES } from './manifest.ts';
 

@@ -9,8 +9,8 @@ import {
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { isSuccess } from '../_kit/call.ts';
+import { permanent, retryable, transient } from '../_kit/failure.ts';
 import { readJson, tryJson } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { appSecret, postForm, splitScopes } from '../_kit/oauth-token.ts';
 import { YOUTUBE_SCOPES } from './manifest.ts';
 
@@ -63,14 +63,6 @@ export interface CodeGrant {
   readonly code: string;
   readonly redirectUri: string;
   readonly verifier: string;
-}
-
-function retryable(status: number): boolean {
-  return status === 429 || status >= 500;
-}
-
-function transient(status: number): ProviderFailure {
-  return new ProviderFailure({ kind: 'transient', detail: `http_${status}` });
 }
 
 async function errorOf(response: ProviderHttpResponse): Promise<string | undefined> {

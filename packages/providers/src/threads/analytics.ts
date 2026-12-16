@@ -7,8 +7,9 @@ import type {
   ProviderError,
 } from '@kronaut/core';
 import { eachPost } from '../_kit/analytics.ts';
+import { permanent } from '../_kit/failure.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
-import { graphGet, permanent } from '../_kit/meta-graph.ts';
+import { graphGet } from '../_kit/meta-graph.ts';
 import {
   type InsightNames,
   insightMetrics,

@@ -6,8 +6,8 @@ import type {
   PublishOutcome,
 } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent } from '../_kit/failure.ts';
 import { itemPath } from '../_kit/items.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { type BotCall, botToken, callBot } from './api.ts';
 import { type TelegramCredentials, USERNAME } from './credentials.ts';

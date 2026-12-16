@@ -1,7 +1,8 @@
 import { type BaseContext, ProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent } from '../_kit/failure.ts';
 import { readJson, send } from '../_kit/http.ts';
-import { graphGet, permanent } from '../_kit/meta-graph.ts';
+import { graphGet } from '../_kit/meta-graph.ts';
 import { INSIGHTS_SCOPE } from './capabilities.ts';
 import { THREADS_SCOPES } from './manifest.ts';
 

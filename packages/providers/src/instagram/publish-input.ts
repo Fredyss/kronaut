@@ -1,8 +1,8 @@
 import type { ImageLimits, MediaLimits, MediaRef, PostTypeSpec, PublishInput } from '@kronaut/core';
+import { permanent } from '../_kit/failure.ts';
 import type { Plan } from '../_kit/meta-container-state.ts';
 import { checkAspect, checkImageFile, checkVideoFile, planOf } from '../_kit/meta-input.ts';
 import { type InstagramSettings, instagramManifest } from './manifest.ts';
-import { permanent } from './oauth.ts';
 import type { InstagramCredentials } from './runtime.ts';
 
 export type Input = PublishInput<InstagramCredentials, InstagramSettings>;

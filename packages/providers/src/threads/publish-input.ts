@@ -1,7 +1,7 @@
 import type { MediaRef, PublishInput } from '@kronaut/core';
+import { permanent } from '../_kit/failure.ts';
 import { itemPath } from '../_kit/items.ts';
 import { graphId, type Plan } from '../_kit/meta-container-state.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { checkImageFile, checkVideoFile } from '../_kit/meta-input.ts';
 import { REPLIES_SCOPE } from './capabilities.ts';
 import { type ThreadsSettings, threadsManifest } from './manifest.ts';

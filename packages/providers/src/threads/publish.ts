@@ -1,12 +1,12 @@
 import type { ProviderFailure, PublishContext, PublishOutcome, VerifyOutcome } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent } from '../_kit/failure.ts';
 import {
   type ContainerApi,
   type ContainerStatus,
   publishContainers,
   verifyContainer,
 } from '../_kit/meta-container.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { createContainers } from './create-containers.ts';
 import { graph } from './graph.ts';
 import { checkInput, type Input } from './publish-input.ts';

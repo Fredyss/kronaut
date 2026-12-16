@@ -6,9 +6,8 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { callOk, readFailure } from '../_kit/call.ts';
-import { unexpectedResponse } from '../_kit/failure.ts';
+import { permanent, unexpectedResponse } from '../_kit/failure.ts';
 import { readJson, send } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { failureFromBody } from './errors.ts';
 
 const INITIATE_URL =

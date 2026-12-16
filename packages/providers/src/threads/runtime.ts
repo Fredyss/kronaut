@@ -7,7 +7,8 @@ import {
 } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { graphGet, longLivedToken, permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
+import { graphGet, longLivedToken } from '../_kit/meta-graph.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { threadAnalytics, threadsFollowers } from './analytics.ts';
 import { accountCapabilities } from './capabilities.ts';

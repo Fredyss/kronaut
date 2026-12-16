@@ -7,8 +7,8 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { bodyText, callOk, isSuccess, readFailure } from '../_kit/call.ts';
+import { permanent } from '../_kit/failure.ts';
 import { readJson } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { bodyFailure, failureFromBody } from './errors.ts';
 import { escapeLittleText } from './escape.ts';

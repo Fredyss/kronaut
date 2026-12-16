@@ -8,9 +8,10 @@ import type {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { countOf, eachPost } from '../_kit/analytics.ts';
+import { permanent } from '../_kit/failure.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
 import { extraInsights, type InsightNames, insights } from '../_kit/meta-insights.ts';
-import { GRAPH_VERSION, graphGet, graphUrl, INSIGHTS_SCOPE, permanent } from './oauth.ts';
+import { GRAPH_VERSION, graphGet, graphUrl, INSIGHTS_SCOPE } from './oauth.ts';
 import type { InstagramCredentials } from './runtime.ts';
 
 const MEDIA_FIELDS = 'like_count,comments_count';

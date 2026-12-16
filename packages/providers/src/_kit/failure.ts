@@ -53,3 +53,19 @@ export function unexpectedResponse(effect: StepEffect, cause?: unknown): Provide
     { cause },
   );
 }
+
+export function permanent(code: string, detail?: string): ProviderFailure {
+  return new ProviderFailure({
+    kind: 'permanent',
+    code,
+    ...(detail === undefined ? {} : { detail }),
+  });
+}
+
+export function transient(status: number): ProviderFailure {
+  return new ProviderFailure({ kind: 'transient', detail: `http_${status}` });
+}
+
+export function retryable(status: number): boolean {
+  return status === 429 || status >= 500;
+}

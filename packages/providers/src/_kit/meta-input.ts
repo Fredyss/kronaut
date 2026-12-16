@@ -5,8 +5,8 @@ import type {
   PublishInput,
   VideoLimits,
 } from '@kronaut/core';
+import { permanent } from './failure.ts';
 import type { Plan } from './meta-container-state.ts';
-import { permanent } from './meta-graph.ts';
 
 type AspectBounds = Pick<ImageLimits, 'minAspect' | 'maxAspect'>;
 

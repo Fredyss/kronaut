@@ -1,7 +1,7 @@
 import { ProviderFailure, type PublishContext } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent } from '../_kit/failure.ts';
 import { send } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { callApi } from './api.ts';
 import type { ByteRange, ChunkPlan } from './chunks.ts';
 

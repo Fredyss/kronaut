@@ -1,8 +1,8 @@
 import { type MediaRef, ProviderFailure, type PublishContext } from '@kronaut/core';
 import * as z from 'zod';
 import { callOk, isSuccess, readFailure } from '../_kit/call.ts';
+import { permanent } from '../_kit/failure.ts';
 import { readJson } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { bodyFailure } from './errors.ts';
 import { type State, videoUrn } from './publish-input.ts';
 import { type Member, restGet, restPost, uploadTarget } from './rest.ts';
