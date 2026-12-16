@@ -1,0 +1,70 @@
+// @vitest-environment happy-dom
+import { createApiClient } from '@kronaut/sdk';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ApiClientContext } from '../../base/api/client.ts';
+import { shortenerKey } from './queries.ts';
+import { ShortLinkSettingsPage } from './settings-page.tsx';
+
+vi.mock('@kronaut/ui', async (original) => ({
+  ...(await original<typeof import('@kronaut/ui')>()),
+  toast: vi.fn(),
+}));
+
+afterEach(cleanup);
+
+const ME = {
+  user: { id: 'usr_1', displayName: 'Ada', email: null, locale: 'en' },
+  workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
+};
+
+const shortener = (createdAt: string) => ({
+  provider: 'dub',
+  baseUrl: 'https://api.dub.co',
+  domain: null,
+  hasKey: true,
+  createdAt,
+  updatedAt: createdAt,
+});
+
+it('edits a reconnected shortener under a new key, not the one kept for the removed one', async () => {
+  const keys: string[] = [];
+  let current = shortener('2026-12-16T10:00:00.000Z');
+  const fetch = async (raw: Request | URL | string) => {
+    const request = raw as Request;
+    if (new URL(request.url).pathname === '/v1/me') return Response.json(ME);
+    if (request.method === 'GET') {
+      return Response.json({ shortener: current });
+    }
+    keys.push(request.headers.get('Idempotency-Key') ?? '');
+    throw new TypeError('network down');
+  };
+  const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ApiClientContext.Provider value={createApiClient({ baseUrl: 'http://kronaut.test', fetch })}>
+        <ShortLinkSettingsPage />
+      </ApiClientContext.Provider>
+    </QueryClientProvider>,
+  );
+  const save = async (count: number) => {
+    const domain = await screen.findByLabelText('Custom domain (optional)');
+    fireEvent.change(domain, { target: { value: 'go.test' } });
+    fireEvent.submit(domain.closest('form') as HTMLFormElement);
+    await vi.waitFor(() => expect(keys).toHaveLength(count));
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', false),
+    );
+  };
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await save(1);
+  current = shortener('2026-12-16T10:05:00.000Z');
+  await act(() => queryClient.invalidateQueries({ queryKey: shortenerKey('ws_1') }));
+  await vi.waitFor(() =>
+    expect(screen.getByLabelText('Custom domain (optional)')).toHaveProperty('value', ''),
+  );
+  await save(2);
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).not.toBe(keys[0]);
+});
