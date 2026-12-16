@@ -29,6 +29,8 @@ The tier check reads production value imports: a feature folder imports only low
 
 `api`, `locale`, `providers` and `ui` sit in `base/` and value-import only packages, their own files and each other (checked). `providers` qualifies because `providers/ui.ts` reads only `locale`.
 
+`base/` is the app shell, and its bundle has no size-budget room for `temporal-polyfill`. [`tools/biome/noShellTemporal.grit`](../../tools/biome/noShellTemporal.grit) bans importing it in `apps/web/src/base` outside tests; time code goes in a feature.
+
 `locale` holds everything about the reader's language and clock: messages, `useFormat` and `useFormats`, and in `locale/browser.ts` the browser's time zone, language and first day of the week.
 
 ## Wiring
