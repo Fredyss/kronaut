@@ -71,4 +71,8 @@ it('keeps the add form open while its save is pending', async () => {
   await vi.waitFor(() =>
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', true),
   );
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: '' } });
+  fireEvent.change(screen.getByLabelText('Text'), { target: { value: '' } });
+  fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Escape' });
+  expect(screen.queryByLabelText('Name')).not.toBeNull();
 });

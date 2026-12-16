@@ -54,7 +54,7 @@ export function SavedTextForm({
     if (!blank && !pending) onSave({ name, text });
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && unchanged) onCancel();
+    if (event.key === 'Escape' && unchanged && !pending) onCancel();
   };
   return (
     <form onSubmit={submit} onKeyDown={onKeyDown} className="flex basis-full flex-col gap-3">

@@ -149,8 +149,12 @@ describe('creating a tag', () => {
 
   it('does not add a tag twice when a create is refused for a tag the post already has', async () => {
     let made = false;
+    let reads = 0;
     const fetch = async (raw: Request | URL | string) => {
-      if ((raw as Request).method === 'GET') return Response.json({ items: made ? [LAUNCH] : [] });
+      if ((raw as Request).method === 'GET') {
+        if (made) reads += 1;
+        return Response.json({ items: made ? [LAUNCH] : [] });
+      }
       made = true;
       return Response.json({ error: { code: 'tag_exists', message: '' } }, { status: 409 });
     };
@@ -173,7 +177,7 @@ describe('creating a tag', () => {
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: 'Launch' } });
     fireEvent.click(await screen.findByRole('option', { name: /Launch/ }));
-    await vi.waitFor(() => expect(made).toBe(true));
+    await vi.waitFor(() => expect(reads).toBe(2));
     await act(async () => undefined);
     expect(changes).not.toHaveBeenCalled();
   });
