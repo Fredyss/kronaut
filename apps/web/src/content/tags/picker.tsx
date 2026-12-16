@@ -45,6 +45,8 @@ function reportCreateFailure(error: unknown): void {
 export function useCreateTag(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  // The picker outlives each create, so the key needs a time limit; tag names are unique, so a
+  // re-create after the window is refused with tag_exists, never duplicated.
   const key = useWriteKey({ repeatable: true });
   return useMutation({
     mutationFn: async (name: string) => {
