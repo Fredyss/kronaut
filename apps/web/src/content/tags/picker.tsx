@@ -45,7 +45,7 @@ function reportCreateFailure(error: unknown): void {
 type TagsQuery = ReturnType<typeof tagsQuery>;
 
 async function existingTag(queryClient: QueryClient, query: TagsQuery, name: string) {
-  const tags = await queryClient.fetchQuery({ ...query, staleTime: 0 });
+  const tags = await queryClient.fetchQuery({ ...query, staleTime: 0 }).catch(() => []);
   return tags.find((tag) => tag.name.toLowerCase() === name.toLowerCase());
 }
 
@@ -53,7 +53,8 @@ export function useCreateTag(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   // The picker outlives each create, so the key needs a time limit. Tag names are unique, so a
-  // re-create after the window is refused with tag_exists; the tag it names is then the answer.
+  // re-create after the window is refused with tag_exists; when the list shows that tag (a member
+  // restricted to some posts sees only tags in use), it is the answer, else the refusal stands.
   const key = useWriteKey({ repeatable: true });
   return useMutation({
     mutationFn: async (name: string) => {

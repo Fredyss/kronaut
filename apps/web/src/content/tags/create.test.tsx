@@ -53,3 +53,25 @@ it('takes the tag a late retry is refused for, since a lost create made it', asy
   await result.current.mutateAsync('launch').catch(() => undefined);
   await expect(result.current.mutateAsync('launch')).resolves.toEqual(launch);
 });
+
+it('keeps the tag_exists refusal when the tag list cannot be read', async () => {
+  let posts = 0;
+  const fetch = async (raw: Request | URL | string) => {
+    const request = raw as Request;
+    if (request.method === 'GET') throw new TypeError('network down');
+    posts += 1;
+    return Response.json({ error: { code: 'tag_exists', message: '' } }, { status: 409 });
+  };
+  const client = createApiClient({ baseUrl: 'http://kronaut.test', fetch });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const wrapper = ({ children }: { readonly children: ReactNode }) => (
+    <ApiClientContext.Provider value={client}>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </ApiClientContext.Provider>
+  );
+  const { result } = renderHook(() => useCreateTag('ws_1'), { wrapper });
+  await expect(result.current.mutateAsync('Launch')).rejects.toMatchObject({ code: 'tag_exists' });
+  expect(posts).toBe(1);
+});
