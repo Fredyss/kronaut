@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
-import type { Post } from '../../records/posts/queries.ts';
 import { writeContract } from '../../base/api/testing.tsx';
+import type { Post } from '../../records/posts/queries.ts';
 import { PostTags, useSavePostTags } from './picker.tsx';
 
 vi.mock('@kronaut/ui', async (original) => ({
