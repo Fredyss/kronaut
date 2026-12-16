@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { type Post, postsKey } from '../../records/posts/queries.ts';
 import { TagDot } from './dots.tsx';
@@ -225,21 +226,18 @@ export function PostTags({
 }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey();
   const save = useMutation({
     scope: { id: `post-tags:${post.id}` },
     mutationFn: async (tags: readonly PostTag[]) => {
       const postId = post.id;
       const body = { tagIds: tags.map((tag) => tag.id) };
-      keyed.current = keyFor(keyed.current, JSON.stringify({ postId, body }));
-      const headers = idempotency(keyed.current);
+      const headers = key.headers(JSON.stringify({ postId, body }));
       await postsTagsReplace({ client, path: { workspaceId, postId }, body, headers });
     },
-    onSuccess: () => {
-      keyed.current = null;
-    },
+    onSuccess: () => key.done(),
     onError: (error) => {
-      if (errorStatus(error) !== null) keyed.current = null;
+      key.failed(error);
       reportFailure(error);
     },
     onSettled: () =>

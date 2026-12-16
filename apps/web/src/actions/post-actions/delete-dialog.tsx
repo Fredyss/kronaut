@@ -1,10 +1,10 @@
 import { postsDelete } from '@kronaut/sdk';
 import { Button, Modal, toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef } from 'react';
+import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { postKey, postsKey } from '../../records/posts/queries.ts';
 
@@ -29,15 +29,14 @@ function deleteProblem(error: unknown): string {
 function useDelete(workspaceId: string, postId: string, onDeleted: () => void) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey();
   return useMutation({
     mutationFn: async () => {
-      keyed.current = keyFor(keyed.current, postId);
       const path = { workspaceId, postId };
-      await postsDelete({ client, path, headers: idempotency(keyed.current) });
+      await postsDelete({ client, path, headers: key.headers(postId) });
     },
     onError: (error) => {
-      if (errorStatus(error) !== null) keyed.current = null;
+      key.failed(error);
     },
     onSuccess: async () => {
       queryClient.removeQueries({ queryKey: postKey(workspaceId, postId) });

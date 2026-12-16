@@ -1,9 +1,7 @@
 import { postsImport, postsImportCheck } from '@kronaut/sdk';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorStatus } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { postsKey } from '../../records/posts/queries.ts';
 import type { Prepared } from './prepare.ts';
 import type { ImportRow } from './rows.ts';
@@ -33,19 +31,18 @@ export function useImportCheck(workspaceId: string, prepared: Prepared | null, n
 export function useImportRun(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey();
   return useMutation({
     mutationFn: async (rows: readonly ImportRow[]) => {
-      keyed.current = keyFor(keyed.current, JSON.stringify(rows));
-      const headers = idempotency(keyed.current);
       const body = { rows: [...rows] };
+      const headers = key.headers(JSON.stringify(body));
       return (await postsImport({ client, path: { workspaceId }, body, headers })).data;
     },
     onError: (error) => {
-      if (errorStatus(error) !== null) keyed.current = null;
+      key.failed(error);
     },
     onSuccess: async () => {
-      keyed.current = null;
+      key.done();
       await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
     },
   });

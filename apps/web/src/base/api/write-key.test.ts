@@ -1,0 +1,43 @@
+import { toApiRequestError } from '@kronaut/sdk';
+import { describe, expect, it } from 'vitest';
+import { writeKey } from './write-key.ts';
+
+const key = (headers: { 'Idempotency-Key': string }) => headers['Idempotency-Key'];
+const answered = (status: number) => toApiRequestError(undefined, status);
+
+describe('writeKey', () => {
+  it('keeps the key after a lost answer, so the resend replays', () => {
+    const write = writeKey();
+    const first = key(write.headers('a'));
+    write.failed(answered(0));
+    expect(key(write.headers('a'))).toBe(first);
+  });
+
+  it('keeps the key after a server error', () => {
+    const write = writeKey();
+    const first = key(write.headers('a'));
+    write.failed(answered(503));
+    expect(key(write.headers('a'))).toBe(first);
+  });
+
+  it('drops the key after a refusal, so a resend is a new request', () => {
+    const write = writeKey();
+    const first = key(write.headers('a'));
+    write.failed(answered(422));
+    expect(key(write.headers('a'))).not.toBe(first);
+  });
+
+  it('drops the key once the write is done', () => {
+    const write = writeKey();
+    const first = key(write.headers('a'));
+    write.done();
+    expect(key(write.headers('a'))).not.toBe(first);
+  });
+
+  it('gives a changed request a new key', () => {
+    const write = writeKey();
+    const first = key(write.headers('a'));
+    write.failed(answered(0));
+    expect(key(write.headers('b'))).not.toBe(first);
+  });
+});

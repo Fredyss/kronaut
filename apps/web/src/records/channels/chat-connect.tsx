@@ -1,10 +1,10 @@
 import { channelsConnectChat } from '@kronaut/sdk';
 import { Button, Input, Label, toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useId, useRef } from 'react';
+import { type FormEvent, useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { OwnAppsLink } from './own-apps-link.tsx';
@@ -42,11 +42,10 @@ export interface ChatConnectProps {
 function useConnectChat({ workspaceId, provider, onConnected }: ChatConnectProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey();
   return useMutation({
     mutationFn: async (chat: string) => {
-      keyed.current = keyFor(keyed.current, chat);
-      const headers = idempotency(keyed.current);
+      const headers = key.headers(chat);
       const path = { workspaceId, provider };
       return (await channelsConnectChat({ client, path, body: { chat }, headers })).data;
     },
@@ -56,7 +55,7 @@ function useConnectChat({ workspaceId, provider, onConnected }: ChatConnectProps
       await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });
     },
     onError: (error) => {
-      if (errorStatus(error) !== null) keyed.current = null;
+      key.failed(error);
     },
   });
 }
