@@ -64,7 +64,7 @@ function fileProblem({ image, maxTotalBytes }: PostType['media'], images: readon
 
 // The first post type in the manifest's order that takes this media, as the server's RSS picker does.
 export function choiceFor(channel: Channel, { images, video }: MediaFacts): PublishChoice {
-  if (channel.status !== 'active') return { kind: 'unsupported' };
+  if (channel.status !== 'active' || channel.postTypes.length === 0) return { kind: 'unsupported' };
   const counted = { images: images.length, video };
   const type = channel.postTypes.find((candidate) => takes(candidate, counted));
   if (type === undefined) return refusal(channel.postTypes, counted);

@@ -225,6 +225,36 @@ describe('limits the server enforces', () => {
     expect(choiceFor(on('youtube'), images(1))).toEqual({ kind: 'unsupported' });
   });
 
+  it('follows the limits a Mastodon server reports for the account', () => {
+    const own = on('mastodon').postTypes.map((type) =>
+      type.media.image === null
+        ? type
+        : {
+            ...type,
+            media: {
+              ...type.media,
+              maxCount: 8,
+              image: { mimes: ['image/png'], maxBytes: 10_485_760 },
+            },
+          },
+    );
+    const account: Channel = { ...on('mastodon'), postTypes: own };
+    expect(choiceFor(account, images(8))).toEqual({ kind: 'ok', publishType: 'post' });
+    expect(choiceFor(account, images(1, { size: 12_000_000, type: 'image/png' }))).toEqual({
+      kind: 'image_too_large',
+      maxBytes: 10_485_760,
+    });
+    expect(choiceFor(account, images(1, { size: 1_000, type: 'image/avif' }))).toEqual({
+      kind: 'image_type_unsupported',
+    });
+  });
+
+  it('marks a channel without post types as unsupported', () => {
+    expect(choiceFor({ ...on('mastodon'), postTypes: [] }, images(0))).toEqual({
+      kind: 'unsupported',
+    });
+  });
+
   it('takes images and a video together where the network allows it', () => {
     const both: MediaFacts = { ...images(2), video: true };
     expect(choiceFor(on('telegram'), both)).toEqual({ kind: 'ok', publishType: 'media' });
