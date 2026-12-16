@@ -8,6 +8,7 @@ import {
   mediaVideoUpload,
 } from '@kronaut/sdk';
 import { type Wait, withRetry } from '../../../base/api/retry.ts';
+import { sendKeyed, type WriteKey, writeKey } from '../../../base/api/write-key.ts';
 
 export type VideoAsset = Omit<MediaGetResponse, 'previewUrl'>;
 export type RejectedReason = NonNullable<VideoAsset['rejectedReason']>;
@@ -40,21 +41,38 @@ export function partRanges(bytes: number, partSize: number, partCount: number) {
   }));
 }
 
-async function create(api: VideoApi, job: VideoJob): Promise<MediaVideoUploadResponse> {
+export async function create(
+  api: VideoApi,
+  job: VideoJob,
+  key: WriteKey,
+): Promise<MediaVideoUploadResponse> {
   const { file, signal } = job;
-  const { data } = await mediaVideoUpload({
-    client: api.client,
+  const request = {
     path: { workspaceId: api.workspaceId },
     body: {
-      kind: 'video',
+      kind: 'video' as const,
       bytes: file.size,
       mime: file.type,
       ...(file.name === '' ? {} : { filename: file.name.slice(0, 255) }),
       ...(job.aiGenerated() ? { aiGenerated: true } : {}),
     },
-    headers: { 'Idempotency-Key': crypto.randomUUID() },
-    signal,
-  });
+  };
+  const { data } = await sendKeyed(key, request, (keyed) =>
+    mediaVideoUpload({ client: api.client, ...keyed, signal }),
+  );
+  return data;
+}
+
+export async function complete(
+  api: VideoApi,
+  upload: MediaVideoUploadResponse,
+  signal: AbortSignal,
+  key: WriteKey,
+) {
+  const request = { path: { workspaceId: api.workspaceId, mediaId: upload.media.id } };
+  const { data } = await sendKeyed(key, request, (keyed) =>
+    mediaVideoComplete({ client: api.client, ...keyed, signal }),
+  );
   return data;
 }
 
@@ -91,16 +109,11 @@ async function settle(api: VideoApi, signal: AbortSignal, first: VideoAsset) {
 
 export async function uploadVideo(api: VideoApi, job: VideoJob): Promise<VideoOutcome> {
   const { signal } = job;
-  const upload = await create(api, job);
+  const upload = await create(api, job, writeKey('create'));
   job.onCreated(upload.media);
   await sendParts(api, job, upload);
   job.onProcessing();
-  const { data } = await mediaVideoComplete({
-    client: api.client,
-    path: { workspaceId: api.workspaceId, mediaId: upload.media.id },
-    headers: { 'Idempotency-Key': crypto.randomUUID() },
-    signal,
-  });
+  const data = await complete(api, upload, signal, writeKey('create'));
   const asset = await settle(api, signal, data);
   if (asset.state === 'ready') return { kind: 'ready', asset };
   if (asset.rejectedReason === 'video_duplicate' && asset.duplicateOf !== null) {

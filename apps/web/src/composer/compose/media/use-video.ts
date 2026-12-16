@@ -1,7 +1,8 @@
 import { type Client, mediaMarkAi } from '@kronaut/sdk';
 import { useEffect, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
-import { sleep, withRetry } from '../../../base/api/retry.ts';
+import { sleep, type Waiting, withRetry } from '../../../base/api/retry.ts';
+import { sendKeyed, type WriteKey, writeKey } from '../../../base/api/write-key.ts';
 import { type RejectedReason, uploadVideo, type VideoAsset } from './video-upload.ts';
 
 export type VideoPhase =
@@ -44,22 +45,26 @@ function withPhase(phase: VideoPhase) {
   return (entry: VideoEntry): VideoEntry => ({ ...entry, phase });
 }
 
+export function sendMark(
+  api: Waiting & { readonly client: Client; readonly workspaceId: string },
+  mediaId: string,
+  signal: AbortSignal,
+  key: WriteKey,
+) {
+  const request = { path: { workspaceId: api.workspaceId, mediaId } };
+  return sendKeyed(key, request, (keyed) =>
+    withRetry(api, signal, () => mediaMarkAi({ client: api.client, ...keyed, signal })),
+  );
+}
+
 function markAi(u: Uploads, id: string, slot: Slot) {
   const { mediaId } = slot;
   if (!slot.ai || mediaId === null || slot.marking === mediaId) return;
   slot.marking = mediaId;
   u.patch(id, (entry) => ({ ...entry, aiFailed: false }));
   const { signal } = slot.controller;
-  const key = crypto.randomUUID();
   const api = { client: u.client, workspaceId: u.workspaceId, wait: sleep };
-  withRetry(api, signal, () =>
-    mediaMarkAi({
-      client: u.client,
-      path: { workspaceId: u.workspaceId, mediaId },
-      headers: { 'Idempotency-Key': key },
-      signal,
-    }),
-  ).then(
+  sendMark(api, mediaId, signal, writeKey('replace')).then(
     ({ data }) => {
       slot.marked = data.id;
       u.patch(id, (entry) =>

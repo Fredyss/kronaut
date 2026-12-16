@@ -7,6 +7,7 @@ import {
 } from '@kronaut/sdk';
 import { errorStatus } from '../../base/api/errors.ts';
 import { withRetry } from '../../base/api/retry.ts';
+import { type KeyHeaders, type WriteKey, writeKey } from '../../base/api/write-key.ts';
 import type { VideoApi } from '../../composer/compose/media/video-upload.ts';
 
 const POLL_MS = 2000;
@@ -35,14 +36,14 @@ export type LinkOutcome = MediaResult | RateLimited;
 const FAILED: MediaResult = { kind: 'failed' };
 const REJECTED: MediaResult = { kind: 'rejected' };
 
-async function startImport(api: VideoApi, url: string, key: string, signal: AbortSignal) {
-  const path = { workspaceId: api.workspaceId };
-  const headers = { 'Idempotency-Key': key };
-  const create = () =>
-    mediaImportCreate({ client: api.client, path, body: { url }, headers, signal });
+async function startImport(api: VideoApi, url: string, key: WriteKey, signal: AbortSignal) {
+  const request = { path: { workspaceId: api.workspaceId }, body: { url } };
+  const create = (keyed: typeof request & { headers: KeyHeaders }) =>
+    withRetry(api, signal, () => mediaImportCreate({ client: api.client, ...keyed, signal }));
   try {
-    return (await withRetry(api, signal, create)).data;
+    return (await key.send(request, create)).data;
   } catch (error) {
+    key.failed(error);
     if (errorStatus(error) === TOO_MANY_REQUESTS) return null;
     throw error;
   }
@@ -94,14 +95,17 @@ async function usable(api: VideoApi, imported: Asset, signal: AbortSignal): Prom
 export async function fetchLink(
   api: VideoApi,
   url: string,
-  key: string,
+  key: WriteKey,
   signal: AbortSignal,
 ): Promise<LinkOutcome> {
   try {
     const started = await startImport(api, url, key, signal);
     if (started === null) return RATE_LIMITED;
     const imported = await importedAsset(api, started, signal);
-    return imported === null ? FAILED : await usable(api, imported, signal);
+    if (imported === null) return FAILED;
+    const result = await usable(api, imported, signal);
+    key.done();
+    return result;
   } catch {
     signal.throwIfAborted();
     return FAILED;
@@ -116,7 +120,7 @@ export interface FetchProgress {
 export interface FetchRun {
   readonly api: VideoApi;
   readonly urls: readonly string[];
-  readonly keys: Map<string, string>;
+  readonly keys: Map<string, WriteKey>;
   readonly store: Map<string, MediaResult>;
   readonly signal: AbortSignal;
 }
@@ -128,7 +132,7 @@ export async function fetchAll(
   const total = run.urls.length;
   onStep({ current: 1, total });
   for (const [index, url] of run.urls.entries()) {
-    const key = run.keys.get(url) ?? crypto.randomUUID();
+    const key = run.keys.get(url) ?? writeKey('create');
     run.keys.set(url, key);
     let outcome: LinkOutcome;
     try {

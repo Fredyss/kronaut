@@ -1,5 +1,6 @@
 import { createApiClient } from '@kronaut/sdk';
 import { describe, expect, it } from 'vitest';
+import { type WriteKey, writeKey } from '../../base/api/write-key.ts';
 import { fetchAll, fetchLink, type MediaResult } from './media-fetch.ts';
 
 const BASE = '/v1/workspaces/ws_1/media';
@@ -69,7 +70,7 @@ describe('fetchLink', () => {
       ],
       [`${BASE}/m_v`]: [media('m_v', 'video', 'processing'), media('m_v', 'video', 'ready')],
     });
-    expect(await fetchLink(api, LINK, 'key', signal)).toEqual({
+    expect(await fetchLink(api, LINK, writeKey('create'), signal)).toEqual({
       kind: 'ready',
       asset: { id: 'm_v', kind: 'video', mime: 'video/mp4', bytes: 1000 },
     });
@@ -85,7 +86,7 @@ describe('fetchLink', () => {
       [`${BASE}/imports`]: [job('done', duplicate)],
       [`${BASE}/m_kept`]: [media('m_kept', 'video', 'ready')],
     });
-    expect(await fetchLink(api, LINK, 'key', signal)).toMatchObject({
+    expect(await fetchLink(api, LINK, writeKey('create'), signal)).toMatchObject({
       kind: 'ready',
       asset: { id: 'm_kept' },
     });
@@ -93,12 +94,18 @@ describe('fetchLink', () => {
 
   it('reports a failed import, a refused video and a refused link', async () => {
     const failed = setup({ [`${BASE}/imports`]: [job('failed', null, 'fetch_failed')] });
-    expect(await fetchLink(failed.api, LINK, 'key', signal)).toEqual({ kind: 'failed' });
+    expect(await fetchLink(failed.api, LINK, writeKey('create'), signal)).toEqual({
+      kind: 'failed',
+    });
     const refused = setup({
       [`${BASE}/imports`]: [job('done', media('m_v', 'video', 'rejected'))],
     });
-    expect(await fetchLink(refused.api, LINK, 'key', signal)).toEqual({ kind: 'rejected' });
-    expect(await fetchLink(setup({}).api, LINK, 'key', signal)).toEqual({ kind: 'failed' });
+    expect(await fetchLink(refused.api, LINK, writeKey('create'), signal)).toEqual({
+      kind: 'rejected',
+    });
+    expect(await fetchLink(setup({}).api, LINK, writeKey('create'), signal)).toEqual({
+      kind: 'failed',
+    });
   });
 });
 
@@ -113,7 +120,7 @@ describe('fetchAll', () => {
     });
     const urls = ['https://a.test/1.jpg', 'https://a.test/2.jpg', 'https://a.test/3.jpg'];
     const store = new Map<string, MediaResult>();
-    const run = { api, urls, keys: new Map<string, string>(), store, signal };
+    const run = { api, urls, keys: new Map<string, WriteKey>(), store, signal };
     expect(await fetchAll(run, () => {})).toBe(true);
     expect([...store.keys()]).toEqual(['https://a.test/1.jpg']);
     expect(seen).toEqual([`${BASE}/imports`, `${BASE}/imports`]);
