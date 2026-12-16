@@ -1,11 +1,23 @@
 // @vitest-environment happy-dom
-import { seriesStop } from '@kronaut/sdk';
-import { writeContract } from '../../base/api/testing.tsx';
+import { expect, it } from 'vitest';
+import { keysOver, lost, ok, writeContract } from '../../base/api/testing.tsx';
 import { useSeriesAction } from './section.tsx';
 
 const scope = { workspaceId: 'ws_1', seriesId: 'sr_1' };
 
-writeContract(() => useSeriesAction(scope, seriesStop).mutateAsync, {
+writeContract(() => useSeriesAction(scope).mutateAsync, {
   kind: 'replace',
-  input: undefined,
+  input: 'stop' as const,
+});
+
+it('stops again under a new key after a lost stop and a resume', async () => {
+  const keys = await keysOver(
+    () => useSeriesAction(scope).mutateAsync,
+    [
+      ['stop', lost],
+      ['resume', ok],
+      ['stop', ok],
+    ],
+  );
+  expect(new Set(keys).size).toBe(3);
 });

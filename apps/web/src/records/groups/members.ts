@@ -33,7 +33,8 @@ export function useGroupMember(workspaceId: string, related: readonly QueryKey[]
     mutationFn: async ({ groupId, channelId, member }: Membership) => {
       const path = { workspaceId, groupId, channelId };
       const write = member ? groupsAddChannel : groupsRemoveChannel;
-      await keyFor(`${groupId}:${channelId}`).send({ path }, (keyed) =>
+      const operation = member ? 'add' : 'remove';
+      await keyFor(`${groupId}:${channelId}`).send({ operation, path }, (keyed) =>
         write({ client, ...keyed }),
       );
     },

@@ -4,13 +4,16 @@ import { writeOutcome } from './write-outcome.ts';
 
 export type WriteKind = 'create' | 'repeatable-create' | 'replace' | 'copy' | 'delete';
 
+// operation names the route when one key serves routes that share a path and body (add and
+// remove, mark and unmark): it is fingerprinted, never sent.
 export interface WriteRequest {
+  readonly operation?: string;
   readonly path: object;
   readonly body?: unknown;
   readonly query?: object;
 }
 
-export type KeyedRequest<R extends WriteRequest> = R & {
+export type KeyedRequest<R extends WriteRequest> = Omit<R, 'operation'> & {
   readonly headers: ReturnType<typeof idempotency>;
 };
 
@@ -59,11 +62,15 @@ export function writeKey(kind: WriteKind): WriteKey {
   };
   return {
     send(request, call) {
-      const { headers: _headers, ...fingerprinted } = request as WriteRequest & {
+      const {
+        headers: _headers,
+        operation,
+        ...sent
+      } = request as WriteRequest & {
         headers?: unknown;
       };
-      const fingerprint = stableJson(fingerprinted);
-      return call({ ...request, headers: headers(fingerprint) });
+      const fingerprint = stableJson({ operation, ...sent });
+      return call({ ...sent, headers: headers(fingerprint) } as KeyedRequest<typeof request>);
     },
     failed(error) {
       last = Date.now();

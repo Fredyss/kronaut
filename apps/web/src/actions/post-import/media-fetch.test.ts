@@ -127,3 +127,23 @@ describe('fetchAll', () => {
     expect(waits).toEqual([]);
   });
 });
+
+describe('the import key', () => {
+  it('starts over when the server answered and the import then failed', async () => {
+    const keys: (string | null)[] = [];
+    const client = createApiClient({
+      baseUrl: 'http://kronaut.test',
+      fetch: async (input) => {
+        const request = input as Request;
+        if (request.method === 'POST') keys.push(request.headers.get('idempotency-key'));
+        return Response.json(job('failed', null, 'fetch_failed'), { status: 202 });
+      },
+    });
+    const api = { client, workspaceId: 'ws_1', wait: async () => undefined };
+    const key = writeKey('create');
+    expect(await fetchLink(api, LINK, key, signal)).toEqual({ kind: 'failed' });
+    await fetchLink(api, LINK, key, signal);
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+});

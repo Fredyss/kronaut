@@ -11,7 +11,7 @@ import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { useWriteKeys } from '../../base/api/write-key.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import { type Post, postKey } from '../../records/posts/queries.ts';
@@ -33,19 +33,20 @@ function evergreenQuery(client: Client, path: EvergreenScope) {
 export function useToggle(path: EvergreenScope) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyFor = useWriteKeys('replace');
+  const key = useWriteKey('replace');
   return useMutation({
     mutationFn: async (on: boolean): Promise<EvergreenGetResponse> => {
       const call = on ? evergreenMark : evergreenUnmark;
-      return (await keyFor(String(on)).send({ path }, (keyed) => call({ client, ...keyed }))).data;
+      const operation = on ? 'mark' : 'unmark';
+      return (await key.send({ operation, path }, (keyed) => call({ client, ...keyed }))).data;
     },
-    onSuccess: async (state, on) => {
-      keyFor(String(on)).done();
+    onSuccess: async (state) => {
+      key.done();
       queryClient.setQueryData(evergreenQuery(client, path).queryKey, state);
       await queryClient.invalidateQueries({ queryKey: postKey(path.workspaceId, path.postId) });
     },
-    onError: (error, on) => {
-      keyFor(String(on)).failed(error);
+    onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
   });
