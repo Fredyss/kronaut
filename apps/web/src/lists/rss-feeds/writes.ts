@@ -45,10 +45,7 @@ export function useSaveFeed(workspaceId: string, feedId: string | null, onDone: 
       toast(settingsText.settings_feed_saved());
       onDone();
     },
-    onError: (error) => {
-      key.failed(error);
-      reportFailure(error);
-    },
+    onError: (error) => key.failed(error),
     onSettled: settled,
   });
 }

@@ -29,7 +29,7 @@ export async function duplicatePost(run: DuplicateRun): Promise<void> {
   try {
     const headers = key.headers(postId);
     const { data } = await postsDuplicate({ client, path: { workspaceId, postId }, headers });
-    key.done();
+    keys.delete(`${workspaceId}:${postId}`);
     queryClient.setQueryData(postKey(workspaceId, data.id), data);
     await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
     await run.open(data.id);
