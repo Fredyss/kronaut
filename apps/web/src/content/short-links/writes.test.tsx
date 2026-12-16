@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
 import { cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { keysAcrossLostAnswer, ok, tenMinutesPass } from '../../base/api/testing.tsx';
+import {
+  keysAcrossLostAnswer,
+  ok,
+  tenMinutesPass,
+  writeContract,
+} from '../../base/api/testing.tsx';
 import { useSaveShortener } from './writes.ts';
 
 afterEach(() => {
@@ -32,4 +37,13 @@ it('sends the same shortener settings again under a new key ten minutes after a 
   const save = () => useSaveShortener('ws_1', true, () => undefined);
   const keys = await keysAcrossLostAnswer(save, draft, ok, tenMinutesPass);
   expect(keys[1]).not.toBe(keys[0]);
+});
+
+writeContract(() => useSaveShortener('ws_1', false, () => undefined).mutateAsync, {
+  kind: 'create',
+  input: draft,
+});
+writeContract(() => useSaveShortener('ws_1', true, () => undefined).mutateAsync, {
+  kind: 'replace',
+  input: draft,
 });

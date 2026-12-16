@@ -29,17 +29,20 @@ function useInvalidate(workspaceId: string) {
 export function useSaveFeed(workspaceId: string, feedId: string | null, onDone: () => void) {
   const client = useApiClient();
   const settled = useInvalidate(workspaceId);
-  const create = useWriteKey();
-  const update = useWriteKey({ repeatable: true });
+  const create = useWriteKey('create');
+  const update = useWriteKey('replace');
   const key = feedId === null ? create : update;
   return useMutation({
     mutationFn: async (input: FeedBody) => {
       const body = { ...input, channelIds: [...input.channelIds] };
-      const headers = key.headers(JSON.stringify({ feedId, body }));
       if (feedId === null) {
-        await rssFeedsCreate({ client, path: { workspaceId }, body, headers });
+        await key.send({ path: { workspaceId }, body }, (keyed) =>
+          rssFeedsCreate({ client, ...keyed }),
+        );
       } else {
-        await rssFeedsUpdate({ client, path: { workspaceId, feedId }, body, headers });
+        await key.send({ path: { workspaceId, feedId }, body }, (keyed) =>
+          rssFeedsUpdate({ client, ...keyed }),
+        );
       }
     },
     onSuccess: () => {

@@ -85,3 +85,18 @@ Local `fallow` compares against `origin/main`, CI against the PR's base: on a st
 - **Brief the reviewer with the threat model.** Name what is in scope and what is not. Without that, a fresh reviewer always finds another bypass.
 - **Docs state the rule and link the test.** Don't list in a doc what a check catches; that list goes stale with every change to the check.
 - **Know why CI is red before pushing again.** A new push on top of an unexplained red run hides the cause.
+
+## 9. Retries and idempotency start with a table
+
+#298–#301 found four kinds of mistake in idempotency keys, one call site per round:
+- the fingerprint was built by hand and did not match the request sent;
+- the key lived too long or too short (a create and an update shared one key);
+- the key lived in a component that outlived its form;
+- an error outcome was classified wrong (a 2xx with an unreadable body, `idempotency_key_reused`).
+
+These steps stop that:
+
+- **A table before code.** Work on retries or idempotency starts with a table in the spec: one row per event (lost answer, success, clear refusal, key held for another request, a later resend) and one column per write, each cell saying whether the resend replays or is a new request. The table is reviewed before any code.
+- **A changed table is a new PR.** When a review finding changes the table, the change goes in its own PR, as in rule 8.
+- **A write keyed through `useWriteKey` follows its contract.** It names its kind, sends through `key.send({ path, body }, …)` so the fingerprint is the request, and runs `writeContract` in the test beside it. Lint and the structure tests hold this: `tools/lint/biome-web-rules.test.ts` and `tools/lint/write-contracts.test.ts`.
+- **A new API error code gets an outcome.** `apps/web/src/base/api/write-outcome.ts` keeps one entry per code, and the typecheck fails without it.

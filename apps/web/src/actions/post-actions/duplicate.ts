@@ -18,7 +18,7 @@ const keys = new Map<string, WriteKey>();
 
 function keyOf(workspaceId: string, postId: string): WriteKey {
   const id = `${workspaceId}:${postId}`;
-  const known = keys.get(id) ?? writeKey({ repeatable: true });
+  const known = keys.get(id) ?? writeKey('copy');
   keys.set(id, known);
   return known;
 }
@@ -37,8 +37,8 @@ async function copy(run: DuplicateRun): Promise<void> {
   const { client, queryClient, workspaceId, postId } = run;
   const key = keyOf(workspaceId, postId);
   try {
-    const headers = key.headers(postId);
-    const { data } = await postsDuplicate({ client, path: { workspaceId, postId }, headers });
+    const path = { workspaceId, postId };
+    const { data } = await key.send({ path }, (keyed) => postsDuplicate({ client, ...keyed }));
     keys.delete(`${workspaceId}:${postId}`);
     queryClient.setQueryData(postKey(workspaceId, data.id), data);
     await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });

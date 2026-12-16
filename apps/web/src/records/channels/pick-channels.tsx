@@ -29,24 +29,20 @@ function pickProblem(error: unknown): string {
   return apiErrorMessage(errorCode(error));
 }
 
-function usePickWrites({ workspaceId, selectionId, onClose }: PickChannelsProps) {
+export function usePickWrites({ workspaceId, selectionId, onClose }: PickChannelsProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey();
+  const key = useWriteKey('create');
   const path = { workspaceId, selectionId };
   const confirm = useMutation({
     mutationFn: async (accounts: readonly string[]) => {
       const body = { accounts: [...accounts].sort() };
       return (
-        await channelsSelectionConfirm({
-          client,
-          path,
-          body,
-          headers: key.headers(JSON.stringify({ selectionId, body })),
-        })
+        await key.send({ path, body }, (keyed) => channelsSelectionConfirm({ client, ...keyed }))
       ).data;
     },
     onSuccess: async ({ connected }) => {
+      key.done();
       toast(m.channels_pick_connected({ count: connected.length }));
       onClose();
       await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });

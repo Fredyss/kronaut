@@ -36,8 +36,8 @@ function shared(draft: ShortenerDraft) {
 export function useSaveShortener(workspaceId: string, connected: boolean, onDone: () => void) {
   const client = useApiClient();
   const store = useStore(workspaceId);
-  const create = useWriteKey();
-  const update = useWriteKey({ repeatable: true });
+  const create = useWriteKey('create');
+  const update = useWriteKey('replace');
   const key = connected ? update : create;
   return useMutation({
     mutationFn: async (draft: ShortenerDraft): Promise<Shortener> => {
@@ -45,12 +45,13 @@ export function useSaveShortener(workspaceId: string, connected: boolean, onDone
       const apiKey = draft.apiKey.trim();
       if (connected) {
         const body = { ...shared(draft), ...(apiKey === '' ? {} : { apiKey }) };
-        const headers = key.headers(JSON.stringify({ connected, body }));
-        return (await linkShortenerUpdate({ client, path, body, headers })).data;
+        return (
+          await key.send({ path, body }, (keyed) => linkShortenerUpdate({ client, ...keyed }))
+        ).data;
       }
       const body = { ...shared(draft), provider: draft.provider, apiKey };
-      const headers = key.headers(JSON.stringify({ connected, body }));
-      return (await linkShortenerConnect({ client, path, body, headers })).data;
+      return (await key.send({ path, body }, (keyed) => linkShortenerConnect({ client, ...keyed })))
+        .data;
     },
     onError: (error) => key.failed(error),
     onSuccess: (shortener) => {

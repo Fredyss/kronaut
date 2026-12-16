@@ -2,7 +2,12 @@
 import { toast } from '@kronaut/ui';
 import { cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { keysAcrossLostAnswer, ok, tenMinutesPass } from '../../base/api/testing.tsx';
+import {
+  keysAcrossLostAnswer,
+  ok,
+  tenMinutesPass,
+  writeContract,
+} from '../../base/api/testing.tsx';
 import { useSaveFeed } from './writes.ts';
 
 vi.mock('@kronaut/ui', async (original) => ({
@@ -50,4 +55,13 @@ it('sends the same feed settings again under a new key ten minutes after a lost 
   const save = () => useSaveFeed('ws_1', 'feed_1', () => undefined);
   const keys = await keysAcrossLostAnswer(save, feed, ok, tenMinutesPass);
   expect(keys[1]).not.toBe(keys[0]);
+});
+
+writeContract(() => useSaveFeed('ws_1', null, () => undefined).mutateAsync, {
+  kind: 'create',
+  input: feed,
+});
+writeContract(() => useSaveFeed('ws_1', 'feed_1', () => undefined).mutateAsync, {
+  kind: 'replace',
+  input: feed,
 });

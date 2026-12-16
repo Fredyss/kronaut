@@ -89,6 +89,14 @@
     {
       "path": "./tools/biome/noDoubleCast.grit",
       "includes": ["**", "!**/*.test.ts", "!**/*.test.tsx", "!**/testing.ts", "!**/testing/**"]
+    },
+    {
+      "path": "./tools/biome/noUnkindWriteKey.grit",
+      "includes": ["**/apps/web/src/**", "!**/apps/web/src/base/api/write-key.ts"]
+    },
+    {
+      "path": "./tools/biome/noShellTemporal.grit",
+      "includes": ["**/apps/web/src/base/**", "!**/*.test.ts", "!**/*.test.tsx"]
     }
   ],
   "formatter": {

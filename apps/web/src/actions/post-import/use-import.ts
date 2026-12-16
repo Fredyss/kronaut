@@ -31,12 +31,12 @@ export function useImportCheck(workspaceId: string, prepared: Prepared | null, n
 export function useImportRun(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey();
+  const key = useWriteKey('create');
   return useMutation({
     mutationFn: async (rows: readonly ImportRow[]) => {
       const body = { rows: [...rows] };
-      const headers = key.headers(JSON.stringify(body));
-      return (await postsImport({ client, path: { workspaceId }, body, headers })).data;
+      const request = { path: { workspaceId }, body };
+      return (await key.send(request, (keyed) => postsImport({ client, ...keyed }))).data;
     },
     onError: (error) => {
       key.failed(error);

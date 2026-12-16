@@ -25,7 +25,7 @@ const LAYERS = (
 
 describe('biome rules', () => {
   it('maps every plugin to a distinct message', () => {
-    expect(PLUGIN_BY_MESSAGE.size).toBe(10);
+    expect(PLUGIN_BY_MESSAGE.size).toBe(12);
     expect([...PLUGIN_BY_MESSAGE.values()].every((rule) => rule.startsWith('plugin/no'))).toBe(
       true,
     );

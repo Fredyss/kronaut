@@ -26,19 +26,20 @@ function deleteProblem(error: unknown): string {
   return code === 'forbidden' ? m.post_delete_forbidden() : apiErrorMessage(code);
 }
 
-function useDelete(workspaceId: string, postId: string, onDeleted: () => void) {
+export function useDelete(workspaceId: string, postId: string, onDeleted: () => void) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey();
+  const key = useWriteKey('delete');
   return useMutation({
     mutationFn: async () => {
       const path = { workspaceId, postId };
-      await postsDelete({ client, path, headers: key.headers(postId) });
+      await key.send({ path }, (keyed) => postsDelete({ client, ...keyed }));
     },
     onError: (error) => {
       key.failed(error);
     },
     onSuccess: async () => {
+      key.done();
       queryClient.removeQueries({ queryKey: postKey(workspaceId, postId) });
       toast(m.post_deleted());
       onDeleted();

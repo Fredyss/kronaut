@@ -55,13 +55,12 @@ export function useCreateTag(workspaceId: string) {
   // The picker outlives each create, so the key needs a time limit. Tag names are unique, so a
   // re-create after the window is refused with tag_exists; when the list shows that tag (a member
   // restricted to some posts sees only tags in use), it is the answer, else the refusal stands.
-  const key = useWriteKey({ repeatable: true });
+  const key = useWriteKey('repeatable-create');
   return useMutation({
     mutationFn: async (name: string) => {
-      const body = { name, color: FIRST_COLOR };
-      const headers = key.headers(JSON.stringify(body));
+      const request = { path: { workspaceId }, body: { name, color: FIRST_COLOR } };
       try {
-        return (await tagsCreate({ client, path: { workspaceId }, body, headers })).data;
+        return (await key.send(request, (keyed) => tagsCreate({ client, ...keyed }))).data;
       } catch (error) {
         if (errorCode(error) !== 'tag_exists') throw error;
         const known = await existingTag(queryClient, tagsQuery(client, workspaceId), name);
@@ -238,25 +237,17 @@ export function TagPicker(props: TagPickerProps) {
   );
 }
 
-export function PostTags({
-  workspaceId,
-  post,
-  editable,
-}: {
-  readonly workspaceId: string;
-  readonly post: Post;
-  readonly editable: boolean;
-}) {
+export function useSavePostTags(workspaceId: string, post: Post) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey({ repeatable: true });
-  const save = useMutation({
+  const key = useWriteKey('replace');
+  return useMutation({
     scope: { id: `post-tags:${post.id}` },
     mutationFn: async (tags: readonly PostTag[]) => {
       const postId = post.id;
       const body = { tagIds: tags.map((tag) => tag.id) };
-      const headers = key.headers(JSON.stringify({ postId, body }));
-      await postsTagsReplace({ client, path: { workspaceId, postId }, body, headers });
+      const path = { workspaceId, postId };
+      await key.send({ path, body }, (keyed) => postsTagsReplace({ client, ...keyed }));
     },
     onSuccess: () => key.done(),
     onError: (error) => {
@@ -269,6 +260,18 @@ export function PostTags({
         queryClient.invalidateQueries({ queryKey: tagsKey(workspaceId) }),
       ]),
   });
+}
+
+export function PostTags({
+  workspaceId,
+  post,
+  editable,
+}: {
+  readonly workspaceId: string;
+  readonly post: Post;
+  readonly editable: boolean;
+}) {
+  const save = useSavePostTags(workspaceId, post);
   return (
     <TagPicker
       workspaceId={workspaceId}

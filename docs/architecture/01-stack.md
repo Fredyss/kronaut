@@ -15,7 +15,7 @@
 | Frontend | React 19 + Vite SPA, TanStack Router + Query, Zustand (editor store only) | — | everything is behind login; SSR buys nothing and adds attack surface |
 | UI | shadcn/ui + Tailwind v4 | React Aria Components | copy-in code, best agent fluency |
 | Calendar | custom CSS grid + dnd-kit (keyboard sensor), week/month/list | FullCalendar v6 | core surface; plays well with optimistic TanStack Query; bundle budget |
-| Dates | `temporal-polyfill` (server + client) | date-fns v4 + @date-fns/tz | models wall-time + IANA zone correctly |
+| Dates | `temporal-polyfill` (server + web features; not the web app shell, see [Web structure](15-web-structure.md#base-folders)) | date-fns v4 + @date-fns/tz | models wall-time + IANA zone correctly |
 | Editor | Tiptap 3; canonical = ProseMirror JSON; `@kronaut/compose` | — | never store HTML; per-network serializers |
 | Image edit | react-easy-crop (client) + sharp transforms (server) | — | no commercial canvas-editor SDK (400–600 KB) |
 | i18n | Paraglide JS 2 | i18next | compiled, tree-shaken, type-safe keys; `en`, `sk`, `cs` from Phase 1 (see [Frontend → i18n](08-frontend.md#i18n-english-slovak-czech)) |

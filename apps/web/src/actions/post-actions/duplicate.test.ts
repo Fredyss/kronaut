@@ -1,6 +1,9 @@
+// @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, useQueryClient } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
+import { useApiClient } from '../../base/api/client.ts';
+import { writeContract } from '../../base/api/testing.tsx';
 import { duplicatePost } from './duplicate.ts';
 
 function run(answers: (() => Response)[]) {
@@ -78,3 +81,10 @@ it('measures the window from the key the retry replays', async () => {
   expect(keys[1]).not.toBe(keys[0]);
   expect(keys[2]).toBe(keys[1]);
 });
+
+function useDuplicate() {
+  const write = { client: useApiClient(), queryClient: useQueryClient(), workspaceId: 'ws_1' };
+  return () => duplicatePost({ ...write, postId: 'post_contract', open: async () => undefined });
+}
+
+writeContract(useDuplicate, { kind: 'copy', input: undefined, success: copy });

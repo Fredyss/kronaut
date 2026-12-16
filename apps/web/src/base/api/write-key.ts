@@ -1,26 +1,45 @@
 import { useState } from 'react';
-import { errorCode, isAmbiguous } from './errors.ts';
-import { idempotency, type Keyed, keyFor } from './idempotency.ts';
+import { idempotency, type Keyed, keyFor, stableJson } from './idempotency.ts';
+import { writeOutcome } from './write-outcome.ts';
+
+export type WriteKind = 'create' | 'repeatable-create' | 'replace' | 'copy' | 'delete';
+
+export interface WriteRequest {
+  readonly path: object;
+  readonly body?: unknown;
+  readonly query?: object;
+}
+
+export type KeyedRequest<R extends WriteRequest> = R & {
+  readonly headers: ReturnType<typeof idempotency>;
+};
 
 export interface WriteKey {
-  headers(fingerprint: string): ReturnType<typeof idempotency>;
+  send<R extends WriteRequest, T>(
+    request: R,
+    call: (keyed: KeyedRequest<R>) => Promise<T>,
+  ): Promise<T>;
   failed(error: unknown): void;
   done(): void;
 }
 
-export interface WriteKeyOptions {
-  readonly repeatable?: boolean;
-}
-
 const RETRY_WINDOW_MS = 10 * 60 * 1000;
+
+const WINDOWED: Readonly<Record<WriteKind, boolean>> = {
+  create: false,
+  delete: false,
+  'repeatable-create': true,
+  replace: true,
+  copy: true,
+};
 
 // A write whose answer was lost may have committed, so its key stays until done or the request
 // changes: a resend refused before the replay (409 in progress, 429, 401) must not drop it. A key
 // the server holds for a different request can never replay, so that refusal always drops it.
-// A repeatable write (one that replaces a whole value or makes a copy) can be sent again on purpose
-// with the same body, so its key serves retries only: ten minutes after the last attempt, the same
-// request is a new one.
-export function writeKey({ repeatable = false }: WriteKeyOptions = {}): WriteKey {
+// A replace or a copy can be sent again on purpose with the same body, so its key serves retries
+// only: ten minutes after the last attempt, the same request is a new one.
+export function writeKey(kind: WriteKind): WriteKey {
+  const windowed = WINDOWED[kind];
   let keyed: Keyed | null = null;
   let uncertain = false;
   let last = 0;
@@ -28,26 +47,34 @@ export function writeKey({ repeatable = false }: WriteKeyOptions = {}): WriteKey
     keyed = null;
     uncertain = false;
   };
+  const headers = (fingerprint: string) => {
+    if (windowed && Date.now() - last >= RETRY_WINDOW_MS) forget();
+    last = Date.now();
+    const next = keyFor(keyed, fingerprint);
+    if (next !== keyed) uncertain = false;
+    keyed = next;
+    return idempotency(keyed);
+  };
   return {
-    headers(fingerprint) {
-      if (repeatable && Date.now() - last >= RETRY_WINDOW_MS) forget();
-      last = Date.now();
-      const next = keyFor(keyed, fingerprint);
-      if (next !== keyed) uncertain = false;
-      keyed = next;
-      return idempotency(keyed);
+    send(request, call) {
+      const { headers: _headers, ...fingerprinted } = request as WriteRequest & {
+        headers?: unknown;
+      };
+      const fingerprint = stableJson(fingerprinted);
+      return call({ ...request, headers: headers(fingerprint) });
     },
     failed(error) {
       last = Date.now();
-      if (errorCode(error) === 'idempotency_key_reused') return forget();
-      if (isAmbiguous(error)) uncertain = true;
+      const outcome = writeOutcome(error);
+      if (outcome === 'forget') forget();
+      else if (outcome === 'keep') uncertain = true;
       else if (!uncertain) keyed = null;
     },
     done: forget,
   };
 }
 
-export function useWriteKey(options: WriteKeyOptions = {}): WriteKey {
-  const [key] = useState(() => writeKey(options));
+export function useWriteKey(kind: WriteKind): WriteKey {
+  const [key] = useState(() => writeKey(kind));
   return key;
 }
