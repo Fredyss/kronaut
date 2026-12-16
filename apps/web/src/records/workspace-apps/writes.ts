@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type WorkspaceApp, type WorkspaceApps, workspaceAppsKey } from './queries.ts';
@@ -47,6 +48,7 @@ function useAppsCache(workspaceId: string) {
 export function useRegisterApp(workspaceId: string, provider: string) {
   const client = useApiClient();
   const cache = useAppsCache(workspaceId);
+  const key = useWriteKey();
   return useMutation({
     mutationFn: async (draft: AppDraft) => {
       const body = {
@@ -54,10 +56,12 @@ export function useRegisterApp(workspaceId: string, provider: string) {
         clientId: draft.clientId.trim(),
         clientSecret: draft.clientSecret.trim(),
       };
-      const headers = idempotency(keyFor(null, workspaceId));
+      const headers = key.headers(JSON.stringify(body));
       return (await providerAppsRegister({ client, path: { workspaceId }, body, headers })).data;
     },
+    onError: (error) => key.failed(error),
     onSuccess: (app) => {
+      key.done();
       cache.saved(app);
       toast(settingsText.settings_workspace_apps_registered());
     },

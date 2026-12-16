@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { type Post, postsKey } from '../../records/posts/queries.ts';
@@ -43,16 +42,21 @@ function reportCreateFailure(error: unknown): void {
   else reportFailure(error);
 }
 
-function useCreateTag(workspaceId: string) {
+export function useCreateTag(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const key = useWriteKey();
   return useMutation({
     mutationFn: async (name: string) => {
       const body = { name, color: FIRST_COLOR };
-      const headers = idempotency(keyFor(null, name));
+      const headers = key.headers(JSON.stringify(body));
       return (await tagsCreate({ client, path: { workspaceId }, body, headers })).data;
     },
-    onError: reportCreateFailure,
+    onSuccess: () => key.done(),
+    onError: (error) => {
+      key.failed(error);
+      reportCreateFailure(error);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: tagsKey(workspaceId) }),
   });
 }

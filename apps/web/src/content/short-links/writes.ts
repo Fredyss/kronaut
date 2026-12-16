@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type Shortener, type ShortenerProvider, shortenerKey } from './queries.ts';
@@ -35,19 +36,23 @@ function shared(draft: ShortenerDraft) {
 export function useSaveShortener(workspaceId: string, connected: boolean, onDone: () => void) {
   const client = useApiClient();
   const store = useStore(workspaceId);
+  const key = useWriteKey();
   return useMutation({
     mutationFn: async (draft: ShortenerDraft): Promise<Shortener> => {
-      const headers = idempotency(keyFor(null, workspaceId));
       const path = { workspaceId };
       const apiKey = draft.apiKey.trim();
       if (connected) {
         const body = { ...shared(draft), ...(apiKey === '' ? {} : { apiKey }) };
+        const headers = key.headers(JSON.stringify({ connected, body }));
         return (await linkShortenerUpdate({ client, path, body, headers })).data;
       }
       const body = { ...shared(draft), provider: draft.provider, apiKey };
+      const headers = key.headers(JSON.stringify({ connected, body }));
       return (await linkShortenerConnect({ client, path, body, headers })).data;
     },
+    onError: (error) => key.failed(error),
     onSuccess: (shortener) => {
+      key.done();
       store.put(shortener);
       toast(
         connected

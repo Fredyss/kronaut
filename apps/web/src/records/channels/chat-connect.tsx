@@ -45,7 +45,7 @@ function useConnectChat({ workspaceId, provider, onConnected }: ChatConnectProps
   const key = useWriteKey();
   return useMutation({
     mutationFn: async (chat: string) => {
-      const headers = key.headers(chat);
+      const headers = key.headers(JSON.stringify({ provider, chat }));
       const path = { workspaceId, provider };
       return (await channelsConnectChat({ client, path, body: { chat }, headers })).data;
     },

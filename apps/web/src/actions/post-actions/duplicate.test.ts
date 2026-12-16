@@ -1,0 +1,40 @@
+import { createApiClient } from '@kronaut/sdk';
+import { QueryClient } from '@tanstack/react-query';
+import { expect, it } from 'vitest';
+import { duplicatePost } from './duplicate.ts';
+
+function run(answers: (() => Response)[]) {
+  const keys: (string | null)[] = [];
+  const client = createApiClient({
+    baseUrl: 'http://kronaut.test',
+    fetch: async (input) => {
+      keys.push((input as Request).headers.get('idempotency-key'));
+      const answer = answers.shift();
+      if (answer === undefined) throw new TypeError('network down');
+      return answer();
+    },
+  });
+  const write = {
+    client,
+    queryClient: new QueryClient(),
+    workspaceId: 'ws_1',
+    open: async () => undefined,
+  };
+  return { keys, duplicate: (postId: string) => duplicatePost({ ...write, postId }) };
+}
+
+const copy = () => Response.json({ id: 'post_2' }, { status: 201 });
+
+it('resends a duplicate under the same key after a lost answer', async () => {
+  const { keys, duplicate } = run([]);
+  await duplicate('post_lost');
+  await duplicate('post_lost');
+  expect(keys[1]).toBe(keys[0]);
+});
+
+it('makes a second copy on purpose under a new key', async () => {
+  const { keys, duplicate } = run([copy, copy]);
+  await duplicate('post_kept');
+  await duplicate('post_kept');
+  expect(keys[1]).not.toBe(keys[0]);
+});

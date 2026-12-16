@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { idempotency, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type FeedMode, rssFeedsKey } from './feeds.ts';
@@ -28,10 +29,11 @@ function useInvalidate(workspaceId: string) {
 export function useSaveFeed(workspaceId: string, feedId: string | null, onDone: () => void) {
   const client = useApiClient();
   const settled = useInvalidate(workspaceId);
+  const key = useWriteKey();
   return useMutation({
     mutationFn: async (input: FeedBody) => {
-      const headers = idempotency(keyFor(null, feedId ?? workspaceId));
       const body = { ...input, channelIds: [...input.channelIds] };
+      const headers = key.headers(JSON.stringify({ feedId, body }));
       if (feedId === null) {
         await rssFeedsCreate({ client, path: { workspaceId }, body, headers });
       } else {
@@ -39,8 +41,13 @@ export function useSaveFeed(workspaceId: string, feedId: string | null, onDone: 
       }
     },
     onSuccess: () => {
+      key.done();
       toast(settingsText.settings_feed_saved());
       onDone();
+    },
+    onError: (error) => {
+      key.failed(error);
+      reportFailure(error);
     },
     onSettled: settled,
   });
