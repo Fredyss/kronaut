@@ -31,11 +31,12 @@ function useInvalidate(workspaceId: string) {
 export function useCreateSavedText(workspaceId: string, onDone: () => void) {
   const client = useApiClient();
   const settled = useInvalidate(workspaceId);
-  const key = useWriteKey();
+  const key = useWriteKey('create');
   return useMutation({
     mutationFn: async (body: SavedTextBody) => {
-      const headers = key.headers(JSON.stringify(body));
-      await savedTextsCreate({ client, path: { workspaceId }, body, headers });
+      await key.send({ path: { workspaceId }, body }, (keyed) =>
+        savedTextsCreate({ client, ...keyed }),
+      );
     },
     onSuccess: () => {
       key.done();

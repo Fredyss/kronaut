@@ -48,7 +48,7 @@ function useAppsCache(workspaceId: string) {
 export function useRegisterApp(workspaceId: string, provider: string) {
   const client = useApiClient();
   const cache = useAppsCache(workspaceId);
-  const key = useWriteKey();
+  const key = useWriteKey('create');
   return useMutation({
     mutationFn: async (draft: AppDraft) => {
       const body = {
@@ -56,8 +56,8 @@ export function useRegisterApp(workspaceId: string, provider: string) {
         clientId: draft.clientId.trim(),
         clientSecret: draft.clientSecret.trim(),
       };
-      const headers = key.headers(JSON.stringify(body));
-      return (await providerAppsRegister({ client, path: { workspaceId }, body, headers })).data;
+      const request = { path: { workspaceId }, body };
+      return (await key.send(request, (keyed) => providerAppsRegister({ client, ...keyed }))).data;
     },
     onError: (error) => key.failed(error),
     onSuccess: (app) => {

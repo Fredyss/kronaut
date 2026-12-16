@@ -42,12 +42,11 @@ export interface ChatConnectProps {
 function useConnectChat({ workspaceId, provider, onConnected }: ChatConnectProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey();
+  const key = useWriteKey('create');
   return useMutation({
     mutationFn: async (chat: string) => {
-      const headers = key.headers(JSON.stringify({ provider, chat }));
-      const path = { workspaceId, provider };
-      return (await channelsConnectChat({ client, path, body: { chat }, headers })).data;
+      const request = { path: { workspaceId, provider }, body: { chat } };
+      return (await key.send(request, (keyed) => channelsConnectChat({ client, ...keyed }))).data;
     },
     onSuccess: async () => {
       key.done();

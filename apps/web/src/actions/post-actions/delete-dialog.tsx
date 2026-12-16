@@ -29,11 +29,11 @@ function deleteProblem(error: unknown): string {
 function useDelete(workspaceId: string, postId: string, onDeleted: () => void) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey();
+  const key = useWriteKey('delete');
   return useMutation({
     mutationFn: async () => {
       const path = { workspaceId, postId };
-      await postsDelete({ client, path, headers: key.headers(postId) });
+      await key.send({ path }, (keyed) => postsDelete({ client, ...keyed }));
     },
     onError: (error) => {
       key.failed(error);

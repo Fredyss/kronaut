@@ -32,18 +32,13 @@ function pickProblem(error: unknown): string {
 function usePickWrites({ workspaceId, selectionId, onClose }: PickChannelsProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey();
+  const key = useWriteKey('create');
   const path = { workspaceId, selectionId };
   const confirm = useMutation({
     mutationFn: async (accounts: readonly string[]) => {
       const body = { accounts: [...accounts].sort() };
       return (
-        await channelsSelectionConfirm({
-          client,
-          path,
-          body,
-          headers: key.headers(JSON.stringify({ selectionId, body })),
-        })
+        await key.send({ path, body }, (keyed) => channelsSelectionConfirm({ client, ...keyed }))
       ).data;
     },
     onSuccess: async ({ connected }) => {
