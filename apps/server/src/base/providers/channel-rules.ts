@@ -1,5 +1,5 @@
 import { accountPostType } from '@kronaut/compose';
-import type { ImageLimits, TextCounting, VideoLimits } from '@kronaut/core';
+import type { ImageLimits, MediaLimits, TextCounting, VideoLimits } from '@kronaut/core';
 import * as z from 'zod';
 import type { ProviderEntry } from './providers.ts';
 
@@ -25,6 +25,13 @@ export const PostTypeRulesSchema = z.object({
   text: z.array(TextLimitSchema),
   maxLinks: z.number().int().nullable(),
   forbiddenChars: z.string().optional(),
+  media: z.object({
+    minCount: z.number().int(),
+    maxCount: z.number().int(),
+    mixed: z.boolean(),
+    maxTotalBytes: z.number().int().nullable(),
+    image: z.object({ mimes: z.array(z.string()), maxBytes: z.number().int() }).nullable(),
+  }),
   imageAspect: z.object({ min: RatioSchema, max: RatioSchema }).nullable(),
   video: z
     .object({
@@ -51,6 +58,17 @@ export const CostSchema = z.object({
 function imageAspect(image: ImageLimits | undefined) {
   if (image?.minAspect === undefined || image.maxAspect === undefined) return null;
   return { min: { ...image.minAspect }, max: { ...image.maxAspect } };
+}
+
+function mediaRules(media: MediaLimits) {
+  const { minCount, maxCount, mixed, image } = media;
+  return {
+    minCount,
+    maxCount,
+    mixed,
+    maxTotalBytes: media.maxTotalBytes ?? null,
+    image: image === undefined ? null : { mimes: [...image.mimes], maxBytes: image.maxBytes },
+  };
 }
 
 function videoRules(video: VideoLimits | undefined) {
@@ -88,6 +106,7 @@ function postTypes(
         ...(postType.forbiddenChars === undefined
           ? {}
           : { forbiddenChars: postType.forbiddenChars }),
+        media: mediaRules(postType.media),
         imageAspect: imageAspect(postType.media.image),
         video: videoRules(postType.media.video),
         thread: postType.thread === undefined ? null : { maxItems: postType.thread.maxItems },

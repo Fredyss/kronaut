@@ -5252,6 +5252,72 @@
                                     }
                                   ]
                                 },
+                                "media": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "image": {
+                                      "anyOf": [
+                                        {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "maxBytes": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": -9007199254740991,
+                                              "type": "integer"
+                                            },
+                                            "mimes": {
+                                              "items": {
+                                                "type": "string"
+                                              },
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": [
+                                            "mimes",
+                                            "maxBytes"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "maxCount": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "maxTotalBytes": {
+                                      "anyOf": [
+                                        {
+                                          "maximum": 9007199254740991,
+                                          "minimum": -9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "minCount": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "mixed": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "minCount",
+                                    "maxCount",
+                                    "mixed",
+                                    "maxTotalBytes",
+                                    "image"
+                                  ],
+                                  "type": "object"
+                                },
                                 "text": {
                                   "items": {
                                     "additionalProperties": false,
@@ -5430,6 +5496,7 @@
                                 "id",
                                 "text",
                                 "maxLinks",
+                                "media",
                                 "imageAspect",
                                 "video",
                                 "thread",

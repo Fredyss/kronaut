@@ -49,6 +49,7 @@ const TELEGRAM_MEDIA: PostTypeSpec = {
     mixed: true,
     altText: NO_ALT_TEXT,
     aiLabel: false,
+    maxTotalBytes: REQUEST_MAX_BYTES,
   },
 };
 

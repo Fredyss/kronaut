@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertPublicSendOrder } from '../_kit/testing.ts';
-import { pinterestManifest } from './manifest.ts';
-import { PIN_MAX_TOTAL_BYTES } from './pin.ts';
+import { PIN_MAX_TOTAL_BYTES, pinterestManifest } from './manifest.ts';
 import {
   BOARD_ID,
   BOARD_PINS,

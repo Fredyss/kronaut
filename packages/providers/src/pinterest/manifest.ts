@@ -27,11 +27,15 @@ const WRITES_PER_MINUTE = 100;
 const description: readonly TextLimit[] = [{ counting: 'utf16', max: 800 }];
 const altText = { supported: true, required: false, maxLength: 500 };
 
+// Pinterest refuses a Pin whose images together pass this size.
+export const PIN_MAX_TOTAL_BYTES = 8_000_000;
+
 function images(minCount: number, maxCount: number): MediaLimits {
   return {
     minCount,
     maxCount,
     image: { mimes: ['image/jpeg', 'image/png'], maxBytes: 8_000_000 },
+    maxTotalBytes: PIN_MAX_TOTAL_BYTES,
     mixed: false,
     altText,
     aiLabel: false,

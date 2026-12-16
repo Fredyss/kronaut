@@ -23,7 +23,7 @@ One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime
   - `forbiddenChars`: characters the text of `main` items must not contain (YouTube: `<` and `>`). `validate()` reports `forbidden_characters`.
   - Escaping rules: LinkedIn commentary uses little-text backslash escaping.
   - Link, hashtag and mention rules. Bluesky facets use UTF-8 byte offsets, and its link cards are built by the client.
-  - Media limits: count, MIME, bytes, duration, aspect ranges, `altText`, `aiLabel` field name.
+  - Media limits: count, MIME, bytes, duration, aspect ranges, `altText`, `aiLabel` field name, and `maxTotalBytes` when the network caps the media of one post together (Pinterest 8 MB, Telegram 50 MB per request). The provider still enforces `maxTotalBytes` at publish. The channels list returns each post type's count, mixed flag, `maxTotalBytes` and image MIME types and size as `postTypes[].media`, so the composer reads them instead of keeping its own copy.
 - **Post types**
   - `postTypes[]`, each with:
     - `delivery api | reminder | unsupported`
