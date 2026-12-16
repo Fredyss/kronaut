@@ -315,7 +315,7 @@ describe('API key standing approvals', () => {
     expect(await within(await row('CI bot')).findByText('Ada on Mastodon')).toBeDefined();
   });
 
-  it('asks for the password on reauth_required and resends with the same key', async () => {
+  it('asks for the password on reauth_required and resends under a new key', async () => {
     let password = 0;
     const { posts } = mount({
       respond: (post, attempt) => {
@@ -344,7 +344,7 @@ describe('API key standing approvals', () => {
     expect(sent).toHaveLength(2);
     expect(sent[1]?.body).toEqual(sent[0]?.body);
     expect(sent[0]?.key).toMatch(/.+/);
-    expect(sent[1]?.key).toBe(sent[0]?.key);
+    expect(sent[1]?.key).not.toBe(sent[0]?.key);
     expect(posts.filter((post) => post.path === REAUTH).map((post) => post.body)).toEqual([
       { password: 'wrong' },
       { password: 'correct horse' },

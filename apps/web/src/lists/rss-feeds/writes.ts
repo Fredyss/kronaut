@@ -3,7 +3,6 @@ import { toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
@@ -59,28 +58,38 @@ export function useFeedWrites(workspaceId: string, feedId: string, onDeleted: ()
   const client = useApiClient();
   const settled = useInvalidate(workspaceId);
   const path = { workspaceId, feedId };
+  const pauseKey = useWriteKey('replace');
+  const removeKey = useWriteKey('delete');
   const pause = useMutation({
     mutationFn: async (paused: boolean) => {
-      const headers = idempotency(keyFor(null, feedId));
-      await rssFeedsUpdate({ client, path, body: { paused }, headers });
+      const body = { paused };
+      await pauseKey.send({ path, body }, (keyed) => rssFeedsUpdate({ client, ...keyed }));
     },
-    onSuccess: (_data, paused) =>
+    onSuccess: (_data, paused) => {
+      pauseKey.done();
       toast(
         paused ? settingsText.settings_feed_paused_toast() : settingsText.settings_feed_resumed(),
-      ),
-    onError: reportFailure,
+      );
+    },
+    onError: (error) => {
+      pauseKey.failed(error);
+      reportFailure(error);
+    },
     onSettled: settled,
   });
   const remove = useMutation({
     mutationFn: async () => {
-      const headers = idempotency(keyFor(null, feedId));
-      await rssFeedsDelete({ client, path, headers });
+      await removeKey.send({ path }, (keyed) => rssFeedsDelete({ client, ...keyed }));
     },
     onSuccess: () => {
+      removeKey.done();
       toast(settingsText.settings_feed_deleted());
       onDeleted();
     },
-    onError: reportFailure,
+    onError: (error) => {
+      removeKey.failed(error);
+      reportFailure(error);
+    },
     onSettled: settled,
   });
   return { pause, remove };
