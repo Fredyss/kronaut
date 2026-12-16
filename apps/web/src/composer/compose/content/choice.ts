@@ -62,11 +62,14 @@ function fileProblem({ image, maxTotalBytes }: PostType['media'], images: readon
     : null;
 }
 
-// The first post type in the manifest's order that takes this media, as the server's RSS picker does.
+// The first post type in the manifest's order whose rules take this media, files included, as the server's RSS picker does.
 export function choiceFor(channel: Channel, { images, video }: MediaFacts): PublishChoice {
   if (channel.status !== 'active' || channel.postTypes.length === 0) return { kind: 'unsupported' };
   const counted = { images: images.length, video };
-  const type = channel.postTypes.find((candidate) => takes(candidate, counted));
-  if (type === undefined) return refusal(channel.postTypes, counted);
-  return fileProblem(type.media, images) ?? { kind: 'ok', publishType: type.id };
+  const fitting = channel.postTypes.filter((candidate) => takes(candidate, counted));
+  const [first] = fitting;
+  if (first === undefined) return refusal(channel.postTypes, counted);
+  const type = fitting.find((candidate) => fileProblem(candidate.media, images) === null);
+  if (type === undefined) return fileProblem(first.media, images) ?? { kind: 'unsupported' };
+  return { kind: 'ok', publishType: type.id };
 }

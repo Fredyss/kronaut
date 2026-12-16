@@ -249,6 +249,21 @@ describe('limits the server enforces', () => {
     });
   });
 
+  it('tries the next post type when the first refuses the files', () => {
+    const [post] = on('mastodon').postTypes;
+    if (post === undefined) throw new Error('no Mastodon post type');
+    const small = {
+      ...post,
+      id: 'small',
+      media: { ...post.media, image: { mimes: ['image/png'], maxBytes: 1_000 } },
+    };
+    const account: Channel = { ...on('mastodon'), postTypes: [small, post] };
+    const big = images(1, { size: 2_000, type: 'image/png' });
+    expect(choiceFor(account, big)).toEqual({ kind: 'ok', publishType: 'post' });
+    const huge = images(1, { size: 20_000_000, type: 'image/png' });
+    expect(choiceFor(account, huge)).toEqual({ kind: 'image_too_large', maxBytes: 1_000 });
+  });
+
   it('marks a channel without post types as unsupported', () => {
     expect(choiceFor({ ...on('mastodon'), postTypes: [] }, images(0))).toEqual({
       kind: 'unsupported',
