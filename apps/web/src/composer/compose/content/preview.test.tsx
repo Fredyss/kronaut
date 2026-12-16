@@ -2,6 +2,7 @@
 import { toPlainText } from '@kronaut/compose/text';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mediaOf } from '../../../records/channels/testing/post-types.ts';
 import { channel, jpeg, mount, pickFiles, warmComposer } from '../testing.tsx';
 import type { PostEditorProps } from './editor.tsx';
 
@@ -35,11 +36,13 @@ const IG_TEXT = [{ counting: 'utf16', max: 2200 }];
 const CHANNELS = [
   channel('acct_bsky', 'bluesky', 'Ada on Bluesky'),
   channel('acct_li', 'linkedin', 'Ada on LinkedIn'),
+  channel('acct_th', 'threads', 'Ada on Threads'),
   {
     ...channel('acct_ig', 'instagram', 'Ada on Instagram'),
     handle: '@ada',
     postTypes: ['image', 'carousel'].map((id) => ({
       id,
+      media: mediaOf('instagram', id),
       text: IG_TEXT,
       maxLinks: null,
       imageAspect: IG_ASPECT,
@@ -118,14 +121,14 @@ describe('composer previews', () => {
     expect(textOf(instagram)).toBe(`Ada on Instagram ${published}`);
   });
 
-  it('shows four tiles and the hidden count on Bluesky', async () => {
+  it('shows four tiles and the hidden count in a short feed', async () => {
     start();
-    await select('Ada on Bluesky');
+    await select('Ada on Threads');
     write(paragraph('Cats'));
     pickFiles([1, 2, 3, 4, 5, 6].map((n) => jpeg(`cat-${n}.jpg`)));
-    const bluesky = await card('Ada on Bluesky');
-    await waitFor(() => expect(within(bluesky).getAllByRole('img')).toHaveLength(4));
-    expect(within(bluesky).getByText('+2')).toBeDefined();
+    const threads = await card('Ada on Threads');
+    await waitFor(() => expect(within(threads).getAllByRole('img')).toHaveLength(4));
+    expect(within(threads).getByText('+2')).toBeDefined();
   });
 
   it('crops the first Instagram image to the allowed aspect range', async () => {

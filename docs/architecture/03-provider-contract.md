@@ -1,6 +1,6 @@
 # Provider plugin contract
 
-One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime.ts` is server-only. The registries are hand-listed, with no codegen: a new provider is added to `packages/providers/src/manifests.ts` and `runtime.ts` for the server, and to `apps/web/src/base/providers/ui.ts` for the web. Contract: ADR-0032, ADR-0036.
+One folder per provider. `manifest.ts` is declarative and browser-safe; `runtime.ts` is server-only. The registries are hand-listed, with no codegen: a new provider is added to `packages/providers/src/manifests.ts` and `runtime.ts` for the server, and to `apps/web/src/base/providers/ui.ts` for the web, which holds only its name, badge colour and screen flags: the composer takes media limits and the post type from the channels list (`postTypes[].media`). Contract: ADR-0032, ADR-0036.
 
 **Manifest fields**
 

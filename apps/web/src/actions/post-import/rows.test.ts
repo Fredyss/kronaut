@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../records/channels/queries.ts';
+import { postTypesOf } from '../../records/channels/testing/post-types.ts';
 import type { CsvRecord } from './csv.ts';
 import type { MediaResult } from './media-fetch.ts';
 import { finishRow } from './media-rows.ts';
@@ -17,7 +18,7 @@ const ada: Channel = {
   accessExpiresAt: null,
   connectedAt: '2026-10-01T08:00:00.000Z',
   lastErrorCode: null,
-  postTypes: [],
+  postTypes: postTypesOf('bluesky'),
   requiredSettings: [],
   settingOptions: {},
   signature: null,
@@ -33,11 +34,18 @@ const ada: Channel = {
   insights: false,
 };
 const bob: Channel = { ...ada, id: 'acct_bob', handle: 'bob', displayName: 'Bob' };
-const twin: Channel = { ...ada, id: 'acct_twin', provider: 'mastodon', handle: 'bob' };
+const twin: Channel = {
+  ...ada,
+  id: 'acct_twin',
+  provider: 'mastodon',
+  handle: 'bob',
+  postTypes: postTypesOf('mastodon'),
+};
 const gram: Channel = {
   ...ada,
   id: 'acct_gram',
   provider: 'instagram',
+  postTypes: postTypesOf('instagram'),
   handle: 'gram',
   displayName: 'Gram',
 };
@@ -115,7 +123,13 @@ describe('row mapping', () => {
 
   it('decides a handle among the channels that can take the row', () => {
     const insta: Channel = { ...gram, id: 'acct_insta', handle: 'acme' };
-    const threads: Channel = { ...ada, id: 'acct_threads', provider: 'threads', handle: '@acme' };
+    const threads: Channel = {
+      ...ada,
+      id: 'acct_threads',
+      provider: 'threads',
+      handle: '@acme',
+      postTypes: postTypesOf('threads'),
+    };
     const pair = { ...context, channels: [insta, threads] };
     expect(map(record({ channels: '@acme' }), pair)).toMatchObject({
       row: { destinations: [{ accountId: 'acct_threads', publishType: 'post' }] },
@@ -241,7 +255,13 @@ describe('row mapping', () => {
 
   it('decides a handle among the channels that can take the media', () => {
     const insta: Channel = { ...gram, id: 'acct_insta', handle: 'acme' };
-    const threads: Channel = { ...ada, id: 'acct_threads', provider: 'threads', handle: '@acme' };
+    const threads: Channel = {
+      ...ada,
+      id: 'acct_threads',
+      provider: 'threads',
+      handle: '@acme',
+      postTypes: postTypesOf('threads'),
+    };
     const pair = { ...context, channels: [insta, threads] };
     expect(map(record({ channels: 'acme', media: JPEG }), pair, fetched)).toEqual({
       problems: [{ kind: 'handle_ambiguous', handle: 'acme' }],

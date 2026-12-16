@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mediaOf } from '../../../records/channels/testing/post-types.ts';
 import {
   channel,
   jpeg,
@@ -24,7 +25,14 @@ const CHANNELS = [
   channel('acct_bsky', 'bluesky', 'Ada on Bluesky'),
   {
     ...channel('acct_masto', 'mastodon', 'Ada on Mastodon'),
-    postTypes: [{ id: 'post', text: [{ counting: 'graphemes', max: 500 }], maxLinks: null }],
+    postTypes: [
+      {
+        id: 'post',
+        text: [{ counting: 'graphemes', max: 500 }],
+        maxLinks: null,
+        media: mediaOf('mastodon', 'post'),
+      },
+    ],
   },
 ];
 
