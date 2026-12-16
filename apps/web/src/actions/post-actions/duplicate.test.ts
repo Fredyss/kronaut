@@ -38,3 +38,9 @@ it('makes a second copy on purpose under a new key', async () => {
   await duplicate('post_kept');
   expect(keys[1]).not.toBe(keys[0]);
 });
+
+it('joins a second click while the copy is in flight', async () => {
+  const { keys, duplicate } = run([copy]);
+  await Promise.all([duplicate('post_twice'), duplicate('post_twice')]);
+  expect(keys).toHaveLength(1);
+});

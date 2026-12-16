@@ -23,7 +23,17 @@ function keyOf(workspaceId: string, postId: string): WriteKey {
   return known;
 }
 
-export async function duplicatePost(run: DuplicateRun): Promise<void> {
+const running = new Map<string, Promise<void>>();
+
+// A click while the copy is in flight joins it; a second request under the same key would be refused.
+export function duplicatePost(run: DuplicateRun): Promise<void> {
+  const id = `${run.workspaceId}:${run.postId}`;
+  const pending = running.get(id) ?? copy(run).finally(() => running.delete(id));
+  running.set(id, pending);
+  return pending;
+}
+
+async function copy(run: DuplicateRun): Promise<void> {
   const { client, queryClient, workspaceId, postId } = run;
   const key = keyOf(workspaceId, postId);
   try {
