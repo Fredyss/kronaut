@@ -1,9 +1,9 @@
 import { postsTagsReplace, tagsCreate } from '@kronaut/sdk';
 import { Label, toast } from '@kronaut/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorStatus } from '../../base/api/errors.ts';
+import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { type Post, postsKey } from '../../records/posts/queries.ts';
@@ -42,17 +42,31 @@ function reportCreateFailure(error: unknown): void {
   else reportFailure(error);
 }
 
+type TagsQuery = ReturnType<typeof tagsQuery>;
+
+async function existingTag(queryClient: QueryClient, query: TagsQuery, name: string) {
+  const tags = await queryClient.fetchQuery({ ...query, staleTime: 0 });
+  return tags.find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+}
+
 export function useCreateTag(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  // The picker outlives each create, so the key needs a time limit; tag names are unique, so a
-  // re-create after the window is refused with tag_exists, never duplicated.
+  // The picker outlives each create, so the key needs a time limit. Tag names are unique, so a
+  // re-create after the window is refused with tag_exists; the tag it names is then the answer.
   const key = useWriteKey({ repeatable: true });
   return useMutation({
     mutationFn: async (name: string) => {
       const body = { name, color: FIRST_COLOR };
       const headers = key.headers(JSON.stringify(body));
-      return (await tagsCreate({ client, path: { workspaceId }, body, headers })).data;
+      try {
+        return (await tagsCreate({ client, path: { workspaceId }, body, headers })).data;
+      } catch (error) {
+        if (errorCode(error) !== 'tag_exists') throw error;
+        const known = await existingTag(queryClient, tagsQuery(client, workspaceId), name);
+        if (known === undefined) throw error;
+        return known;
+      }
     },
     onSuccess: () => key.done(),
     onError: (error) => {
