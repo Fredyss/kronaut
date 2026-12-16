@@ -1,11 +1,13 @@
 import { toApiRequestError } from '@kronaut/sdk';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { writeKey } from './write-key.ts';
 
 const key = (headers: { 'Idempotency-Key': string }) => headers['Idempotency-Key'];
 const answered = (status: number) => toApiRequestError(undefined, status);
 
 describe('writeKey', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('keeps the key after a lost answer, so the resend replays', () => {
     const write = writeKey();
     const first = key(write.headers('a'));
@@ -78,5 +80,36 @@ describe('writeKey', () => {
     expect(second).not.toBe(first);
     write.failed(answered(422));
     expect(key(write.headers('b'))).not.toBe(second);
+  });
+
+  describe('retry window', () => {
+    const at = (time: string) => vi.setSystemTime(new Date(`2026-12-16T${time}Z`));
+
+    it('replays within ten minutes of the last attempt and starts over after', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const write = writeKey();
+      at('10:00:00');
+      const first = key(write.headers('a'));
+      write.failed(answered(0));
+      at('10:09:00');
+      expect(key(write.headers('a'))).toBe(first);
+      write.failed(answered(0));
+      at('10:18:00');
+      expect(key(write.headers('a'))).toBe(first);
+      write.failed(answered(0));
+      at('10:28:00');
+      expect(key(write.headers('a'))).not.toBe(first);
+    });
+
+    it('counts the window from when the attempt failed, not when it was sent', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const write = writeKey();
+      at('10:00:00');
+      const first = key(write.headers('a'));
+      at('10:04:00');
+      write.failed(answered(0));
+      at('10:13:00');
+      expect(key(write.headers('a'))).toBe(first);
+    });
   });
 });
