@@ -29,7 +29,9 @@ function useInvalidate(workspaceId: string) {
 export function useSaveFeed(workspaceId: string, feedId: string | null, onDone: () => void) {
   const client = useApiClient();
   const settled = useInvalidate(workspaceId);
-  const key = useWriteKey();
+  const create = useWriteKey();
+  const update = useWriteKey({ repeatable: true });
+  const key = feedId === null ? create : update;
   return useMutation({
     mutationFn: async (input: FeedBody) => {
       const body = { ...input, channelIds: [...input.channelIds] };

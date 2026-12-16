@@ -36,7 +36,9 @@ function shared(draft: ShortenerDraft) {
 export function useSaveShortener(workspaceId: string, connected: boolean, onDone: () => void) {
   const client = useApiClient();
   const store = useStore(workspaceId);
-  const key = useWriteKey();
+  const create = useWriteKey();
+  const update = useWriteKey({ repeatable: true });
+  const key = connected ? update : create;
   return useMutation({
     mutationFn: async (draft: ShortenerDraft): Promise<Shortener> => {
       const path = { workspaceId };

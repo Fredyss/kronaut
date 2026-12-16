@@ -2,7 +2,7 @@
 import { toast } from '@kronaut/ui';
 import { cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { keysAcrossLostAnswer } from '../../base/api/testing.tsx';
+import { keysAcrossLostAnswer, ok, tenMinutesPass } from '../../base/api/testing.tsx';
 import { useSaveFeed } from './writes.ts';
 
 vi.mock('@kronaut/ui', async (original) => ({
@@ -13,6 +13,7 @@ vi.mock('@kronaut/ui', async (original) => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 const feed = {
@@ -35,4 +36,18 @@ it('leaves a refused save to the dialog, without a toast', async () => {
   const save = () => useSaveFeed('ws_1', null, () => undefined);
   await expect(keysAcrossLostAnswer(save, feed, refused)).rejects.toThrow();
   expect(toast).not.toHaveBeenCalled();
+});
+
+it('resends a new feed under the same key however late', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const save = () => useSaveFeed('ws_1', null, () => undefined);
+  const keys = await keysAcrossLostAnswer(save, feed, ok, tenMinutesPass);
+  expect(keys[1]).toBe(keys[0]);
+});
+
+it('sends the same feed settings again under a new key ten minutes after a lost answer', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const save = () => useSaveFeed('ws_1', 'feed_1', () => undefined);
+  const keys = await keysAcrossLostAnswer(save, feed, ok, tenMinutesPass);
+  expect(keys[1]).not.toBe(keys[0]);
 });
