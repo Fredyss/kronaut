@@ -6,7 +6,7 @@ import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../base/http/errors.ts';
 import { blocksRepeats } from '../../base/providers/providers.ts';
 import { actAs, type Owned, OwnerLost } from '../../flow/posts/owner/owner.ts';
-import type { OwnerEnv } from '../../flow/posts/owner/owner-schedule.ts';
+import type { OwnerEnv } from '../../flow/posts/owner/turn.ts';
 import { type JobDeps, sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 import { freeSlots, lockQueues } from '../../steps/queue/slots.ts';
 import { fillSlot } from './copy.ts';

@@ -7,6 +7,7 @@ import {
   type StepEffect,
 } from '@kronaut/core';
 import * as z from 'zod';
+import { retryable, transient } from '../_kit/failure.ts';
 import { readJson, send, tryJson } from '../_kit/http.ts';
 import { MASTODON_SCOPES } from './manifest.ts';
 
@@ -55,14 +56,6 @@ export async function errorCode(response: ProviderHttpResponse): Promise<string 
   const parsed = errorBody.safeParse(await tryJson(response));
   if (!parsed.success) return undefined;
   return ERROR_CODE.test(parsed.data.error) ? parsed.data.error : undefined;
-}
-
-export function retryable(status: number): boolean {
-  return status >= 500 || status === 429;
-}
-
-export function transient(status: number): ProviderFailure {
-  return new ProviderFailure({ kind: 'transient', detail: `http_${status}` });
 }
 
 export interface JsonCall<T> {

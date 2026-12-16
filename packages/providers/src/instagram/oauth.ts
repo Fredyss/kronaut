@@ -1,10 +1,10 @@
 import type { BaseContext } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent, transient } from '../_kit/failure.ts';
 import { readJson, send } from '../_kit/http.ts';
-import { permanent, transient } from '../_kit/meta-graph.ts';
 import { INSTAGRAM_SCOPES } from './manifest.ts';
 
-export { graphGet, longLivedToken, permanent } from '../_kit/meta-graph.ts';
+export { graphGet, longLivedToken } from '../_kit/meta-graph.ts';
 
 export const AUTHORIZE_URL = 'https://www.instagram.com/oauth/authorize';
 const TOKEN_URL = 'https://api.instagram.com/oauth/access_token';

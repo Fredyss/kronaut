@@ -1,6 +1,6 @@
 import type { MediaRef, PublishInput, PublishItem } from '@kronaut/core';
 import * as z from 'zod';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { checkImageFile, planOf } from '../_kit/meta-input.ts';
 import { type LinkedinSettings, linkedinManifest } from './manifest.ts';
 import { authorUrn, memberId } from './oauth.ts';

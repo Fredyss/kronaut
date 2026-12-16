@@ -10,7 +10,9 @@ import type {
 } from '@kronaut/core';
 import { ProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
+import { retryable, transient } from '../_kit/failure.ts';
 import { readJson, send } from '../_kit/http.ts';
+import { callbackCode } from '../_kit/oauth-callback.ts';
 import { splitScopes } from '../_kit/oauth-token.ts';
 import { pkcePair } from '../_kit/pkce.ts';
 import {
@@ -20,10 +22,8 @@ import {
   instanceOrigin,
   originOf,
   permanent,
-  retryable,
   SCOPE,
   secretOf,
-  transient,
 } from './api.ts';
 import { readCapabilities } from './capabilities.ts';
 
@@ -145,9 +145,7 @@ export async function connectFinish(
 ): Promise<readonly ConnectedAccount<MastodonCredentials>[]> {
   const pending = pendingState.safeParse(input.pending);
   if (!pending.success) throw permanent('pending_invalid');
-  if (input.params.error !== undefined) throw permanent('authorization_denied');
-  const code = input.params.code;
-  if (code === undefined || code === '') throw permanent('code_missing');
+  const code = callbackCode(input.params);
   const origin = originOf(input.app);
   const host = new URL(origin).host;
 

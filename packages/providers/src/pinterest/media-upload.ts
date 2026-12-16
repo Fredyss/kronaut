@@ -1,8 +1,8 @@
 import { type MediaRef, ProviderFailure, type PublishContext } from '@kronaut/core';
 import * as z from 'zod';
 import { callJson, isSuccess } from '../_kit/call.ts';
+import { permanent } from '../_kit/failure.ts';
 import { send } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { multipart } from '../_kit/multipart.ts';
 import { bodyFailure } from './errors.ts';
 import { API_BASE } from './oauth.ts';

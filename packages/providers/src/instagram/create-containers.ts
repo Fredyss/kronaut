@@ -1,8 +1,8 @@
 import type { MediaRef, PublishContext, PublishItem } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent } from '../_kit/failure.ts';
 import { idField, type Plan, type State } from '../_kit/meta-container-state.ts';
 import { graph } from './graph-call.ts';
-import { permanent } from './oauth.ts';
 import type { Input } from './publish-input.ts';
 
 const created = z.looseObject({ id: idField });

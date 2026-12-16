@@ -6,7 +6,8 @@ import type {
   ConnectStartInput,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
+import { callbackCode, requireScopes } from '../_kit/oauth-callback.ts';
 import { appSecret, splitScopes } from '../_kit/oauth-token.ts';
 import { pkcePair } from '../_kit/pkce.ts';
 import { channelProfile, listChannels } from './channel.ts';
@@ -41,13 +42,6 @@ export async function connectStart(
   return { authorizationUrl: url.toString(), pending: { verifier } };
 }
 
-function callbackCode(params: Readonly<Record<string, string>>): string {
-  if (params.error !== undefined) throw permanent('authorization_denied');
-  const code = params.code ?? '';
-  if (code === '') throw permanent('code_missing');
-  return code;
-}
-
 export async function connectFinish(
   ctx: BaseContext,
   input: ConnectFinishInput,
@@ -64,9 +58,7 @@ export async function connectFinish(
   });
   if (token.refresh_token === undefined) throw permanent('refresh_token_missing');
   const grantedScopes = splitScopes(token.scope);
-  if (!REQUIRED_SCOPES.every((scope) => grantedScopes.includes(scope))) {
-    throw permanent('scope_missing');
-  }
+  requireScopes(grantedScopes, REQUIRED_SCOPES);
   const accessExpiresAt = ctx.now().add({ seconds: token.expires_in });
   const refreshExpiresAt = refreshExpiry(ctx.now(), token);
   const credentials = { accessToken: token.access_token, refreshToken: token.refresh_token };

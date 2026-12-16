@@ -1,15 +1,14 @@
 import { encodePublicId } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { lockCurrent } from '../../access/post-access/locks.ts';
-import { postUnits } from '../../access/post-access/units.ts';
 import { actAs, OwnerLost, ownerActing } from '../../flow/posts/owner/owner.ts';
 import {
   newestRequest,
   type OwnerEnv,
+  openTurn,
   QUEUE,
-  scheduleOrRequest,
-} from '../../flow/posts/owner/owner-schedule.ts';
+  resumeTurn,
+} from '../../flow/posts/owner/turn.ts';
 import type { FeedRef } from './audit.ts';
 import { type ItemPost, type PostingFeed, scheduleOrKeep } from './item.ts';
 import type { ItemOutcome } from './seen.ts';
@@ -75,16 +74,8 @@ async function scheduleApproved(trx: TenantDb, r: Revisit, item: Waiting): Promi
     { ...r.feed, owner_grant_id: null },
     env.now,
   );
-  const locked = await lockCurrent(trx, env.workspaceId, item.post_id);
-  const units = await postUnits(trx, env.workspaceId, locked);
-  acting.decide(
-    'posts:schedule',
-    { workspaceId: env.workspaceId, postId: locked.id, units },
-    'approved',
-  );
-  await actAs(trx, acting.actor);
-  const turn = { env, acting, locked, units };
-  return await scheduleOrKeep(trx, locked.id, () => scheduleOrRequest(trx, turn, QUEUE));
+  const turn = await openTurn(trx, env, acting, item.post_id);
+  return await scheduleOrKeep(trx, item.post_id, () => resumeTurn(trx, turn, QUEUE, 'feed'));
 }
 
 // Only an approval is acted on; a request someone closed leaves the post a draft to follow up by hand.

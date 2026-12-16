@@ -1,7 +1,8 @@
 import type { BaseContext } from '@kronaut/core';
 import * as z from 'zod';
+import { retryable, transient } from '../_kit/failure.ts';
 import { send, tryJson } from '../_kit/http.ts';
-import { apiUrl, instanceOrigin, permanent, retryable, transient } from './api.ts';
+import { apiUrl, instanceOrigin, permanent } from './api.ts';
 
 const count = z
   .number()

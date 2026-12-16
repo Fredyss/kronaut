@@ -5,7 +5,8 @@ import type {
   ConnectStart,
   ConnectStartInput,
 } from '@kronaut/core';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
+import { callbackCode, requireScopes } from '../_kit/oauth-callback.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { accountProfile, listPublicBoards, readUserAccount } from './boards.ts';
 import { AUTHORIZE_URL, exchangeCode, type PinterestCredentials, SCOPES } from './oauth.ts';
@@ -24,13 +25,6 @@ export async function connectStart(
   return { authorizationUrl: url.toString(), pending: {} };
 }
 
-function callbackCode(params: Readonly<Record<string, string>>): string {
-  if (params.error !== undefined) throw permanent('authorization_denied');
-  const code = params.code ?? '';
-  if (code === '') throw permanent('code_missing');
-  return code;
-}
-
 export async function connectFinish(
   ctx: BaseContext,
   input: ConnectFinishInput,
@@ -41,8 +35,7 @@ export async function connectFinish(
     code: callbackCode(input.params),
     redirectUri: input.redirectUri,
   });
-  if (!SCOPES.every((scope) => issued.grantedScopes.includes(scope)))
-    throw permanent('scope_missing');
+  requireScopes(issued.grantedScopes, SCOPES);
   const token = issued.credentials.accessToken;
   const user = await readUserAccount(ctx, token);
   const boards = await listPublicBoards(ctx, token);

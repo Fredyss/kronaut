@@ -6,7 +6,8 @@ import type {
   ConnectStartInput,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
+import { callbackCode, requireScopes } from '../_kit/oauth-callback.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { callApi } from './api.ts';
 import { AUTHORIZE_URL, issued, requestToken, SCOPES, type TiktokCredentials } from './oauth.ts';
@@ -30,13 +31,6 @@ export async function connectStart(
   url.searchParams.set('redirect_uri', input.redirectUri);
   url.searchParams.set('state', input.state);
   return { authorizationUrl: url.toString(), pending: {} };
-}
-
-function callbackCode(params: Readonly<Record<string, string>>): string {
-  if (params.error !== undefined) throw permanent('authorization_denied');
-  const code = params.code ?? '';
-  if (code === '') throw permanent('code_missing');
-  return code;
 }
 
 async function displayName(ctx: BaseContext, token: string, openId: string): Promise<string> {
@@ -66,8 +60,7 @@ export async function connectFinish(
     'code_exchange_failed',
   );
   const credentials = issued(ctx, token);
-  if (!SCOPES.every((scope) => credentials.grantedScopes.includes(scope)))
-    throw permanent('scope_missing');
+  requireScopes(credentials.grantedScopes, SCOPES);
   return [
     {
       ...credentials,

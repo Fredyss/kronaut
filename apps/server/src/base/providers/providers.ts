@@ -46,6 +46,17 @@ export function blocksRepeats(registry: ProviderRegistry, provider: string): boo
   return repeatIssue(registry, provider) !== null;
 }
 
+export function feedIssues(
+  registry: ProviderRegistry,
+  destinations: readonly { readonly provider: string }[],
+): { path: string; code: string }[] {
+  return destinations.flatMap(({ provider }, index) =>
+    isManualOnly(registry, provider)
+      ? [{ path: `destinations.${index}`, code: 'channel_manual_only' }]
+      : [],
+  );
+}
+
 export function repeatIssues(
   registry: ProviderRegistry,
   destinations: readonly { readonly provider: string }[],

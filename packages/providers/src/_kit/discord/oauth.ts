@@ -6,8 +6,10 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { isSuccess } from '../call.ts';
+import { permanent } from '../failure.ts';
 import { readJson, send, tryJson } from '../http.ts';
-import { permanent } from '../meta-graph.ts';
+import { callbackCode } from '../oauth-callback.ts';
+
 import { appSecret } from '../oauth-token.ts';
 
 const AUTHORIZE_URL = 'https://discord.com/oauth2/authorize';
@@ -33,9 +35,7 @@ export async function exchangeCode<T>(
   input: ConnectFinishInput,
   schema: z.ZodType<T>,
 ): Promise<T> {
-  if (input.params.error !== undefined) throw permanent('authorization_denied');
-  const code = input.params.code ?? '';
-  if (code === '') throw permanent('code_missing');
+  const code = callbackCode(input.params);
   const response = await send(ctx, 'private', TOKEN_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },

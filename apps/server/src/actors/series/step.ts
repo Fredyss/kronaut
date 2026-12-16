@@ -2,23 +2,16 @@ import { nextOccurrence, occurrenceAt, type RulePosition, resolveLocal } from '@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
-import { destinationRows, lockCurrent } from '../../access/post-access/locks.ts';
-import { postUnits } from '../../access/post-access/units.ts';
-import { HttpError } from '../../base/http/errors.ts';
 import { plainLocal } from '../../base/http/time.ts';
-import { repeatIssues } from '../../base/providers/providers.ts';
 import { clonePost } from '../../flow/posts/draft/clone.ts';
-import { actAs, ownerActing } from '../../flow/posts/owner/owner.ts';
+import { ownerActing } from '../../flow/posts/owner/owner.ts';
 import {
   type LocalAt,
-  needsRequest,
-  newestRequest,
   type OwnerEnv,
   type OwnerTurn,
-  requestAsOwner,
-  scheduleAsOwner,
-  scheduleOrRequest,
-} from '../../flow/posts/owner/owner-schedule.ts';
+  openTurn,
+  takeTurn,
+} from '../../flow/posts/owner/turn.ts';
 import { closeRequest } from '../../steps/approvals/locked.ts';
 import {
   latestOccurrence,
@@ -108,27 +101,10 @@ function intendedSchedule(latest: Occurrence): LocalAt | null {
 }
 
 // Someone can add a channel that forbids repeats to an occurrence after the series started; the 4xx pauses it.
-async function refuseBlockedRepeat(trx: TenantDb, { env, locked }: Turn): Promise<void> {
-  const rows = await destinationRows(trx, env.workspaceId, locked.id).execute();
-  const details = repeatIssues(env.providers, rows);
-  if (details.length > 0) {
-    throw new HttpError('preflight_failed', 'The post did not pass preflight.', { details });
-  }
-}
-
-// A request someone rejected, withdrew or voided is theirs to follow up; the job asks only once.
 async function settleDraft(trx: TenantDb, turn: Turn): Promise<StepOutcome> {
-  const { env, locked, latest } = turn;
-  const at = intendedSchedule(latest);
-  if (latest.publish_summary !== 'draft' || at === null) return 'idle';
-  await refuseBlockedRepeat(trx, turn);
-  const newest = await newestRequest(trx, env.workspaceId, locked.id);
-  if (newest?.state === 'approved') return await scheduleOrRequest(trx, turn, at);
-  if (!(await needsRequest(trx, turn, latest.agent_dirty))) {
-    return await scheduleAsOwner(trx, turn, at);
-  }
-  if (newest !== undefined) return 'idle';
-  return await requestAsOwner(trx, turn, at);
+  const at = intendedSchedule(turn.latest);
+  if (turn.latest.publish_summary !== 'draft' || at === null) return 'idle';
+  return await takeTurn(trx, turn, at, 'repeat');
 }
 
 export async function stepSeries(
@@ -140,13 +116,10 @@ export async function stepSeries(
   const found = await latestOccurrence(trx, workspaceId, row.id);
   if (found === undefined) return await end(trx, env, row, 'occurrences_deleted');
   const acting = await ownerActing(trx, workspaceId, row, now);
-  const locked = await lockCurrent(trx, workspaceId, found.id);
+  const opened = await openTurn(trx, env, acting, found.id);
   const latest = await latestOccurrence(trx, workspaceId, row.id);
   if (latest?.id !== found.id) return 'idle';
-  const units = await postUnits(trx, workspaceId, locked);
-  acting.decide('posts:schedule', { workspaceId, postId: locked.id, units }, 'approved');
-  await actAs(trx, acting.actor);
-  const turn: Turn = { env, row, acting, locked, units, latest };
+  const turn: Turn = { ...opened, row, latest };
   const at = await occurrenceInstant(trx, workspaceId, row, latest);
   if (at !== null && Temporal.Instant.compare(at, now) <= 0) return await advancePast(trx, turn);
   return await settleDraft(trx, turn);

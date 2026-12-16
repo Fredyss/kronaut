@@ -8,8 +8,8 @@ import type {
 import * as z from 'zod';
 import { channelUrl, DISCORD_API, snowflake } from '../_kit/discord/api.ts';
 import { authorizeUrl, exchangeCode } from '../_kit/discord/oauth.ts';
+import { permanent } from '../_kit/failure.ts';
 import { readJson } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { appSecret, splitScopes } from '../_kit/oauth-token.ts';
 import { botGet, type DiscordBotCredentials } from './bot.ts';
 import { DISCORD_BOT_SCOPES } from './manifest.ts';

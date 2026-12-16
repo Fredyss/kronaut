@@ -7,9 +7,9 @@ import {
   type VerifyOutcome,
 } from '@kronaut/core';
 import * as z from 'zod';
+import { permanent } from '../_kit/failure.ts';
 import { readJson, send } from '../_kit/http.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { graphBodyFailure, graphCall } from './graph.ts';
 import { reelPolling } from './manifest.ts';

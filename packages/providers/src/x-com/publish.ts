@@ -1,8 +1,8 @@
 import type { PublishContext, PublishInput, PublishItem, PublishOutcome } from '@kronaut/core';
 import * as z from 'zod';
 import { callJson } from '../_kit/call.ts';
+import { permanent } from '../_kit/failure.ts';
 import { itemPath } from '../_kit/items.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
 import { X_ID } from './connect.ts';
 import { failureFromBody } from './errors.ts';

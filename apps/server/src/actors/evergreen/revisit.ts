@@ -1,14 +1,9 @@
 import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { lockCurrent } from '../../access/post-access/locks.ts';
-import { postUnits } from '../../access/post-access/units.ts';
 import { plainLocal } from '../../base/http/time.ts';
-import { actAs, ownerActing } from '../../flow/posts/owner/owner.ts';
-import {
-  newestRequest,
-  type OwnerEnv,
-  scheduleOrRequest,
-} from '../../flow/posts/owner/owner-schedule.ts';
+import { ownerActing } from '../../flow/posts/owner/owner.ts';
+import { type OwnerEnv, openTurn, resumeTurn } from '../../flow/posts/owner/turn.ts';
 import { closeRequest } from '../../steps/approvals/locked.ts';
 import type { ChannelScope } from './pool.ts';
 
@@ -66,15 +61,6 @@ export async function settleCopy(trx: TenantDb, env: OwnerEnv, copy: WaitingCopy
   const scheduleTz = copy.schedule_tz;
   if (scheduleLocal === null || scheduleTz === null) return 'idle' as const;
   const acting = await ownerActing(trx, workspaceId, copy, now);
-  const locked = await lockCurrent(trx, workspaceId, copy.copy_id);
-  const units = await postUnits(trx, workspaceId, locked);
-  acting.decide('posts:schedule', { workspaceId, postId: locked.id, units }, 'approved');
-  await actAs(trx, acting.actor);
-  const newest = await newestRequest(trx, workspaceId, locked.id);
-  if (newest?.state !== 'approved') return 'idle' as const;
-  return await scheduleOrRequest(
-    trx,
-    { env, acting, locked, units },
-    { scheduleLocal, scheduleTz },
-  );
+  const turn = await openTurn(trx, env, acting, copy.copy_id);
+  return await resumeTurn(trx, turn, { scheduleLocal, scheduleTz }, 'repeat');
 }

@@ -40,7 +40,7 @@ function bodyOf(at: OwnerAt, expectedVersion: number) {
 
 const ownerLost = () => new OwnerLost();
 
-export async function scheduleAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
+async function scheduleAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
   const { env, locked, units, acting } = turn;
   const { workspaceId } = env;
   const scope = { workspaceId, locked, units };

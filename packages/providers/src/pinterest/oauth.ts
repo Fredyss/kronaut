@@ -7,8 +7,8 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { isSuccess } from '../_kit/call.ts';
+import { permanent, retryable, transient } from '../_kit/failure.ts';
 import { readJson } from '../_kit/http.ts';
-import { permanent } from '../_kit/meta-graph.ts';
 import { appSecret, basicAuth, postForm, splitScopes } from '../_kit/oauth-token.ts';
 import { API_BASE } from './endpoints.ts';
 import { PINTEREST_SCOPES } from './manifest.ts';
@@ -43,14 +43,6 @@ export interface CodeGrant {
 }
 
 const SCOPE_SEPARATOR = /[\s,]+/;
-
-function retryable(status: number): boolean {
-  return status === 429 || status >= 500;
-}
-
-function transient(status: number): ProviderFailure {
-  return new ProviderFailure({ kind: 'transient', detail: `http_${status}` });
-}
 
 function refreshExpiry(
   now: Temporal.Instant,

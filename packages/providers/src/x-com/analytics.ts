@@ -13,7 +13,7 @@ import {
 import * as z from 'zod';
 import { countOf, NOT_FOUND, PostResults } from '../_kit/analytics.ts';
 import { callJson } from '../_kit/call.ts';
-import { permanent } from '../_kit/meta-graph.ts';
+import { permanent } from '../_kit/failure.ts';
 import { profileOf, readMe, X_ID } from './connect.ts';
 import { failureFromBody, problemName } from './errors.ts';
 import { xManifest } from './manifest.ts';
