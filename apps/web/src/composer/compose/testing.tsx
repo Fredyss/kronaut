@@ -3,6 +3,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { postTypesOf } from '../../records/channels/testing/post-types.ts';
 import { docText, textToParagraphs, toDoc } from '../../records/posts/doc.ts';
 import type { PostEditorProps } from './content/editor.tsx';
 
@@ -33,61 +34,6 @@ export function pickFiles(files: readonly File[]): void {
 const ME = {
   user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
   workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
-};
-
-const BLUESKY_TEXT = [
-  { counting: 'graphemes', max: 300 },
-  { counting: 'utf8-bytes', max: 3000 },
-];
-const DISCORD_RULES = [
-  {
-    id: 'message',
-    text: [{ counting: 'utf16', max: 2000 }],
-    maxLinks: null,
-    imageAspect: null,
-    video: null,
-  },
-];
-const RULES: Record<string, unknown[]> = {
-  bluesky: [{ id: 'post', text: BLUESKY_TEXT, maxLinks: null, imageAspect: null, video: null }],
-  discord: DISCORD_RULES,
-  discord_bot: DISCORD_RULES,
-  pinterest: [
-    {
-      id: 'pin',
-      text: [{ counting: 'utf16', max: 800 }],
-      maxLinks: null,
-      imageAspect: null,
-      video: null,
-    },
-  ],
-  threads: [
-    {
-      id: 'post',
-      text: [{ counting: 'threads', max: 500 }],
-      maxLinks: 5,
-      imageAspect: null,
-      video: null,
-    },
-  ],
-  youtube: [
-    {
-      id: 'video',
-      text: [{ counting: 'utf8-bytes', max: 5000 }],
-      forbiddenChars: '<>',
-      maxLinks: null,
-      imageAspect: null,
-      video: {
-        mimes: ['video/mp4'],
-        maxBytes: 256_000_000_000,
-        minDurationMs: 3000,
-        maxDurationMs: 900_000,
-        aspect: null,
-        maxFrameRate: null,
-        maxPixels: null,
-      },
-    },
-  ],
 };
 
 const PREVIEWS: Record<string, string> = {
@@ -122,7 +68,7 @@ export function channel(id: string, provider: string, displayName: string) {
     accessExpiresAt: null,
     connectedAt: '2026-10-01T08:00:00.000Z',
     lastErrorCode: null,
-    postTypes: RULES[provider] ?? [],
+    postTypes: postTypesOf(provider),
     requiredSettings: REQUIRED[provider] ?? [],
     settingOptions: provider === 'pinterest' ? { boardId: BOARDS } : {},
     preview: PREVIEWS[provider] ?? 'short-feed',

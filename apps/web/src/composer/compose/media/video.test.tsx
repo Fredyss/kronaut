@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mediaOf } from '../../../records/channels/testing/post-types.ts';
 import { type Call, channel, jpeg, mount, pickFiles, warmComposer } from '../testing.tsx';
 import { checkVideo, type VideoMeta } from './video-rules.ts';
 
@@ -23,6 +24,7 @@ const MEDIA = '/v1/workspaces/ws_1/media';
 
 const REEL = {
   id: 'reel',
+  media: mediaOf('instagram', 'reel'),
   text: [{ counting: 'graphemes', max: 2200 }],
   maxLinks: null,
   imageAspect: null,
@@ -39,6 +41,7 @@ const REEL = {
 
 const THREADS_VIDEO = {
   id: 'video',
+  media: mediaOf('threads', 'video'),
   text: [{ counting: 'threads', max: 500 }],
   maxLinks: 5,
   imageAspect: null,
@@ -55,6 +58,7 @@ const THREADS_VIDEO = {
 
 const MASTODON_VIDEO = {
   id: 'video',
+  media: mediaOf('mastodon', 'video'),
   text: [{ counting: 'graphemes', max: 500 }],
   maxLinks: null,
   imageAspect: null,
@@ -71,6 +75,7 @@ const MASTODON_VIDEO = {
 
 const LINKEDIN_VIDEO = {
   id: 'video',
+  media: mediaOf('linkedin', 'video'),
   text: [{ counting: 'utf16', max: 3000 }],
   maxLinks: null,
   imageAspect: null,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../records/channels/queries.ts';
+import { postTypesOf } from '../../records/channels/testing/post-types.ts';
 import { docParagraphs } from '../../records/posts/doc.ts';
 import { editableBy } from '../../records/posts/post-editable.ts';
 import type { MediaAsset } from '../../records/posts/post-media.ts';
@@ -43,7 +44,7 @@ function post(fields: Record<string, unknown>): Post {
 }
 
 function channel(id: string, provider = 'bluesky', status = 'active'): Channel {
-  return { id, provider, status } as unknown as Channel;
+  return { id, provider, status, postTypes: postTypesOf(provider) } as unknown as Channel;
 }
 
 function asset(id: string, fields: Partial<MediaAsset> = {}): MediaAsset {
