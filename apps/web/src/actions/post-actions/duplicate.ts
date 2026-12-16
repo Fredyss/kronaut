@@ -1,7 +1,6 @@
 import { type Client, postsDuplicate } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import type { QueryClient } from '@tanstack/react-query';
-import { Temporal } from 'temporal-polyfill';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { type WriteKey, writeKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
@@ -15,18 +14,13 @@ export interface DuplicateRun {
   open(postId: string): Promise<void>;
 }
 
-const RETRY_WINDOW_MS = 10 * 60 * 1000;
-
-// A lost answer's key serves the retry; a click a window after the last attempt is a new copy on purpose.
-const keys = new Map<string, { readonly key: WriteKey; readonly at: number }>();
+const keys = new Map<string, WriteKey>();
 
 function keyOf(workspaceId: string, postId: string): WriteKey {
   const id = `${workspaceId}:${postId}`;
-  const now = Temporal.Now.instant().epochMilliseconds;
-  const known = keys.get(id);
-  const key = known !== undefined && now - known.at < RETRY_WINDOW_MS ? known.key : writeKey();
-  keys.set(id, { key, at: now });
-  return key;
+  const known = keys.get(id) ?? writeKey();
+  keys.set(id, known);
+  return known;
 }
 
 const running = new Map<string, Promise<void>>();
