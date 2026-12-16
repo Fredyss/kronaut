@@ -230,7 +230,7 @@ export function PostTags({
 }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey();
+  const key = useWriteKey({ repeatable: true });
   const save = useMutation({
     scope: { id: `post-tags:${post.id}` },
     mutationFn: async (tags: readonly PostTag[]) => {

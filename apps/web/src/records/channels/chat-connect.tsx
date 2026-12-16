@@ -50,6 +50,7 @@ function useConnectChat({ workspaceId, provider, onConnected }: ChatConnectProps
       return (await channelsConnectChat({ client, path, body: { chat }, headers })).data;
     },
     onSuccess: async () => {
+      key.done();
       toast(m.channels_connected());
       onConnected();
       await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });

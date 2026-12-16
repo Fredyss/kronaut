@@ -8,13 +8,19 @@ export interface WriteKey {
   done(): void;
 }
 
+export interface WriteKeyOptions {
+  readonly repeatable?: boolean;
+}
+
 const RETRY_WINDOW_MS = 10 * 60 * 1000;
 
 // A write whose answer was lost may have committed, so its key stays until done or the request
 // changes: a resend refused before the replay (409 in progress, 429, 401) must not drop it. A key
 // the server holds for a different request can never replay, so that refusal always drops it.
-// The key serves retries only: ten minutes after the last attempt, the same request is a new one.
-export function writeKey(): WriteKey {
+// A repeatable write (one that replaces a whole value or makes a copy) can be sent again on purpose
+// with the same body, so its key serves retries only: ten minutes after the last attempt, the same
+// request is a new one.
+export function writeKey({ repeatable = false }: WriteKeyOptions = {}): WriteKey {
   let keyed: Keyed | null = null;
   let uncertain = false;
   let last = 0;
@@ -24,7 +30,7 @@ export function writeKey(): WriteKey {
   };
   return {
     headers(fingerprint) {
-      if (Date.now() - last >= RETRY_WINDOW_MS) forget();
+      if (repeatable && Date.now() - last >= RETRY_WINDOW_MS) forget();
       last = Date.now();
       const next = keyFor(keyed, fingerprint);
       if (next !== keyed) uncertain = false;
@@ -41,7 +47,7 @@ export function writeKey(): WriteKey {
   };
 }
 
-export function useWriteKey(): WriteKey {
-  const [key] = useState(writeKey);
+export function useWriteKey(options: WriteKeyOptions = {}): WriteKey {
+  const [key] = useState(() => writeKey(options));
   return key;
 }
