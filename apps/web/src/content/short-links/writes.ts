@@ -3,7 +3,6 @@ import { toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
@@ -71,17 +70,20 @@ export function useSaveShortener(workspaceId: string, connected: boolean, onDone
 export function useRemoveShortener(workspaceId: string, onDone: () => void) {
   const client = useApiClient();
   const store = useStore(workspaceId);
+  const key = useWriteKey('delete');
   return useMutation({
     mutationFn: async () => {
-      const headers = idempotency(keyFor(null, workspaceId));
-      await linkShortenerRemove({ client, path: { workspaceId }, headers });
+      const path = { workspaceId };
+      await key.send({ path }, (keyed) => linkShortenerRemove({ client, ...keyed }));
     },
     onSuccess: () => {
+      key.done();
       store.put(null);
       toast(settingsText.settings_short_links_removed());
       onDone();
     },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
     onSettled: store.settled,

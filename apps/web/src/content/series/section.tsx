@@ -10,7 +10,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { useEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { useWallFormat } from '../../base/locale/format.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { useRuleText } from './rule-text.ts';
@@ -30,20 +30,19 @@ function seriesQuery(client: Client, path: SeriesScope) {
 type Series = SeriesStopResponse;
 type SeriesCall = typeof seriesStop | typeof seriesResume;
 
-function useSeriesAction(path: SeriesScope, call: SeriesCall) {
+export function useSeriesAction(path: SeriesScope, call: SeriesCall) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey('replace');
   return useMutation({
-    mutationFn: async (): Promise<Series> => {
-      keyed.current = keyFor(keyed.current, path.seriesId);
-      return (await call({ client, path, headers: idempotency(keyed.current) })).data;
-    },
+    mutationFn: async (): Promise<Series> =>
+      (await key.send({ path }, (keyed) => call({ client, ...keyed }))).data,
     onSuccess: (series) => {
-      keyed.current = null;
+      key.done();
       queryClient.setQueryData(seriesQuery(client, path).queryKey, series);
     },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
   });

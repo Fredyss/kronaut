@@ -4,24 +4,27 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { type Channel, channelsKey } from '../../records/channels/queries.ts';
 import { shortenerQuery } from './queries.ts';
 
-function useSetShortenLinks(workspaceId: string, channelId: string) {
+export function useSetShortenLinks(workspaceId: string, channelId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const key = useWriteKey('replace');
   return useMutation({
     mutationFn: async (shortenLinks: boolean) => {
-      const headers = idempotency(keyFor(null, channelId));
-      const path = { workspaceId, channelId };
-      await channelsSetShortenLinks({ client, path, body: { shortenLinks }, headers });
+      const request = { path: { workspaceId, channelId }, body: { shortenLinks } };
+      await key.send(request, (keyed) => channelsSetShortenLinks({ client, ...keyed }));
     },
-    onSuccess: (_data, on) =>
-      toast(on ? m.channels_shorten_links_on() : m.channels_shorten_links_off()),
+    onSuccess: (_data, on) => {
+      key.done();
+      toast(on ? m.channels_shorten_links_on() : m.channels_shorten_links_off());
+    },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) }),

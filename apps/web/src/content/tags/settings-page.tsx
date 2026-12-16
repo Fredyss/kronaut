@@ -12,8 +12,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { NameField } from '../../base/ui/name-field.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
@@ -38,7 +38,7 @@ function reportFailure(error: unknown): void {
   if (errorStatus(error) !== 401) toast(tagError(error), 'destructive');
 }
 
-function useTagWrites(workspaceId: string, tagId: string, onDeleted: () => void) {
+export function useTagWrites(workspaceId: string, tagId: string, onDeleted: () => void) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const path = { workspaceId, tagId };
@@ -47,25 +47,35 @@ function useTagWrites(workspaceId: string, tagId: string, onDeleted: () => void)
       queryClient.invalidateQueries({ queryKey: tagsKey(workspaceId) }),
       queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) }),
     ]);
+  const updateKey = useWriteKey('replace');
+  const removeKey = useWriteKey('delete');
   const update = useMutation({
     mutationFn: async (body: TagChange) => {
-      const headers = idempotency(keyFor(null, tagId));
-      await tagsUpdate({ client, path, body, headers });
+      await updateKey.send({ path, body }, (keyed) => tagsUpdate({ client, ...keyed }));
     },
-    onSuccess: () => toast(settingsText.settings_tag_saved()),
-    onError: reportFailure,
+    onSuccess: () => {
+      updateKey.done();
+      toast(settingsText.settings_tag_saved());
+    },
+    onError: (error) => {
+      updateKey.failed(error);
+      reportFailure(error);
+    },
     onSettled: settled,
   });
   const remove = useMutation({
     mutationFn: async () => {
-      const headers = idempotency(keyFor(null, tagId));
-      await tagsDelete({ client, path, headers });
+      await removeKey.send({ path }, (keyed) => tagsDelete({ client, ...keyed }));
     },
     onSuccess: () => {
+      removeKey.done();
       toast(settingsText.settings_tag_deleted());
       onDeleted();
     },
-    onError: reportFailure,
+    onError: (error) => {
+      removeKey.failed(error);
+      reportFailure(error);
+    },
     onSettled: settled,
   });
   return { update, remove };

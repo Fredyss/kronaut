@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { type Channel, channelsKey } from '../../records/channels/queries.ts';
 import { savedTextsKey, savedTextsQuery } from './saved-texts.ts';
@@ -15,17 +15,21 @@ interface SignatureSelectProps {
   readonly channel: Channel;
 }
 
-function useSetSignature(workspaceId: string, channelId: string) {
+export function useSetSignature(workspaceId: string, channelId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const key = useWriteKey('replace');
   return useMutation({
     mutationFn: async (savedTextId: string | null) => {
-      const headers = idempotency(keyFor(null, channelId));
-      const path = { workspaceId, channelId };
-      await channelsSetSignature({ client, path, body: { savedTextId }, headers });
+      const request = { path: { workspaceId, channelId }, body: { savedTextId } };
+      await key.send(request, (keyed) => channelsSetSignature({ client, ...keyed }));
     },
-    onSuccess: () => toast(m.channels_signature_saved()),
+    onSuccess: () => {
+      key.done();
+      toast(m.channels_signature_saved());
+    },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
     onSettled: () =>

@@ -7,7 +7,7 @@ import {
   tenMinutesPass,
   writeContract,
 } from '../../base/api/testing.tsx';
-import { useSaveShortener } from './writes.ts';
+import { useRemoveShortener, useSaveShortener } from './writes.ts';
 
 afterEach(() => {
   cleanup();
@@ -46,4 +46,8 @@ writeContract(() => useSaveShortener('ws_1', false, () => undefined).mutateAsync
 writeContract(() => useSaveShortener('ws_1', true, () => undefined).mutateAsync, {
   kind: 'replace',
   input: draft,
+});
+writeContract(() => useRemoveShortener('ws_1', () => undefined).mutateAsync, {
+  kind: 'delete',
+  input: undefined,
 });
