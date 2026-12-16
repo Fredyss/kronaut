@@ -18,7 +18,7 @@ const keys = new Map<string, WriteKey>();
 
 function keyOf(workspaceId: string, postId: string): WriteKey {
   const id = `${workspaceId}:${postId}`;
-  const known = keys.get(id) ?? writeKey();
+  const known = keys.get(id) ?? writeKey({ repeatable: true });
   keys.set(id, known);
   return known;
 }
