@@ -5,7 +5,7 @@ import { useApiClient } from '../../base/api/client.ts';
 
 import { m } from '../../base/locale/i18n.ts';
 import { approvalBody } from '../../composer/compose/submit/approval-body.ts';
-import type { ScheduleWhen } from '../../composer/compose/submit/submit.ts';
+import type { ScheduleWhen } from '../../composer/compose/submit/compose-input.ts';
 import { postRefusal } from '../../records/posts/refusal.ts';
 import { type PostScope, useApprovalCall } from './actions.ts';
 import { approvalErrorMessage } from './messages.ts';

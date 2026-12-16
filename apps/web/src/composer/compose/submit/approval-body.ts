@@ -1,4 +1,4 @@
-import type { ComposeWhen } from './submit.ts';
+import type { ComposeWhen } from './compose-input.ts';
 
 export function approvalBody(version: number, when: ComposeWhen, note: string) {
   const trimmed = note.trim().normalize('NFC');

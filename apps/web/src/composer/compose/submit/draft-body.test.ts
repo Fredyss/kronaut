@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Doc, textToParagraphs } from '../../../records/posts/doc.ts';
+import type { ComposeContent } from './compose-input.ts';
 import { draftBody } from './draft-body.ts';
-import type { ComposeContent } from './submit.ts';
 
 function doc(text: string): Doc {
   return { type: 'doc', content: textToParagraphs(text) };

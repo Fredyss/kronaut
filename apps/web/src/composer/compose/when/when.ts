@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { m } from '../../../base/locale/i18n.ts';
 import { issueMessage } from '../issues.ts';
-import type { ComposeWhen } from '../submit/submit.ts';
+import type { ComposeWhen } from '../submit/compose-input.ts';
 
 export type Mode = ComposeWhen['mode'];
 

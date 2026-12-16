@@ -1,83 +1,35 @@
 import {
   type Client,
-  type PostsCreateData,
   postsCreate,
   postsRequestApproval,
   postsSchedule,
   postsUpdate,
 } from '@kronaut/sdk';
 import { errorStatus, isAmbiguous } from '../../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../../base/api/idempotency.ts';
-import type { TiktokConsent } from '../../../base/providers/tiktok/consent.ts';
-import type { Repeat } from '../../../content/series/rule-text.ts';
-import type { Doc } from '../../../records/posts/doc.ts';
-import type { Destination, Post } from '../../../records/posts/queries.ts';
+import { idempotency } from '../../../base/api/idempotency.ts';
+import type { Post } from '../../../records/posts/queries.ts';
 import { approvalBody } from './approval-body.ts';
+import type { ComposeInput, ScheduleWhen } from './compose-input.ts';
 import { consentBody } from './consent-body.ts';
 import { type DraftBody, draftBody } from './draft-body.ts';
+import {
+  keyedWrite,
+  type OpenedPost,
+  openSession,
+  type PendingCreate,
+  refresh,
+  type SaveSession,
+} from './save-session.ts';
 import { SubmitError, type SubmitTarget } from './submit-error.ts';
-import { type UploadCache, uploadMedia } from './submit-media.ts';
+import { uploadMedia } from './submit-media.ts';
 import {
   adoptVoided,
   isScheduled,
   moveOpened,
-  refresh,
   saveTags,
   settlePending,
   unschedule,
 } from './submit-opened.ts';
-
-export interface ComposeImage {
-  readonly id: string;
-  readonly file: File | null;
-  readonly altText: string;
-  readonly aiGenerated: boolean;
-}
-
-export interface ComposeContent {
-  readonly doc: Doc;
-  readonly images: readonly ComposeImage[];
-  readonly video: { readonly id: string; readonly altText: string } | null;
-  readonly replies: readonly { readonly doc: Doc }[];
-  readonly comment: { readonly doc: Doc } | null;
-}
-
-export interface ComposeDestination {
-  readonly accountId: string;
-  readonly publishType: string;
-  readonly variant: number | null;
-  readonly settings?: Destination['settings'];
-  readonly deliveryMode?: Destination['deliveryMode'];
-  readonly skipSignature?: boolean;
-  readonly sourceGroupId?: string;
-}
-
-export type ScheduleWhen =
-  | { readonly mode: 'asap' }
-  | { readonly mode: 'queue' }
-  | {
-      readonly mode: 'instant';
-      readonly scheduleLocal: string;
-      readonly scheduleTz: string;
-      readonly repeat?: Repeat;
-    };
-
-export type ComposeWhen = { readonly mode: 'draft' } | ScheduleWhen;
-
-export interface ComposeInput {
-  readonly content: ComposeContent;
-  readonly variants: readonly ComposeContent[];
-  readonly destinations: readonly ComposeDestination[];
-  readonly when: ComposeWhen;
-  readonly request: { readonly note: string } | null;
-  readonly tags: readonly string[];
-  readonly consent?: ReadonlyMap<string, TiktokConsent>;
-}
-
-interface PendingCreate extends Keyed {
-  readonly body: PostsCreateData['body'];
-  ambiguous: boolean;
-}
 
 export type Submit = (input: ComposeInput) => Promise<Post>;
 
@@ -86,30 +38,8 @@ interface NextDraft {
   readonly fingerprint: string;
 }
 
-export interface OpenedPost {
-  readonly post: Post;
-  readonly fingerprint: string;
-}
-
-export interface Submitter {
-  readonly client: Client;
-  readonly workspaceId: string;
-  readonly uploads: UploadCache;
-  readonly opened: boolean;
-  create: PendingCreate | null;
-  update: Keyed | null;
-  tags: Keyed | null;
-  savedTags: readonly string[];
-  draft: { readonly fingerprint: string; post: Post } | null;
-  unschedule: Keyed | null;
-  unscheduled: boolean;
-  schedule: Keyed | null;
-  refusedMove: string | null;
-  stale: boolean;
-}
-
 async function ensureDraft(
-  s: Submitter,
+  s: SaveSession,
   next: NextDraft,
   accounts: readonly SubmitTarget[],
 ): Promise<Post> {
@@ -130,7 +60,7 @@ async function ensureDraft(
 }
 
 async function createDraft(
-  s: Submitter,
+  s: SaveSession,
   entry: PendingCreate,
   accounts: readonly SubmitTarget[],
   replay: boolean,
@@ -155,20 +85,22 @@ async function createDraft(
   }
 }
 
-async function patchDraft(s: Submitter, current: Post, next: NextDraft): Promise<Post> {
+async function patchDraft(s: SaveSession, current: Post, next: NextDraft): Promise<Post> {
   let post = current;
   for (let attempt = 0; ; attempt++) {
     const patch = { expectedVersion: post.version, ...next.body };
-    s.update = keyFor(s.update, JSON.stringify({ postId: post.id, patch }));
+    const path = { workspaceId: s.workspaceId, postId: post.id };
     try {
-      const { data } = await postsUpdate({
-        client: s.client,
-        path: { workspaceId: s.workspaceId, postId: post.id },
-        body: patch,
-        headers: idempotency(s.update),
-      });
+      const data = await keyedWrite(
+        s,
+        'update',
+        JSON.stringify({ postId: post.id, patch }),
+        async (keyed) => {
+          const headers = idempotency(keyed);
+          return (await postsUpdate({ client: s.client, path, body: patch, headers })).data;
+        },
+      );
       s.draft = { fingerprint: next.fingerprint, post: data };
-      s.update = null;
       return data;
     } catch (error) {
       if (errorStatus(error) !== 409 || attempt > 0 || s.opened) throw error;
@@ -178,7 +110,7 @@ async function patchDraft(s: Submitter, current: Post, next: NextDraft): Promise
 }
 
 async function updateDraft(
-  s: Submitter,
+  s: SaveSession,
   current: Post,
   next: NextDraft,
   accounts: readonly SubmitTarget[],
@@ -191,8 +123,8 @@ async function updateDraft(
   }
 }
 
-async function finish(
-  s: Submitter,
+function finish(
+  s: SaveSession,
   post: Post,
   when: ScheduleWhen,
   { request, consent }: Pick<ComposeInput, 'request' | 'consent'>,
@@ -200,17 +132,24 @@ async function finish(
   const path = { workspaceId: s.workspaceId, postId: post.id };
   if (request !== null) {
     const body = approvalBody(post.version, when, request.note);
-    s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, request: body }));
-    const headers = idempotency(s.schedule);
-    return (await postsRequestApproval({ client: s.client, path, body, headers })).data;
+    return keyedWrite(
+      s,
+      'schedule',
+      JSON.stringify({ postId: post.id, request: body }),
+      async (keyed) => {
+        const headers = idempotency(keyed);
+        return (await postsRequestApproval({ client: s.client, path, body, headers })).data;
+      },
+    );
   }
   const body = { expectedVersion: post.version, ...when, ...consentBody(post, consent, 'draft') };
-  s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, body }));
-  const headers = idempotency(s.schedule);
-  return (await postsSchedule({ client: s.client, path, body, headers })).data;
+  return keyedWrite(s, 'schedule', JSON.stringify({ postId: post.id, body }), async (keyed) => {
+    const headers = idempotency(keyed);
+    return (await postsSchedule({ client: s.client, path, body, headers })).data;
+  });
 }
 
-async function publish(s: Submitter, input: ComposeInput): Promise<Post> {
+async function publish(s: SaveSession, input: ComposeInput): Promise<Post> {
   const accounts = input.destinations.map(({ accountId, variant }) => ({ accountId, variant }));
   const body = draftBody(input, await uploadMedia(s, input, accounts));
   const next = { body, fingerprint: JSON.stringify(body) };
@@ -228,7 +167,6 @@ async function publish(s: Submitter, input: ComposeInput): Promise<Post> {
     if (!s.opened && post.publishSummary !== 'draft') return post;
     const data = await finish(s, post, when, input);
     s.draft = null;
-    s.schedule = null;
     return data;
   } catch (error) {
     if (errorStatus(error) === 409 && !s.opened) s.stale = true;
@@ -236,30 +174,8 @@ async function publish(s: Submitter, input: ComposeInput): Promise<Post> {
   }
 }
 
-// A post canceled everywhere only returns to draft through a PATCH, and schedule skips it otherwise.
-function openedDraft({ post, fingerprint }: OpenedPost) {
-  const canceled = post.destinations.every((destination) => destination.state === 'canceled');
-  return { fingerprint: canceled ? '' : fingerprint, post };
-}
-
 export function createSubmitter(client: Client, workspaceId: string, opened?: OpenedPost): Submit {
-  const s: Submitter = {
-    client,
-    workspaceId,
-    uploads: new Map(),
-    opened: opened !== undefined,
-    create: null,
-    update: null,
-    tags: null,
-    savedTags: opened?.post.tags.map((tag) => tag.id) ?? [],
-    draft: opened === undefined ? null : openedDraft(opened),
-    unschedule: null,
-    unscheduled: false,
-    schedule: null,
-    refusedMove: null,
-    stale: false,
-  };
-
+  const s = openSession(client, workspaceId, opened);
   return async function submit(input) {
     try {
       return await publish(s, input);
