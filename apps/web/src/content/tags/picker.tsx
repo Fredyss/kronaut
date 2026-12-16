@@ -45,7 +45,7 @@ function reportCreateFailure(error: unknown): void {
 export function useCreateTag(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const key = useWriteKey();
+  const key = useWriteKey({ repeatable: true });
   return useMutation({
     mutationFn: async (name: string) => {
       const body = { name, color: FIRST_COLOR };
