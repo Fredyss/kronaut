@@ -20,6 +20,13 @@ describe('writeKey', () => {
     expect(key(write.headers('a'))).toBe(first);
   });
 
+  it('keeps the key when a success arrives without a readable body', () => {
+    const write = writeKey();
+    const first = key(write.headers('a'));
+    write.failed(answered(201));
+    expect(key(write.headers('a'))).toBe(first);
+  });
+
   it('drops the key after a refusal, so a resend is a new request', () => {
     const write = writeKey();
     const first = key(write.headers('a'));
