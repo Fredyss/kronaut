@@ -2,10 +2,11 @@ import { postsRequestApproval, postsSchedule } from '@kronaut/sdk';
 import { Button } from '@kronaut/ui';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorCode } from '../../base/api/errors.ts';
+
 import { m } from '../../base/locale/i18n.ts';
 import { approvalBody } from '../../composer/compose/submit/approval-body.ts';
 import type { ScheduleWhen } from '../../composer/compose/submit/submit.ts';
+import { postRefusal } from '../../records/posts/refusal.ts';
 import { type PostScope, useApprovalCall } from './actions.ts';
 import { approvalErrorMessage } from './messages.ts';
 import { WhenForm } from './when-form.tsx';
@@ -61,7 +62,7 @@ function useSchedule(scope: PostScope, version: number) {
       call: (headers) => postsSchedule({ client, path: scope, body, headers }),
     });
   };
-  const changed = errorCode(action.error) === 'approval_required';
+  const changed = postRefusal(action.error) === 'approval_required';
   return { action, run, changed };
 }
 

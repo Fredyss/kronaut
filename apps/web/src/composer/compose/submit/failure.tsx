@@ -4,11 +4,11 @@ import { errorCode, errorDetails, errorStatus } from '../../../base/api/errors.t
 import { apiErrorMessage, m } from '../../../base/locale/i18n.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
+import { needsApproval, postRefusal } from '../../../records/posts/refusal.ts';
 import { destinationIndex, issueMessage } from '../issues.ts';
 import {
   isStalePick,
   MarkedImageError,
-  refusedForApproval,
   type SubmitError,
   type SubmitStep,
   type SubmitTarget,
@@ -47,13 +47,11 @@ function failureHeadline(error: SubmitError, nameOf: ChannelName): string {
     return composeText.compose_error_ai_marked({ position: (error.image?.index ?? 0) + 1 });
   }
   if (error.step === 'upload') return uploadHeadline(error, nameOf);
-  if (refusedForApproval(cause) && errorDetails(cause).length > 0) {
-    return m.approval_outside_schedule();
-  }
-  if (errorDetails(cause).length > 0) return composeText.compose_error_fix();
-  if (errorCode(cause) === 'approval_required')
-    return composeText.compose_error_approval_required();
-  if (errorCode(cause) === 'conflict') return m.approval_error_waiting();
+  const refusal = postRefusal(cause);
+  if (refusal === 'outside_approved_schedule') return m.approval_outside_schedule();
+  if (refusal === 'in_past' || refusal === 'invalid') return composeText.compose_error_fix();
+  if (refusal === 'approval_required') return composeText.compose_error_approval_required();
+  if (refusal === 'conflict') return m.approval_error_waiting();
   if (errorStatus(cause) === 409) return m.compose_error_conflict();
   return apiErrorMessage(cause instanceof ApiRequestError ? cause.code : 'unavailable');
 }
@@ -80,7 +78,7 @@ export function Failure({
   readonly channels: readonly Channel[];
   readonly onReload?: (() => void) | undefined;
 }) {
-  const details = refusedForApproval(error.cause) ? [] : errorDetails(error.cause);
+  const details = needsApproval(error.cause) ? [] : errorDetails(error.cause);
   const reason = uploadReason(error);
   const code = error.cause instanceof ApiRequestError ? error.cause.code : null;
   const changed = onReload !== undefined && postChanged(error, code);

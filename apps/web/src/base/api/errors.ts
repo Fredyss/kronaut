@@ -17,6 +17,11 @@ export function errorStatus(error: unknown): number | null {
   return error instanceof ApiRequestError ? error.status : null;
 }
 
+export function isAmbiguous(error: unknown): boolean {
+  const status = errorStatus(error);
+  return status === null || status === 0 || status >= 500;
+}
+
 export function detailCodes(error: unknown): readonly string[] {
   if (!(error instanceof ApiRequestError)) return [];
   return error.body.error.details?.map((detail) => detail.code) ?? [];

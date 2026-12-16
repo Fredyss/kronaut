@@ -1,16 +1,13 @@
-import { postsGet, postsReschedule, postsTagsReplace, postsUnschedule } from '@kronaut/sdk';
+import { postsGet, postsTagsReplace, postsUnschedule } from '@kronaut/sdk';
 import { Temporal } from 'temporal-polyfill';
 import { errorCode } from '../../../base/api/errors.ts';
 import { idempotency, keyFor } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
+import { needsApproval } from '../../../records/posts/refusal.ts';
+import { reschedulePost } from '../../../records/posts/reschedule.ts';
 import { consentBody } from './consent-body.ts';
 import type { ComposeInput, ComposeWhen, ScheduleWhen, Submitter } from './submit.ts';
-import {
-  refusedForApproval,
-  SubmitError,
-  type SubmitStep,
-  type SubmitTarget,
-} from './submit-error.ts';
+import { SubmitError, type SubmitStep, type SubmitTarget } from './submit-error.ts';
 
 type Targets = readonly SubmitTarget[];
 
@@ -142,24 +139,31 @@ interface Move {
 
 async function reschedule(s: Submitter, post: Post, move: Move, accounts: Targets): Promise<Post> {
   const { scheduleLocal, scheduleTz } = move.when;
+  const target = { scheduleLocal, scheduleTz };
+  const { consent } = consentBody(post, move.consent, 'scheduled');
   const body = {
     expectedVersion: post.version,
-    scheduleLocal,
-    scheduleTz,
-    ...consentBody(post, move.consent, 'scheduled'),
+    ...target,
+    ...(consent === undefined ? {} : { consent }),
   };
   s.schedule = keyFor(s.schedule, JSON.stringify({ postId: post.id, reschedule: body }));
   try {
-    const { data } = await postsReschedule({
+    const write = {
       client: s.client,
-      path: { workspaceId: s.workspaceId, postId: post.id },
-      body,
-      headers: idempotency(s.schedule),
+      workspaceId: s.workspaceId,
+      post,
+      target,
+      key: s.schedule.key,
+    };
+    const data = await reschedulePost({
+      ...write,
+      ...(consent === undefined ? {} : { consent }),
+      attempts: 1,
     });
     s.schedule = null;
     return data;
   } catch (error) {
-    if (refusedForApproval(error)) s.refusedMove = scheduleLocal;
+    if (needsApproval(error)) s.refusedMove = scheduleLocal;
     throw new SubmitError('schedule', error, accounts);
   }
 }

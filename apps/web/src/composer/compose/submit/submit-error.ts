@@ -1,4 +1,4 @@
-import { detailCodes, errorCode, errorDetails } from '../../../base/api/errors.ts';
+import { errorDetails } from '../../../base/api/errors.ts';
 import { destinationIndex } from '../issues.ts';
 
 export interface SubmitTarget {
@@ -21,11 +21,6 @@ export type SubmitStep =
   | 'tags_unscheduled'
   | 'schedule'
   | 'request';
-
-export function refusedForApproval(error: unknown): boolean {
-  if (errorCode(error) === 'approval_required') return true;
-  return detailCodes(error).includes('outside_approved_schedule');
-}
 
 export function consentMissing(error: SubmitError | null): boolean {
   if (error === null) return false;

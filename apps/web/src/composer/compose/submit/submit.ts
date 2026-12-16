@@ -6,7 +6,7 @@ import {
   postsSchedule,
   postsUpdate,
 } from '@kronaut/sdk';
-import { errorStatus } from '../../../base/api/errors.ts';
+import { errorStatus, isAmbiguous } from '../../../base/api/errors.ts';
 import { idempotency, type Keyed, keyFor } from '../../../base/api/idempotency.ts';
 import type { TiktokConsent } from '../../../base/providers/tiktok/consent.ts';
 import type { Repeat } from '../../../content/series/rule-text.ts';
@@ -77,11 +77,6 @@ export interface ComposeInput {
 interface PendingCreate extends Keyed {
   readonly body: PostsCreateData['body'];
   ambiguous: boolean;
-}
-
-function isAmbiguous(error: unknown): boolean {
-  const status = errorStatus(error);
-  return status === null || status === 0 || status >= 500;
 }
 
 export type Submit = (input: ComposeInput) => Promise<Post>;

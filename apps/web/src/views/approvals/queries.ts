@@ -38,7 +38,3 @@ export function denyCode(error: unknown): string {
   const code = errorCode(error);
   return code === 'forbidden' ? (detailCodes(error)[0] ?? code) : code;
 }
-
-export function hasDetail(error: unknown, code: string): boolean {
-  return detailCodes(error).includes(code);
-}

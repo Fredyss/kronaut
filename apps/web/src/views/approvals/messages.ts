@@ -1,7 +1,8 @@
 import { detailCodes, errorCode } from '../../base/api/errors.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { issueMessage } from '../../composer/compose/issues.ts';
-import { type ApprovalRequest, denyCode, hasDetail } from './queries.ts';
+import { postRefusal } from '../../records/posts/refusal.ts';
+import { type ApprovalRequest, denyCode } from './queries.ts';
 
 export function stateLabel(state: ApprovalRequest['state']): string {
   switch (state) {
@@ -36,7 +37,7 @@ export function voidReasonLabel(reason: NonNullable<ApprovalRequest['voidReason'
 }
 
 export function approvalErrorMessage(error: unknown, onConflict = m.approval_error_closed): string {
-  if (hasDetail(error, 'outside_approved_schedule')) return m.approval_outside_schedule();
+  if (postRefusal(error) === 'outside_approved_schedule') return m.approval_outside_schedule();
   switch (denyCode(error)) {
     case 'approval_required':
       return m.approval_changed_after();
