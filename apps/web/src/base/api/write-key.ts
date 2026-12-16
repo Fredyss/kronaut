@@ -7,6 +7,7 @@ export type WriteKind = 'create' | 'repeatable-create' | 'replace' | 'copy' | 'd
 export interface WriteRequest {
   readonly path: object;
   readonly body?: unknown;
+  readonly query?: object;
 }
 
 export type KeyedRequest<R extends WriteRequest> = R & {
@@ -56,7 +57,10 @@ export function writeKey(kind: WriteKind): WriteKey {
   };
   return {
     send(request, call) {
-      const fingerprint = stableJson({ path: request.path, body: request.body });
+      const { headers: _headers, ...fingerprinted } = request as WriteRequest & {
+        headers?: unknown;
+      };
+      const fingerprint = stableJson(fingerprinted);
       return call({ ...request, headers: headers(fingerprint) });
     },
     failed(error) {

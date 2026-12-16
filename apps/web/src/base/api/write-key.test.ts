@@ -68,6 +68,17 @@ describe('writeKey', () => {
     expect(await keyOf({ path: { a: '1', b: '3' }, body: reordered.body })).not.toBe(first);
   });
 
+  it('gives a request with a changed query a new key', async () => {
+    const write = writeKey('create');
+    const keyOf = (query: object) =>
+      write.send({ path: {}, body: 'a', query }, async ({ headers }) => headers['Idempotency-Key']);
+    const first = await keyOf({ page: 1 });
+    write.failed(answered(0));
+    expect(await keyOf({ page: 1 })).toBe(first);
+    write.failed(answered(0));
+    expect(await keyOf({ page: 2 })).not.toBe(first);
+  });
+
   it.each([409, 429, 401])(
     'keeps the key when the resend after a lost answer is refused with %i',
     (status) => {
