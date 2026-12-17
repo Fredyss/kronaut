@@ -5,7 +5,7 @@ import { PostParams, pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { type ApprovalReadDeps, ApprovalRequestListSchema, readRequests } from './dto.ts';
 
-export const approvalListRoute = defineRoute({
+const approvalListRoute = defineRoute({
   id: 'posts.approval_requests',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/posts/:postId/approval-requests',

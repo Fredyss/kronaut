@@ -2,7 +2,7 @@ import type { ProviderManifest } from '@kronaut/core';
 import * as z from 'zod';
 import { commentPostType, firstComment } from '../_kit/meta-comment.ts';
 
-export const facebookSettings = z.object({});
+const facebookSettings = z.object({});
 export type FacebookSettings = z.infer<typeof facebookSettings>;
 
 export const ENGAGEMENT_SCOPE = 'pages_manage_engagement';

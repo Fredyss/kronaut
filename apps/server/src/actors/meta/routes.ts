@@ -47,7 +47,7 @@ const CALLBACK = {
   tags: ['meta'],
 } as const;
 
-export const metaDeletionRoute = defineRoute({
+const metaDeletionRoute = defineRoute({
   ...CALLBACK,
   id: 'meta.deletion',
   path: META_DELETION_PATH,
@@ -57,7 +57,7 @@ export const metaDeletionRoute = defineRoute({
     'Meta posts a signed request when a person asks to delete their data. Their channels on that network are disconnected and wiped in every workspace; the answer links to a status page. Called by Meta, not by API clients.',
 });
 
-export const metaDeauthorizeRoute = defineRoute({
+const metaDeauthorizeRoute = defineRoute({
   ...CALLBACK,
   id: 'meta.deauthorize',
   path: META_DEAUTHORIZE_PATH,
@@ -68,7 +68,7 @@ export const metaDeauthorizeRoute = defineRoute({
     'Meta posts a signed request when a person removes the app. Their channels on that network need reconnecting and their tokens are deleted. Called by Meta, not by API clients.',
 });
 
-export const metaDeletionStatusRoute = defineRoute({
+const metaDeletionStatusRoute = defineRoute({
   id: 'meta.deletion_status',
   method: 'GET',
   path: '/v1/meta/deletion/:code',

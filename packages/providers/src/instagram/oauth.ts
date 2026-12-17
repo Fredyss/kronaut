@@ -12,7 +12,7 @@ export const GRAPH_ORIGIN = 'https://graph.instagram.com';
 export const GRAPH_VERSION = 'v26.0';
 export const PUBLISH_SCOPE = 'instagram_business_content_publish';
 export const COMMENTS_SCOPE = 'instagram_business_manage_comments';
-export { INSIGHTS_SCOPE } from './manifest.ts';
+export { INSTAGRAM_INSIGHTS_SCOPE as INSIGHTS_SCOPE } from './manifest.ts';
 export const SCOPES = INSTAGRAM_SCOPES;
 export const PROFILE_FIELDS = 'id,user_id,username,name,account_type,profile_picture_url';
 

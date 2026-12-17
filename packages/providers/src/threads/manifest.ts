@@ -3,7 +3,7 @@ import * as z from 'zod';
 import { REPLY_THREAD } from '../_kit/items.ts';
 import { accountPostType, INSIGHTS_SCOPE, REPLIES_SCOPE } from './capabilities.ts';
 
-export const threadsSettings = z.object({});
+const threadsSettings = z.object({});
 export type ThreadsSettings = z.infer<typeof threadsSettings>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;

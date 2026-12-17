@@ -6,7 +6,7 @@ import { type ApprovalReadDeps, ApprovalRequestSchema, readRequest } from './dto
 import { closeRequest, lockRequest, RequestParams } from './locked.ts';
 import { openedRequest } from './requester.ts';
 
-export const withdrawRoute = defineRoute({
+const withdrawRoute = defineRoute({
   id: 'approvals.withdraw',
   method: 'POST',
   path: '/v1/workspaces/:workspaceId/approval-requests/:requestId/withdraw',
