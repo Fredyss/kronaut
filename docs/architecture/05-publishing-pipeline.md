@@ -85,7 +85,7 @@
 | Error | Handling |
 |---|---|
 | `transient` / `rate_limited` | `retry_wait`: exponential backoff with full jitter (30 s → 30 min, crypto randomness) within `deadline_at`. With `attempt_count ≥ 6` → `failed/attempts_exhausted`. A next `run_at` past the deadline → `failed/late_window_exceeded` + notify |
-| `rate_limited` with `retry_after` | `run_at = max(retry_after, backoff)`; a `retry_after` past `deadline_at` → `failed/rate_limit_beyond_deadline` |
+| `rate_limited` with `retry_after` | `retry_after` is capped at 24 h from now (`RESET_CAP_MS` in `steps/publish/backoff.ts`), and the capped value is stored; then `run_at = max(retry_after, backoff)`; a `retry_after` past `deadline_at` → `failed/rate_limit_beyond_deadline`. A later item of a chain has no deadline, so each of its waits lasts at most 24 h, and once its 6 attempts are used it ends `failed/thread_incomplete` ([Reply chains](#reply-chains)) |
 | `pending` before `public_send_at` | `retry_wait/provider_processing`, `run_at = now + pollAfterMs`; the re-claim calls `publish()` again with the checkpointed `provider_state`. Past the manifest's `async.giveUpAfterMs` since the first attempt → `failed/async_give_up` |
 | `pending` after `public_send_at` | `verifying/provider_processing` |
 | `auth_expired` | refresh, then one retry |
