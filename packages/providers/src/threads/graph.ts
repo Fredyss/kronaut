@@ -18,6 +18,7 @@ export const THREADS_PUBLISH_REFUSALS: readonly PublicRefusal[] = [
   {
     kind: 'rate_limited',
     status: 429,
+    code: null,
     basis: {
       kind: 'unverified',
       question: 'pf:171 says the caps are enforced at threads_publish, with no code',

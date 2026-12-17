@@ -78,11 +78,12 @@ function headerReset(headers: Headers, now: Temporal.Instant): Temporal.Instant 
   return retryAfter(headers, now, RATE_LIMIT_FALLBACK_MS);
 }
 
-// The server resends at the later of this and its own backoff (at most 30 min). With the reset
-// capped at 50 min, the first resend lands within 50 min of the answer: inside the 1 h
-// Idempotency-Key window.
-function resetAt(headers: Headers, now: Temporal.Instant): Temporal.Instant {
+// The server resends at the later of this and its own backoff (at most 30 min). With a public
+// step's reset capped at 50 min, its first resend lands inside the 1 h Idempotency-Key window.
+// Other steps keep the real reset, so a reset past the deadline still fails at once.
+function resetAt(headers: Headers, now: Temporal.Instant, effect: StepEffect): Temporal.Instant {
   const reset = headerReset(headers, now);
+  if (effect !== 'public') return reset;
   const latest = now.add({ milliseconds: KEY_WINDOW_RESET_MS });
   return Temporal.Instant.compare(reset, latest) > 0 ? latest : reset;
 }
@@ -99,7 +100,7 @@ export function failureOf(
       rateLimited: () => ({
         kind: 'rate_limited',
         scope: 'account',
-        resetAt: resetAt(headers, ctx.now()),
+        resetAt: resetAt(headers, ctx.now(), effect),
       }),
       known: () => (status === 422 ? { kind: 'permanent', code: invalid } : undefined),
       publicRefusals: PUBLIC_REFUSALS,

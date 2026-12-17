@@ -30,6 +30,7 @@ export const INSTAGRAM_PUBLISH_REFUSALS: readonly PublicRefusal[] = [
   {
     kind: 'rate_limited',
     status: 429,
+    code: null,
     basis: { kind: 'unverified', question: 'no Instagram fact names a 429 on media_publish' },
   },
   ...[4, 17, 32, 613].map(unverifiedRate),

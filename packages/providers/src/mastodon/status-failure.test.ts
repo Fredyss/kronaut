@@ -50,9 +50,19 @@ describe('mastodon status mapping', () => {
     );
   });
 
+  it.each(['private', 'none'] as const)('keeps the real reset on a %s step', (effect) => {
+    const headers = { 'x-ratelimit-reset': '2026-10-21T15:00:00.000Z' };
+    const { error } = failureOf(ctx, response(429, headers), effect, 'invalid');
+    expect(JSON.stringify(error)).toBe(
+      '{"kind":"rate_limited","scope":"account","resetAt":"2026-10-21T15:00:00Z"}',
+    );
+  });
+
   it('keeps a reset inside the key window as it is', () => {
     const headers = { 'x-ratelimit-reset': '2026-10-21T12:10:00.000Z' };
     const { error } = failureOf(ctx, response(429, headers), 'public', 'invalid');
-    expect(error).toMatchObject({ kind: 'rate_limited', resetAt: ctx.now().add({ minutes: 10 }) });
+    expect(JSON.stringify(error)).toBe(
+      '{"kind":"rate_limited","scope":"account","resetAt":"2026-10-21T12:10:00Z"}',
+    );
   });
 });

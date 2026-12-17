@@ -232,6 +232,9 @@ const codeRows: readonly Row[] = [
   ),
   row('facebook', '429 with code 368', graph(368, undefined, 429), 'permanent'),
   row('facebook', 'code 1', graph(1), 'ambiguous'),
+  ...['facebook', 'instagram', 'threads'].map((step) =>
+    row(step, '429 with code 2', graph(2, undefined, 429), 'ambiguous'),
+  ),
   row('facebook', 'code 2', graph(2), 'ambiguous'),
   row('facebook', 'code 368', graph(368), { kind: 'permanent', code: 'policy_blocked' }),
   row('facebook', 'code 506', graph(506), 'duplicate'),
