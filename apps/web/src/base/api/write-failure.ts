@@ -1,5 +1,6 @@
 import type { ApiErrorCode } from '@kronaut/sdk';
 import { apiErrorMessage } from '../locale/api-errors.ts';
+import { m } from '../locale/i18n.ts';
 import { detailCodes, type ErrorDetail, errorCode, errorDetails, isAmbiguous } from './errors.ts';
 
 export type FailureClass =
@@ -87,11 +88,11 @@ export function failureText(error: unknown, says: Says = {}): string {
 export function failureOf(error: unknown, says?: Says): Failure {
   const kind = failureClass(error);
   if (kind === 'reauth') return { class: 'reauth' };
+  if (kind === 'ambiguous') return { class: kind, text: m.error_unconfirmed() };
   const text = failureText(error, says);
   const code = errorCode(error);
   switch (kind) {
     case 'step-up':
-    case 'ambiguous':
       return { class: kind, text };
     case 'field':
       return { class: 'field', code, fields: errorDetails(error), text };

@@ -17,7 +17,7 @@ export function brandError(error: unknown): string {
   return failureText(error, BRAND_SAYS);
 }
 
-export function useCreateBrand(workspaceId: string) {
+export function useCreateBrand(workspaceId: string, onCreated: () => void) {
   return useKeyedWrite(
     {
       kind: 'create',
@@ -26,7 +26,10 @@ export function useCreateBrand(workspaceId: string) {
     },
     {
       refresh: () => [brandsKey(workspaceId)],
-      done: (brand) => toast(settingsText.settings_brand_created({ name: brand.name })),
+      done: (brand) => {
+        toast(settingsText.settings_brand_created({ name: brand.name }));
+        onCreated();
+      },
       report: 'inline',
     },
   );

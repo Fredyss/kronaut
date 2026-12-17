@@ -36,8 +36,12 @@ export interface WriteEffects<I, T> {
 
 export type KeyedWrite<I, T> = UseMutationResult<T, unknown, I> & {
   readonly failure: Failure | null;
+  readonly retrySafe: boolean;
   retry(): void;
 };
+
+// Resending these can't double the effect; copy and repeatable-create can, once their window ends.
+const SAFE_RETRY: ReadonlySet<WriteKind> = new Set(['create', 'delete', 'replace']);
 
 function routeOf<R extends WriteRequest, T>(routes: Routes<R, T>, request: R): Route<R, T> {
   if (typeof routes === 'function') return routes as Route<R, T>;
@@ -84,5 +88,5 @@ export function useKeyedWrite<I = void, R extends WriteRequest = WriteRequest, T
   const retry = () => {
     if (mutation.isError) mutation.mutate(mutation.variables as I);
   };
-  return { ...mutation, failure, retry };
+  return { ...mutation, failure, retrySafe: SAFE_RETRY.has(spec.kind), retry };
 }

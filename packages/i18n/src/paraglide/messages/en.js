@@ -222,6 +222,7 @@
 /** @typedef {{}} Error_Too_LargeInputs */
 /** @typedef {{}} Error_Try_AgainInputs */
 /** @typedef {{}} Error_UnavailableInputs */
+/** @typedef {{}} Error_UnconfirmedInputs */
 /** @typedef {{}} Error_Unsupported_TypeInputs */
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
@@ -501,6 +502,8 @@
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Workspace_LabelInputs */
+/** @typedef {{}} Write_RetryInputs */
+/** @typedef {{}} Write_Retry_SafeInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -1422,6 +1425,10 @@ export const error_try_again = /** @type {(inputs: Error_Try_AgainInputs) => Loc
 
 export const error_unavailable = /** @type {(inputs: Error_UnavailableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kronaut can't be reached right now. Try again in a moment.`)
+};
+
+export const error_unconfirmed = /** @type {(inputs: Error_UnconfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not confirmed. It may have been saved; check before changing anything.`)
 };
 
 export const error_unsupported_type = /** @type {(inputs: Error_Unsupported_TypeInputs) => LocalizedString} */ () => {
@@ -2578,4 +2585,12 @@ export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_Hint
 
 export const workspace_label = /** @type {(inputs: Workspace_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Workspace`)
+};
+
+export const write_retry = /** @type {(inputs: Write_RetryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Try again`)
+};
+
+export const write_retry_safe = /** @type {(inputs: Write_Retry_SafeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trying again won't do it twice.`)
 };

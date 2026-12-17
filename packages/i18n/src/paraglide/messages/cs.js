@@ -222,6 +222,7 @@
 /** @typedef {{}} Error_Too_LargeInputs */
 /** @typedef {{}} Error_Try_AgainInputs */
 /** @typedef {{}} Error_UnavailableInputs */
+/** @typedef {{}} Error_UnconfirmedInputs */
 /** @typedef {{}} Error_Unsupported_TypeInputs */
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
@@ -501,6 +502,8 @@
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Workspace_LabelInputs */
+/** @typedef {{}} Write_RetryInputs */
+/** @typedef {{}} Write_Retry_SafeInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -1438,6 +1441,10 @@ export const error_try_again = /** @type {(inputs: Error_Try_AgainInputs) => Loc
 
 export const error_unavailable = /** @type {(inputs: Error_UnavailableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kronaut je teď nedostupný. Zkuste to za chvíli.`)
+};
+
+export const error_unconfirmed = /** @type {(inputs: Error_UnconfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nepotvrzeno. Možná se to uložilo; než něco změníte, zkontrolujte to.`)
 };
 
 export const error_unsupported_type = /** @type {(inputs: Error_Unsupported_TypeInputs) => LocalizedString} */ () => {
@@ -2617,4 +2624,12 @@ export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_Hint
 
 export const workspace_label = /** @type {(inputs: Workspace_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pracovní prostor`)
+};
+
+export const write_retry = /** @type {(inputs: Write_RetryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkusit znovu`)
+};
+
+export const write_retry_safe = /** @type {(inputs: Write_Retry_SafeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Opakovaný pokus to neudělá dvakrát.`)
 };

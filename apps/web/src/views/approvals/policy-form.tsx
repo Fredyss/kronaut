@@ -13,6 +13,7 @@ import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { editing, Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { approvalPolicyKey, type PolicyValues } from '../../records/approval-policy/queries.ts';
 
@@ -96,8 +97,9 @@ function Checkbox({
 }
 
 function SaveFooter({ save, editable }: { readonly save: SavePolicy; readonly editable: boolean }) {
-  const failed = save.error !== null && !isConflict(save.error);
-  if (!failed && !editable) return null;
+  const lost = save.failure?.class === 'ambiguous';
+  const failed = save.error !== null && !isConflict(save.error) && !lost;
+  if (!failed && !lost && !editable) return null;
   return (
     <>
       {failed ? (
@@ -105,6 +107,7 @@ function SaveFooter({ save, editable }: { readonly save: SavePolicy; readonly ed
           {apiErrorMessage(errorCode(save.error))}
         </p>
       ) : null}
+      <Unconfirmed write={save} />
       {editable ? (
         <div>
           <Button type="submit" disabled={save.isPending}>
@@ -120,7 +123,9 @@ export function PolicyForm({ title, initial, editable, ...target }: PolicyFormPr
   const [values, setValues] = useState(() => valuesOf(initial));
   const save = useSavePolicy(target);
   const disabled = !editable || save.isPending;
-  const set = (patch: Partial<PolicyValues>) => setValues((current) => ({ ...current, ...patch }));
+  const set = editing(save, (patch: Partial<PolicyValues>) =>
+    setValues((current) => ({ ...current, ...patch })),
+  );
   return (
     <form
       onSubmit={(event) => {

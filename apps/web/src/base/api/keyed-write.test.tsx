@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { m } from '../locale/i18n.ts';
 import { ApiClientContext } from './client.ts';
 import { useKeyedWrite } from './keyed-write.ts';
 import { keysOver, lost, ok, writeContract } from './testing.tsx';
@@ -136,6 +137,25 @@ describe('failures', () => {
     await act(() => result.current.mutateAsync('txt_1').catch(() => undefined));
     expect(toast).not.toHaveBeenCalled();
     await waitFor(() => expect(result.current.failure?.class).toBe('generic'));
+  });
+
+  it('words a lost answer as not confirmed, never as failed', async () => {
+    const { result } = mount({}, [lost]);
+    await act(() => result.current.mutateAsync('txt_1').catch(() => undefined));
+    await waitFor(() =>
+      expect(result.current.failure).toEqual({ class: 'ambiguous', text: m.error_unconfirmed() }),
+    );
+  });
+
+  it.each<[WriteKind, boolean]>([
+    ['create', true],
+    ['delete', true],
+    ['replace', true],
+    ['copy', false],
+    ['repeatable-create', false],
+  ])('promises a %s retry is safe: %s', (kind, safe) => {
+    const { result } = mount({ kind }, []);
+    expect(result.current.retrySafe).toBe(safe);
   });
 
   it.each([

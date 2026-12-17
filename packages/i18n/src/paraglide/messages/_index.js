@@ -224,6 +224,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Error_Too_LargeInputs */
 /** @typedef {{}} Error_Try_AgainInputs */
 /** @typedef {{}} Error_UnavailableInputs */
+/** @typedef {{}} Error_UnconfirmedInputs */
 /** @typedef {{}} Error_Unsupported_TypeInputs */
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
@@ -503,6 +504,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
 /** @typedef {{}} Workspace_LabelInputs */
+/** @typedef {{}} Write_RetryInputs */
+/** @typedef {{}} Write_Retry_SafeInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
@@ -3870,6 +3873,21 @@ export const error_unavailable = /** @type {((inputs?: Error_UnavailableInputs, 
 	if (locale === "sk") return __sk.error_unavailable(inputs)
 	if (locale === "cs") return __cs.error_unavailable(inputs)
 	return __en.error_unavailable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not confirmed. It may have been saved; check before changing anything." |
+*
+* @param {Error_UnconfirmedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_unconfirmed = /** @type {((inputs?: Error_UnconfirmedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_UnconfirmedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_unconfirmed(inputs)
+	if (locale === "cs") return __cs.error_unconfirmed(inputs)
+	return __en.error_unconfirmed(inputs)
 });
 /**
 * | output |
@@ -8083,4 +8101,34 @@ export const workspace_label = /** @type {((inputs?: Workspace_LabelInputs, opti
 	if (locale === "sk") return __sk.workspace_label(inputs)
 	if (locale === "cs") return __cs.workspace_label(inputs)
 	return __en.workspace_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Try again" |
+*
+* @param {Write_RetryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const write_retry = /** @type {((inputs?: Write_RetryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Write_RetryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.write_retry(inputs)
+	if (locale === "cs") return __cs.write_retry(inputs)
+	return __en.write_retry(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Trying again won't do it twice." |
+*
+* @param {Write_Retry_SafeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const write_retry_safe = /** @type {((inputs?: Write_Retry_SafeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Write_Retry_SafeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.write_retry_safe(inputs)
+	if (locale === "cs") return __cs.write_retry_safe(inputs)
+	return __en.write_retry_safe(inputs)
 });

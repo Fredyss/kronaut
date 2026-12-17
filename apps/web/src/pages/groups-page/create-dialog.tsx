@@ -1,6 +1,6 @@
 import { Button, Modal, TextField } from '@kronaut/ui';
 import { type FormEvent, useId, useState } from 'react';
-import { errorStatus } from '../../base/api/errors.ts';
+import { Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { GROUP_NAME_MAX } from '../../records/groups/queries.ts';
 import { groupError, useCreateGroup } from '../../records/groups/writes.ts';
@@ -14,7 +14,8 @@ export function CreateGroupDialog({ workspaceId, onClose }: CreateGroupDialogPro
   const titleId = useId();
   const [name, setName] = useState('');
   const create = useCreateGroup(workspaceId, onClose);
-  const refused = create.error !== null && errorStatus(create.error) !== 401;
+  const refused =
+    create.failure !== null && !['reauth', 'ambiguous'].includes(create.failure.class);
   const close = () => {
     if (!create.isPending) onClose();
   };
@@ -39,6 +40,7 @@ export function CreateGroupDialog({ workspaceId, onClose }: CreateGroupDialogPro
             if (create.error !== null) create.reset();
           }}
         />
+        <Unconfirmed write={create} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={close}>
             {settingsText.settings_group_cancel()}
