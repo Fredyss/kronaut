@@ -10,7 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import { testError } from './errors.ts';
 import { type WebhookEvent, webhooksKey } from './queries.ts';

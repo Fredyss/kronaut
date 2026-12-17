@@ -1,5 +1,5 @@
 import { detailCodes, errorCode, errorDetails } from '../../base/api/errors.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 
 export interface EndpointErrors {

@@ -1,7 +1,8 @@
 import { ApiRequestError } from '@kronaut/sdk';
 import { Button } from '@kronaut/ui';
 import { errorDetails, errorStatus } from '../../../base/api/errors.ts';
-import { apiErrorMessage, m } from '../../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../../base/locale/api-errors.ts';
+import { m } from '../../../base/locale/i18n.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { needsApproval, postRefusal } from '../../../records/posts/refusal.ts';

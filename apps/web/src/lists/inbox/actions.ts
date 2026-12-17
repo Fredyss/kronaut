@@ -9,7 +9,7 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-q
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
 import { useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { issueMessage } from '../../composer/compose/issues.ts';
 import { m as inboxText } from '../../i18n/inbox.ts';
 import { type Post, postKey, postsKey } from '../../records/posts/queries.ts';

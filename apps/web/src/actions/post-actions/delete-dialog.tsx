@@ -5,7 +5,8 @@ import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m } from '../../base/locale/i18n.ts';
 import { postKey, postsKey } from '../../records/posts/queries.ts';
 
 export interface DeleteTarget {

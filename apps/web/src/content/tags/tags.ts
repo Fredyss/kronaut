@@ -1,7 +1,8 @@
 import { type Client, type TagsListResponse, tagsList } from '@kronaut/sdk';
 import { queryOptions } from '@tanstack/react-query';
 import { errorCode } from '../../base/api/errors.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m } from '../../base/locale/i18n.ts';
 import type { Post } from '../../records/posts/queries.ts';
 
 export type PostTag = Post['tags'][number];

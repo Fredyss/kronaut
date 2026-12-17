@@ -14,7 +14,8 @@ import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode } from '../../base/api/errors.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m } from '../../base/locale/i18n.ts';
 import { AuthLayout } from './auth-layout.tsx';
 import { passwordHint, passwordProblem } from './password-policy.ts';
 

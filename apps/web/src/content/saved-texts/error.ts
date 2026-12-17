@@ -1,5 +1,5 @@
 import { detailCodes, errorCode } from '../../base/api/errors.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 
 export function savedTextError(error: unknown): string {
