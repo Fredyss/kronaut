@@ -1385,6 +1385,10 @@ export type ApprovalsDecideResponses = {
         }>;
         destinations: Array<{
             destinationId: string;
+            /**
+             * Whether an approve decision must carry the person's consent choices for this destination.
+             */
+            needsConsent: boolean;
             scheduleBound: boolean;
             shownLocal: string | null;
             shownTz: string | null;
@@ -1445,6 +1449,10 @@ export type ApprovalsWithdrawResponses = {
         }>;
         destinations: Array<{
             destinationId: string;
+            /**
+             * Whether an approve decision must carry the person's consent choices for this destination.
+             */
+            needsConsent: boolean;
             scheduleBound: boolean;
             shownLocal: string | null;
             shownTz: string | null;
@@ -1623,8 +1631,10 @@ export type ChannelsListResponses = {
             handle: string | null;
             id: string;
             insights: boolean;
+            insightsAvailable: boolean;
             lastErrorCode: string | null;
             manualOnly: boolean;
+            needsConsent: boolean;
             noRepeats: boolean;
             postTypes: Array<{
                 comment: {
@@ -1802,6 +1812,9 @@ export type ChannelsProvidersResponses = {
      * OK
      */
     200: {
+        connectPaths: {
+            [key: string]: 'redirect' | 'chat';
+        };
         items: Array<{
             availability: 'stable' | 'experimental' | 'limited';
             connect: 'redirect' | 'chat';
@@ -4241,6 +4254,10 @@ export type PostsApprovalRequestsResponses = {
             }>;
             destinations: Array<{
                 destinationId: string;
+                /**
+                 * Whether an approve decision must carry the person's consent choices for this destination.
+                 */
+                needsConsent: boolean;
                 scheduleBound: boolean;
                 shownLocal: string | null;
                 shownTz: string | null;
@@ -5876,6 +5893,7 @@ export type ProviderAppsListResponses = {
      * OK
      */
     200: {
+        bots: Array<string>;
         items: Array<{
             botUsername: string | null;
             clientId: string;
@@ -6851,8 +6869,10 @@ export type SystemProviderAppsResponses = {
      */
     200: {
         providers: Array<{
-            callbackUrl: string;
+            callbackUrl: string | null;
             command: string;
+            deauthorizeUrl: string | null;
+            deletionUrl: string | null;
             instanceApp: 'active' | 'misconfigured' | 'disabled' | 'none';
             provider: string;
             scopes: Array<string> | null;

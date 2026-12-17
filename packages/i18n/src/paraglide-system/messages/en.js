@@ -41,13 +41,13 @@
 /** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
+/** @typedef {{ deletionUrl: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_6Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown>, deletionUrl: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_1Inputs */
@@ -65,7 +65,7 @@
 /** @typedef {{}} System_Guide_Threads_Step_1Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_2Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown>, deletionUrl: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_5Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_6Inputs */
 /** @typedef {{}} System_Guide_Tiktok_Step_1Inputs */
@@ -290,11 +290,11 @@ export const system_guide_facebook_step_3 = /** @type {(inputs: System_Guide_Fac
 };
 
 export const system_guide_facebook_step_4 = /** @type {(inputs: System_Guide_Facebook_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`In the app's basic settings, set the Data Deletion Request URL to ${i?.origin}/v1/meta/facebook/deletion. Meta asks for it before you can publish the app.`)
+	return /** @type {LocalizedString} */ (`In the app's basic settings, set the Data Deletion Request URL to ${i?.deletionUrl}. Meta asks for it before you can publish the app.`)
 };
 
 export const system_guide_facebook_step_5 = /** @type {(inputs: System_Guide_Facebook_Step_5Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Where the app's login settings offer a deauthorize callback URL, set it to ${i?.origin}/v1/meta/facebook/deauthorize.`)
+	return /** @type {LocalizedString} */ (`Where the app's login settings offer a deauthorize callback URL, set it to ${i?.deauthorizeUrl}.`)
 };
 
 export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Facebook_Step_6Inputs) => LocalizedString} */ () => {
@@ -314,7 +314,7 @@ export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_In
 };
 
 export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`In the same settings, set the deauthorize callback URL to ${i?.origin}/v1/meta/instagram/deauthorize and the data deletion request URL to ${i?.origin}/v1/meta/instagram/deletion.`)
+	return /** @type {LocalizedString} */ (`In the same settings, set the deauthorize callback URL to ${i?.deauthorizeUrl} and the data deletion request URL to ${i?.deletionUrl}.`)
 };
 
 export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
@@ -386,7 +386,7 @@ export const system_guide_threads_step_3 = /** @type {(inputs: System_Guide_Thre
 };
 
 export const system_guide_threads_step_4 = /** @type {(inputs: System_Guide_Threads_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`In the same settings, set the "Deauthorize callback URL" to ${i?.origin}/v1/meta/threads/deauthorize and the "Data Deletion Requests URL" to ${i?.origin}/v1/meta/threads/deletion.`)
+	return /** @type {LocalizedString} */ (`In the same settings, set the "Deauthorize callback URL" to ${i?.deauthorizeUrl} and the "Data Deletion Requests URL" to ${i?.deletionUrl}.`)
 };
 
 export const system_guide_threads_step_5 = /** @type {(inputs: System_Guide_Threads_Step_5Inputs) => LocalizedString} */ () => {

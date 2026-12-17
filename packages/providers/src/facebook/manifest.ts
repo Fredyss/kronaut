@@ -2,7 +2,7 @@ import type { ProviderManifest } from '@kronaut/core';
 import * as z from 'zod';
 import { commentPostType, firstComment } from '../_kit/meta-comment.ts';
 
-export const facebookSettings = z.object({});
+const facebookSettings = z.object({});
 export type FacebookSettings = z.infer<typeof facebookSettings>;
 
 export const ENGAGEMENT_SCOPE = 'pages_manage_engagement';
@@ -33,12 +33,14 @@ export const facebookManifest: ProviderManifest<FacebookSettings> = {
     refresh: 'none',
     warnLeadMs: 7 * DAY_MS,
     scopes: FACEBOOK_SCOPES,
+    insightsScope: INSIGHTS_SCOPE,
   },
   registration: {
     kind: 'client_secret',
     clientIdLabel: 'meta app id',
     clientIdPattern: /^\d{1,32}$/,
     stdin: [{ secret: 'app_secret', env: 'META_APP_SECRET' }],
+    lifecycleCallbacks: 'meta',
   },
   postTypes: [
     {

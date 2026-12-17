@@ -44,7 +44,9 @@ const ChannelSchema = z.object({
   noRepeats: z.boolean(),
   warnDuplicateText: z.boolean(),
   cost: CostSchema.nullable(),
+  needsConsent: z.boolean(),
   insights: z.boolean(),
+  insightsAvailable: z.boolean(),
   signature: SignatureSchema.nullable(),
   shortenLinks: z.boolean(),
   brandId: z.string().nullable(),
@@ -84,10 +86,11 @@ export const channelProvidersRoute = defineRoute({
   params: z.object({ workspaceId: z.string() }),
   response: z.object({
     items: z.array(ConnectableSchema),
+    connectPaths: z.record(z.string(), z.enum(CONNECT_PATHS)),
   }),
   summary: 'List the providers this server can connect',
   description:
-    '`connect` is how a channel is added: `redirect` signs in at the provider through `POST …/channels/connect`, `chat` names a chat through `POST …/channels/connect/{provider}`. `instance` means connect start needs the server address; `loginHint` means it takes an optional handle.',
+    '`connect` is how a channel is added: `redirect` signs in at the provider through `POST …/channels/connect`, `chat` names a chat through `POST …/channels/connect/{provider}`. `instance` means connect start needs the server address; `loginHint` means it takes an optional handle. `items` holds only the providers this workspace can connect now; `connectPaths` gives the `connect` of every provider this server offers, ready or not.',
   tags: ['channels'],
 });
 

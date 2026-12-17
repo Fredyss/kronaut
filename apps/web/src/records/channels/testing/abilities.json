@@ -1,0 +1,67 @@
+{
+  "bluesky": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": false
+  },
+  "discord": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": false
+  },
+  "discord_bot": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": false
+  },
+  "facebook": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": true
+  },
+  "instagram": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": true
+  },
+  "linkedin": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": false
+  },
+  "mastodon": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": false
+  },
+  "pinterest": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": false
+  },
+  "telegram": {
+    "connect": "chat",
+    "needsConsent": false,
+    "insightsAvailable": false
+  },
+  "threads": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": true
+  },
+  "tiktok": {
+    "connect": "redirect",
+    "needsConsent": true,
+    "insightsAvailable": false
+  },
+  "x_com": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": false
+  },
+  "youtube": {
+    "connect": "redirect",
+    "needsConsent": false,
+    "insightsAvailable": false
+  }
+}

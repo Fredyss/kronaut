@@ -50,20 +50,31 @@ describe('the media rules a channel carries', () => {
   });
 });
 
-// The web tests read the channels list from this file; regenerate it from this output when it fails.
-const WEB_FIXTURE = '../../../../web/src/records/channels/testing/post-types.json';
+// The web tests read the channels list from these files; regenerate one from this output when it fails.
+const WEB_FIXTURES = '../../../../web/src/records/channels/testing';
 
-describe('the web test fixture of post type rules', () => {
-  it('matches what the channels list sends for every provider', () => {
-    const sent = Object.fromEntries(
-      manifests.map((manifest) => [
-        manifest.id,
-        providerRules({ manifest } as ProviderEntry, {}).postTypes,
-      ]),
+function webFixture(name: string): unknown {
+  return JSON.parse(readFileSync(join(import.meta.dirname, WEB_FIXTURES, name), 'utf8'));
+}
+
+function sentFor<T>(read: (entry: ProviderEntry) => T): Record<string, T> {
+  return Object.fromEntries(
+    manifests.map((manifest) => [manifest.id, read({ manifest } as ProviderEntry)]),
+  );
+}
+
+describe('the web test fixtures of what the lists send', () => {
+  it('match the post type rules for every provider', () => {
+    expect(webFixture('post-types.json')).toEqual(
+      sentFor((entry) => providerRules(entry, {}).postTypes),
     );
-    const fixture: unknown = JSON.parse(
-      readFileSync(join(import.meta.dirname, WEB_FIXTURE), 'utf8'),
-    );
-    expect(fixture).toEqual(sent);
+  });
+
+  it('match the connect path, consent and insights for every provider', () => {
+    const abilities = sentFor((entry) => {
+      const { needsConsent, insightsAvailable } = providerRules(entry, {});
+      return { connect: entry.manifest.auth.connect, needsConsent, insightsAvailable };
+    });
+    expect(webFixture('abilities.json')).toEqual(abilities);
   });
 });

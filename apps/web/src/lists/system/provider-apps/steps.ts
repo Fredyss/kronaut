@@ -1,12 +1,26 @@
 import { m as systemText } from '../../../i18n/system.ts';
+import type { ProviderAppState } from './queries.ts';
 
-type StepsFor = (origin: string) => readonly string[];
+type SetupUrls = Pick<ProviderAppState, 'deauthorizeUrl' | 'deletionUrl'>;
+type StepsFor = (urls: SetupUrls) => readonly string[];
 
-const instagram: StepsFor = (origin) => [
+interface MetaUrls {
+  readonly deauthorizeUrl: string;
+  readonly deletionUrl: string;
+}
+
+function metaSteps(urls: SetupUrls, steps: (meta: MetaUrls) => readonly string[]) {
+  const { deauthorizeUrl, deletionUrl } = urls;
+  return deauthorizeUrl === null || deletionUrl === null
+    ? []
+    : steps({ deauthorizeUrl, deletionUrl });
+}
+
+const instagram: StepsFor = (urls) => [
   systemText.system_guide_instagram_step_1(),
   systemText.system_guide_instagram_step_2(),
   systemText.system_guide_instagram_step_3(),
-  systemText.system_guide_instagram_step_4({ origin }),
+  ...metaSteps(urls, (meta) => [systemText.system_guide_instagram_step_4(meta)]),
   systemText.system_guide_instagram_step_5(),
   systemText.system_guide_instagram_step_6(),
 ];
@@ -17,20 +31,22 @@ const xCom: StepsFor = () => [
   systemText.system_guide_x_com_step_3(),
 ];
 
-const facebook: StepsFor = (origin) => [
+const facebook: StepsFor = (urls) => [
   systemText.system_guide_facebook_step_1(),
   systemText.system_guide_facebook_step_2(),
   systemText.system_guide_facebook_step_3(),
-  systemText.system_guide_facebook_step_4({ origin }),
-  systemText.system_guide_facebook_step_5({ origin }),
+  ...metaSteps(urls, ({ deauthorizeUrl, deletionUrl }) => [
+    systemText.system_guide_facebook_step_4({ deletionUrl }),
+    systemText.system_guide_facebook_step_5({ deauthorizeUrl }),
+  ]),
   systemText.system_guide_facebook_step_6(),
 ];
 
-const threads: StepsFor = (origin) => [
+const threads: StepsFor = (urls) => [
   systemText.system_guide_threads_step_1(),
   systemText.system_guide_threads_step_2(),
   systemText.system_guide_threads_step_3(),
-  systemText.system_guide_threads_step_4({ origin }),
+  ...metaSteps(urls, (meta) => [systemText.system_guide_threads_step_4(meta)]),
   systemText.system_guide_threads_step_5(),
   systemText.system_guide_threads_step_6(),
 ];
@@ -100,12 +116,6 @@ const STEPS: ReadonlyMap<string, StepsFor> = new Map([
   ['tiktok', tiktok],
 ]);
 
-const WITHOUT_CALLBACK: ReadonlySet<string> = new Set(['bluesky']);
-
-export function guideSteps(provider: string, origin: string): readonly string[] | null {
-  return STEPS.get(provider)?.(origin) ?? null;
-}
-
-export function guideShowsCallback(provider: string): boolean {
-  return !WITHOUT_CALLBACK.has(provider);
+export function guideSteps(app: Pick<ProviderAppState, 'provider'> & SetupUrls) {
+  return STEPS.get(app.provider)?.(app) ?? null;
 }

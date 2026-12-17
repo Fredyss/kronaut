@@ -3,6 +3,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { abilitiesOf } from '../../records/channels/testing/abilities.ts';
 import { postTypesOf } from '../../records/channels/testing/post-types.ts';
 import { docText, textToParagraphs, toDoc } from '../../records/posts/doc.ts';
 import type { PostEditorProps } from './content/editor.tsx';
@@ -74,6 +75,8 @@ export function channel(id: string, provider: string, displayName: string) {
     preview: PREVIEWS[provider] ?? 'short-feed',
     signature: null,
     cost: null,
+    needsConsent: abilitiesOf(provider).needsConsent,
+    insightsAvailable: abilitiesOf(provider).insightsAvailable,
   };
 }
 

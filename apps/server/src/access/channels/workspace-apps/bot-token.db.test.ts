@@ -113,6 +113,13 @@ describe('bot token registration', () => {
     ]);
   });
 
+  it('lists the bot provider among the supported ones and as a bot', async () => {
+    const listed = await call(owner, { method: 'GET', path: '' });
+    expect(listed.status).toBe(200);
+    expect(listed.json.supported).toEqual([TELEGRAM]);
+    expect(listed.json.bots).toEqual([TELEGRAM]);
+  });
+
   it('refuses a client secret for a bot provider and a bot token for a secret provider', async () => {
     const secret = await call(owner, {
       method: 'POST',

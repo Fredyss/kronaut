@@ -66,7 +66,7 @@ interface Options {
 
 const FIXED: Readonly<Record<string, unknown>> = {
   [`${BASE}/channels`]: { items: CHANNELS },
-  [`${BASE}/channels/providers`]: { items: [] },
+  [`${BASE}/channels/providers`]: { items: [], connectPaths: {} },
   [`${BASE}/brands`]: { items: [BRAND] },
   [`${BASE}/groups`]: { items: [] },
 };

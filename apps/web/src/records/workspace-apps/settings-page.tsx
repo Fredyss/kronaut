@@ -30,7 +30,12 @@ function ProviderApps({ workspaceId }: { readonly workspaceId: string }) {
   const data = apps.data;
   return data.supported.map((provider) => {
     const ui = providerUi(provider);
-    const target: AppTarget = { workspaceId, provider, name: ui.name(), bot: ui.chat === true };
+    const target: AppTarget = {
+      workspaceId,
+      provider,
+      name: ui.name(),
+      bot: data.bots.includes(provider),
+    };
     const live = liveApp(data, provider);
     return live === undefined ? (
       <SettingsCard key={provider} title={target.name}>

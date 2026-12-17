@@ -7,7 +7,6 @@ import { useApiClient } from '../../base/api/client.ts';
 import { errorStatus } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { providerUi } from '../../base/providers/ui.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
 import { type ConnectRequest, connectError } from '../../records/channels/connect-option.tsx';
 import { useDisconnect } from '../../records/channels/disconnect.tsx';
@@ -15,8 +14,10 @@ import { PickChannels } from '../../records/channels/pick-channels.tsx';
 import {
   type Channel,
   type Connectable,
+  type Connectables,
   channelsQuery,
   connectableQuery,
+  connectsByChat,
 } from '../../records/channels/queries.ts';
 import { SearchToasts } from '../../records/channels/search-toasts.tsx';
 import { httpsUrl } from '../../records/posts/destinations.ts';
@@ -52,12 +53,9 @@ function reconnectRequest({ provider, handle }: Channel, fields: ConnectFields) 
   return fields.loginHint && handle !== null ? { provider, loginHint: handle } : { provider };
 }
 
-function reconnectFor(
-  channel: Channel,
-  connectable: readonly Connectable[],
-): ConnectRequest | null {
-  if (providerUi(channel.provider).chat === true) return null;
-  const fields = connectable.find((option) => option.id === channel.provider) ?? NO_FIELDS;
+function reconnectFor(channel: Channel, connectable: Connectables): ConnectRequest | null {
+  if (connectsByChat(connectable, channel.provider)) return null;
+  const fields = connectable.items.find((option) => option.id === channel.provider) ?? NO_FIELDS;
   return reconnectRequest(channel, fields);
 }
 
@@ -173,7 +171,8 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
         <Suspense fallback={null}>
           <AddChannelDialog
             workspaceId={workspaceId}
-            available={providers}
+            available={providers.items}
+            connectPaths={providers.connectPaths}
             initial={adding.initial}
             pending={connect.isPending}
             connect={(body) => connect.mutate({ body, fromForm: true })}

@@ -81,6 +81,12 @@ function caveatProblems(manifest: ProviderManifest): string[] {
   return problems;
 }
 
+function insightsProblems(manifest: ProviderManifest): string[] {
+  const { insightsScope, scopes } = manifest.auth;
+  if (insightsScope === undefined || scopes?.includes(insightsScope) === true) return [];
+  return ['auth insights scope must be one of the auth scopes'];
+}
+
 function scopeProblems(manifest: ProviderManifest): string[] {
   const scopes = manifest.auth.scopes;
   if (scopes === undefined)
@@ -148,6 +154,7 @@ export function conformanceProblems(
   problems.push(...retentionProblems(manifest));
   problems.push(...caveatProblems(manifest));
   problems.push(...scopeProblems(manifest));
+  problems.push(...insightsProblems(manifest));
   problems.push(...connectProblems(manifest, runtime));
   problems.push(...registrationProblems(manifest));
   return problems;
