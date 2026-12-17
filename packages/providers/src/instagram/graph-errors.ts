@@ -4,13 +4,14 @@ import type { PublicRefusal } from '../_kit/public-refusal.ts';
 
 export const QUOTA_RESET_MS = 60 * 60 * 1000;
 
-const RECREATE_SUBCODES = new Set([2207003, 2207020, 2207052, 2207053]);
+const RECREATE_SUBCODES = new Set([2207003, 2207020, 2207053]);
 const AUTH_EXPIRED_SUBCODES = new Set([2207005, 2207006]);
 export const PERMANENT_SUBCODES: ReadonlyMap<number, string> = new Map([
   [2207050, 'account_restricted'],
   [2207051, 'suspected_spam'],
   [2207010, 'caption_too_long'],
   [2207026, 'video_format_unsupported'],
+  [2207052, 'media_fetch_failed'],
 ]);
 const SUBCODE_TEMPORARY = 2207008;
 const SUBCODE_NOT_READY = 2207027;
@@ -51,11 +52,6 @@ export const PUBLISH_REFUSALS: readonly PublicRefusal[] = [
     kind: 'transient',
     subcode: 2207020,
     basis: { kind: 'documented', fact: 'pf:49: the container expired, create a new one' },
-  },
-  {
-    kind: 'transient',
-    subcode: 2207052,
-    basis: { kind: 'unverified', question: 'pf:70 (M11) calls 9004/2207052 permanent' },
   },
 ];
 

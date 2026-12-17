@@ -120,11 +120,6 @@ const PUBLIC_REFUSALS: Readonly<Record<string, Refusal>> = {
     basis: 'documented',
     why: 'pf:49: the container expired, create a new one',
   },
-  'instagram: subcode 2207052': {
-    kind: 'transient',
-    basis: 'unverified',
-    why: 'contradicted: pf:70 (M11) calls it permanent',
-  },
   'youtube: 403 quotaExceeded': {
     kind: 'rate_limited',
     basis: 'resend_rechecks',
@@ -192,14 +187,16 @@ function row(step: string, answer: string, reply: Answer, expected: Kind | Row['
   };
 }
 
-const IG_SUBCODES: ReadonlyArray<readonly [number, number, Kind, 'kept' | 'dropped']> = [
+const IG_SUBCODES: ReadonlyArray<
+  readonly [number, number, Row['expected'] | Kind, 'kept' | 'dropped']
+> = [
   [24, 2207008, 'transient', 'kept'],
   [9007, 2207027, 'transient', 'kept'],
   [9, 2207042, 'rate_limited', 'kept'],
   [-2, 2207020, 'transient', 'dropped'],
   [-2, 2207003, 'ambiguous', 'kept'],
   [-1, 2207053, 'ambiguous', 'kept'],
-  [9004, 2207052, 'transient', 'dropped'],
+  [9004, 2207052, { kind: 'permanent', code: 'media_fetch_failed' }, 'kept'],
 ];
 
 const nonce: Answer = {
@@ -325,7 +322,6 @@ describe('instagram 2207xxx off the public step', () => {
   it.each([
     [-2, 2207003],
     [-1, 2207053],
-    [9004, 2207052],
   ])('rebuilds the container after a create fails with %i/%i', async (code, subcode) => {
     const { settled, checkpoints } = await instagramImage({}, [
       { ...ig.createdAs(CONTAINER), ...graph(code, subcode) },
@@ -334,13 +330,26 @@ describe('instagram 2207xxx off the public step', () => {
     expect(checkpoints.at(-1)).toEqual({});
   });
 
-  it('rebuilds the container after a status ERROR with 2207052', async () => {
+  it('fails a create with 9004/2207052 permanently', async () => {
+    const { settled } = await instagramImage({}, [
+      { ...ig.createdAs(CONTAINER), ...graph(9004, 2207052) },
+    ]);
+    expect(settled.error).toEqual({
+      kind: 'permanent',
+      code: 'media_fetch_failed',
+      detail: '9004/2207052',
+    });
+  });
+
+  it('fails a status ERROR with 2207052 permanently, without a new container', async () => {
     const { settled, checkpoints } = await instagramImage({ container: CONTAINER }, [
       ig.status(CONTAINER, 'ERROR', 'Error: 2207052'),
-      ig.createdAs('17900000000000002'),
-      ig.status('17900000000000002', 'IN_PROGRESS'),
     ]);
-    expect(settled.result).toMatchObject({ kind: 'pending' });
-    expect(checkpoints).toEqual([{}, { container: '17900000000000002' }]);
+    expect(settled.error).toEqual({
+      kind: 'permanent',
+      code: 'media_fetch_failed',
+      detail: '2207052',
+    });
+    expect(checkpoints).toEqual([]);
   });
 });
