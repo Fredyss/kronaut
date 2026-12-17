@@ -5,7 +5,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as composeText } from '../../i18n/compose.ts';
 import { channelsQuery } from '../../records/channels/queries.ts';
-import { canceledLive } from '../../records/posts/post-editable.ts';
+import { canceledLive } from '../../records/posts/permissions.ts';
 import { postMediaQuery } from '../../records/posts/post-media.ts';
 import type { Post } from '../../records/posts/queries.ts';
 import { fromPost, type Refusal } from './from-post.ts';

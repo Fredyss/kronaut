@@ -14,8 +14,8 @@ import {
   canLand,
   dayDelta,
   instantOf,
-  isMovable,
   type MovablePost,
+  movableBy,
   movedLocal,
   slotLocal,
   useMove,
@@ -54,6 +54,7 @@ export interface Mover {
 
 interface MoverProps {
   readonly workspaceId: string;
+  readonly role: string;
   readonly view: CalendarView;
   readonly range: VisibleRange;
   readonly timeZone: string;
@@ -107,7 +108,7 @@ function dropTarget({ source, setOver, move, clear, timeZone }: DropDeps, key: s
   };
 }
 
-export function useMover({ workspaceId, view, range, timeZone }: MoverProps) {
+export function useMover({ workspaceId, role, view, range, timeZone }: MoverProps) {
   const navigate = route.useNavigate();
   const moves = useMove(workspaceId);
   const source = useRef<Source | null>(null);
@@ -115,7 +116,7 @@ export function useMover({ workspaceId, view, range, timeZone }: MoverProps) {
   const focus = useRef<string | null>(null);
 
   const canMove = (post: Summary): post is MovablePost =>
-    isMovable(post) && !moves.pending.has(post.id);
+    movableBy(role, post) && !moves.pending.has(post.id);
 
   const move = (post: MovablePost, local: string, focusId: string | null) => {
     const target = { scheduleLocal: local, scheduleTz: post.scheduleTz };

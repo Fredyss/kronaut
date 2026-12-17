@@ -14,8 +14,12 @@ import { createPortal } from 'react-dom';
 import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
-import { canDelete, canDuplicate, canShareForReview } from '../../records/posts/permissions.ts';
-import { editableBy } from '../../records/posts/post-editable.ts';
+import {
+  canDelete,
+  canDuplicate,
+  canShareForReview,
+  editableBy,
+} from '../../records/posts/permissions.ts';
 import type { PostSummary } from '../../records/posts/queries.ts';
 import { MoreIcon } from './icons.tsx';
 

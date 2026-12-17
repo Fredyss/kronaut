@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest';
 import { writeContract } from '../../base/api/testing.tsx';
-import { useMove } from './move.ts';
+import { movableBy, useMove } from './move.ts';
 
 const post = {
   id: 'p1',
@@ -19,3 +20,13 @@ writeContract(
   },
   { kind: 'create', input: undefined },
 );
+
+describe('movableBy', () => {
+  it.each(['owner', 'admin', 'editor'])('lets %s move a scheduled post', (role) => {
+    expect(movableBy(role, post)).toBe(true);
+  });
+
+  it.each(['contributor', 'viewer', 'client'])('keeps %s from moving a post', (role) => {
+    expect(movableBy(role, post)).toBe(false);
+  });
+});
