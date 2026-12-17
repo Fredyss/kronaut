@@ -4,7 +4,7 @@ export const DRAFT_ROLES: ReadonlySet<string> = new Set([
   'editor',
   'contributor',
 ]);
-export const CANCEL_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'editor']);
+const CANCEL_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'editor']);
 export const SCHEDULE_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'editor']);
 const EDITABLE_STATES: ReadonlySet<string> = new Set(['draft', 'canceled', 'scheduled']);
 const CANCELED_ON_DELETE: ReadonlySet<string> = new Set([

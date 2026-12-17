@@ -161,7 +161,7 @@ function reschedule(
   );
 }
 
-export function moveError(error: unknown): string {
+function moveError(error: unknown): string {
   switch (postRefusal(error)) {
     case 'in_past':
       return calendarText.calendar_move_in_past();
