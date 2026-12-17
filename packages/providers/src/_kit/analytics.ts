@@ -18,7 +18,7 @@ export function countOf(value: unknown): number | null {
 export const NOT_FOUND: ProviderError = { kind: 'permanent', code: 'not_found' };
 
 // A failed request says nothing about any one post: a permanent error here would end every post's pulls, and a 404 would wipe their metrics.
-export function requestFailure(error: unknown): unknown {
+function requestFailure(error: unknown): unknown {
   if (!isProviderFailure(error)) return error;
   const failure = error.error;
   if (failure.kind !== 'permanent' || stopsAnalytics(failure)) return error;
