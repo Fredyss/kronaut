@@ -85,7 +85,7 @@ This section is history. The paths it names in old PRs and commits are gone; use
 - **Fix:** one behaviour-preserving PR: every page, URL, search param, query key, mutation and message stayed the same. It added `folderCycles` for `web` and `fetchingRoutes` to `tools/lint/structure.test.ts`, and made `providers` a base folder.
 - **Current homes of what moved:**
   - page bodies: a `*-page.tsx` in the feature each page is about; route files only re-export them
-  - post permissions, editability, media reads and the content document (`permissions.ts`, `post-editable.ts`, `post-media.ts`, `doc.ts`): `records/posts/`
+  - post permissions, editability, media reads and the content document (`permissions.ts`, `post-media.ts`, `doc.ts`): `records/posts/`
   - the approval policy reads: `records/approval-policy/queries.ts`
   - the approval request body: `composer/compose/submit/approval-body.ts`
   - date formats and browser reads: `base/locale/` (`formats.ts`, `browser.ts`)
