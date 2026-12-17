@@ -1,4 +1,5 @@
-import { detailCodes, errorCode, errorDetails } from '../../base/api/errors.ts';
+import { errorCode, errorDetails } from '../../base/api/errors.ts';
+import type { Says } from '../../base/api/write-failure.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 
@@ -22,11 +23,7 @@ export function endpointErrors(error: unknown): EndpointErrors {
   };
 }
 
-export function testError(error: unknown): string {
-  if (errorCode(error) === 'rate_limited')
-    return integrationsText.integrations_webhooks_test_limit();
-  if (detailCodes(error).includes('endpoint_disabled')) {
-    return integrationsText.integrations_webhooks_test_disabled();
-  }
-  return apiErrorMessage(errorCode(error));
-}
+export const TEST_SAYS: Says = {
+  codes: { rate_limited: () => integrationsText.integrations_webhooks_test_limit() },
+  details: { endpoint_disabled: () => integrationsText.integrations_webhooks_test_disabled() },
+};

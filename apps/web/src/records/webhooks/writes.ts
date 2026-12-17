@@ -9,10 +9,11 @@ import { toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
-import { testError } from './errors.ts';
+import { TEST_SAYS } from './errors.ts';
 import { type WebhookEvent, webhooksKey } from './queries.ts';
 
 interface EndpointDraft {
@@ -25,13 +26,9 @@ export interface Revealed {
   readonly previousUntil: string | null;
 }
 
-function report(message: (error: unknown) => string) {
-  return (error: unknown) => {
-    if (errorStatus(error) !== 401) toast(message(error), 'destructive');
-  };
+function reportFailure(error: unknown): void {
+  if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
 }
-
-const reportFailure = report((error) => apiErrorMessage(errorCode(error)));
 
 function useInvalidate(workspaceId: string) {
   const queryClient = useQueryClient();
@@ -80,42 +77,37 @@ export function useEndpointWrites(
   const client = useApiClient();
   const settled = useInvalidate(workspaceId);
   const path = { workspaceId, webhookId };
-  const toggleKey = useWriteKey('replace');
-  const testKey = useWriteKey('repeatable-create');
-  const removeKey = useWriteKey('delete');
-  const toggle = useMutation({
-    mutationFn: async (enabled: boolean) => {
-      const body = { enabled };
-      await toggleKey.send({ path, body }, (keyed) => webhooksUpdate({ client, ...keyed }));
+  const refresh = () => [webhooksKey(workspaceId)];
+  const toggle = useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (enabled: boolean) => ({ path, body: { enabled } }),
+      route: (client, keyed) => webhooksUpdate({ client, ...keyed }),
     },
-    onSuccess: (_data, enabled) => {
-      toggleKey.done();
-      toast(
-        enabled
-          ? integrationsText.integrations_webhooks_turned_on()
-          : integrationsText.integrations_webhooks_turned_off(),
-      );
+    {
+      refresh,
+      done: (_result, enabled) =>
+        toast(
+          enabled
+            ? integrationsText.integrations_webhooks_turned_on()
+            : integrationsText.integrations_webhooks_turned_off(),
+        ),
+      report: 'toast',
     },
-    onError: (error) => {
-      toggleKey.failed(error);
-      reportFailure(error);
+  );
+  const test = useKeyedWrite(
+    {
+      kind: 'repeatable-create',
+      request: () => ({ path }),
+      route: (client, keyed) => webhooksTest({ client, ...keyed }),
     },
-    onSettled: settled,
-  });
-  const test = useMutation({
-    mutationFn: async () => {
-      await testKey.send({ path }, (keyed) => webhooksTest({ client, ...keyed }));
+    {
+      refresh,
+      done: () => toast(integrationsText.integrations_webhooks_test_sent()),
+      report: 'toast',
+      says: TEST_SAYS,
     },
-    onSuccess: () => {
-      testKey.done();
-      toast(integrationsText.integrations_webhooks_test_sent());
-    },
-    onError: (error) => {
-      testKey.failed(error);
-      report(testError)(error);
-    },
-    onSettled: settled,
-  });
+  );
   const rotate = useMutation({
     mutationFn: async () => (await webhooksRotateSecret({ client, path })).data,
     onSuccess: (rotated) =>
@@ -123,20 +115,20 @@ export function useEndpointWrites(
     onError: reportFailure,
     onSettled: settled,
   });
-  const remove = useMutation({
-    mutationFn: async () => {
-      await removeKey.send({ path }, (keyed) => webhooksDelete({ client, ...keyed }));
+  const remove = useKeyedWrite(
+    {
+      kind: 'delete',
+      request: () => ({ path }),
+      route: (client, keyed) => webhooksDelete({ client, ...keyed }),
     },
-    onSuccess: () => {
-      removeKey.done();
-      toast(integrationsText.integrations_webhooks_deleted());
-      onDeleted();
+    {
+      refresh,
+      done: () => {
+        toast(integrationsText.integrations_webhooks_deleted());
+        onDeleted();
+      },
+      report: 'toast',
     },
-    onError: (error) => {
-      removeKey.failed(error);
-      reportFailure(error);
-    },
-    onSettled: settled,
-  });
+  );
   return { toggle, test, rotate, remove };
 }
