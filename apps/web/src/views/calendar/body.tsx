@@ -57,7 +57,13 @@ interface BodyProps {
 
 export function CalendarBody(props: BodyProps) {
   const { workspaceId, role, view, range, formats } = props;
-  const { mover, moves } = useMover({ workspaceId, view, range, timeZone: formats.timeZone });
+  const { mover, moves } = useMover({
+    workspaceId,
+    role,
+    view,
+    range,
+    timeZone: formats.timeZone,
+  });
   const moved = moves.moved;
   return (
     <EntryActionsProvider workspaceId={workspaceId} role={role}>

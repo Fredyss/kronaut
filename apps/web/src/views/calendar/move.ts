@@ -7,6 +7,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import { sendKeyed, useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { BUSY } from '../../records/posts/destinations.ts';
+import { SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
 import {
   type Post,
   type PostList,
@@ -39,8 +40,9 @@ export interface Moved {
   readonly covered: readonly Covered[];
 }
 
-export function isMovable(post: PostSummary): post is MovablePost {
+export function movableBy(role: string, post: PostSummary): post is MovablePost {
   return (
+    SCHEDULE_ROLES.has(role) &&
     post.scheduleMode === 'instant' &&
     post.scheduleLocal !== null &&
     post.scheduleTz !== null &&
