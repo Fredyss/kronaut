@@ -55,9 +55,11 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **Grants:** standing (ADR-0084), feed (RSS autopost), evergreen and series.
   - **Each one names:** its subject, one channel, a window, a time zone and a daily cap.
   - **No grants** on a channel whose provider needs consent or can't be published by the worker.
-- **Signer entry:** a member's rights.
-  - **Holds:** whether they are an owner, per channel whether they may schedule, approve or both, the address the broker sends their security notices to, and their public keys.
-  - **Rights and owner status belong to the member, not to one key.** A newer entry for a member replaces their older ones, for all their keys.
+- **Signer entry:** a member's rights, signed by an owner.
+  - **Holds:** whether they are an owner, per channel whether they may schedule, approve or both, and the address the broker sends their security notices to.
+  - **Rights belong to the member, not to one key.** An entry accepted later replaces older ones for all their keys.
+  - **Timing:** an entry that makes someone an owner or changes their address waits as a whole; any other entry applies at once and cancels the member's older entries that are still waiting.
+- **Key:** one public key added to a member, signed by an owner for the member's first key, or by one of the member's own keys. Removing a key is a withdrawal.
 - **Policy:** per brand, the fields of ADR-0042 and ADR-0059, plus whether an approval may leave the time unbound, and which brand each channel belongs to.
 - **Root change:** a new root, signed by the old one.
 
@@ -71,7 +73,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
     - under `required`, as many distinct members as the policy asks, each allowed to approve;
     - a member counts once, and self-approval follows the signed policy and requester;
   - **a live grant**, under ADR-0084's conditions, checked against signed statements.
-- **A changed post loses its sign-offs.** A sign-off stops counting when its destination's content hash, its time beyond the reschedule tolerance, or its channels change. Sign-offs over the same version add up toward the approval count.
+- **Only the newest version counts.** A version is a destination's content hash, its time and its channels. A sign-off over a version the broker accepted later ends the sign-offs over every other version of that destination, so reverting a post brings no old sign-off back. A sign-off also stops counting when the destination no longer matches it, with a move within the reschedule tolerance allowed. Sign-offs over the same version add up toward the approval count.
 - **Each `public` step is sent at most once** (ADR-0095). A send again after `unconfirmed` needs a new sign-off.
 - **Withdrawing needs no sign-off,** because refusing to publish is always safe. It covers a cancel, an unschedule, an edit, a revoked grant, a removed signer and a revoked passkey.
   - The root and the last owner leave only through a root change or the break-glass CLI.
@@ -84,22 +86,22 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 
 - **The signer chain belongs to the workspace,** and only the broker writes it.
 - **The root is the owner's first passkey,** accepted on first use. The broker emails its fingerprint and Settings shows it.
-- **An owner signs every signer entry and every policy change.** A person's further passkey is signed by one of their own keys and gets exactly that member's rights.
+- **An owner signs every signer entry and every policy change.** A person's further key is signed by one of their own keys and gets exactly that member's rights.
 - **Lost every passkey:** an owner enters the person again. An owner who lost theirs is entered by another owner, or else by the break-glass CLI.
 - **Backup flags:** the broker stores each key's BE and BS flags. It never relies on the sign counter.
 
 **Changes that give publishing power wait 24 hours**
 
 - **These wait:**
-  - a new public key (a new member's first passkey or a further one);
-  - an owner change;
+  - a new key (a new member's first passkey or a further one);
+  - an owner change, or a change of a notice address;
   - a root change;
   - a policy change that loosens anything;
   - every grant.
 
   Each takes effect 24 hours after the broker accepts it.
-- **Everything else applies at once:** rights on channels for existing keys, every tightening, every withdrawal, and a workspace's first root with the policy signed alongside it.
-- **The broker announces each waiting change itself** at once, with its own mail login, to the owners and to the person named, at the addresses in their signed signer entries. Changing a notice address is itself a waiting change.
+- **Everything else applies at once:** rights on channels, every tightening, every withdrawal, and a workspace's first root with the policy signed alongside it.
+- **The broker announces each waiting change itself** at once, with its own mail login, to the owners and to the person named, at the addresses in effect. When an address changes, the old one is warned as well as the new one.
 - **Each notice carries a one-time withdraw link** that the broker serves on its own public route, which can only withdraw. So a person can stop the change even while the app is compromised.
 
 **Rollout**
