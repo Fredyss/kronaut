@@ -1,80 +1,121 @@
-# ADR-0096: Nothing publishes without a person's passkey signature
+# ADR-0096: Nothing publishes without a person's passkey sign-off
 
 - **Status:** Proposed
 - **Date:** 2026-12-17
 - **Deciders:** Frederik Schlentc
 - **Area:** Content & approval
-- **Amends:** [ADR-0010](0010-per-destination-content-hash-and-canonicalisation.md) (an approval is a signature over the hash), [ADR-0016](0016-client-review-links.md) and [ADR-0090](0090-what-a-reviewer-sees-and-decides.md) (what a reviewer's approval needs), [ADR-0042](0042-approval-policy-defaults.md) (policy `none` still needs a signature), [ADR-0084](0084-standing-approval-for-an-api-key.md) (a standing approval is a signed grant)
-- **Depends on:** [ADR-0095](0095-credential-broker.md) (the broker that checks signatures and alone can publish)
-- **Enforced by:** nothing yet. Planned: broker tests that refuse a `public` step without a valid signature set; a database test showing that only the broker role writes the signer chain, the ledger and revocations.
+- **Amends:**
+  - [ADR-0010](0010-per-destination-content-hash-and-canonicalisation.md): an approval is a sign-off over the hash.
+  - [ADR-0011](0011-schedule-bound-as-columns.md): a bound time is signed.
+  - [ADR-0016](0016-client-review-links.md) and [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): a reviewer's approval needs the member's sign-off.
+  - [ADR-0027](0027-frozen-scope-vocabulary.md) and [ADR-0028](0028-roles-and-the-approval-flag.md): signers and policy are signed by owners.
+  - [ADR-0042](0042-approval-policy-defaults.md) and [ADR-0059](0059-approval-policy-from-the-destinations-brands.md): policy `none` still needs a sign-off, and the broker reads only signed policy.
+  - [ADR-0058](0058-short-links-swapped-in-at-the-first-claim.md): the broker makes the swap.
+  - [ADR-0077](0077-key-sponsor-is-the-requester-for-self-approval.md): the requester is signed.
+  - [ADR-0084](0084-standing-approval-for-an-api-key.md): a standing approval is a signed grant.
+  - [ADR-0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md): what a missing sign-off does.
+  - [ADR-0087](0087-tiktok-posts-need-a-persons-consent.md): consent is signed.
+- **Enforced by:** nothing yet. Planned:
+  - broker tests that refuse a `public` step without a valid sign-off set, one for each attack this ADR names;
+  - a database test showing that only the broker role writes the signer chain, the signed policy, the nonce ledger and withdrawals.
 
 ## Decision
 
-**Goal:** a stolen database, a stolen API key, a rogue agent or a fully compromised app process can't publish anything that no person signed.
+**Goal:** a stolen database, a stolen API key, a rogue agent or a fully compromised app process can't publish anything that no person signed off.
 
-**What is signed**
+The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and alone can publish. The word *sign-off* is used because *signature* already names a saved text in the glossary.
 
-- **The signature is a WebAuthn assertion** made with a passkey, with user verification required (`userVerification: "required"`, UV flag set).
-- **The challenge is the SHA-256 of a statement:** canonical JSON (ADR-0010's JCS rules) that names the statement's kind and version, the workspace, a fresh random nonce of at least 16 bytes, and the fields of its kind.
-  - The nonce makes the challenge unguessable, as WebAuthn requires.
-  - The fields bind it to exactly what it allows.
-- **The broker stores the statement and the raw assertion** (authenticator data, client data JSON, signature, credential id). It re-checks them itself against the stored public key, the instance's RP ID and its origin.
-- **Statement kinds:**
-  - **Publish:** a list of destinations, each with its channel, content hash, scheduled wall time, time zone and tolerance. One touch can sign a batch, such as a CSV import, a calendar selection or the posts of a review link.
-  - **Standing grant ([ADR-0084](0084-standing-approval-for-an-api-key.md)):** an API key, a channel, a window and a daily cap.
-  - **Feed grant (RSS autopost):** a feed, a channel, the template's hash, a window and a daily cap.
-  - **Series:** the series' content hash, its recurrence rule and its window.
-  - **Signer entry** and **policy:** see *Who may sign* below.
+**What a sign-off is**
+
+- **A sign-off is a WebAuthn assertion** made with a passkey, with user verification required (`userVerification: "required"`, UV flag set).
+- **The challenge is the SHA-256 of a statement:** canonical JSON (ADR-0010's JCS rules) that names the statement's kind and version, the workspace, the signer, a nonce and the fields of its kind.
+- **The nonce comes from the broker,** at least 16 random bytes. The broker accepts it once, within minutes of issuing it.
+- **The broker stores the statement and the raw assertion** (authenticator data, client data JSON, signature, credential id). It re-checks them itself against the stored public key, the RP ID and the origin.
+- **The RP ID is the hostname of the instance's public URL when its first passkey is enrolled.** WebAuthn needs HTTPS and a domain name, not an IP address.
+  - **Moving to a new domain:** passkeys keep working only while the old domain serves `/.well-known/webauthn` for the new origin (Related Origin Requests), and the RP ID stays the old hostname. Otherwise everyone enrols again under a new root.
+
+**Statement kinds**
+
+- **Publish:** one or more destinations. Each entry names:
+  - the destination, the post and the channel;
+  - the content hash, which the broker recomputes itself from the frozen revision before sending;
+  - the requester: the person who opened the request, or for an API key's request, the key and its sponsor (ADR-0077);
+  - the scheduled wall time, time zone and tolerance, or `unbound` where the policy lets an approval leave the time open;
+  - for a channel whose provider needs consent (ADR-0087), the consent choices.
+  - **Batches:** one touch may sign a batch of at most 100 entries (a tuning value), such as a CSV import, a calendar selection or the posts of a review link.
+- **Standing grant ([ADR-0084](0084-standing-approval-for-an-api-key.md)):** an API key and its sponsor, a channel, a window and a daily cap.
+- **Feed grant (RSS autopost):** a feed, a channel, the template's hash, a window and a daily cap.
+- **Evergreen grant:** an evergreen post, a channel, the content hash, a window and a daily cap.
+- **Series grant:** the series, a channel, the per-destination content hash, the recurrence rule, its time zone, a window and a daily cap. The broker expands the rule itself from local wall time.
+- **No grants on two kinds of channel:**
+  - a channel whose provider needs consent;
+  - a channel whose provider can't be published by the worker.
+- **Signer entry:** the member, a public key, and per channel whether the key may schedule, approve or both.
+- **Policy:** for each channel, the mode, the approval count, whether self-approval is allowed, the tolerance, and whether reviewer links count. These are combined from the channel's brand by the person who signs, so a move of a channel to another brand is a policy change.
+- **Root change:** a new root, signed by the old one.
 
 **When the broker publishes**
 
-- **A `public` step goes out only if the destination's channel, content hash and scheduled time, within its tolerance, are covered.**
-  - **Under policy `none`:** one valid publish signature from a signer who may schedule on that channel. Scheduling is the signed act.
-  - **Under `required`:** the policy's number of approvals, each a signature from a distinct signer who may approve on that channel. The scheduler's own signature counts only where the signed policy allows self-approval.
-  - **Or a live signed grant** (standing, feed or series) that covers it. The broker counts each grant's daily cap in its own ledger.
-- **The broker reads the policy only from the signed policy statements,** never from the app's tables.
-- **Withdrawing needs no signature:**
-  - **covers:** a cancel, an unschedule, a revoked grant, a removed signer, a revoked passkey;
+- **A `public` step goes out only when its destination is covered by unspent sign-offs that name it.** Its post, channel, recomputed content hash and consent must match, and its time must fall within the signed tolerance, clamped to the signed policy's tolerance.
+  - **Under policy `none`:** one sign-off from a member who may schedule on that channel.
+  - **Under `required`:** sign-offs from as many distinct members as the policy asks for, each allowed to approve on that channel. A member's sign-off counts only once, however many passkeys they hold. Where the policy refuses self-approval, the requester's sign-off doesn't count, and for a key's request neither does the sponsor's.
+  - **Or a live grant that covers it.** The broker counts each grant's daily cap in its own ledger by the scheduled day in the workspace's time zone, as ADR-0084 counts it.
+- **The broker reads policy and signers only from signed statements,** never from the app's tables.
+- **A newer sign-off for a destination supersedes every older one.** A withdrawal ends them all. Neither can be undone, so a cancelled, moved or edited post can't go out on an old sign-off.
+- **Withdrawing needs no sign-off:**
+  - **covers:** a cancel, an unschedule, a reschedule, an edit, a revoked grant, a removed signer or a revoked passkey;
   - **why none:** refusing to publish is always the safe direction;
-  - **where it lands:** each is written at once to a table only the broker writes, so the app can't undo it.
-- **Review links:** the member who makes or updates a deciding link signs the fingerprints of the posts in it. That signature is the member's vote, which ADR-0090 already counts once with the reviewer's. A reviewer's email code adds consent, never a signature, so an edit after the link was made needs the member to sign again.
-- **Never signs:** an API key, an agent, an MCP tool, a reviewer or the worker. The `no key or agent can approve` rule now also holds in cryptography.
+  - **where it lands:** each one lands at once in a table only the broker writes.
+  - **Two exceptions:** the root and the last owner in the chain leave only through a root change or the break-glass CLI. An empty chain never takes a new root through the app.
+- **Short links (ADR-0058):** the broker calls the shortener itself and records which short link replaced which long link, so the app can't point a signed long link at another URL.
+- **Never signs off:** an API key, an agent, an MCP tool, a reviewer or the worker. The rule that no key or agent can approve now also holds cryptographically.
+- **Review links:** the member who makes or updates a deciding link signs off the posts in it. That sign-off is the member's vote, which ADR-0090 already counts once with the reviewer's. A reviewer's decision is the client's agreement, never a sign-off. An edit, or a move beyond the tolerance, after the link was made needs a new sign-off from the member.
 
 **Who may sign**
 
 - **The signer chain belongs to the workspace** and only the broker writes it.
 - **Its root is the owner's first passkey,** accepted on first use. Its fingerprint is emailed to the owner and shown in Settings.
-- **An owner signs every signer entry** (a member, their passkey's public key, and whether they may schedule, approve or both) **and every policy change.**
-- **A person's further passkey** is signed by one of their own passkeys already in the chain, and can sign only 24 hours later. Each new passkey sends an email.
-- **A person who lost every passkey** is re-entered by another signer who may approve, or, on an instance with a single owner, by the break-glass CLI running with the broker's authority.
-- **The broker stores each passkey's backup flags** (BE, BS). It doesn't rely on the sign counter, which synced passkeys don't keep.
-- **The RP ID is the host of `KRONAUT_PUBLIC_URL`.** An instance that moves to a new domain keeps its passkeys only if the old domain keeps serving `/.well-known/webauthn` for the new origin (Related Origin Requests). Otherwise everyone enrols again, and the chain starts from a new root.
+- **An owner signs every signer entry and every policy change.** An admin's change to members or policy in the app has no effect at the broker until an owner signs it.
+- **A person's further passkey** is signed by one of their own passkeys already in the chain.
+- **A person who lost every passkey** is entered again by an owner; an owner who lost theirs, by another owner or else the break-glass CLI running with the broker's authority.
+- **Waiting period:** every new passkey can sign only 24 hours after it was entered, and every one sends an email.
+- **Backup flags:** the broker stores each passkey's flags (BE, BS) for display and for a later device-bound rule. It doesn't rely on the sign counter, which synced passkeys don't keep.
 
 **Rollout**
 
-- **Release 1** ships passkey enrolment, signing in every flow and the broker in report mode: the broker records each publish it would refuse and refuses none. The owner sees how many scheduled destinations are still unsigned.
-- **Release 2** enforces it. A destination still unsigned at its claim is held as `signature_required` and the owner is notified. One batch signature releases everything held.
+- **Release 1** ships passkey enrolment, sign-offs in every flow and the broker in report mode: it records each publish it would refuse and refuses none. The owner sees how many scheduled destinations still lack a sign-off.
+- **Release 2** enforces it.
+  - A destination not covered at its claim goes to `draft` with the reason `signoff_required`, or to `blocked` once its main item is live (ADR-0085's rule).
+  - The owner is notified. The sign-offs the policy asks for, one touch per member for the whole batch, release them.
 - **An instance can't go from before release 1 straight to release 2;** the migrations enforce the order.
 
 **What it doesn't cover**
 
-- **A server compromised at the moment someone approves** can serve a page that shows one text and asks for a signature over another. A passkey prompt shows the site, not what is signed. So the approval page's own integrity (strict CSP, Trusted Types, the shipped bundle) is the trust boundary, and a live, targeted attack stays possible. A silent mass attack does not.
+- **A server compromised while someone signs:**
+  - It can serve a page that shows one text and asks for a sign-off over another, because a passkey prompt shows the site, not what is signed.
+  - One swapped touch covers at most one batch.
+  - So the approval page's own integrity (strict CSP, Trusted Types, the shipped bundle) is the trust boundary. A live, targeted attack stays possible; a silent mass attack does not.
 - **The first owner passkey is trusted on first use.**
-- **A standing or feed grant is blind to content.** While the app is compromised, it can claim a key's or a feed's posts up to the grant's cap on that channel.
-- **Media a provider fetches by URL** is protected by the content-addressed storage key, not by the broker. The broker hashes only the media bytes it uploads itself.
+- **Grants are blind to content.** While the app is compromised, it can publish anything up to a grant's daily cap on that grant's channel.
+- **Media:** the broker checks the bytes it reads against the master's sha256. A rendition a provider fetches by URL is not bound.
+- **What still depends on the app:**
+  - security emails, which it can suppress;
+  - a withdrawal, until it reaches the broker;
+  - a reviewer's decision, which it can misreport. The member's sign-off still bounds what publishes.
 
 ## Why
 
-GOAL.md promises that a human keeps control of what gets published. Today that promise holds only as long as the app process, its database role and its policy tables are honest. Making it cryptographic changes what a published post needs, the approval and scheduling flows, the review links and the roll-out for every existing instance. Undoing it later would void every signature the users made.
+GOAL.md promises that a human keeps control of what gets published. Today that promise holds only as long as the app process, its database role and its policy tables are honest. Making it cryptographic changes what a published post needs, the approval and scheduling flows, the review links and the roll-out for every existing instance. Undoing it later would void every sign-off users made.
 
 ## Rejected
 
-- **Signatures only where the policy requires approval.** Policy `none` is the default of every new workspace, so the promise would hold almost nowhere.
-- **An email code, or a password plus an email code, as a signature.** A compromised server sends the email and checks the password, so it could sign for itself.
-- **A reviewer's own passkey, authorized by the email code.** It looks like a signature but isn't one against a compromised server, for the same reason.
+- **Sign-offs only where the policy requires approval.** Policy `none` is the default of every new workspace, so the promise would hold almost nowhere.
+- **An email code, or a password plus an email code, as a sign-off.** A compromised server sends the email and checks the password, so it could sign for itself.
+- **A reviewer's own passkey, authorized by the email code.** It looks like a sign-off but isn't one against a compromised server, for the same reason.
 - **A countersignature after the client approves.** It adds a wait after every client approval. Signing ahead gives the same guarantee.
-- **The content hash alone as the challenge.** WebAuthn requires an unguessable challenge, and a bare hash would let one signature be replayed for the same content.
-- **The approval rules and the policy read from the app's tables.** A compromised app could add a signer or loosen the policy.
+- **The content hash alone as the challenge, or a nonce from the app.** WebAuthn requires an unguessable challenge from the relying party, and either would let an old sign-off be replayed.
+- **A statement without the destination.** A copied destination would then inherit the sign-off of a cancelled one.
+- **Approval rules, brand membership or the requester read from the app's tables.** A compromised app could add a signer, loosen the policy or count the requester as an approver.
 - **Enforcement from the first release, or a grace date.** Scheduled posts would be missed, or a known hole would stay open until the date.
 
 ## Revisit when
