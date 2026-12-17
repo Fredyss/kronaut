@@ -32,7 +32,7 @@ export function useGrantStanding(workspaceId: string, onGranted: () => void) {
 }
 
 export function grantErrorMessage(error: unknown): string {
-  if (errorStatus(error) === 409) return integrationsText.integrations_standing_duplicate();
+  if (errorCode(error) === 'conflict') return integrationsText.integrations_standing_duplicate();
   if (errorStatus(error) === 422 && detailCodes(error).includes('policy_needs_more_approvals')) {
     return integrationsText.integrations_standing_policy();
   }
