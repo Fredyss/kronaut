@@ -12,10 +12,11 @@
   - [ADR-0042](0042-approval-policy-defaults.md) and [ADR-0059](0059-approval-policy-from-the-destinations-brands.md): policy `none` still needs a sign-off, and the broker reads only signed policy.
   - [ADR-0058](0058-short-links-swapped-in-at-the-first-claim.md): the broker makes the swap.
   - [ADR-0077](0077-key-sponsor-is-the-requester-for-self-approval.md): the requester is signed.
-  - [ADR-0084](0084-standing-approval-for-an-api-key.md): a standing approval is a signed grant.
+  - [ADR-0084](0084-standing-approval-for-an-api-key.md): a standing approval is a signed grant that waits 24 hours.
+  - [ADR-0095](0095-credential-broker.md): the broker gets its own mail login for security notices.
   - [ADR-0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md): what a missing sign-off does.
   - [ADR-0087](0087-tiktok-posts-need-a-persons-consent.md): consent is signed.
-- **Enforced by:** nothing yet. Planned:
+- **Enforced by:** nothing yet. The build spec carries the event × outcome table for claims, sends, retries and withdrawals. Planned:
   - broker tests that refuse a `public` step without a valid sign-off set, one for each attack this ADR names;
   - a database test showing that only the broker role writes the signer chain, the signed policy, the nonce ledger and withdrawals.
 
@@ -40,7 +41,8 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - the destination, the post and the channel;
   - the content hash, which the broker recomputes itself from the frozen revision before sending;
   - the requester: the person who opened the request, or for an API key's request, the key and its sponsor (ADR-0077);
-  - the scheduled wall time, time zone and tolerance, or `unbound` where the policy lets an approval leave the time open;
+  - the scheduled wall time and time zone, or `unbound` where the signed policy allows an unbound approval;
+  - the channels of every destination the post has when it is signed, so that the broker can combine their policies;
   - for a channel whose provider needs consent (ADR-0087), the consent choices.
   - **Batches:** one touch may sign a batch of at most 100 entries (a tuning value), such as a CSV import, a calendar selection or the posts of a review link.
 - **Standing grant ([ADR-0084](0084-standing-approval-for-an-api-key.md)):** an API key and its sponsor, a channel, a window and a daily cap.
@@ -50,20 +52,24 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **No grants on two kinds of channel:**
   - a channel whose provider needs consent;
   - a channel whose provider can't be published by the worker.
-- **Signer entry:** the member, a public key, and per channel whether the key may schedule, approve or both.
-- **Policy:** for each channel, the mode, the approval count, whether self-approval is allowed, the tolerance, and whether reviewer links count. These are combined from the channel's brand by the person who signs, so a move of a channel to another brand is a policy change.
+- **Signer entry:** the member, a public key, whether the member is an owner, and per channel whether the key may schedule, approve or both. Only an owner, or the root, may sign an entry that makes someone an owner.
+- **Policy:** for each brand, the mode, the approval count, whether self-approval is allowed, the reschedule tolerance, whether reviewer links count and whether an approval may leave the time unbound; and which brand each channel belongs to. Moving a channel to another brand is a policy change.
 - **Root change:** a new root, signed by the old one.
+- **High-impact statements wait 24 hours:** a signer entry, an owner change, a policy change that loosens anything, a root change and every grant take effect 24 hours after the broker accepts them. The broker sends its own notice of each one at once, with its own mail login, so the app can't suppress it. Within the 24 hours, any owner, or the person named, can withdraw it. A change that only tightens, and every withdrawal, apply at once.
 
 **When the broker publishes**
 
-- **A `public` step goes out only when its destination is covered by unspent sign-offs that name it.** Its post, channel, recomputed content hash and consent must match, and its time must fall within the signed tolerance, clamped to the signed policy's tolerance.
+- **A `public` step goes out only when its destination is covered by sign-offs that name it and are not yet spent.** Its post, channel, recomputed content hash and consent must match.
+  - **Time:** the broker uses its own clock, never a time the app reports. A bound sign-off covers a send from its signed time, minus the policy's reschedule tolerance, up to a late limit after the signed time plus that tolerance. The late limit is a tuning value set in the build spec, so that retries can still run.
+  - **Policy:** the broker combines the signed policies of every brand among the channels the sign-off names for the post; the strictest value wins in each field, as in ADR-0059.
   - **Under policy `none`:** one sign-off from a member who may schedule on that channel.
-  - **Under `required`:** sign-offs from as many distinct members as the policy asks for, each allowed to approve on that channel. A member's sign-off counts only once, however many passkeys they hold. Where the policy refuses self-approval, the requester's sign-off doesn't count, and for a key's request neither does the sponsor's.
-  - **Or a live grant that covers it.** The broker counts each grant's daily cap in its own ledger by the scheduled day in the workspace's time zone, as ADR-0084 counts it.
+  - **Under `required`:** sign-offs from as many distinct members as the combined policy asks for, each allowed to approve on that channel. A member's sign-off counts only once, however many passkeys they hold. Where the policy refuses self-approval, the requester's sign-off doesn't count, and for a key's request neither does the sponsor's.
+  - **Or a live grant that covers it.** The grant must be signed by a member who may approve on the channel, and the combined policy must ask for at most one approval and, for a standing grant whose granter is the sponsor, allow self-approval (ADR-0084). A grant ends when its signer leaves the chain. The broker counts each grant's daily cap in its own ledger, by the day of its own clock in the grant's signed time zone. A grant's cover doesn't depend on per-destination sign-offs, so a key's own edits and moves stay covered, as in ADR-0084.
+- **When a sign-off is spent:** when its destination reaches a final state at the broker. Each `public` step of it is sent at most once (ADR-0095); a send again after `unconfirmed` needs a new sign-off.
 - **The broker reads policy and signers only from signed statements,** never from the app's tables.
 - **A newer sign-off for a destination supersedes every older one.** A withdrawal ends them all. Neither can be undone, so a cancelled, moved or edited post can't go out on an old sign-off.
 - **Withdrawing needs no sign-off:**
-  - **covers:** a cancel, an unschedule, a reschedule, an edit, a revoked grant, a removed signer or a revoked passkey;
+  - **covers:** a cancel, an unschedule, a move beyond the policy's reschedule tolerance, an edit, a revoked grant, a removed signer or a revoked passkey;
   - **why none:** refusing to publish is always the safe direction;
   - **where it lands:** each one lands at once in a table only the broker writes.
   - **Two exceptions:** the root and the last owner in the chain leave only through a root change or the break-glass CLI. An empty chain never takes a new root through the app.
@@ -74,11 +80,11 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 **Who may sign**
 
 - **The signer chain belongs to the workspace** and only the broker writes it.
-- **Its root is the owner's first passkey,** accepted on first use. Its fingerprint is emailed to the owner and shown in Settings.
-- **An owner signs every signer entry and every policy change.** An admin's change to members or policy in the app has no effect at the broker until an owner signs it.
-- **A person's further passkey** is signed by one of their own passkeys already in the chain.
+- **Its root is the owner's first passkey,** accepted on first use. The broker emails its fingerprint to the owner, and Settings shows it.
+- **An owner signs every signer entry and every policy change,** except a person's further passkey (below). The broker knows owners only from signed entries. An admin's change to members or policy in the app has no effect at the broker until an owner signs it.
+- **A person's further passkey** is signed by one of their own passkeys already in the chain, and gets exactly the rights of that entry, never more.
 - **A person who lost every passkey** is entered again by an owner; an owner who lost theirs, by another owner or else the break-glass CLI running with the broker's authority.
-- **Waiting period:** every new passkey can sign only 24 hours after it was entered, and every one sends an email.
+- **Waiting period:** a new passkey is a signer entry, so it can sign only 24 hours after the broker accepts it, and the broker sends the email.
 - **Backup flags:** the broker stores each passkey's flags (BE, BS) for display and for a later device-bound rule. It doesn't rely on the sign counter, which synced passkeys don't keep.
 
 **Rollout**
@@ -93,13 +99,12 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 
 - **A server compromised while someone signs:**
   - It can serve a page that shows one text and asks for a sign-off over another, because a passkey prompt shows the site, not what is signed.
-  - One swapped touch covers at most one batch.
-  - So the approval page's own integrity (strict CSP, Trusted Types, the shipped bundle) is the trust boundary. A live, targeted attack stays possible; a silent mass attack does not.
+  - A swapped touch on a routine sign-off can be turned into a high-impact statement, such as a grant or a new passkey. That statement waits 24 hours, and the broker announces it itself, so it can be seen and withdrawn before it acts.
+  - So the approval page's own integrity (strict CSP, Trusted Types, the shipped bundle) is the trust boundary. A live, targeted attack stays possible: it can publish one batch at once, or more after a 24-hour wait that the broker's notices announce. A silent mass attack does not.
 - **The first owner passkey is trusted on first use.**
 - **Grants are blind to content.** While the app is compromised, it can publish anything up to a grant's daily cap on that grant's channel.
 - **Media:** the broker checks the bytes it reads against the master's sha256. A rendition a provider fetches by URL is not bound.
 - **What still depends on the app:**
-  - security emails, which it can suppress;
   - a withdrawal, until it reaches the broker;
   - a reviewer's decision, which it can misreport. The member's sign-off still bounds what publishes.
 
