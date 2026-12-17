@@ -79,6 +79,13 @@ describe('bluesky analytics', () => {
     expect((await failureOf(analytics(limited, [uri('a')]))).kind).toBe('rate_limited');
   });
 
+  it('retries every post of a chunk whose answer cannot be read', async () => {
+    const http = scriptedHttp([{ url: new RegExp(`^${GET_POSTS}`), json: {} }]);
+    const result = await analytics(http, [uri('a'), uri('b')]);
+    expect(result.failed[uri('a')]?.kind).toBe('transient');
+    expect(result.failed[uri('b')]?.kind).toBe('transient');
+  });
+
   it('reads followers from the public profile', async () => {
     const http = scriptedHttp([
       {
