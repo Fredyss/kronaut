@@ -42,15 +42,13 @@ export function usePickWrites({ workspaceId, selectionId, onClose }: PickChannel
         await key.send({ path, body }, (keyed) => channelsSelectionConfirm({ client, ...keyed }))
       ).data;
     },
-    onSuccess: async ({ connected }) => {
+    onSuccess: ({ connected }) => {
       key.done();
       toast(m.channels_pick_connected({ count: connected.length }));
       onClose();
-      await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });
     },
-    onError: (error) => {
-      key.failed(error);
-    },
+    onError: (error) => key.failed(error),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) }),
   });
   const cancel = useMutation({
     mutationFn: async () => {

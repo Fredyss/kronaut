@@ -4,7 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import { writeContract } from '../../base/api/testing.tsx';
+import { refreshContract, writeContract } from '../../base/api/testing.tsx';
 import { usePickWrites } from './pick-channels.tsx';
 
 afterEach(cleanup);
@@ -145,3 +145,5 @@ describe('channel picker', () => {
 const pick = { workspaceId: 'ws_1', selectionId: PICK, onClose: () => undefined };
 writeContract(() => usePickWrites(pick).confirm.mutateAsync, { kind: 'create', input: ['a1'] });
 writeContract(() => usePickWrites(pick).cancel.mutateAsync, { kind: 'delete', input: undefined });
+
+refreshContract(() => usePickWrites(pick).confirm.mutateAsync, ['a1'], ['channels', 'ws_1']);

@@ -50,6 +50,10 @@ export function useSave({ workspaceId, channel, onClose }: EditorProps) {
       key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: queueQuery(client, workspaceId, channel.id).queryKey,
+      }),
   });
 }
 

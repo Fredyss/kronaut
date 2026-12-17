@@ -96,11 +96,10 @@ function refresh(queryClient: QueryClient, workspaceId: string): Promise<void> {
   ]).then(() => undefined);
 }
 
-function failed(queryClient: QueryClient, workspaceId: string, error: unknown): Outcome {
+function failed(error: unknown): Outcome {
   if (isDuplicateRisk(error)) return 'duplicate_risk';
   if (errorStatus(error) === 409) {
     toast(inboxText.inbox_changed());
-    void refresh(queryClient, workspaceId);
   } else if (!isUnauthenticated(error)) {
     toast(failureMessage(error), 'destructive');
   }
@@ -129,7 +128,8 @@ export function useResolve(workspaceId: string, item: NeedsActionItem) {
       await mutation.mutateAsync(request);
       return 'done';
     } catch (error) {
-      return failed(queryClient, workspaceId, error);
+      void refresh(queryClient, workspaceId);
+      return failed(error);
     }
   };
   return { run, pending: mutation.isPending };

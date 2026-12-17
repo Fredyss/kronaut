@@ -46,5 +46,6 @@ async function copy(run: DuplicateRun): Promise<void> {
   } catch (error) {
     key.failed(error);
     if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
+    await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
   }
 }

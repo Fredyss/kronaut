@@ -21,16 +21,16 @@ export function useMarkRead(workspaceId: string) {
           notificationsMarkRead({ client, ...keyed }),
         )
       ).data,
-    onSuccess: async ({ unread }) => {
+    onSuccess: ({ unread }) => {
       key.done();
       queryClient.setQueryData<NotificationList>(queryKey, (list) =>
         list === undefined ? list : { ...list, unread },
       );
-      await queryClient.invalidateQueries({ queryKey });
     },
     onError: (error) => {
       key.failed(error);
       if (!isUnauthenticated(error)) toast(m.notifications_mark_failed(), 'destructive');
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }

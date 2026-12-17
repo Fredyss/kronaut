@@ -27,40 +27,40 @@ export function useAssetActions(workspaceId: string, mediaId: string, onDeleted:
   };
   const alt = useMutation({
     mutationFn: (altText: string) => saveAltText(ref, altKey, altText),
-    onSuccess: async () => {
+    onSuccess: () => {
       altKey.done();
       toast(mediaText.media_alt_saved());
-      await refresh();
     },
     onError: (error) => {
       altKey.failed(error);
       onError(error);
     },
+    onSettled: refresh,
   });
   const clearAi = useMutation({
     mutationFn: () => clearAiLabel(ref, clearKey),
-    onSuccess: async () => {
+    onSuccess: () => {
       clearKey.done();
       toast(mediaText.media_ai_removed());
-      await refresh();
     },
     onError: (error) => {
       clearKey.failed(error);
       if (errorCode(error) !== 'conflict') onError(error);
     },
+    onSettled: refresh,
   });
   const remove = useMutation({
     mutationFn: () => deleteAsset(ref, removeKey),
-    onSuccess: async () => {
+    onSuccess: () => {
       removeKey.done();
       toast(mediaText.media_deleted());
       onDeleted();
-      await refresh();
     },
     onError: (error) => {
       removeKey.failed(error);
       onError(error);
     },
+    onSettled: refresh,
   });
   return { alt, clearAi, remove };
 }

@@ -48,6 +48,8 @@ export function useSeriesAction(path: SeriesScope) {
       key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: seriesQuery(client, path).queryKey }),
   });
 }
 

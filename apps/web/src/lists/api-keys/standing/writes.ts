@@ -21,11 +21,13 @@ export function useGrantStanding(workspaceId: string, onGranted: () => void) {
     },
     onSuccess: () => {
       key.done();
-      void queryClient.invalidateQueries({ queryKey: standingApprovalsKey(workspaceId) });
       toast(integrationsText.integrations_standing_granted());
       onGranted();
     },
     onError: (error) => key.failed(error),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: standingApprovalsKey(workspaceId) });
+    },
   });
 }
 

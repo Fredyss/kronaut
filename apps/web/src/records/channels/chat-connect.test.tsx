@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
-import { writeContract } from '../../base/api/testing.tsx';
+import { refreshContract, writeContract } from '../../base/api/testing.tsx';
 import { ChatConnectForm, useConnectChat } from './chat-connect.tsx';
 
 vi.mock('@kronaut/ui', async (original) => ({
@@ -42,3 +42,5 @@ it('connects the same chat again under a new key after a success', async () => {
 
 const connect = { workspaceId: 'ws_1', provider: 'telegram', onConnected: () => undefined };
 writeContract(() => useConnectChat(connect).mutateAsync, { kind: 'create', input: '@news' });
+
+refreshContract(() => useConnectChat(connect).mutateAsync, '@news', ['channels', 'ws_1']);

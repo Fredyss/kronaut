@@ -39,13 +39,13 @@ export function useDelete(workspaceId: string, postId: string, onDeleted: () => 
     onError: (error) => {
       key.failed(error);
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       key.done();
       queryClient.removeQueries({ queryKey: postKey(workspaceId, postId) });
       toast(m.post_deleted());
       onDeleted();
-      await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) }),
   });
 }
 

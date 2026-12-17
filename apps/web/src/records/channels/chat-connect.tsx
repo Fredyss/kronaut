@@ -49,15 +49,13 @@ export function useConnectChat({ workspaceId, provider, onConnected }: ChatConne
       const request = { path: { workspaceId, provider }, body: { chat } };
       return (await key.send(request, (keyed) => channelsConnectChat({ client, ...keyed }))).data;
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       key.done();
       toast(m.channels_connected());
       onConnected();
-      await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });
     },
-    onError: (error) => {
-      key.failed(error);
-    },
+    onError: (error) => key.failed(error),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) }),
   });
 }
 
