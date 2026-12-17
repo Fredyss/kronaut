@@ -47,7 +47,7 @@ async function scheduleAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
   const permission = await authorizeSchedule(trx, acting, scope, ownerLost);
   const rows = await lockDestinations(trx, workspaceId, locked.id);
   const body = bodyOf(at, locked.version);
-  const run = { ...env, locked, permission, body, onDenied: ownerLost };
+  const run = { ...env, locked, permission, via: null, body, onDenied: ownerLost };
   await scheduleLocked(trx, run, rows);
   return 'scheduled' as const;
 }

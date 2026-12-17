@@ -194,3 +194,94 @@ describe('a standing approval at the claim', () => {
     expect(await voidedNotices(cover)).toHaveLength(1);
   });
 });
+
+const ENDED = ['destination.draft', 'destination.approval_voided', 'destination.blocked'];
+
+function versionOf(cover: Covered) {
+  return owner.withActor(SYSTEM, async (trx) => {
+    const row = await trx
+      .selectFrom('post_destinations')
+      .select('version')
+      .where('id', '=', cover.seeded.destinationId)
+      .executeTakeFirstOrThrow();
+    return row.version;
+  });
+}
+
+function written(cover: Covered) {
+  const id = cover.seeded.destinationId;
+  return owner.withActor(SYSTEM, async (trx) => ({
+    row: await trx
+      .selectFrom('post_destinations')
+      .select((eb) => [
+        eb('frozen_at', 'is not', null).as('frozen'),
+        eb('scheduled_at', 'is not', null).as('timed'),
+      ])
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow(),
+    audits: await trx
+      .selectFrom('audit_events')
+      .select(['action', 'actor_kind', 'surface', 'error_code', 'args_summary'])
+      .where('resource_id', '=', id)
+      .where('action', 'in', ENDED)
+      .execute(),
+    events: (
+      await trx.selectFrom('webhook_events').select('type').where('subject_id', '=', id).execute()
+    ).map((event) => event.type),
+    items: (
+      await trx
+        .selectFrom('destination_items')
+        .select('position')
+        .where('destination_id', '=', id)
+        .execute()
+    ).length,
+    notices: (
+      await trx
+        .selectFrom('notifications')
+        .select('dedupe_key')
+        .where('user_id', '=', fixture.ownerUserId)
+        .where('kind', '=', 'standing_approval.voided')
+        .where('post_id', '=', cover.seeded.postId)
+        .execute()
+    ).map((notice) => notice.dedupe_key),
+  }));
+}
+
+describe('what the claim writes when the cover ends', () => {
+  it('unbinds a voided destination but keeps its freeze, with no audit row or event', async () => {
+    const cover = await covered();
+    await revokeStanding(cover);
+    const version = await versionOf(cover);
+    await publish(cover.seeded);
+    expect(await written(cover)).toEqual({
+      row: { frozen: true, timed: true },
+      audits: [],
+      events: [],
+      items: 0,
+      notices: [`standing_voided:${cover.seeded.destinationId}:${version}`],
+    });
+  });
+
+  it('audits a blocked destination as the worker and sends its event, items kept', async () => {
+    const cover = await covered({ betweenItems: true });
+    await markMainLive(cover);
+    await revokeStanding(cover);
+    const version = await versionOf(cover);
+    await publish(cover.seeded);
+    expect(await written(cover)).toEqual({
+      row: { frozen: true, timed: true },
+      audits: [
+        {
+          action: 'destination.blocked',
+          actor_kind: 'system',
+          surface: 'worker',
+          error_code: 'policy_denied',
+          args_summary: null,
+        },
+      ],
+      events: ['destination.blocked'],
+      items: 1,
+      notices: [`standing_voided:${cover.seeded.destinationId}:${version}`],
+    });
+  });
+});

@@ -1,9 +1,9 @@
 import { authorize } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { writeResourceAudit } from '../../access/audit/write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
-import { auditLink } from './audit.ts';
 import { linkVisible } from './store.ts';
 import { linkPostIds, postsUnits } from './units.ts';
 
@@ -69,5 +69,11 @@ export async function revokeLink(
     .where('workspace_id', '=', workspaceId)
     .where('review_link_id', '=', id)
     .execute();
-  await auditLink(trx, ctx, { workspaceId, action: 'review_link.revoked', linkId: id, args: {} });
+  await writeResourceAudit(trx, ctx, {
+    workspaceId,
+    action: 'review_link.revoked',
+    resourceKind: 'review_link',
+    resourceId: id,
+    args: {},
+  });
 }

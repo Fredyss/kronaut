@@ -18,6 +18,7 @@ import {
   inMinutes,
   insertGrant,
   internal,
+  jobRunAt,
   login,
   owner,
   ownerAuth,
@@ -363,6 +364,112 @@ describe('ending the cover', () => {
     expect(await bindingOf(post)).toMatchObject({
       state: 'draft',
       state_reason: 'approval_voided',
+    });
+  });
+});
+
+const ENDED = ['destination.draft', 'destination.approval_voided', 'destination.blocked'];
+
+function destinationOf(post: PostDto) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('post_destinations')
+      .select(['id', 'version', 'standing_approval_id'])
+      .where('post_id', '=', internal(post.id))
+      .executeTakeFirstOrThrow(),
+  );
+}
+
+function written(id: string, post: PostDto) {
+  return owner.withActor(SYSTEM, async (trx) => ({
+    row: await trx
+      .selectFrom('post_destinations')
+      .select((eb) => [
+        eb('frozen_at', 'is not', null).as('frozen'),
+        eb('scheduled_at', 'is not', null).as('timed'),
+      ])
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow(),
+    audits: await trx
+      .selectFrom('audit_events')
+      .select(['action', 'actor_kind', 'actor_id', 'surface', 'error_code', 'args_summary'])
+      .where('resource_id', '=', id)
+      .where('action', 'in', ENDED)
+      .execute(),
+    events: (
+      await trx.selectFrom('webhook_events').select('type').where('subject_id', '=', id).execute()
+    ).map((event) => event.type),
+    items: (
+      await trx
+        .selectFrom('destination_items')
+        .select('position')
+        .where('destination_id', '=', id)
+        .execute()
+    ).length,
+    notices: (await notificationsFor(ownerId, 'standing_approval.voided', post)).map(
+      (notice) => notice.dedupe_key,
+    ),
+  }));
+}
+
+async function revokedAfter(live: 'confirmed' | 'sending') {
+  const key = await newKey();
+  const standing = await granted(key);
+  const post = await keyPost(key);
+  expect((await scheduleAt(post, key, inMinutes(120))).status).toBe(200);
+  await markLive(post, live);
+  const before = await destinationOf(post);
+  const revoked = await call('POST', `standing-approvals/${standing.id}/revoke`, ownerAuth);
+  expect(revoked.status).toBe(204);
+  return { post, before };
+}
+
+describe('what a revoke writes when the cover ends', () => {
+  it('unfreezes a voided destination, drops its items and job, and audits the revoker', async () => {
+    const { post, before } = await revokedAfter('sending');
+    expect(await jobRunAt(before.id)).toBeUndefined();
+    expect(await written(before.id, post)).toEqual({
+      row: { frozen: false, timed: false },
+      audits: [
+        {
+          action: 'destination.approval_voided',
+          actor_kind: 'user',
+          actor_id: ownerId,
+          surface: 'ui',
+          error_code: 'approval_voided',
+          args_summary: {
+            approval_source: 'standing',
+            standing_approval_id: before.standing_approval_id,
+          },
+        },
+      ],
+      events: [],
+      items: 0,
+      notices: [`standing_voided:${before.id}:${before.version}`],
+    });
+  });
+
+  it('blocks a live destination with its freeze and items kept, and sends no event', async () => {
+    const { post, before } = await revokedAfter('confirmed');
+    expect(await jobRunAt(before.id)).toBeUndefined();
+    expect(await written(before.id, post)).toEqual({
+      row: { frozen: true, timed: true },
+      audits: [
+        {
+          action: 'destination.blocked',
+          actor_kind: 'user',
+          actor_id: ownerId,
+          surface: 'ui',
+          error_code: 'policy_denied',
+          args_summary: {
+            approval_source: 'standing',
+            standing_approval_id: before.standing_approval_id,
+          },
+        },
+      ],
+      events: [],
+      items: 1,
+      notices: [`standing_voided:${before.id}:${before.version}`],
     });
   });
 });

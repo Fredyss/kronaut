@@ -45,7 +45,7 @@ export interface DestinationAudit {
   readonly ctx: RequestContext;
   readonly actor: AuditActor;
   readonly post: PostRef;
-  readonly row: LockedDestination;
+  readonly row: Pick<LockedDestination, 'id' | 'social_account_id'>;
   readonly action: string;
   readonly postVersion: number | null;
   readonly errorCode: string | null;
@@ -97,6 +97,38 @@ export async function writePostAudit(trx: TenantDb, audit: PostAudit): Promise<v
       post_version: audit.postVersion,
       outcome: 'ok',
       ...(audit.args === undefined ? {} : { args_summary: JSON.stringify(audit.args) }),
+      correlation_id: randomUUID(),
+      request_id: ctx.requestId,
+    })
+    .execute();
+}
+
+export interface ResourceAudit {
+  readonly workspaceId: string;
+  readonly action: string;
+  readonly resourceKind: string;
+  readonly resourceId: string;
+  readonly accountIds?: readonly string[];
+  readonly args: Readonly<Record<string, unknown>>;
+}
+
+export async function writeResourceAudit(
+  trx: TenantDb,
+  ctx: RequestContext,
+  audit: ResourceAudit,
+): Promise<void> {
+  const { workspaceId, accountIds } = audit;
+  await trx
+    .insertInto('audit_events')
+    .values({
+      workspace_id: workspaceId,
+      ...(await auditActor(trx, workspaceId, ctx)),
+      action: audit.action,
+      resource_kind: audit.resourceKind,
+      resource_id: audit.resourceId,
+      ...(accountIds === undefined ? {} : { social_account_ids: [...accountIds] }),
+      outcome: 'ok',
+      args_summary: JSON.stringify(audit.args),
       correlation_id: randomUUID(),
       request_id: ctx.requestId,
     })

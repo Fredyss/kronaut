@@ -8,13 +8,12 @@ import {
   checkClaimConsent,
   checkClaimContent,
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
-import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
 import { readFrozen } from '../../../records/frozen-content/read.ts';
 import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
-import { notifyStanding } from '../../../records/notifications/write.ts';
 import { currentLaterItem, failedReason, failLaterItem } from '../chain-step.ts';
 import { prepareInput, type Ready } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
+import { endDestinationCover } from '../standing-cover.ts';
 import { auditTransition, type DestinationUpdate, transition } from '../transition.ts';
 import type { ClaimResult, ClaimScope } from './claim.ts';
 
@@ -91,24 +90,11 @@ function claimStanding(scope: ClaimScope) {
   };
 }
 
-// Once the main item is live a draft would hide it, so the rest of the chain stops as blocked instead.
 async function voidStanding(scope: ClaimScope, standingId: string): Promise<ClaimResult> {
-  const { trx, job, post, dest } = scope;
-  const parties = await standingParties(trx, job.workspaceId, standingId);
-  const settled = dest.main_confirmed
-    ? await settle(scope, 'blocked', 'policy_denied')
-    : await settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
-  await notifyStanding(trx, {
-    workspaceId: job.workspaceId,
-    kind: 'standing_approval.voided',
-    dedupeKey: `standing_voided:${job.id}:${dest.version}`,
-    provider: dest.provider,
-    socialAccountId: dest.social_account_id,
-    postId: post.id,
-    destinationId: job.id,
-    userIds: [parties.granterId, parties.sponsorId],
-  });
-  return settled;
+  const { trx, dest } = scope;
+  const destination = { ref: scope.ref, provider: dest.provider, standingId };
+  const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed } as const;
+  return { kind: 'settled', state: await endDestinationCover(trx, destination, cause) };
 }
 
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
+import { type AuditCaller, auditActor } from '../../../access/audit/write.ts';
 import type { LockedDestination } from '../../../access/post-access/locks.ts';
 import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../../records/notifications/write.ts';
@@ -10,6 +11,7 @@ export interface StandingUse {
   readonly postVersion: number;
   readonly row: LockedDestination;
   readonly standingId: string;
+  readonly caller: AuditCaller;
 }
 
 export async function recordStandingUse(trx: TenantDb, use: StandingUse): Promise<void> {
@@ -19,11 +21,7 @@ export async function recordStandingUse(trx: TenantDb, use: StandingUse): Promis
     .insertInto('audit_events')
     .values({
       workspace_id: workspaceId,
-      actor_kind: 'grant',
-      actor_id: parties.grantId,
-      grant_kind: 'api_key',
-      sponsor_user_id: parties.sponsorId,
-      surface: 'api',
+      ...(await auditActor(trx, workspaceId, use.caller)),
       action: 'destination.scheduled',
       resource_kind: 'destination',
       resource_id: row.id,
