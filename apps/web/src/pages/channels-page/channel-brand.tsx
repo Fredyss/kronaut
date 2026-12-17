@@ -1,45 +1,31 @@
 import { channelsSetBrand } from '@kronaut/sdk';
 import { Select, toast } from '@kronaut/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
-import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { activeBrands, brandsKey, brandsQuery } from '../../records/brands/queries.ts';
 import { type Channel, channelsKey } from '../../records/channels/queries.ts';
 import { postsKey } from '../../records/posts/queries.ts';
 
-function brandFailure(error: unknown): string {
-  const code = errorCode(error);
-  return code === 'brand_archived' ? m.channels_brand_archived() : apiErrorMessage(code);
-}
-
 export function useSetBrand(workspaceId: string, channelId: string) {
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  const key = useWriteKey('replace');
-  return useMutation({
-    mutationFn: async (brandId: string | null) => {
-      const request = { path: { workspaceId, channelId }, body: { brandId } };
-      await key.send(request, (keyed) => channelsSetBrand({ client, ...keyed }));
+  return useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (brandId: string | null) => ({
+        path: { workspaceId, channelId },
+        body: { brandId },
+      }),
+      route: (client, keyed) => channelsSetBrand({ client, ...keyed }),
     },
-    onSuccess: () => {
-      key.done();
-      toast(m.channels_brand_saved());
+    {
+      refresh: () => [channelsKey(workspaceId), brandsKey(workspaceId), postsKey(workspaceId)],
+      done: () => toast(m.channels_brand_saved()),
+      report: 'toast',
+      says: { codes: { brand_archived: () => m.channels_brand_archived() } },
     },
-    onError: (error) => {
-      key.failed(error);
-      if (errorStatus(error) !== 401) toast(brandFailure(error), 'destructive');
-    },
-    onSettled: () =>
-      Promise.all(
-        [channelsKey, brandsKey, postsKey].map((key) =>
-          queryClient.invalidateQueries({ queryKey: key(workspaceId) }),
-        ),
-      ),
-  });
+  );
 }
 
 function BrandSelect({ workspaceId, channel }: { workspaceId: string; channel: Channel }) {
