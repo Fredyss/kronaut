@@ -59,7 +59,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - **Holds:** whether they are an owner, per channel whether they may schedule, approve or both, and the address the broker sends their security notices to.
   - **Rights belong to the member, not to one key.** An entry accepted later replaces older ones for all their keys.
   - **Timing:** an entry that makes someone an owner or changes their address waits as a whole; any other entry applies at once and cancels the member's older entries that are still waiting.
-- **Key:** one public key added to a member. While the member holds no key in effect, an owner signs it; otherwise one of the member's own keys does. Removing a key is a withdrawal.
+- **Key:** one public key added to a member. While the member holds no key, in effect or waiting, an owner signs it; otherwise one of the member's own keys does. Removing a key is a withdrawal.
 - **Policy:** per brand, the fields of ADR-0042 and ADR-0059, plus whether an approval may leave the time unbound, and which brand each channel belongs to.
 - **Root change:** a new root, signed by the old one.
 
@@ -87,7 +87,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **The signer chain belongs to the workspace,** and only the broker writes it.
 - **The root is the owner's first passkey,** accepted on first use. The broker emails its fingerprint and Settings shows it.
 - **An owner signs every signer entry and every policy change.** A person's further key is signed by one of their own keys and gets exactly that member's rights.
-- **Lost every passkey:** the lost keys are withdrawn first, so the member holds none, and then an owner signs their new key. An owner who lost theirs is entered by another owner, or else by the break-glass CLI. An owner can never add a key to a member who still holds one, so no owner can vote twice under someone else's name.
+- **Lost every passkey:** the lost keys are withdrawn first, so the member holds none, and then an owner signs their new key. An owner who lost theirs is entered by another owner, or else by the break-glass CLI. The owner who holds the root comes back only through the break-glass CLI, since the root changes only with the old root's sign-off.
 - **Backup flags:** the broker stores each key's BE and BS flags. It never relies on the sign counter.
 
 **Changes that give publishing power wait 24 hours**
@@ -130,6 +130,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - drop a withdrawal sent through it, which is why the notice links bypass it;
   - withdraw changes nobody asked to withdraw, a denial that never publishes;
   - misreport a reviewer's decision, which the member's sign-off still bounds.
+- **A dishonest owner** can withdraw a member's keys and enrol a key of their own in that member's name, to vote twice. The new key waits 24 hours and the broker warns the member, who can withdraw it; nothing else stops it.
 
 ## Why
 
