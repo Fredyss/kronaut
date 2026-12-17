@@ -9,7 +9,7 @@ import {
   toast,
 } from '@kronaut/ui';
 import { useState } from 'react';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
+import { errorCode } from '../../base/api/errors.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
@@ -62,7 +62,7 @@ export function useSavePolicy({ workspaceId, brandId, version }: PolicyTarget) {
 }
 
 function isConflict(error: unknown): boolean {
-  return errorStatus(error) === 409;
+  return errorCode(error) === 'version_conflict';
 }
 
 type SavePolicy = ReturnType<typeof useSavePolicy>;
