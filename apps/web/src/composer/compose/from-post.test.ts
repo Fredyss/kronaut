@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../records/channels/queries.ts';
 import { postTypesOf } from '../../records/channels/testing/post-types.ts';
 import { docParagraphs } from '../../records/posts/doc.ts';
-import { editableBy } from '../../records/posts/post-editable.ts';
+import { editableBy } from '../../records/posts/permissions.ts';
 import type { MediaAsset } from '../../records/posts/post-media.ts';
 import type { Post } from '../../records/posts/queries.ts';
 import { effective } from './content/contents.ts';

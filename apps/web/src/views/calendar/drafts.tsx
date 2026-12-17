@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { Formats } from '../../base/locale/formats.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
-import { editableBy } from '../../records/posts/post-editable.ts';
+import { editableBy } from '../../records/posts/permissions.ts';
 import type { PostSummary } from '../../records/posts/queries.ts';
 import { postText } from './entries.ts';
 import { PostCheck, useSelectable } from './selection.tsx';

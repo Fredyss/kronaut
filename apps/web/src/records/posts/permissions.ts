@@ -6,6 +6,7 @@ export const DRAFT_ROLES: ReadonlySet<string> = new Set([
 ]);
 export const CANCEL_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'editor']);
 export const SCHEDULE_ROLES: ReadonlySet<string> = new Set(['owner', 'admin', 'editor']);
+const EDITABLE_STATES: ReadonlySet<string> = new Set(['draft', 'canceled', 'scheduled']);
 const CANCELED_ON_DELETE: ReadonlySet<string> = new Set([
   'scheduled',
   'awaiting_manual',
@@ -42,4 +43,28 @@ const COMMENT_ROLES: ReadonlySet<string> = new Set([
 
 export function canComment(role: string): boolean {
   return COMMENT_ROLES.has(role);
+}
+
+interface EditableDestination {
+  readonly state: string;
+  readonly remoteUrl: string | null;
+  readonly publishedAt: string | null;
+}
+
+interface Editable {
+  readonly destinations: readonly EditableDestination[];
+}
+
+export function canceledLive({ destinations }: Editable): boolean {
+  return destinations.some(
+    (d) => d.state === 'canceled' && (d.remoteUrl !== null || d.publishedAt !== null),
+  );
+}
+
+export function editableBy(role: string, post: Editable): boolean {
+  const { destinations } = post;
+  if (destinations.length === 0 || canceledLive(post)) return false;
+  if (!destinations.every((d) => EDITABLE_STATES.has(d.state))) return false;
+  const scheduled = destinations.some((d) => d.state === 'scheduled');
+  return (scheduled ? SCHEDULE_ROLES : DRAFT_ROLES).has(role);
 }
