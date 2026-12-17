@@ -7,7 +7,8 @@ import {
 import { toast } from '@kronaut/ui';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
+import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
+import { failureClass } from '../../base/api/write-failure.ts';
 import { useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { issueMessage } from '../../composer/compose/issues.ts';
@@ -98,7 +99,8 @@ function refresh(queryClient: QueryClient, workspaceId: string): Promise<void> {
 
 function failed(error: unknown): Outcome {
   if (isDuplicateRisk(error)) return 'duplicate_risk';
-  if (errorStatus(error) === 409) {
+  const kind = failureClass(error);
+  if (kind === 'changed' || kind === 'refresh-and-retry') {
     toast(inboxText.inbox_changed());
   } else if (!isUnauthenticated(error)) {
     toast(failureMessage(error), 'destructive');
