@@ -12,10 +12,6 @@ export const ENTRY_GATES: ReadonlyMap<string, string> = new Map([
     'a reviewer reads its own link here; every post it reaches is in principal.postIds',
   ],
   [
-    'apps/server/src/actors/review-links/revoke.ts',
-    'mayRevoke then needs the creator or review_links:create on every post in the set',
-  ],
-  [
     'apps/server/src/actors/standing-approvals/revoke.ts',
     'mayRevoke then needs the granter, the sponsor or posts:cancel on the channel',
   ],

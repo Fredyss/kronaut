@@ -376,7 +376,11 @@ describe('listing and revoking', () => {
     expect(refused.status).toBe(404);
     const unknown = encodePublicId('reviewLink', '00000000-0000-0000-0000-000000000000');
     const missing = await call('POST', `review-links/${unknown}/revoke`, restrictedAuth);
-    expect(await refused.json()).toEqual(await missing.json());
+    const withoutRequest = async (response: Response) => {
+      const { error } = (await response.json()) as { error: Record<string, unknown> };
+      return { ...error, requestId: undefined };
+    };
+    expect(await withoutRequest(refused)).toEqual(await withoutRequest(missing));
     const [row] = await listed(ownerAuth, `?post=${first.id}`);
     expect(row?.status).toBe('expired');
   });
