@@ -37,6 +37,7 @@ const STATUSES = [400, 402, 403, 404, 408, 409, 413, 422] as const;
 const EVERY_4XX = [...STATUSES];
 const YEAR_S = 365 * 24 * 60 * 60;
 const YEAR_OUT = TEST_NOW.add({ seconds: YEAR_S });
+const KEY_WINDOW_RESET = TEST_NOW.add({ minutes: 50 });
 
 const PUBLIC_PERMANENT: Readonly<Record<string, Why & { readonly statuses: readonly number[] }>> = {
   x_com: { statuses: [400, 402, 403, 404], why: 'X14 pf:587' },
@@ -306,6 +307,16 @@ describe('public-step refusals', () => {
     expect(error.kind).toBe(r.expected.kind);
     if (error.kind !== 'rate_limited') return;
     expect(Temporal.Instant.compare(error.resetAt, TEST_NOW)).toBeGreaterThanOrEqual(0);
+    if (r.step === 'mastodon')
+      expect(Temporal.Instant.compare(error.resetAt, KEY_WINDOW_RESET)).toBeLessThanOrEqual(0);
+  });
+
+  it.each([
+    ['X-RateLimit-Reset', { 'x-ratelimit-reset': YEAR_OUT.toString() }],
+    ['Retry-After', { 'retry-after': String(YEAR_S) }],
+  ])('keeps a Mastodon resend inside the 1 h Idempotency-Key window (%s)', async (_, headers) => {
+    const error = await failureFor('mastodon', [{ status: 429, json: {}, headers }], 'public');
+    expect(error).toEqual({ kind: 'rate_limited', scope: 'account', resetAt: KEY_WINDOW_RESET });
   });
 
   it.each(codeRows.map((r) => [r.step, r.answer, r] as const))('%s: %s', async (_s, _a, r) => {

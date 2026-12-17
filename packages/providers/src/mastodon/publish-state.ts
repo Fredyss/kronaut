@@ -19,6 +19,7 @@ import type { MastodonSettings } from './manifest.ts';
 export type Input = PublishInput<MastodonCredentials, MastodonSettings>;
 
 const RATE_LIMIT_FALLBACK_MS = 5 * 60 * 1000;
+const KEY_WINDOW_RESET_MS = 50 * 60_000;
 
 const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
   {
@@ -65,7 +66,7 @@ export function authorized(input: Input): Record<string, string> {
   return { accept: 'application/json', authorization: `Bearer ${input.credentials.accessToken}` };
 }
 
-function resetAt(headers: Headers, now: Temporal.Instant): Temporal.Instant {
+function headerReset(headers: Headers, now: Temporal.Instant): Temporal.Instant {
   const reset = headers.get('x-ratelimit-reset')?.trim();
   if (reset !== undefined && reset !== '') {
     try {
@@ -75,6 +76,13 @@ function resetAt(headers: Headers, now: Temporal.Instant): Temporal.Instant {
     }
   }
   return retryAfter(headers, now, RATE_LIMIT_FALLBACK_MS);
+}
+
+// The server waits at most 30 min of backoff past this, so the resend lands inside the 1 h Idempotency-Key window.
+function resetAt(headers: Headers, now: Temporal.Instant): Temporal.Instant {
+  const reset = headerReset(headers, now);
+  const latest = now.add({ milliseconds: KEY_WINDOW_RESET_MS });
+  return Temporal.Instant.compare(reset, latest) > 0 ? latest : reset;
 }
 
 export function failureOf(
