@@ -33,6 +33,10 @@ export class PostResults {
     this.#posts.set(remoteId, metrics);
   }
 
+  has(remoteId: string): boolean {
+    return this.#posts.has(remoteId) || this.#failed.has(remoteId);
+  }
+
   fail(remoteId: string, error: ProviderError): void {
     this.#failed.set(remoteId, error);
   }
@@ -67,4 +71,36 @@ export async function eachPost(
     }
   }
   return results.result(apiVersion);
+}
+
+const NOT_IN_RESPONSE: ProviderError = { kind: 'transient', detail: 'not_in_response' };
+
+export interface ChunkReading {
+  readonly size: number;
+  readonly isValidId: (remoteId: string) => boolean;
+  readonly apiVersion: string;
+}
+
+// A post missing from an answer is not proof it is gone (it can be briefly absent or still processing), so it is retried until the attempt cap ends it.
+export async function eachChunk(
+  remoteIds: readonly string[],
+  reading: ChunkReading,
+  readChunk: (ids: readonly string[], results: PostResults) => Promise<void>,
+): Promise<AnalyticsResult> {
+  const results = new PostResults();
+  const valid: string[] = [];
+  for (const id of new Set(remoteIds)) {
+    if (reading.isValidId(id)) valid.push(id);
+    else results.fail(id, { kind: 'permanent', code: 'remote_id_invalid' });
+  }
+  for (let start = 0; start < valid.length; start += reading.size) {
+    const ids = valid.slice(start, start + reading.size);
+    try {
+      await readChunk(ids, results);
+      for (const id of ids) if (!results.has(id)) results.fail(id, NOT_IN_RESPONSE);
+    } catch (error) {
+      results.catch(ids, requestFailure(error));
+    }
+  }
+  return results.result(reading.apiVersion);
 }

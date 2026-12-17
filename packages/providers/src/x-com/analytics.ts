@@ -8,7 +8,7 @@ import type {
   ProviderError,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { countOf, NOT_FOUND, PostResults, requestFailure } from '../_kit/analytics.ts';
+import { countOf, eachChunk, NOT_FOUND, type PostResults } from '../_kit/analytics.ts';
 import { callJson } from '../_kit/call.ts';
 import { permanent } from '../_kit/failure.ts';
 import { profileOf, readMe, X_ID } from './connect.ts';
@@ -18,7 +18,6 @@ import { API_BASE, type XCredentials } from './oauth.ts';
 
 const CHUNK = 100;
 const API_VERSION = xManifest.apiVersion.version;
-const NOT_IN_RESPONSE = { kind: 'transient', detail: 'not_in_response' } as const;
 const PROTECTED = 'not-authorized-for-resource';
 
 const publicMetrics = z.looseObject({
@@ -75,40 +74,37 @@ async function readChunk(
   results: PostResults,
 ): Promise<void> {
   const url = `${API_BASE}/tweets?ids=${ids.join(',')}&tweet.fields=public_metrics`;
-  try {
-    const { data, errors } = await callJson(
-      ctx,
-      'none',
-      { url, init: { headers: { Authorization: `Bearer ${token}` } }, schema: lookup },
-      failureFromBody,
-    );
-    const found = new Map((data ?? []).map((post) => [post.id, post.public_metrics]));
-    const failed = new Map(
-      (errors ?? []).map((entry) => [entry.resource_id ?? entry.value, problemError(entry)]),
-    );
-    for (const id of ids) {
-      if (found.has(id)) results.ok(id, metricsOf(found.get(id)));
-      else results.fail(id, failed.get(id) ?? NOT_IN_RESPONSE);
+  const { data, errors } = await callJson(
+    ctx,
+    'none',
+    { url, init: { headers: { Authorization: `Bearer ${token}` } }, schema: lookup },
+    failureFromBody,
+  );
+  const found = new Map((data ?? []).map((post) => [post.id, post.public_metrics]));
+  const failed = new Map(
+    (errors ?? []).map((entry) => [entry.resource_id ?? entry.value, problemError(entry)]),
+  );
+  for (const id of ids) {
+    if (found.has(id)) results.ok(id, metricsOf(found.get(id)));
+    else {
+      const error = failed.get(id);
+      if (error !== undefined) results.fail(id, error);
     }
-  } catch (error) {
-    results.catch(ids, requestFailure(error));
   }
 }
 
-export async function postAnalytics(
+export function postAnalytics(
   ctx: BaseContext,
   input: AnalyticsInput<XCredentials>,
 ): Promise<AnalyticsResult> {
-  const results = new PostResults();
-  const ids: string[] = [];
-  for (const id of new Set(input.remoteIds)) {
-    if (X_ID.test(id)) ids.push(id);
-    else results.fail(id, { kind: 'permanent', code: 'remote_id_invalid' });
-  }
-  for (let start = 0; start < ids.length; start += CHUNK) {
-    await readChunk(ctx, input.credentials.accessToken, ids.slice(start, start + CHUNK), results);
-  }
-  return results.result(API_VERSION);
+  const reading = {
+    size: CHUNK,
+    isValidId: (id: string) => X_ID.test(id),
+    apiVersion: API_VERSION,
+  };
+  return eachChunk(input.remoteIds, reading, (ids, results) =>
+    readChunk(ctx, input.credentials.accessToken, ids, results),
+  );
 }
 
 export async function accountMetrics(
