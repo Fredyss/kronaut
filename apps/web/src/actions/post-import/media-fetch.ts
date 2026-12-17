@@ -41,9 +41,7 @@ async function startImport(api: VideoApi, url: string, key: WriteKey, signal: Ab
   const create = (keyed: typeof request & { headers: KeyHeaders }) =>
     withRetry(api, signal, () => mediaImportCreate({ client: api.client, ...keyed, signal }));
   try {
-    const { data } = await key.send(request, create);
-    key.done();
-    return data;
+    return (await key.send(request, create)).data;
   } catch (error) {
     key.failed(error);
     if (errorStatus(error) === TOO_MANY_REQUESTS) return null;
@@ -104,8 +102,13 @@ export async function fetchLink(
     const started = await startImport(api, url, key, signal);
     if (started === null) return RATE_LIMITED;
     const imported = await importedAsset(api, started, signal);
-    if (imported === null) return FAILED;
-    return await usable(api, imported, signal);
+    if (imported === null) {
+      key.done();
+      return FAILED;
+    }
+    const result = await usable(api, imported, signal);
+    key.done();
+    return result;
   } catch {
     signal.throwIfAborted();
     return FAILED;

@@ -128,7 +128,12 @@ export function SeriesSection(scope: SeriesScope) {
               {m.series_resume()}
             </Button>
           ) : null}
-          <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={action.isPending}
+            onClick={() => setConfirming(true)}
+          >
             {m.series_stop()}
           </Button>
         </div>

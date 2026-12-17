@@ -147,3 +147,29 @@ describe('the import key', () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 });
+
+describe('the import key after an answered create', () => {
+  it('replays the create when a status check is lost, so the URL is not imported twice', async () => {
+    const keys: (string | null)[] = [];
+    let polls = 0;
+    const client = createApiClient({
+      baseUrl: 'http://kronaut.test',
+      fetch: async (input) => {
+        const request = input as Request;
+        if (request.method === 'POST') {
+          keys.push(request.headers.get('idempotency-key'));
+          return Response.json(job('pending'), { status: 202 });
+        }
+        polls += 1;
+        throw new TypeError('network down');
+      },
+    });
+    const api = { client, workspaceId: 'ws_1', wait: async () => undefined };
+    const key = writeKey('create');
+    expect(await fetchLink(api, LINK, key, signal)).toEqual({ kind: 'failed' });
+    await fetchLink(api, LINK, key, signal);
+    expect(polls).toBeGreaterThan(0);
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+});
