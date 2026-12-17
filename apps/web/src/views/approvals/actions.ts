@@ -1,8 +1,13 @@
 import { approvalsDecide } from '@kronaut/sdk';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import {
+  type KeyedRequest,
+  useWriteKey,
+  type WriteKey,
+  type WriteRequest,
+} from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import type { TiktokConsent } from '../../base/providers/tiktok/consent.ts';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
@@ -13,24 +18,24 @@ export interface PostScope {
   readonly postId: string;
 }
 
-type Headers = ReturnType<typeof idempotency>;
-
 export interface Job {
-  readonly fingerprint: string;
-  call(headers: Headers): Promise<unknown>;
+  send(key: WriteKey): Promise<unknown>;
+}
+
+export function jobOf<R extends WriteRequest>(
+  request: R,
+  call: (keyed: KeyedRequest<R>) => Promise<unknown>,
+): Job {
+  return { send: (key) => key.send(request, call) };
 }
 
 export function useApprovalCall({ workspaceId, postId }: PostScope) {
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey('create');
   return useMutation({
-    mutationFn: (job: Job) => {
-      keyed.current = keyFor(keyed.current, job.fingerprint);
-      return job.call(idempotency(keyed.current));
-    },
-    onSuccess: () => {
-      keyed.current = null;
-    },
+    mutationFn: (job: Job) => job.send(key),
+    onSuccess: () => key.done(),
+    onError: (error) => key.failed(error),
     onSettled: () => refreshApproval(queryClient, workspaceId, postId),
   });
 }
@@ -56,16 +61,10 @@ export function useDecide(scope: PostScope, requestId: string) {
   const action = useApprovalCall(scope);
   const reauth = useReauthenticate();
   const [waiting, setWaiting] = useState<DecisionBody | null>(null);
-  const job = (body: DecisionBody): Job => ({
-    fingerprint: JSON.stringify({ requestId, ...body }),
-    call: (headers) =>
-      approvalsDecide({
-        client,
-        path: { workspaceId: scope.workspaceId, requestId },
-        body: { ...body },
-        headers,
-      }),
-  });
+  const job = (body: DecisionBody): Job =>
+    jobOf({ path: { workspaceId: scope.workspaceId, requestId }, body: { ...body } }, (keyed) =>
+      approvalsDecide({ client, ...keyed }),
+    );
   const decide = (body: DecisionBody) => {
     action.mutate(job(body), {
       onError: (error) => {

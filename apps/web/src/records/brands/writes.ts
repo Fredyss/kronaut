@@ -3,8 +3,8 @@ import { toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { useNamedCreate } from '../../base/api/named-create.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { brandsKey } from './queries.ts';
@@ -24,10 +24,16 @@ function reportFailure(error: unknown): void {
 
 export function useCreateBrand(workspaceId: string) {
   const client = useApiClient();
+  const key = useWriteKey('create');
   return useNamedCreate({
     queryKey: brandsKey(workspaceId),
-    create: async (name, headers) =>
-      (await brandsCreate({ client, path: { workspaceId }, body: { name }, headers })).data,
+    key,
+    create: async (name, write) =>
+      (
+        await write.send({ path: { workspaceId }, body: { name } }, (keyed) =>
+          brandsCreate({ client, ...keyed }),
+        )
+      ).data,
     created: (brand) => toast(settingsText.settings_brand_created({ name: brand.name })),
   });
 }
@@ -47,13 +53,20 @@ function savedText(body: BrandChange): string {
 export function useUpdateBrand(workspaceId: string, brandId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const key = useWriteKey('replace');
   return useMutation({
     mutationFn: async (body: BrandChange) => {
-      const headers = idempotency(keyFor(null, brandId));
-      await brandsUpdate({ client, path: { workspaceId, brandId }, body, headers });
+      const path = { workspaceId, brandId };
+      await key.send({ path, body }, (keyed) => brandsUpdate({ client, ...keyed }));
     },
-    onSuccess: (_data, body) => toast(savedText(body)),
-    onError: reportFailure,
+    onSuccess: (_data, body) => {
+      key.done();
+      toast(savedText(body));
+    },
+    onError: (error) => {
+      key.failed(error);
+      reportFailure(error);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: brandsKey(workspaceId) }),
   });
 }

@@ -2,6 +2,7 @@ language js
 
 or {
   `useWriteKey($args)`,
+  `useWriteKeys($args)`,
   `writeKey($args)`
 } as $call where {
   $args <: not or {

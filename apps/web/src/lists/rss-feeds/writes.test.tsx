@@ -8,7 +8,7 @@ import {
   tenMinutesPass,
   writeContract,
 } from '../../base/api/testing.tsx';
-import { useSaveFeed } from './writes.ts';
+import { useFeedWrites, useSaveFeed } from './writes.ts';
 
 vi.mock('@kronaut/ui', async (original) => ({
   ...(await original<typeof import('@kronaut/ui')>()),
@@ -64,4 +64,12 @@ writeContract(() => useSaveFeed('ws_1', null, () => undefined).mutateAsync, {
 writeContract(() => useSaveFeed('ws_1', 'feed_1', () => undefined).mutateAsync, {
   kind: 'replace',
   input: feed,
+});
+writeContract(() => useFeedWrites('ws_1', 'feed_1', () => undefined).pause.mutateAsync, {
+  kind: 'replace',
+  input: true,
+});
+writeContract(() => useFeedWrites('ws_1', 'feed_1', () => undefined).remove.mutateAsync, {
+  kind: 'delete',
+  input: undefined,
 });

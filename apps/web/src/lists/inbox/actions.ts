@@ -6,10 +6,9 @@ import {
 } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { issueMessage } from '../../composer/compose/issues.ts';
 import { m as inboxText } from '../../i18n/inbox.ts';
@@ -64,15 +63,21 @@ function bodyOf(item: NeedsActionItem, request: ResolveRequest): Body {
     : { expectedVersion, mode: 'asap' };
 }
 
-async function call({ client, workspaceId, item, kind, body }: Call, keyed: Keyed): Promise<Post> {
+async function call({ client, workspaceId, item, kind, body }: Call, key: WriteKey): Promise<Post> {
   const path = { workspaceId, postId: item.postId, destinationId: item.destinationId };
-  const headers = idempotency(keyed);
   if (kind === 'mark') {
-    return (await destinationsMarkPublished({ client, path, body, headers })).data;
+    return (
+      await key.send({ path, body }, (keyed) => destinationsMarkPublished({ client, ...keyed }))
+    ).data;
   }
-  if (kind === 'cancel') return (await destinationsCancel({ client, path, body, headers })).data;
-  return (await destinationsSendAgain({ client, path, body: { ...body, mode: 'asap' }, headers }))
-    .data;
+  if (kind === 'cancel') {
+    return (await key.send({ path, body }, (keyed) => destinationsCancel({ client, ...keyed })))
+      .data;
+  }
+  const sent = { ...body, mode: 'asap' as const };
+  return (
+    await key.send({ path, body: sent }, (keyed) => destinationsSendAgain({ client, ...keyed }))
+  ).data;
 }
 
 function isDuplicateRisk(error: unknown): boolean {
@@ -105,20 +110,19 @@ function failed(queryClient: QueryClient, workspaceId: string, error: unknown): 
 export function useResolve(workspaceId: string, item: NeedsActionItem) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const keyFor = useWriteKeys('create');
   const mutation = useMutation({
     mutationFn: (request: ResolveRequest) => {
       const body = bodyOf(item, request);
-      const fingerprint = JSON.stringify({ id: item.destinationId, kind: request.kind, body });
-      keyed.current = keyFor(keyed.current, fingerprint);
-      return call({ client, workspaceId, item, kind: request.kind, body }, keyed.current);
+      return call({ client, workspaceId, item, kind: request.kind, body }, keyFor(request.kind));
     },
     onSuccess: async (post, request) => {
-      keyed.current = null;
+      keyFor(request.kind).done();
       queryClient.setQueryData(postKey(workspaceId, post.id), post);
       toast(DONE[request.kind]());
       await refresh(queryClient, workspaceId);
     },
+    onError: (error, request) => keyFor(request.kind).failed(error),
   });
   const run = async (request: ResolveRequest): Promise<Outcome> => {
     try {

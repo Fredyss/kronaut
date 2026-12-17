@@ -38,6 +38,18 @@ describe('keyed writes', () => {
     ]);
   });
 
+  it('counts per-target keys and ignores comments and type-only imports', () => {
+    const test = 'apps/web/src/content/x/writes.test.ts';
+    expect(missing({ [WRITE]: "const keys = useWriteKeys('delete');\n" })).toEqual([WRITE]);
+    expect(missing({ [WRITE]: `${KEYED}// useWriteKey('create')\n`, [test]: CONTRACT })).toEqual(
+      [],
+    );
+    const commented = CONTRACT.replace('writeContract(', '// writeContract(');
+    expect(missing({ [WRITE]: KEYED, [test]: commented })).toEqual([WRITE]);
+    const typeOnly = CONTRACT.replace('import {', 'import type {');
+    expect(missing({ [WRITE]: KEYED, [test]: typeOnly })).toEqual([WRITE]);
+  });
+
   it('wants one contract per keyed write in the file', () => {
     const two = `${KEYED}const other = useWriteKey('delete');\n`;
     const test = 'apps/web/src/content/x/writes.test.ts';

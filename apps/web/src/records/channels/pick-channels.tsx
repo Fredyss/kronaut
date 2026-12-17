@@ -8,7 +8,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { channelsKey } from './queries.ts';
@@ -33,6 +32,7 @@ export function usePickWrites({ workspaceId, selectionId, onClose }: PickChannel
   const client = useApiClient();
   const queryClient = useQueryClient();
   const key = useWriteKey('create');
+  const cancelKey = useWriteKey('delete');
   const path = { workspaceId, selectionId };
   const confirm = useMutation({
     mutationFn: async (accounts: readonly string[]) => {
@@ -53,9 +53,10 @@ export function usePickWrites({ workspaceId, selectionId, onClose }: PickChannel
   });
   const cancel = useMutation({
     mutationFn: async () => {
-      const headers = idempotency(keyFor(null, `${selectionId}|cancel`));
-      await channelsSelectionCancel({ client, path, headers });
+      await cancelKey.send({ path }, (keyed) => channelsSelectionCancel({ client, ...keyed }));
     },
+    onSuccess: () => cancelKey.done(),
+    onError: (error) => cancelKey.failed(error),
     onSettled: onClose,
   });
   return { confirm, cancel };

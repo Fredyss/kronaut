@@ -1,5 +1,6 @@
 import { type Client, type PostsRescheduleData, postsReschedule } from '@kronaut/sdk';
 import { isAmbiguous } from '../../base/api/errors.ts';
+import type { KeyHeaders } from '../../base/api/write-key.ts';
 import type { TiktokConsent } from '../../base/providers/tiktok/consent.ts';
 import type { Post } from './queries.ts';
 
@@ -24,19 +25,19 @@ export interface Reschedule {
   readonly workspaceId: string;
   readonly postId: string;
   readonly body: RescheduleBody;
-  readonly key: string;
+  readonly headers: KeyHeaders;
   readonly attempts: number;
 }
 
 export async function reschedulePost(write: Reschedule): Promise<Post> {
-  const { client, workspaceId, postId, body, key } = write;
+  const { client, workspaceId, postId, body, headers } = write;
   for (let attempt = 1; ; attempt++) {
     try {
       const { data } = await postsReschedule({
         client,
         path: { workspaceId, postId },
         body,
-        headers: { 'Idempotency-Key': key },
+        headers,
       });
       return data;
     } catch (error) {

@@ -1,5 +1,6 @@
 import { createApiClient } from '@kronaut/sdk';
 import { describe, expect, it } from 'vitest';
+import { type WriteKey, writeKey } from '../../base/api/write-key.ts';
 import { fetchAll, fetchLink, type MediaResult } from './media-fetch.ts';
 
 const BASE = '/v1/workspaces/ws_1/media';
@@ -69,7 +70,7 @@ describe('fetchLink', () => {
       ],
       [`${BASE}/m_v`]: [media('m_v', 'video', 'processing'), media('m_v', 'video', 'ready')],
     });
-    expect(await fetchLink(api, LINK, 'key', signal)).toEqual({
+    expect(await fetchLink(api, LINK, writeKey('create'), signal)).toEqual({
       kind: 'ready',
       asset: { id: 'm_v', kind: 'video', mime: 'video/mp4', bytes: 1000 },
     });
@@ -85,7 +86,7 @@ describe('fetchLink', () => {
       [`${BASE}/imports`]: [job('done', duplicate)],
       [`${BASE}/m_kept`]: [media('m_kept', 'video', 'ready')],
     });
-    expect(await fetchLink(api, LINK, 'key', signal)).toMatchObject({
+    expect(await fetchLink(api, LINK, writeKey('create'), signal)).toMatchObject({
       kind: 'ready',
       asset: { id: 'm_kept' },
     });
@@ -93,12 +94,18 @@ describe('fetchLink', () => {
 
   it('reports a failed import, a refused video and a refused link', async () => {
     const failed = setup({ [`${BASE}/imports`]: [job('failed', null, 'fetch_failed')] });
-    expect(await fetchLink(failed.api, LINK, 'key', signal)).toEqual({ kind: 'failed' });
+    expect(await fetchLink(failed.api, LINK, writeKey('create'), signal)).toEqual({
+      kind: 'failed',
+    });
     const refused = setup({
       [`${BASE}/imports`]: [job('done', media('m_v', 'video', 'rejected'))],
     });
-    expect(await fetchLink(refused.api, LINK, 'key', signal)).toEqual({ kind: 'rejected' });
-    expect(await fetchLink(setup({}).api, LINK, 'key', signal)).toEqual({ kind: 'failed' });
+    expect(await fetchLink(refused.api, LINK, writeKey('create'), signal)).toEqual({
+      kind: 'rejected',
+    });
+    expect(await fetchLink(setup({}).api, LINK, writeKey('create'), signal)).toEqual({
+      kind: 'failed',
+    });
   });
 });
 
@@ -113,10 +120,82 @@ describe('fetchAll', () => {
     });
     const urls = ['https://a.test/1.jpg', 'https://a.test/2.jpg', 'https://a.test/3.jpg'];
     const store = new Map<string, MediaResult>();
-    const run = { api, urls, keys: new Map<string, string>(), store, signal };
+    const run = { api, urls, keys: new Map<string, WriteKey>(), store, signal };
     expect(await fetchAll(run, () => {})).toBe(true);
     expect([...store.keys()]).toEqual(['https://a.test/1.jpg']);
     expect(seen).toEqual([`${BASE}/imports`, `${BASE}/imports`]);
     expect(waits).toEqual([]);
+  });
+});
+
+describe('the import key', () => {
+  it('starts over when the server answered and the import then failed', async () => {
+    const keys: (string | null)[] = [];
+    const client = createApiClient({
+      baseUrl: 'http://kronaut.test',
+      fetch: async (input) => {
+        const request = input as Request;
+        if (request.method === 'POST') keys.push(request.headers.get('idempotency-key'));
+        return Response.json(job('failed', null, 'fetch_failed'), { status: 202 });
+      },
+    });
+    const api = { client, workspaceId: 'ws_1', wait: async () => undefined };
+    const key = writeKey('create');
+    expect(await fetchLink(api, LINK, key, signal)).toEqual({ kind: 'failed' });
+    await fetchLink(api, LINK, key, signal);
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+});
+
+describe('the import key after an answered create', () => {
+  it('replays the create when a status check is lost, so the URL is not imported twice', async () => {
+    const keys: (string | null)[] = [];
+    let polls = 0;
+    const client = createApiClient({
+      baseUrl: 'http://kronaut.test',
+      fetch: async (input) => {
+        const request = input as Request;
+        if (request.method === 'POST') {
+          keys.push(request.headers.get('idempotency-key'));
+          return Response.json(job('pending'), { status: 202 });
+        }
+        polls += 1;
+        throw new TypeError('network down');
+      },
+    });
+    const api = { client, workspaceId: 'ws_1', wait: async () => undefined };
+    const key = writeKey('create');
+    expect(await fetchLink(api, LINK, key, signal)).toEqual({ kind: 'failed' });
+    await fetchLink(api, LINK, key, signal);
+    expect(polls).toBeGreaterThan(0);
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+});
+
+describe('the import key after a refused poll', () => {
+  it.each([
+    [404, true],
+    [401, false],
+    [429, false],
+  ])('a poll answered %i starts over: %s', async (status, fresh) => {
+    const keys: (string | null)[] = [];
+    const client = createApiClient({
+      baseUrl: 'http://kronaut.test',
+      fetch: async (input) => {
+        const request = input as Request;
+        if (request.method === 'POST') {
+          keys.push(request.headers.get('idempotency-key'));
+          return Response.json(job('pending'), { status: 202 });
+        }
+        return Response.json({ error: { code: 'not_found', message: '' } }, { status });
+      },
+    });
+    const api = { client, workspaceId: 'ws_1', wait: async () => undefined };
+    const key = writeKey('create');
+    expect(await fetchLink(api, LINK, key, signal)).toEqual({ kind: 'failed' });
+    await fetchLink(api, LINK, key, signal);
+    expect(keys[1] !== keys[0]).toBe(fresh);
   });
 });

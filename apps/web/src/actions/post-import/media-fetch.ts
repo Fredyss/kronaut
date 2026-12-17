@@ -5,8 +5,9 @@ import {
   mediaImportCreate,
   mediaImportGet,
 } from '@kronaut/sdk';
-import { errorStatus } from '../../base/api/errors.ts';
+import { errorStatus, isAmbiguous } from '../../base/api/errors.ts';
 import { withRetry } from '../../base/api/retry.ts';
+import { type KeyHeaders, type WriteKey, writeKey } from '../../base/api/write-key.ts';
 import type { VideoApi } from '../../composer/compose/media/video-upload.ts';
 
 const POLL_MS = 2000;
@@ -35,14 +36,14 @@ export type LinkOutcome = MediaResult | RateLimited;
 const FAILED: MediaResult = { kind: 'failed' };
 const REJECTED: MediaResult = { kind: 'rejected' };
 
-async function startImport(api: VideoApi, url: string, key: string, signal: AbortSignal) {
-  const path = { workspaceId: api.workspaceId };
-  const headers = { 'Idempotency-Key': key };
-  const create = () =>
-    mediaImportCreate({ client: api.client, path, body: { url }, headers, signal });
+async function startImport(api: VideoApi, url: string, key: WriteKey, signal: AbortSignal) {
+  const request = { path: { workspaceId: api.workspaceId }, body: { url } };
+  const create = (keyed: typeof request & { headers: KeyHeaders }) =>
+    withRetry(api, signal, () => mediaImportCreate({ client: api.client, ...keyed, signal }));
   try {
-    return (await withRetry(api, signal, create)).data;
+    return (await key.send(request, create)).data;
   } catch (error) {
+    key.failed(error);
     if (errorStatus(error) === TOO_MANY_REQUESTS) return null;
     throw error;
   }
@@ -91,21 +92,47 @@ async function usable(api: VideoApi, imported: Asset, signal: AbortSignal): Prom
   return kept.state === 'ready' ? ready(kept) : REJECTED;
 }
 
+const KEEPS_KEY: ReadonlySet<number> = new Set([401, TOO_MANY_REQUESTS]);
+
+// A poll refused for good (a 404 on a deleted asset) means the import can't finish, so a retry
+// must start a new one; a lost poll, a sign-in or a backoff keeps the key to replay the create.
+function isFinal(error: unknown): boolean {
+  const status = errorStatus(error);
+  return !isAmbiguous(error) && status !== null && !KEEPS_KEY.has(status);
+}
+
+async function finishImport(
+  api: VideoApi,
+  started: MediaImportCreateResponse,
+  key: WriteKey,
+  signal: AbortSignal,
+): Promise<MediaResult> {
+  try {
+    const imported = await importedAsset(api, started, signal);
+    const result = imported === null ? FAILED : await usable(api, imported, signal);
+    key.done();
+    return result;
+  } catch (error) {
+    signal.throwIfAborted();
+    if (isFinal(error)) key.done();
+    return FAILED;
+  }
+}
+
 export async function fetchLink(
   api: VideoApi,
   url: string,
-  key: string,
+  key: WriteKey,
   signal: AbortSignal,
 ): Promise<LinkOutcome> {
+  let started: MediaImportCreateResponse | null;
   try {
-    const started = await startImport(api, url, key, signal);
-    if (started === null) return RATE_LIMITED;
-    const imported = await importedAsset(api, started, signal);
-    return imported === null ? FAILED : await usable(api, imported, signal);
+    started = await startImport(api, url, key, signal);
   } catch {
     signal.throwIfAborted();
     return FAILED;
   }
+  return started === null ? RATE_LIMITED : finishImport(api, started, key, signal);
 }
 
 export interface FetchProgress {
@@ -116,7 +143,7 @@ export interface FetchProgress {
 export interface FetchRun {
   readonly api: VideoApi;
   readonly urls: readonly string[];
-  readonly keys: Map<string, string>;
+  readonly keys: Map<string, WriteKey>;
   readonly store: Map<string, MediaResult>;
   readonly signal: AbortSignal;
 }
@@ -128,7 +155,7 @@ export async function fetchAll(
   const total = run.urls.length;
   onStep({ current: 1, total });
   for (const [index, url] of run.urls.entries()) {
-    const key = run.keys.get(url) ?? crypto.randomUUID();
+    const key = run.keys.get(url) ?? writeKey('create');
     run.keys.set(url, key);
     let outcome: LinkOutcome;
     try {

@@ -149,7 +149,7 @@ async function reschedule(
       s,
       'schedule',
       JSON.stringify({ postId: post.id, reschedule: body }),
-      ({ key }) => reschedulePost({ ...write, key, attempts: 1 }),
+      (keyed) => reschedulePost({ ...write, headers: idempotency(keyed), attempts: 1 }),
     );
   } catch (error) {
     if (needsApproval(error)) s.refusedMove = scheduleLocal;

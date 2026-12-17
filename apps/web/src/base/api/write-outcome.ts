@@ -45,7 +45,6 @@ function isKnown(code: string): code is ApiErrorCode {
 
 export function writeOutcome(error: unknown): WriteOutcome {
   const code = errorCode(error);
-  if (code === 'idempotency_key_reused') return 'forget';
   if (isAmbiguous(error)) return 'keep';
   return isKnown(code) ? OUTCOME[code] : 'drop';
 }

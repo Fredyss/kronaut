@@ -79,6 +79,22 @@ describe('writeKey', () => {
     expect(await keyOf({ page: 2 })).not.toBe(first);
   });
 
+  it('gives another operation on the same path a new key, and never sends the operation', async () => {
+    const write = writeKey('replace');
+    const sentFields: string[][] = [];
+    const keyOf = (operation: string) =>
+      write.send({ operation, path: {} }, async (keyed) => {
+        sentFields.push(Object.keys(keyed));
+        return keyed.headers['Idempotency-Key'];
+      });
+    const first = await keyOf('add');
+    write.failed(answered(0));
+    expect(await keyOf('add')).toBe(first);
+    write.failed(answered(0));
+    expect(await keyOf('remove')).not.toBe(first);
+    expect(sentFields.flat()).not.toContain('operation');
+  });
+
   it.each([409, 429, 401])(
     'keeps the key when the resend after a lost answer is refused with %i',
     (status) => {

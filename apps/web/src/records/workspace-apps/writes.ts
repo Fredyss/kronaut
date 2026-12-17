@@ -9,8 +9,7 @@ import { toast } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, keyFor } from '../../base/api/idempotency.ts';
-import { useWriteKey } from '../../base/api/write-key.ts';
+import { useWriteKey, type WriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type WorkspaceApp, type WorkspaceApps, workspaceAppsKey } from './queries.ts';
@@ -70,7 +69,7 @@ export function useRegisterApp(workspaceId: string, provider: string) {
 }
 
 interface AppWrite {
-  send(client: Client, value: string): Promise<WorkspaceApp>;
+  send(client: Client, value: string, key: WriteKey): Promise<WorkspaceApp>;
   saved(): string;
   onDone(): void;
 }
@@ -78,13 +77,16 @@ interface AppWrite {
 function useSaveApp(workspaceId: string, write: AppWrite) {
   const client = useApiClient();
   const cache = useAppsCache(workspaceId);
+  const key = useWriteKey('replace');
   return useMutation({
-    mutationFn: (value: string) => write.send(client, value),
+    mutationFn: (value: string) => write.send(client, value, key),
     onSuccess: (app) => {
+      key.done();
       cache.saved(app);
       toast(write.saved());
       write.onDone();
     },
+    onError: (error) => key.failed(error),
     onSettled: cache.refetch,
   });
 }
@@ -92,10 +94,11 @@ function useSaveApp(workspaceId: string, write: AppWrite) {
 export function useReplaceSecret(workspaceId: string, provider: string, onDone: () => void) {
   const path = { workspaceId, provider };
   return useSaveApp(workspaceId, {
-    send: async (client, clientSecret) => {
+    send: async (client, clientSecret, key) => {
       const body = { clientSecret: clientSecret.trim() };
-      const headers = idempotency(keyFor(null, `${workspaceId}:${provider}`));
-      return (await providerAppsReplaceSecret({ client, path, body, headers })).data;
+      return (
+        await key.send({ path, body }, (keyed) => providerAppsReplaceSecret({ client, ...keyed }))
+      ).data;
     },
     saved: () => settingsText.settings_workspace_apps_secret_replaced(),
     onDone,
@@ -105,10 +108,11 @@ export function useReplaceSecret(workspaceId: string, provider: string, onDone: 
 export function useSaveBotToken(workspaceId: string, provider: string, onDone: () => void) {
   const path = { workspaceId, provider };
   return useSaveApp(workspaceId, {
-    send: async (client, botToken) => {
+    send: async (client, botToken, key) => {
       const body = { botToken: botToken.trim() };
-      const headers = idempotency(keyFor(null, `${workspaceId}:${provider}:bot`));
-      return (await providerAppsSaveBotToken({ client, path, body, headers })).data;
+      return (
+        await key.send({ path, body }, (keyed) => providerAppsSaveBotToken({ client, ...keyed }))
+      ).data;
     },
     saved: () => settingsText.settings_workspace_apps_bot_saved(),
     onDone,
@@ -118,16 +122,19 @@ export function useSaveBotToken(workspaceId: string, provider: string, onDone: (
 export function useDisableApp(workspaceId: string, provider: string) {
   const client = useApiClient();
   const cache = useAppsCache(workspaceId);
+  const key = useWriteKey('delete');
   return useMutation({
     mutationFn: async () => {
-      const headers = idempotency(keyFor(null, `${workspaceId}:${provider}`));
-      await providerAppsDisable({ client, path: { workspaceId, provider }, headers });
+      const path = { workspaceId, provider };
+      await key.send({ path }, (keyed) => providerAppsDisable({ client, ...keyed }));
     },
     onSuccess: () => {
+      key.done();
       cache.disabled(provider);
       toast(settingsText.settings_workspace_apps_disabled());
     },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
     onSettled: cache.refetch,

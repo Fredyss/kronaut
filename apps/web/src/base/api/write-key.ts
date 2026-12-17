@@ -4,15 +4,20 @@ import { writeOutcome } from './write-outcome.ts';
 
 export type WriteKind = 'create' | 'repeatable-create' | 'replace' | 'copy' | 'delete';
 
+// operation names the route when one key serves routes that share a path and body (add and
+// remove, mark and unmark): it is fingerprinted, never sent.
 export interface WriteRequest {
+  readonly operation?: string;
   readonly path: object;
   readonly body?: unknown;
   readonly query?: object;
 }
 
-export type KeyedRequest<R extends WriteRequest> = R & {
+export type KeyedRequest<R extends WriteRequest> = Omit<R, 'operation'> & {
   readonly headers: ReturnType<typeof idempotency>;
 };
+
+export type KeyHeaders = KeyedRequest<WriteRequest>['headers'];
 
 export interface WriteKey {
   send<R extends WriteRequest, T>(
@@ -57,11 +62,15 @@ export function writeKey(kind: WriteKind): WriteKey {
   };
   return {
     send(request, call) {
-      const { headers: _headers, ...fingerprinted } = request as WriteRequest & {
+      const {
+        headers: _headers,
+        operation,
+        ...sent
+      } = request as WriteRequest & {
         headers?: unknown;
       };
-      const fingerprint = stableJson(fingerprinted);
-      return call({ ...request, headers: headers(fingerprint) });
+      const fingerprint = stableJson({ operation, ...sent });
+      return call({ ...sent, headers: headers(fingerprint) } as KeyedRequest<typeof request>);
     },
     failed(error) {
       last = Date.now();
@@ -74,7 +83,38 @@ export function writeKey(kind: WriteKind): WriteKey {
   };
 }
 
+export async function sendKeyed<R extends WriteRequest, T>(
+  key: WriteKey,
+  request: R,
+  call: (keyed: KeyedRequest<R>) => Promise<T>,
+): Promise<T> {
+  try {
+    const result = await key.send(request, call);
+    key.done();
+    return result;
+  } catch (error) {
+    key.failed(error);
+    throw error;
+  }
+}
+
 export function useWriteKey(kind: WriteKind): WriteKey {
   const [key] = useState(() => writeKey(kind));
   return key;
+}
+
+// One hook can write to many targets at once (a row per item); each target needs its own key,
+// or overlapping writes would overwrite each other's state.
+export function useWriteKeys(kind: WriteKind): (target: string) => WriteKey {
+  const [keyFor] = useState(() => {
+    const keys = new Map<string, WriteKey>();
+    return (target: string) => {
+      const known = keys.get(target);
+      if (known !== undefined) return known;
+      const key = writeKey(kind);
+      keys.set(target, key);
+      return key;
+    };
+  });
+  return keyFor;
 }

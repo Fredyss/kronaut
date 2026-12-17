@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { sleep } from '../../base/api/retry.ts';
+import type { WriteKey } from '../../base/api/write-key.ts';
 import { type FetchProgress, fetchAll, type MediaResult } from './media-fetch.ts';
 
 export interface MediaFetch {
@@ -11,11 +12,10 @@ export interface MediaFetch {
   cancel(): void;
 }
 
-function forgetFailed(store: Map<string, MediaResult>, keys: Map<string, string>) {
+function forgetFailed(store: Map<string, MediaResult>) {
   for (const [url, result] of store) {
     if (result.kind !== 'failed') continue;
     store.delete(url);
-    keys.delete(url);
   }
 }
 
@@ -26,7 +26,7 @@ export function useMediaFetch(
 ): MediaFetch {
   const client = useApiClient();
   const store = useRef(new Map<string, MediaResult>());
-  const keys = useRef(new Map<string, string>());
+  const keys = useRef(new Map<string, WriteKey>());
   const retriedFor = useRef(nonce);
   const running = useRef<AbortController | null>(null);
   const [results, setResults] = useState<ReadonlyMap<string, MediaResult>>(() => new Map());
@@ -39,7 +39,7 @@ export function useMediaFetch(
     if (wanted === null || cancelledFor === nonce || limitedFor === nonce) return;
     if (retriedFor.current !== nonce) {
       retriedFor.current = nonce;
-      forgetFailed(store.current, keys.current);
+      forgetFailed(store.current);
       setResults(new Map(store.current));
     }
     const pending = (wanted === '' ? [] : wanted.split('\n')).filter(

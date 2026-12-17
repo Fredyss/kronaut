@@ -1,27 +1,22 @@
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
-import { idempotency, type Keyed, keyFor } from './idempotency.ts';
-
-type Headers = ReturnType<typeof idempotency>;
+import type { WriteKey } from './write-key.ts';
 
 interface NamedCreate<T> {
   readonly queryKey: QueryKey;
-  create(name: string, headers: Headers): Promise<T>;
+  readonly key: WriteKey;
+  create(name: string, key: WriteKey): Promise<T>;
   created(item: T): void;
 }
 
-export function useNamedCreate<T>({ queryKey, create, created }: NamedCreate<T>) {
+export function useNamedCreate<T>({ queryKey, key, create, created }: NamedCreate<T>) {
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
   return useMutation({
-    mutationFn: (name: string) => {
-      keyed.current = keyFor(keyed.current, name);
-      return create(name, idempotency(keyed.current));
-    },
+    mutationFn: (name: string) => create(name, key),
     onSuccess: (item) => {
-      keyed.current = null;
+      key.done();
       created(item);
     },
+    onError: (error) => key.failed(error),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }

@@ -10,7 +10,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { useEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { useWallFormat } from '../../base/locale/format.ts';
 import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
 import { useRuleText } from './rule-text.ts';
@@ -28,22 +28,23 @@ function seriesQuery(client: Client, path: SeriesScope) {
 }
 
 type Series = SeriesStopResponse;
-type SeriesCall = typeof seriesStop | typeof seriesResume;
+type SeriesAction = 'stop' | 'resume';
 
-function useSeriesAction(path: SeriesScope, call: SeriesCall) {
+export function useSeriesAction(path: SeriesScope) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const key = useWriteKey('replace');
   return useMutation({
-    mutationFn: async (): Promise<Series> => {
-      keyed.current = keyFor(keyed.current, path.seriesId);
-      return (await call({ client, path, headers: idempotency(keyed.current) })).data;
+    mutationFn: async (operation: SeriesAction): Promise<Series> => {
+      const call = operation === 'stop' ? seriesStop : seriesResume;
+      return (await key.send({ operation, path }, (keyed) => call({ client, ...keyed }))).data;
     },
     onSuccess: (series) => {
-      keyed.current = null;
+      key.done();
       queryClient.setQueryData(seriesQuery(client, path).queryKey, series);
     },
     onError: (error) => {
+      key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
   });
@@ -96,8 +97,7 @@ export function SeriesSection(scope: SeriesScope) {
   const series = useQuery(seriesQuery(client, scope)).data;
   const ruleText = useRuleText();
   const wall = useWallFormat();
-  const stop = useSeriesAction(scope, seriesStop);
-  const resume = useSeriesAction(scope, seriesResume);
+  const action = useSeriesAction(scope);
   const [confirming, setConfirming] = useState(false);
   if (series === undefined) return null;
   const live = series.state === 'active' || series.state === 'paused';
@@ -117,18 +117,23 @@ export function SeriesSection(scope: SeriesScope) {
       )}
       {!live ? null : confirming ? (
         <StopConfirm
-          pending={stop.isPending}
-          onConfirm={() => stop.mutate(undefined, { onSettled: () => setConfirming(false) })}
+          pending={action.isPending && action.variables === 'stop'}
+          onConfirm={() => action.mutate('stop', { onSettled: () => setConfirming(false) })}
           onClose={() => setConfirming(false)}
         />
       ) : (
         <div className="flex flex-wrap gap-2">
           {series.state === 'paused' ? (
-            <Button size="sm" disabled={resume.isPending} onClick={() => resume.mutate()}>
+            <Button size="sm" disabled={action.isPending} onClick={() => action.mutate('resume')}>
               {m.series_resume()}
             </Button>
           ) : null}
-          <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={action.isPending}
+            onClick={() => setConfirming(true)}
+          >
             {m.series_stop()}
           </Button>
         </div>

@@ -51,7 +51,7 @@ export function tenMinutesPass(): void {
   vi.setSystemTime(Date.now() + 11 * 60 * 1000);
 }
 
-const lost: Reply = () => {
+export const lost: Reply = () => {
   throw new TypeError('network down');
 };
 const refused = (code: string, status: number): Reply => {
@@ -66,25 +66,45 @@ export interface WriteContract<V> {
   readonly success?: Reply;
 }
 
-async function keysFor<V>(
+export type Step<V> = readonly [V, Reply] | 'later';
+
+// Every request of one call gets that call's reply, so a write that retries inside the call
+// can't hide a fresh key per call; each call counts with the key of its first request.
+export async function keysOver<V>(
+  useAttempt: () => Attempt<V>,
+  steps: readonly Step<V>[],
+): Promise<(string | null)[]> {
+  const keys: (string | null)[] = [];
+  let reply: Reply = lost;
+  let first = true;
+  const wrapper = wrapperFor(async (raw) => {
+    const request = raw as Request;
+    if (request.method === 'GET') return Response.json({ items: [] });
+    if (first) keys.push(request.headers.get('idempotency-key'));
+    first = false;
+    return reply();
+  });
+  const { result } = renderHook(useAttempt, { wrapper });
+  for (const step of steps) {
+    if (step === 'later') {
+      tenMinutesPass();
+      continue;
+    }
+    const [input, next] = step;
+    reply = next;
+    first = true;
+    await result.current(input).catch(() => undefined);
+  }
+  return keys;
+}
+
+function keysFor<V>(
   useAttempt: () => Attempt<V>,
   input: V,
   replies: readonly (Reply | 'later')[],
 ): Promise<(string | null)[]> {
-  const keys: (string | null)[] = [];
-  const queue = replies.filter((reply): reply is Reply => reply !== 'later');
-  const wrapper = wrapperFor(async (raw) => {
-    const request = raw as Request;
-    if (request.method === 'GET') return Response.json({ items: [] });
-    keys.push(request.headers.get('idempotency-key'));
-    return (queue.shift() ?? lost)();
-  });
-  const { result } = renderHook(useAttempt, { wrapper });
-  for (const reply of replies) {
-    if (reply === 'later') tenMinutesPass();
-    else await result.current(input).catch(() => undefined);
-  }
-  return keys;
+  const steps = replies.map((reply): Step<V> => (reply === 'later' ? 'later' : [input, reply]));
+  return keysOver(useAttempt, steps);
 }
 
 const WINDOWED: readonly WriteKind[] = ['repeatable-create', 'replace', 'copy'];

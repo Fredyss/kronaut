@@ -6,9 +6,8 @@ import {
 } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { idempotency, type Keyed, keyFor } from '../../base/api/idempotency.ts';
+import { useWriteKey } from '../../base/api/write-key.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 
 export type EmailPreferences = NotificationsPreferencesResponse['email'];
@@ -34,7 +33,7 @@ export interface EmailToggle {
 export function useSaveEmailPreferences(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const keyed = useRef<Keyed | null>(null);
+  const writeKey = useWriteKey('replace');
   const { queryKey } = emailPreferencesQuery(client, workspaceId);
   const flip = ({ key, on }: EmailToggle) =>
     queryClient.setQueryData(queryKey, (old) => (old === undefined ? old : { ...old, [key]: on }));
@@ -45,20 +44,20 @@ export function useSaveEmailPreferences(workspaceId: string) {
       const email = queryClient.getQueryData(queryKey);
       if (email === undefined) throw new Error('preferences not loaded');
       const body = { email };
-      keyed.current = keyFor(keyed.current, JSON.stringify(body));
-      const headers = idempotency(keyed.current);
+      const request = { path: { workspaceId }, body };
       return (
-        await notificationsPreferencesUpdate({ client, path: { workspaceId }, body, headers })
+        await writeKey.send(request, (keyed) =>
+          notificationsPreferencesUpdate({ client, ...keyed }),
+        )
       ).data.email;
     },
     onMutate: async (toggle: EmailToggle) => {
       await queryClient.cancelQueries({ queryKey });
       flip(toggle);
     },
-    onSuccess: () => {
-      keyed.current = null;
-    },
-    onError: (_error, toggle) => {
+    onSuccess: () => writeKey.done(),
+    onError: (error, toggle) => {
+      writeKey.failed(error);
       flip({ key: toggle.key, on: !toggle.on });
       toast(settingsText.settings_email_failed(), 'destructive');
     },

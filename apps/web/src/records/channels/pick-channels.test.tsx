@@ -144,3 +144,4 @@ describe('channel picker', () => {
 
 const pick = { workspaceId: 'ws_1', selectionId: PICK, onClose: () => undefined };
 writeContract(() => usePickWrites(pick).confirm.mutateAsync, { kind: 'create', input: ['a1'] });
+writeContract(() => usePickWrites(pick).cancel.mutateAsync, { kind: 'delete', input: undefined });
