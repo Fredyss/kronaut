@@ -133,6 +133,11 @@ export async function listLinks(
   return rows.map((row) => linkDto(row, now));
 }
 
+export async function linkVisible(trx: TenantDb, filter: LinkFilter): Promise<boolean> {
+  const found = await listQuery(trx, filter).executeTakeFirst();
+  return found !== undefined;
+}
+
 export async function readLink(
   trx: TenantDb,
   workspaceId: string,
