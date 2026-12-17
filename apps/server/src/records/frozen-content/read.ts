@@ -1,5 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
-import { type ContentProof, proveContent } from './proof.ts';
+import type { ContentProof } from '../../policy/approval-policy/content-proof.ts';
+import { proveContent } from './proof.ts';
 import { parseSnapshot, type ResolvedDestination, resolveDestination } from './snapshot.ts';
 
 export interface FrozenSource {
@@ -12,7 +13,7 @@ export interface FrozenSource {
 
 export interface FrozenContent {
   readonly resolved: ResolvedDestination;
-  readonly proof: ContentProof;
+  readonly prove: () => Promise<ContentProof>;
 }
 
 export async function readResolved(
@@ -42,5 +43,6 @@ export async function readFrozen(
 ): Promise<FrozenContent | undefined> {
   const resolved = await readResolved(trx, source);
   if (resolved === undefined) return undefined;
-  return { resolved, proof: await proveContent(resolved) };
+  let proof: Promise<ContentProof> | undefined;
+  return { resolved, prove: () => (proof ??= proveContent(resolved)) };
 }

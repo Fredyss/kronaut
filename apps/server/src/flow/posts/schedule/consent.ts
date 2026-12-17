@@ -12,8 +12,8 @@ import {
 } from '../../../policy/approval-policy/consent/consent-settings.ts';
 import { countedConsent } from '../../../policy/approval-policy/consent/counted.ts';
 import { recordConsent } from '../../../policy/approval-policy/consent/record.ts';
+import type { ContentProof } from '../../../policy/approval-policy/content-proof.ts';
 import type { Binding } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
-import type { ContentProof } from '../../../records/frozen-content/proof.ts';
 import type { Frozen } from './freeze.ts';
 import { preflightFailed } from './preflight.ts';
 import type { Target } from './targets.ts';

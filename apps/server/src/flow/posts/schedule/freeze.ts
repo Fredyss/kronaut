@@ -4,12 +4,9 @@ import type { DB, TenantDb } from '@kronaut/db';
 import { sql, type UpdateObject } from 'kysely';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { enqueueShortLinks } from '../../../infrastructure/jobs/jobs.ts';
+import type { ContentProof } from '../../../policy/approval-policy/content-proof.ts';
 import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
-import {
-  type ContentProof,
-  type Proven,
-  proveFrozen,
-} from '../../../records/frozen-content/proof.ts';
+import { type Proven, proveFrozen } from '../../../records/frozen-content/proof.ts';
 import { SNAPSHOT_V } from '../../../records/frozen-content/snapshot.ts';
 import { type Checked, inspect, preflightFailed, type Snapshot } from './preflight.ts';
 

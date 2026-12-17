@@ -11,7 +11,7 @@ import {
   parseConsent,
 } from '../../policy/approval-policy/consent/consent-settings.ts';
 import { recordConsent } from '../../policy/approval-policy/consent/record.ts';
-import type { ContentProof } from '../../records/frozen-content/proof.ts';
+import type { ContentProof } from '../../policy/approval-policy/content-proof.ts';
 
 export interface ApprovalConsent {
   readonly destinationId: string;

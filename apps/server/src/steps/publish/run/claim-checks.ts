@@ -157,13 +157,13 @@ export async function checkContent(
     publishType: dest.publish_type,
   });
   if (frozen === undefined) return fail(scope, 'snapshot_invalid');
-  const { resolved, proof } = frozen;
+  const { resolved, prove } = frozen;
 
   const claimed = {
     workspaceId: job.workspaceId,
     destinationId: job.id,
     approvalRequestId: dest.approval_request_id,
-    proof,
+    prove,
   };
   const content = await checkClaimContent(trx, claimed);
   if (content.kind === 'approval_voided') {

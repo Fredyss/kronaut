@@ -1,6 +1,6 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import type { ContentProof } from '../../../records/frozen-content/proof.ts';
+import type { ContentProof } from '../content-proof.ts';
 
 export interface ConsentQuery {
   readonly workspaceId: string;

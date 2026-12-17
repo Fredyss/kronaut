@@ -1,10 +1,6 @@
 import { CONTENT_HASH_V, contentHash } from '@kronaut/compose';
+import type { ContentProof } from '../../policy/approval-policy/content-proof.ts';
 import { contentHashInput, type ResolvedDestination, unsignedHashInput } from './snapshot.ts';
-
-export interface ContentProof {
-  readonly hash: Buffer;
-  readonly v: number;
-}
 
 export interface Proven {
   readonly proof: ContentProof;

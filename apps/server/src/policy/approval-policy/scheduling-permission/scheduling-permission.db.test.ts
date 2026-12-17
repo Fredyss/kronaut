@@ -309,12 +309,12 @@ describe('claim checks', () => {
       settings: {},
     };
     const content = (approvalRequestId: string | null) =>
-      tenant(async (trx) =>
+      tenant((trx) =>
         checkClaimContent(trx, {
           workspaceId,
           destinationId: approved.destination_id,
           approvalRequestId,
-          proof: { hash: Buffer.from(await contentHash(input)), v: CONTENT_HASH_V },
+          prove: async () => ({ hash: Buffer.from(await contentHash(input)), v: CONTENT_HASH_V }),
         }),
       );
     expect(await content(null)).toEqual({ kind: 'allowed' });

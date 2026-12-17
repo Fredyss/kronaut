@@ -1,6 +1,6 @@
 import type { ApprovalStatus, Decision, DenyCode, Schedule } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import type { ContentProof } from '../../../records/frozen-content/proof.ts';
+import type { ContentProof } from '../content-proof.ts';
 import { type Binding, type BindingTarget, loadBindings } from './bindings.ts';
 import { decideSchedule, type SchedulingActor, type SchedulingScope } from './decide.ts';
 import { withinApprovedSchedule } from './slot.ts';

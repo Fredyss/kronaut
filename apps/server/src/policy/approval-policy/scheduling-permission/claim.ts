@@ -2,9 +2,9 @@ import type { Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import type { Bound } from '../../../base/http/caller/principal.ts';
-import type { ContentProof } from '../../../records/frozen-content/proof.ts';
 import type { ConsentSchema } from '../consent/consent-settings.ts';
 import { countedConsent } from '../consent/counted.ts';
+import type { ContentProof } from '../content-proof.ts';
 import { decideSchedule } from './decide.ts';
 import { coverProblem } from './standing.ts';
 import { approvalStatus } from './status.ts';
@@ -39,7 +39,7 @@ export interface ClaimContentInput {
   readonly workspaceId: string;
   readonly destinationId: string;
   readonly approvalRequestId: string | null;
-  readonly proof: ContentProof;
+  readonly prove: () => Promise<ContentProof>;
 }
 
 export type ClaimContent = { readonly kind: 'allowed' } | { readonly kind: 'approval_voided' };
@@ -102,7 +102,9 @@ export async function checkClaimContent(
     .where('request_id', '=', input.approvalRequestId)
     .where('destination_id', '=', input.destinationId)
     .executeTakeFirst();
-  return bound === undefined || !input.proof.hash.equals(bound.content_hash) ? VOIDED : ALLOWED;
+  if (bound === undefined) return VOIDED;
+  const { hash } = await input.prove();
+  return hash.equals(bound.content_hash) ? ALLOWED : VOIDED;
 }
 
 export async function checkClaimConsent(
@@ -114,7 +116,7 @@ export async function checkClaimConsent(
     workspaceId: input.workspaceId,
     destinationId: input.destinationId,
     requestId: input.approvalRequestId,
-    proof: input.proof,
+    proof: await input.prove(),
   });
   if (counted === undefined) return VOIDED;
   const parsed = input.schema.safeParse(counted.settings);
