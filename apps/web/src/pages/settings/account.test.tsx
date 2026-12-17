@@ -15,7 +15,7 @@ import {
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import { useLocaleChoice } from '../../base/locale/choice.ts';
+import { useLocaleChoice } from '../../base/api/locale-choice.ts';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { chooseTheme } from '../../records/theme/theme.tsx';
 
