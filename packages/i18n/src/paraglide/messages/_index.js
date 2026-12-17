@@ -208,13 +208,23 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Error_Approval_RequiredInputs */
+/** @typedef {{}} Error_ChangedInputs */
+/** @typedef {{}} Error_Destination_LiveInputs */
 /** @typedef {{}} Error_ForbiddenInputs */
 /** @typedef {{}} Error_GenericInputs */
+/** @typedef {{}} Error_In_UseInputs */
 /** @typedef {{}} Error_Invalid_CredentialsInputs */
 /** @typedef {{}} Error_Invalid_RequestInputs */
+/** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
+/** @typedef {{}} Error_Not_EditableInputs */
+/** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
+/** @typedef {{}} Error_Too_LargeInputs */
+/** @typedef {{}} Error_Try_AgainInputs */
 /** @typedef {{}} Error_UnavailableInputs */
+/** @typedef {{}} Error_Unsupported_TypeInputs */
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
@@ -3624,6 +3634,51 @@ export const email_post = /** @type {((inputs: Email_PostInputs, options?: { loc
 /**
 * | output |
 * | --- |
+* | "This needs an approval first." |
+*
+* @param {Error_Approval_RequiredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_approval_required = /** @type {((inputs?: Error_Approval_RequiredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Approval_RequiredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_approval_required(inputs)
+	if (locale === "cs") return __cs.error_approval_required(inputs)
+	return __en.error_approval_required(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It changed in the meantime. Reload the page and try again." |
+*
+* @param {Error_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_changed = /** @type {((inputs?: Error_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_changed(inputs)
+	if (locale === "cs") return __cs.error_changed(inputs)
+	return __en.error_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It's already published or being published, so it can't be changed." |
+*
+* @param {Error_Destination_LiveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_destination_live = /** @type {((inputs?: Error_Destination_LiveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Destination_LiveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_destination_live(inputs)
+	if (locale === "cs") return __cs.error_destination_live(inputs)
+	return __en.error_destination_live(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "This request was blocked. Reload the page and try again." |
 *
 * @param {Error_ForbiddenInputs} inputs
@@ -3650,6 +3705,21 @@ export const error_generic = /** @type {((inputs?: Error_GenericInputs, options?
 	if (locale === "sk") return __sk.error_generic(inputs)
 	if (locale === "cs") return __cs.error_generic(inputs)
 	return __en.error_generic(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It's still in use, so it can't be removed." |
+*
+* @param {Error_In_UseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_in_use = /** @type {((inputs?: Error_In_UseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_In_UseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_in_use(inputs)
+	if (locale === "cs") return __cs.error_in_use(inputs)
+	return __en.error_in_use(inputs)
 });
 /**
 * | output |
@@ -3684,6 +3754,21 @@ export const error_invalid_request = /** @type {((inputs?: Error_Invalid_Request
 /**
 * | output |
 * | --- |
+* | "You've reached the limit. Remove one before you add another." |
+*
+* @param {Error_Limit_ReachedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_limit_reached = /** @type {((inputs?: Error_Limit_ReachedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Limit_ReachedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_limit_reached(inputs)
+	if (locale === "cs") return __cs.error_limit_reached(inputs)
+	return __en.error_limit_reached(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Signing out didn't work. Try again." |
 *
 * @param {Error_Logout_FailedInputs} inputs
@@ -3695,6 +3780,36 @@ export const error_logout_failed = /** @type {((inputs?: Error_Logout_FailedInpu
 	if (locale === "sk") return __sk.error_logout_failed(inputs)
 	if (locale === "cs") return __cs.error_logout_failed(inputs)
 	return __en.error_logout_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It can't be changed anymore." |
+*
+* @param {Error_Not_EditableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_not_editable = /** @type {((inputs?: Error_Not_EditableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Not_EditableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_not_editable(inputs)
+	if (locale === "cs") return __cs.error_not_editable(inputs)
+	return __en.error_not_editable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It no longer exists. Reload the page to see what's there now." |
+*
+* @param {Error_Not_FoundInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_not_found = /** @type {((inputs?: Error_Not_FoundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Not_FoundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_not_found(inputs)
+	if (locale === "cs") return __cs.error_not_found(inputs)
+	return __en.error_not_found(inputs)
 });
 /**
 * | output |
@@ -3714,6 +3829,36 @@ export const error_rate_limited = /** @type {((inputs?: Error_Rate_LimitedInputs
 /**
 * | output |
 * | --- |
+* | "That's too large." |
+*
+* @param {Error_Too_LargeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_too_large = /** @type {((inputs?: Error_Too_LargeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Too_LargeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_too_large(inputs)
+	if (locale === "cs") return __cs.error_too_large(inputs)
+	return __en.error_too_large(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That didn't go through. Try again." |
+*
+* @param {Error_Try_AgainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_try_again = /** @type {((inputs?: Error_Try_AgainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Try_AgainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_try_again(inputs)
+	if (locale === "cs") return __cs.error_try_again(inputs)
+	return __en.error_try_again(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Kronaut can't be reached right now. Try again in a moment." |
 *
 * @param {Error_UnavailableInputs} inputs
@@ -3725,6 +3870,21 @@ export const error_unavailable = /** @type {((inputs?: Error_UnavailableInputs, 
 	if (locale === "sk") return __sk.error_unavailable(inputs)
 	if (locale === "cs") return __cs.error_unavailable(inputs)
 	return __en.error_unavailable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This file type isn't supported." |
+*
+* @param {Error_Unsupported_TypeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const error_unsupported_type = /** @type {((inputs?: Error_Unsupported_TypeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Error_Unsupported_TypeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.error_unsupported_type(inputs)
+	if (locale === "cs") return __cs.error_unsupported_type(inputs)
+	return __en.error_unsupported_type(inputs)
 });
 /**
 * | output |

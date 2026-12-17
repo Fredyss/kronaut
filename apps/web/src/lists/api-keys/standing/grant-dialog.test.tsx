@@ -387,7 +387,7 @@ describe('API key standing approvals', () => {
     [
       '422 too_long',
       () => failure(422, 'unprocessable', ['too_long']),
-      'Something went wrong. Try again.',
+      'Check the fields and try again.',
     ],
     ['429', () => failure(429, 'rate_limited'), 'Too many attempts. Wait a moment and try again.'],
   ])('maps a %s to its message and keeps the form', async (_name, reply, message) => {

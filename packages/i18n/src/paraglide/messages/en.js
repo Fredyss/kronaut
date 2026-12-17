@@ -206,13 +206,23 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Error_Approval_RequiredInputs */
+/** @typedef {{}} Error_ChangedInputs */
+/** @typedef {{}} Error_Destination_LiveInputs */
 /** @typedef {{}} Error_ForbiddenInputs */
 /** @typedef {{}} Error_GenericInputs */
+/** @typedef {{}} Error_In_UseInputs */
 /** @typedef {{}} Error_Invalid_CredentialsInputs */
 /** @typedef {{}} Error_Invalid_RequestInputs */
+/** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
+/** @typedef {{}} Error_Not_EditableInputs */
+/** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
+/** @typedef {{}} Error_Too_LargeInputs */
+/** @typedef {{}} Error_Try_AgainInputs */
 /** @typedef {{}} Error_UnavailableInputs */
+/** @typedef {{}} Error_Unsupported_TypeInputs */
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
@@ -1350,12 +1360,28 @@ export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Post: ${i?.excerpt}`)
 };
 
+export const error_approval_required = /** @type {(inputs: Error_Approval_RequiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This needs an approval first.`)
+};
+
+export const error_changed = /** @type {(inputs: Error_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It changed in the meantime. Reload the page and try again.`)
+};
+
+export const error_destination_live = /** @type {(inputs: Error_Destination_LiveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It's already published or being published, so it can't be changed.`)
+};
+
 export const error_forbidden = /** @type {(inputs: Error_ForbiddenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This request was blocked. Reload the page and try again.`)
 };
 
 export const error_generic = /** @type {(inputs: Error_GenericInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Something went wrong. Try again.`)
+};
+
+export const error_in_use = /** @type {(inputs: Error_In_UseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It's still in use, so it can't be removed.`)
 };
 
 export const error_invalid_credentials = /** @type {(inputs: Error_Invalid_CredentialsInputs) => LocalizedString} */ () => {
@@ -1366,16 +1392,40 @@ export const error_invalid_request = /** @type {(inputs: Error_Invalid_RequestIn
 	return /** @type {LocalizedString} */ (`Check the fields and try again.`)
 };
 
+export const error_limit_reached = /** @type {(inputs: Error_Limit_ReachedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You've reached the limit. Remove one before you add another.`)
+};
+
 export const error_logout_failed = /** @type {(inputs: Error_Logout_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Signing out didn't work. Try again.`)
+};
+
+export const error_not_editable = /** @type {(inputs: Error_Not_EditableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It can't be changed anymore.`)
+};
+
+export const error_not_found = /** @type {(inputs: Error_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It no longer exists. Reload the page to see what's there now.`)
 };
 
 export const error_rate_limited = /** @type {(inputs: Error_Rate_LimitedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Too many attempts. Wait a moment and try again.`)
 };
 
+export const error_too_large = /** @type {(inputs: Error_Too_LargeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`That's too large.`)
+};
+
+export const error_try_again = /** @type {(inputs: Error_Try_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`That didn't go through. Try again.`)
+};
+
 export const error_unavailable = /** @type {(inputs: Error_UnavailableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kronaut can't be reached right now. Try again in a moment.`)
+};
+
+export const error_unsupported_type = /** @type {(inputs: Error_Unsupported_TypeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This file type isn't supported.`)
 };
 
 export const evergreen_copies = /** @type {(inputs: Evergreen_CopiesInputs) => LocalizedString} */ () => {

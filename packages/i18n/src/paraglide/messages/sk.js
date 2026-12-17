@@ -206,13 +206,23 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Error_Approval_RequiredInputs */
+/** @typedef {{}} Error_ChangedInputs */
+/** @typedef {{}} Error_Destination_LiveInputs */
 /** @typedef {{}} Error_ForbiddenInputs */
 /** @typedef {{}} Error_GenericInputs */
+/** @typedef {{}} Error_In_UseInputs */
 /** @typedef {{}} Error_Invalid_CredentialsInputs */
 /** @typedef {{}} Error_Invalid_RequestInputs */
+/** @typedef {{}} Error_Limit_ReachedInputs */
 /** @typedef {{}} Error_Logout_FailedInputs */
+/** @typedef {{}} Error_Not_EditableInputs */
+/** @typedef {{}} Error_Not_FoundInputs */
 /** @typedef {{}} Error_Rate_LimitedInputs */
+/** @typedef {{}} Error_Too_LargeInputs */
+/** @typedef {{}} Error_Try_AgainInputs */
 /** @typedef {{}} Error_UnavailableInputs */
+/** @typedef {{}} Error_Unsupported_TypeInputs */
 /** @typedef {{}} Evergreen_CopiesInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
@@ -1366,12 +1376,28 @@ export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Príspevok: ${i?.excerpt}`)
 };
 
+export const error_approval_required = /** @type {(inputs: Error_Approval_RequiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Najprv je potrebné schválenie.`)
+};
+
+export const error_changed = /** @type {(inputs: Error_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Medzitým sa to zmenilo. Obnovte stránku a skúste to znova.`)
+};
+
+export const error_destination_live = /** @type {(inputs: Error_Destination_LiveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už je to uverejnené alebo sa to práve uverejňuje, preto sa to nedá zmeniť.`)
+};
+
 export const error_forbidden = /** @type {(inputs: Error_ForbiddenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Požiadavka bola zablokovaná. Obnovte stránku a skúste to znova.`)
 };
 
 export const error_generic = /** @type {(inputs: Error_GenericInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Niečo sa pokazilo. Skúste to znova.`)
+};
+
+export const error_in_use = /** @type {(inputs: Error_In_UseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ešte sa to používa, preto sa to nedá odstrániť.`)
 };
 
 export const error_invalid_credentials = /** @type {(inputs: Error_Invalid_CredentialsInputs) => LocalizedString} */ () => {
@@ -1382,16 +1408,40 @@ export const error_invalid_request = /** @type {(inputs: Error_Invalid_RequestIn
 	return /** @type {LocalizedString} */ (`Skontrolujte vyplnené polia a skúste to znova.`)
 };
 
+export const error_limit_reached = /** @type {(inputs: Error_Limit_ReachedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dosiahli ste limit. Pred pridaním ďalšej položky jednu odstráňte.`)
+};
+
 export const error_logout_failed = /** @type {(inputs: Error_Logout_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odhlásenie sa nepodarilo. Skúste to znova.`)
+};
+
+export const error_not_editable = /** @type {(inputs: Error_Not_EditableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už sa to nedá zmeniť.`)
+};
+
+export const error_not_found = /** @type {(inputs: Error_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Už neexistuje. Obnovte stránku a uvidíte, čo tam je teraz.`)
 };
 
 export const error_rate_limited = /** @type {(inputs: Error_Rate_LimitedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Príliš veľa pokusov. Chvíľu počkajte a skúste to znova.`)
 };
 
+export const error_too_large = /** @type {(inputs: Error_Too_LargeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Je to príliš veľké.`)
+};
+
+export const error_try_again = /** @type {(inputs: Error_Try_AgainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Neprešlo to. Skúste to znova.`)
+};
+
 export const error_unavailable = /** @type {(inputs: Error_UnavailableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Kronaut je momentálne nedostupný. Skúste to o chvíľu.`)
+};
+
+export const error_unsupported_type = /** @type {(inputs: Error_Unsupported_TypeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento typ súboru nie je podporovaný.`)
 };
 
 export const evergreen_copies = /** @type {(inputs: Evergreen_CopiesInputs) => LocalizedString} */ () => {
