@@ -238,19 +238,17 @@ describe('publish job', () => {
     });
   });
 
-  it('reaches preflight without hashing when no approval or consent needs the hash', async () => {
+  it('publishes without hashing when no approval or consent needs the hash', async () => {
     const seeded = await seed();
     await owner.withActor(SYSTEM, async (trx) => {
       await sql`set local session_replication_role = replica`.execute(trx);
-      await sql`update post_revisions set snapshot = snapshot #- '{destinations,0,settings}'
+      await sql`update post_revisions
+                   set snapshot = jsonb_set(snapshot, '{destinations,0,settings}', '{"ratio": 1.5}')
                  where post_id = ${seeded.postId}`.execute(trx);
     });
+    fake.script({ kind: 'publish', remoteId: 'r-lazy', url: 'https://fake.example.test/r-lazy' });
     await publish(seeded);
-    expect(await destination(seeded)).toMatchObject({
-      state: 'failed',
-      last_error_code: 'preflight_invalid',
-      last_error_message: 'settings_invalid',
-    });
+    expect((await destination(seeded)).state).toBe('published');
   });
 
   it('re-enqueues without an attempt while the account is busy', async () => {
