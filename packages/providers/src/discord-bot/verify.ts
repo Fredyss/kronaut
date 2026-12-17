@@ -4,6 +4,7 @@ import * as z from 'zod';
 import { messageUrl, snowflake } from '../_kit/discord/api.ts';
 import { messageState } from '../_kit/discord/publish.ts';
 import { readJson } from '../_kit/http.ts';
+import { decideRecentMatch } from '../_kit/recent-match.ts';
 import { botGet, channelMessagesUrl, type DiscordBotCredentials, messageNonce } from './bot.ts';
 import { discordBotManifest } from './manifest.ts';
 import type { Input } from './publish.ts';
@@ -38,14 +39,12 @@ function found({ guildId, channelId }: DiscordBotCredentials, id: string): Verif
   return { kind: 'found', remoteId: id, url: messageUrl(guildId, channelId, id) };
 }
 
-function matcher(input: Input, since: Temporal.Instant): (message: Message) => boolean {
+function matcher(input: Input): (message: Message) => boolean {
   const nonce = messageNonce(input.destinationId);
   // One bot posts for every destination in the channel, so the same text proves nothing; only our nonce does.
   return (message) => {
     if (message.author.id !== input.credentials.botUserId) return false;
     if (message.nonce === undefined || message.nonce === null) return false;
-    const at = instantOf(message.timestamp);
-    if (at === undefined || Temporal.Instant.compare(at, since) < 0) return false;
     return String(message.nonce) === nonce;
   };
 }
@@ -60,8 +59,14 @@ export async function verifyMessage(ctx: PublishContext, input: Input): Promise<
   url.searchParams.set('limit', String(PAGE));
   try {
     const list = await readJson(await botGet(ctx, input.app, url, 'none'), messages, 'none');
-    const match = list.find(matcher(input, sentAt.subtract(CLOCK_SKEW)));
-    return match === undefined ? { kind: 'inconclusive' } : found(input.credentials, match.id);
+    return decideRecentMatch(list, {
+      sentAt,
+      clockSkew: CLOCK_SKEW,
+      createdAt: (message) => instantOf(message.timestamp),
+      matches: matcher(input),
+      found: (message) => found(input.credentials, message.id),
+      absence: 'never',
+    });
   } catch (error) {
     if (isProviderFailure(error) && error.error.kind !== 'auth_revoked')
       return { kind: 'inconclusive' };

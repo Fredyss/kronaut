@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { hasComment } from '../_kit/items.ts';
 import { graphInstant } from '../_kit/meta-recover.ts';
+import { decideRecentMatch } from '../_kit/recent-match.ts';
 import { graphCall } from './graph.ts';
 import { facebookManifest } from './manifest.ts';
 import { postId, postUrl } from './publish.ts';
@@ -43,32 +44,29 @@ function createdAt(value: Post['created_time']): Temporal.Instant | undefined {
 }
 
 // The listing order is undocumented ("ranked"), so only a listing that ended proves no post was missed.
-function complete({ data, paging }: Listing): boolean {
-  return data.length < LIMIT && !paging?.next;
-}
-
 function decide(
   ctx: PublishContext,
-  listing: Listing,
+  { data, paging }: Listing,
   text: string,
   sentAt: Temporal.Instant,
 ): VerifyOutcome {
-  const list = listing.data;
-  const since = sentAt.subtract(CLOCK_SKEW);
-  const matches = list.filter((post) => {
-    const at = createdAt(post.created_time);
-    return (
-      comparable(post.message) === text &&
-      at !== undefined &&
-      Temporal.Instant.compare(at, since) >= 0
-    );
+  return decideRecentMatch(data, {
+    sentAt,
+    clockSkew: CLOCK_SKEW,
+    createdAt: (post) => createdAt(post.created_time),
+    matches: (post) => comparable(post.message) === text,
+    found: (post) => ({
+      kind: 'found',
+      remoteId: post.id,
+      url: postUrl(post.id, post.permalink_url),
+    }),
+    absence: {
+      now: ctx.now(),
+      absentAfter: WINDOW,
+      listingEnded: data.length < LIMIT && !paging?.next,
+      newestFirst: false,
+    },
   });
-  const [match, ...others] = matches;
-  if (match !== undefined && others.length === 0)
-    return { kind: 'found', remoteId: match.id, url: postUrl(match.id, match.permalink_url) };
-  const settled = Temporal.Instant.compare(ctx.now(), sentAt.add(WINDOW)) >= 0;
-  if (match === undefined && settled && complete(listing)) return { kind: 'absent' };
-  return { kind: 'inconclusive' };
 }
 
 export async function verifyPost(ctx: PublishContext, input: Input): Promise<VerifyOutcome> {
