@@ -42,7 +42,9 @@ interface EntryDto {
   readonly provider: string;
   readonly instanceApp: string;
   readonly workspaceApps: boolean;
-  readonly callbackUrl: string;
+  readonly callbackUrl: string | null;
+  readonly deauthorizeUrl: string | null;
+  readonly deletionUrl: string | null;
   readonly scopes: string[] | null;
   readonly setupCaveats: { kind: string; checked: string }[];
   readonly command: string;
@@ -240,6 +242,8 @@ describe('system.provider_apps entries', () => {
     const instagram = await entry('instagram');
     expect(instagram).toMatchObject({
       callbackUrl: 'https://kronaut.example.test/v1/oauth/instagram/callback',
+      deauthorizeUrl: 'https://kronaut.example.test/v1/meta/instagram/deauthorize',
+      deletionUrl: 'https://kronaut.example.test/v1/meta/instagram/deletion',
       scopes: [
         'instagram_business_basic',
         'instagram_business_content_publish',
@@ -256,8 +260,11 @@ describe('system.provider_apps entries', () => {
     expect(instagram?.command).toEqual(expect.any(String));
   });
 
-  it('gives bluesky its scopes and no caveats', async () => {
+  it('gives bluesky its scopes, no caveats and no callback to register', async () => {
     expect(await entry('bluesky')).toMatchObject({
+      callbackUrl: null,
+      deauthorizeUrl: null,
+      deletionUrl: null,
       scopes: ['atproto', 'transition:generic'],
       setupCaveats: [],
       command: registerCommandLine('bluesky'),
@@ -273,11 +280,21 @@ describe('system.provider_apps entries', () => {
     });
   });
 
-  it('keeps the root callback for a sub-path public base URL', async () => {
+  it('keeps the root callbacks for a sub-path public base URL', async () => {
     const { providers: entries } = await body(routesFor(providers, SUB));
-    expect(entries.find((e) => e.provider === 'instagram')?.callbackUrl).toBe(
-      'https://kronaut.example.test/v1/oauth/instagram/callback',
-    );
+    expect(entries.find((e) => e.provider === 'instagram')).toMatchObject({
+      callbackUrl: 'https://kronaut.example.test/v1/oauth/instagram/callback',
+      deauthorizeUrl: 'https://kronaut.example.test/v1/meta/instagram/deauthorize',
+      deletionUrl: 'https://kronaut.example.test/v1/meta/instagram/deletion',
+    });
+  });
+
+  it('gives no Meta callbacks to a provider outside Meta', async () => {
+    expect(await entry(X)).toMatchObject({
+      callbackUrl: 'https://kronaut.example.test/v1/oauth/x_com/callback',
+      deauthorizeUrl: null,
+      deletionUrl: null,
+    });
   });
 
   it('lists nothing for a registry of only mastodon and the fake provider', async () => {

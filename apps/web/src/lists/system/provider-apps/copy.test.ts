@@ -23,7 +23,7 @@ const GUIDE_ENGLISH = {
   system_guide_instagram_step_3:
     'In the business login settings, add the callback URL below as a redirect URI. It must match exactly.',
   system_guide_instagram_step_4:
-    'In the same settings, set the deauthorize callback URL to {origin}/v1/meta/instagram/deauthorize and the data deletion request URL to {origin}/v1/meta/instagram/deletion.',
+    'In the same settings, set the deauthorize callback URL to {deauthorizeUrl} and the data deletion request URL to {deletionUrl}.',
   system_guide_instagram_step_5:
     'Add a public Instagram professional account as an Instagram Tester.',
   system_guide_instagram_step_6:
@@ -60,7 +60,10 @@ const GUIDE_ENGLISH = {
 };
 
 const PARAMETERS: Readonly<Record<string, readonly [string, number]>> = {
-  system_guide_instagram_step_4: ['{origin}', 2],
+  system_guide_instagram_step_4: ['{deauthorizeUrl}', 1],
+  system_guide_facebook_step_4: ['{deletionUrl}', 1],
+  system_guide_facebook_step_5: ['{deauthorizeUrl}', 1],
+  system_guide_threads_step_4: ['{deletionUrl}', 1],
   system_guide_caveat_checked: ['{date}', 1],
 };
 
@@ -106,7 +109,7 @@ describe('setup guide copy', () => {
       }
     });
 
-    it(`keeps the {origin} and {date} parameters in ${locale}`, () => {
+    it(`keeps the callback URL and {date} parameters in ${locale}`, () => {
       const messages = catalog(locale);
       for (const [key, [parameter, count]] of Object.entries(PARAMETERS)) {
         expect(String(messages[key]).split(parameter).length - 1, key).toBe(count);

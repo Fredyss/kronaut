@@ -5,7 +5,7 @@ import { m as systemText } from '../../../i18n/system.ts';
 import { Muted } from '../status-badge.tsx';
 import { CopyButton } from './copy-button.tsx';
 import type { ProviderAppState } from './queries.ts';
-import { guideShowsCallback, guideSteps } from './steps.ts';
+import { guideSteps } from './steps.ts';
 
 type SetupCaveatKind = ProviderAppState['setupCaveats'][number]['kind'];
 
@@ -81,7 +81,7 @@ function Caveats({ caveats }: { readonly caveats: ProviderAppState['setupCaveats
 }
 
 export function ProviderGuide({ app }: { readonly app: ProviderAppState }): ReactNode {
-  const steps = guideSteps(app.provider, new URL(app.callbackUrl).origin);
+  const steps = guideSteps(app);
   if (steps === null) return null;
   return (
     <section
@@ -94,13 +94,13 @@ export function ProviderGuide({ app }: { readonly app: ProviderAppState }): Reac
           <li key={step}>{step}</li>
         ))}
       </ol>
-      {guideShowsCallback(app.provider) ? (
+      {app.callbackUrl === null ? null : (
         <CopyableCode
           label={systemText.system_guide_callback()}
           code={app.callbackUrl}
           copyLabel={systemText.system_guide_copy_callback()}
         />
-      ) : null}
+      )}
       <Scopes scopes={app.scopes} />
       <Caveats caveats={app.setupCaveats} />
       <CopyableCode

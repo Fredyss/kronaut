@@ -2,12 +2,14 @@ import { isProviderFailure, type PublishContext, type VerifyOutcome } from '@kro
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { callJson } from '../_kit/call.ts';
+import { decideRecentMatch } from '../_kit/recent-match.ts';
 import { pinterestId } from './boards.ts';
 import { bodyFailure } from './errors.ts';
 import { API_BASE } from './oauth.ts';
 import { type Input, pinFields, pinState, pinUrl } from './pin.ts';
 
 const PAGE_SIZE = '100';
+const CLOCK_SKEW = Temporal.Duration.from({ seconds: 0 });
 
 const boardPins = z.looseObject({
   items: z.array(
@@ -45,11 +47,8 @@ function createdAt(value: string | null | undefined): Temporal.Instant | undefin
   }
 }
 
-function matches(pin: BoardPin, expected: Expected, since: Temporal.Instant): boolean {
-  const at = createdAt(pin.created_at);
+function matches(pin: BoardPin, expected: Expected): boolean {
   return (
-    at !== undefined &&
-    Temporal.Instant.compare(at, since) >= 0 &&
     comparable(pin.title) === expected.title &&
     comparable(pin.description) === expected.description &&
     comparable(pin.link) === expected.link &&
@@ -81,13 +80,14 @@ export async function verifyPin(ctx: PublishContext, input: Input): Promise<Veri
     return { kind: 'inconclusive' };
   try {
     const pins = await readBoardPins(ctx, input.credentials.accessToken, boardId);
-    const since = Temporal.Instant.from(sentAt).round({
-      smallestUnit: 'second',
-      roundingMode: 'floor',
+    return decideRecentMatch(pins, {
+      sentAt: Temporal.Instant.from(sentAt),
+      clockSkew: CLOCK_SKEW,
+      createdAt: (pin) => createdAt(pin.created_at),
+      matches: (pin) => matches(pin, expected),
+      found: (pin) => ({ kind: 'found', remoteId: pin.id, url: pinUrl(pin.id) }),
+      absence: 'never',
     });
-    const [match, ...others] = pins.filter((pin) => matches(pin, expected, since));
-    if (match === undefined || others.length > 0) return { kind: 'inconclusive' };
-    return { kind: 'found', remoteId: match.id, url: pinUrl(match.id) };
   } catch (error) {
     if (isProviderFailure(error)) return { kind: 'inconclusive' };
     throw error;

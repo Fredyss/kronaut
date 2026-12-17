@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { auditActor, writeDestinationAudit } from '../../../access/audit/write.ts';
+import { auditActor } from '../../../access/audit/write.ts';
 import {
   destinationRef,
   type LockedDestination,
@@ -10,12 +10,8 @@ import {
 } from '../../../access/post-access/locks.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
-import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
-import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
-import { notifyStanding } from '../../../records/notifications/write.ts';
-import { type TransitionTo, transition } from '../../../steps/publish/transition.ts';
-import { discardPublishProgress, liveDestinations } from '../draft/progress.ts';
-import { UNFROZEN } from './freeze.ts';
+import { type CoverCause, endDestinationCover } from '../../../steps/publish/standing-cover.ts';
+import { discardPublishProgress } from '../draft/progress.ts';
 
 export type CoverScope =
   | { readonly kind: 'standing'; readonly standingId: string }
@@ -27,20 +23,6 @@ export interface CoverEnd {
   readonly postId: string;
   readonly rows: readonly LockedDestination[];
 }
-
-interface Outcome {
-  readonly change: TransitionTo & { readonly reason: string };
-  readonly action: string;
-}
-
-const BLOCKED: Outcome = {
-  change: { state: 'blocked', reason: 'policy_denied' },
-  action: 'destination.blocked',
-};
-const VOIDED: Outcome = {
-  change: { state: 'draft', reason: 'approval_voided', set: UNFROZEN },
-  action: 'destination.approval_voided',
-};
 
 // Retrying destinations keep their binding until the claim, which checks the cover again and voids it there.
 async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet<string>) {
@@ -61,48 +43,20 @@ export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void
   const { ctx, workspaceId, postId, rows } = end;
   if (rows.length === 0) return;
   const actor = await auditActor(trx, workspaceId, ctx);
-  const correlationId = randomUUID();
-  const live = await liveDestinations(
-    trx,
-    workspaceId,
-    rows.map((row) => row.id),
-  );
+  const cause: CoverCause = { kind: 'request', ctx, actor, correlationId: randomUUID() };
+  const voided: string[] = [];
   for (const row of rows) {
     const standingId = row.standing_approval_id;
     if (standingId === null) continue;
-    const parties = await standingParties(trx, workspaceId, standingId);
     const ref = destinationRef(workspaceId, postId, row, row.frozen_post_version);
-    // A destination with a live item stops where it is (ADR-0085); a draft would hide it.
-    const outcome = live.has(row.id) ? BLOCKED : VOIDED;
-    await transition(trx, ref, outcome.change);
-    await dequeuePublish(trx, row.id);
-    await writeDestinationAudit(trx, {
-      ctx,
-      actor,
-      post: { workspaceId, postId },
-      row,
-      action: outcome.action,
-      postVersion: row.frozen_post_version,
-      errorCode: outcome.change.reason,
-      correlationId,
-      args: { approval_source: 'standing', standing_approval_id: standingId },
-    });
-    await notifyStanding(trx, {
-      workspaceId,
-      kind: 'standing_approval.voided',
-      dedupeKey: `standing_voided:${row.id}:${row.version}`,
-      provider: row.provider,
-      socialAccountId: row.social_account_id,
-      postId,
-      destinationId: row.id,
-      userIds: [parties.granterId, parties.sponsorId],
-    });
+    const state = await endDestinationCover(
+      trx,
+      { ref, provider: row.provider, standingId },
+      cause,
+    );
+    if (state === 'draft') voided.push(row.id);
   }
-  await discardPublishProgress(
-    trx,
-    workspaceId,
-    rows.filter((row) => !live.has(row.id)).map((row) => row.id),
-  );
+  await discardPublishProgress(trx, workspaceId, voided);
   await recordPostSettlement(trx, workspaceId, postId);
 }
 

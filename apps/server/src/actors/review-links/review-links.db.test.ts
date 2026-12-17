@@ -350,6 +350,41 @@ describe('listing and revoking', () => {
     );
   });
 
+  it('answers 404 to revoke a link the list hides because a post lost every destination', async () => {
+    const first = await create(ownerAuth, draft(accountB));
+    const second = await create(ownerAuth, draft(accountB));
+    const made = await make(ownerAuth, linkBody([first.id, second.id]));
+    expect((await listed(restrictedAuth, `?post=${first.id}`)).map((l) => l.id)).toContain(made.id);
+    const ended = await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('review_links')
+        .set({ expires_at: new Date(Date.now() - 1000) })
+        .where('id', '=', linkId(made))
+        .executeTakeFirst(),
+    );
+    expect(ended.numUpdatedRows).toBe(1n);
+    const cleared = await call('PATCH', `posts/${second.id}`, ownerAuth, {
+      expectedVersion: second.version,
+      destinations: [],
+    });
+    expect(cleared.status).toBe(200);
+    expect((await listed(restrictedAuth, `?post=${first.id}`)).map((l) => l.id)).not.toContain(
+      made.id,
+    );
+    const path = `review-links/${made.id}/revoke`;
+    const refused = await call('POST', path, restrictedAuth);
+    expect(refused.status).toBe(404);
+    const unknown = encodePublicId('reviewLink', '00000000-0000-0000-0000-000000000000');
+    const missing = await call('POST', `review-links/${unknown}/revoke`, restrictedAuth);
+    const withoutRequest = async (response: Response) => {
+      const { error } = (await response.json()) as { error: Record<string, unknown> };
+      return { ...error, requestId: undefined };
+    };
+    expect(await withoutRequest(refused)).toEqual(await withoutRequest(missing));
+    const [row] = await listed(ownerAuth, `?post=${first.id}`);
+    expect(row?.status).toBe('expired');
+  });
+
   it('audits making and revoking a link as the acting member', async () => {
     const post = await create(ownerAuth, draft());
     const made = await make(ownerAuth, linkBody([post.id]));

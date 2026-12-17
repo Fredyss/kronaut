@@ -1,45 +1,14 @@
 import { createHash } from 'node:crypto';
 import { CONTENT_HASH_V, canonicalJson, type ValidationIssue } from '@kronaut/compose';
-import type { DB, TenantDb } from '@kronaut/db';
-import { sql, type UpdateObject } from 'kysely';
+import type { TenantDb } from '@kronaut/db';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { enqueueShortLinks } from '../../../infrastructure/jobs/jobs.ts';
 import type { ContentProof } from '../../../policy/approval-policy/content-proof.ts';
-import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import { type Proven, proveFrozen } from '../../../records/frozen-content/proof.ts';
 import { SNAPSHOT_V } from '../../../records/frozen-content/snapshot.ts';
 import { type Checked, inspect, preflightFailed, type Snapshot } from './preflight.ts';
 
-// A new schedule is a new publish. Checkpoints and the attempt budget belong to the previous one.
-export const FRESH_PUBLISH: UpdateObject<DB, 'post_destinations'> = {
-  attempt_count: 0,
-  claimed_attempt_id: null,
-  provider_state: sql`'{}'::jsonb`,
-  last_error_code: null,
-  last_error_message: null,
-};
-
-export const UNFROZEN: UpdateObject<DB, 'post_destinations'> = {
-  ...FRESH_PUBLISH,
-  ...APPROVAL_UNBOUND,
-  frozen_at: null,
-  frozen_post_version: null,
-  content_hash: null,
-  content_hash_v: null,
-  frozen_signature: null,
-  brand_id_at_freeze: null,
-  location_id_at_freeze: null,
-  scheduled_local: null,
-  scheduled_tz: null,
-  scheduled_at: null,
-  tz_resolution: null,
-  tzdb_version: null,
-  run_at: null,
-  deadline_at: null,
-  cancel_requested_at: null,
-  preflight: null,
-  preflight_acked_codes: [],
-};
+export { FRESH_PUBLISH, UNFROZEN } from '../../../steps/publish/unfrozen.ts';
 
 export interface FreezeTarget {
   readonly id: string;

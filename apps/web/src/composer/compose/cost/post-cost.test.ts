@@ -46,6 +46,8 @@ const x: Channel = {
   noRepeats: true,
   warnDuplicateText: true,
   insights: false,
+  insightsAvailable: false,
+  needsConsent: false,
   cost: RATES,
 };
 

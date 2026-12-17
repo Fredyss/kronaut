@@ -281,8 +281,10 @@ describe('channel listing', () => {
       'handle',
       'id',
       'insights',
+      'insightsAvailable',
       'lastErrorCode',
       'manualOnly',
+      'needsConsent',
       'noRepeats',
       'postTypes',
       'preview',
@@ -418,7 +420,7 @@ describe('channel listing', () => {
     expect(JSON.stringify(rules.slice(0, 2))).not.toContain('forbiddenChars');
   });
 
-  it('returns the preview archetype, image aspect range, setting options and manual-only flag from the manifest', async () => {
+  it('returns the preview archetype, image aspect range, setting options, manual-only flag and insights offer from the manifest', async () => {
     const response = await app.request(`${BASE}/v1/workspaces/${previewWorkspace}/channels`, {
       headers: { cookie: owner },
     });
@@ -428,6 +430,7 @@ describe('channel listing', () => {
         provider: string;
         preview: string;
         insights: boolean;
+        insightsAvailable: boolean;
         manualOnly: boolean;
         postTypes: { imageAspect: unknown }[];
         settingOptions: unknown;
@@ -435,19 +438,21 @@ describe('channel listing', () => {
     };
     const aspect = { min: { width: 4, height: 5 }, max: { width: 191, height: 100 } };
     expect(
-      items.map(({ provider, preview, insights, manualOnly, postTypes, settingOptions }) => ({
-        provider,
-        preview,
-        insights,
-        manualOnly,
+      items.map(({ postTypes, ...item }) => ({
+        provider: item.provider,
+        preview: item.preview,
+        insights: item.insights,
+        insightsAvailable: item.insightsAvailable,
+        manualOnly: item.manualOnly,
         aspects: postTypes.map((postType) => postType.imageAspect),
-        settingOptions,
+        settingOptions: item.settingOptions,
       })),
     ).toEqual([
       {
         provider: 'instagram',
         preview: 'media-grid',
         insights: true,
+        insightsAvailable: true,
         manualOnly: false,
         aspects: [aspect, aspect, null],
         settingOptions: {},
@@ -456,6 +461,7 @@ describe('channel listing', () => {
         provider: 'bluesky',
         preview: 'short-feed',
         insights: false,
+        insightsAvailable: false,
         manualOnly: false,
         aspects: [null],
         settingOptions: {},
@@ -464,6 +470,7 @@ describe('channel listing', () => {
         provider: 'pinterest',
         preview: 'media-grid',
         insights: false,
+        insightsAvailable: false,
         manualOnly: true,
         aspects: [null, null, null],
         settingOptions: { boardId: [{ value: '9001', label: 'Garden' }] },
@@ -491,8 +498,10 @@ describe('channel listing', () => {
     ]);
   });
 
-  it('lists the connectable providers only to a member who can connect, skipping an app whose key is not active', async () => {
+  it('lists the connectable providers only to a member who can connect, skipping an app whose key is not active, and the connect path of every provider', async () => {
     const REDIRECT = { connect: 'redirect', instance: false, loginHint: false };
+    const offered = [FAKE_PROVIDER, DISABLED, MISSING, KEY_PENDING, ...manifests.map((m) => m.id)];
+    const paths = offered.map((id) => [id, id === 'telegram' ? 'chat' : 'redirect']);
     const response = await get('/providers', { cookie: owner });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
@@ -503,6 +512,7 @@ describe('channel listing', () => {
         { id: 'threads', availability: 'experimental', ...REDIRECT },
         { id: 'youtube', availability: 'experimental', ...REDIRECT },
       ],
+      connectPaths: Object.fromEntries(paths),
     });
     expect((await get('/providers', { cookie: viewer })).status).toBe(403);
     expect((await get('/providers', { authorization: `Bearer ${GRANT_TOKEN}` })).status).toBe(401);

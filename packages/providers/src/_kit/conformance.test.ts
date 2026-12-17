@@ -197,6 +197,15 @@ describe('conformanceProblems', () => {
     }
   });
 
+  it('refuses an insights scope the connect does not ask for', () => {
+    const asked = { ...MANIFEST, auth: { ...MANIFEST.auth, insightsScope: 'read' } };
+    expect(conformanceProblems(asked, RUNTIME)).toEqual([]);
+    const missing = { ...MANIFEST, auth: { ...MANIFEST.auth, insightsScope: 'insights' } };
+    expect(conformanceProblems(missing, RUNTIME)).toEqual([
+      'auth insights scope must be one of the auth scopes',
+    ]);
+  });
+
   it('accepts any non-empty unique scope strings', () => {
     const scopes = ['tweet.read', 'instagram_business_basic', ' ', 'x'.repeat(500), 'A', 'a'];
     const manifest = { ...MANIFEST, auth: { ...MANIFEST.auth, scopes } };

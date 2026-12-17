@@ -1,4 +1,4 @@
-import { decodePublicId } from '@kronaut/core';
+import { type ConnectPath, decodePublicId } from '@kronaut/core';
 import { HttpError } from '../../base/http/errors.ts';
 import { grantLacks, hidesGroups } from '../../base/http/grant-scopes.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
@@ -52,13 +52,16 @@ function bindConnectable(deps: ChannelRouteDeps) {
       readyProviders(trx, deps.providers, workspaceId),
     );
     const items: ConnectableProvider[] = [];
+    const connectPaths: Record<string, ConnectPath> = {};
     for (const { manifest } of deps.providers.list()) {
       const { state } = manifest.availability;
-      if (state === 'unavailable' || !ready.has(manifest.id)) continue;
+      if (state === 'unavailable') continue;
+      connectPaths[manifest.id] = manifest.auth.connect;
+      if (!ready.has(manifest.id)) continue;
       items.push({ id: manifest.id, availability: state, ...connectOptions(manifest) });
     }
     items.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    return { body: { items } };
+    return { body: { items, connectPaths } };
   });
 }
 

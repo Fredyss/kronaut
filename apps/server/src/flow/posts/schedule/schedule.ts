@@ -10,6 +10,7 @@ import {
   type LockedDestination,
 } from '../../../access/post-access/locks.ts';
 import { ExpectedVersion, InstantFields } from '../../../base/http/params.ts';
+import type { Via } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
@@ -72,6 +73,7 @@ export interface ScheduleRun {
   readonly workspaceId: string;
   readonly locked: CurrentPost;
   readonly permission: Standing;
+  readonly via: Via | null;
   readonly onDenied?: OnDenied;
   readonly body: ScheduleBody;
   readonly only?: ReadonlySet<string>;
@@ -198,8 +200,9 @@ export async function scheduleLocked(
     });
     await enqueuePublish(trx, { workspaceId, id: row.id }, schedule.at);
     if (bound.standingId !== undefined) {
+      const caller = { principal: run.permission.actor.principal, via: run.via };
       const use = { workspaceId, postId, postVersion: version, row, standingId: bound.standingId };
-      await recordStandingUse(trx, use);
+      await recordStandingUse(trx, { ...use, caller });
     }
   }
   await settleConsent(trx, consent, frozen, bindings);

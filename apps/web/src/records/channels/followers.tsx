@@ -32,7 +32,7 @@ interface FollowersProps {
 
 function InsightsHint({ channel, onReconnect, pending }: Omit<FollowersProps, 'workspaceId'>) {
   if (onReconnect === null || channel.status !== 'active' || channel.insights) return null;
-  if (providerUi(channel.provider).insights !== true) return null;
+  if (!channel.insightsAvailable) return null;
   return (
     <button
       type="button"

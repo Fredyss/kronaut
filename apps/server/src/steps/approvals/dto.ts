@@ -2,6 +2,8 @@ import { encodePublicId, type Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { iso, plainLocal } from '../../base/http/time.ts';
+import type { ProviderRegistry } from '../../base/providers/providers.ts';
+import { consentSchemaOf } from '../../policy/approval-policy/consent/consent-settings.ts';
 import { isOwnRequest, requesterSponsor } from './requester.ts';
 
 const Instant = z.iso.datetime();
@@ -36,6 +38,11 @@ export const ApprovalRequestSchema = z.object({
       shownLocal: z.iso.datetime({ local: true }).nullable(),
       shownTz: z.string().nullable(),
       toleranceMin: z.number().int().nonnegative().nullable(),
+      needsConsent: z
+        .boolean()
+        .describe(
+          "Whether an approve decision must carry the person's consent choices for this destination.",
+        ),
     }),
   ),
   decisions: z.array(
@@ -91,7 +98,7 @@ async function loadParts(trx: TenantDb, workspaceId: string, requestIds: readonl
         .onRef('d.workspace_id', '=', 'ard.workspace_id')
         .onRef('d.id', '=', 'ard.destination_id'),
     )
-    .select(['ard.request_id', 'ard.destination_id', 'ard.schedule_bound'])
+    .select(['ard.request_id', 'ard.destination_id', 'ard.schedule_bound', 'd.provider'])
     .select(['ard.shown_local', 'ard.shown_tz', 'ard.tolerance_min'])
     .where('ard.workspace_id', '=', workspaceId)
     .where('ard.request_id', 'in', requestIds)
@@ -124,11 +131,14 @@ function requesterOf(row: RequestRow): ApprovalRequestDto['requestedBy'] {
 export interface RequestReader {
   readonly workspaceId: string;
   readonly viewer: Principal | null;
+  readonly providers: ProviderRegistry;
 }
+
+export type ApprovalReadDeps = Pick<RequestReader, 'providers'>;
 
 export async function readRequests(
   trx: TenantDb,
-  { workspaceId, viewer }: RequestReader,
+  { workspaceId, viewer, providers }: RequestReader,
   filter: RequestFilter,
 ): Promise<ApprovalRequestDto[]> {
   const rows = await loadRequests(trx, workspaceId, filter);
@@ -157,6 +167,7 @@ export async function readRequests(
           shownLocal: plainLocal(d.shown_local),
           shownTz: d.shown_tz,
           toleranceMin: d.tolerance_min,
+          needsConsent: consentSchemaOf(providers, d.provider) !== undefined,
         })),
       decisions: parts.decisions
         .filter((d) => d.request_id === row.id)

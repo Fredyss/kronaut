@@ -2,12 +2,12 @@ import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
+import { writeResourceAudit } from '../../access/audit/write.ts';
 import { hmacToken, randomToken, TOKEN_PREFIX } from '../../base/crypto/crypto.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { normalizeEmail } from '../../identity/auth/email.ts';
-import { auditLink } from './audit.ts';
 import type { Addressed } from './reviewer/mail.ts';
 import { LINK_MAX_DAYS } from './store.ts';
 import { postsUnits } from './units.ts';
@@ -145,10 +145,11 @@ export async function makeLink(
       })),
     )
     .execute();
-  await auditLink(trx, ctx, {
+  await writeResourceAudit(trx, ctx, {
     workspaceId,
     action: 'review_link.created',
-    linkId: id,
+    resourceKind: 'review_link',
+    resourceId: id,
     args: {
       posts: input.postIds.length,
       can_comment: input.canComment,

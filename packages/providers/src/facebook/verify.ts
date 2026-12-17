@@ -3,6 +3,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { hasComment } from '../_kit/items.ts';
 import { graphInstant } from '../_kit/meta-recover.ts';
+import { decideRecentMatch } from '../_kit/recent-match.ts';
 import { graphCall } from './graph.ts';
 import { facebookManifest } from './manifest.ts';
 import { postId, postUrl } from './publish.ts';
@@ -12,7 +13,7 @@ import { verifyReel } from './reel.ts';
 const CLOCK_SKEW = Temporal.Duration.from({ minutes: 2 });
 const WINDOW = Temporal.Duration.from({ milliseconds: facebookManifest.verify.windowMs });
 const FIELDS = 'id,message,created_time,permalink_url';
-const LIMIT = '25';
+const LIMIT = 25;
 
 const posts = z.looseObject({
   data: z.array(
@@ -23,8 +24,10 @@ const posts = z.looseObject({
       permalink_url: z.string().nullish(),
     }),
   ),
+  paging: z.looseObject({ next: z.string().nullish() }).nullish(),
 });
-type Post = z.infer<typeof posts>['data'][number];
+type Listing = z.infer<typeof posts>;
+type Post = Listing['data'][number];
 
 function comparable(text: string | null | undefined): string {
   return (text ?? '').normalize('NFC').trim();
@@ -40,27 +43,30 @@ function createdAt(value: Post['created_time']): Temporal.Instant | undefined {
   return typeof value === 'string' ? graphInstant(value) : undefined;
 }
 
+// The listing order is undocumented ("ranked"), so only a listing that ended proves no post was missed.
 function decide(
   ctx: PublishContext,
-  list: readonly Post[],
+  { data, paging }: Listing,
   text: string,
   sentAt: Temporal.Instant,
 ): VerifyOutcome {
-  const since = sentAt.subtract(CLOCK_SKEW);
-  const matches = list.filter((post) => {
-    const at = createdAt(post.created_time);
-    return (
-      comparable(post.message) === text &&
-      at !== undefined &&
-      Temporal.Instant.compare(at, since) >= 0
-    );
+  return decideRecentMatch(data, {
+    sentAt,
+    clockSkew: CLOCK_SKEW,
+    createdAt: (post) => createdAt(post.created_time),
+    matches: (post) => comparable(post.message) === text,
+    found: (post) => ({
+      kind: 'found',
+      remoteId: post.id,
+      url: postUrl(post.id, post.permalink_url),
+    }),
+    absence: {
+      now: ctx.now(),
+      absentAfter: WINDOW,
+      listingEnded: data.length < LIMIT && !paging?.next,
+      newestFirst: false,
+    },
   });
-  const [match, ...others] = matches;
-  if (match !== undefined && others.length === 0)
-    return { kind: 'found', remoteId: match.id, url: postUrl(match.id, match.permalink_url) };
-  if (match === undefined && Temporal.Instant.compare(ctx.now(), sentAt.add(WINDOW)) >= 0)
-    return { kind: 'absent' };
-  return { kind: 'inconclusive' };
 }
 
 export async function verifyPost(ctx: PublishContext, input: Input): Promise<VerifyOutcome> {
@@ -71,9 +77,10 @@ export async function verifyPost(ctx: PublishContext, input: Input): Promise<Ver
   if (sentAt === undefined || item === undefined) return { kind: 'inconclusive' };
   try {
     const page = pageOf(input);
-    const url = readUrl(page, `${page.id}/published_posts`, { fields: FIELDS, limit: LIMIT });
-    const { data } = await graphCall(ctx, 'none', { url }, posts);
-    return decide(ctx, data, comparable(item.text), Temporal.Instant.from(sentAt));
+    const limit = String(LIMIT);
+    const url = readUrl(page, `${page.id}/published_posts`, { fields: FIELDS, limit });
+    const listing = await graphCall(ctx, 'none', { url }, posts);
+    return decide(ctx, listing, comparable(item.text), Temporal.Instant.from(sentAt));
   } catch (error) {
     if (isProviderFailure(error)) return { kind: 'inconclusive' };
     throw error;

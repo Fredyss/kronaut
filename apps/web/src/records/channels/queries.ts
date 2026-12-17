@@ -9,7 +9,15 @@ import {
 import { queryOptions } from '@tanstack/react-query';
 
 export type Channel = ChannelsListResponse['items'][number];
-export type Connectable = ChannelsProvidersResponse['items'][number];
+export type Connectables = ChannelsProvidersResponse;
+export type Connectable = Connectables['items'][number];
+
+export function connectsByChat(
+  { connectPaths }: Pick<Connectables, 'connectPaths'>,
+  provider: string,
+): boolean {
+  return Object.hasOwn(connectPaths, provider) && connectPaths[provider] === 'chat';
+}
 
 export function channelsKey(workspaceId: string) {
   return ['channels', workspaceId] as const;
@@ -25,7 +33,7 @@ export function channelsQuery(client: Client, workspaceId: string) {
 export function connectableQuery(client: Client, workspaceId: string) {
   return queryOptions({
     queryKey: ['channels', workspaceId, 'providers'],
-    queryFn: async () => (await channelsProviders({ client, path: { workspaceId } })).data.items,
+    queryFn: async () => (await channelsProviders({ client, path: { workspaceId } })).data,
     staleTime: 60_000,
   });
 }

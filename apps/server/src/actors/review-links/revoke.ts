@@ -1,9 +1,10 @@
 import { authorize } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { writeResourceAudit } from '../../access/audit/write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
-import { auditLink } from './audit.ts';
+import { linkVisible } from './store.ts';
 import { linkPostIds, postsUnits } from './units.ts';
 
 // Ending a link only takes access away, so whoever could have made it may revoke it, as may its creator.
@@ -32,15 +33,25 @@ export async function revokeLink(
   workspaceId: string,
   id: string,
 ): Promise<void> {
-  ctx.readScope('posts:read', workspaceId).entryGate();
+  const scope = ctx.readScope('posts:read', workspaceId).filter();
   const link = await trx
     .selectFrom('review_links')
     .select(['id', 'created_by', 'revoked_at'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', id)
     .executeTakeFirst();
-  // A link the caller may not revoke reads as missing, so its id can't be probed.
-  if (link === undefined || !(await mayRevoke(trx, ctx, workspaceId, link))) {
+  const filter = {
+    workspaceId,
+    id,
+    scope,
+    ...(ctx.session === null ? {} : { creatorId: ctx.session.userId }),
+  };
+  // A link the caller may not revoke, or the list hides from them, reads as missing, so its id can't be probed.
+  if (
+    link === undefined ||
+    !(await linkVisible(trx, filter)) ||
+    !(await mayRevoke(trx, ctx, workspaceId, link))
+  ) {
     throw new HttpError('not_found', 'Not found.');
   }
   const userId = ctx.session?.userId;
@@ -58,5 +69,11 @@ export async function revokeLink(
     .where('workspace_id', '=', workspaceId)
     .where('review_link_id', '=', id)
     .execute();
-  await auditLink(trx, ctx, { workspaceId, action: 'review_link.revoked', linkId: id, args: {} });
+  await writeResourceAudit(trx, ctx, {
+    workspaceId,
+    action: 'review_link.revoked',
+    resourceKind: 'review_link',
+    resourceId: id,
+    args: {},
+  });
 }

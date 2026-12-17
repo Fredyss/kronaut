@@ -1,6 +1,6 @@
 import type { DestinationState, ItemAnchor, ProviderError, StateReason } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
-import { backoffMs, type RandomInt } from './backoff.ts';
+import { backoffMs, cappedReset, type RandomInt } from './backoff.ts';
 import { assertWitnessed, type Source, type Witnessed } from './evidence.ts';
 import type { RefreshOutcome } from './refresh/refresh.ts';
 import type { Probed } from './verify/verify-run.ts';
@@ -142,7 +142,8 @@ export function retry(
   facts: ResendFacts,
   timing: RetryTiming = {},
 ): Plan {
-  const { retryAfter, immediate = false } = timing;
+  const { immediate = false } = timing;
+  const retryAfter = cappedReset(facts.now, timing.retryAfter);
   const after = retryAfter === undefined ? {} : { retryAfter };
   if (facts.attemptCount >= MAX_ATTEMPTS) {
     return { state: 'failed', reason: 'attempts_exhausted', outcome, ...after };

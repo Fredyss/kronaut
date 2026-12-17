@@ -8,12 +8,14 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { readJson, send } from '../_kit/http.ts';
+import { decideRecentMatch } from '../_kit/recent-match.ts';
 import { httpsUrl } from './connect.ts';
 import { mastodonManifest } from './manifest.ts';
 import { authorized, endpoint, type Input, publishState, remoteId } from './publish-state.ts';
 
 const PAGE = 40;
 const CLOCK_SKEW = Temporal.Duration.from({ minutes: 2 });
+const NO_DELAY = Temporal.Duration.from({ seconds: 0 });
 const WINDOW = Temporal.Duration.from({ milliseconds: mastodonManifest.verify.windowMs });
 const REMOTE_MENTION =
   /(?<![\p{L}\p{N}_/=@])(@[A-Za-z0-9_](?:[A-Za-z0-9_.-]*[A-Za-z0-9_])?)@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
@@ -114,25 +116,9 @@ async function recent(ctx: PublishContext, input: Input): Promise<Status[] | und
   return readJson(response, statuses, 'none');
 }
 
-function decide(
-  list: readonly Status[],
-  since: Temporal.Instant,
-  matches: (status: Status) => boolean,
-): VerifyOutcome {
-  let reachedSince = list.length < PAGE;
-  for (const status of list) {
-    const at = instantOf(status.created_at);
-    if (at === undefined) continue;
-    if (Temporal.Instant.compare(at, since) < 0) {
-      reachedSince = true;
-      continue;
-    }
-    if (matches(status)) {
-      const url = httpsUrl(status.url);
-      return { kind: 'found', remoteId: status.id, ...(url === undefined ? {} : { url }) };
-    }
-  }
-  return reachedSince ? { kind: 'absent' } : { kind: 'inconclusive' };
+function found(status: Status): VerifyOutcome {
+  const url = httpsUrl(status.url);
+  return { kind: 'found', remoteId: status.id, ...(url === undefined ? {} : { url }) };
 }
 
 export async function verifyStatus(ctx: PublishContext, input: Input): Promise<VerifyOutcome> {
@@ -149,7 +135,19 @@ export async function verifyStatus(ctx: PublishContext, input: Input): Promise<V
   try {
     const list = await recent(ctx, input);
     if (list === undefined) return { kind: 'inconclusive' };
-    return decide(list, sentAt.subtract(CLOCK_SKEW), matcher(item, input));
+    return decideRecentMatch(list, {
+      sentAt,
+      clockSkew: CLOCK_SKEW,
+      createdAt: (status) => instantOf(status.created_at),
+      matches: matcher(item, input),
+      found,
+      absence: {
+        now: ctx.now(),
+        absentAfter: NO_DELAY,
+        listingEnded: list.length < PAGE,
+        newestFirst: true,
+      },
+    });
   } catch (error) {
     if (isProviderFailure(error) && error.error.kind !== 'auth_revoked')
       return { kind: 'inconclusive' };
