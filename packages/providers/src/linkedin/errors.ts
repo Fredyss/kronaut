@@ -2,6 +2,8 @@ import { type ProviderError, ProviderFailure, type StepEffect } from '@kronaut/c
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { BodyFailure } from '../_kit/call.ts';
+import { permanent as permanentFailure } from '../_kit/failure.ts';
+import { guardPublicFailure, type PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const DUPLICATE = /duplicate/i;
@@ -11,6 +13,21 @@ const PERMANENT_STATUS: ReadonlyMap<number, string> = new Map([
   [403, 'permission_missing'],
 ]);
 
+const WAITING_UPLOAD = 'MEDIA_ASSET_WAITING_UPLOAD';
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  { kind: 'rate_limited', status: 429, basis: { kind: 'documented', fact: 'L11 pf:369' } },
+  {
+    kind: 'transient',
+    status: 400,
+    code: WAITING_UPLOAD,
+    basis: {
+      kind: 'unverified',
+      question: 'pf:380 lists 400 MEDIA_ASSET_WAITING_UPLOAD: was no post created?',
+    },
+  },
+];
+
 const envelope = z.looseObject({
   status: z.number().optional(),
   serviceErrorCode: z.number().int().optional(),
@@ -19,7 +36,7 @@ const envelope = z.looseObject({
 });
 type Envelope = z.infer<typeof envelope>;
 
-export function nextUtcMidnight(now: Temporal.Instant): Temporal.Instant {
+function nextUtcMidnight(now: Temporal.Instant): Temporal.Instant {
   return now
     .toZonedDateTimeISO('UTC')
     .toPlainDate()
@@ -81,12 +98,25 @@ export function failureFromBody(
         resetAt: nextUtcMidnight(now),
       }),
       known: () => rejection(status, body),
+      publicRefusals: PUBLIC_REFUSALS,
       unauthorized: () => ({ kind: 'auth_revoked' }),
       clientError: () => unexplained(status, body, effect),
       serverDetail: detailOf(status, body),
       otherStatus: () => unexplained(status, body, effect),
     }),
   );
+}
+
+export function videoRejection(status: number, text: string): ProviderFailure | undefined {
+  if (status !== 400) return undefined;
+  if (text.includes(WAITING_UPLOAD)) {
+    const error: ProviderError = { kind: 'transient', detail: 'video_not_ready' };
+    const answer = { status, code: WAITING_UPLOAD };
+    return new ProviderFailure(guardPublicFailure(error, answer, PUBLIC_REFUSALS));
+  }
+  if (text.includes('MEDIA_ASSET_PROCESSING_FAILED'))
+    return permanentFailure('video_processing_failed');
+  return undefined;
 }
 
 export const bodyFailure: BodyFailure = ({ status }, text, effect, now) =>

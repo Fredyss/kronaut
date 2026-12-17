@@ -20,6 +20,7 @@ import {
 } from './meta-container-state.ts';
 import { type MetaGraph, NotReady } from './meta-graph-call.ts';
 import type { Recovered } from './meta-recover.ts';
+import type { PublicRefusal } from './public-refusal.ts';
 import { afterSend, beginPublicSend } from './public-send.ts';
 
 const FINISHED_LAG = Temporal.Duration.from({ minutes: 2 });
@@ -37,6 +38,7 @@ export interface ContainerApi<I extends MetaInput> {
   readonly statusFields: string;
   readonly status: z.ZodType<ContainerStatus>;
   readonly publishPath: string;
+  readonly publishRefusals: readonly PublicRefusal[];
   readonly settleMs?: number;
   create(ctx: PublishContext, input: I, plan: Plan, state: State): Promise<State>;
   recover(
@@ -110,6 +112,7 @@ async function publishContainer<I extends MetaInput>(
     schema: published,
     form: { creation_id: container },
     state: sent,
+    refusals: api.publishRefusals,
   });
   api.afterPublish?.(ctx, result);
   const url = await permalinkOf(job, result.id);

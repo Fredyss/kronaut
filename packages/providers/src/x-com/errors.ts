@@ -7,6 +7,7 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { retryAfter } from '../_kit/http.ts';
+import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const RESET_FALLBACK_MS = 15 * 60 * 1000;
@@ -14,6 +15,14 @@ const MAX_RESET_MS = 24 * 60 * 60 * 1000;
 const PROBLEM_TYPE = /^https:\/\/api\.(?:x|twitter)\.com\/2\/problems\/([a-z-]{1,64})$/;
 const MENTIONS_CREDITS = /\bcredits?\b/i;
 const USAGE_CAPPED = 'usage-capped';
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  {
+    kind: 'rate_limited',
+    status: 429,
+    basis: { kind: 'documented', fact: 'X3 pf:584, X14 pf:586' },
+  },
+];
 
 const problem = z.looseObject({ type: z.string().optional() });
 
@@ -69,6 +78,8 @@ export function failureFromBody(
   return new ProviderFailure(
     failureForStatus(status, effect, {
       known: () => rejection(status, text),
+      publicRefusals: PUBLIC_REFUSALS,
+      networkCode: problemType(text),
       rateLimited: () => ({
         kind: 'rate_limited',
         scope: problemType(text) === USAGE_CAPPED ? 'app' : 'account',

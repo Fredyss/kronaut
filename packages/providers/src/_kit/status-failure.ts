@@ -1,10 +1,13 @@
 import type { ProviderError, StepEffect } from '@kronaut/core';
 import { unexpectedResponse } from './failure.ts';
+import { guardPublicFailure, type PublicRefusal } from './public-refusal.ts';
 
 const RETRYABLE_CLIENT_STATUS: ReadonlySet<number> = new Set([408, 425]);
 
 export interface StatusPolicy {
   readonly rateLimited: () => ProviderError;
+  readonly publicRefusals: readonly PublicRefusal[];
+  readonly networkCode?: string | number | undefined;
   readonly known?: () => ProviderError | undefined;
   readonly unauthorized?: () => ProviderError;
   readonly clientError?: () => ProviderError;
@@ -19,11 +22,7 @@ function unknownClientError(status: number, effect: StepEffect): ProviderError {
   return { kind: 'permanent', code: 'unexpected_status', detail };
 }
 
-export function failureForStatus(
-  status: number,
-  effect: StepEffect,
-  policy: StatusPolicy,
-): ProviderError {
+function classify(status: number, effect: StepEffect, policy: StatusPolicy): ProviderError {
   const known = policy.known?.();
   if (known !== undefined) return known;
   if (status === 429) return policy.rateLimited();
@@ -35,4 +34,14 @@ export function failureForStatus(
     return { kind: effect === 'public' ? 'ambiguous' : 'transient', detail };
   }
   return policy.otherStatus?.() ?? unexpectedResponse(effect).error;
+}
+
+export function failureForStatus(
+  status: number,
+  effect: StepEffect,
+  policy: StatusPolicy,
+): ProviderError {
+  const error = classify(status, effect, policy);
+  if (effect !== 'public') return error;
+  return guardPublicFailure(error, { status, code: policy.networkCode }, policy.publicRefusals);
 }

@@ -6,7 +6,7 @@ import { graphId } from '../_kit/meta-container-state.ts';
 import { multipart } from '../_kit/multipart.ts';
 import { afterSend, beginPublicSend } from '../_kit/public-send.ts';
 import { publishComment } from './comment.ts';
-import { graphCall } from './graph.ts';
+import { FACEBOOK_PUBLISH_REFUSALS, graphCall } from './graph.ts';
 import { graphUrl } from './oauth.ts';
 import {
   checkInput,
@@ -113,6 +113,11 @@ export async function publishPost(ctx: PublishContext, input: Input): Promise<Pu
     body: new URLSearchParams(form).toString(),
   };
   const url = graphUrl(`${page.id}/feed`, {});
-  const { id } = await graphCall(ctx, 'public', { url, init }, created);
+  const { id } = await graphCall(
+    ctx,
+    'public',
+    { url, init, refusals: FACEBOOK_PUBLISH_REFUSALS },
+    created,
+  );
   return { kind: 'published', remoteId: id, url: await permalinkOf(ctx, page, id) };
 }

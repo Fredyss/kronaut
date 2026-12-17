@@ -7,10 +7,9 @@ import {
 } from '@kronaut/core';
 import * as z from 'zod';
 import { bodyText, callOk, isSuccess, readFailure } from '../_kit/call.ts';
-import { permanent } from '../_kit/failure.ts';
 import { readJson } from '../_kit/http.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
-import { bodyFailure, failureFromBody } from './errors.ts';
+import { bodyFailure, failureFromBody, videoRejection } from './errors.ts';
 import { escapeLittleText } from './escape.ts';
 import { videoAsync } from './manifest.ts';
 import {
@@ -94,7 +93,7 @@ function contentOf(item: PublishItem, state: State): Record<string, unknown> {
     : { content: { multiImage: { images } } };
 }
 
-export function postBody(author: string, item: PublishItem, state: State): unknown {
+function postBody(author: string, item: PublishItem, state: State): unknown {
   return {
     author,
     commentary: escapeLittleText(item.text),
@@ -116,13 +115,6 @@ interface Draft {
   readonly state: State;
 }
 
-function checkVideoRejection(status: number, text: string): void {
-  if (status !== 400) return;
-  if (text.includes('MEDIA_ASSET_WAITING_UPLOAD'))
-    throw new ProviderFailure({ kind: 'transient', detail: 'video_not_ready' });
-  if (text.includes('MEDIA_ASSET_PROCESSING_FAILED')) throw permanent('video_processing_failed');
-}
-
 async function createPost(
   ctx: PublishContext,
   { member, item, state }: Draft,
@@ -133,8 +125,8 @@ async function createPost(
   const response = await restPost(ctx, 'public', member, { path: POSTS_PATH, json });
   if (!isSuccess(response.status)) {
     const text = await bodyText(response);
-    if (video) checkVideoRejection(response.status, text);
-    throw failureFromBody(response.status, text, { effect: 'public', now: ctx.now() });
+    const rejected = video ? videoRejection(response.status, text) : undefined;
+    throw rejected ?? failureFromBody(response.status, text, { effect: 'public', now: ctx.now() });
   }
   const urn = response.headers.get('x-restli-id') ?? '';
   if (!POST_URN.test(urn))
