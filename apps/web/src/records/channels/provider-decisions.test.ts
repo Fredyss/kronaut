@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { m } from '../../base/locale/i18n.ts';
 import { knownProviders, providerUi } from '../../base/providers/ui.ts';
+import { connectsByChat } from './queries.ts';
+import { abilitiesOf } from './testing/abilities.ts';
 
 interface Decisions {
   readonly chat: boolean;
@@ -34,23 +36,15 @@ const EXPECTED: Readonly<Record<string, Decisions>> = {
   youtube: { ...NONE, followers: true, disconnectNote: m.channels_disconnect_google() },
 };
 
-function disconnectNote(provider: string): string | null {
-  const ui = providerUi(provider);
-  if (ui.googleGrant === true) return m.channels_disconnect_google();
-  if (ui.removesWebhook === true) return m.channels_disconnect_discord();
-  if (ui.botStays === true) return m.channels_disconnect_discord_bot();
-  if (ui.botAdmin === true) return m.channels_disconnect_telegram();
-  return null;
-}
-
 function decisionsOf(provider: string): Decisions {
+  const sent = abilitiesOf(provider);
   const ui = providerUi(provider);
   return {
-    chat: ui.chat === true,
-    insights: ui.insights === true,
-    consent: ui.consent === true,
+    chat: connectsByChat({ connectPaths: { [provider]: sent.connect } }, provider),
+    insights: sent.insightsAvailable,
+    consent: sent.needsConsent,
     followers: ui.followers === true,
-    disconnectNote: disconnectNote(provider),
+    disconnectNote: ui.disconnectNote?.() ?? null,
   };
 }
 

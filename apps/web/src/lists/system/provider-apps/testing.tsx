@@ -4,6 +4,18 @@ import { render, screen, within } from '@testing-library/react';
 import { App, createApp } from '../../../app.tsx';
 import type { ProviderAppState } from './queries.ts';
 
+const ORIGIN = 'https://kronaut.example.test';
+const META = new Set(['facebook', 'instagram', 'threads']);
+
+function setupUrls(provider: string) {
+  const meta = META.has(provider);
+  return {
+    callbackUrl: provider === 'bluesky' ? null : `${ORIGIN}/v1/oauth/${provider}/callback`,
+    deauthorizeUrl: meta ? `${ORIGIN}/v1/meta/${provider}/deauthorize` : null,
+    deletionUrl: meta ? `${ORIGIN}/v1/meta/${provider}/deletion` : null,
+  };
+}
+
 export function providerApp(
   provider: string,
   instanceApp: ProviderAppState['instanceApp'],
@@ -13,7 +25,7 @@ export function providerApp(
     provider,
     instanceApp,
     workspaceApps,
-    callbackUrl: `https://kronaut.example.test/v1/oauth/${provider}/callback`,
+    ...setupUrls(provider),
     scopes: null,
     setupCaveats: [],
     command: `docker compose run --rm cli kronaut provider-app register ${provider}`,

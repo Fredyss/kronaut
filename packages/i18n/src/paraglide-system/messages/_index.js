@@ -43,13 +43,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
+/** @typedef {{ deletionUrl: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_6Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown>, deletionUrl: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_1Inputs */
@@ -67,7 +67,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} System_Guide_Threads_Step_1Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_2Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown>, deletionUrl: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_5Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_6Inputs */
 /** @typedef {{}} System_Guide_Tiktok_Step_1Inputs */
@@ -755,7 +755,7 @@ export const system_guide_facebook_step_3 = /** @type {((inputs?: System_Guide_F
 /**
 * | output |
 * | --- |
-* | "In the app's basic settings, set the Data Deletion Request URL to {origin}/v1/meta/facebook/deletion. Meta asks for it before you can publish the app." |
+* | "In the app's basic settings, set the Data Deletion Request URL to {deletionUrl}. Meta asks for it before you can publish the app." |
 *
 * @param {System_Guide_Facebook_Step_4Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -770,7 +770,7 @@ export const system_guide_facebook_step_4 = /** @type {((inputs: System_Guide_Fa
 /**
 * | output |
 * | --- |
-* | "Where the app's login settings offer a deauthorize callback URL, set it to {origin}/v1/meta/facebook/deauthorize." |
+* | "Where the app's login settings offer a deauthorize callback URL, set it to {deauthorizeUrl}." |
 *
 * @param {System_Guide_Facebook_Step_5Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -845,7 +845,7 @@ export const system_guide_instagram_step_3 = /** @type {((inputs?: System_Guide_
 /**
 * | output |
 * | --- |
-* | "In the same settings, set the deauthorize callback URL to {origin}/v1/meta/instagram/deauthorize and the data deletion request URL to {origin}/v1/meta/instag..." |
+* | "In the same settings, set the deauthorize callback URL to {deauthorizeUrl} and the data deletion request URL to {deletionUrl}." |
 *
 * @param {System_Guide_Instagram_Step_4Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1115,7 +1115,7 @@ export const system_guide_threads_step_3 = /** @type {((inputs?: System_Guide_Th
 /**
 * | output |
 * | --- |
-* | "In the same settings, set the \"Deauthorize callback URL\" to {origin}/v1/meta/threads/deauthorize and the \"Data Deletion Requests URL\" to {origin}/v1/meta/thr..." |
+* | "In the same settings, set the \"Deauthorize callback URL\" to {deauthorizeUrl} and the \"Data Deletion Requests URL\" to {deletionUrl}." |
 *
 * @param {System_Guide_Threads_Step_4Inputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

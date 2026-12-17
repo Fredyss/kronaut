@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { TiktokConsent } from '../../../base/providers/tiktok/consent.ts';
 import { type ConsentEntry, useConsents } from '../../../base/providers/tiktok/use-consents.ts';
-import { providerUi } from '../../../base/providers/ui.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import type { Plan } from '../submit/plan.ts';
@@ -29,9 +28,7 @@ interface ConsentScope {
 
 function consentChannels({ plan, list }: ConsentScope): Channel[] {
   return list.filter(
-    (channel) =>
-      providerUi(channel.provider).consent === true &&
-      plan.destinations.some((d) => d.accountId === channel.id),
+    (channel) => channel.needsConsent && plan.destinations.some((d) => d.accountId === channel.id),
   );
 }
 

@@ -24,9 +24,9 @@ export interface ConsentSource {
 }
 
 function consentTargets({ request, post, channels }: ConsentSource): ConsentTarget[] {
-  return request.destinations.flatMap(({ destinationId }) => {
+  return request.destinations.flatMap(({ destinationId, needsConsent }) => {
     const destination = post.destinations.find((d) => d.id === destinationId);
-    if (destination === undefined || providerUi(destination.provider).consent !== true) return [];
+    if (destination === undefined || !needsConsent) return [];
     const channel = channels.find((c) => c.id === destination.accountId);
     const label = channel?.displayName ?? providerUi(destination.provider).name();
     return [{ destinationId, id: destination.accountId, label }];

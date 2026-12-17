@@ -3,14 +3,8 @@ import { m } from '../locale/i18n.ts';
 export interface ProviderUi {
   name(): string;
   readonly badge: string;
-  readonly chat?: boolean;
   readonly followers?: boolean;
-  readonly insights?: boolean;
-  readonly googleGrant?: boolean;
-  readonly removesWebhook?: boolean;
-  readonly botStays?: boolean;
-  readonly botAdmin?: boolean;
-  readonly consent?: true;
+  disconnectNote?(): string;
 }
 
 const DISCORD: Omit<ProviderUi, 'name'> = {
@@ -24,18 +18,24 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
     badge: 'bg-sky-600',
     followers: true,
   },
-  discord: { ...DISCORD, name: () => m.provider_discord(), removesWebhook: true },
-  discord_bot: { ...DISCORD, name: () => m.provider_discord_bot(), botStays: true },
+  discord: {
+    ...DISCORD,
+    name: () => m.provider_discord(),
+    disconnectNote: () => m.channels_disconnect_discord(),
+  },
+  discord_bot: {
+    ...DISCORD,
+    name: () => m.provider_discord_bot(),
+    disconnectNote: () => m.channels_disconnect_discord_bot(),
+  },
   facebook: {
     name: () => m.provider_facebook(),
     badge: 'bg-blue-600',
-    insights: true,
   },
   instagram: {
     name: () => m.provider_instagram(),
     badge: 'bg-rose-600',
     followers: true,
-    insights: true,
   },
   linkedin: {
     name: () => m.provider_linkedin(),
@@ -54,18 +54,15 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
     name: () => m.provider_threads(),
     badge: 'bg-foreground',
     followers: true,
-    insights: true,
   },
   telegram: {
     name: () => m.provider_telegram(),
     badge: 'bg-sky-500',
-    chat: true,
-    botAdmin: true,
+    disconnectNote: () => m.channels_disconnect_telegram(),
   },
   tiktok: {
     name: () => m.provider_tiktok(),
     badge: 'bg-foreground',
-    consent: true,
   },
   x_com: {
     name: () => m.provider_x_com(),
@@ -75,7 +72,7 @@ const PROVIDERS: Readonly<Record<string, ProviderUi>> = {
     name: () => m.provider_youtube(),
     badge: 'bg-red-600',
     followers: true,
-    googleGrant: true,
+    disconnectNote: () => m.channels_disconnect_google(),
   },
 };
 

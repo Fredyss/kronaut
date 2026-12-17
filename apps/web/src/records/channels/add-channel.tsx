@@ -6,11 +6,12 @@ import { Icon } from '../../base/ui/icon.tsx';
 import { ChatConnectForm } from './chat-connect.tsx';
 import { ConnectForm, type ConnectRequest } from './connect-option.tsx';
 import { OwnAppsLink } from './own-apps-link.tsx';
-import type { Connectable } from './queries.ts';
+import { type Connectable, type Connectables, connectsByChat } from './queries.ts';
 
 export interface AddChannelProps {
   readonly workspaceId: string;
   readonly available: readonly Connectable[];
+  readonly connectPaths: Connectables['connectPaths'];
   readonly initial: string | null;
   readonly pending: boolean;
   readonly connect: (request: ConnectRequest) => void;
@@ -20,17 +21,18 @@ export interface AddChannelProps {
 
 function needsForm(option: Connectable | undefined): boolean {
   if (option === undefined) return false;
-  return option.instance || option.loginHint || providerUi(option.id).chat === true;
+  return option.instance || option.loginHint || option.connect === 'chat';
 }
 
 interface TileProps {
   readonly provider: string;
   readonly available: boolean;
+  readonly chat: boolean;
   readonly pending: boolean;
   onPick(provider: string): void;
 }
 
-function Tile({ provider, available, pending, onPick }: TileProps) {
+function Tile({ provider, available, chat, pending, onPick }: TileProps) {
   const ui = providerUi(provider);
   const noteId = useId();
   const name = ui.name();
@@ -62,7 +64,7 @@ function Tile({ provider, available, pending, onPick }: TileProps) {
         )}
       </button>
       {provider === 'youtube' ? <GoogleTerms /> : null}
-      {ui.chat === true && !available ? (
+      {chat && !available ? (
         <div className="text-center">
           <OwnAppsLink />
         </div>
@@ -110,7 +112,7 @@ function PickedForm(
   props: AddChannelProps & { readonly picked: string; readonly fieldPrefix: string },
 ) {
   const { picked } = props;
-  if (providerUi(picked).chat === true) {
+  if (connectsByChat(props, picked)) {
     return (
       <ChatConnectForm
         workspaceId={props.workspaceId}
@@ -195,6 +197,7 @@ export function AddChannelDialog(props: AddChannelProps) {
                 key={provider}
                 provider={provider}
                 available={ids.includes(provider)}
+                chat={connectsByChat(props, provider)}
                 pending={pending}
                 onPick={pick}
               />

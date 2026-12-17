@@ -41,13 +41,13 @@
 /** @typedef {{}} System_Guide_Facebook_Step_1Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_2Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
+/** @typedef {{ deletionUrl: NonNullable<unknown> }} System_Guide_Facebook_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown> }} System_Guide_Facebook_Step_5Inputs */
 /** @typedef {{}} System_Guide_Facebook_Step_6Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_1Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_2Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown>, deletionUrl: NonNullable<unknown> }} System_Guide_Instagram_Step_4Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_5Inputs */
 /** @typedef {{}} System_Guide_Instagram_Step_6Inputs */
 /** @typedef {{}} System_Guide_Linkedin_Step_1Inputs */
@@ -65,7 +65,7 @@
 /** @typedef {{}} System_Guide_Threads_Step_1Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_2Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_3Inputs */
-/** @typedef {{ origin: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
+/** @typedef {{ deauthorizeUrl: NonNullable<unknown>, deletionUrl: NonNullable<unknown> }} System_Guide_Threads_Step_4Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_5Inputs */
 /** @typedef {{}} System_Guide_Threads_Step_6Inputs */
 /** @typedef {{}} System_Guide_Tiktok_Step_1Inputs */
@@ -292,11 +292,11 @@ export const system_guide_facebook_step_3 = /** @type {(inputs: System_Guide_Fac
 };
 
 export const system_guide_facebook_step_4 = /** @type {(inputs: System_Guide_Facebook_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`V základním nastavení aplikace zadejte jako Data Deletion Request URL ${i?.origin}/v1/meta/facebook/deletion. Meta tuto URL vyžaduje dřív, než budete moci aplikaci zveřejnit.`)
+	return /** @type {LocalizedString} */ (`V základním nastavení aplikace zadejte jako Data Deletion Request URL ${i?.deletionUrl}. Meta tuto URL vyžaduje dřív, než budete moci aplikaci zveřejnit.`)
 };
 
 export const system_guide_facebook_step_5 = /** @type {(inputs: System_Guide_Facebook_Step_5Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Pokud přihlašovací nastavení aplikace nabízí URL zpětného volání při zrušení autorizace, zadejte do ní ${i?.origin}/v1/meta/facebook/deauthorize.`)
+	return /** @type {LocalizedString} */ (`Pokud přihlašovací nastavení aplikace nabízí URL zpětného volání při zrušení autorizace, zadejte do ní ${i?.deauthorizeUrl}.`)
 };
 
 export const system_guide_facebook_step_6 = /** @type {(inputs: System_Guide_Facebook_Step_6Inputs) => LocalizedString} */ () => {
@@ -316,7 +316,7 @@ export const system_guide_instagram_step_3 = /** @type {(inputs: System_Guide_In
 };
 
 export const system_guide_instagram_step_4 = /** @type {(inputs: System_Guide_Instagram_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Ve stejném nastavení zadejte jako URL zpětného volání při zrušení autorizace ${i?.origin}/v1/meta/instagram/deauthorize a jako URL žádosti o smazání dat ${i?.origin}/v1/meta/instagram/deletion.`)
+	return /** @type {LocalizedString} */ (`Ve stejném nastavení zadejte jako URL zpětného volání při zrušení autorizace ${i?.deauthorizeUrl} a jako URL žádosti o smazání dat ${i?.deletionUrl}.`)
 };
 
 export const system_guide_instagram_step_5 = /** @type {(inputs: System_Guide_Instagram_Step_5Inputs) => LocalizedString} */ () => {
@@ -388,7 +388,7 @@ export const system_guide_threads_step_3 = /** @type {(inputs: System_Guide_Thre
 };
 
 export const system_guide_threads_step_4 = /** @type {(inputs: System_Guide_Threads_Step_4Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Ve stejném nastavení zadejte do „Deauthorize callback URL“ ${i?.origin}/v1/meta/threads/deauthorize a do „Data Deletion Requests URL“ ${i?.origin}/v1/meta/threads/deletion.`)
+	return /** @type {LocalizedString} */ (`Ve stejném nastavení zadejte do „Deauthorize callback URL“ ${i?.deauthorizeUrl} a do „Data Deletion Requests URL“ ${i?.deletionUrl}.`)
 };
 
 export const system_guide_threads_step_5 = /** @type {(inputs: System_Guide_Threads_Step_5Inputs) => LocalizedString} */ () => {

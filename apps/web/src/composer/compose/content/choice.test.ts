@@ -29,6 +29,8 @@ const threads: Channel = {
   warnDuplicateText: false,
   cost: null,
   insights: true,
+  insightsAvailable: false,
+  needsConsent: false,
 };
 
 const facebook: Channel = {

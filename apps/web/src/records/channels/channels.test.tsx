@@ -72,7 +72,11 @@ function mount(path: string, authorizationUrls: string[] = [], options: Mount = 
         return new Response(null, { status: 204 });
       }
       if (url === '/v1/workspaces/ws_1/channels/providers') {
-        return Response.json({ items: providers });
+        const paths = providers.map(({ id, connect }) => [id, connect]);
+        return Response.json({
+          items: providers,
+          connectPaths: { ...Object.fromEntries(paths), telegram: 'chat' },
+        });
       }
       if (url === '/v1/workspaces/ws_1/channels/connect') {
         bodies.push(await request.json());
@@ -336,6 +340,7 @@ describe('mastodon connect', () => {
       statusReason: null,
       displayName: `Ada ${id}`,
       insights,
+      insightsAvailable: provider !== 'bluesky',
     });
     const { bodies } = mount('/channels', ['https://www.facebook.com/dialog'], {
       channels: [
