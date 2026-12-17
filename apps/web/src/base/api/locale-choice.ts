@@ -3,6 +3,7 @@ import { toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { browserLanguages, type Locale, m, pickLocale } from '../locale/i18n.ts';
+import { isUnauthenticated } from './errors.ts';
 import { type Me, meQuery } from './me.ts';
 
 interface LocaleChoice {
@@ -26,11 +27,11 @@ export function useLocaleChoice(client: Client): LocaleChoice {
     );
   const save = useMutation({
     mutationFn: ({ locale }: Change) => authMeUpdate({ client, body: { locale } }),
-    onError: (_error, { locale, previous }) => {
+    onError: (error, { locale, previous }) => {
       queryClient.setQueryData(queryKey, (old: Me | undefined) =>
         old?.user.locale === locale ? { ...old, user: { ...old.user, locale: previous } } : old,
       );
-      toast(m.locale_save_failed(), 'destructive');
+      if (!isUnauthenticated(error)) toast(m.locale_save_failed(), 'destructive');
     },
   });
   return {
