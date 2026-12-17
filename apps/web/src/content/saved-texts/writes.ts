@@ -6,7 +6,7 @@ import { channelsKey } from '../../records/channels/queries.ts';
 import { SAVED_TEXT_SAYS } from './error.ts';
 import { savedTextsKey } from './saved-texts.ts';
 
-export interface SavedTextBody {
+interface SavedTextBody {
   readonly name: string;
   readonly doc: { readonly [key: string]: unknown };
 }

@@ -7,7 +7,7 @@ import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { type NotificationList, notificationsKey } from './queries.ts';
 
-export type MarkReadBody = NotificationsMarkReadData['body'];
+type MarkReadBody = NotificationsMarkReadData['body'];
 
 export function useMarkRead(workspaceId: string) {
   const client = useApiClient();

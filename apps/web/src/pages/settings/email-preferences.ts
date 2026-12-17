@@ -26,7 +26,7 @@ export function emailPreferencesQuery(client: Client, workspaceId: string) {
   });
 }
 
-export interface EmailToggle {
+interface EmailToggle {
   readonly key: keyof EmailPreferences;
   readonly on: boolean;
 }

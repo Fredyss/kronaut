@@ -32,7 +32,6 @@ export {
   TAG_SAYS,
   type Tag,
   type TagColor,
-  tagError,
   tagsKey,
   tagsQuery,
 } from './tags.ts';
