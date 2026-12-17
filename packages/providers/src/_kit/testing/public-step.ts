@@ -12,14 +12,14 @@ import * as z from 'zod';
 import { generateDpopKey, resourceClient } from '../../bluesky/dpop.ts';
 import { failureOf as blueskyFailure } from '../../bluesky/publish.ts';
 import { graphCall as facebookCall } from '../../facebook/graph.ts';
-import { publishPost } from '../../facebook/publish.ts';
 import type { Input as FacebookInput } from '../../facebook/publish-input.ts';
+import { facebookRuntime } from '../../facebook/runtime.ts';
 import { graph as instagramGraph } from '../../instagram/graph-call.ts';
 import { publishMedia } from '../../instagram/publish.ts';
 import * as ig from '../../instagram/testing.ts';
 import { failureFromBody as linkedinFailure } from '../../linkedin/errors.ts';
-import { publishPost as publishLinkedin } from '../../linkedin/publish.ts';
 import { restPost } from '../../linkedin/rest.ts';
+import { linkedinRuntime } from '../../linkedin/runtime.ts';
 import * as li from '../../linkedin/testing.ts';
 import { failureOf as mastodonFailure } from '../../mastodon/publish-state.ts';
 import { bodyFailure as pinterestFailure } from '../../pinterest/errors.ts';
@@ -234,11 +234,15 @@ export const PUBLISH_STEPS: Readonly<Record<string, Driver>> = {
   facebook: (answer) => ({
     script: [{ method: 'POST', url: /\/feed$/, ...answer }],
     run: (ctx) =>
-      publishPost(ctx, facebookInput({ position: 0, role: 'main', text: 'Hello', media: [] })),
+      facebookRuntime.publish(
+        ctx,
+        facebookInput({ position: 0, role: 'main', text: 'Hello', media: [] }),
+      ),
   }),
   'facebook comment': (answer) => ({
     script: [{ method: 'POST', url: commentsAt, ...answer }],
-    run: (ctx) => publishPost(ctx, facebookInput(comment, `${PAGE_ID}_5550001112223334`)),
+    run: (ctx) =>
+      facebookRuntime.publish(ctx, facebookInput(comment, `${PAGE_ID}_5550001112223334`)),
   }),
   'linkedin video': (answer) => ({
     script: [
@@ -246,7 +250,10 @@ export const PUBLISH_STEPS: Readonly<Record<string, Driver>> = {
       { method: 'POST', url: li.POSTS, ...answer },
     ],
     run: (ctx) =>
-      publishLinkedin(ctx, li.input(li.main('Clip', [clip]), { video: VIDEO_URN }, 'video')),
+      linkedinRuntime.publish(
+        ctx,
+        li.input(li.main('Clip', [clip]), { video: VIDEO_URN }, 'video'),
+      ),
   }),
 };
 

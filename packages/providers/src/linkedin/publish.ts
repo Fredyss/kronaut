@@ -93,7 +93,7 @@ function contentOf(item: PublishItem, state: State): Record<string, unknown> {
     : { content: { multiImage: { images } } };
 }
 
-export function postBody(author: string, item: PublishItem, state: State): unknown {
+function postBody(author: string, item: PublishItem, state: State): unknown {
   return {
     author,
     commentary: escapeLittleText(item.text),

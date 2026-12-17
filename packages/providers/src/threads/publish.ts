@@ -8,7 +8,7 @@ import {
   verifyContainer,
 } from '../_kit/meta-container.ts';
 import { createContainers } from './create-containers.ts';
-import { graph, PUBLISH_REFUSALS } from './graph.ts';
+import { graph, THREADS_PUBLISH_REFUSALS } from './graph.ts';
 import { checkInput, type Input } from './publish-input.ts';
 import { recover } from './recover.ts';
 
@@ -32,7 +32,7 @@ const api: ContainerApi<Input> = {
   statusFields: 'status,error_message',
   status: containerStatus,
   publishPath: 'threads_publish',
-  publishRefusals: PUBLISH_REFUSALS,
+  publishRefusals: THREADS_PUBLISH_REFUSALS,
   settleMs: SETTLE_MS,
   create: createContainers,
   recover,

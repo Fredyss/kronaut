@@ -36,7 +36,7 @@ const envelope = z.looseObject({
 });
 type Envelope = z.infer<typeof envelope>;
 
-export function nextUtcMidnight(now: Temporal.Instant): Temporal.Instant {
+function nextUtcMidnight(now: Temporal.Instant): Temporal.Instant {
   return now
     .toZonedDateTimeISO('UTC')
     .toPlainDate()

@@ -269,12 +269,10 @@ const codeRows: readonly Row[] = [
     'ambiguous',
   ),
   row('tiktok', '429 rate_limit_exceeded', tiktok(429, 'rate_limit_exceeded'), 'ambiguous'),
-  row(
-    'linkedin video',
-    '400 MEDIA_ASSET_WAITING_UPLOAD',
-    linkedin('MEDIA_ASSET_WAITING_UPLOAD'),
-    { kind: 'transient', detail: 'video_not_ready' },
-  ),
+  row('linkedin video', '400 MEDIA_ASSET_WAITING_UPLOAD', linkedin('MEDIA_ASSET_WAITING_UPLOAD'), {
+    kind: 'transient',
+    detail: 'video_not_ready',
+  }),
   row(
     'linkedin video',
     '400 MEDIA_ASSET_PROCESSING_FAILED',

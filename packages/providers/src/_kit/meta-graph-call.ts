@@ -68,7 +68,7 @@ function classified(
   return fail(graphFailureFrom(ctx, response, codes).error);
 }
 
-export async function graphRequestFailure(
+async function graphRequestFailure(
   ctx: PublishContext,
   response: ProviderHttpResponse,
   effect: StepEffect,

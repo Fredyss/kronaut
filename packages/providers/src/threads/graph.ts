@@ -14,7 +14,7 @@ const unverifiedRate = (code: number): PublicRefusal => ({
   },
 });
 
-export const PUBLISH_REFUSALS: readonly PublicRefusal[] = [
+export const THREADS_PUBLISH_REFUSALS: readonly PublicRefusal[] = [
   {
     kind: 'rate_limited',
     status: 429,

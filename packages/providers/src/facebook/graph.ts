@@ -49,7 +49,7 @@ const throttled = (code: number, fact: string): PublicRefusal => ({
   basis: { kind: 'documented', fact },
 });
 
-export const PUBLISH_REFUSALS: readonly PublicRefusal[] = [
+export const FACEBOOK_PUBLISH_REFUSALS: readonly PublicRefusal[] = [
   throttled(4, 'M4 pf:120, pf:123'),
   throttled(17, 'M4 pf:120, pf:123'),
   throttled(32, 'pf:123: throttling with a user or app token'),
@@ -172,7 +172,7 @@ export function graphBodyFailure(
   return new ProviderFailure(guardPublicFailure(error, answer, read.refusals ?? []));
 }
 
-export async function graphFailure(
+async function graphFailure(
   ctx: BaseContext,
   response: ProviderHttpResponse,
   read: FailureRead,
