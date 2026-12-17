@@ -2,7 +2,8 @@ import { type ProviderError, ProviderFailure, type StepEffect } from '@kronaut/c
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { BodyFailure } from '../_kit/call.ts';
-import type { PublicRefusal } from '../_kit/public-refusal.ts';
+import { permanent as permanentFailure } from '../_kit/failure.ts';
+import { guardPublicFailure, type PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const DUPLICATE = /duplicate/i;
@@ -12,8 +13,19 @@ const PERMANENT_STATUS: ReadonlyMap<number, string> = new Map([
   [403, 'permission_missing'],
 ]);
 
+const WAITING_UPLOAD = 'MEDIA_ASSET_WAITING_UPLOAD';
+
 const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
   { kind: 'rate_limited', status: 429, basis: { kind: 'documented', fact: 'L11 pf:369' } },
+  {
+    kind: 'transient',
+    status: 400,
+    code: WAITING_UPLOAD,
+    basis: {
+      kind: 'unverified',
+      question: 'pf:380 lists 400 MEDIA_ASSET_WAITING_UPLOAD: was no post created?',
+    },
+  },
 ];
 
 const envelope = z.looseObject({
@@ -93,6 +105,18 @@ export function failureFromBody(
       otherStatus: () => unexplained(status, body, effect),
     }),
   );
+}
+
+export function videoRejection(status: number, text: string): ProviderFailure | undefined {
+  if (status !== 400) return undefined;
+  if (text.includes(WAITING_UPLOAD)) {
+    const error: ProviderError = { kind: 'transient', detail: 'video_not_ready' };
+    const answer = { status, code: WAITING_UPLOAD };
+    return new ProviderFailure(guardPublicFailure(error, answer, PUBLIC_REFUSALS));
+  }
+  if (text.includes('MEDIA_ASSET_PROCESSING_FAILED'))
+    return permanentFailure('video_processing_failed');
+  return undefined;
 }
 
 export const bodyFailure: BodyFailure = ({ status }, text, effect, now) =>

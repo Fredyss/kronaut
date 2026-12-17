@@ -18,7 +18,9 @@ import { graph as instagramGraph } from '../../instagram/graph-call.ts';
 import { publishMedia } from '../../instagram/publish.ts';
 import * as ig from '../../instagram/testing.ts';
 import { failureFromBody as linkedinFailure } from '../../linkedin/errors.ts';
+import { publishPost as publishLinkedin } from '../../linkedin/publish.ts';
 import { restPost } from '../../linkedin/rest.ts';
+import * as li from '../../linkedin/testing.ts';
 import { failureOf as mastodonFailure } from '../../mastodon/publish-state.ts';
 import { bodyFailure as pinterestFailure } from '../../pinterest/errors.ts';
 import { callBot } from '../../telegram/api.ts';
@@ -170,6 +172,14 @@ const jpeg: MediaRef = {
   height: 1350,
   aiGenerated: false,
 };
+const VIDEO_URN = 'urn:li:video:D4E0AAA';
+const videoStatus = `https://api.linkedin.com/rest/videos/${encodeURIComponent(VIDEO_URN)}`;
+const clip = li.ref('m1', {
+  mime: 'video/mp4',
+  bytes: 6,
+  durationMs: 30_000,
+  altText: 'Skatepark',
+});
 const comment: PublishItem = { position: 1, role: 'comment', text: 'Hello', media: [] };
 const commentsAt: RegExp = /\/comments(?:\?|$)/;
 
@@ -229,6 +239,14 @@ export const PUBLISH_STEPS: Readonly<Record<string, Driver>> = {
   'facebook comment': (answer) => ({
     script: [{ method: 'POST', url: commentsAt, ...answer }],
     run: (ctx) => publishPost(ctx, facebookInput(comment, `${PAGE_ID}_5550001112223334`)),
+  }),
+  'linkedin video': (answer) => ({
+    script: [
+      { url: videoStatus, json: { status: 'AVAILABLE' } },
+      { method: 'POST', url: li.POSTS, ...answer },
+    ],
+    run: (ctx) =>
+      publishLinkedin(ctx, li.input(li.main('Clip', [clip]), { video: VIDEO_URN }, 'video')),
   }),
 };
 

@@ -78,7 +78,9 @@ function headerReset(headers: Headers, now: Temporal.Instant): Temporal.Instant 
   return retryAfter(headers, now, RATE_LIMIT_FALLBACK_MS);
 }
 
-// The server waits at most 30 min of backoff past this, so the resend lands inside the 1 h Idempotency-Key window.
+// The server resends at the later of this and its own backoff (at most 30 min). With the reset
+// capped at 50 min, the first resend lands within 50 min of the answer: inside the 1 h
+// Idempotency-Key window.
 function resetAt(headers: Headers, now: Temporal.Instant): Temporal.Instant {
   const reset = headerReset(headers, now);
   const latest = now.add({ milliseconds: KEY_WINDOW_RESET_MS });

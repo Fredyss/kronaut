@@ -88,6 +88,11 @@ const PUBLIC_REFUSALS: Readonly<Record<string, Refusal>> = {
   'discord: 429': { kind: 'rate_limited', basis: 'documented', why: 'D3 pf:451' },
   'discord_bot: 429': { kind: 'rate_limited', basis: 'documented', why: 'D3 pf:451, pf:472' },
   'linkedin: 429': { kind: 'rate_limited', basis: 'documented', why: 'L11 pf:369' },
+  'linkedin video: 400 MEDIA_ASSET_WAITING_UPLOAD': {
+    kind: 'transient',
+    basis: 'unverified',
+    why: 'unverified: pf:380 lists the error, not that no post was created',
+  },
   'x_com: 429': { kind: 'rate_limited', basis: 'documented', why: 'X3 pf:584, X14 pf:586' },
   'facebook: 429': unverified429('pf:123'),
   'instagram: 429': unverified429('pf:45'),
@@ -209,6 +214,10 @@ const youtube = (status: number, reason: string): Answer => ({
   status,
   json: { error: { errors: [{ reason }] } },
 });
+const linkedin = (message: string): Answer => ({
+  status: 400,
+  text: JSON.stringify({ status: 400, message }),
+});
 const tiktok = (status: number, code: string): Answer => ({ status, json: { error: { code } } });
 
 const codeRows: readonly Row[] = [
@@ -260,6 +269,18 @@ const codeRows: readonly Row[] = [
     'ambiguous',
   ),
   row('tiktok', '429 rate_limit_exceeded', tiktok(429, 'rate_limit_exceeded'), 'ambiguous'),
+  row(
+    'linkedin video',
+    '400 MEDIA_ASSET_WAITING_UPLOAD',
+    linkedin('MEDIA_ASSET_WAITING_UPLOAD'),
+    { kind: 'transient', detail: 'video_not_ready' },
+  ),
+  row(
+    'linkedin video',
+    '400 MEDIA_ASSET_PROCESSING_FAILED',
+    linkedin('MEDIA_ASSET_PROCESSING_FAILED'),
+    { kind: 'permanent', code: 'video_processing_failed' },
+  ),
   row('x_com', '402', { status: 402, json: {} }, { kind: 'permanent', code: 'credits_depleted' }),
 ];
 
