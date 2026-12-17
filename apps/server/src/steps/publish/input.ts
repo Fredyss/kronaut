@@ -12,14 +12,12 @@ import {
   loadCredential,
   loadProviderApp,
 } from '../../infrastructure/credentials/credential-store.ts';
-import type { CurrentInput } from './chain.ts';
 import {
   draftItems,
-  parseSnapshot,
   publishItems,
   type ResolvedDestination,
-  resolveDestination,
-} from './snapshot.ts';
+} from '../../records/frozen-content/snapshot.ts';
+import type { CurrentInput } from './chain.ts';
 import type { PublishDeps } from './task.ts';
 
 export interface InputAccount {
@@ -28,14 +26,6 @@ export interface InputAccount {
   readonly provider_account_id: string;
   readonly handle: string | null;
   readonly capabilities?: unknown;
-}
-
-export interface InputSource {
-  readonly workspaceId: string;
-  readonly postId: string;
-  readonly frozenPostVersion: number;
-  readonly socialAccountId: string;
-  readonly publishType: string;
 }
 
 export type Prepared =
@@ -68,27 +58,6 @@ function providerState(value: unknown): ProviderState {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as ProviderState)
     : {};
-}
-
-export async function readResolved(
-  trx: TenantDb,
-  source: InputSource,
-): Promise<ResolvedDestination | undefined> {
-  const revision = await trx
-    .selectFrom('post_revisions')
-    .select('snapshot')
-    .where('workspace_id', '=', source.workspaceId)
-    .where('post_id', '=', source.postId)
-    .where('post_version', '=', source.frozenPostVersion)
-    .executeTakeFirst();
-  try {
-    return resolveDestination(parseSnapshot(revision?.snapshot), {
-      socialAccountId: source.socialAccountId,
-      publishType: source.publishType,
-    });
-  } catch {
-    return undefined;
-  }
 }
 
 function unacked(

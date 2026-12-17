@@ -10,7 +10,7 @@ import type { MediaAccess } from '../../actors/media/access.ts';
 import { createProviderRegistry } from '../../base/providers/providers.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
-import { contentHashInput, resolveDestination } from './snapshot.ts';
+import { contentHashInput, resolveDestination } from '../../records/frozen-content/snapshot.ts';
 import { type PublishDeps, publishDeps } from './task.ts';
 import { FAKE_PROVIDER, type FakeProvider, fakeProvider } from './testing/fake.ts';
 import { type SeedItem, seedSnapshot } from './testing/seed.ts';

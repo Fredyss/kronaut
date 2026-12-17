@@ -1,4 +1,3 @@
-import { CONTENT_HASH_V } from '@kronaut/compose';
 import { decodePublicId, type Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { HttpError, type IssueDetail } from '../../../base/http/errors.ts';
@@ -14,6 +13,7 @@ import {
 import { countedConsent } from '../../../policy/approval-policy/consent/counted.ts';
 import { recordConsent } from '../../../policy/approval-policy/consent/record.ts';
 import type { Binding } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
+import type { ContentProof } from '../../../records/frozen-content/proof.ts';
 import type { Frozen } from './freeze.ts';
 import { preflightFailed } from './preflight.ts';
 import type { Target } from './targets.ts';
@@ -79,22 +79,21 @@ export function scheduleConsent(scope: ConsentScope, targets: readonly Target[])
   return { targets: consenting, given: parseGiven(given, consenting), workspaceId, userId };
 }
 
-function frozenHash(frozen: readonly Frozen[], id: string): Buffer {
+function frozenProof(frozen: readonly Frozen[], id: string): ContentProof {
   const f = frozen.find((candidate) => candidate.id === id);
   if (f === undefined) throw new Error(`destination ${id} was not frozen`);
-  return f.contentHash;
+  return f.proof;
 }
 
 async function counts(
   trx: TenantDb,
   consent: ScheduleConsent,
   target: ConsentTarget,
-  query: { readonly requestId: string | null; readonly contentHash: Buffer },
+  query: { readonly requestId: string | null; readonly proof: ContentProof },
 ): Promise<boolean> {
   const counted = await countedConsent(trx, {
     workspaceId: consent.workspaceId,
     destinationId: target.row.id,
-    contentHashV: CONTENT_HASH_V,
     ...query,
   });
   return counted !== undefined;
@@ -114,7 +113,7 @@ export async function checkKeptConsent(
   for (const target of consent.targets) {
     if (target.kept === null) continue;
     if (consent.given.has(target.row.id)) throw new HttpError('forbidden', BOUND_CONSENT);
-    const query = { requestId: target.kept, contentHash: frozenHash(frozen, target.row.id) };
+    const query = { requestId: target.kept, proof: frozenProof(frozen, target.row.id) };
     if (!(await counts(trx, consent, target, query))) details.push(...missing(target));
   }
   if (details.length > 0) throw preflightFailed(details);
@@ -124,21 +123,20 @@ async function settleUnbound(
   trx: TenantDb,
   consent: ScheduleConsent,
   target: ConsentTarget,
-  contentHash: Buffer,
+  proof: ContentProof,
 ): Promise<IssueDetail[]> {
   if (consent.given.has(target.row.id) && consent.userId !== null) {
     await recordConsent(trx, {
       workspaceId: consent.workspaceId,
       destinationId: target.row.id,
-      contentHash,
-      contentHashV: CONTENT_HASH_V,
+      proof,
       settings: consent.given.get(target.row.id),
       userId: consent.userId,
       requestId: null,
     });
     return [];
   }
-  const query = { requestId: null, contentHash };
+  const query = { requestId: null, proof };
   return (await counts(trx, consent, target, query)) ? [] : missing(target);
 }
 
@@ -156,7 +154,9 @@ export async function settleConsent(
       if (consent.given.has(target.row.id)) throw new HttpError('forbidden', BOUND_CONSENT);
       continue;
     }
-    details.push(...(await settleUnbound(trx, consent, target, frozenHash(frozen, target.row.id))));
+    details.push(
+      ...(await settleUnbound(trx, consent, target, frozenProof(frozen, target.row.id))),
+    );
   }
   if (details.length > 0) throw preflightFailed(details);
 }

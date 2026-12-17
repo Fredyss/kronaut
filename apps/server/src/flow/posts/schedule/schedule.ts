@@ -1,4 +1,3 @@
-import { CONTENT_HASH_V } from '@kronaut/compose';
 import { type ApprovalStatus, PUBLISH_DEADLINE_MS, type Schedule, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
@@ -101,8 +100,8 @@ function scheduledColumns(
     standing_approval_id: standingId ?? null,
     frozen_at: sql<Date>`now()`,
     frozen_post_version: version,
-    content_hash: f.contentHash,
-    content_hash_v: CONTENT_HASH_V,
+    content_hash: f.proof.hash,
+    content_hash_v: f.proof.v,
     frozen_signature: f.signature === null ? null : JSON.stringify(f.signature),
     agent_content: f.agentAuthored,
     brand_id_at_freeze: locked.brand_id,

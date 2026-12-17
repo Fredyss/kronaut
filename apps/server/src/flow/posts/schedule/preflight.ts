@@ -7,7 +7,7 @@ import {
   RevisionSnapshotSchema,
   resolveDestination,
   SNAPSHOT_V,
-} from '../../../steps/publish/snapshot.ts';
+} from '../../../records/frozen-content/snapshot.ts';
 import { type Accounts, loadAccounts, shortenField, signatureField } from './accounts.ts';
 import { loadContent, mediaSnapshot } from './content.ts';
 import type { FreezeInput, FreezeTarget } from './freeze.ts';

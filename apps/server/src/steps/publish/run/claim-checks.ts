@@ -9,11 +9,12 @@ import {
   checkClaimContent,
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
 import { standingParties } from '../../../policy/approval-policy/scheduling-permission/standing.ts';
+import { readFrozen } from '../../../records/frozen-content/read.ts';
+import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
 import { notifyStanding } from '../../../records/notifications/write.ts';
 import { currentLaterItem, failedReason, failLaterItem } from '../chain-step.ts';
-import { prepareInput, type Ready, readResolved } from '../input.ts';
+import { prepareInput, type Ready } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
-import { contentHashInput, type ResolvedDestination } from '../snapshot.ts';
 import { auditTransition, type DestinationUpdate, transition } from '../transition.ts';
 import type { ClaimResult, ClaimScope } from './claim.ts';
 
@@ -148,20 +149,21 @@ export async function checkContent(
   account: ClaimAccount,
 ): Promise<ClaimResult | Inputs> {
   const { deps, trx, job, post, dest } = scope;
-  const resolved = await readResolved(trx, {
+  const frozen = await readFrozen(trx, {
     workspaceId: job.workspaceId,
     postId: post.id,
     frozenPostVersion: scope.postVersion,
     socialAccountId: dest.social_account_id,
     publishType: dest.publish_type,
   });
-  if (resolved === undefined) return fail(scope, 'snapshot_invalid');
+  if (frozen === undefined) return fail(scope, 'snapshot_invalid');
+  const { resolved, proof } = frozen;
 
   const claimed = {
     workspaceId: job.workspaceId,
     destinationId: job.id,
     approvalRequestId: dest.approval_request_id,
-    content: contentHashInput(resolved),
+    proof,
   };
   const content = await checkClaimContent(trx, claimed);
   if (content.kind === 'approval_voided') {

@@ -1,7 +1,8 @@
 import type { PostTypeSpec } from '@kronaut/core';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
+import { readResolved } from '../../../records/frozen-content/read.ts';
 import { currentInput, selectItems, stepsFor } from '../chain.ts';
-import { prepareInput, publishInput, readResolved } from '../input.ts';
+import { prepareInput, publishInput } from '../input.ts';
 import type { openCheck, VerifyScope } from './verify-lookup.ts';
 import {
   inconclusive,

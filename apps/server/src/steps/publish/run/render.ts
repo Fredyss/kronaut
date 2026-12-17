@@ -2,8 +2,12 @@ import { type DraftItem, replaceLinks, type ValidationIssue, validate } from '@k
 import type { TenantDb } from '@kronaut/db';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import type { DestinationJob } from '../../../infrastructure/jobs/jobs.ts';
+import {
+  draftItems,
+  publishItems,
+  type ResolvedDestination,
+} from '../../../records/frozen-content/snapshot.ts';
 import { readyLinks } from '../../../records/short-links/links.ts';
-import { draftItems, publishItems, type ResolvedDestination } from '../snapshot.ts';
 
 export interface RenderSource {
   readonly resolved: ResolvedDestination;

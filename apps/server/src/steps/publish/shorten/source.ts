@@ -2,9 +2,12 @@ import { findLinks } from '@kronaut/compose';
 import type { PostTypeSpec } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { DestinationJob } from '../../../infrastructure/jobs/jobs.ts';
+import { readResolved } from '../../../records/frozen-content/read.ts';
+import {
+  publishItems,
+  type ResolvedDestination,
+} from '../../../records/frozen-content/snapshot.ts';
 import { frozenSkips } from '../chain.ts';
-import { readResolved } from '../input.ts';
-import { publishItems, type ResolvedDestination } from '../snapshot.ts';
 import type { PublishDeps } from '../task.ts';
 
 export interface LinkSource {

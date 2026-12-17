@@ -7,7 +7,7 @@ import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
-import { draftItems } from '../../../steps/publish/snapshot.ts';
+import { draftItems } from '../../../records/frozen-content/snapshot.ts';
 import type { PostRouteDeps } from '../deps.ts';
 import { type Inspection, inspect } from './preflight.ts';
 import { draftTargets, freezeTarget } from './targets.ts';

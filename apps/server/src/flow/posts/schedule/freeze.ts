@@ -1,15 +1,16 @@
 import { createHash } from 'node:crypto';
-import { CONTENT_HASH_V, canonicalJson, contentHash, type ValidationIssue } from '@kronaut/compose';
+import { CONTENT_HASH_V, canonicalJson, type ValidationIssue } from '@kronaut/compose';
 import type { DB, TenantDb } from '@kronaut/db';
 import { sql, type UpdateObject } from 'kysely';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { enqueueShortLinks } from '../../../infrastructure/jobs/jobs.ts';
 import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import {
-  contentHashInput,
-  SNAPSHOT_V,
-  unsignedHashInput,
-} from '../../../steps/publish/snapshot.ts';
+  type ContentProof,
+  type Proven,
+  proveFrozen,
+} from '../../../records/frozen-content/proof.ts';
+import { SNAPSHOT_V } from '../../../records/frozen-content/snapshot.ts';
 import { type Checked, inspect, preflightFailed, type Snapshot } from './preflight.ts';
 
 // A new schedule is a new publish. Checkpoints and the attempt budget belong to the previous one.
@@ -58,7 +59,7 @@ export interface FreezeTarget {
 
 export interface Frozen {
   readonly id: string;
-  readonly contentHash: Buffer;
+  readonly proof: ContentProof;
   readonly signature: unknown;
   readonly agentAuthored: boolean;
   readonly preflight: readonly ValidationIssue[];
@@ -75,8 +76,7 @@ export interface FreezeInput {
 }
 
 interface Hashed extends Checked {
-  readonly hash: Buffer;
-  readonly unsignedHash: Buffer | null;
+  readonly proven: Proven;
 }
 
 async function insertRevision(
@@ -102,15 +102,15 @@ async function insertRevision(
   return await trx
     .insertInto('revision_destinations')
     .values(
-      hashed.map(({ p, hash, unsignedHash }) => ({
+      hashed.map(({ p, proven }) => ({
         workspace_id: workspaceId,
         post_id: postId,
         post_version: postVersion,
         social_account_id: p.target.socialAccountId,
         publish_type: p.target.publishType,
         variant_id: p.variantId,
-        content_hash: hash,
-        unsigned_hash: unsignedHash,
+        content_hash: proven.proof.hash,
+        unsigned_hash: proven.unsigned?.hash ?? null,
       })),
     )
     .returning(['social_account_id', 'publish_type', 'agent_authored'])
@@ -128,14 +128,7 @@ export async function freeze(
   const { snapshot, checked } = inspection;
 
   const hashed = await Promise.all(
-    checked.map(async (entry) => ({
-      ...entry,
-      hash: Buffer.from(await contentHash(contentHashInput(entry.resolved))),
-      unsignedHash:
-        entry.resolved.destination.signature === undefined
-          ? null
-          : Buffer.from(await contentHash(unsignedHashInput(entry.resolved))),
-    })),
+    checked.map(async (entry) => ({ ...entry, proven: await proveFrozen(entry.resolved) })),
   );
   const rows = await insertRevision(trx, input, snapshot, hashed);
   for (const { p, resolved } of hashed) {
@@ -144,7 +137,7 @@ export async function freeze(
     }
   }
 
-  return hashed.map(({ p, resolved, issues, hash }) => {
+  return hashed.map(({ p, resolved, issues, proven }) => {
     const row = rows.find(
       (r) =>
         r.social_account_id === p.target.socialAccountId && r.publish_type === p.target.publishType,
@@ -152,7 +145,7 @@ export async function freeze(
     if (row === undefined) throw new Error('revision destination missing after insert');
     return {
       id: p.target.id,
-      contentHash: hash,
+      proof: proven.proof,
       signature: resolved.destination.signature ?? null,
       agentAuthored: row.agent_authored,
       preflight: issues,
