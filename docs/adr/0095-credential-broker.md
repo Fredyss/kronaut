@@ -19,7 +19,7 @@
 - **Enforced by:** nothing yet. Planned:
   - a `tools/lint` rule that only the broker and the break-glass CLI import `@kronaut/credentials`;
   - TEN-04 in `packages/db/test/privileges.sql`, showing that `kronaut_app` can't read a sealed column or write a destination column;
-  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login;
+  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, and that `cloudflared` reaches the broker only for the withdraw route;
   - the secret canary, run across the broker's answers.
 
 ## Decision
@@ -29,7 +29,8 @@
 **Where the broker runs**
 
 - **The broker is a separate process in its own container.** It runs from the same image under its own server role, and is the fifth container of the self-hosted stack.
-  - **Networks:** it accepts calls only on an internal network that the app reaches and that `cloudflared` and `media` don't. It reaches the internet on its own egress network.
+  - **Networks:** it accepts the app's calls only on an internal network that `cloudflared` and `media` don't reach. It reaches the internet on its own egress network.
+  - **One public route:** `cloudflared` reaches the broker for one route only, the one-time withdraw links of ADR-0096's security notices. That route can withdraw a pending change and nothing else, so a person can act on a warning even while the app is compromised.
 - **Only the broker holds a KEK at runtime.** `KRONAUT_KEK_<v>` is mounted into the broker container, and into the break-glass `cli` container, which an operator with shell access runs one command at a time. It is never mounted into `app` or `media`. ADR-0021's envelope (per-row DEK, AES-256-GCM, AAD, re-wrap on rotation) is unchanged.
 
 **What only the broker reads or writes**
@@ -77,7 +78,7 @@
 - **Kept as before:**
   - `KRONAUT_SECRET` and its purpose keys;
   - session, API-key, review and reset tokens;
-  - the SMTP password for ordinary mail. The broker gets its own mail login for security notices (ADR-0096), so the app can't suppress them.
+  - the SMTP password for ordinary mail. The broker gets its own mail login for security notices (ADR-0096) and sends them to addresses from signed signer entries, so the app can neither suppress nor redirect them.
 - **Why these may stay:**
   - The tokens are stored only as HMACs or as random lookups, so the database holds no plaintext of them to steal.
   - The SMTP password is a deployment secret of the operator, not a secret a workspace entrusted to Kronaut.
