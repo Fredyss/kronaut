@@ -2,13 +2,13 @@ import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
+import { writeResourceAudit } from '../../access/audit/write.ts';
 import { requireChannel } from '../../access/channels/channel-ref.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { channelPolicy } from '../../policy/approval-policy/policy.ts';
-import { auditStanding } from './audit.ts';
 import { DAILY_CAP_DEFAULT, WINDOW_MAX_DAYS } from './store.ts';
 
 export interface GrantInput {
@@ -116,11 +116,12 @@ export async function grantStanding(
     })
     .returning(['id', 'window_start'])
     .executeTakeFirstOrThrow();
-  await auditStanding(trx, ctx, {
+  await writeResourceAudit(trx, ctx, {
     workspaceId,
     action: 'standing_approval.granted',
-    standingId: id,
-    accountId,
+    resourceKind: 'standing_approval',
+    resourceId: id,
+    accountIds: [accountId],
     args: {
       grant_id: grantId,
       window_start: Temporal.Instant.fromEpochMilliseconds(storedStart.getTime()).toString(),
