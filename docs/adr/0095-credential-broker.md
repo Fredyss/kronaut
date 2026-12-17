@@ -19,7 +19,7 @@
 - **Enforced by:** nothing yet. Planned:
   - a `tools/lint` rule that only the broker and the break-glass CLI import `@kronaut/credentials`;
   - TEN-04 in `packages/db/test/privileges.sql`, showing that `kronaut_app` can't read a sealed column or write a destination column;
-  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, and that `cloudflared` reaches the broker only for the withdraw route;
+  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, that only the broker mounts its mail login, and that `cloudflared` shares a network with the broker's withdraw listener only;
   - the secret canary, run across the broker's answers.
 
 ## Decision
@@ -30,7 +30,7 @@
 
 - **The broker is a separate process in its own container.** It runs from the same image under its own server role, and is the fifth container of the self-hosted stack.
   - **Networks:** it accepts the app's calls only on an internal network that `cloudflared` and `media` don't reach. It reaches the internet on its own egress network.
-  - **One public route:** `cloudflared` reaches the broker for one route only, the one-time withdraw links of ADR-0096's security notices. That route can withdraw a pending change and nothing else, so a person can act on a warning even while the app is compromised.
+  - **A separate withdraw listener:** the one-time withdraw links of ADR-0096's security notices are served on a listener of their own, on its own port and on the only network the broker shares with `cloudflared`. That listener can withdraw a pending change and nothing else, so a person can act on a warning even while the app is compromised. The listener for the app's calls is bound only to the internal network, so no tunnel setting or path trick reaches a broker action from the internet.
 - **Only the broker holds a KEK at runtime.** `KRONAUT_KEK_<v>` is mounted into the broker container, and into the break-glass `cli` container, which an operator with shell access runs one command at a time. It is never mounted into `app` or `media`. ADR-0021's envelope (per-row DEK, AES-256-GCM, AAD, re-wrap on rotation) is unchanged.
 
 **What only the broker reads or writes**
@@ -78,7 +78,7 @@
 - **Kept as before:**
   - `KRONAUT_SECRET` and its purpose keys;
   - session, API-key, review and reset tokens;
-  - the SMTP password for ordinary mail. The broker gets its own mail login for security notices (ADR-0096) and sends them to addresses from signed signer entries, so the app can neither suppress nor redirect them.
+  - the SMTP password for ordinary mail. The broker gets its own mail login for security notices (ADR-0096), never the app's login or mail account, and sends them to addresses from signed signer entries, so the app can neither suppress nor redirect them.
 - **Why these may stay:**
   - The tokens are stored only as HMACs or as random lookups, so the database holds no plaintext of them to steal.
   - The SMTP password is a deployment secret of the operator, not a secret a workspace entrusted to Kronaut.
