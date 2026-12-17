@@ -27,7 +27,9 @@ export async function settle(trx: TenantDb, d: Deciding, decision: DecisionKind)
     await announce(trx, postRejectedEvent(d.workspaceId, ref));
     return;
   }
-  const needed = Math.max(d.request.required_approvals, d.policy.requiredApprovals);
+  // As in trg_approval_request_guard: an exempt live policy adds no floor to the request's own count.
+  const floor = d.policy.mode === 'required' ? d.policy.requiredApprovals : 0;
+  const needed = Math.max(d.request.required_approvals, floor);
   if ((await qualifyingApprovals(trx, d)) < needed) return;
   await closeRequest(trx, d.workspaceId, { requestId: d.request.id }, { state: 'approved' });
   await announce(trx, postApprovedEvent(d.workspaceId, ref));
