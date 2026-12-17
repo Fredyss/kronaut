@@ -1,12 +1,10 @@
 import { channelsSetSignature } from '@kronaut/sdk';
 import { Select, toast } from '@kronaut/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
-import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { type Channel, channelsKey } from '../../records/channels/queries.ts';
 import { savedTextsKey, savedTextsQuery } from './saved-texts.ts';
@@ -17,28 +15,21 @@ interface SignatureSelectProps {
 }
 
 export function useSetSignature(workspaceId: string, channelId: string) {
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  const key = useWriteKey('replace');
-  return useMutation({
-    mutationFn: async (savedTextId: string | null) => {
-      const request = { path: { workspaceId, channelId }, body: { savedTextId } };
-      await key.send(request, (keyed) => channelsSetSignature({ client, ...keyed }));
+  return useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (savedTextId: string | null) => ({
+        path: { workspaceId, channelId },
+        body: { savedTextId },
+      }),
+      route: (client, keyed) => channelsSetSignature({ client, ...keyed }),
     },
-    onSuccess: () => {
-      key.done();
-      toast(m.channels_signature_saved());
+    {
+      refresh: () => [channelsKey(workspaceId), savedTextsKey(workspaceId)],
+      done: () => toast(m.channels_signature_saved()),
+      report: 'toast',
     },
-    onError: (error) => {
-      key.failed(error);
-      if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
-    },
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) }),
-        queryClient.invalidateQueries({ queryKey: savedTextsKey(workspaceId) }),
-      ]),
-  });
+  );
 }
 
 function SignatureSelect({ workspaceId, channel }: SignatureSelectProps) {
