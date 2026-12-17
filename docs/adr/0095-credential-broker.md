@@ -11,11 +11,13 @@
   - [ADR-0009](0009-token-refresh-lease.md): the refresh lease is taken by the broker.
   - [ADR-0031](0031-outgoing-webhooks.md) and [ADR-0069](0069-outgoing-webhook-delivery.md): webhook signing.
   - [ADR-0047](0047-bluesky-client-signing-keys.md) and [ADR-0050](0050-bluesky-client-signing-keys-revised.md): signing-key reads.
+  - [ADR-0053](0053-multi-account-channel-connect.md): the broker keeps a connect's pending state.
   - [ADR-0057](0057-meta-data-deletion-and-deauthorize-callbacks.md): signed-request checks.
   - [ADR-0058](0058-short-links-swapped-in-at-the-first-claim.md): the swap at the first claim.
   - [ADR-0061](0061-instance-bot-token.md): bot-token use.
+  - [ADR-0062](0062-kronaut-picker-for-providers-without-one.md): the picker's confirm writes a broker-only column, so it runs in the broker.
 - **Enforced by:** nothing yet. Planned:
-  - a `tools/lint` rule that only the broker imports `@kronaut/credentials`;
+  - a `tools/lint` rule that only the broker and the break-glass CLI import `@kronaut/credentials`;
   - TEN-04 in `packages/db/test/privileges.sql`, showing that `kronaut_app` can't read a sealed column or write a destination column;
   - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login;
   - the secret canary, run across the broker's answers.
@@ -45,15 +47,15 @@
   - `provider_apps.instance_host`;
   - `link_shorteners.base_url`.
 
-  A connect, a Mastodon app registration or a shortener's setup therefore runs in the broker. A new sealed or destination column gets the same grants.
+  A connect, a Mastodon app registration or a shortener's setup therefore runs in the broker. The broker also keeps a connect's pending state, from its start to its finish, and the channel picker's candidates (ADR-0062), in a table only it writes. The pending state holds the token endpoint, the server the token will be used with and any proof-of-possession key. If the app held that state, it could swap the server while a person connects. A new sealed or destination column gets the same grants.
 - **The app keeps its access to every other column of these tables.**
 
 **What runs in the broker**
 
 - **Every use of a sealed secret runs in the broker:**
-  - provider steps: connect exchange, refresh, publish, analytics, comments, revoke, live options, the channel picker and live checks;
+  - provider steps: connect start and exchange, refresh, publish, analytics, comments, revoke, live options, the channel picker and live checks;
   - shortener calls;
-  - signing outgoing webhooks;
+  - signing outgoing webhooks, with a timestamp the broker sets from its own clock;
   - checking Meta's signed requests;
   - checking TOTP codes.
 
@@ -65,6 +67,9 @@
   - The broker keeps ADR-0008's write-ahead marker itself, in a table only it writes.
   - Once a send of a step may have reached the provider, it refuses that step again, so the app can't make it repeat a post.
   - A step refused or failed before any request left stays retryable.
+  - Two documented re-sends stay possible:
+    - a send again after `unconfirmed`, on a person's new sign-off (ADR-0096);
+    - a retry after the verifier finds the post absent, on the broker's own check with the provider, never on the app's word.
   - The event × outcome table for this belongs in the build spec.
 - **Short links (ADR-0058) are swapped in by the broker at the first claim,** since the shortener key is a sealed secret.
 
@@ -72,15 +77,14 @@
 - **Kept as before:**
   - `KRONAUT_SECRET` and its purpose keys;
   - session, API-key, review and reset tokens;
-  - the SMTP password.
+  - the SMTP password for ordinary mail. The broker gets its own mail login for security notices (ADR-0096), so the app can't suppress them.
 - **Why these may stay:**
   - The tokens are stored only as HMACs or as random lookups, so the database holds no plaintext of them to steal.
   - The SMTP password is a deployment secret of the operator, not a secret a workspace entrusted to Kronaut.
-  - `ephemeral_kv` entries sealed under a purpose key hold no long-lived provider secret, because only providers whose credentials hold no secret may use the channel picker (ADR-0062). That rule stays.
 
 **What it doesn't cover**
 - **Secrets a person types in while the app is compromised:** a workspace app's client secret, a bot token or a shortener key passes through the app on its way to the broker.
-- **Outgoing webhooks:** the broker signs the payload the app hands it, so while the app is compromised it can sign forged events to the workspace's own endpoints. It still can't read the secret.
+- **Outgoing webhooks:** the broker signs the payload the app hands it, so while the app is compromised it can sign forged events to the workspace's own endpoints. Because the broker sets the timestamp, these events go stale as usual after recovery. It still can't read the secret.
 
 **Budgets**
 - The container budget goes from 4 to 5.
@@ -105,5 +109,4 @@ This changes database roles, the container layout and where provider code runs. 
 
 - the broker breaks the RAM or latency budget;
 - a provider needs a secret where the broker can't build the call (for example, an upload the browser makes directly);
-- a provider with a secret in its credentials wants the channel picker;
 - a TPM or key-management option for the broker's KEK is designed.
