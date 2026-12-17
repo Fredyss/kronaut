@@ -5,11 +5,13 @@ import { commentPostType, firstComment } from '../_kit/meta-comment.ts';
 const instagramSettings = z.object({});
 export type InstagramSettings = z.infer<typeof instagramSettings>;
 
+export const INSIGHTS_SCOPE = 'instagram_business_manage_insights';
+
 export const INSTAGRAM_SCOPES = [
   'instagram_business_basic',
   'instagram_business_content_publish',
   'instagram_business_manage_comments',
-  'instagram_business_manage_insights',
+  INSIGHTS_SCOPE,
 ] as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -64,12 +66,14 @@ export const instagramManifest: ProviderManifest<InstagramSettings> = {
     accessTtlMs: 60 * DAY_MS,
     warnLeadMs: 7 * DAY_MS,
     scopes: INSTAGRAM_SCOPES,
+    insightsScope: INSIGHTS_SCOPE,
   },
   registration: {
     kind: 'client_secret',
     clientIdLabel: 'instagram app id',
     clientIdPattern: /^\d{1,32}$/,
     stdin: [{ secret: 'app_secret', env: 'INSTAGRAM_APP_SECRET' }],
+    lifecycleCallbacks: 'meta',
   },
   postTypes: [
     {

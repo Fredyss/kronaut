@@ -5,6 +5,11 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import {
+  META_DEAUTHORIZE_PATH,
+  META_DELETION_PATH,
+  takesMetaCallbacks,
+} from '../../base/providers/meta-callbacks.ts';
 import { loadProviderApp } from '../../infrastructure/credentials/credential-store.ts';
 import { enqueueMetaLifecycle } from '../../infrastructure/jobs/jobs.ts';
 import { verifySignedRequest } from './signed-request.ts';
@@ -18,7 +23,6 @@ import {
 } from './store.ts';
 
 const META_BODY_LIMIT = 8 * 1024;
-const META_PROVIDERS: ReadonlySet<string> = new Set(['facebook', 'instagram', 'threads']);
 const CONFIRMATION_CODE = /^[A-Z2-7]{20}$/;
 const SYSTEM: Actor = { kind: 'system' };
 const INVALID = 'The signed request is invalid.';
@@ -46,7 +50,7 @@ const CALLBACK = {
 export const metaDeletionRoute = defineRoute({
   ...CALLBACK,
   id: 'meta.deletion',
-  path: '/v1/meta/:provider/deletion',
+  path: META_DELETION_PATH,
   response: z.object({ url: z.string(), confirmation_code: z.string() }),
   summary: 'Meta data deletion callback',
   description:
@@ -56,7 +60,7 @@ export const metaDeletionRoute = defineRoute({
 export const metaDeauthorizeRoute = defineRoute({
   ...CALLBACK,
   id: 'meta.deauthorize',
-  path: '/v1/meta/:provider/deauthorize',
+  path: META_DEAUTHORIZE_PATH,
   response: z.undefined(),
   status: 204,
   summary: 'Meta deauthorize callback',
@@ -114,7 +118,7 @@ async function receive(
   secretFor: SecretLookup,
   incoming: Incoming,
 ): Promise<Received> {
-  if (!META_PROVIDERS.has(incoming.provider)) throw new HttpError('not_found', 'Not found.');
+  if (!takesMetaCallbacks(incoming.provider)) throw new HttpError('not_found', 'Not found.');
   const secret = await secretFor(incoming.provider);
   const userId = secret === null ? null : verifySignedRequest(incoming.signedRequest, secret);
   if (userId === null) throw new HttpError('invalid_request', INVALID);

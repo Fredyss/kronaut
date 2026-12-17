@@ -174,6 +174,7 @@ describe('approving a destination that needs consent', () => {
     await setPolicy({ mode: 'required', required_approvals: 1, allow_self_approval: false });
     const post = await requested(await create(ownerAuth, draft()));
     const request = await openRequestOf(post);
+    expect(request.destinations.map((d) => d.needsConsent)).toEqual([true]);
     const bare = await decideCall(request, 'approve', approver.auth);
     expect(bare.status).toBe(422);
     expect(await errorOf(bare)).toMatchObject({

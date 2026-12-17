@@ -14,6 +14,7 @@ import {
   ProviderParams,
   RULES,
   supportedEntry,
+  takesBotToken,
   WorkspaceAppSchema,
 } from './workspace-app-http.ts';
 
@@ -29,9 +30,13 @@ const listRoute = defineRoute({
   auth: 'session',
   action: 'provider_apps:manage',
   params: WorkspaceParams,
-  response: z.object({ items: z.array(WorkspaceAppSchema), supported: z.array(z.string()) }),
+  response: z.object({
+    items: z.array(WorkspaceAppSchema),
+    supported: z.array(z.string()),
+    bots: z.array(z.string()),
+  }),
   summary: "List the workspace's own provider apps",
-  description: `Newest first, disabled apps included. Instance-wide apps are not listed. \`supported\` lists the providers that take a workspace app on this server. ${RULES}`,
+  description: `Newest first, disabled apps included. Instance-wide apps are not listed. \`supported\` lists the providers that take a workspace app on this server; \`bots\` lists those of them whose app is the workspace's own bot, saved through \`PUT …/{provider}/bot-token\` instead of a client id and secret. ${RULES}`,
   tags: ['provider-apps'],
 });
 
@@ -81,11 +86,12 @@ const disableRoute = defineRoute({
   tags: ['provider-apps'],
 });
 
-function supportedProviders(providers: ProviderRegistry): string[] {
-  return providers
-    .list()
-    .filter(({ manifest }) => manifest.workspaceApps === true)
-    .map(({ manifest }) => manifest.id);
+function supportedProviders(providers: ProviderRegistry) {
+  const supported = providers.list().filter(({ manifest }) => manifest.workspaceApps === true);
+  return {
+    supported: supported.map(({ manifest }) => manifest.id),
+    bots: supported.filter(takesBotToken).map(({ manifest }) => manifest.id),
+  };
 }
 
 function validClientId(provider: string, clientId: string): string {
@@ -103,7 +109,7 @@ export function workspaceAppRoutes(deps: ChannelRouteDeps): BoundRoute[] {
     bindRoute(listRoute, async ({ params }, ctx) => {
       const { workspaceId } = actorOf(deps, ctx, params.workspaceId);
       const rows = await ctx.tenant((trx) => listWorkspaceApps(trx, workspaceId));
-      return { body: { items: rows.map(itemOf), supported: supportedProviders(deps.providers) } };
+      return { body: { items: rows.map(itemOf), ...supportedProviders(deps.providers) } };
     }),
     bindRoute(registerRoute, async ({ params, body }, ctx) => {
       const actor = actorOf(deps, ctx, params.workspaceId);

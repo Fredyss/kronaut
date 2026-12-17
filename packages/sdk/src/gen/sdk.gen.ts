@@ -659,7 +659,7 @@ export const channelsConnectChat = <ThrowOnError extends boolean = true>(options
 /**
  * List the providers this server can connect
  *
- * `connect` is how a channel is added: `redirect` signs in at the provider through `POST …/channels/connect`, `chat` names a chat through `POST …/channels/connect/{provider}`. `instance` means connect start needs the server address; `loginHint` means it takes an optional handle.
+ * `connect` is how a channel is added: `redirect` signs in at the provider through `POST …/channels/connect`, `chat` names a chat through `POST …/channels/connect/{provider}`. `instance` means connect start needs the server address; `loginHint` means it takes an optional handle. `items` holds only the providers this workspace can connect now; `connectPaths` gives the `connect` of every provider this server offers, ready or not.
  */
 export const channelsProviders = <ThrowOnError extends boolean = true>(options: Options<ChannelsProvidersData, ThrowOnError>): RequestResult<ChannelsProvidersResponses, ChannelsProvidersErrors, ThrowOnError> => (options.client ?? client).get<ChannelsProvidersResponses, ChannelsProvidersErrors, ThrowOnError>({
     security: [{
@@ -1862,7 +1862,7 @@ export const postsUnschedule = <ThrowOnError extends boolean = true>(options: Op
 /**
  * List the workspace's own provider apps
  *
- * Newest first, disabled apps included. Instance-wide apps are not listed. `supported` lists the providers that take a workspace app on this server. Secrets are write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on the provider); today that is x_com with a client secret and telegram with a bot token. Owners and admins only, never an API key.
+ * Newest first, disabled apps included. Instance-wide apps are not listed. `supported` lists the providers that take a workspace app on this server; `bots` lists those of them whose app is the workspace's own bot, saved through `PUT …/{provider}/bot-token` instead of a client id and secret. Secrets are write-only and never returned. Only providers that allow a workspace's own app accept one (422 not_supported on the provider); today that is x_com with a client secret and telegram with a bot token. Owners and admins only, never an API key.
  */
 export const providerAppsList = <ThrowOnError extends boolean = true>(options: Options<ProviderAppsListData, ThrowOnError>): RequestResult<ProviderAppsListResponses, ProviderAppsListErrors, ThrowOnError> => (options.client ?? client).get<ProviderAppsListResponses, ProviderAppsListErrors, ThrowOnError>({
     security: [{
@@ -2243,7 +2243,7 @@ export const systemStatus = <ThrowOnError extends boolean = true>(options: Optio
 /**
  * Read the provider app setup state
  *
- * Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. One entry per provider that takes a registered app, sorted by id. instanceApp is the best status over the instance apps (active, then misconfigured, then disabled), or none. callbackUrl, scopes, setupCaveats and command prefill the setup guide. Never returns a client id or secret.
+ * Instance-wide: only for a session whose email is listed in KRONAUT_INSTANCE_ADMINS and who is an owner or admin of the workspace; never an API key. One entry per provider that takes a registered app, sorted by id. instanceApp is the best status over the instance apps (active, then misconfigured, then disabled), or none. callbackUrl, scopes, setupCaveats and command prefill the setup guide. callbackUrl is null when the provider reads the redirect URI from the client metadata document this server publishes, so there is nothing to register. deauthorizeUrl and deletionUrl are the callbacks a Meta app is set up with, and null for every other provider. Never returns a client id or secret.
  */
 export const systemProviderApps = <ThrowOnError extends boolean = true>(options: Options<SystemProviderAppsData, ThrowOnError>): RequestResult<SystemProviderAppsResponses, SystemProviderAppsErrors, ThrowOnError> => (options.client ?? client).get<SystemProviderAppsResponses, SystemProviderAppsErrors, ThrowOnError>({
     security: [{

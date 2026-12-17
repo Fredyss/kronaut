@@ -111,7 +111,8 @@ export function decideRoutes(deps: DecideRouteDeps): BoundRoute[] {
         await insertDecision(trx, deciding, user, body.decision);
         await recordApprovalConsents(trx, consented, user.userId, consents);
         await settle(trx, deciding, body.decision);
-        return await readRequest(trx, { workspaceId, viewer: ctx.principal }, requestId);
+        const reader = { workspaceId, viewer: ctx.principal, providers: deps.providers };
+        return await readRequest(trx, reader, requestId);
       });
       return { body: request };
     }),

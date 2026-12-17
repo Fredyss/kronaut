@@ -231,6 +231,7 @@ describe('connect start', () => {
       ['own-client', 'active'],
     ]);
     expect(listed.json.supported).toEqual([X]);
+    expect(listed.json.bots).toEqual([]);
   });
 
   it('audits register, replace and disable with the client id and never the secret', async () => {

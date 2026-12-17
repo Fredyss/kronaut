@@ -33,12 +33,14 @@ export const facebookManifest: ProviderManifest<FacebookSettings> = {
     refresh: 'none',
     warnLeadMs: 7 * DAY_MS,
     scopes: FACEBOOK_SCOPES,
+    insightsScope: INSIGHTS_SCOPE,
   },
   registration: {
     kind: 'client_secret',
     clientIdLabel: 'meta app id',
     clientIdPattern: /^\d{1,32}$/,
     stdin: [{ secret: 'app_secret', env: 'META_APP_SECRET' }],
+    lifecycleCallbacks: 'meta',
   },
   postTypes: [
     {
