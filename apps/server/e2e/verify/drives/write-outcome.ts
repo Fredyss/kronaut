@@ -3,6 +3,8 @@ import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { type Drive, url } from './support.ts';
 
+const keys: (string | null)[] = [];
+
 const brandName = (run: string) => `Verify brand ${run}`;
 const brandField = (page: Page, run: string) =>
   page.getByRole('textbox', { name: settingsEn.settings_brand_name({ name: brandName(run) }) });
@@ -21,6 +23,12 @@ export const writeOutcome: Drive = {
     {
       name: 'Add a brand whose answer is lost',
       run: async (page, ctx) => {
+        keys.length = 0;
+        page.on('request', (request) => {
+          if (request.method() === 'POST' && request.url().endsWith('/brands')) {
+            keys.push(request.headers()['idempotency-key'] ?? null);
+          }
+        });
         await page.route(
           '**/v1/workspaces/*/brands',
           async (route) => {
@@ -44,6 +52,9 @@ export const writeOutcome: Drive = {
         await page.getByRole('button', { name: en.write_retry({}) }).click();
         await expect(brandField(page, ctx.run)).toHaveCount(1);
         await expect(page.getByText(en.error_unconfirmed({}))).toHaveCount(0);
+        await expect.poll(() => keys.length).toBe(2);
+        expect(keys[0]).not.toBeNull();
+        expect(keys[1]).toBe(keys[0]);
       },
     },
   ],
