@@ -1,7 +1,6 @@
 import { type Client, type TagsListResponse, tagsList } from '@kronaut/sdk';
 import { queryOptions } from '@tanstack/react-query';
-import { errorCode } from '../../base/api/errors.ts';
-import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { failureText, type Says } from '../../base/api/write-failure.ts';
 import { m } from '../../base/locale/i18n.ts';
 import type { Post } from '../../records/posts/queries.ts';
 
@@ -37,10 +36,12 @@ export function tagsQuery(client: Client, workspaceId: string) {
   });
 }
 
+export const TAG_SAYS: Says = {
+  codes: { tag_exists: () => m.tags_exists(), tag_limit: () => m.tags_limit() },
+};
+
 export function tagError(error: unknown): string {
-  const code = errorCode(error);
-  if (code === 'tag_exists') return m.tags_exists();
-  return code === 'tag_limit' ? m.tags_limit() : apiErrorMessage(code);
+  return failureText(error, TAG_SAYS);
 }
 
 function folded(text: string): string {
