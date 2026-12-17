@@ -90,7 +90,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072) |
 | [0088](0088-oauth-sign-in-for-mcp-clients.md) | OAuth sign-in for MCP clients: Kronaut as its own authorization server, PKCE, metadata documents and DCR, owner/admin consent per workspace, tokens only for the MCP route (supersedes in part 0072); amended by 0092 (`oauth_codes` is a tenant table) |
 | [0089](0089-a-workspace-wide-read-must-apply-its-scope.md) | A workspace-wide read reaches a handler only as a read scope it must use (filter, refuse or a listed entry gate); an unused one fails the request. |
-| [0095](0095-credential-broker.md) | Proposed: a credential broker in its own container holds the KEK and is the only role that reads sealed columns; every use of a stored secret, publishing included, runs there (amends 0021, 0056, 0094) |
+| [0095](0095-credential-broker.md) | Proposed: a credential broker in its own container holds the KEK and is the only role that reads sealed columns; destination columns are broker-only; every use of a stored secret, publishing included, runs there (amends 0008, 0009, 0021, 0031, 0047, 0050, 0056, 0057, 0058, 0061, 0069, 0094) |
 
 ## Providers & product
 
