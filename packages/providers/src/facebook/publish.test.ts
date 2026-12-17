@@ -398,8 +398,13 @@ describe('facebook verify', () => {
     permalink_url: PERMALINK,
   };
 
-  async function verify(data: readonly unknown[], items = [main('Ahoj z Facebooku')], minutes = 0) {
-    const http = scriptedHttp([{ url: RECENT, json: { data } }]);
+  async function verify(
+    data: readonly unknown[],
+    items = [main('Ahoj z Facebooku')],
+    minutes = 0,
+    paging?: object,
+  ) {
+    const http = scriptedHttp([{ url: RECENT, json: { data, ...(paging && { paging }) } }]);
     const { ctx } = testPublishContext(http, media, TEST_NOW.add({ minutes }));
     const refusing: PublishContext = {
       ...ctx,
@@ -442,6 +447,21 @@ describe('facebook verify', () => {
   it('is absent only once the verify window has elapsed', async () => {
     expect(await verify([], undefined, 30)).toEqual({ kind: 'inconclusive' });
     expect(await verify([], undefined, 60)).toEqual({ kind: 'absent' });
+  });
+
+  const newer = Array.from({ length: 25 }, (_, n) => ({
+    ...ours,
+    id: `${PAGE_ID}_9${n}`,
+    message: `Iný text ${n}`,
+  }));
+
+  it('is inconclusive when a full page of newer posts never reaches back to the send', async () => {
+    expect(await verify(newer, undefined, 60)).toEqual({ kind: 'inconclusive' });
+  });
+
+  it('is inconclusive while the listing has a next page', async () => {
+    const paging = { next: `${RECENT}&after=cursor` };
+    expect(await verify(newer.slice(20), undefined, 60, paging)).toEqual({ kind: 'inconclusive' });
   });
 });
 
