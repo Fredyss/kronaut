@@ -4,6 +4,11 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  contentHashInput,
+  parseSnapshot,
+  resolveDestination,
+} from '../../../records/frozen-content/snapshot.ts';
+import {
   addMember,
   decided,
   type Member,
@@ -11,11 +16,6 @@ import {
   setPolicy,
   withdrawCall,
 } from '../../../steps/approvals/testing.ts';
-import {
-  contentHashInput,
-  parseSnapshot,
-  resolveDestination,
-} from '../../../steps/publish/snapshot.ts';
 import { publishDeps, runPublish } from '../../../steps/publish/task.ts';
 import { fakeManifest } from '../../../steps/publish/testing.ts';
 import type { PostDto } from '../read/dto.ts';

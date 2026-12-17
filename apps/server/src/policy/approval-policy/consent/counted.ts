@@ -1,12 +1,12 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import type { ContentProof } from '../content-proof.ts';
 
 export interface ConsentQuery {
   readonly workspaceId: string;
   readonly destinationId: string;
   readonly requestId: string | null;
-  readonly contentHash: Buffer;
-  readonly contentHashV: number;
+  readonly proof: ContentProof;
 }
 
 export interface CountedConsent {
@@ -24,8 +24,8 @@ export async function countedConsent(
     .select('c.settings')
     .where('c.workspace_id', '=', query.workspaceId)
     .where('c.destination_id', '=', query.destinationId)
-    .where('c.content_hash', '=', query.contentHash)
-    .where('c.content_hash_v', '=', query.contentHashV)
+    .where('c.content_hash', '=', query.proof.hash)
+    .where('c.content_hash_v', '=', query.proof.v)
     .where(
       sql<boolean>`c.created_at > coalesce((
         select max(a.finished_at) from publish_attempts a

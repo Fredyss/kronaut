@@ -4,6 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { clearDrafts } from './drafts.ts';
 
 afterEach(() => {
@@ -218,6 +219,11 @@ async function verify(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   await screen.findByText(/You can approve or reject until/);
 }
+
+warmUp(async () => {
+  start('/review#good-token');
+  await screen.findByText('Spring sale', {}, COLD);
+});
 
 describe('the review page', () => {
   it('trades the token for a cookie, drops it from the URL and shows the post', async () => {

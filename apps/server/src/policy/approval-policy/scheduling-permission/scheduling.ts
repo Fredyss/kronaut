@@ -1,5 +1,6 @@
 import type { ApprovalStatus, Decision, DenyCode, Schedule } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import type { ContentProof } from '../content-proof.ts';
 import { type Binding, type BindingTarget, loadBindings } from './bindings.ts';
 import { decideSchedule, type SchedulingActor, type SchedulingScope } from './decide.ts';
 import { withinApprovedSchedule } from './slot.ts';
@@ -22,7 +23,7 @@ export type BeforeFreeze = Denied | Standing;
 
 export interface FrozenContent {
   readonly id: string;
-  readonly contentHash: Buffer;
+  readonly proof: ContentProof;
   readonly agentAuthored: boolean;
 }
 
@@ -82,7 +83,7 @@ async function resolveApproval(
   const { before } = input;
   const { workspaceId, postId } = before.scope;
   const loaded = await loadBindings(trx, { workspaceId, postId, targets: input.targets });
-  const matched = input.frozen.every((f) => loaded.get(f.id)?.contentHash.equals(f.contentHash));
+  const matched = input.frozen.every((f) => loaded.get(f.id)?.contentHash.equals(f.proof.hash));
   if (!matched) return { approval: before.policy, bindings: new Map() };
   const outside = [...loaded].some(([id, { slot }]) => {
     const schedule = input.schedules.get(id);

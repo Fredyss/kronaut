@@ -27,6 +27,12 @@ import {
   stopPosts,
   workspaceId,
 } from '../../../flow/posts/testing.ts';
+import {
+  contentHashInput,
+  parseSnapshot,
+  publishItems,
+  resolveDestination,
+} from '../../../records/frozen-content/snapshot.ts';
 import { purgeShortLinks } from '../../../records/short-links/gc.ts';
 import { dubLink, shortenerServer } from '../../../records/short-links/testing.ts';
 import {
@@ -36,7 +42,6 @@ import {
   openRequestOf,
   setPolicy,
 } from '../../approvals/testing.ts';
-import { contentHashInput, parseSnapshot, publishItems, resolveDestination } from '../snapshot.ts';
 import { publishDeps, runPublish } from '../task.ts';
 import { FAKE_TEXT_MAX } from '../testing.ts';
 import { shortLinksTask } from './ensure.ts';

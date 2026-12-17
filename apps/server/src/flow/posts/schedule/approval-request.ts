@@ -120,7 +120,7 @@ async function insertRequest(trx: TenantDb, ctx: Requester, o: Opening): Promise
         workspace_id: workspaceId,
         request_id: id,
         destination_id: f.id,
-        content_hash: f.contentHash,
+        content_hash: f.proof.hash,
         schedule_bound: schedule !== null,
         shown_local: schedule?.local.toString() ?? null,
         shown_tz: schedule?.tz ?? null,

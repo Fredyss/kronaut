@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { type ContentHashInput, contentHash } from '@kronaut/compose';
+import { CONTENT_HASH_V, type ContentHashInput, contentHash } from '@kronaut/compose';
 import { decodePublicId, type GrantPrincipal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -176,7 +176,7 @@ describe('checkAfterFreeze', () => {
         frozen: [
           {
             id,
-            contentHash: frozen.contentHash ?? approved.content_hash,
+            proof: { hash: frozen.contentHash ?? approved.content_hash, v: CONTENT_HASH_V },
             agentAuthored: frozen.agentAuthored ?? false,
           },
         ],
@@ -231,7 +231,7 @@ describe('checkAfterFreeze', () => {
             needsConsent: false,
           },
         ],
-        frozen: [{ id, contentHash: OTHER_HASH, agentAuthored: true }],
+        frozen: [{ id, proof: { hash: OTHER_HASH, v: CONTENT_HASH_V }, agentAuthored: true }],
         schedules: new Map(),
         standingAllowed: false,
       }),
@@ -314,7 +314,7 @@ describe('claim checks', () => {
           workspaceId,
           destinationId: approved.destination_id,
           approvalRequestId,
-          content: input,
+          prove: async () => ({ hash: Buffer.from(await contentHash(input)), v: CONTENT_HASH_V }),
         }),
       );
     expect(await content(null)).toEqual({ kind: 'allowed' });

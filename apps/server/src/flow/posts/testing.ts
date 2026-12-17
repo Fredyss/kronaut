@@ -24,7 +24,11 @@ import { createProviderRegistry } from '../../base/providers/providers.ts';
 import { cronTasks } from '../../cron.ts';
 import { saveCredential } from '../../infrastructure/credentials/credential-store.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
-import { parseSnapshot, publishItems, resolveDestination } from '../../steps/publish/snapshot.ts';
+import {
+  parseSnapshot,
+  publishItems,
+  resolveDestination,
+} from '../../records/frozen-content/snapshot.ts';
 import {
   FAKE_PROVIDER,
   type FakeProvider,

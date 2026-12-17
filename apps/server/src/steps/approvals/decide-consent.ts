@@ -11,11 +11,11 @@ import {
   parseConsent,
 } from '../../policy/approval-policy/consent/consent-settings.ts';
 import { recordConsent } from '../../policy/approval-policy/consent/record.ts';
+import type { ContentProof } from '../../policy/approval-policy/content-proof.ts';
 
 export interface ApprovalConsent {
   readonly destinationId: string;
-  readonly contentHash: Buffer;
-  readonly contentHashV: number;
+  readonly proof: ContentProof;
   readonly settings: unknown;
 }
 
@@ -59,8 +59,7 @@ function checkOne(
   if (parsed.kind === 'invalid') return { details: parsed.details };
   return {
     destinationId: row.destination_id,
-    contentHash: row.content_hash,
-    contentHashV: row.content_hash_v,
+    proof: { hash: row.content_hash, v: row.content_hash_v },
     settings: parsed.settings,
   };
 }
@@ -106,8 +105,7 @@ export async function recordApprovalConsents(
     await recordConsent(trx, {
       workspaceId: decided.workspaceId,
       destinationId: consent.destinationId,
-      contentHash: consent.contentHash,
-      contentHashV: consent.contentHashV,
+      proof: consent.proof,
       settings: consent.settings,
       userId,
       requestId: decided.requestId,

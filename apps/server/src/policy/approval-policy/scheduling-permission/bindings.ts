@@ -1,4 +1,3 @@
-import { CONTENT_HASH_V } from '@kronaut/compose';
 import type { DB, TenantDb } from '@kronaut/db';
 import type { UpdateObject } from 'kysely';
 import { countedConsent } from '../consent/counted.ts';
@@ -58,6 +57,7 @@ function approvedRows(trx: TenantDb, workspaceId: string, wanted: ReadonlyMap<st
       'ard.shown_local',
       'ard.shown_tz',
       'ard.tolerance_min',
+      'r.content_hash_v',
     ])
     .where('ard.workspace_id', '=', workspaceId)
     .where('r.state', '=', 'approved')
@@ -87,8 +87,7 @@ async function consentCounts(trx: TenantDb, input: BindingQuery, row: ApprovedRo
     workspaceId: input.workspaceId,
     destinationId: row.destination_id,
     requestId: row.request_id,
-    contentHash: row.content_hash,
-    contentHashV: CONTENT_HASH_V,
+    proof: { hash: row.content_hash, v: row.content_hash_v },
   });
   return counted !== undefined;
 }
