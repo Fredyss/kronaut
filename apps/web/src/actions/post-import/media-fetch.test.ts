@@ -173,3 +173,29 @@ describe('the import key after an answered create', () => {
     expect(keys[1]).toBe(keys[0]);
   });
 });
+
+describe('the import key after a refused poll', () => {
+  it.each([
+    [404, true],
+    [401, false],
+    [429, false],
+  ])('a poll answered %i starts over: %s', async (status, fresh) => {
+    const keys: (string | null)[] = [];
+    const client = createApiClient({
+      baseUrl: 'http://kronaut.test',
+      fetch: async (input) => {
+        const request = input as Request;
+        if (request.method === 'POST') {
+          keys.push(request.headers.get('idempotency-key'));
+          return Response.json(job('pending'), { status: 202 });
+        }
+        return Response.json({ error: { code: 'not_found', message: '' } }, { status });
+      },
+    });
+    const api = { client, workspaceId: 'ws_1', wait: async () => undefined };
+    const key = writeKey('create');
+    expect(await fetchLink(api, LINK, key, signal)).toEqual({ kind: 'failed' });
+    await fetchLink(api, LINK, key, signal);
+    expect(keys[1] !== keys[0]).toBe(fresh);
+  });
+});
