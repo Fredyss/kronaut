@@ -6,7 +6,7 @@ import type {
   BaseContext,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { PostResults } from '../_kit/analytics.ts';
+import { PostResults, requestFailure } from '../_kit/analytics.ts';
 import { callJson } from '../_kit/call.ts';
 import { permanent } from '../_kit/failure.ts';
 import { channelProfile, listChannels } from './channel.ts';
@@ -74,7 +74,7 @@ async function readChunk(
         });
     }
   } catch (error) {
-    results.catch(ids, error);
+    results.catch(ids, requestFailure(error));
   }
 }
 

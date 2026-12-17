@@ -1,17 +1,14 @@
-import {
-  type AccountMetrics,
-  type AccountMetricsInput,
-  type AnalyticsInput,
-  type AnalyticsResult,
-  type BaseContext,
-  isProviderFailure,
-  type PostMetrics,
-  type ProviderError,
-  ProviderFailure,
-  stopsAnalytics,
+import type {
+  AccountMetrics,
+  AccountMetricsInput,
+  AnalyticsInput,
+  AnalyticsResult,
+  BaseContext,
+  PostMetrics,
+  ProviderError,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { countOf, NOT_FOUND, PostResults } from '../_kit/analytics.ts';
+import { countOf, NOT_FOUND, PostResults, requestFailure } from '../_kit/analytics.ts';
 import { callJson } from '../_kit/call.ts';
 import { permanent } from '../_kit/failure.ts';
 import { profileOf, readMe, X_ID } from './connect.ts';
@@ -69,14 +66,6 @@ function problemError(entry: Problem): ProviderError {
   if (name === 'resource-not-found') return NOT_FOUND;
   if (name === PROTECTED) return { kind: 'permanent', code: 'not_found', detail: PROTECTED };
   return { kind: 'transient', detail: name ?? 'unknown_problem' };
-}
-
-// A failed request says nothing about any one post: a permanent error here would end every post's pulls, and a 404 would wipe their metrics.
-function requestFailure(error: unknown): unknown {
-  if (!isProviderFailure(error)) return error;
-  const failure = error.error;
-  if (failure.kind !== 'permanent' || stopsAnalytics(failure)) return error;
-  return new ProviderFailure({ kind: 'transient', detail: failure.detail ?? failure.code });
 }
 
 async function readChunk(
