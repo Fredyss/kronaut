@@ -2,13 +2,14 @@ import { isProviderFailure, type PublishContext, type VerifyOutcome } from '@kro
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { callJson } from '../_kit/call.ts';
+import { decideRecentMatch } from '../_kit/recent-match.ts';
 import { X_ID } from './connect.ts';
 import { failureFromBody } from './errors.ts';
 import { API_BASE } from './oauth.ts';
 import { type Input, postUrl, publishState, sentText } from './publish.ts';
 
 const RECENT = '10';
-const CLOCK_SKEW_SECONDS = 30;
+const CLOCK_SKEW = Temporal.Duration.from({ seconds: 30 });
 
 const reference = z.looseObject({ type: z.string(), id: z.string() });
 const urlEntity = z.looseObject({
@@ -74,7 +75,7 @@ async function recentPosts(ctx: PublishContext, input: Input): Promise<readonly 
 
 interface Expected {
   readonly text: string;
-  readonly since: Temporal.Instant;
+  readonly sentAt: Temporal.Instant;
   readonly parent: string | undefined;
 }
 
@@ -86,20 +87,11 @@ function expected(input: Input): Expected | undefined {
   if (at === undefined || !X_ID.test(input.account.providerAccountId)) return undefined;
   const parent = item.role === 'thread' ? input.chain?.at(-1)?.remoteId : undefined;
   if (item.role === 'thread' && parent === undefined) return undefined;
-  const since = at
-    .subtract({ seconds: CLOCK_SKEW_SECONDS })
-    .round({ smallestUnit: 'second', roundingMode: 'floor' });
-  return { text: sentText(item).trim(), since, parent };
+  return { text: sentText(item).trim(), sentAt: at, parent };
 }
 
-function matches(post: Post, { text, since, parent }: Expected): boolean {
-  const at = instantOf(post.created_at);
-  return (
-    at !== undefined &&
-    Temporal.Instant.compare(at, since) >= 0 &&
-    postedTexts(post, text).includes(text) &&
-    repliesTo(post) === parent
-  );
+function matches(post: Post, { text, parent }: Expected): boolean {
+  return postedTexts(post, text).includes(text) && repliesTo(post) === parent;
 }
 
 function found(input: Input, id: string): VerifyOutcome {
@@ -113,11 +105,14 @@ export async function verifyPost(ctx: PublishContext, input: Input): Promise<Ver
   const want = expected(input);
   if (want === undefined) return { kind: 'inconclusive' };
   try {
-    const [match, ...others] = (await recentPosts(ctx, input)).filter((post) =>
-      matches(post, want),
-    );
-    if (match === undefined || others.length > 0) return { kind: 'inconclusive' };
-    return found(input, match.id);
+    return decideRecentMatch(await recentPosts(ctx, input), {
+      sentAt: want.sentAt,
+      clockSkew: CLOCK_SKEW,
+      createdAt: (post) => instantOf(post.created_at),
+      matches: (post) => matches(post, want),
+      found: (post) => found(input, post.id),
+      absence: 'never',
+    });
   } catch (error) {
     if (isProviderFailure(error)) return { kind: 'inconclusive' };
     throw error;

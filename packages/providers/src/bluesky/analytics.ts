@@ -9,7 +9,7 @@ import {
   type ProviderHttpResponse,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { countOf, PostResults } from '../_kit/analytics.ts';
+import { countOf, eachChunk, type PostResults } from '../_kit/analytics.ts';
 import { readJson, send } from '../_kit/http.ts';
 import type { BlueskyCredentials } from './credentials.ts';
 import { isSupportedDid, permanent } from './identity.ts';
@@ -20,8 +20,6 @@ import { POST_COLLECTION } from './publish-input.ts';
 export const PUBLIC_APPVIEW = 'https://public.api.bsky.app';
 const CHUNK = 25;
 const API_VERSION = blueskyManifest.apiVersion.version;
-// One bad URI fails the whole chunk and a post can be briefly absent from the AppView, so neither proves it gone; the attempt cap ends it.
-const NOT_IN_RESPONSE = { kind: 'transient', detail: 'not_in_response' } as const;
 const RKEY = /^[A-Za-z0-9._:~-]{1,512}$/;
 
 const record = z.record(z.string(), z.unknown());
@@ -82,36 +80,27 @@ function postMetrics(view: Readonly<Record<string, unknown>>): PostMetrics {
   };
 }
 
-async function readChunk(ctx: BaseContext, uris: readonly string[], results: PostResults) {
+async function readChunk(
+  ctx: BaseContext,
+  uris: readonly string[],
+  results: PostResults,
+): Promise<void> {
   const url = new URL('/xrpc/app.bsky.feed.getPosts', PUBLIC_APPVIEW);
   for (const uri of uris) url.searchParams.append('uris', uri);
-  try {
-    const { posts } = await query(ctx, url, postViews, 'transient');
-    const byUri = new Map(posts.map((view) => [view.uri, view]));
-    for (const uri of uris) {
-      const view = byUri.get(uri);
-      if (view === undefined) results.fail(uri, NOT_IN_RESPONSE);
-      else results.ok(uri, postMetrics(record.parse(view)));
-    }
-  } catch (error) {
-    results.catch(uris, error);
+  const { posts } = await query(ctx, url, postViews, 'transient');
+  const byUri = new Map(posts.map((view) => [view.uri, view]));
+  for (const uri of uris) {
+    const view = byUri.get(uri);
+    if (view !== undefined) results.ok(uri, postMetrics(record.parse(view)));
   }
 }
 
-export async function postAnalytics(
+export function postAnalytics(
   ctx: BaseContext,
   input: AnalyticsInput<BlueskyCredentials>,
 ): Promise<AnalyticsResult> {
-  const results = new PostResults();
-  const uris: string[] = [];
-  for (const uri of new Set(input.remoteIds)) {
-    if (isPostUri(uri)) uris.push(uri);
-    else results.fail(uri, { kind: 'permanent', code: 'remote_id_invalid' });
-  }
-  for (let start = 0; start < uris.length; start += CHUNK) {
-    await readChunk(ctx, uris.slice(start, start + CHUNK), results);
-  }
-  return results.result(API_VERSION);
+  const reading = { size: CHUNK, isValidId: isPostUri, apiVersion: API_VERSION };
+  return eachChunk(input.remoteIds, reading, (uris, results) => readChunk(ctx, uris, results));
 }
 
 export async function profileMetrics(
