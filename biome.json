@@ -92,7 +92,11 @@
     },
     {
       "path": "./tools/biome/noUnkindWriteKey.grit",
-      "includes": ["**/apps/web/src/**", "!**/apps/web/src/base/api/write-key.ts"]
+      "includes": [
+        "**/apps/web/src/**",
+        "!**/apps/web/src/base/api/write-key.ts",
+        "!**/apps/web/src/base/api/keyed-write.ts"
+      ]
     },
     {
       "path": "./tools/biome/noHandMadeWriteKey.grit",
