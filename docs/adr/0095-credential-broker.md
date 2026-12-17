@@ -19,7 +19,7 @@
 - **Enforced by:** nothing yet. Planned:
   - a `tools/lint` rule that only the broker and the break-glass CLI import `@kronaut/credentials`;
   - TEN-04 in `packages/db/test/privileges.sql`, showing that `kronaut_app` can't read a sealed column or write a destination column;
-  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, that only the broker mounts its mail login, and that `cloudflared` shares a network with the broker's withdraw listener only;
+  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, that only the broker mounts its mail login, that only `app` and the broker mount the socket volume, and that `cloudflared` shares a network with the broker's withdraw listener only;
   - the secret canary, run across the broker's answers.
 
 ## Decision
@@ -29,8 +29,8 @@
 **Where the broker runs**
 
 - **The broker is a separate process in its own container.** It runs from the same image under its own server role, and is the fifth container of the self-hosted stack.
-  - **Networks:** it accepts the app's calls only on an internal network that `cloudflared` and `media` don't reach. It reaches the internet on its own egress network.
-  - **A separate withdraw listener:** the one-time withdraw links of ADR-0096's security notices are served on a listener of their own, on its own port and on the only network the broker shares with `cloudflared`. That listener can withdraw a pending change and nothing else, so a person can act on a warning even while the app is compromised. The listener for the app's calls is bound only to the internal network, so no tunnel setting or path trick reaches a broker action from the internet.
+  - **The app's calls arrive on a Unix socket,** on a volume that only `app` and the broker mount. No network address serves them, so neither `cloudflared` nor `media` can reach them. The broker reaches the internet on its own egress network, which no other service joins.
+  - **A separate withdraw listener:** the one-time withdraw links of ADR-0096's security notices are served on a listener of their own, on its own port and on the only network the broker shares with `cloudflared`. That listener can withdraw a pending change and nothing else, so a person can act on a warning even while the app is compromised. Since the app's calls arrive only on the socket, no tunnel setting, path trick or bind address reaches a broker action from the internet.
 - **Only the broker holds a KEK at runtime.** `KRONAUT_KEK_<v>` is mounted into the broker container, and into the break-glass `cli` container, which an operator with shell access runs one command at a time. It is never mounted into `app` or `media`. ADR-0021's envelope (per-row DEK, AES-256-GCM, AAD, re-wrap on rotation) is unchanged.
 
 **What only the broker reads or writes**
