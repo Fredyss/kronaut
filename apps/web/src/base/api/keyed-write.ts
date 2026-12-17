@@ -52,7 +52,8 @@ function reported(error: unknown, says: Says | undefined): void {
   if (failure.class !== 'reauth') toast(failure.text, 'destructive');
 }
 
-export function useKeyedWrite<I, R extends WriteRequest, T>(
+// I defaults to void so a write without input is sent with mutate().
+export function useKeyedWrite<I = void, R extends WriteRequest = WriteRequest, T = unknown>(
   spec: KeyedSpec<I, R, T>,
   effects: WriteEffects<I, T>,
 ): KeyedWrite<I, T> {
