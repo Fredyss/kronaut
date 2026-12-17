@@ -53,7 +53,9 @@ function failureHeadline(error: SubmitError, nameOf: ChannelName): string {
   if (refusal === 'in_past' || refusal === 'invalid') return composeText.compose_error_fix();
   if (refusal === 'approval_required') return composeText.compose_error_approval_required();
   if (refusal === 'conflict') return m.approval_error_waiting();
-  if (errorStatus(cause) === 409) return m.compose_error_conflict();
+  if (cause instanceof ApiRequestError && cause.code === 'version_conflict') {
+    return m.compose_error_conflict();
+  }
   return apiErrorMessage(cause instanceof ApiRequestError ? cause.code : 'unavailable');
 }
 
