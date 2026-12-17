@@ -1,5 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
+import { failedReason, laterItem } from './chain-step.ts';
 import {
   type Witnessed,
   witnessPublishError,
@@ -7,6 +8,7 @@ import {
   witnessVerifyAnswer,
 } from './evidence.ts';
 import {
+  type Plan,
   type PlanFacts,
   plan,
   recordedRefusal,
@@ -14,6 +16,7 @@ import {
   retry,
   verifiedAbsent,
 } from './plan.ts';
+import { recordedPlan } from './verify/verify-decision.ts';
 
 const NOW = Temporal.Instant.from('2026-11-02T09:00:00Z');
 
@@ -136,5 +139,86 @@ describe('plan', () => {
       readonly outcome: 'rate_limited';
     }>;
     expect(() => recordedRefusal(after, unrecorded)).toThrow(/not witnessed/);
+  });
+});
+
+const TEN_YEARS_HOURS = 87_660;
+
+function noDeadline(at: Temporal.Instant, attemptCount = 1): PlanFacts {
+  return { ...facts(true), now: at, attemptCount, deadlineAt: null };
+}
+
+function rateLimited(resetAt: Temporal.Instant) {
+  const error = witnessPublishError({ kind: 'rate_limited', scope: 'account', resetAt } as const);
+  return { kind: 'failure', error } as const;
+}
+
+function timing(planned: Plan): { runAt: string | undefined; retryAfter: string | undefined } {
+  return { runAt: planned.runAt?.toString(), retryAfter: planned.retryAfter?.toString() };
+}
+
+describe('reset cap', () => {
+  const day = NOW.add({ hours: 24 }).toString();
+
+  it('waits at most 24 h for a reset after the public mark when no deadline applies', () => {
+    const planned = plan(rateLimited(NOW.add({ hours: TEN_YEARS_HOURS })), noDeadline(NOW));
+    expect(planned).toMatchObject({ state: 'retry_wait', reason: 'rate_limited' });
+    expect(timing(planned)).toEqual({ runAt: day, retryAfter: day });
+  });
+
+  it('caps a recorded reset the same way', () => {
+    const planned = recordedPlan(
+      {
+        outcome: 'rate_limited',
+        error_code: 'rate_limited',
+        error_message: null,
+        retry_after: new Date(NOW.add({ hours: TEN_YEARS_HOURS }).epochMilliseconds),
+        remote_id: null,
+        remote_url: null,
+        anchor: null,
+      },
+      noDeadline(NOW),
+    );
+    expect(planned).toMatchObject({ state: 'retry_wait', reason: 'rate_limited' });
+    expect(planned && timing(planned)).toEqual({ runAt: day, retryAfter: day });
+  });
+
+  it('still fails a main item whose reset is past its deadline', () => {
+    const main = { ...facts(true), deadlineAt: NOW.add({ hours: 6 }) };
+    for (const hours of [30, TEN_YEARS_HOURS]) {
+      expect(plan(rateLimited(NOW.add({ hours })), main)).toMatchObject({
+        state: 'failed',
+        reason: 'rate_limit_beyond_deadline',
+      });
+    }
+    const soon = plan(rateLimited(NOW.add({ hours: 2 })), main);
+    expect(soon.state).toBe('retry_wait');
+    expect(timing(soon).runAt).toBe(NOW.add({ hours: 2 }).toString());
+  });
+
+  it('keeps a reset under 24 h as it is for a later item', () => {
+    const planned = plan(rateLimited(NOW.add({ hours: 2 })), noDeadline(NOW));
+    expect(timing(planned).runAt).toBe(NOW.add({ hours: 2 }).toString());
+  });
+
+  it('fails a thread item as incomplete after five waits of at most 24 h', () => {
+    const later = laterItem({
+      position: 1,
+      role: 'thread',
+      state: 'sending',
+      remote_id: null,
+      anchor: null,
+      rendered_text: 'reply',
+    });
+    let at = NOW;
+    for (let claim = 1; claim <= 5; claim++) {
+      const planned = plan(rateLimited(at.add({ hours: TEN_YEARS_HOURS })), noDeadline(at, claim));
+      expect(planned.state).toBe('retry_wait');
+      at = planned.runAt ?? at;
+    }
+    expect(at.toString()).toBe(NOW.add({ hours: 5 * 24 }).toString());
+    const last = plan(rateLimited(at.add({ hours: TEN_YEARS_HOURS })), noDeadline(at, 6));
+    expect(last).toMatchObject({ state: 'failed', reason: 'attempts_exhausted' });
+    expect(failedReason(last.reason, later)).toBe('thread_incomplete');
   });
 });
