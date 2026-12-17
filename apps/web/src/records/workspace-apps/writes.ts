@@ -1,16 +1,12 @@
 import {
-  type Client,
   providerAppsDisable,
   providerAppsRegister,
   providerAppsReplaceSecret,
   providerAppsSaveBotToken,
 } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { useWriteKey, type WriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type WorkspaceApp, type WorkspaceApps, workspaceAppsKey } from './queries.ts';
 
@@ -40,103 +36,91 @@ function useAppsCache(workspaceId: string) {
             : item,
         ),
       ),
-    refetch: () => queryClient.invalidateQueries({ queryKey }),
+    refresh: () => [queryKey],
   };
 }
 
 export function useRegisterApp(workspaceId: string, provider: string) {
-  const client = useApiClient();
   const cache = useAppsCache(workspaceId);
-  const key = useWriteKey('create');
-  return useMutation({
-    mutationFn: async (draft: AppDraft) => {
-      const body = {
-        provider,
-        clientId: draft.clientId.trim(),
-        clientSecret: draft.clientSecret.trim(),
-      };
-      const request = { path: { workspaceId }, body };
-      return (await key.send(request, (keyed) => providerAppsRegister({ client, ...keyed }))).data;
+  return useKeyedWrite(
+    {
+      kind: 'create',
+      request: (draft: AppDraft) => ({
+        path: { workspaceId },
+        body: {
+          provider,
+          clientId: draft.clientId.trim(),
+          clientSecret: draft.clientSecret.trim(),
+        },
+      }),
+      route: (client, keyed) => providerAppsRegister({ client, ...keyed }),
     },
-    onError: (error) => key.failed(error),
-    onSuccess: (app) => {
-      key.done();
-      cache.saved(app);
-      toast(settingsText.settings_workspace_apps_registered());
+    {
+      refresh: cache.refresh,
+      done: (app) => {
+        cache.saved(app);
+        toast(settingsText.settings_workspace_apps_registered());
+      },
+      report: 'inline',
     },
-    onSettled: cache.refetch,
-  });
+  );
 }
 
-interface AppWrite {
-  send(client: Client, value: string, key: WriteKey): Promise<WorkspaceApp>;
-  saved(): string;
-  onDone(): void;
-}
-
-function useSaveApp(workspaceId: string, write: AppWrite) {
-  const client = useApiClient();
-  const cache = useAppsCache(workspaceId);
-  const key = useWriteKey('replace');
-  return useMutation({
-    mutationFn: (value: string) => write.send(client, value, key),
-    onSuccess: (app) => {
-      key.done();
-      cache.saved(app);
-      toast(write.saved());
-      write.onDone();
-    },
-    onError: (error) => key.failed(error),
-    onSettled: cache.refetch,
-  });
+function savedApp(cache: ReturnType<typeof useAppsCache>, text: () => string, onDone: () => void) {
+  return (app: WorkspaceApp) => {
+    cache.saved(app);
+    toast(text());
+    onDone();
+  };
 }
 
 export function useReplaceSecret(workspaceId: string, provider: string, onDone: () => void) {
-  const path = { workspaceId, provider };
-  return useSaveApp(workspaceId, {
-    send: async (client, clientSecret, key) => {
-      const body = { clientSecret: clientSecret.trim() };
-      return (
-        await key.send({ path, body }, (keyed) => providerAppsReplaceSecret({ client, ...keyed }))
-      ).data;
+  const cache = useAppsCache(workspaceId);
+  const saved = () => settingsText.settings_workspace_apps_secret_replaced();
+  return useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (clientSecret: string) => ({
+        path: { workspaceId, provider },
+        body: { clientSecret: clientSecret.trim() },
+      }),
+      route: (client, keyed) => providerAppsReplaceSecret({ client, ...keyed }),
     },
-    saved: () => settingsText.settings_workspace_apps_secret_replaced(),
-    onDone,
-  });
+    { refresh: cache.refresh, done: savedApp(cache, saved, onDone), report: 'inline' },
+  );
 }
 
 export function useSaveBotToken(workspaceId: string, provider: string, onDone: () => void) {
-  const path = { workspaceId, provider };
-  return useSaveApp(workspaceId, {
-    send: async (client, botToken, key) => {
-      const body = { botToken: botToken.trim() };
-      return (
-        await key.send({ path, body }, (keyed) => providerAppsSaveBotToken({ client, ...keyed }))
-      ).data;
+  const cache = useAppsCache(workspaceId);
+  const saved = () => settingsText.settings_workspace_apps_bot_saved();
+  return useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (botToken: string) => ({
+        path: { workspaceId, provider },
+        body: { botToken: botToken.trim() },
+      }),
+      route: (client, keyed) => providerAppsSaveBotToken({ client, ...keyed }),
     },
-    saved: () => settingsText.settings_workspace_apps_bot_saved(),
-    onDone,
-  });
+    { refresh: cache.refresh, done: savedApp(cache, saved, onDone), report: 'inline' },
+  );
 }
 
 export function useDisableApp(workspaceId: string, provider: string) {
-  const client = useApiClient();
   const cache = useAppsCache(workspaceId);
-  const key = useWriteKey('delete');
-  return useMutation({
-    mutationFn: async () => {
-      const path = { workspaceId, provider };
-      await key.send({ path }, (keyed) => providerAppsDisable({ client, ...keyed }));
+  return useKeyedWrite(
+    {
+      kind: 'delete',
+      request: () => ({ path: { workspaceId, provider } }),
+      route: (client, keyed) => providerAppsDisable({ client, ...keyed }),
     },
-    onSuccess: () => {
-      key.done();
-      cache.disabled(provider);
-      toast(settingsText.settings_workspace_apps_disabled());
+    {
+      refresh: cache.refresh,
+      done: () => {
+        cache.disabled(provider);
+        toast(settingsText.settings_workspace_apps_disabled());
+      },
+      report: 'toast',
     },
-    onError: (error) => {
-      key.failed(error);
-      if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
-    },
-    onSettled: cache.refetch,
-  });
+  );
 }
