@@ -24,11 +24,6 @@ const unverifiedRate = (code: number): PublicRefusal => ({
     question: `pf:123 lists code ${code} for Pages: does it reach media_publish?`,
   },
 });
-const retryableSubcode = (subcode: number): PublicRefusal => ({
-  kind: 'transient',
-  subcode,
-  basis: { kind: 'unverified', question: 'pf:49, pf:70 call it retryable, not on which call' },
-});
 
 export const PUBLISH_REFUSALS: readonly PublicRefusal[] = [
   {
@@ -57,7 +52,11 @@ export const PUBLISH_REFUSALS: readonly PublicRefusal[] = [
     subcode: 2207020,
     basis: { kind: 'documented', fact: 'pf:49: the container expired, create a new one' },
   },
-  ...[2207003, 2207053, 2207052].map(retryableSubcode),
+  {
+    kind: 'transient',
+    subcode: 2207052,
+    basis: { kind: 'unverified', question: 'pf:70 (M11) calls 9004/2207052 permanent' },
+  },
 ];
 
 export function classifyInstagram(

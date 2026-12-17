@@ -73,12 +73,6 @@ const metaCode = (n: number): Refusal => ({
   why: `unverified: pf:123 lists code ${n} for Pages, not for this endpoint`,
 });
 
-const onComments = (kind: Refusal['kind']): Refusal => ({
-  kind,
-  basis: 'unverified',
-  why: 'unverified: no fact says this answer occurs on /comments or that it wrote nothing',
-});
-
 const PUBLIC_REFUSALS: Readonly<Record<string, Refusal>> = {
   'bluesky: 429': {
     kind: 'rate_limited',
@@ -126,28 +120,11 @@ const PUBLIC_REFUSALS: Readonly<Record<string, Refusal>> = {
     basis: 'documented',
     why: 'pf:49: the container expired, create a new one',
   },
-  'instagram: subcode 2207003': {
-    kind: 'transient',
-    basis: 'unverified',
-    why: 'unverified: pf:49, pf:70 call it retryable, not on which call',
-  },
-  'instagram: subcode 2207053': {
-    kind: 'transient',
-    basis: 'unverified',
-    why: 'unverified: pf:70 calls it retryable, not on which call',
-  },
   'instagram: subcode 2207052': {
     kind: 'transient',
     basis: 'unverified',
     why: 'contradicted: pf:70 (M11) calls it permanent',
   },
-  'instagram comment: subcode 2207008': onComments('transient'),
-  'instagram comment: subcode 2207042': onComments('rate_limited'),
-  'instagram comment: code 4': onComments('rate_limited'),
-  'instagram comment: 429': onComments('rate_limited'),
-  'facebook comment: code 4': onComments('rate_limited'),
-  'facebook comment: code 80001': onComments('rate_limited'),
-  'facebook comment: 429': onComments('rate_limited'),
   'youtube: 403 quotaExceeded': {
     kind: 'rate_limited',
     basis: 'resend_rechecks',
@@ -220,8 +197,8 @@ const IG_SUBCODES: ReadonlyArray<readonly [number, number, Kind, 'kept' | 'dropp
   [9007, 2207027, 'transient', 'kept'],
   [9, 2207042, 'rate_limited', 'kept'],
   [-2, 2207020, 'transient', 'dropped'],
-  [-2, 2207003, 'transient', 'dropped'],
-  [-1, 2207053, 'transient', 'dropped'],
+  [-2, 2207003, 'ambiguous', 'kept'],
+  [-1, 2207053, 'ambiguous', 'kept'],
   [9004, 2207052, 'transient', 'dropped'],
 ];
 
@@ -256,14 +233,14 @@ const codeRows: readonly Row[] = [
     container,
   })),
   ...[4, 17, 32, 613].map((code) => row('instagram', `code ${code}`, graph(code), 'rate_limited')),
-  row('instagram comment', 'subcode 2207008', graph(24, 2207008), 'transient'),
-  row('instagram comment', 'subcode 2207042', graph(9, 2207042), 'rate_limited'),
-  row('instagram comment', 'code 4', graph(4), 'rate_limited'),
-  row('instagram comment', '429', { status: 429, json: {} }, 'rate_limited'),
+  row('instagram comment', 'subcode 2207008', graph(24, 2207008), 'ambiguous'),
+  row('instagram comment', 'subcode 2207042', graph(9, 2207042), 'ambiguous'),
+  row('instagram comment', 'code 4', graph(4), 'ambiguous'),
+  row('instagram comment', '429', { status: 429, json: {} }, 'ambiguous'),
   row('instagram comment', '500', { status: 500, json: {} }, 'ambiguous'),
-  row('facebook comment', 'code 4', graph(4), 'rate_limited'),
-  row('facebook comment', 'code 80001', graph(80001), 'rate_limited'),
-  row('facebook comment', '429', { status: 429, json: {} }, 'rate_limited'),
+  row('facebook comment', 'code 4', graph(4), 'ambiguous'),
+  row('facebook comment', 'code 80001', graph(80001), 'ambiguous'),
+  row('facebook comment', '429', { status: 429, json: {} }, 'ambiguous'),
   row('facebook comment', '500', { status: 500, json: {} }, 'ambiguous'),
   ...[4, 17, 32, 613].map((code) => row('threads', `code ${code}`, graph(code), 'rate_limited')),
   row(

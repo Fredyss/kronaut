@@ -1,7 +1,7 @@
 import type { PublishContext, PublishOutcome } from '@kronaut/core';
 import type { CommentPath } from '../_kit/items.ts';
 import { commentCreated, objectId, planComment, runComment } from '../_kit/meta-comment.ts';
-import { graphCall, PUBLISH_REFUSALS } from './graph.ts';
+import { graphCall } from './graph.ts';
 import { facebookManifest } from './manifest.ts';
 import { graphUrl } from './oauth.ts';
 import { type Input, pageOf, signedFields } from './publish-input.ts';
@@ -20,6 +20,6 @@ export async function publishComment(
   };
   const url = graphUrl(`${target}/comments`, {});
   return runComment(ctx, input.state, () =>
-    graphCall(ctx, 'public', { url, init, refusals: PUBLISH_REFUSALS }, commentCreated),
+    graphCall(ctx, 'public', { url, init }, commentCreated),
   );
 }
