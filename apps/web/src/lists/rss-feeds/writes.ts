@@ -1,10 +1,6 @@
 import { rssFeedsCreate, rssFeedsDelete, rssFeedsUpdate } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type FeedMode, rssFeedsKey } from './feeds.ts';
 
@@ -16,81 +12,71 @@ export interface FeedBody {
   readonly template: string;
 }
 
-function reportFailure(error: unknown): void {
-  if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
-}
-
-function useInvalidate(workspaceId: string) {
-  const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: rssFeedsKey(workspaceId) });
-}
+const sent = (input: FeedBody) => ({ ...input, channelIds: [...input.channelIds] });
 
 export function useSaveFeed(workspaceId: string, feedId: string | null, onDone: () => void) {
-  const client = useApiClient();
-  const settled = useInvalidate(workspaceId);
-  const create = useWriteKey('create');
-  const update = useWriteKey('replace');
-  const key = feedId === null ? create : update;
-  return useMutation({
-    mutationFn: async (input: FeedBody) => {
-      const body = { ...input, channelIds: [...input.channelIds] };
-      if (feedId === null) {
-        await key.send({ path: { workspaceId }, body }, (keyed) =>
-          rssFeedsCreate({ client, ...keyed }),
-        );
-      } else {
-        await key.send({ path: { workspaceId, feedId }, body }, (keyed) =>
-          rssFeedsUpdate({ client, ...keyed }),
-        );
-      }
-    },
-    onSuccess: () => {
-      key.done();
+  const effects = {
+    refresh: () => [rssFeedsKey(workspaceId)],
+    done: () => {
       toast(settingsText.settings_feed_saved());
       onDone();
     },
-    onError: (error) => key.failed(error),
-    onSettled: settled,
-  });
+    report: 'inline',
+  } as const;
+  const create = useKeyedWrite(
+    {
+      kind: 'create',
+      request: (input: FeedBody) => ({ path: { workspaceId }, body: sent(input) }),
+      route: (client, keyed) => rssFeedsCreate({ client, ...keyed }),
+    },
+    effects,
+  );
+  const update = useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (input: FeedBody) => ({
+        path: { workspaceId, feedId: feedId ?? '' },
+        body: sent(input),
+      }),
+      route: (client, keyed) => rssFeedsUpdate({ client, ...keyed }),
+    },
+    effects,
+  );
+  return feedId === null ? create : update;
 }
 
 export function useFeedWrites(workspaceId: string, feedId: string, onDeleted: () => void) {
-  const client = useApiClient();
-  const settled = useInvalidate(workspaceId);
   const path = { workspaceId, feedId };
-  const pauseKey = useWriteKey('replace');
-  const removeKey = useWriteKey('delete');
-  const pause = useMutation({
-    mutationFn: async (paused: boolean) => {
-      const body = { paused };
-      await pauseKey.send({ path, body }, (keyed) => rssFeedsUpdate({ client, ...keyed }));
+  const refresh = () => [rssFeedsKey(workspaceId)];
+  const pause = useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (paused: boolean) => ({ path, body: { paused } }),
+      route: (client, keyed) => rssFeedsUpdate({ client, ...keyed }),
     },
-    onSuccess: (_data, paused) => {
-      pauseKey.done();
-      toast(
-        paused ? settingsText.settings_feed_paused_toast() : settingsText.settings_feed_resumed(),
-      );
+    {
+      refresh,
+      done: (_result, paused) =>
+        toast(
+          paused ? settingsText.settings_feed_paused_toast() : settingsText.settings_feed_resumed(),
+        ),
+      report: 'toast',
     },
-    onError: (error) => {
-      pauseKey.failed(error);
-      reportFailure(error);
+  );
+  const remove = useKeyedWrite(
+    {
+      kind: 'delete',
+      request: () => ({ path }),
+      route: (client, keyed) => rssFeedsDelete({ client, ...keyed }),
     },
-    onSettled: settled,
-  });
-  const remove = useMutation({
-    mutationFn: async () => {
-      await removeKey.send({ path }, (keyed) => rssFeedsDelete({ client, ...keyed }));
+    {
+      refresh,
+      done: () => {
+        toast(settingsText.settings_feed_deleted());
+        onDeleted();
+      },
+      report: 'toast',
     },
-    onSuccess: () => {
-      removeKey.done();
-      toast(settingsText.settings_feed_deleted());
-      onDeleted();
-    },
-    onError: (error) => {
-      removeKey.failed(error);
-      reportFailure(error);
-    },
-    onSettled: settled,
-  });
+  );
   return { pause, remove };
 }
