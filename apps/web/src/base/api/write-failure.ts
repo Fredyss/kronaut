@@ -3,7 +3,7 @@ import { apiErrorMessage } from '../locale/api-errors.ts';
 import { m } from '../locale/i18n.ts';
 import { detailCodes, type ErrorDetail, errorCode, errorDetails, isAmbiguous } from './errors.ts';
 
-export type FailureClass =
+type FailureClass =
   | 'reauth'
   | 'step-up'
   | 'changed'
@@ -39,8 +39,8 @@ const CLASS: Readonly<Record<ApiErrorCode, FailureClass>> = {
   unprocessable: 'field',
   preflight_failed: 'field',
   rate_limited: 'generic',
-  internal: 'ambiguous',
-  unavailable: 'ambiguous',
+  internal: 'generic',
+  unavailable: 'generic',
 };
 
 const FIELD_ONLY_WITH_DETAILS: ReadonlySet<string> = new Set(['invalid_request', 'unprocessable']);

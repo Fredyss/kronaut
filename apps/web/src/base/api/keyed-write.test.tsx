@@ -1,10 +1,5 @@
 // @vitest-environment happy-dom
-import {
-  createApiClient,
-  groupsAddChannel,
-  groupsRemoveChannel,
-  savedTextsDelete,
-} from '@kronaut/sdk';
+import { createApiClient, savedTextsDelete } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
@@ -47,21 +42,6 @@ function useProbe({ kind = 'create', report = 'inline', perTarget = false }: Pro
   );
 }
 
-function useMembership() {
-  const path = { workspaceId: 'ws_1', groupId: 'grp_1', channelId: 'ch_1' };
-  return useKeyedWrite(
-    {
-      kind: 'replace',
-      request: (member: boolean) => ({ operation: member ? 'add' : 'remove', path }),
-      route: {
-        add: (client, keyed) => groupsAddChannel({ client, ...keyed }),
-        remove: (client, keyed) => groupsRemoveChannel({ client, ...keyed }),
-      },
-    },
-    { refresh: () => [LIST], report: 'inline' },
-  );
-}
-
 const answer = (code: string, status: number) => () =>
   Response.json({ error: { code, message: '' } }, { status });
 
@@ -95,13 +75,6 @@ describe('keys', () => {
     const [a, b, again] = await keysOver(() => useProbe({ perTarget: true }).mutateAsync, steps);
     expect(again).toBe(a);
     expect(b).not.toBe(a);
-  });
-
-  it('picks the route by operation under one key, so add, remove, add never replays the first add', async () => {
-    const steps = [[true, lost] as const, [false, ok] as const, [true, ok] as const];
-    const [add, remove, addAgain] = await keysOver(() => useMembership().mutateAsync, steps);
-    expect(remove).not.toBe(add);
-    expect(addAgain).not.toBe(add);
   });
 
   it('retries the exact failed input under the same key', async () => {

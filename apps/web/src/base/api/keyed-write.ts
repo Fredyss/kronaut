@@ -15,26 +15,21 @@ type Route<R extends WriteRequest, T> = (
   keyed: KeyedRequest<R>,
 ) => Promise<{ readonly data: T }>;
 
-// One key serves every route of the write: `operation` is fingerprinted, never sent, and picks the route.
-type Routes<R extends WriteRequest, T> = R extends { readonly operation: string }
-  ? Readonly<Record<R['operation'], Route<R, T>>>
-  : Route<R, T>;
-
-export interface KeyedSpec<I, R extends WriteRequest, T> {
+interface KeyedSpec<I, R extends WriteRequest, T> {
   readonly kind: WriteKind;
   readonly request: (input: I) => R;
-  readonly route: Routes<R, T>;
+  readonly route: Route<R, T>;
   readonly target?: (input: I) => string;
 }
 
-export interface WriteEffects<I, T> {
+interface WriteEffects<I, T> {
   readonly refresh: (input: I) => readonly QueryKey[];
   readonly done?: (result: T, input: I) => unknown;
   readonly report: 'toast' | 'inline';
   readonly says?: Says;
 }
 
-export type KeyedWrite<I, T> = UseMutationResult<T, unknown, I> & {
+type KeyedWrite<I, T> = UseMutationResult<T, unknown, I> & {
   readonly failure: Failure | null;
   readonly retrySafe: boolean;
   retry(): void;
@@ -42,14 +37,6 @@ export type KeyedWrite<I, T> = UseMutationResult<T, unknown, I> & {
 
 // Resending these can't double the effect; copy and repeatable-create can, once their window ends.
 const SAFE_RETRY: ReadonlySet<WriteKind> = new Set(['create', 'delete', 'replace']);
-
-function routeOf<R extends WriteRequest, T>(routes: Routes<R, T>, request: R): Route<R, T> {
-  if (typeof routes === 'function') return routes as Route<R, T>;
-  const byOperation = routes as Readonly<Record<string, Route<R, T>>>;
-  const route = byOperation[request.operation ?? ''];
-  if (route === undefined) throw new Error(`no route for operation ${request.operation}`);
-  return route;
-}
 
 function reported(error: unknown, says: Says | undefined): void {
   const failure = failureOf(error, says);
@@ -68,8 +55,7 @@ export function useKeyedWrite<I = void, R extends WriteRequest = WriteRequest, T
   const mutation = useMutation<T, unknown, I>({
     mutationFn: async (input) => {
       const request = spec.request(input);
-      const route = routeOf(spec.route, request);
-      return (await keyOf(input).send(request, (keyed) => route(client, keyed))).data;
+      return (await keyOf(input).send(request, (keyed) => spec.route(client, keyed))).data;
     },
     onSuccess: async (result, input) => {
       keyOf(input).done();
