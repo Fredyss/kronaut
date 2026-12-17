@@ -8,11 +8,23 @@ import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { BodyFailure } from '../_kit/call.ts';
 import { retryAfter } from '../_kit/http.ts';
+import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const PINNER_DENIED = 'PINNER_DATA_ACCESS_DENIED';
 const RESET_FALLBACK_MS = 60_000;
 const MAX_RESET_SECONDS = 24 * 60 * 60;
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  {
+    kind: 'rate_limited',
+    status: 429,
+    basis: {
+      kind: 'unverified',
+      question: 'P3 (pf:635) names the limits and headers: does a 429 write nothing?',
+    },
+  },
+];
 
 const envelope = z.looseObject({ code: z.number().int().optional() });
 
@@ -64,6 +76,7 @@ export function failureFromBody(
   return new ProviderFailure(
     failureForStatus(status, effect, {
       known: () => rejection(status, text, effect),
+      publicRefusals: PUBLIC_REFUSALS,
       rateLimited: () => ({
         kind: 'rate_limited',
         scope: 'account',

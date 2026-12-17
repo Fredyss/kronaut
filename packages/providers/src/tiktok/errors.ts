@@ -66,6 +66,7 @@ export function apiError(
     return { kind: 'permanent', code: 'unexpected_error', detail };
   return failureForStatus(status, effect, {
     rateLimited: () => knownError('rate_limit_exceeded', reply, now) ?? { kind: 'transient' },
+    publicRefusals: [],
     serverDetail: detail,
   });
 }

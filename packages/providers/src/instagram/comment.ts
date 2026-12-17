@@ -4,6 +4,7 @@ import type { CommentPath } from '../_kit/items.ts';
 import { commentCreated, planComment, runComment } from '../_kit/meta-comment.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
 import { graph } from './graph-call.ts';
+import { PUBLISH_REFUSALS } from './graph-errors.ts';
 import { instagramManifest } from './manifest.ts';
 import { COMMENTS_SCOPE } from './oauth.ts';
 import type { Input } from './publish-input.ts';
@@ -22,6 +23,7 @@ export async function publishComment(
       url: graph.versioned(`${target}/comments`, input),
       schema: commentCreated,
       form: { message },
+      refusals: PUBLISH_REFUSALS,
     }),
   );
 }

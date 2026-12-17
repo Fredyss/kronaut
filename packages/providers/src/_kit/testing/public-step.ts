@@ -125,7 +125,7 @@ export const PROVIDERS: Readonly<Record<string, Provider>> = {
   },
 };
 
-export async function caught(step: Promise<unknown>): Promise<ProviderError> {
+async function caught(step: Promise<unknown>): Promise<ProviderError> {
   try {
     await step;
   } catch (error) {
@@ -234,7 +234,7 @@ export const PUBLISH_STEPS: Readonly<Record<string, Driver>> = {
 
 const MEDIA = { m1: { url: 'https://media.example.org/m1', bytes: new Uint8Array([1]) } };
 
-export interface InstagramRun {
+interface InstagramRun {
   readonly settled: Settled;
   readonly checkpoints: readonly ProviderState[];
 }

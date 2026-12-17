@@ -11,7 +11,7 @@ import { permanent } from '../_kit/failure.ts';
 import { readJson, send } from '../_kit/http.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
 import { beginPublicSend } from '../_kit/public-send.ts';
-import { graphBodyFailure, graphCall } from './graph.ts';
+import { graphBodyFailure, graphCall, PUBLISH_REFUSALS } from './graph.ts';
 import { reelPolling } from './manifest.ts';
 import { GRAPH_VERSION, graphUrl } from './oauth.ts';
 import {
@@ -179,7 +179,7 @@ export async function publishReel(ctx: PublishContext, input: Input): Promise<Pu
   await beginPublicSend(ctx, 'publish_reel', state);
   const url = graphUrl(`${page.id}/video_reels`, {});
   const init = formInit(finishFields(page, video, { text: item.text, ref }));
-  await graphCall(ctx, 'public', { url, init }, accepted);
+  await graphCall(ctx, 'public', { url, init, refusals: PUBLISH_REFUSALS }, accepted);
   return pending;
 }
 

@@ -2,6 +2,7 @@ import { type ProviderError, ProviderFailure, type StepEffect } from '@kronaut/c
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { BodyFailure } from '../_kit/call.ts';
+import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const DUPLICATE = /duplicate/i;
@@ -10,6 +11,10 @@ const PERMANENT_STATUS: ReadonlyMap<number, string> = new Map([
   [400, 'invalid_request'],
   [403, 'permission_missing'],
 ]);
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  { kind: 'rate_limited', status: 429, basis: { kind: 'documented', fact: 'L11 pf:369' } },
+];
 
 const envelope = z.looseObject({
   status: z.number().optional(),
@@ -81,6 +86,7 @@ export function failureFromBody(
         resetAt: nextUtcMidnight(now),
       }),
       known: () => rejection(status, body),
+      publicRefusals: PUBLIC_REFUSALS,
       unauthorized: () => ({ kind: 'auth_revoked' }),
       clientError: () => unexplained(status, body, effect),
       serverDetail: detailOf(status, body),

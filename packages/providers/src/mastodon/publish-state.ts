@@ -10,6 +10,7 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { retryAfter } from '../_kit/http.ts';
+import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 import { originOf, permanent } from './api.ts';
 import type { MastodonCredentials } from './connect.ts';
@@ -18,6 +19,17 @@ import type { MastodonSettings } from './manifest.ts';
 export type Input = PublishInput<MastodonCredentials, MastodonSettings>;
 
 const RATE_LIMIT_FALLBACK_MS = 5 * 60 * 1000;
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  {
+    kind: 'rate_limited',
+    status: 429,
+    basis: {
+      kind: 'unverified',
+      question: 'MA2 (pf:288) names the limits and headers, not the 429: does a 429 write nothing?',
+    },
+  },
+];
 
 export const remoteId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
@@ -80,6 +92,7 @@ export function failureOf(
         resetAt: resetAt(headers, ctx.now()),
       }),
       known: () => (status === 422 ? { kind: 'permanent', code: invalid } : undefined),
+      publicRefusals: PUBLIC_REFUSALS,
       unauthorized: () => ({ kind: 'auth_revoked' }),
       clientError: () => ({ kind: 'permanent', code: `http_${status}` }),
     }),

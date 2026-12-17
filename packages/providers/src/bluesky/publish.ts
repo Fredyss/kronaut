@@ -10,6 +10,7 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { unexpectedResponse } from '../_kit/failure.ts';
 import { retryAfter } from '../_kit/http.ts';
+import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 import { errorCode, type ResourceClient, type ResourceReply, resourceClient } from './dpop.ts';
 import { buildFacets, type Facet, facetSchema } from './facets.ts';
@@ -26,6 +27,16 @@ import { TID_PATTERN, tid } from './tid.ts';
 
 const XRPC_ERROR = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const RATE_LIMIT_FALLBACK_MS = 60_000;
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  { kind: 'rate_limited', status: 429, basis: { kind: 'documented', fact: 'pf:249' } },
+  {
+    kind: 'transient',
+    status: 401,
+    code: 'use_dpop_nonce',
+    basis: { kind: 'documented', fact: 'pf:230-231: retry once with the new nonce' },
+  },
+];
 
 const blobRef = z.object({
   $type: z.literal('blob'),
@@ -84,7 +95,10 @@ export function failureOf(
   const { status, headers } = reply.response;
   const raw = errorCode(reply.body);
   const detail = `http_${status}`;
+  const xrpcError = raw !== undefined && XRPC_ERROR.test(raw) ? raw : undefined;
   return failureForStatus(status, effect, {
+    publicRefusals: PUBLIC_REFUSALS,
+    networkCode: xrpcError,
     rateLimited: () => ({
       kind: 'rate_limited',
       scope: rateLimitScope(headers.get('ratelimit-policy')),
@@ -96,7 +110,7 @@ export function failureOf(
         : { kind: 'auth_expired' },
     clientError: () => ({
       kind: 'permanent',
-      code: raw !== undefined && XRPC_ERROR.test(raw) ? raw : detail,
+      code: xrpcError ?? detail,
     }),
     otherStatus: () => ({ kind: effect === 'public' ? 'ambiguous' : 'transient', detail }),
   });

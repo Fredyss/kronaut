@@ -10,6 +10,7 @@ import {
 } from './container-status.ts';
 import { createContainers } from './create-containers.ts';
 import { graph } from './graph-call.ts';
+import { PUBLISH_REFUSALS } from './graph-errors.ts';
 import { checkQuota, logConfigIssue } from './publish-container.ts';
 import { checkInput, type Input } from './publish-input.ts';
 import { recover } from './recover.ts';
@@ -19,6 +20,7 @@ const api: ContainerApi<Input> = {
   statusFields: STATUS_FIELDS,
   status: containerStatus,
   publishPath: 'media_publish',
+  publishRefusals: PUBLISH_REFUSALS,
   create: createContainers,
   recover,
   statusFailure,
