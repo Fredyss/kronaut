@@ -88,6 +88,17 @@ describe('youtube analytics', () => {
     });
   });
 
+  it('never ends the pulls of every video in a chunk because the whole request failed', async () => {
+    for (const status of [400, 403, 404]) {
+      const { result } = await analytics(
+        [{ url: `${STATS}a1,b2`, status, json: {} }],
+        ['a1', 'b2'],
+      );
+      expect(result.failed?.a1?.kind).toBe('transient');
+      expect(result.failed?.b2?.kind).toBe('transient');
+    }
+  });
+
   it('stops the channel on spent quota or a dead token', async () => {
     const quota = googleError(403, 'quotaExceeded', 'GET', `${STATS}a1`);
     expect(await caught(analytics([quota], ['a1']))).toMatchObject({
