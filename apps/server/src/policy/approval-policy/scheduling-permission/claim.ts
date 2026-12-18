@@ -9,9 +9,10 @@ import { decideSchedule } from './decide.ts';
 import { coverProblem } from './standing.ts';
 import { approvalStatus } from './status.ts';
 
-export interface ClaimAccessInput {
+export interface ClaimCoverInput {
   readonly workspaceId: string;
   readonly postId: string;
+  readonly destinationId: string;
   readonly bound: Bound<Principal> | null;
   readonly approvalRequestId: string | null;
   readonly standing: ClaimStanding | null;
@@ -21,59 +22,44 @@ export interface ClaimAccessInput {
     readonly locationId: string | null;
   };
   readonly now: Temporal.Instant;
+  readonly prove: () => Promise<ContentProof>;
+  readonly consentSchema: ConsentSchema | undefined;
 }
 
 export interface ClaimStanding {
   readonly standingId: string;
   readonly grantId: string | null;
-  readonly destinationId: string;
   readonly scheduledAt: Temporal.Instant;
 }
 
-export type ClaimAccess =
-  | { readonly kind: 'allowed' }
+export type ClaimCover =
+  | { readonly kind: 'covered'; readonly consent?: unknown }
   | { readonly kind: 'policy_denied' }
+  | { readonly kind: 'standing_voided'; readonly standingId: string }
   | { readonly kind: 'approval_voided' };
 
-export interface ClaimContentInput {
-  readonly workspaceId: string;
-  readonly destinationId: string;
-  readonly approvalRequestId: string | null;
-  readonly prove: () => Promise<ContentProof>;
-}
-
-export type ClaimContent = { readonly kind: 'allowed' } | { readonly kind: 'approval_voided' };
-
-export interface ClaimConsentInput extends ClaimContentInput {
-  readonly schema: ConsentSchema | undefined;
-}
-
-export type ClaimConsent =
-  | { readonly kind: 'allowed'; readonly consent?: unknown }
-  | { readonly kind: 'approval_voided' };
+type Access = { readonly kind: 'allowed' } | { readonly kind: 'policy_denied' | 'approval_voided' };
 
 const ALLOWED = { kind: 'allowed' } as const;
-const POLICY_DENIED: ClaimAccess = { kind: 'policy_denied' };
+const COVERED = { kind: 'covered' } as const;
+const POLICY_DENIED = { kind: 'policy_denied' } as const;
 const VOIDED = { kind: 'approval_voided' } as const;
 
-async function standingHolds(trx: TenantDb, workspaceId: string, standing: ClaimStanding) {
+async function standingHolds(trx: TenantDb, input: ClaimCoverInput, standing: ClaimStanding) {
   if (standing.grantId === null) return false;
   const problem = await coverProblem(trx, {
-    workspaceId,
+    workspaceId: input.workspaceId,
     standingId: standing.standingId,
     grantId: standing.grantId,
-    destinationId: standing.destinationId,
+    destinationId: input.destinationId,
     at: standing.scheduledAt,
   });
   return problem === null;
 }
 
-export async function checkClaimAccess(
-  trx: TenantDb,
-  input: ClaimAccessInput,
-): Promise<ClaimAccess> {
+async function checkAccess(trx: TenantDb, input: ClaimCoverInput): Promise<Access> {
   const { workspaceId, postId, bound, account, standing } = input;
-  if (standing !== null && !(await standingHolds(trx, workspaceId, standing))) return VOIDED;
+  if (standing !== null && !(await standingHolds(trx, input, standing))) return VOIDED;
   const lost = standing === null ? POLICY_DENIED : VOIDED;
   if (bound === null) return lost;
   const approval =
@@ -90,11 +76,8 @@ export async function checkClaimAccess(
   return decision.kind === 'allow' ? ALLOWED : lost;
 }
 
-export async function checkClaimContent(
-  trx: TenantDb,
-  input: ClaimContentInput,
-): Promise<ClaimContent> {
-  if (input.approvalRequestId === null) return ALLOWED;
+async function contentHolds(trx: TenantDb, input: ClaimCoverInput): Promise<boolean> {
+  if (input.approvalRequestId === null) return true;
   const bound = await trx
     .selectFrom('approval_request_destinations')
     .select('content_hash')
@@ -102,23 +85,32 @@ export async function checkClaimContent(
     .where('request_id', '=', input.approvalRequestId)
     .where('destination_id', '=', input.destinationId)
     .executeTakeFirst();
-  if (bound === undefined) return VOIDED;
+  if (bound === undefined) return false;
   const { hash } = await input.prove();
-  return hash.equals(bound.content_hash) ? ALLOWED : VOIDED;
+  return hash.equals(bound.content_hash);
 }
 
-export async function checkClaimConsent(
-  trx: TenantDb,
-  input: ClaimConsentInput,
-): Promise<ClaimConsent> {
-  if (input.schema === undefined) return ALLOWED;
+async function countedSettings(trx: TenantDb, input: ClaimCoverInput, schema: ConsentSchema) {
   const counted = await countedConsent(trx, {
     workspaceId: input.workspaceId,
     destinationId: input.destinationId,
     requestId: input.approvalRequestId,
     proof: await input.prove(),
   });
-  if (counted === undefined) return VOIDED;
-  const parsed = input.schema.safeParse(counted.settings);
-  return parsed.success ? { kind: 'allowed', consent: parsed.data } : VOIDED;
+  if (counted === undefined) return undefined;
+  const parsed = schema.safeParse(counted.settings);
+  return parsed.success ? { consent: parsed.data } : undefined;
+}
+
+export async function claimCover(trx: TenantDb, input: ClaimCoverInput): Promise<ClaimCover> {
+  const access = await checkAccess(trx, input);
+  if (access.kind === 'approval_voided' && input.standing !== null) {
+    return { kind: 'standing_voided', standingId: input.standing.standingId };
+  }
+  if (access.kind !== 'allowed') return POLICY_DENIED;
+  if (!(await contentHolds(trx, input))) return VOIDED;
+  const schema = input.consentSchema;
+  if (schema === undefined) return COVERED;
+  const settings = await countedSettings(trx, input, schema);
+  return settings === undefined ? VOIDED : { kind: 'covered', consent: settings.consent };
 }

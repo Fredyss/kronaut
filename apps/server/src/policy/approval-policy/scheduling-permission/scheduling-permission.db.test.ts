@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { CONTENT_HASH_V, type ContentHashInput, contentHash } from '@kronaut/compose';
+import { CONTENT_HASH_V } from '@kronaut/compose';
 import { decodePublicId, type GrantPrincipal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PostDto } from '../../../flow/posts/read/dto.ts';
@@ -11,15 +10,12 @@ import {
   accountA,
   create,
   db,
-  doc,
   draft,
   insertGrant,
   internal,
-  owner,
   ownerAuth,
   ownerId,
   requested,
-  SYSTEM,
   startPosts,
   stopPosts,
   TZ,
@@ -33,7 +29,7 @@ import {
   setPolicy,
 } from '../../../steps/approvals/testing.ts';
 import { schedulerPrincipal } from '../../../steps/publish/principal.ts';
-import { checkClaimAccess, checkClaimContent } from './claim.ts';
+import { claimCover } from './claim.ts';
 import type { SchedulingActor, SchedulingScope } from './decide.ts';
 import { checkAfterFreeze, checkBeforeFreeze, type Standing } from './scheduling.ts';
 
@@ -266,68 +262,50 @@ describe('checkAfterFreeze', () => {
   });
 });
 
-describe('claim checks', () => {
-  const account = (post: PostDto) => ({
-    id: scopeOf(post).units[0]?.socialAccountId ?? '',
-    brandId: null,
-    locationId: null,
-  });
+describe('claimCover', () => {
+  type Approved = Awaited<ReturnType<typeof approvedPost>>;
+  interface CoverCase {
+    readonly requestId?: string | null;
+    readonly lost?: boolean;
+    readonly hash?: Buffer;
+  }
 
-  async function access(post: PostDto, approvalRequestId: string | null, lost = false) {
+  async function cover(approved: Approved, cased: CoverCase = {}) {
+    const socialAccountId = scopeOf(approved.post).units[0]?.socialAccountId ?? '';
     return await tenant(async (trx) => {
       const actor = await ownerActor(trx);
-      return checkClaimAccess(trx, {
+      return claimCover(trx, {
         workspaceId,
-        postId: internal(post.id),
-        bound: lost ? null : { principal: actor.principal, accessScope: actor.accessScope },
-        approvalRequestId,
+        postId: internal(approved.post.id),
+        destinationId: approved.destination_id,
+        bound: cased.lost ? null : { principal: actor.principal, accessScope: actor.accessScope },
+        approvalRequestId: cased.requestId === undefined ? approved.request_id : cased.requestId,
         standing: null,
-        account: account(post),
+        account: { id: socialAccountId, brandId: null, locationId: null },
         now: NOW,
+        prove: async () => ({ hash: cased.hash ?? approved.content_hash, v: CONTENT_HASH_V }),
+        consentSchema: undefined,
       });
     });
   }
 
-  it('allows an approved request and denies a lost scheduler or a missing approval', async () => {
+  it('covers an approved request and denies a lost scheduler or a missing approval', async () => {
     const approved = await approvedPost();
-    expect(await access(approved.post, approved.request_id)).toEqual({ kind: 'allowed' });
-    expect(await access(approved.post, approved.request_id, true)).toEqual({
-      kind: 'policy_denied',
-    });
-    expect(await access(approved.post, null)).toEqual({ kind: 'policy_denied' });
+    expect(await cover(approved)).toEqual({ kind: 'covered' });
+    expect(await cover(approved, { lost: true })).toEqual({ kind: 'policy_denied' });
+    expect(await cover(approved, { requestId: null })).toEqual({ kind: 'policy_denied' });
   });
 
   it('voids content that differs from what the request was shown', async () => {
     const approved = await approvedPost();
-    const input: ContentHashInput = {
-      provider: 'fake',
-      account: account(approved.post).id,
-      publishType: 'post',
-      deliveryMode: 'auto',
-      language: null,
-      items: [{ role: 'main', doc: doc('Iný obsah'), docSchemaV: 1, media: [] }],
-      settings: {},
-    };
-    const content = (approvalRequestId: string | null) =>
-      tenant((trx) =>
-        checkClaimContent(trx, {
-          workspaceId,
-          destinationId: approved.destination_id,
-          approvalRequestId,
-          prove: async () => ({ hash: Buffer.from(await contentHash(input)), v: CONTENT_HASH_V }),
-        }),
-      );
-    expect(await content(null)).toEqual({ kind: 'allowed' });
-    expect(await content(approved.request_id)).toEqual({ kind: 'approval_voided' });
-    expect(await content(randomUUID())).toEqual({ kind: 'approval_voided' });
-    await owner.withActor(SYSTEM, async (trx) => {
-      await sql`set local session_replication_role = replica`.execute(trx);
-      await trx
-        .updateTable('approval_request_destinations')
-        .set({ content_hash: Buffer.from(await contentHash(input)) })
-        .where('request_id', '=', approved.request_id)
-        .execute();
+    expect(await cover(approved, { hash: OTHER_HASH })).toEqual({ kind: 'approval_voided' });
+  });
+
+  it('voids a request that does not name the destination', async () => {
+    const approved = await approvedPost();
+    await setPolicy({ mode: 'none' });
+    expect(await cover(approved, { requestId: randomUUID() })).toEqual({
+      kind: 'approval_voided',
     });
-    expect(await content(approved.request_id)).toEqual({ kind: 'allowed' });
   });
 });

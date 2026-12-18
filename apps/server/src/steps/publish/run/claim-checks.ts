@@ -2,11 +2,11 @@ import type { DestinationState, StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
+import type { ContentProof } from '../../../policy/approval-policy/content-proof.ts';
 import { APPROVAL_UNBOUND } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import {
-  checkClaimAccess,
-  checkClaimConsent,
-  checkClaimContent,
+  type ClaimCover,
+  claimCover,
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
 import { readFrozen } from '../../../records/frozen-content/read.ts';
 import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
@@ -80,12 +80,11 @@ function fail(scope: ClaimScope, code: string, message: string | null = null) {
 }
 
 function claimStanding(scope: ClaimScope) {
-  const { job, dest } = scope;
+  const { dest } = scope;
   if (dest.standing_approval_id === null || dest.scheduled_at === null) return null;
   return {
     standingId: dest.standing_approval_id,
     grantId: dest.scheduled_by_grant_id,
-    destinationId: job.id,
     scheduledAt: Temporal.Instant.fromEpochMilliseconds(dest.scheduled_at.getTime()),
   };
 }
@@ -98,7 +97,7 @@ async function voidStanding(scope: ClaimScope, standingId: string): Promise<Clai
 }
 
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {
-  const { deps, trx, job, post, dest } = scope;
+  const { trx, job, dest } = scope;
   if (dest.delivery_mode === 'reminder') return settle(scope, 'awaiting_manual', null);
   if (dest.late && !dest.main_confirmed) return settle(scope, 'failed', 'late_window_exceeded');
 
@@ -111,23 +110,38 @@ export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Acce
     .where('id', '=', account.provider_app_id)
     .executeTakeFirstOrThrow();
   if (providerApp.status !== 'active') return settle(scope, 'blocked', 'app_credentials_invalid');
+  return { kind: 'access', account };
+}
 
+interface CoverParts {
+  readonly account: ClaimAccount;
+  readonly entry: ProviderEntry;
+  readonly prove: () => Promise<ContentProof>;
+}
+
+async function checkCover(scope: ClaimScope, parts: CoverParts): Promise<ClaimCover> {
+  const { deps, trx, job, post, dest } = scope;
+  const { account } = parts;
   const now = deps.now();
   const scheduler = { userId: dest.scheduled_by_user_id, grantId: dest.scheduled_by_grant_id };
-  const access = await checkClaimAccess(trx, {
+  return await claimCover(trx, {
     workspaceId: job.workspaceId,
     postId: post.id,
+    destinationId: job.id,
     bound: await schedulerPrincipal(trx, job.workspaceId, scheduler, now),
     approvalRequestId: dest.approval_request_id,
     standing: claimStanding(scope),
     account: { id: account.id, brandId: account.brand_id, locationId: account.location_id },
     now,
+    prove: parts.prove,
+    consentSchema: parts.entry.manifest.consentSettings,
   });
-  if (access.kind === 'approval_voided' && dest.standing_approval_id !== null) {
-    return voidStanding(scope, dest.standing_approval_id);
-  }
-  if (access.kind !== 'allowed') return settle(scope, 'blocked', 'policy_denied');
-  return { kind: 'access', account };
+}
+
+function settleUncovered(scope: ClaimScope, cover: Exclude<ClaimCover, { kind: 'covered' }>) {
+  if (cover.kind === 'standing_voided') return voidStanding(scope, cover.standingId);
+  if (cover.kind === 'policy_denied') return settle(scope, 'blocked', 'policy_denied');
+  return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
 }
 
 export async function checkContent(
@@ -144,27 +158,11 @@ export async function checkContent(
   });
   if (frozen === undefined) return fail(scope, 'snapshot_invalid');
   const { resolved, prove } = frozen;
-
-  const claimed = {
-    workspaceId: job.workspaceId,
-    destinationId: job.id,
-    approvalRequestId: dest.approval_request_id,
-    prove,
-  };
-  const content = await checkClaimContent(trx, claimed);
-  if (content.kind === 'approval_voided') {
-    return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
-  }
-
   const entry = deps.providers.get(dest.provider);
   if (entry === undefined) return fail(scope, 'provider_unavailable');
-  const consent = await checkClaimConsent(trx, {
-    ...claimed,
-    schema: entry.manifest.consentSettings,
-  });
-  if (consent.kind === 'approval_voided') {
-    return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
-  }
+
+  const cover = await checkCover(scope, { account, entry, prove });
+  if (cover.kind !== 'covered') return settleUncovered(scope, cover);
   const prepared = await prepareInput(deps, trx, {
     workspaceId: job.workspaceId,
     publishType: dest.publish_type,
@@ -175,5 +173,5 @@ export async function checkContent(
   });
   if (prepared.kind === 'fail') return fail(scope, prepared.code, prepared.message);
   if (prepared.kind === 'no_credential') return settle(scope, 'blocked', 'account_needs_reauth');
-  return { kind: 'inputs', entry, prepared, resolved, consent: consent.consent };
+  return { kind: 'inputs', entry, prepared, resolved, consent: cover.consent };
 }
