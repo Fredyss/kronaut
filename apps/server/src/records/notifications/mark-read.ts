@@ -34,7 +34,7 @@ function decoded(body: z.output<typeof MarkReadBody>): MarkRead {
   return ids;
 }
 
-export const notificationMarkReadRoute = defineRoute({
+const notificationMarkReadRoute = defineRoute({
   id: 'notifications.mark_read',
   method: 'POST',
   path: '/v1/workspaces/:workspaceId/notifications/read',
@@ -48,7 +48,7 @@ export const notificationMarkReadRoute = defineRoute({
   tags: ['notifications'],
 });
 
-export async function markRead(trx: TenantDb, owner: Owner, body: MarkRead): Promise<number> {
+async function markRead(trx: TenantDb, owner: Owner, body: MarkRead): Promise<number> {
   const query = trx
     .updateTable('notifications')
     .set({ read_at: sql<Date>`now()` })

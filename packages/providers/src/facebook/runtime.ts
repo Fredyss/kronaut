@@ -33,7 +33,7 @@ import { verifyPost } from './verify.ts';
 const CREATE_CONTENT = 'CREATE_CONTENT';
 const TOKEN_CHECKS_AT_ONCE = 5;
 
-export const facebookCredentials = z.object({
+const facebookCredentials = z.object({
   accessToken: z.string().min(1),
   scopes: z.array(z.string()).optional(),
 });

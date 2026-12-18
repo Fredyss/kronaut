@@ -10,8 +10,8 @@ import type { Staging } from '../staging.ts';
 
 export const VIDEO_MAX_BYTES = 300 * 1000 * 1000;
 export const VIDEO_PART_SIZE = 8 * 1024 * 1024;
-export const UPLOAD_TTL_HOURS = 24;
-export const VIDEO_MIMES: readonly string[] = ['video/mp4', 'video/quicktime', 'video/webm'];
+const UPLOAD_TTL_HOURS = 24;
+const VIDEO_MIMES: readonly string[] = ['video/mp4', 'video/quicktime', 'video/webm'];
 
 export interface VideoUploadInput {
   readonly bytes: number;
@@ -32,7 +32,7 @@ export interface UploadTarget {
   readonly mediaId: string;
 }
 
-export function partCount(bytes: number): number {
+function partCount(bytes: number): number {
   return Math.ceil(bytes / VIDEO_PART_SIZE);
 }
 
@@ -48,7 +48,7 @@ function uploadClosed(): MediaError {
   });
 }
 
-export function checkVideoUpload(input: VideoUploadInput): string | null {
+function checkVideoUpload(input: VideoUploadInput): string | null {
   if (input.bytes > VIDEO_MAX_BYTES) {
     throw new MediaError('payload_too_large', 'video exceeds 300 MB', {
       details: [{ path: 'body.bytes', code: 'file_too_large' }],

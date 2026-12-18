@@ -36,7 +36,7 @@ export function ownerColumns(principal: Principal | null) {
   throw new HttpError('internal', 'No user or API key is bound to this request.');
 }
 
-export function ownerActor(row: Owned): Actor {
+function ownerActor(row: Owned): Actor {
   if (row.owner_user_id !== null) return { kind: 'user', id: row.owner_user_id };
   if (row.owner_grant_id !== null) return { kind: 'grant', id: row.owner_grant_id };
   throw new Error('an owned row has exactly one owner');

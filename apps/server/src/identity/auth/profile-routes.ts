@@ -14,7 +14,7 @@ import {
 } from './profile.ts';
 import type { AuthDeps } from './routes.ts';
 
-export const meUpdateRoute = defineRoute({
+const meUpdateRoute = defineRoute({
   id: 'auth.me_update',
   method: 'PATCH',
   path: '/v1/me',

@@ -16,7 +16,7 @@ import {
 import { publishPost } from './publish.ts';
 import { verifyPost } from './verify.ts';
 
-export { type BlueskyCredentials, blueskyCredentials } from './credentials.ts';
+export type { BlueskyCredentials } from './credentials.ts';
 
 export const blueskyRuntime: ProviderRuntime<BlueskyCredentials, BlueskySettings> = {
   id: 'bluesky',

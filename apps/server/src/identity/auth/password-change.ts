@@ -23,7 +23,7 @@ import {
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
 import { revokeOtherSessions } from './session.ts';
 
-export const passwordChangeRoute = defineRoute({
+const passwordChangeRoute = defineRoute({
   id: 'auth.password_change',
   method: 'POST',
   path: '/v1/auth/password/change',

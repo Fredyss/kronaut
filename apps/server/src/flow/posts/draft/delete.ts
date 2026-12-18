@@ -16,7 +16,7 @@ const LIVE: ReadonlySet<string> = new Set(['publishing', 'retry_wait', 'verifyin
 // A draft has no job or task to stop, so deleting one needs only posts:draft.
 const STOPPED = new Set([...CANCELABLE].filter((state) => state !== 'draft' && !LIVE.has(state)));
 
-export const postDeleteRoute = defineRoute({
+const postDeleteRoute = defineRoute({
   id: 'posts.delete',
   method: 'DELETE',
   path: '/v1/workspaces/:workspaceId/posts/:postId',

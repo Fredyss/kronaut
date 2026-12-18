@@ -23,7 +23,7 @@ export const mediaImportCreateRoute = defineRoute({
   tags: ['media'],
 });
 
-export const mediaImportGetRoute = defineRoute({
+const mediaImportGetRoute = defineRoute({
   id: 'media.import_get',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/media/imports/:importId',

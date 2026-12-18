@@ -62,7 +62,7 @@ export interface Source {
   readonly fence: CredentialVersion;
 }
 
-export async function loadSource(
+async function loadSource(
   trx: TenantDb,
   deps: PullDeps,
   channel: ChannelRef & { readonly entry: ProviderEntry },

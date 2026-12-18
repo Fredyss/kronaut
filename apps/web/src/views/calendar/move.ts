@@ -178,11 +178,6 @@ function moveError(error: unknown): string {
   }
 }
 
-export interface MoveOptions {
-  readonly back: Target | null;
-  onSettled?(moved: PostSummary | null): void;
-}
-
 export function useMove(workspaceId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -192,7 +187,11 @@ export function useMove(workspaceId: string) {
   const keyFor = useWriteKeys('create');
 
   const send = useCallback(
-    async (post: PostSummary, target: Target, options: MoveOptions) => {
+    async (
+      post: PostSummary,
+      target: Target,
+      options: { readonly back: Target | null; onSettled?(moved: PostSummary | null): void },
+    ) => {
       setMoved(null);
       const covered = coveredBy(post.destinations.filter((d) => d.state === 'scheduled'));
       setPending((current) => new Set(current).add(post.id));

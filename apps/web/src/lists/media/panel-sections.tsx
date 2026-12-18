@@ -15,7 +15,7 @@ import { type LibraryAsset, type UsagePost, usageQuery } from './queries.ts';
 import { AiBadge } from './tile.tsx';
 import type { AssetActions } from './use-asset-actions.ts';
 
-export const ALT_TEXT_MAX = 1500;
+const ALT_TEXT_MAX = 1500;
 
 interface SectionProps {
   readonly asset: LibraryAsset;

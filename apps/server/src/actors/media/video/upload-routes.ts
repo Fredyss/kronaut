@@ -11,7 +11,7 @@ import {
 import type { Staging } from '../staging.ts';
 import { completeUpload, createVideoUpload, receivePart, VIDEO_PART_SIZE } from './upload.ts';
 
-export const VIDEO_PART_ROUTE_ID = 'media.video_part';
+const VIDEO_PART_ROUTE_ID = 'media.video_part';
 
 export const MEDIA_BODY_LIMITS: Readonly<Record<string, number>> = {
   [MEDIA_UPLOAD_ROUTE_ID]: MEDIA_UPLOAD_BODY_LIMIT,
@@ -48,7 +48,7 @@ export const videoUploadRoute = defineRoute({
   tags: ['media'],
 });
 
-export const videoPartRoute = defineRoute({
+const videoPartRoute = defineRoute({
   id: VIDEO_PART_ROUTE_ID,
   method: 'PUT',
   path: '/v1/workspaces/:workspaceId/media/:mediaId/parts/:part',
@@ -65,7 +65,7 @@ export const videoPartRoute = defineRoute({
   tags: ['media'],
 });
 
-export const videoCompleteRoute = defineRoute({
+const videoCompleteRoute = defineRoute({
   id: 'media.video_complete',
   method: 'POST',
   path: '/v1/workspaces/:workspaceId/media/:mediaId/complete',
