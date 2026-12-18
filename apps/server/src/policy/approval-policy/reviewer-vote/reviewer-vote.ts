@@ -23,7 +23,7 @@ export type VoteRefusal =
   | 'reviewer_links_off'
   | 'invitee_is_member';
 
-export function snapshotAllows(snapshot: unknown, flag: string): boolean {
+function snapshotAllows(snapshot: unknown, flag: string): boolean {
   return (
     typeof snapshot === 'object' &&
     snapshot !== null &&

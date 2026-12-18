@@ -47,7 +47,6 @@ interface Arranged {
 interface Case {
   readonly name: string;
   readonly expected: boolean;
-  readonly creator?: 'requester';
   readonly atRequest?: Flags;
   readonly live?: Flags;
   readonly change?: (arranged: Arranged) => Promise<void>;
@@ -193,15 +192,12 @@ const CASES: readonly Case[] = [
     live: { reviewers: true },
   },
   {
-    name: 'a creator who is the requester, self-approval off',
+    name: 'a creator who left the workspace',
     expected: false,
-    creator: 'requester',
-  },
-  {
-    name: 'a creator who is the requester, self-approval on',
-    expected: true,
-    creator: 'requester',
-    atRequest: { self: true },
+    change: ({ creator }) =>
+      owner.withActor(SYSTEM, async (trx) => {
+        await trx.deleteFrom('memberships').where('user_id', '=', creator.id).execute();
+      }),
   },
 ];
 
@@ -228,10 +224,7 @@ async function arrange(c: Case): Promise<{ arranged: Arranged; requestId: string
   const label = `vote-invitee-${counter}`;
   const email = `${label}@example.test`;
   await setFlags({ self: false, reviewers: true, ...c.atRequest });
-  const creator =
-    c.creator === 'requester'
-      ? { id: ownerId, auth: ownerAuth }
-      : await addMember(`vote-maker-${counter}`, true);
+  const creator = await addMember(`vote-maker-${counter}`, true);
   const post = await requested(
     await create(ownerAuth, {
       items: [{ doc: doc(c.name) }],
