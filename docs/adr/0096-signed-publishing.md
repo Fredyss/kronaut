@@ -6,7 +6,7 @@
 - **Area:** Content & approval
 - **Amends:**
   - [ADR-0010](0010-per-destination-content-hash-and-canonicalisation.md): an approval is a sign-off over the hash.
-  - [ADR-0011](0011-schedule-bound-as-columns.md): a bound time is signed.
+  - [ADR-0011](0011-schedule-bound-as-columns.md): a bound time is signed, as wall time, zone and offset; tzdata updates still void nothing.
   - [ADR-0016](0016-client-review-links.md) and [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): a reviewer's approval needs the member's sign-off, and an edit in a deciding link's set needs a new one.
   - [ADR-0027](0027-frozen-scope-vocabulary.md) and [ADR-0028](0028-roles-and-the-approval-flag.md): signers and policy are signed by owners.
   - [ADR-0042](0042-approval-policy-defaults.md) and [ADR-0059](0059-approval-policy-from-the-destinations-brands.md): policy `none` still needs a sign-off, and the broker reads only signed policy.
@@ -48,7 +48,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - the content hash, which the broker recomputes from the frozen revision before sending;
   - the requester: a person, or a key and its sponsor (ADR-0077);
   - whether the content is agent-written (ADR-0012);
-  - the scheduled wall time, time zone and UTC offset, or `unbound` where the signed policy allows it;
+  - the scheduled wall time, time zone and UTC offset, or `unbound` where the signed policy allows it. The broker turns the wall time and zone into an instant under its current tzdata; the offset only picks between repeated wall times, so a tzdata update ends no sign-off;
   - the channels of the post's destinations when it is signed. Cancelling or removing a sibling destination leaves the entry matching, since a smaller set can only keep or loosen the combined policy; adding one ends it;
   - for a provider that needs consent (ADR-0087), the consent choices.
 
@@ -90,7 +90,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 **Who may sign**
 
 - **The signer chain belongs to the workspace,** and of the running services only the broker writes it.
-- **The break-glass CLI never writes the chain itself.** It writes a request with the database owner login into a table the app role can't read or write, and the broker takes it as a change that waits 24 hours behind the same notices as one from the app.
+- **The break-glass CLI never writes the chain itself.** It writes a request with the database owner login into a table the app role can't read or write, and the broker takes it as one from the app: a change that gives power waits 24 hours behind the same notices, and a withdrawal applies at once.
   - A new root it installs needs no old root's sign-off.
   - **Its passkey is enrolled on the broker, never through the app.** The broker mails the person named a one-time link to an enrolment page it serves on its own listener (ADR-0095), at a hostname of its own under the instance's public hostname, which the app never serves. A separate origin keeps the app's scripts and service workers off the page. The broker issues the challenge and checks the RP ID against the chain's RP ID, and the origin against its own hostname from its config (listed for Related Origin Requests after a domain move). The new key then waits 24 hours behind the usual notices.
 - **The root is the owner's first passkey,** accepted on first use. The broker emails its fingerprint and Settings shows it.
@@ -111,8 +111,9 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **Everything else applies at once:** rights on channels, every tightening, every withdrawal, and a workspace's first root with the policy signed alongside it.
 - **The broker announces each waiting change itself** at once, with its own mail login, to the owners and to the person named, at the addresses in effect. When an address changes, the old one is warned as well as the new one. It also tells a member and the owners when the member's last key is withdrawn.
 - **Losing owner status or a right is announced too,** at once, to the person and the owners. For 24 hours after losing owner status, the person still gets the owners' notices, with their withdraw links.
-- **The 24 hours start once every notice is accepted or dropped,** and at least one was accepted. Until then the change keeps waiting and the broker keeps trying; it never takes effect unannounced.
-  - A recipient whose mail server rejects the notice for good, or keeps failing for 24 hours (a tuning value), is dropped for that change. The broker tells the other recipients and the person named.
+- **The 24 hours start once every notice is accepted or dropped,** and an owner other than the signer and the person named accepted one. In a workspace with no such owner, the sole owner's notice must be accepted. Until then the change keeps waiting and the broker keeps trying; it never takes effect unannounced.
+  - A recipient whose mail server rejects the notice for good, or keeps failing for 24 hours (a tuning value), is dropped for that change. The broker tells the recipients it reached.
+  - When no owner's notice that counts can be accepted, the change ends as withdrawn. The broker records why, and `doctor` and the app show it; it can be signed again once the mail works. An owner whose mail can't be reached can be removed, which applies at once.
 - **Each notice carries a withdraw link** that the broker serves on its own public listener and hostname, which the app never serves. So a person can stop the change even while the app is compromised.
   - The link opens a confirm page, and only its confirm withdraws, so a mail scanner that opens links withdraws nothing. It works until the change takes effect.
 
