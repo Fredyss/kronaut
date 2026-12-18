@@ -10,10 +10,11 @@
   },
   "scripts": {
     "check": "biome check . && jscpd && tsc -b && vitest run && pnpm licenses:check",
-    "gate": "pnpm check && pnpm gen:check && node tools/adr-check/check.ts && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
+    "gate": "pnpm check && pnpm gen:check && node tools/adr-check/check.ts && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow && pnpm fallow:repo",
     "lint": "biome check .",
     "dup": "jscpd --reporters console",
-    "fallow": "fallow audit --gate all && fallow dead-code",
+    "fallow": "fallow audit --gate all",
+    "fallow:repo": "fallow dead-code && fallow dead-code --unused-exports -c .fallowrc.unused-exports.json",
     "format": "biome check --write .",
     "typecheck": "tsc -b",
     "test": "vitest run",
