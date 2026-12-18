@@ -5,7 +5,7 @@ import { isTesting } from './structure.ts';
 
 const DEFINED_IN = 'apps/web/src/base/api/write-key.ts';
 const WEB_SOURCE = /^apps\/web\/src\/.*\.tsx?$/;
-const KEYS_A_WRITE = /\b(?:useWriteKeys?|writeKey)\s*\(/g;
+const KEYS_A_WRITE = /\b(?:useWriteKeys?|writeKey|useKeyedWrite)\s*\(/g;
 const RUNS_CONTRACT = /\bwriteContract\s*\(/g;
 const COMMENT = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 

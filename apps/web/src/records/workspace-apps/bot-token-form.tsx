@@ -1,5 +1,6 @@
 import { Button, TextField } from '@kronaut/ui';
 import { type FormEvent, useState } from 'react';
+import { editing, Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { workspaceAppErrors } from './errors.ts';
 import { useSaveBotToken } from './writes.ts';
@@ -33,7 +34,8 @@ export function BotTokenForm({ workspaceId, provider, name, onClose }: BotTokenF
     setToken('');
     onClose?.();
   });
-  const errors = save.error === null ? {} : workspaceAppErrors(save.error);
+  const lost = save.failure?.class === 'ambiguous';
+  const errors = save.error === null || lost ? {} : workspaceAppErrors(save.error);
   const replacing = onClose !== undefined;
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -58,8 +60,9 @@ export function BotTokenForm({ workspaceId, provider, name, onClose }: BotTokenF
         maxLength={TOKEN_MAX}
         disabled={save.isPending}
         error={errors.botToken ?? errors.form}
-        onValueChange={setToken}
+        onValueChange={editing(save, setToken)}
       />
+      <Unconfirmed write={save} />
       <div className="flex flex-wrap justify-end gap-2">
         {replacing ? (
           <Button type="button" variant="ghost" disabled={save.isPending} onClick={onClose}>

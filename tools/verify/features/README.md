@@ -10,5 +10,6 @@ One file per feature an agent can drive. Each has the same four sections: what i
 - [Approvals](./approvals.md): the approval rule, a request and the decision on the post page.
 - [Source code link](./source-code-link.md): the link to the instance's source under Settings.
 - [Review page](./review-page.md): what a review link's invitee sees, and their comments.
+- [Write outcome](./write-outcome.md): a save whose answer is lost, "Not confirmed", and a retry that doesn't write twice.
 
 `pnpm check` fails when a feature file lacks a section, the list above misses a file, or a feature and its drive don't come in pairs.

@@ -1,10 +1,7 @@
 import { linkShortenerConnect, linkShortenerRemove, linkShortenerUpdate } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type Shortener, type ShortenerProvider, shortenerKey } from './queries.ts';
 
@@ -15,15 +12,6 @@ export interface ShortenerDraft {
   readonly apiKey: string;
 }
 
-function useStore(workspaceId: string) {
-  const queryClient = useQueryClient();
-  const queryKey = shortenerKey(workspaceId);
-  return {
-    put: (shortener: Shortener | null) => queryClient.setQueryData(queryKey, shortener),
-    settled: () => queryClient.invalidateQueries({ queryKey }),
-  };
-}
-
 function shared(draft: ShortenerDraft) {
   const domain = draft.domain.trim();
   return {
@@ -32,60 +20,67 @@ function shared(draft: ShortenerDraft) {
   };
 }
 
-export function useSaveShortener(workspaceId: string, connected: boolean, onDone: () => void) {
-  const client = useApiClient();
-  const store = useStore(workspaceId);
-  const create = useWriteKey('create');
-  const update = useWriteKey('replace');
-  const key = connected ? update : create;
-  return useMutation({
-    mutationFn: async (draft: ShortenerDraft): Promise<Shortener> => {
-      const path = { workspaceId };
-      const apiKey = draft.apiKey.trim();
-      if (connected) {
-        const body = { ...shared(draft), ...(apiKey === '' ? {} : { apiKey }) };
-        return (
-          await key.send({ path, body }, (keyed) => linkShortenerUpdate({ client, ...keyed }))
-        ).data;
-      }
-      const body = { ...shared(draft), provider: draft.provider, apiKey };
-      return (await key.send({ path, body }, (keyed) => linkShortenerConnect({ client, ...keyed })))
-        .data;
-    },
-    onError: (error) => key.failed(error),
-    onSuccess: (shortener) => {
-      key.done();
-      store.put(shortener);
-      toast(
-        connected
-          ? settingsText.settings_short_links_saved()
-          : settingsText.settings_short_links_connected(),
-      );
+function useStored(workspaceId: string, onDone: () => void) {
+  const queryClient = useQueryClient();
+  const queryKey = shortenerKey(workspaceId);
+  return {
+    refresh: () => [queryKey],
+    saved: (shortener: Shortener | null, text: string) => {
+      queryClient.setQueryData(queryKey, shortener);
+      toast(text);
       onDone();
     },
-    onSettled: store.settled,
-  });
+  };
+}
+
+export function useSaveShortener(workspaceId: string, connected: boolean, onDone: () => void) {
+  const { refresh, saved } = useStored(workspaceId, onDone);
+  const path = { workspaceId };
+  const update = useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (draft: ShortenerDraft) => {
+        const apiKey = draft.apiKey.trim();
+        return { path, body: { ...shared(draft), ...(apiKey === '' ? {} : { apiKey }) } };
+      },
+      route: (client, keyed) => linkShortenerUpdate({ client, ...keyed }),
+    },
+    {
+      refresh,
+      done: (shortener) => saved(shortener, settingsText.settings_short_links_saved()),
+      report: 'inline',
+    },
+  );
+  const create = useKeyedWrite(
+    {
+      kind: 'create',
+      request: (draft: ShortenerDraft) => ({
+        path,
+        body: { ...shared(draft), provider: draft.provider, apiKey: draft.apiKey.trim() },
+      }),
+      route: (client, keyed) => linkShortenerConnect({ client, ...keyed }),
+    },
+    {
+      refresh,
+      done: (shortener) => saved(shortener, settingsText.settings_short_links_connected()),
+      report: 'inline',
+    },
+  );
+  return connected ? update : create;
 }
 
 export function useRemoveShortener(workspaceId: string, onDone: () => void) {
-  const client = useApiClient();
-  const store = useStore(workspaceId);
-  const key = useWriteKey('delete');
-  return useMutation({
-    mutationFn: async () => {
-      const path = { workspaceId };
-      await key.send({ path }, (keyed) => linkShortenerRemove({ client, ...keyed }));
+  const { refresh, saved } = useStored(workspaceId, onDone);
+  return useKeyedWrite(
+    {
+      kind: 'delete',
+      request: () => ({ path: { workspaceId } }),
+      route: (client, keyed) => linkShortenerRemove({ client, ...keyed }),
     },
-    onSuccess: () => {
-      key.done();
-      store.put(null);
-      toast(settingsText.settings_short_links_removed());
-      onDone();
+    {
+      refresh,
+      done: () => saved(null, settingsText.settings_short_links_removed()),
+      report: 'toast',
     },
-    onError: (error) => {
-      key.failed(error);
-      if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
-    },
-    onSettled: store.settled,
-  });
+  );
 }

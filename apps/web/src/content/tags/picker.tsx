@@ -3,7 +3,9 @@ import { Label, toast } from '@kronaut/ui';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
+import { errorCode, errorStatus } from '../../base/api/errors.ts';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
+import type { Says } from '../../base/api/write-failure.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { type Post, postsKey } from '../../records/posts/queries.ts';
@@ -14,6 +16,7 @@ import {
   MAX_POST_TAGS,
   type PostTag,
   TAG_NAME_MAX,
+  TAG_SAYS,
   type TagOption,
   tagError,
   tagOptions,
@@ -26,20 +29,15 @@ export { TagDots } from './dots.tsx';
 export {
   TAG_COLORS,
   TAG_NAME_MAX,
+  TAG_SAYS,
   type Tag,
   type TagColor,
-  tagError,
   tagsKey,
   tagsQuery,
 } from './tags.ts';
 
 function reportFailure(error: unknown): void {
   if (errorStatus(error) !== 401) toast(tagError(error), 'destructive');
-}
-
-function reportCreateFailure(error: unknown): void {
-  if (detailCodes(error).includes('out_of_scope')) toast(m.tags_out_of_scope(), 'destructive');
-  else reportFailure(error);
 }
 
 type TagsQuery = ReturnType<typeof tagsQuery>;
@@ -49,32 +47,37 @@ async function existingTag(queryClient: QueryClient, query: TagsQuery, name: str
   return tags.find((tag) => tag.name.toLowerCase() === name.toLowerCase());
 }
 
+const CREATE_SAYS: Says = {
+  ...TAG_SAYS,
+  details: { out_of_scope: () => m.tags_out_of_scope() },
+};
+
 export function useCreateTag(workspaceId: string) {
-  const client = useApiClient();
   const queryClient = useQueryClient();
   // The picker outlives each create, so the key needs a time limit. Tag names are unique, so a
   // re-create after the window is refused with tag_exists; when the list shows that tag (a member
   // restricted to some posts sees only tags in use), it is the answer, else the refusal stands.
-  const key = useWriteKey('repeatable-create');
-  return useMutation({
-    mutationFn: async (name: string) => {
-      const request = { path: { workspaceId }, body: { name, color: FIRST_COLOR } };
-      try {
-        return (await key.send(request, (keyed) => tagsCreate({ client, ...keyed }))).data;
-      } catch (error) {
-        if (errorCode(error) !== 'tag_exists') throw error;
-        const known = await existingTag(queryClient, tagsQuery(client, workspaceId), name);
-        if (known === undefined) throw error;
-        return known;
-      }
+  return useKeyedWrite(
+    {
+      kind: 'repeatable-create',
+      request: (name: string) => ({ path: { workspaceId }, body: { name, color: FIRST_COLOR } }),
+      route: async (client, keyed) => {
+        try {
+          return await tagsCreate({ client, ...keyed });
+        } catch (error) {
+          if (errorCode(error) !== 'tag_exists') throw error;
+          const known = await existingTag(
+            queryClient,
+            tagsQuery(client, workspaceId),
+            keyed.body.name,
+          );
+          if (known === undefined) throw error;
+          return { data: known };
+        }
+      },
     },
-    onSuccess: () => key.done(),
-    onError: (error) => {
-      key.failed(error);
-      reportCreateFailure(error);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: tagsKey(workspaceId) }),
-  });
+    { refresh: () => [tagsKey(workspaceId)], report: 'toast', says: CREATE_SAYS },
+  );
 }
 
 function Chip({

@@ -7,7 +7,7 @@ import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { type NotificationList, notificationsKey } from './queries.ts';
 
-export type MarkReadBody = NotificationsMarkReadData['body'];
+type MarkReadBody = NotificationsMarkReadData['body'];
 
 export function useMarkRead(workspaceId: string) {
   const client = useApiClient();
@@ -21,16 +21,16 @@ export function useMarkRead(workspaceId: string) {
           notificationsMarkRead({ client, ...keyed }),
         )
       ).data,
-    onSuccess: async ({ unread }) => {
+    onSuccess: ({ unread }) => {
       key.done();
       queryClient.setQueryData<NotificationList>(queryKey, (list) =>
         list === undefined ? list : { ...list, unread },
       );
-      await queryClient.invalidateQueries({ queryKey });
     },
     onError: (error) => {
       key.failed(error);
       if (!isUnauthenticated(error)) toast(m.notifications_mark_failed(), 'destructive');
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }

@@ -293,3 +293,41 @@ describe('saving a new post', () => {
     expect(patches).toBe(2);
   });
 });
+
+describe('a refused save of a draft made in this session', () => {
+  const refusedWith = (code: string): Stub => {
+    return ({ line }) =>
+      line.startsWith('PATCH')
+        ? Response.json({ error: { code, message: '' } }, { status: 409 })
+        : undefined;
+  };
+
+  async function saveTwice(code: string) {
+    const { client, sent } = stubbed(refusedWith(code));
+    const submit = createSubmitter(client, 'ws_1');
+    await submit(input('Hello', { when: { mode: 'draft' } }));
+    const error = await submit(input('Edited', { when: { mode: 'draft' } })).catch(
+      (caught: unknown) => caught,
+    );
+    return { error, lines: sent.map((call) => call.line) };
+  }
+
+  it('reads and resends only on a stale version', async () => {
+    const { lines } = await saveTwice('version_conflict');
+    expect(lines).toEqual([
+      'POST /v1/workspaces/ws_1/posts',
+      `PATCH ${POST_PATH}`,
+      `GET ${POST_PATH}`,
+      `PATCH ${POST_PATH}`,
+    ]);
+  });
+
+  it.each(['not_editable', 'destination_live', 'conflict', 'idempotency_key_reused'])(
+    'sends one PATCH and reads nothing on %s',
+    async (code) => {
+      const { error, lines } = await saveTwice(code);
+      expect(lines).toEqual(['POST /v1/workspaces/ws_1/posts', `PATCH ${POST_PATH}`]);
+      expect(error).toMatchObject({ step: 'update', cause: { code } });
+    },
+  );
+});

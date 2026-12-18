@@ -7,6 +7,7 @@ import { composer } from './composer.ts';
 import { reviewPage } from './review-page.ts';
 import { sourceCodeLink } from './source-code-link.ts';
 import type { Drive } from './support.ts';
+import { writeOutcome } from './write-outcome.ts';
 
 export const drives: Readonly<Record<string, Drive>> = {
   composer,
@@ -17,4 +18,5 @@ export const drives: Readonly<Record<string, Drive>> = {
   approvals,
   'source-code-link': sourceCodeLink,
   'review-page': reviewPage,
+  'write-outcome': writeOutcome,
 };

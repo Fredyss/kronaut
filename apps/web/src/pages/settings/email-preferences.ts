@@ -7,6 +7,7 @@ import {
 import { toast } from '@kronaut/ui';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
+import { isUnauthenticated } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 
@@ -25,7 +26,7 @@ export function emailPreferencesQuery(client: Client, workspaceId: string) {
   });
 }
 
-export interface EmailToggle {
+interface EmailToggle {
   readonly key: keyof EmailPreferences;
   readonly on: boolean;
 }
@@ -59,7 +60,7 @@ export function useSaveEmailPreferences(workspaceId: string) {
     onError: (error, toggle) => {
       writeKey.failed(error);
       flip({ key: toggle.key, on: !toggle.on });
-      toast(settingsText.settings_email_failed(), 'destructive');
+      if (!isUnauthenticated(error)) toast(settingsText.settings_email_failed(), 'destructive');
     },
   });
 }

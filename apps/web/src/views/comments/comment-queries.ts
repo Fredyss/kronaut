@@ -100,6 +100,9 @@ export function useAddComment(workspaceId: string, postId: string) {
       // A refetch of the loaded pages would drop the new comment while its own page isn't loaded.
       return more ? undefined : queryClient.invalidateQueries({ queryKey });
     },
-    onError: (error) => key.failed(error),
+    onError: (error) => {
+      key.failed(error);
+      return queryClient.invalidateQueries({ queryKey: commentsKey(workspaceId, postId) });
+    },
   });
 }

@@ -41,9 +41,7 @@ export function useImportRun(workspaceId: string) {
     onError: (error) => {
       key.failed(error);
     },
-    onSuccess: async () => {
-      key.done();
-      await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
-    },
+    onSuccess: () => key.done(),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) }),
   });
 }

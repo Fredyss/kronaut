@@ -8,9 +8,10 @@ import {
   errorStatus,
   needsReauth,
 } from '../../base/api/errors.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { browserTimeZone } from '../../base/locale/browser.ts';
 import { useLocale } from '../../base/locale/context.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { PasswordDialog } from '../../records/auth/password-dialog.tsx';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';

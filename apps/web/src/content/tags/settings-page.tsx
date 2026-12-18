@@ -8,12 +8,11 @@ import {
   SettingsPage,
   toast,
 } from '@kronaut/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorStatus } from '../../base/api/errors.ts';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
-import { useWriteKey } from '../../base/api/write-key.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { NameField } from '../../base/ui/name-field.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
@@ -21,10 +20,10 @@ import { postsKey } from '../../records/posts/queries.ts';
 import {
   TAG_COLORS,
   TAG_NAME_MAX,
+  TAG_SAYS,
   type Tag,
   type TagColor,
   TagDots,
-  tagError,
   tagsKey,
   tagsQuery,
 } from './picker.tsx';
@@ -34,50 +33,38 @@ interface TagChange {
   readonly color?: TagColor;
 }
 
-function reportFailure(error: unknown): void {
-  if (errorStatus(error) !== 401) toast(tagError(error), 'destructive');
-}
-
 export function useTagWrites(workspaceId: string, tagId: string, onDeleted: () => void) {
-  const client = useApiClient();
-  const queryClient = useQueryClient();
   const path = { workspaceId, tagId };
-  const settled = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: tagsKey(workspaceId) }),
-      queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) }),
-    ]);
-  const updateKey = useWriteKey('replace');
-  const removeKey = useWriteKey('delete');
-  const update = useMutation({
-    mutationFn: async (body: TagChange) => {
-      await updateKey.send({ path, body }, (keyed) => tagsUpdate({ client, ...keyed }));
+  const refresh = () => [tagsKey(workspaceId), postsKey(workspaceId)];
+  const update = useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (body: TagChange) => ({ path, body }),
+      route: (client, keyed) => tagsUpdate({ client, ...keyed }),
     },
-    onSuccess: () => {
-      updateKey.done();
-      toast(settingsText.settings_tag_saved());
+    {
+      refresh,
+      done: () => toast(settingsText.settings_tag_saved()),
+      report: 'toast',
+      says: TAG_SAYS,
     },
-    onError: (error) => {
-      updateKey.failed(error);
-      reportFailure(error);
+  );
+  const remove = useKeyedWrite(
+    {
+      kind: 'delete',
+      request: () => ({ path }),
+      route: (client, keyed) => tagsDelete({ client, ...keyed }),
     },
-    onSettled: settled,
-  });
-  const remove = useMutation({
-    mutationFn: async () => {
-      await removeKey.send({ path }, (keyed) => tagsDelete({ client, ...keyed }));
+    {
+      refresh,
+      done: () => {
+        toast(settingsText.settings_tag_deleted());
+        onDeleted();
+      },
+      report: 'toast',
+      says: TAG_SAYS,
     },
-    onSuccess: () => {
-      removeKey.done();
-      toast(settingsText.settings_tag_deleted());
-      onDeleted();
-    },
-    onError: (error) => {
-      removeKey.failed(error);
-      reportFailure(error);
-    },
-    onSettled: settled,
-  });
+  );
   return { update, remove };
 }
 
