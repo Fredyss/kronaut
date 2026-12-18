@@ -7,13 +7,13 @@
 - **Amends:**
   - [ADR-0010](0010-per-destination-content-hash-and-canonicalisation.md): an approval is a sign-off over the hash.
   - [ADR-0011](0011-schedule-bound-as-columns.md): a bound time is signed.
-  - [ADR-0016](0016-client-review-links.md) and [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): a reviewer's approval needs the member's sign-off.
+  - [ADR-0016](0016-client-review-links.md) and [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): a reviewer's approval needs the member's sign-off, and an edit in a deciding link's set needs a new one.
   - [ADR-0027](0027-frozen-scope-vocabulary.md) and [ADR-0028](0028-roles-and-the-approval-flag.md): signers and policy are signed by owners.
   - [ADR-0042](0042-approval-policy-defaults.md) and [ADR-0059](0059-approval-policy-from-the-destinations-brands.md): policy `none` still needs a sign-off, and the broker reads only signed policy.
-  - [ADR-0058](0058-short-links-swapped-in-at-the-first-claim.md): the broker makes the swap.
+  - [ADR-0058](0058-short-links-swapped-in-at-the-first-claim.md): the broker makes the swap, and a channel's shortener is signed policy.
   - [ADR-0077](0077-key-sponsor-is-the-requester-for-self-approval.md): the requester is signed.
   - [ADR-0084](0084-standing-approval-for-an-api-key.md): a standing approval is a signed grant that waits 24 hours and whose cap the broker counts.
-  - [ADR-0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md): what a missing sign-off does.
+  - [ADR-0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md): what a missing sign-off does, and that new sign-offs are a way out of `blocked`.
   - [ADR-0087](0087-tiktok-posts-need-a-persons-consent.md): consent is signed.
   - [ADR-0095](0095-credential-broker.md): the broker gets its own mail login and one withdraw-only public route.
 - **Enforced by:** nothing yet. Planned:
@@ -39,7 +39,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **The broker stores the statement and the raw assertion,** and re-checks them itself against the stored public key, the RP ID and the origin.
 - **The RP ID is the hostname of the instance's public URL when its first passkey is enrolled.**
   - WebAuthn needs HTTPS and a domain name, not an IP address.
-  - **Moving to a new domain:** passkeys keep working only while the old domain serves `/.well-known/webauthn` for the new origin (Related Origin Requests); the RP ID stays the old hostname. Otherwise everyone enrols again under a new root.
+  - **Moving to a new domain:** passkeys keep working only while the old domain serves `/.well-known/webauthn` for the new origin (Related Origin Requests); the RP ID stays the old hostname. Otherwise the break-glass CLI installs a new root, which waits like any root change, and everyone enrols again under it.
 
 **What is signed**
 
@@ -47,7 +47,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - the destination, the post and the channel;
   - the content hash, which the broker recomputes from the frozen revision before sending;
   - the requester: a person, or a key and its sponsor (ADR-0077);
-  - the scheduled wall time and time zone, or `unbound` where the signed policy allows it;
+  - the scheduled wall time, time zone and UTC offset, or `unbound` where the signed policy allows it;
   - the channels of the post's destinations when it is signed;
   - for a provider that needs consent (ADR-0087), the consent choices.
 
@@ -58,33 +58,36 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **Signer entry:** a member's rights, signed by an owner.
   - **Holds:** whether they are an owner, per channel whether they may schedule, approve or both, and the address the broker sends their security notices to.
   - **Rights belong to the member, not to one key.** An entry accepted later replaces older ones for all their keys.
-  - **Timing:** an entry that makes someone an owner or changes their address waits as a whole; any other entry applies at once and cancels the member's older entries that are still waiting.
-- **Key:** one public key added to a member. While the member holds no key, in effect or waiting, an owner signs it; otherwise one of the member's own keys does. Removing a key is a withdrawal.
-- **Policy:** per brand, the fields of ADR-0042 and ADR-0059, plus whether an approval may leave the time unbound, and which brand each channel belongs to.
+  - **Timing:** the parts of an entry that make someone an owner or change their address wait; its other parts apply at once. An entry that applies at once cancels the member's waiting entries, and the broker tells the people their notice went to.
+- **Key:** one public key added to a member. While the member holds no key, in effect or waiting, an owner signs it; otherwise one of the member's own keys that is in effect does. A waiting key signs nothing. Removing a key is a withdrawal, and it withdraws the waiting keys it signed.
+- **Policy:** per brand, the fields of ADR-0042 and ADR-0059, plus whether an approval may leave the time unbound, which brand each channel belongs to, and each channel's shortener (ADR-0058: provider, API base URL and domain). A new or changed shortener counts as a loosening.
 - **Root change:** a new root, signed by the old one.
 
 **What the broker trusts**
 
-- **Only signed statements.** It never reads policy, signers, owners, brand membership, requesters or notice addresses from the app's tables.
-- **Its own clock, never a time the app reports.** A sign-off covers a send only near its signed time; a grant only inside its window.
+- **Only signed statements.** It never reads policy, signers, owners, brand membership, requesters, shorteners or notice addresses from the app's tables.
+  - A channel with no signed policy gets ADR-0059's strictest default. A member with no signed right on a channel can't sign for it; adding the right applies at once.
+- **Its own clock, never a time the app reports.** A sign-off matches a destination whose scheduled time is within the reschedule tolerance of the signed time, and covers its send only until the late limit after the signed time, by the broker's clock. A grant covers only inside its window.
 - **A `public` step goes out only when its destination is covered,** by either of:
   - **sign-offs** that name it, with a matching post, channel, recomputed content hash and consent, meeting the signed policy combined over the post's signed channels as ADR-0059 combines it:
-    - under `none`, one member who may schedule;
-    - under `required`, as many distinct members as the policy asks, each allowed to approve;
-    - a member counts once, and self-approval follows the signed policy and requester;
+    - under `none`, one member who may schedule, or one who may approve when the requester is a key (ADR-0012); the requester's own sign-off is enough;
+    - under `required`, as many distinct members as the policy asks, each allowed to approve, with self-approval as the signed policy allows;
+    - a member counts once;
   - **a live grant**, under ADR-0084's conditions, checked against signed statements.
-- **Only the newest version counts.** A version is a destination's content hash, its time and its channels. A sign-off over a version the broker accepted later ends the sign-offs over every other version of that destination, so reverting a post brings no old sign-off back. A sign-off also stops counting when the destination no longer matches it, with a move within the reschedule tolerance allowed. Sign-offs over the same version add up toward the approval count.
-- **Each `public` step is sent at most once** (ADR-0095). A send again after `unconfirmed` needs a new sign-off.
+- **Only the newest version counts.** A version is a destination's content hash, its channels, its requester and its time, where times within the reschedule tolerance of each other count as one. A sign-off over a version the broker accepted later ends the sign-offs over every other version of that destination, so reverting a post brings no old sign-off back. A sign-off also stops counting when the destination no longer matches it. Sign-offs over the same version add up toward the approval count.
+- **A `public` step is sent again only as ADR-0095 allows.** A send again after `unconfirmed` needs a new sign-off; the broker's own retries run on the sign-offs that covered the first send.
 - **Withdrawing needs no sign-off,** because refusing to publish is always safe. It covers a cancel, an unschedule, an edit, a revoked grant, a removed signer and a revoked passkey.
   - The root and the last owner leave only through a root change or the break-glass CLI.
-  - An empty chain never takes a new root through the app.
+  - A chain that once had a root never takes a new one through the app.
 - **Short links (ADR-0058):** the broker calls the shortener and records the mapping itself.
 - **Never signs off:** an API key, an agent, an MCP tool, a reviewer or the worker.
 - **Review links:** the member who makes or updates a deciding link signs off its posts. That is the member's vote, counted once with the reviewer's (ADR-0090). A reviewer's decision is the client's agreement, never a sign-off.
+  - An edit to a post in the set asks that member for a new sign-off. Until they give it, the reviewer's approval of the new version releases nothing, and the link and the app say so.
 
 **Who may sign**
 
-- **The signer chain belongs to the workspace,** and only the broker writes it.
+- **The signer chain belongs to the workspace,** and of the running services only the broker writes it.
+- **The break-glass CLI never writes the chain itself.** It hands the broker a change, which waits 24 hours behind the same notices as one from the app.
 - **The root is the owner's first passkey,** accepted on first use. The broker emails its fingerprint and Settings shows it.
 - **An owner signs every signer entry and every policy change.** A person's further key is signed by one of their own keys and gets exactly that member's rights.
 - **Lost every passkey:** the lost keys are withdrawn first, so the member holds none, and then an owner signs their new key. An owner who lost theirs is entered by another owner, or else by the break-glass CLI. The owner who holds the root comes back only through the break-glass CLI, since the root changes only with the old root's sign-off.
@@ -99,17 +102,21 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - a policy change that loosens anything;
   - every grant.
 
-  Each takes effect 24 hours after the broker accepts it.
+  Each takes effect 24 hours after its notices go out (below).
 - **Everything else applies at once:** rights on channels, every tightening, every withdrawal, and a workspace's first root with the policy signed alongside it.
-- **The broker announces each waiting change itself** at once, with its own mail login, to the owners and to the person named, at the addresses in effect. When an address changes, the old one is warned as well as the new one.
-- **Each notice carries a one-time withdraw link** that the broker serves on its own public route, which can only withdraw. So a person can stop the change even while the app is compromised.
+- **The broker announces each waiting change itself** at once, with its own mail login, to the owners and to the person named, at the addresses in effect. When an address changes, the old one is warned as well as the new one. It also tells a member and the owners when the member's last key is withdrawn.
+- **The 24 hours start only once the broker's mail server has accepted every notice.** Until then the change keeps waiting and the broker keeps trying; it never takes effect unannounced.
+- **Each notice carries a withdraw link** that the broker serves on its own public route, which can only withdraw. So a person can stop the change even while the app is compromised.
+  - The link opens a confirm page, and only its confirm withdraws, so a mail scanner that opens links withdraws nothing. It works until the change takes effect.
 
 **Rollout**
 
 - **Release 1** ships enrolment, sign-offs in every flow and the broker in report mode: it records each publish it would refuse and refuses none.
+  - It asks each granter to sign their live grants again, so the 24 hours pass in report mode. A grant still unsigned covers nothing from release 2.
 - **Release 2** enforces.
-  - A destination not covered at its claim goes to `draft` with the reason `signoff_required`, or to `blocked` once its main item is live (ADR-0085).
-  - The owner is notified. The sign-offs the policy asks for, one touch per member for the whole batch, release them.
+  - It needs HTTPS, a domain name and the broker's mail login. `doctor` checks them, and the upgrade refuses an instance without them.
+  - A destination not covered at its claim goes to `draft` with the reason `signoff_required`, or to `blocked` with the same reason once its main item is live (ADR-0085).
+  - The owner is notified. Releasing a held destination gives it a new time, and the sign-offs the policy asks for over that time release it, from `draft` or from `blocked`. That is one touch per member for each batch of up to 100.
 - **No skipping:** an instance can't go from before release 1 straight to release 2.
 
 **What the build spec settles** (with its event × outcome table)
@@ -130,7 +137,9 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - drop a withdrawal sent through it, which is why the notice links bypass it;
   - withdraw changes nobody asked to withdraw, a denial that never publishes;
   - misreport a reviewer's decision, which the member's sign-off still bounds.
-- **A dishonest owner** can withdraw a member's keys and enrol a key of their own in that member's name, to vote twice. The new key waits 24 hours and the broker warns the member, who can withdraw it; nothing else stops it.
+- **The database owner login and the host:** whoever holds the owner login (`migrate`, `backup`, `cli`) or a shell on the host can rewrite the chain. The goal's stolen database is a copy, not that login.
+- **A restore** brings the chain back as the backup held it, including keys, signers and grants withdrawn since.
+- **A dishonest owner,** or one swapped owner touch, can create approvers: add members with approve rights and enrol their keys, or withdraw a member's keys and enrol one of their own in that member's name. So the approval count doesn't bind the owners. Each such key waits 24 hours behind a notice to the other owners and the member named; nothing else stops it.
 
 ## Why
 
@@ -141,7 +150,7 @@ GOAL.md promises that a human keeps control of what gets published. Today that p
 - **Sign-offs only where the policy requires approval.** Policy `none` is the default of every new workspace, so the promise would hold almost nowhere.
 - **An email code, or a password plus an email code, as a sign-off.** A compromised server sends the email and checks the password, so it could sign for itself.
 - **A reviewer's own passkey, authorized by the email code.** It looks like a sign-off but isn't one against a compromised server, for the same reason.
-- **A countersignature after the client approves.** It adds a wait after every client approval. Signing ahead gives the same guarantee.
+- **A countersignature after the client approves.** It adds a wait after every client approval, and still couldn't prove the client's decision, which the app reports either way. Signing ahead bounds the same thing: the member's vote.
 - **The content hash alone as the challenge, or a nonce from the app.** WebAuthn requires an unguessable challenge from the relying party, and either would let an old sign-off be replayed.
 - **A statement without the destination.** A copied destination would inherit a cancelled one's sign-off.
 - **Rules, owners, brands, requesters or notice addresses read from the app's tables.** A compromised app could add a signer, loosen the policy or redirect the warnings.
