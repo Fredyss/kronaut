@@ -1,6 +1,6 @@
 # ADR-0096: Nothing publishes without a person's passkey sign-off
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-17
 - **Deciders:** Frederik Schlentc
 - **Area:** Content & approval
