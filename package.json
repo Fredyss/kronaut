@@ -14,7 +14,7 @@
     "lint": "biome check .",
     "dup": "jscpd --reporters console",
     "fallow": "fallow audit --gate all",
-    "fallow:repo": "fallow dead-code && fallow dead-code --unused-exports -c .fallowrc.unused-exports.json",
+    "fallow:repo": "fallow dead-code && fallow dead-code --unused-exports --unused-types -c .fallowrc.unused-exports.json",
     "format": "biome check --write .",
     "typecheck": "tsc -b",
     "test": "vitest run",
