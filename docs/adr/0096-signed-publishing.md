@@ -15,7 +15,7 @@
   - [ADR-0084](0084-standing-approval-for-an-api-key.md): a standing approval is a standing sign-off that waits 24 hours and whose cap the broker counts.
   - [ADR-0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md): what a missing sign-off does, and that new sign-offs are a way out of `blocked`.
   - [ADR-0087](0087-tiktok-posts-need-a-persons-consent.md): consent is signed.
-  - [ADR-0095](0095-credential-broker.md): the broker gets its own mail login, reads the break-glass request table that only the owner login writes, and its public listener answers on a hostname of its own that the app never serves. Besides withdrawing, that listener serves the break-glass enrolment page, reached only through a one-time link that expires within hours, with a rate limit on every request.
+  - [ADR-0095](0095-credential-broker.md): the broker gets its own mail login, reads the break-glass request table that only the owner login writes, and its public listener answers on a first-level host of its own under the RP ID, which the app never serves. Besides withdrawing, that listener serves the break-glass enrolment page, reached only through a one-time link that expires within hours, with a rate limit on every request.
 - **Enforced by:** nothing yet. Planned:
   - broker tests that refuse a `public` step without a valid sign-off set, one for each attack this ADR names;
   - a database test showing that only the broker role writes the signer chain, the signed policy, the nonce ledger and withdrawals, and that the app role can't read or write the break-glass request table.
@@ -37,9 +37,11 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - the fields of its kind.
 - **The nonce comes from the broker,** at least 16 random bytes. The broker accepts it once, within minutes of issuing it.
 - **The broker stores the statement and the raw assertion,** and re-checks them itself against the stored public key, the RP ID and the origin.
-- **The RP ID is the hostname of the instance's public URL when its root is installed:** at the first passkey, or at a break-glass re-root.
+- **The RP ID is the registrable domain of the instance's public URL when its root is installed** (`example.com` for `kronaut.example.com`): at the first passkey, or at a break-glass re-root.
   - WebAuthn needs HTTPS and a domain name, not an IP address.
-  - **Moving to a new domain:** passkeys keep working only while the old domain serves `/.well-known/webauthn` for the new origin (Related Origin Requests); the RP ID stays the old hostname. Otherwise the break-glass CLI installs a new root, which waits like any root change, and everyone enrols again under it. When that root takes effect, every key under the old RP ID is withdrawn. Signer entries, policy and standing sign-offs already accepted stay in effect, so each member enrols as a member who holds no key.
+  - The app and the broker's public listener each answer on a first-level host directly under the RP ID, so Cloudflare's free certificate covers both. `doctor` checks it.
+  - **Moving to a new domain:** passkeys keep working only while the old domain serves `/.well-known/webauthn` listing the new app and broker origins (Related Origin Requests); the RP ID stays the old domain. Otherwise the break-glass CLI installs a new root, which waits like any root change, and everyone enrols again under it.
+  - **When a root with a different RP ID takes effect,** every key under the old RP ID is retired: it signs nothing more. Unlike a revoked passkey, a retired key keeps the sign-offs the broker already accepted from it, so a move holds no scheduled post. Signer entries, policy and standing sign-offs stay in effect, and each member enrols as a member who holds no key.
 
 **What is signed**
 
@@ -59,11 +61,12 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **Signer entry:** a member's rights, signed by an owner.
   - **Holds:** whether they are an owner, per channel whether they may schedule, approve or both, and the address the broker sends their security notices to.
   - **Rights belong to the member, not to one key.** An entry accepted later replaces older ones for all their keys.
-  - **Timing:** the parts of an entry that make someone an owner or change their address wait; its other parts apply at once. A member's first address applies at once with their first entry; only later changes wait. An entry that applies at once cancels the member's waiting entries, and the broker tells the people their notice went to.
+  - **Timing:** the parts of an entry that make someone an owner or change their address wait; its other parts apply at once. The address in a member's first accepted entry ever applies at once with it; every later address waits, including one in an entry that adds the member back. An entry that applies at once cancels the member's waiting entries, and the broker tells the people their notice went to.
 - **Key:** one public key added to a member. While the member holds no key, in effect or waiting, an owner signs it; otherwise one of the member's own keys that is in effect does. A waiting key signs nothing. Removing a key is a withdrawal, and it withdraws the waiting keys it signed.
 - **Policy:** per brand, and one for the workspace that covers channels without a brand (ADR-0059): the fields of ADR-0042 and ADR-0059, plus whether an approval may leave the time unbound.
   - **The workspace policy also holds** which brand each channel belongs to, at most one, and each channel's shortener (ADR-0058: provider, API base URL and domain).
   - **A change loosens** when it makes any channel's combined policy looser, or gives it a new or changed shortener. Moving a channel to another brand or to none is judged the same way.
+  - **Order:** a policy statement that applies at once cancels the waiting changes to the same policy, and the broker tells the people their notice went to.
 - **Root change:** a new root, signed by the old one, or installed by the break-glass CLI (below).
 
 **What the broker trusts**
@@ -92,7 +95,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **The signer chain belongs to the workspace,** and of the running services only the broker writes it.
 - **The break-glass CLI never writes the chain itself.** It writes a request with the database owner login into a table the app role can't read or write, and the broker takes it as one from the app: a change that gives power waits 24 hours behind the same notices, and a withdrawal applies at once.
   - A new root it installs needs no old root's sign-off.
-  - **Its passkey is enrolled on the broker, never through the app.** The broker mails the person named a one-time link to an enrolment page it serves on its own listener (ADR-0095), at a hostname of its own under the instance's public hostname, which the app never serves. A separate origin keeps the app's scripts and service workers off the page. The broker issues the challenge and checks the RP ID against the chain's RP ID, and the origin against its own hostname from its config (listed for Related Origin Requests after a domain move). The new key then waits 24 hours behind the usual notices.
+  - **Its passkey is enrolled on the broker, never through the app.** The broker mails the person named a one-time link to an enrolment page it serves on its own listener (ADR-0095), on its own host (above), which the app never serves. A separate origin keeps the app's scripts and service workers off the page; the page keeps no cookie state, and only the one-time token in the link authorizes it. The broker issues the challenge and checks the origin against its own host from its config. It checks the RP ID against the chain's RP ID, or for a re-root against the RP ID the request carries: the registrable domain of the public URL when the CLI wrote it. The new key then waits 24 hours behind the usual notices.
 - **The root is the owner's first passkey,** accepted on first use. The broker emails its fingerprint and Settings shows it.
 - **An owner signs every signer entry and every policy change.** A person's further key is signed by one of their own keys and gets exactly that member's rights.
 - **Lost every passkey:** the lost keys are withdrawn first, so the member holds none, and then an owner signs their new key. An owner who lost theirs is entered by another owner, or else by the break-glass CLI, through the broker's enrolment page. The owner who holds the root comes back only through the break-glass CLI, since without the old root's sign-off only the CLI changes the root.
@@ -102,28 +105,30 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 
 - **These wait:**
   - a new key (a new member's first passkey or a further one);
-  - an owner change, or a change of a notice address;
+  - an owner change, making someone an owner or removing one, or a change of a notice address;
   - a root change;
   - a policy change that loosens anything;
   - every standing sign-off.
 
   Each takes effect 24 hours after its notices go out (below).
-- **Everything else applies at once:** rights on channels, every tightening, every withdrawal, and a workspace's first root with the policy signed alongside it.
+- **Everything else applies at once:** rights on channels, every other tightening, every withdrawal (withdrawing a suspect owner's keys disarms them without the wait), and a workspace's first root with the policy signed alongside it.
 - **The broker announces each waiting change itself** at once, with its own mail login, to the owners and to the person named, at the addresses in effect. When an address changes, the old one is warned as well as the new one. It also tells a member and the owners when the member's last key is withdrawn.
-- **Losing owner status or a right is announced too,** at once, to the person and the owners. For 24 hours after losing owner status, the person still gets the owners' notices, with their withdraw links.
-- **The 24 hours start once every notice is accepted or dropped,** and an owner other than the signer and the person named accepted one. In a workspace with no such owner, the sole owner's notice must be accepted. Until then the change keeps waiting and the broker keeps trying; it never takes effect unannounced.
+- **Losing a right is announced too,** at once, to the person and the owners.
+- **The 24 hours start once every notice is accepted or dropped,** and a counting owner's notice was accepted at a confirmed address. The counting owners are those other than the signer and the person named; when there are none, the signer counts. Until then the change keeps waiting and the broker keeps trying; it never takes effect unannounced.
+  - **A confirmed address** is one whose owner opened a confirm link the broker mailed to it. A mail server accepting a notice proves less than a person opening one.
   - A recipient whose mail server rejects the notice for good, or keeps failing for 24 hours (a tuning value), is dropped for that change. The broker tells the recipients it reached.
-  - When no owner's notice that counts can be accepted, the change ends as withdrawn. The broker records why, and `doctor` and the app show it; it can be signed again once the mail works. An owner whose mail can't be reached can be removed, which applies at once.
-- **Each notice carries a withdraw link** that the broker serves on its own public listener and hostname, which the app never serves. So a person can stop the change even while the app is compromised.
+  - When no counting owner's notice can be accepted, the change ends as withdrawn. The broker records why, and `doctor` and the app show it; it can be signed again once the mail works. An owner whose mail can't be reached can still be removed, since the person named never counts.
+- **Each notice carries a withdraw link** that the broker serves on its own public listener and host, which the app never serves. Cloudflare Access bypasses that host, since people open the links from mail; the one-time token, its expiry and the rate limit guard it. So a person can stop the change even while the app is compromised.
   - The link opens a confirm page, and only its confirm withdraws, so a mail scanner that opens links withdraws nothing. It works until the change takes effect.
 
 **Rollout**
 
 - **Release 1** ships enrolment, sign-offs in every flow and the broker in report mode: it records each publish it would refuse and refuses none.
-  - It needs HTTPS, a domain name, the broker's own hostname and its mail login, so keys and standing sign-offs can finish their 24 hours before enforcement. `doctor` checks them, and the upgrade refuses an instance without them.
+  - It needs HTTPS, a domain name, the broker's own host and its mail login, so keys and standing sign-offs can finish their 24 hours before enforcement. `doctor` checks them, and the upgrade refuses an instance without them.
   - It asks for everything that release 2 would refuse, so the 24 hours pass in report mode:
+    - each owner, to confirm their notice address;
     - each member who gave a standing approval, to sign it again;
-    - the owner of each active feed, evergreen pool and series, to sign its standing sign-off;
+    - for each active feed, evergreen pool and series, one standing sign-off per channel: from the person who owns it, or, where an API key owns it, a standing approval from the key's sponsor;
     - the sign-offs for each destination scheduled before release 1.
   - `doctor` and the release-2 upgrade list the destinations and automations still not covered. A standing approval or automation still unsigned covers nothing from release 2.
 - **Release 2** enforces.
@@ -144,6 +149,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - The approval page's integrity (strict CSP, Trusted Types, the shipped bundle) is the trust boundary.
 - **The first owner passkey is trusted on first use.**
 - **Standing sign-offs are blind to content:** a compromised app can publish anything up to one's daily cap on its channel.
+- **The RP ID is the whole domain:** another site the operator runs under it can ask a person for a passkey touch. It can't make a sign-off, since every challenge comes from a broker nonce.
 - **Media:** a rendition a provider fetches by URL is not bound. The broker checks only the bytes it reads.
 - **The app can still:**
   - drop a withdrawal sent through it, which is why the notice links and the break-glass CLI bypass it;
@@ -151,7 +157,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - misreport a reviewer's decision, which the member's sign-off still bounds.
 - **The database owner login and the host:** whoever holds the owner login (`migrate`, `backup`, `cli`) or a shell on the host can rewrite the chain. The goal's stolen database is a copy, not that login.
 - **A restore** brings the chain back as the backup held it, including keys, signers and standing sign-offs withdrawn since.
-- **A dishonest owner,** or one swapped owner touch, can create approvers: add members with approve rights and enrol their keys, or withdraw a member's keys and enrol one of their own in that member's name. So the approval count doesn't bind the owners. Each such key waits 24 hours behind a notice to the other owners, any owner removed in the last 24 hours, and the member named; nothing else stops it.
+- **A dishonest owner,** or one swapped owner touch, can create approvers: add members with approve rights and enrol their keys, or withdraw a member's keys and enrol one of their own in that member's name. So the approval count doesn't bind the owners. Each such key waits 24 hours behind a notice to the other owners and the member named, and removing an owner waits behind a notice to them too; nothing else stops it.
 
 ## Why
 
@@ -167,6 +173,7 @@ GOAL.md promises that a human keeps control of what gets published. Today that p
 - **A statement without the destination.** A copied destination would inherit a cancelled one's sign-off.
 - **Rules, owners, brands, requesters or notice addresses read from the app's tables.** A compromised app could add a signer, loosen the policy or redirect the warnings.
 - **The 24-hour wait without a withdraw route that bypasses the app,** or withdrawals through the server CLI only. A long compromise, or anyone without shell access, would get the warning and be unable to act on it.
+- **The broker's pages on the app's origin, or on a host under the app's.** A compromised app takes a same-origin page with a service worker, and a deeper host gets no free certificate on Cloudflare.
 - **Every change waits, including setup and rights for existing keys.** A rights change publishes nothing without that person's own sign-off, and an instant setup protects nothing less.
 - **Enforcement from the first release, or a grace date.** Scheduled posts would be missed, or a known hole would stay open until the date.
 
