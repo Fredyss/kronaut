@@ -18,7 +18,7 @@
   - [ADR-0095](0095-credential-broker.md): the broker gets its own mail login and one withdraw-only public route.
 - **Enforced by:** nothing yet. Planned:
   - broker tests that refuse a `public` step without a valid sign-off set, one for each attack this ADR names;
-  - a database test showing that only the broker role writes the signer chain, the signed policy, the nonce ledger and withdrawals.
+  - a database test showing that only the broker role writes the signer chain, the signed policy, the nonce ledger and withdrawals, and that the app role can't write the break-glass request table.
 
 ## Decision
 
@@ -37,7 +37,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - the fields of its kind.
 - **The nonce comes from the broker,** at least 16 random bytes. The broker accepts it once, within minutes of issuing it.
 - **The broker stores the statement and the raw assertion,** and re-checks them itself against the stored public key, the RP ID and the origin.
-- **The RP ID is the hostname of the instance's public URL when its first passkey is enrolled.**
+- **The RP ID is the hostname of the instance's public URL when its root is installed:** at the first passkey, or at a break-glass re-root.
   - WebAuthn needs HTTPS and a domain name, not an IP address.
   - **Moving to a new domain:** passkeys keep working only while the old domain serves `/.well-known/webauthn` for the new origin (Related Origin Requests); the RP ID stays the old hostname. Otherwise the break-glass CLI installs a new root, which waits like any root change, and everyone enrols again under it.
 
@@ -47,6 +47,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - the destination, the post and the channel;
   - the content hash, which the broker recomputes from the frozen revision before sending;
   - the requester: a person, or a key and its sponsor (ADR-0077);
+  - whether the content is agent-written (ADR-0012);
   - the scheduled wall time, time zone and UTC offset, or `unbound` where the signed policy allows it;
   - the channels of the post's destinations when it is signed;
   - for a provider that needs consent (ADR-0087), the consent choices.
@@ -60,17 +61,17 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - **Rights belong to the member, not to one key.** An entry accepted later replaces older ones for all their keys.
   - **Timing:** the parts of an entry that make someone an owner or change their address wait; its other parts apply at once. An entry that applies at once cancels the member's waiting entries, and the broker tells the people their notice went to.
 - **Key:** one public key added to a member. While the member holds no key, in effect or waiting, an owner signs it; otherwise one of the member's own keys that is in effect does. A waiting key signs nothing. Removing a key is a withdrawal, and it withdraws the waiting keys it signed.
-- **Policy:** per brand, the fields of ADR-0042 and ADR-0059, plus whether an approval may leave the time unbound, which brand each channel belongs to, and each channel's shortener (ADR-0058: provider, API base URL and domain). A new or changed shortener counts as a loosening.
-- **Root change:** a new root, signed by the old one.
+- **Policy:** per brand, and one for the workspace that covers channels without a brand (ADR-0059): the fields of ADR-0042 and ADR-0059, plus whether an approval may leave the time unbound, which brand each channel belongs to, and each channel's shortener (ADR-0058: provider, API base URL and domain). A new or changed shortener counts as a loosening.
+- **Root change:** a new root, signed by the old one, or installed by the break-glass CLI (below).
 
 **What the broker trusts**
 
 - **Only signed statements.** It never reads policy, signers, owners, brand membership, requesters, shorteners or notice addresses from the app's tables.
-  - A channel with no signed policy gets ADR-0059's strictest default. A member with no signed right on a channel can't sign for it; adding the right applies at once.
+  - A channel without a signed brand uses the signed workspace policy; while none is signed, it gets ADR-0059's strictest default. A member with no signed right on a channel can't sign for it; adding the right applies at once.
 - **Its own clock, never a time the app reports.** A sign-off matches a destination whose scheduled time is within the reschedule tolerance of the signed time, and covers its send only until the late limit after the signed time, by the broker's clock. A grant covers only inside its window.
 - **A `public` step goes out only when its destination is covered,** by either of:
   - **sign-offs** that name it, with a matching post, channel, recomputed content hash and consent, meeting the signed policy combined over the post's signed channels as ADR-0059 combines it:
-    - under `none`, one member who may schedule, or one who may approve when the requester is a key (ADR-0012); the requester's own sign-off is enough;
+    - under `none`, one member who may schedule; one who may approve when the requester is a key or the content is agent-written (ADR-0012). A person who requested the post may sign it off themselves. A key's sponsor is its requester (ADR-0077), so their own sign-off counts only where the signed policy allows self-approval;
     - under `required`, as many distinct members as the policy asks, each allowed to approve, with self-approval as the signed policy allows;
     - a member counts once;
   - **a live grant**, under ADR-0084's conditions, checked against signed statements.
@@ -87,10 +88,11 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 **Who may sign**
 
 - **The signer chain belongs to the workspace,** and of the running services only the broker writes it.
-- **The break-glass CLI never writes the chain itself.** It hands the broker a change, which waits 24 hours behind the same notices as one from the app.
+- **The break-glass CLI never writes the chain itself.** It writes a request with the database owner login into a table the app role can't write, and the broker takes it as a change that waits 24 hours behind the same notices as one from the app.
+  - A new root it installs needs no old root's sign-off. The CLI prints the new root's fingerprint and the notice shows it, so the owner can check that the passkey enrolled through the app is theirs.
 - **The root is the owner's first passkey,** accepted on first use. The broker emails its fingerprint and Settings shows it.
 - **An owner signs every signer entry and every policy change.** A person's further key is signed by one of their own keys and gets exactly that member's rights.
-- **Lost every passkey:** the lost keys are withdrawn first, so the member holds none, and then an owner signs their new key. An owner who lost theirs is entered by another owner, or else by the break-glass CLI. The owner who holds the root comes back only through the break-glass CLI, since the root changes only with the old root's sign-off.
+- **Lost every passkey:** the lost keys are withdrawn first, so the member holds none, and then an owner signs their new key. An owner who lost theirs is entered by another owner, or else by the break-glass CLI. The owner who holds the root comes back only through the break-glass CLI, since without the old root's sign-off only the CLI changes the root.
 - **Backup flags:** the broker stores each key's BE and BS flags. It never relies on the sign counter.
 
 **Changes that give publishing power wait 24 hours**
@@ -112,9 +114,9 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 **Rollout**
 
 - **Release 1** ships enrolment, sign-offs in every flow and the broker in report mode: it records each publish it would refuse and refuses none.
+  - It needs HTTPS, a domain name and the broker's mail login, so keys and grants can finish their 24 hours before enforcement. `doctor` checks them, and the upgrade refuses an instance without them.
   - It asks each granter to sign their live grants again, so the 24 hours pass in report mode. A grant still unsigned covers nothing from release 2.
 - **Release 2** enforces.
-  - It needs HTTPS, a domain name and the broker's mail login. `doctor` checks them, and the upgrade refuses an instance without them.
   - A destination not covered at its claim goes to `draft` with the reason `signoff_required`, or to `blocked` with the same reason once its main item is live (ADR-0085).
   - The owner is notified. Releasing a held destination gives it a new time, and the sign-offs the policy asks for over that time release it, from `draft` or from `blocked`. That is one touch per member for each batch of up to 100.
 - **No skipping:** an instance can't go from before release 1 straight to release 2.
