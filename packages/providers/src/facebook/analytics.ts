@@ -28,7 +28,7 @@ const counts = z.looseObject({
   comments: summary,
 });
 
-export function postMetrics(post: z.infer<typeof counts>): PostMetrics {
+function postMetrics(post: z.infer<typeof counts>): PostMetrics {
   return {
     shares: countOf(post.shares?.count),
     reactions: countOf(post.reactions?.summary.total_count),

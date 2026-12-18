@@ -4,12 +4,15 @@ import { sql } from 'kysely';
 import { constantTimeEqual, hmacToken } from '../../../base/crypto/crypto.ts';
 import { denyError, HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
+import { linkFacts } from '../../../infrastructure/review-link/facts.ts';
 import type { Addressed } from './mail.ts';
-import { actingReviewer, auditReviewer, currentSession, linkFacts } from './session.ts';
+import { actingReviewer, auditReviewer, reviewerGate } from './session.ts';
 
 const CODE_TTL_SECONDS = 10 * 60;
 const CODE_RESEND_SECONDS = 60;
 const CODE_MAX_FAILURES = 5;
+
+const LOCKED = { link: true, session: true } as const;
 
 export type CodeCheck = 'verified' | 'wrong' | 'no_code' | 'locked';
 
@@ -74,9 +77,8 @@ export async function issueCode(
 ): Promise<IssuedCode> {
   const reviewer = actingReviewer(ctx);
   if (!reviewer.canDecide) throw denyError('not_approver');
-  const link = await linkFacts(trx, reviewer);
+  const { link, session } = await reviewerGate(trx, ctx, key, LOCKED);
   if (link.locked) throw lockedError();
-  const session = await currentSession(trx, ctx, key);
   await refuseResend(trx, reviewer);
   const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
   await trx
@@ -167,9 +169,8 @@ export async function checkCode(
 ): Promise<CodeCheck> {
   const reviewer = actingReviewer(ctx);
   if (!reviewer.canDecide) throw denyError('not_approver');
-  const link = await linkFacts(trx, reviewer);
+  const { link, session } = await reviewerGate(trx, ctx, key, LOCKED);
   if (link.locked) return 'locked';
-  const session = await currentSession(trx, ctx, key);
   // Only a guess at a live code counts towards the lock, so a reviewer who switched devices can't lock the link.
   if (!session.code_live || session.otp_hash === null) return 'no_code';
   if (!constantTimeEqual(codeHash(key, session.id, code), session.otp_hash)) {

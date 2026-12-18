@@ -1,5 +1,5 @@
 import { errorCode, errorDetails } from '../../base/api/errors.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { destinationIndex } from '../../composer/compose/issues.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import type { Channel } from '../../records/channels/queries.ts';

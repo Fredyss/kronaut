@@ -27,7 +27,7 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 | 5. Policy | `policy/` | `approval-policy` | The approval rules that scheduling, decisions, the claim and notifications read, and in `scheduling-permission/` the scheduling permission: one check before the freeze, one after it, and the claim's two checks |
 | 6. Access | `access/` | `post-access`, `audit`, `channels` | Locks, versions, scope units, list reads, audit rows, channel lookups |
 | 7. Identity and events | `identity/` | `auth`, `webhooks` | Sessions and webhook events |
-| 8. Infrastructure | `infrastructure/` | `jobs`, `credentials`, `quota` | Job queue and locks, cron task names, credential storage, rate windows |
+| 8. Infrastructure | `infrastructure/` | `jobs`, `credentials`, `quota`, `review-link` | Job queue and locks, cron task names, credential storage, rate windows, whether a review link is usable now and the link-then-session lock order |
 | Base | `base/` | `http`, `config`, `crypto`, `providers`, plus `@kronaut/core` | Request helpers, configuration, purpose keys and token hashing, the provider registry, pure domain and time |
 
 `http` is base only: every tier imports its helpers, and it imports no feature. `api-routes.ts`, which mounts the features, sits in the `src` root, and auth's sign-in step (`identity/auth/authenticate.ts`, `identity/auth/session-guard.ts`) is passed in by the wiring through `HttpDeps`. The loop check keeps each `src` root file as its own node, so a loop through one of them fails too.

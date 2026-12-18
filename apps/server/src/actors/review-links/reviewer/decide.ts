@@ -1,22 +1,16 @@
-import { authorize, type ScopeUnit } from '@kronaut/core';
+import type { ScopeUnit } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { sql } from 'kysely';
-import { bindUserIn } from '../../../base/http/caller/principal.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
+import { type LinkFacts, linkFacts } from '../../../infrastructure/review-link/facts.ts';
 import { consentSchemaOf } from '../../../policy/approval-policy/consent/consent-settings.ts';
 import { postPolicy } from '../../../policy/approval-policy/policy.ts';
+import { voteRefusal } from '../../../policy/approval-policy/reviewer-vote/reviewer-vote.ts';
 import { notifyReview, type ReviewKind } from '../../../records/notifications/review.ts';
 import { lockRequest } from '../../../steps/approvals/locked.ts';
 import { type DecisionKind, settle } from '../../../steps/approvals/settle.ts';
-import {
-  actingReviewer,
-  auditReviewer,
-  currentSession,
-  type LinkFacts,
-  linkFacts,
-} from './session.ts';
+import { actingReviewer, auditReviewer, reviewerGate } from './session.ts';
 
 const DUPLICATES: ReadonlySet<string> = new Set([
   'ux_decision_reviewer',
@@ -50,42 +44,6 @@ function refuse(code: Refusal): HttpError {
   });
 }
 
-function snapshotAllowsReviewers(snapshot: unknown): boolean {
-  return (
-    typeof snapshot === 'object' &&
-    snapshot !== null &&
-    (snapshot as { allow_reviewer_links?: unknown }).allow_reviewer_links === true
-  );
-}
-
-// A reviewer decides with what its creator may do now, so the creator's own sign-in age is not what counts here.
-async function creatorCanApprove(
-  trx: TenantDb,
-  ctx: RequestContext,
-  link: LinkFacts,
-  checked: Checked,
-): Promise<boolean> {
-  const bound = await bindUserIn(trx, checked.workspaceId, link.created_by, ctx.now);
-  if (bound === null) return false;
-  const resource = {
-    workspaceId: checked.workspaceId,
-    postId: checked.postId,
-    units: checked.units,
-  };
-  const inputs = {
-    now: ctx.now,
-    isRequester: false,
-    ...(bound.accessScope === undefined ? {} : { accessScope: bound.accessScope }),
-  };
-  return authorize(bound.principal, 'approvals:decide', resource, inputs).kind === 'allow';
-}
-
-async function inviteeIsMember(trx: TenantDb, link: LinkFacts): Promise<boolean> {
-  const { rows } = await sql<{ member: boolean }>`
-    select workspace_member_email(${link.invitee_email_normalized}) as member`.execute(trx);
-  return rows[0]?.member === true;
-}
-
 async function needsConsent(trx: TenantDb, providers: ProviderRegistry, checked: Checked) {
   const rows = await trx
     .selectFrom('approval_request_destinations as ard')
@@ -108,13 +66,8 @@ async function liveRefusal(
   checked: Checked,
 ): Promise<Refusal | null> {
   const link = await linkFacts(trx, actingReviewer(ctx));
-  if (!link.live) return 'link_ended';
-  if (!(await creatorCanApprove(trx, ctx, link, checked))) return 'creator_cannot_approve';
-  const policy = await postPolicy(trx, checked.workspaceId, checked.postId);
-  if (!policy.allowReviewerLinks || !snapshotAllowsReviewers(checked.snapshot)) {
-    return 'reviewer_links_off';
-  }
-  if (await inviteeIsMember(trx, link)) return 'invitee_is_member';
+  const blocked = await voteRefusal(trx, { ...link, ended: !link.live }, checked, ctx.now);
+  if (blocked !== null) return blocked;
   if (checked.decision === 'approve' && (await needsConsent(trx, deps.providers, checked))) {
     return 'consent_required';
   }
@@ -170,8 +123,7 @@ async function insertDecision(
   checked: Checked,
 ): Promise<void> {
   const reviewer = actingReviewer(ctx);
-  const link = await linkFacts(trx, reviewer);
-  const session = await currentSession(trx, ctx, key);
+  const { link, session } = await reviewerGate(trx, ctx, key, { link: true, session: true });
   if (session.verified_at === null) throw new HttpError('forbidden', 'Verify the code first.');
   const id = await insertRow(trx, { checked, link, linkId: reviewer.reviewerId, session });
   const kind = NOTICE[checked.decision];

@@ -27,13 +27,13 @@ export interface FrozenContent {
   readonly agentAuthored: boolean;
 }
 
-export interface FreezeTarget extends BindingTarget {
+export interface SchedulingTarget extends BindingTarget {
   readonly accountId: string;
 }
 
 export interface AfterFreezeInput {
   readonly before: Standing;
-  readonly targets: readonly FreezeTarget[];
+  readonly targets: readonly SchedulingTarget[];
   readonly frozen: readonly FrozenContent[];
   readonly schedules: ReadonlyMap<string, Pick<Schedule, 'local' | 'tz' | 'at'>>;
   readonly standingAllowed: boolean;

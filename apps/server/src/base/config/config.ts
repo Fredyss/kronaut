@@ -3,10 +3,10 @@ import { hostname } from 'node:os';
 import { resolve } from 'node:path';
 import { isMailAddress, SMTP_TLS_MODES, type SmtpConfig, type SmtpTls } from '@kronaut/egress/smtp';
 
-export const SERVER_ROLES = ['all', 'api', 'worker', 'media'] as const;
+const SERVER_ROLES = ['all', 'api', 'worker', 'media'] as const;
 export type ServerRole = (typeof SERVER_ROLES)[number];
 
-export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
 export type Env = Readonly<Record<string, string | undefined>>;

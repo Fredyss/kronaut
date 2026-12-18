@@ -6,7 +6,7 @@ import * as z from 'zod';
 import { auditSystem, markDisconnected, wipeProfile } from '../../access/channels/disconnect.ts';
 import { flagAccount } from '../../steps/publish/incidents.ts';
 
-export const DATA_DELETION_REASON = 'data_deletion_requested';
+const DATA_DELETION_REASON = 'data_deletion_requested';
 const SYSTEM: Actor = { kind: 'system' };
 const WORKSPACE_PAGE = 1000;
 const BY_ACCOUNT_ID: ReadonlySet<string> = new Set(['instagram', 'threads']);

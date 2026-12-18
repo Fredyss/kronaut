@@ -52,7 +52,7 @@ export function isSupportedDid(value: string): boolean {
   return DID_PLC.test(value) || webHost(value) !== undefined;
 }
 
-export function bareHttpsOrigin(value: unknown): string | undefined {
+function bareHttpsOrigin(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   let url: URL;
   try {

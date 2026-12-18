@@ -102,7 +102,7 @@ export async function reserveIdempotency(
   return { kind: 'replay', status: row.response_status, body: row.response_body };
 }
 
-export function resourceIdOf(body: unknown): string | null {
+function resourceIdOf(body: unknown): string | null {
   if (typeof body !== 'object' || body === null || !('id' in body)) return null;
   const id = body.id;
   if (typeof id !== 'string') return null;

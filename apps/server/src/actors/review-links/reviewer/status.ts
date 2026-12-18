@@ -2,7 +2,7 @@ import { APPROVAL_REAUTH_MAX_AGE_MS, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { RequestContext } from '../../../base/http/request.ts';
-import { actingReviewer, currentSession, linkFacts } from './session.ts';
+import { actingReviewer, reviewerGate } from './session.ts';
 
 export const ReviewSessionSchema = z.object({
   inviteeName: z.string().nullable(),
@@ -21,8 +21,7 @@ export async function readReviewSession(
   key: Uint8Array,
 ): Promise<z.input<typeof ReviewSessionSchema>> {
   const reviewer = actingReviewer(ctx);
-  const link = await linkFacts(trx, reviewer, false);
-  const session = await currentSession(trx, ctx, key, false);
+  const { link, session } = await reviewerGate(trx, ctx, key, { link: false, session: false });
   const verified = reviewer.otpVerified ? session.verified_at : null;
   return {
     inviteeName: link.invitee_name,

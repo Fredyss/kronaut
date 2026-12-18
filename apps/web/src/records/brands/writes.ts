@@ -1,41 +1,38 @@
 import { brandsCreate, brandsUpdate } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useApiClient } from '../../base/api/client.ts';
-import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
-import { useNamedCreate } from '../../base/api/named-create.ts';
-import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
+import { failureText, type Says } from '../../base/api/write-failure.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { brandsKey } from './queries.ts';
 
+const BRAND_SAYS: Says = {
+  codes: {
+    brand_name_taken: () => settingsText.settings_brand_name_taken(),
+    brand_in_use: () => settingsText.settings_brand_in_use(),
+  },
+  details: { name_invalid: () => settingsText.settings_brand_name_invalid() },
+};
+
 export function brandError(error: unknown): string {
-  const code = errorCode(error);
-  if (code === 'brand_name_taken') return settingsText.settings_brand_name_taken();
-  if (code === 'brand_in_use') return settingsText.settings_brand_in_use();
-  if (detailCodes(error).includes('name_invalid'))
-    return settingsText.settings_brand_name_invalid();
-  return apiErrorMessage(code);
+  return failureText(error, BRAND_SAYS);
 }
 
-function reportFailure(error: unknown): void {
-  if (errorStatus(error) !== 401) toast(brandError(error), 'destructive');
-}
-
-export function useCreateBrand(workspaceId: string) {
-  const client = useApiClient();
-  const key = useWriteKey('create');
-  return useNamedCreate({
-    queryKey: brandsKey(workspaceId),
-    key,
-    create: async (name, write) =>
-      (
-        await write.send({ path: { workspaceId }, body: { name } }, (keyed) =>
-          brandsCreate({ client, ...keyed }),
-        )
-      ).data,
-    created: (brand) => toast(settingsText.settings_brand_created({ name: brand.name })),
-  });
+export function useCreateBrand(workspaceId: string, onCreated: () => void) {
+  return useKeyedWrite(
+    {
+      kind: 'create',
+      request: (name: string) => ({ path: { workspaceId }, body: { name } }),
+      route: (client, keyed) => brandsCreate({ client, ...keyed }),
+    },
+    {
+      refresh: () => [brandsKey(workspaceId)],
+      done: (brand) => {
+        toast(settingsText.settings_brand_created({ name: brand.name }));
+        onCreated();
+      },
+      report: 'inline',
+    },
+  );
 }
 
 interface BrandChange {
@@ -51,22 +48,17 @@ function savedText(body: BrandChange): string {
 }
 
 export function useUpdateBrand(workspaceId: string, brandId: string) {
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  const key = useWriteKey('replace');
-  return useMutation({
-    mutationFn: async (body: BrandChange) => {
-      const path = { workspaceId, brandId };
-      await key.send({ path, body }, (keyed) => brandsUpdate({ client, ...keyed }));
+  return useKeyedWrite(
+    {
+      kind: 'replace',
+      request: (body: BrandChange) => ({ path: { workspaceId, brandId }, body }),
+      route: (client, keyed) => brandsUpdate({ client, ...keyed }),
     },
-    onSuccess: (_data, body) => {
-      key.done();
-      toast(savedText(body));
+    {
+      refresh: () => [brandsKey(workspaceId)],
+      done: (_brand, body) => toast(savedText(body)),
+      report: 'toast',
+      says: BRAND_SAYS,
     },
-    onError: (error) => {
-      key.failed(error);
-      reportFailure(error);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: brandsKey(workspaceId) }),
-  });
+  );
 }

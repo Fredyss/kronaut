@@ -5,7 +5,7 @@ import {
   postsSchedule,
   postsUpdate,
 } from '@kronaut/sdk';
-import { errorStatus, isAmbiguous } from '../../../base/api/errors.ts';
+import { errorCode, isAmbiguous } from '../../../base/api/errors.ts';
 import { idempotency } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 import { approvalBody } from './approval-body.ts';
@@ -85,6 +85,11 @@ async function createDraft(
   }
 }
 
+// Only a stale expectedVersion is cured by reading the post again; any other refusal would refuse again.
+function isStaleVersion(error: unknown): boolean {
+  return errorCode(error) === 'version_conflict';
+}
+
 async function patchDraft(s: SaveSession, current: Post, next: NextDraft): Promise<Post> {
   let post = current;
   for (let attempt = 0; ; attempt++) {
@@ -103,7 +108,7 @@ async function patchDraft(s: SaveSession, current: Post, next: NextDraft): Promi
       s.draft = { fingerprint: next.fingerprint, post: data };
       return data;
     } catch (error) {
-      if (errorStatus(error) !== 409 || attempt > 0 || s.opened) throw error;
+      if (!isStaleVersion(error) || attempt > 0 || s.opened) throw error;
       post = await refresh(s, post);
     }
   }
@@ -118,7 +123,7 @@ async function updateDraft(
   try {
     return await patchDraft(s, s.stale ? await refresh(s, current) : current, next);
   } catch (error) {
-    if (errorStatus(error) === 409 && !s.opened) s.stale = true;
+    if (isStaleVersion(error) && !s.opened) s.stale = true;
     throw new SubmitError('update', error, accounts);
   }
 }
@@ -169,7 +174,7 @@ async function publish(s: SaveSession, input: ComposeInput): Promise<Post> {
     s.draft = null;
     return data;
   } catch (error) {
-    if (errorStatus(error) === 409 && !s.opened) s.stale = true;
+    if (isStaleVersion(error) && !s.opened) s.stale = true;
     throw new SubmitError(input.request === null ? 'schedule' : 'request', error, posted);
   }
 }

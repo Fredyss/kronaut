@@ -4,7 +4,7 @@ import { HttpError } from './errors.ts';
 import type { HttpDeps } from './pipeline/kernel.ts';
 import { type BoundRoute, bindRoute } from './request.ts';
 
-export const healthRoute = defineRoute({
+const healthRoute = defineRoute({
   id: 'system.health',
   method: 'GET',
   path: '/healthz',
@@ -15,7 +15,7 @@ export const healthRoute = defineRoute({
   tags: ['system'],
 });
 
-export const readyRoute = defineRoute({
+const readyRoute = defineRoute({
   id: 'system.ready',
   method: 'GET',
   path: '/readyz',

@@ -23,7 +23,7 @@ const WRONG_PASSWORD = 'The password is incorrect.';
 export const LOCKED_OUT = 'Too many incorrect passwords: sign in again.';
 const TWO_FACTOR = 'Confirming a session is not available for accounts with two-factor sign-in.';
 
-export const reauthenticateRoute = defineRoute({
+const reauthenticateRoute = defineRoute({
   id: 'auth.reauthenticate',
   method: 'POST',
   path: '/v1/auth/reauthenticate',

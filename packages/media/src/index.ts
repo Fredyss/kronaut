@@ -1,7 +1,8 @@
 export type { ByteRange, MediaStore } from './local-store.ts';
 export { createLocalStore } from './local-store.ts';
-export type { ReencodedImage, ReencodeErrorKind, ReencodeFormat } from './reencode.ts';
-export { MEDIA_IMAGE_MAX_PIXELS, ReencodeError, reencodeImage } from './reencode.ts';
+export { ReencodeError, reencodeImage } from './reencode.ts';
+export type { ReencodedImage, ReencodeErrorKind, ReencodeFormat } from './reencode-protocol.ts';
+export { MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';
 export type { MediaRequestVerification } from './signed-url.ts';
 export {
   deriveMediaSigningKey,

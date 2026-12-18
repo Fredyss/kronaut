@@ -53,7 +53,7 @@ export const mediaUsageRoute = defineRoute({
   tags: ['media'],
 });
 
-export const mediaUpdateRoute = defineRoute({
+const mediaUpdateRoute = defineRoute({
   id: 'media.update',
   method: 'PATCH',
   path: ASSET_PATH,
@@ -87,7 +87,7 @@ export const mediaClearAiRoute = defineRoute({
   tags: ['media'],
 });
 
-export const mediaDeleteRoute = defineRoute({
+const mediaDeleteRoute = defineRoute({
   id: 'media.delete',
   method: 'DELETE',
   path: ASSET_PATH,

@@ -42,7 +42,7 @@ describe('shortenerErrors', () => {
       form: settingsText.settings_short_links_conflict(),
     });
     const odd = refused(422, 'unprocessable', [{ path: 'body.domain', code: 'api_key_invalid' }]);
-    expect(shortenerErrors(odd)).toEqual({ form: m.error_generic() });
+    expect(shortenerErrors(odd)).toEqual({ form: m.error_invalid_request() });
     expect(shortenerErrors(new Error('offline'))).toEqual({ form: m.error_generic() });
   });
 });

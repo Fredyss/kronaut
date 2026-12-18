@@ -1,6 +1,7 @@
 import { Button, Label, Select, TextField } from '@kronaut/ui';
 import { type FormEvent, useId, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import { resetUnconfirmed, Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { shortenerErrors } from './errors.ts';
 import type { Shortener, ShortenerProvider } from './queries.ts';
@@ -60,11 +61,14 @@ export function ShortenerForm({ workspaceId, shortener, onDone }: ShortenerFormP
   const connected = shortener !== null;
   const [draft, setDraft] = useState(() => initialDraft(shortener));
   const save = useSaveShortener(workspaceId, connected, onDone);
-  const errors = save.error === null ? {} : shortenerErrors(save.error);
+  const lost = save.failure?.class === 'ambiguous';
+  const errors = save.error === null || lost ? {} : shortenerErrors(save.error);
   const kutt = draft.provider === 'kutt';
   const formError = errors.form ?? (kutt ? undefined : errors.baseUrl);
-  const set = (change: Partial<ShortenerDraft>) =>
+  const set = (change: Partial<ShortenerDraft>) => {
+    resetUnconfirmed(save);
     setDraft((current) => ({ ...current, ...change }));
+  };
   const ready = (!kutt || draft.baseUrl.trim() !== '') && (connected || draft.apiKey.trim() !== '');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -116,6 +120,7 @@ export function ShortenerForm({ workspaceId, shortener, onDone }: ShortenerFormP
           {formError}
         </p>
       )}
+      <Unconfirmed write={save} />
       <div className="flex flex-wrap justify-end gap-2">
         {connected ? (
           <Button type="button" variant="ghost" disabled={save.isPending} onClick={onDone}>

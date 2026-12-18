@@ -2,6 +2,7 @@ import type { Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { hmacToken, randomToken, TOKEN_PREFIX } from '../../base/crypto/crypto.ts';
+import { linkUsable } from '../../infrastructure/review-link/usable.ts';
 
 export const REVIEW_COOKIE = '__Host-kronaut_review';
 const REVIEW_SESSION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -61,8 +62,7 @@ export async function findReviewSession(
       .where('s.workspace_id', '=', workspaceId)
       .where('s.token_hash', '=', hash)
       .where('s.expires_at', '>', sql<Date>`now()`)
-      .where('l.revoked_at', 'is', null)
-      .where('l.expires_at', '>', sql<Date>`now()`)
+      .where(linkUsable('l'))
       .executeTakeFirst(),
   );
   if (row === undefined) return null;

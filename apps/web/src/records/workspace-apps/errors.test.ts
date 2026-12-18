@@ -47,7 +47,7 @@ describe('workspaceAppErrors', () => {
   });
 
   it('falls back to the generic message for anything else', () => {
-    expect(workspaceAppErrors(failed(404, 'not_found'))).toEqual({ form: m.error_generic() });
+    expect(workspaceAppErrors(failed(404, 'not_found'))).toEqual({ form: m.error_not_found() });
     expect(workspaceAppErrors(new Error('offline'))).toEqual({ form: m.error_generic() });
   });
 });

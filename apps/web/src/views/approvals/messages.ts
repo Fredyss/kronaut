@@ -1,5 +1,6 @@
 import { detailCodes, errorCode } from '../../base/api/errors.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m } from '../../base/locale/i18n.ts';
 import { issueMessage } from '../../composer/compose/issues.ts';
 import { postRefusal } from '../../records/posts/refusal.ts';
 import { type ApprovalRequest, denyCode } from './queries.ts';

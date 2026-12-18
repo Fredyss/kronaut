@@ -7,12 +7,12 @@ import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { DayValue, DEFAULT_DAYS, dayRange, MAX_DAYS } from './day-range.ts';
 import { readFollowers } from './follower-series.ts';
 
-export const ChannelMetricsSchema = z.object({
+const ChannelMetricsSchema = z.object({
   followers: z.array(DayValue),
   before: DayValue.nullable(),
 });
 
-export const channelMetricsRoute = defineRoute({
+const channelMetricsRoute = defineRoute({
   id: 'analytics.channel_metrics',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/channels/:channelId/metrics',

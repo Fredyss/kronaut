@@ -3,7 +3,7 @@ import * as z from 'zod';
 import { REPLY_THREAD } from '../_kit/items.ts';
 import { accountPostType } from './limits.ts';
 
-export const mastodonSettings = z.object({});
+const mastodonSettings = z.object({});
 export type MastodonSettings = z.infer<typeof mastodonSettings>;
 
 const FIVE_MINUTES_PER_HOUR = 12;

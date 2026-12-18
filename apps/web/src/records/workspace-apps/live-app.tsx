@@ -1,5 +1,6 @@
 import { Button, ConfirmDelete, SettingsCard, SettingsRow, TextField } from '@kronaut/ui';
 import { type FormEvent, useState } from 'react';
+import { editing, Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { BotTokenForm } from './bot-token-form.tsx';
 import { workspaceAppErrors } from './errors.ts';
@@ -19,7 +20,8 @@ export interface AppTarget {
 function SecretForm({ target, onClose }: { readonly target: AppTarget; onClose(): void }) {
   const [secret, setSecret] = useState('');
   const replace = useReplaceSecret(target.workspaceId, target.provider, onClose);
-  const errors = replace.error === null ? {} : workspaceAppErrors(replace.error);
+  const lost = replace.failure?.class === 'ambiguous';
+  const errors = replace.error === null || lost ? {} : workspaceAppErrors(replace.error);
   const error = errors.clientSecret ?? errors.form;
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -35,8 +37,9 @@ function SecretForm({ target, onClose }: { readonly target: AppTarget; onClose()
         maxLength={SECRET_MAX}
         disabled={replace.isPending}
         error={error}
-        onValueChange={setSecret}
+        onValueChange={editing(replace, setSecret)}
       />
+      <Unconfirmed write={replace} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" disabled={replace.isPending} onClick={onClose}>
           {settingsText.settings_workspace_apps_cancel()}

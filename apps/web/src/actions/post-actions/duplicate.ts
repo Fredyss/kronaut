@@ -3,7 +3,7 @@ import { toast } from '@kronaut/ui';
 import type { QueryClient } from '@tanstack/react-query';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { type WriteKey, writeKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { postKey, postsKey } from '../../records/posts/queries.ts';
 
 export interface DuplicateRun {
@@ -46,5 +46,6 @@ async function copy(run: DuplicateRun): Promise<void> {
   } catch (error) {
     key.failed(error);
     if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
+    await queryClient.invalidateQueries({ queryKey: postsKey(workspaceId) });
   }
 }

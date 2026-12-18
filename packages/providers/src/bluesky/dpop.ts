@@ -15,7 +15,7 @@ export const privateEcJwk = z.object({
 });
 export type PrivateEcJwk = z.infer<typeof privateEcJwk>;
 
-export interface PublicEcJwk {
+interface PublicEcJwk {
   readonly kty: 'EC';
   readonly crv: 'P-256';
   readonly x: string;
@@ -31,11 +31,11 @@ export async function generateDpopKey(): Promise<PrivateEcJwk> {
   return privateEcJwk.parse(await exportJWK(privateKey));
 }
 
-export function publicPart(jwk: PrivateEcJwk): PublicEcJwk {
+function publicPart(jwk: PrivateEcJwk): PublicEcJwk {
   return { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y };
 }
 
-export function htu(url: string): string {
+function htu(url: string): string {
   const parsed = new URL(url);
   parsed.search = '';
   parsed.hash = '';

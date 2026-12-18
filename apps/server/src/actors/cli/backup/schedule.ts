@@ -4,11 +4,11 @@ import { Temporal } from 'temporal-polyfill';
 import { UsageError } from '../errors.ts';
 import { needsCatchUp } from './rotation.ts';
 
-export const DEFAULT_TIME = '03:30';
-export const DEFAULT_TIMEZONE = 'UTC';
-export const MAX_RETRIES = 2;
-export const RETRY_DELAY = { hours: 1 } as const;
-export const MAX_SLEEP_MS = 5 * 60 * 1000;
+const DEFAULT_TIME = '03:30';
+const DEFAULT_TIMEZONE = 'UTC';
+const MAX_RETRIES = 2;
+const RETRY_DELAY = { hours: 1 } as const;
+const MAX_SLEEP_MS = 5 * 60 * 1000;
 
 const HH_MM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const IANA_TZ = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/;

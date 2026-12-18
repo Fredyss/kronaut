@@ -259,4 +259,17 @@ describe('needs-action inbox', () => {
     expect(calls[0]).toMatchObject({ action: 'dst_f/cancel', body: { expectedVersion: 4 } });
     await waitFor(() => expect(lists.count).toBe(2));
   });
+
+  it('does not call a key held for another request a change', async () => {
+    const { lists } = mount(listOf([item('dst_f', 'failed', null)]), () =>
+      error(409, 'idempotency_key_reused'),
+    );
+    const li = await row('Hello dst_f');
+    const changed = () => screen.queryAllByText(/This item changed in the meantime/).length;
+    const before = changed();
+    fireEvent.click(within(li).getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText("That didn't go through. Try again.")).toBeDefined();
+    expect(changed()).toBe(before);
+    await waitFor(() => expect(lists.count).toBe(2));
+  });
 });

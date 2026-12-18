@@ -25,6 +25,7 @@ describe('keyed writes', () => {
     );
     expect(missing({ [WRITE]: KEYED })).toEqual([WRITE]);
     expect(missing({ [WRITE]: "const k = writeKey('copy');" })).toEqual([WRITE]);
+    expect(missing({ [WRITE]: 'return useKeyedWrite(spec, effects);' })).toEqual([WRITE]);
     expect(missing({ [WRITE]: KEYED, 'apps/web/src/content/y/writes.test.ts': CONTRACT })).toEqual([
       WRITE,
     ]);

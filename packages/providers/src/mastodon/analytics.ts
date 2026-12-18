@@ -35,7 +35,7 @@ async function readEntity(
   return readJson(response, entity, 'none');
 }
 
-export function statusMetrics(status: Readonly<Record<string, unknown>>): PostMetrics {
+function statusMetrics(status: Readonly<Record<string, unknown>>): PostMetrics {
   return {
     likes: countOf(status.favourites_count),
     reposts: countOf(status.reblogs_count),

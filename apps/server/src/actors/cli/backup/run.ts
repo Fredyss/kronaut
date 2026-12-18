@@ -6,7 +6,7 @@ import { type ExportDeps, exportArchive } from './export.ts';
 import { archiveName, planRotation } from './rotation.ts';
 import { type BackupStatus, describeError } from './schedule.ts';
 
-export const STATUS_FILE = 'last-backup.json';
+const STATUS_FILE = 'last-backup.json';
 
 const WORK_DIR = /^\.kronaut-export-/;
 const WORK_DIR_MAX_AGE_MS = 60 * 60 * 1000;

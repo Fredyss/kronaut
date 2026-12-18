@@ -1,5 +1,6 @@
 import { Button, TextField } from '@kronaut/ui';
 import { type FormEvent, useState } from 'react';
+import { editing, Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { workspaceAppErrors } from './errors.ts';
 import { type AppDraft, useRegisterApp } from './writes.ts';
@@ -21,7 +22,8 @@ interface RegisterFormProps {
 export function RegisterForm({ workspaceId, provider, name }: RegisterFormProps) {
   const [draft, setDraft] = useState(EMPTY);
   const register = useRegisterApp(workspaceId, provider);
-  const errors = register.error === null ? {} : workspaceAppErrors(register.error);
+  const lost = register.failure?.class === 'ambiguous';
+  const errors = register.error === null || lost ? {} : workspaceAppErrors(register.error);
   const filled = draft.clientId.trim() !== '' && draft.clientSecret.trim() !== '';
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -50,7 +52,9 @@ export function RegisterForm({ workspaceId, provider, name }: RegisterFormProps)
           autoComplete="off"
           spellCheck={false}
           error={errors.clientId}
-          onValueChange={(clientId) => setDraft((current) => ({ ...current, clientId }))}
+          onValueChange={editing(register, (clientId: string) =>
+            setDraft((current) => ({ ...current, clientId })),
+          )}
         />
         <TextField
           label={settingsText.settings_workspace_apps_client_secret()}
@@ -59,7 +63,9 @@ export function RegisterForm({ workspaceId, provider, name }: RegisterFormProps)
           value={draft.clientSecret}
           maxLength={SECRET_MAX}
           error={errors.clientSecret}
-          onValueChange={(clientSecret) => setDraft((current) => ({ ...current, clientSecret }))}
+          onValueChange={editing(register, (clientSecret: string) =>
+            setDraft((current) => ({ ...current, clientSecret })),
+          )}
         />
       </fieldset>
       {errors.form === undefined ? null : (
@@ -67,6 +73,7 @@ export function RegisterForm({ workspaceId, provider, name }: RegisterFormProps)
           {errors.form}
         </p>
       )}
+      <Unconfirmed write={register} />
       <div className="flex justify-end">
         <Button type="submit" disabled={!filled || register.isPending}>
           {settingsText.settings_workspace_apps_register()}

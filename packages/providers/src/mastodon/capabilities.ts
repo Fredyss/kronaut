@@ -41,7 +41,7 @@ const instanceConfiguration = z.looseObject({
     .catch(undefined),
 });
 
-export interface InstanceLimits {
+interface InstanceLimits {
   readonly maxCharacters?: number;
   readonly maxMediaAttachments?: number;
   readonly charactersReservedPerUrl?: number;
@@ -62,7 +62,7 @@ function defined<T extends Record<string, unknown>>(value: T): Defined<T> {
   ) as Defined<T>;
 }
 
-export function instanceLimits(body: unknown): InstanceLimits {
+function instanceLimits(body: unknown): InstanceLimits {
   const parsed = instanceConfiguration.safeParse(body);
   const configuration = parsed.success ? parsed.data.configuration : undefined;
   const statuses = configuration?.statuses;

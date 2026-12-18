@@ -9,7 +9,8 @@ import { useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m } from '../../base/locale/i18n.ts';
 import { channelsKey } from './queries.ts';
 
 const MAX_PICK = 100;
@@ -41,15 +42,13 @@ export function usePickWrites({ workspaceId, selectionId, onClose }: PickChannel
         await key.send({ path, body }, (keyed) => channelsSelectionConfirm({ client, ...keyed }))
       ).data;
     },
-    onSuccess: async ({ connected }) => {
+    onSuccess: ({ connected }) => {
       key.done();
       toast(m.channels_pick_connected({ count: connected.length }));
       onClose();
-      await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });
     },
-    onError: (error) => {
-      key.failed(error);
-    },
+    onError: (error) => key.failed(error),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) }),
   });
   const cancel = useMutation({
     mutationFn: async () => {

@@ -10,7 +10,7 @@ import { verifyStatus } from './verify.ts';
 
 export type { MastodonCredentials } from './connect.ts';
 
-export const mastodonCredentials = z.object({ accessToken: z.string().min(1) });
+const mastodonCredentials = z.object({ accessToken: z.string().min(1) });
 
 export const mastodonRuntime: ProviderRuntime<MastodonCredentials, MastodonSettings> = {
   id: 'mastodon',

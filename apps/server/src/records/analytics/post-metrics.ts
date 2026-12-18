@@ -12,7 +12,7 @@ const SNAPSHOT_CAP = 500;
 const Metric = z.enum(POST_METRICS);
 const Value = z.number().int().nonnegative().nullable();
 
-export const PostMetricsSchema = z.object({
+const PostMetricsSchema = z.object({
   destinations: z.array(
     z.object({
       destinationId: z.string(),
@@ -23,7 +23,7 @@ export const PostMetricsSchema = z.object({
   ),
 });
 
-export const postMetricsRoute = defineRoute({
+const postMetricsRoute = defineRoute({
   id: 'analytics.post_metrics',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/posts/:postId/metrics',

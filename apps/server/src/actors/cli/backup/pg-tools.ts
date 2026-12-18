@@ -17,7 +17,7 @@ export type PgLauncher = (
   dbname: string | undefined,
 ) => readonly [command: string, args: readonly string[]];
 
-export const PG_MAJOR = 17;
+const PG_MAJOR = 17;
 
 const STDERR_MAX_BYTES = 16 * 1024;
 const ERROR_LINE_MAX = 300;
@@ -27,7 +27,7 @@ const pathLauncher: PgLauncher = (tool, args, dbname) => [
   dbname === undefined ? args : [...args, '--dbname', dbname],
 ];
 
-export function splitConnection(connection: string): { dbname: string; password?: string } {
+function splitConnection(connection: string): { dbname: string; password?: string } {
   let url: URL;
   try {
     url = new URL(connection);

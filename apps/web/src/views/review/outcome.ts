@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { errorStatus } from '../../base/api/errors.ts';
+import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { m } from '../../i18n/review.ts';
 import { reasonOf } from './reviewer-queries.ts';
 
@@ -34,9 +34,9 @@ export function isProblem(outcome: Outcome): boolean {
 }
 
 export function problemOf(error: unknown): Problem {
-  const status = errorStatus(error);
-  if (status === 409 || status === 404) return 'closed';
-  if (status !== 403) return 'failed';
+  const code = errorCode(error);
+  if (code === 'conflict' || code === 'not_found') return 'closed';
+  if (errorStatus(error) !== 403) return 'failed';
   const reason = reasonOf(error);
   if (reason === 'otp_required') return 'code_expired';
   if (reason === 'consent_required') return 'consent';

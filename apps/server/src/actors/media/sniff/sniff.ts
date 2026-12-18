@@ -3,7 +3,6 @@ import { parseJpeg } from './sniff-jpeg.ts';
 import { PNG_MAGIC, parsePng } from './sniff-png.ts';
 import { parseWebp } from './sniff-webp.ts';
 
-export { CorruptImageError } from './sniff-bytes.ts';
 export type ImageFormat = 'jpeg' | 'png' | 'webp';
 
 export const IMAGE_MIME: Readonly<Record<ImageFormat, string>> = {

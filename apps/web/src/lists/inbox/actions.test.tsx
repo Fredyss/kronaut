@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { writeContract } from '../../base/api/testing.tsx';
+import { refreshContract, writeContract } from '../../base/api/testing.tsx';
 import { useResolve } from './actions.ts';
 import type { NeedsActionItem } from './queries.ts';
 
@@ -18,3 +18,7 @@ const attempt = (kind: 'mark' | 'send' | 'cancel') => () => {
 writeContract(attempt('mark'), { kind: 'create', input: undefined });
 writeContract(attempt('send'), { kind: 'create', input: undefined });
 writeContract(attempt('cancel'), { kind: 'create', input: undefined });
+
+refreshContract(attempt('mark'), undefined, ['needs-action', 'ws_1']);
+refreshContract(attempt('send'), undefined, ['needs-action', 'ws_1']);
+refreshContract(attempt('cancel'), undefined, ['needs-action', 'ws_1']);

@@ -5,8 +5,9 @@ import { useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { useWeekdayFormat } from '../../base/locale/format.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { m } from '../../base/locale/i18n.ts';
 import type { Channel } from './queries.ts';
 import { type Queue, queueQuery } from './queue.ts';
 
@@ -49,6 +50,10 @@ export function useSave({ workspaceId, channel, onClose }: EditorProps) {
       key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: queueQuery(client, workspaceId, channel.id).queryKey,
+      }),
   });
 }
 

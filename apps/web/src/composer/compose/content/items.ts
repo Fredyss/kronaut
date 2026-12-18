@@ -3,7 +3,7 @@ import { type Doc, EMPTY_DOC } from '../../../records/posts/doc.ts';
 import { choiceFor, type MediaFacts } from './choice.ts';
 import type { Content, Reply } from './contents.ts';
 
-export const MAX_REPLIES = 24;
+const MAX_REPLIES = 24;
 
 export type PostTypeRules = Channel['postTypes'][number];
 
@@ -69,5 +69,3 @@ export function itemsState(content: Content, edit: Edit, support: ItemSupport) {
     removeComment: () => edit((c) => ({ ...c, comment: null })),
   };
 }
-
-export type ItemsState = ReturnType<typeof itemsState>;

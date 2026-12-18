@@ -12,7 +12,7 @@ export interface PostImportRouteDeps {
 
 const Params = z.object({ workspaceId: z.string() });
 
-export const postImportRoute = defineRoute({
+const postImportRoute = defineRoute({
   id: 'posts.import',
   method: 'POST',
   path: '/v1/workspaces/:workspaceId/post-imports',
@@ -29,7 +29,7 @@ export const postImportRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const postImportCheckRoute = defineRoute({
+const postImportCheckRoute = defineRoute({
   id: 'posts.import_check',
   method: 'POST',
   path: '/v1/workspaces/:workspaceId/post-imports/checks',

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useMemo, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { editing, Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { choiceFor, type MediaFacts, NO_MEDIA } from '../../composer/compose/content/choice.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
@@ -64,7 +65,8 @@ export function FeedDialog({ workspaceId, feed, onClose }: FeedDialogProps) {
     const id = sent[index];
     return channels.find((channel) => channel.id === id)?.displayName ?? id ?? '';
   };
-  const errors = save.error === null ? NO_ERRORS : feedErrors(save.error, nameOf);
+  const lost = save.failure?.class === 'ambiguous';
+  const errors = save.error === null || lost ? NO_ERRORS : feedErrors(save.error, nameOf);
   const ready =
     url.trim() !== '' && name.trim() !== '' && selected.size > 0 && template.trim() !== '';
   const close = () => {
@@ -89,30 +91,35 @@ export function FeedDialog({ workspaceId, feed, onClose }: FeedDialogProps) {
             value={url}
             maxLength={FEED_URL_MAX}
             error={errors.url}
-            onValueChange={setUrl}
+            onValueChange={editing(save, setUrl)}
           />
           <TextField
             label={settingsText.settings_feed_name()}
             value={name}
             maxLength={FEED_NAME_MAX}
             error={errors.name}
-            onValueChange={setName}
+            onValueChange={editing(save, setName)}
           />
           <ChannelChoices
             channels={channels}
             selected={selected}
             mode={mode}
             errors={errors.channels}
-            onChange={setSelected}
+            onChange={editing(save, setSelected)}
           />
-          <ModeChoice mode={mode} onChange={setMode} />
-          <TemplateField template={template} error={errors.template} onChange={setTemplate} />
+          <ModeChoice mode={mode} onChange={editing(save, setMode)} />
+          <TemplateField
+            template={template}
+            error={errors.template}
+            onChange={editing(save, setTemplate)}
+          />
         </fieldset>
         {errors.form === undefined ? null : (
           <p role="alert" className="text-destructive text-sm">
             {errors.form}
           </p>
         )}
+        <Unconfirmed write={save} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={close}>
             {settingsText.settings_feed_cancel()}

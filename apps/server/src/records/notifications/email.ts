@@ -10,7 +10,7 @@ import { isMuted } from './groups.ts';
 import { notificationItems } from './list.ts';
 import type { Owner } from './owner.ts';
 
-export const EMAIL_BATCH = 100;
+const EMAIL_BATCH = 100;
 const WORKSPACE_PAGE = 1000;
 // One workspace whose rows keep failing transiently must not hold the whole batch for a day.
 const WORKSPACE_SHARE = 25;

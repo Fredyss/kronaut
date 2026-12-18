@@ -55,7 +55,7 @@ describe('feedErrors', () => {
       form: settingsText.settings_feed_limit(),
     });
     const odd = refused(422, 'unprocessable', [{ path: 'body.mode', code: 'invalid_enum' }]);
-    expect(feedErrors(odd, nameOf).form).toBe(m.error_generic());
+    expect(feedErrors(odd, nameOf).form).toBe(m.error_invalid_request());
     expect(feedErrors(new Error('offline'), nameOf).form).toBe(m.error_generic());
   });
 });

@@ -5,7 +5,8 @@ import { type FormEvent, useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { OwnAppsLink } from './own-apps-link.tsx';
 import { channelsKey } from './queries.ts';
@@ -48,15 +49,13 @@ export function useConnectChat({ workspaceId, provider, onConnected }: ChatConne
       const request = { path: { workspaceId, provider }, body: { chat } };
       return (await key.send(request, (keyed) => channelsConnectChat({ client, ...keyed }))).data;
     },
-    onSuccess: async () => {
+    onSuccess: () => {
       key.done();
       toast(m.channels_connected());
       onConnected();
-      await queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) });
     },
-    onError: (error) => {
-      key.failed(error);
-    },
+    onError: (error) => key.failed(error),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: channelsKey(workspaceId) }),
   });
 }
 

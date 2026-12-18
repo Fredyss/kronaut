@@ -390,6 +390,24 @@ describe('the review page', () => {
     await screen.findByText(/a team member has to confirm its settings/);
   });
 
+  it('shows the decision the server holds, without an alert, when a decide answers 409', async () => {
+    const { state } = start('/review#good-token');
+    await verify();
+    state.decideError = failure(409, 'conflict');
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    state.decision = 'approve';
+    await screen.findByText('You approved this post.');
+    expect(screen.queryByText('This request is already closed or decided.')).toBeNull();
+  });
+
+  it('does not call a key held for another request closed', async () => {
+    const { state } = start('/review#good-token');
+    await verify();
+    state.decideError = failure(409, 'idempotency_key_reused');
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await screen.findByText("Your decision wasn't saved. Try again.");
+  });
+
   it('points no post card at a code step once the link is locked', async () => {
     const { state } = start('/review#good-token');
     state.locked = true;
