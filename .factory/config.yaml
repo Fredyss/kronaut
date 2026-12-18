@@ -153,6 +153,10 @@ protected_paths:
   - .jscpd.json
   - .fallowrc.json
   - .fallowrc.unused-exports.json
+  - .oxlintrc.json
+  - "**/.oxlintrc.json*"
+  - "**/oxlint.config.*"
+  - .eslintignore
   - .gitleaks.toml
   - .nvmrc
   - docs/**
