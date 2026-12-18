@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -147,13 +147,23 @@
       "complexity": {
         "noExcessiveCognitiveComplexity": {
           "level": "error",
-          "options": { "maxAllowedComplexity": 15 }
+          "options": {
+            "maxAllowedComplexity": 15
+          }
         },
         "noExcessiveLinesPerFunction": {
           "level": "error",
-          "options": { "maxLines": 60, "skipBlankLines": true }
+          "options": {
+            "maxLines": 60,
+            "skipBlankLines": true
+          }
         },
-        "useMaxParams": { "level": "error", "options": { "max": 4 } }
+        "useMaxParams": {
+          "level": "error",
+          "options": {
+            "max": 4
+          }
+        }
       },
       "correctness": {
         "useImportExtensions": "error"
@@ -168,11 +178,16 @@
       "style": {
         "useFilenamingConvention": {
           "level": "error",
-          "options": { "filenameCases": ["kebab-case"] }
+          "options": {
+            "filenameCases": ["kebab-case"]
+          }
         },
         "noExcessiveLinesPerFile": {
           "level": "error",
-          "options": { "maxLines": 300, "skipBlankLines": true }
+          "options": {
+            "maxLines": 300,
+            "skipBlankLines": true
+          }
         },
         "noRestrictedGlobals": {
           "level": "error",
@@ -426,7 +441,13 @@
     },
     {
       "includes": ["packages/db/src/schema.gen.ts"],
-      "linter": { "rules": { "style": { "noExcessiveLinesPerFile": "off" } } }
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": "off"
+          }
+        }
+      }
     },
     {
       "includes": [
@@ -439,12 +460,27 @@
       ],
       "linter": {
         "rules": {
-          "complexity": { "noExcessiveLinesPerFunction": "off" },
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off"
+          },
           "style": {
             "noExcessiveLinesPerFile": {
               "level": "error",
-              "options": { "maxLines": 500, "skipBlankLines": true }
+              "options": {
+                "maxLines": 500,
+                "skipBlankLines": true
+              }
             }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/server/e2e/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "useDomNodeTextContent": "off"
           }
         }
       }
