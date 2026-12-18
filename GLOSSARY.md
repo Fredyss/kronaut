@@ -30,7 +30,7 @@
 
 **Role:** what a member may do in a workspace: owner, admin, editor, contributor, viewer or client. The right to approve is given to a member separately, on top of the role.
 
-**Review link:** a link a member sends to someone outside the workspace, such as a client, to read a fixed set of posts and comment on them. A deciding link also lets that person approve, after a code sent to their email.
+**Review link:** a link a member sends to someone outside the workspace, such as a client, to read a fixed set of posts and comment on them. A deciding link also lets that person approve, after a code sent to their email. Revoking a link withdraws its approvals on open requests; a link that expires keeps them.
 
 **Reviewer:** the person a review link was sent to. A reviewer has no account, never edits a post, and approves only when the link and the approval policy allow it.
 

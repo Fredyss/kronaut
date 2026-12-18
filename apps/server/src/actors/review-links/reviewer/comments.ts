@@ -10,7 +10,7 @@ import {
 } from '../../../records/comments/comments.ts';
 import { writeComment } from '../../../records/comments/write.ts';
 import { notifyReview } from '../../../records/notifications/review.ts';
-import { actingReviewer, currentSession, linkFacts } from './session.ts';
+import { actingReviewer, reviewerGate } from './session.ts';
 
 function viewOf(ctx: RequestContext, postId: string) {
   const reviewer = actingReviewer(ctx);
@@ -68,9 +68,8 @@ export async function commentAsReviewer(
   const reviewer = actingReviewer(ctx);
   const view = viewOf(ctx, input.postId);
   ctx.authorize('comments:write', { workspaceId: view.workspaceId, postId: input.postId });
-  const link = await linkFacts(trx, reviewer);
+  const { link, session } = await reviewerGate(trx, ctx, key, { link: true, session: false });
   await refuseFlood(trx, view.workspaceId, reviewer.reviewerId);
-  const session = await currentSession(trx, ctx, key, false);
   const comment = await writeComment(trx, ctx, {
     view,
     author: {

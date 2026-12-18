@@ -11,6 +11,7 @@ import {
   findReviewLink,
   REVIEW_COOKIE,
 } from '../../../identity/auth/review-session.ts';
+import { type GateLocks, gateReviewer } from '../../../infrastructure/review-link/gate.ts';
 
 export type ReviewerAction =
   | 'review_link.opened'
@@ -111,48 +112,12 @@ export async function openLink(
   });
 }
 
-// A read takes no row locks, so a page polling its session never waits behind a decision or a code check.
-export async function currentSession(
+export function reviewerGate(
   trx: TenantDb,
   ctx: RequestContext,
   key: Uint8Array,
-  lock = true,
+  locks: GateLocks,
 ) {
-  const reviewer = actingReviewer(ctx);
   const token = ctx.cookie(REVIEW_COOKIE) ?? '';
-  const query = trx
-    .selectFrom('review_sessions')
-    .select(['id', 'verified_at', 'otp_hash'])
-    .select(sql<boolean>`coalesce(otp_expires_at > now(), false)`.as('code_live'))
-    .where('workspace_id', '=', reviewer.workspaceId)
-    .where('review_link_id', '=', reviewer.reviewerId)
-    .where('token_hash', '=', hmacToken(key, token));
-  const row = await (lock ? query.forUpdate() : query).executeTakeFirst();
-  if (row === undefined) throw new HttpError('unauthenticated', 'The review session has ended.');
-  return row;
+  return gateReviewer(trx, actingReviewer(ctx), hmacToken(key, token), locks);
 }
-
-export async function linkFacts(trx: TenantDb, reviewer: ReviewerPrincipal, lock = true) {
-  const query = trx
-    .selectFrom('review_links as l')
-    .innerJoin('workspaces as w', 'w.id', 'l.workspace_id')
-    .select([
-      'l.invitee_email',
-      'l.invitee_email_normalized',
-      'l.invitee_name',
-      'l.language',
-      'l.can_comment',
-      'l.can_decide',
-      'l.created_by',
-      'l.expires_at',
-      'l.otp_failures',
-      'w.name as workspace',
-    ])
-    .select(sql<boolean>`coalesce(l.otp_locked_until > now(), false)`.as('locked'))
-    .select(sql<boolean>`l.revoked_at IS NULL AND l.expires_at > now()`.as('live'))
-    .where('l.workspace_id', '=', reviewer.workspaceId)
-    .where('l.id', '=', reviewer.reviewerId);
-  return await (lock ? query.modifyEnd(sql`for update of l`) : query).executeTakeFirstOrThrow();
-}
-
-export type LinkFacts = Awaited<ReturnType<typeof linkFacts>>;

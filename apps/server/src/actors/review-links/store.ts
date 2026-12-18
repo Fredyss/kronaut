@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { visibleIn } from '../../access/post-access/reads.ts';
+import { linkStatus } from '../../infrastructure/review-link/usable.ts';
 
 export const LINK_MAX_DAYS = 90;
 export const LINK_POSTS_MAX = 100;
@@ -100,11 +101,6 @@ function iso(date: Date | null): string | null {
   return date === null ? null : date.toISOString();
 }
 
-function status(row: Row, now: Temporal.Instant): ReviewLinkDto['status'] {
-  if (row.revoked_at !== null) return 'revoked';
-  return row.expires_at.getTime() <= now.epochMilliseconds ? 'expired' : 'active';
-}
-
 function linkDto(row: Row, now: Temporal.Instant): ReviewLinkDto {
   return {
     id: encodePublicId('reviewLink', row.id),
@@ -114,7 +110,7 @@ function linkDto(row: Row, now: Temporal.Instant): ReviewLinkDto {
     canComment: row.can_comment,
     canDecide: row.can_decide,
     language: ReviewLinkSchema.shape.language.parse(row.language),
-    status: status(row, now),
+    status: linkStatus(row, now),
     expiresAt: row.expires_at.toISOString(),
     createdAt: row.created_at.toISOString(),
     createdBy: encodePublicId('user', row.created_by),
