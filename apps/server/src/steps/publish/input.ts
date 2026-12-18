@@ -8,10 +8,7 @@ import type {
 } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
-import {
-  loadCredential,
-  loadProviderApp,
-} from '../../infrastructure/credentials/credential-store.ts';
+import { openAccountCall } from '../../infrastructure/credentials/provider-call.ts';
 import {
   draftItems,
   publishItems,
@@ -99,27 +96,22 @@ export async function prepareInput(
   const missing = unacked(acked, () => validateSettings(entry.manifest, settings.data));
   if (missing !== undefined) return fail('preflight_invalid', missing);
 
-  const credential = await loadCredential(trx, deps.keyring, {
+  const call = await openAccountCall(trx, deps, {
     workspaceId: options.workspaceId,
-    socialAccountId: account.id,
+    account,
     kind: entry.manifest.auth.kind,
   });
-  if (credential === null) return { kind: 'no_credential' };
-  const app = await loadProviderApp(
-    trx,
-    deps.keyring,
-    { id: account.provider_app_id },
-    { publicBaseUrl: deps.publicBaseUrl },
-  );
-  if (app === null) throw new Error('social account has no provider app');
+  if (call === 'no_credential') return { kind: 'no_credential' };
+  if (call === 'no_app') throw new Error('social account has no provider app');
+  const { app, credentials } = call.input((value) => entry.runtime.parseCredentials(value));
   return {
     kind: 'ready',
     items,
     postType,
     settings: settings.data,
-    credential: { id: credential.id, version: credential.version },
-    credentials: entry.runtime.parseCredentials(credential.value),
-    app: app.app,
+    credential: call.fence,
+    credentials,
+    app,
   };
 }
 

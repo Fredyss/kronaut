@@ -7,10 +7,7 @@ import { pathId } from '../../../base/http/params.ts';
 import { takeToken } from '../../../base/http/rate-limit/token-bucket.ts';
 import { bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
-import {
-  loadCredential,
-  loadProviderApp,
-} from '../../../infrastructure/credentials/credential-store.ts';
+import { openAccountCall } from '../../../infrastructure/credentials/provider-call.ts';
 import { type ChannelRouteDeps, providerContext } from '../deps.ts';
 
 // Panel reads take from their own bucket, so they never starve the publish calls (ADR-0087, ADR-0022).
@@ -126,28 +123,17 @@ async function liveTarget(
   const read = entry?.runtime.liveAccountOptions;
   if (entry === undefined || read === undefined) throw new HttpError('not_found', 'Not found.');
   await takeRead(trx, channel);
-  const kind = entry.manifest.auth.kind;
-  const credential = await loadCredential(trx, deps.keyring, {
+  const call = await openAccountCall(trx, deps, {
     workspaceId,
-    socialAccountId: channel.id,
-    kind,
+    account: channel,
+    kind: entry.manifest.auth.kind,
   });
-  const app = await loadProviderApp(
-    trx,
-    deps.keyring,
-    { id: channel.provider_app_id },
-    { publicBaseUrl: deps.publicBaseUrl },
-  );
-  if (channel.status !== 'active' || credential === null || app?.status !== 'active') {
+  if (channel.status !== 'active' || typeof call === 'string' || call.app.status !== 'active') {
     throw new HttpError('unavailable', UNREACHABLE);
   }
-  const account = {
-    providerAccountId: channel.provider_account_id,
-    ...(channel.handle === null ? {} : { handle: channel.handle }),
-  };
-  const credentials = parsedCredentials(ctx, entry, credential.value);
+  const input = call.input((value) => parsedCredentials(ctx, entry, value));
   const appReviewed = channel.review_state === 'approved';
-  return { entry, read, input: { app: app.app, account, credentials }, appReviewed };
+  return { entry, read, input, appReviewed };
 }
 
 function present(options: LiveAccountOptions, appReviewed: boolean) {
