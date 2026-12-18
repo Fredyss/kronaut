@@ -30,7 +30,7 @@ import {
   setPolicy,
 } from '../../../steps/approvals/testing.ts';
 import { assign, internalBrand, newBrand } from '../../../steps/brands/testing.ts';
-import { reviewerVoteCounts } from './reviewer-vote.ts';
+import { reviewerVoteCounts } from './testing.ts';
 
 interface Flags {
   readonly self?: boolean;
