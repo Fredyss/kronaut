@@ -13,7 +13,7 @@
     "gate": "pnpm check && pnpm gen:check && node tools/adr-check/check.ts && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
     "lint": "biome check .",
     "dup": "jscpd --reporters console",
-    "fallow": "fallow audit",
+    "fallow": "fallow audit --gate all",
     "format": "biome check --write .",
     "typecheck": "tsc -b",
     "test": "vitest run",
@@ -39,7 +39,6 @@
     "happy-dom": "catalog:",
     "jscpd": "catalog:",
     "typescript": "catalog:",
-    "typescript-api": "catalog:codegen",
     "vitest": "catalog:"
   }
 }
