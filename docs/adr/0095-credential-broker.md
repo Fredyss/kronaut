@@ -21,8 +21,8 @@
   - [ADR-0078](0078-egress-is-the-only-network-path.md): the broker sends through `packages/egress` on an egress network of its own.
 - **Enforced by:** nothing yet. Planned:
   - a `tools/lint` rule that only the broker and the break-glass CLI import `@kronaut/credentials`;
-  - TEN-04 in `packages/db/test/privileges.sql`, showing that `kronaut_app` can't read a sealed column or a broker-only table, and can't write a destination or control column;
-  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, that the owner login (`migration_database_url`) is never mounted into `app` or the broker, that only `cli` mounts the operator login (`operator_database_url`), that only the broker mounts its mail login, that only `app` and the broker mount the socket volume, and that `cloudflared` shares a network with the broker's withdraw listener only;
+  - TEN-04 in `packages/db/test/privileges.sql`, showing that `kronaut_app` can't read a sealed column or a broker-only table, can't write a destination or control column, and can't read or write the break-glass request table;
+  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, that the owner login (`migration_database_url`) is never mounted into `app` or the broker, that only `cli` mounts the operator login (`operator_database_url`), that only the broker mounts its mail login, that only `app` and the broker mount the socket volume, and that `cloudflared` shares a network with the broker's public listener only;
   - the secret canary, run across the broker's answers.
 
 ## Decision
@@ -33,7 +33,11 @@
 
 - **The broker is a separate process in its own container.** It runs from the same image under its own server role, and is the sixth long-running container of the self-hosted stack (after `app`, `media`, `postgres`, `cloudflared` and `backup`).
   - **The app's calls arrive on a Unix socket,** on a volume that only `app` and the broker mount. No network address serves them, so neither `cloudflared` nor `media` can reach them. The broker reaches the internet on its own egress network, which no other service joins.
-  - **A separate withdraw listener:** the one-time withdraw links of ADR-0096's security notices are served on a listener of their own, on its own port and on the only network the broker shares with `cloudflared`. That listener can withdraw a pending change and nothing else, so a person can act on a warning even while the app is compromised. Since the app's calls arrive only on the socket, no tunnel setting, path trick or bind address reaches a broker action from the internet.
+  - **A separate public listener,** on its own port and on the only network the broker shares with `cloudflared`, serves two pages of ADR-0096 and nothing else:
+    - the withdraw links of its security notices, which can only withdraw a pending change, so a person can act on a warning even while the app is compromised;
+    - the break-glass enrolment page, which enrols a passkey only for a pending break-glass request, through the one-time link the broker mailed for it.
+
+    Neither page publishes or reads a secret. Since the app's calls arrive only on the socket, no tunnel setting, path trick or bind address reaches any other broker action from the internet.
 - **Only the broker holds a KEK at runtime.** `KRONAUT_KEK_<v>` is mounted into the broker container, and into the break-glass `cli` container, which an operator with shell access runs one command at a time. It is never mounted into `app` or `media`. ADR-0021's envelope (per-row DEK, AES-256-GCM, AAD, re-wrap on rotation) is unchanged.
 
 **What only the broker reads or writes**
@@ -63,6 +67,7 @@
 - **Only the broker clears a sealed value,** together with its flag, even where no secret is used: turning TOTP off, an admin resetting a member's TOTP, removing a webhook secret, and erasing a user, whose row stays (`erased_at`) and so keeps no sealed TOTP seed.
 - **The broker role is bound by `tenant_isolation` like `kronaut_app`,** never `BYPASSRLS`. Its cross-tenant work goes through named `SECURITY DEFINER` sweep functions (ADR-0056): the credential refresh sweep (`sweep_expiring_credentials`, granted to the broker instead of the app) and a new one for expired previous webhook secrets.
 - **The app keeps its access to every other column of these tables.**
+- **The break-glass request table (ADR-0096):** only the owner login writes a request into it, from the `cli` container, and the broker reads it and records each outcome. `kronaut_app` can't read or write it. The `cli` container mounts no socket volume, so this table is its only path to the broker.
 
 **What runs in the broker**
 
