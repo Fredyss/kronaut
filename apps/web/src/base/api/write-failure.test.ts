@@ -36,6 +36,14 @@ it.each<[string, unknown, ReturnType<typeof failureClass>]>([
   expect(failureClass(error)).toBe(expected);
 });
 
+it.each([
+  ['an in-progress refusal', answered(409, 'conflict')],
+  ['a rate limit', answered(429, 'rate_limited')],
+])('keeps %s of a resend unconfirmed while the first attempt is unsettled', (_name, error) => {
+  expect(failureClass(error, true)).toBe('ambiguous');
+  expect(failureOf(error, {}, true)).toEqual({ class: 'ambiguous', text: m.error_unconfirmed() });
+});
+
 it('words a failure by code, then by detail, then by the base table', () => {
   const says = {
     codes: { tag_exists: () => 'taken' },

@@ -120,6 +120,25 @@ describe('failures', () => {
     );
   });
 
+  it.each([
+    ['toast', 'a still-running first attempt', answer('conflict', 409)],
+    ['inline', 'a still-running first attempt', answer('conflict', 409)],
+    ['inline', 'a rate limit', answer('rate_limited', 429)],
+  ] as const)('keeps a %s retry refused by %s not confirmed', async (report, _name, reply) => {
+    const { result, keys } = mount({ report }, [lost, reply]);
+    await act(() => result.current.mutateAsync('txt_1').catch(() => undefined));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    vi.mocked(toast).mockClear();
+    act(() => result.current.retry());
+    await waitFor(() => expect(keys).toHaveLength(2));
+    await waitFor(() =>
+      expect(result.current.failure).toEqual({ class: 'ambiguous', text: m.error_unconfirmed() }),
+    );
+    if (report === 'toast') {
+      expect(toast).toHaveBeenCalledWith(m.error_unconfirmed(), 'destructive');
+    }
+  });
+
   it.each<[WriteKind, boolean]>([
     ['create', true],
     ['delete', true],

@@ -38,8 +38,8 @@ type KeyedWrite<I, T> = UseMutationResult<T, unknown, I> & {
 // Resending these can't double the effect; copy and repeatable-create can, once their window ends.
 const SAFE_RETRY: ReadonlySet<WriteKind> = new Set(['create', 'delete', 'replace']);
 
-function reported(error: unknown, says: Says | undefined): void {
-  const failure = failureOf(error, says);
+function reported(error: unknown, says: Says | undefined, unsettled: boolean): void {
+  const failure = failureOf(error, says, unsettled);
   if (failure.class !== 'reauth') toast(failure.text, 'destructive');
 }
 
@@ -62,15 +62,18 @@ export function useKeyedWrite<I = void, R extends WriteRequest = WriteRequest, T
       await effects.done?.(result, input);
     },
     onError: (error, input) => {
-      keyOf(input).failed(error);
-      if (effects.report === 'toast') reported(error, effects.says);
+      const key = keyOf(input);
+      key.failed(error);
+      if (effects.report === 'toast') reported(error, effects.says, key.unsettled());
     },
     onSettled: (_result, _error, input) =>
       Promise.all(
         effects.refresh(input).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       ),
   });
-  const failure = mutation.isError ? failureOf(mutation.error, effects.says) : null;
+  const failure = mutation.isError
+    ? failureOf(mutation.error, effects.says, keyOf(mutation.variables as I).unsettled())
+    : null;
   const retry = () => {
     if (mutation.isError) mutation.mutate(mutation.variables as I);
   };

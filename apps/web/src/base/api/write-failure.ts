@@ -45,13 +45,18 @@ const CLASS: Readonly<Record<ApiErrorCode, FailureClass>> = {
 
 const FIELD_ONLY_WITH_DETAILS: ReadonlySet<string> = new Set(['invalid_request', 'unprocessable']);
 
+// A resend of an unsettled write is refused before the replay while the first attempt still runs
+// (409 conflict) or by the rate limit: that says nothing about whether the first attempt committed.
+const REFUSED_BEFORE_REPLAY: ReadonlySet<string> = new Set(['conflict', 'rate_limited']);
+
 function isKnown(code: string): code is ApiErrorCode {
   return Object.hasOwn(CLASS, code);
 }
 
-export function failureClass(error: unknown): FailureClass {
+export function failureClass(error: unknown, unsettled = false): FailureClass {
   if (isAmbiguous(error)) return 'ambiguous';
   const code = errorCode(error);
+  if (unsettled && REFUSED_BEFORE_REPLAY.has(code)) return 'ambiguous';
   if (!isKnown(code)) return 'generic';
   if (code === 'forbidden' && detailCodes(error).includes('reauth_required')) return 'step-up';
   if (FIELD_ONLY_WITH_DETAILS.has(code) && errorDetails(error).length === 0) return 'generic';
@@ -85,8 +90,8 @@ export function failureText(error: unknown, says: Says = {}): string {
   return byDetail === undefined ? apiErrorMessage(code) : byDetail[1]();
 }
 
-export function failureOf(error: unknown, says?: Says): Failure {
-  const kind = failureClass(error);
+export function failureOf(error: unknown, says?: Says, unsettled = false): Failure {
+  const kind = failureClass(error, unsettled);
   if (kind === 'reauth') return { class: 'reauth' };
   if (kind === 'ambiguous') return { class: kind, text: m.error_unconfirmed() };
   const text = failureText(error, says);

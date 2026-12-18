@@ -42,6 +42,23 @@ describe('writeKey', () => {
     expect(sent(write, 'a')).not.toBe(first);
   });
 
+  it('stays unsettled when the resend of a lost answer is refused', () => {
+    const write = writeKey('create');
+    const first = sent(write, 'a');
+    write.failed(answered(0));
+    sent(write, 'a');
+    write.failed(answered(409));
+    expect(write.unsettled()).toBe(true);
+    expect(sent(write, 'a')).toBe(first);
+  });
+
+  it('is settled after a refused first attempt', () => {
+    const write = writeKey('create');
+    sent(write, 'a');
+    write.failed(answered(409));
+    expect(write.unsettled()).toBe(false);
+  });
+
   it('drops the key once the write is done', () => {
     const write = writeKey('create');
     const first = sent(write, 'a');
