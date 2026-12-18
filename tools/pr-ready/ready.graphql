@@ -4,12 +4,15 @@ query PrReady($owner: String!, $name: String!, $number: Int!) {
       isDraft
       headRefOid
       mergeable
+      mergeStateStatus
       commits(last: 1) {
         nodes {
           commit {
+            oid
             statusCheckRollup {
               state
               contexts(first: 100) {
+                totalCount
                 nodes {
                   __typename
                   ... on CheckRun {
@@ -28,6 +31,7 @@ query PrReady($owner: String!, $name: String!, $number: Int!) {
         }
       }
       reviewThreads(first: 100) {
+        totalCount
         nodes {
           isResolved
           path
@@ -41,6 +45,9 @@ query PrReady($owner: String!, $name: String!, $number: Int!) {
       }
       reviews(last: 30) {
         nodes {
+          author {
+            login
+          }
           commit {
             oid
           }
