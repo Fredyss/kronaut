@@ -18,22 +18,21 @@ function fakeGit(status: string, head = HEAD): Git {
 
 function memoryMarks(): Marks & { readonly added: string[] } {
   const added: string[] = [];
-  let started: string | null = null;
+  const runs = new Map<string, string | null>();
   return {
     added,
     has: (sha) => added.includes(sha),
     add: (sha) => added.push(sha),
-    begin: (sha) => {
-      started = sha;
-    },
-    begun: () => started,
+    begin: (run, sha) => runs.set(run, sha),
+    begun: (run) => runs.get(run) ?? null,
+    end: (run) => runs.delete(run),
   };
 }
 
 function run(start: Git, end: Git): { note: string; added: string[] } {
   const marks = memoryMarks();
-  gateStarted(start, marks);
-  const note = markPassed(end, marks);
+  gateStarted(start, marks, 'r1');
+  const note = markPassed(end, marks, 'r1');
   return { note, added: marks.added };
 }
 
@@ -52,19 +51,29 @@ describe('markPassed', () => {
     expect(added).toEqual([]);
   });
 
-  it('records nothing for a run that never started', () => {
+  it.each(['r9', '', '../x'])('records nothing for a run id %j that never started', (id) => {
     const marks = memoryMarks();
-    expect(markPassed(fakeGit(''), marks)).toMatch(/no pass is recorded/);
+    expect(markPassed(fakeGit(''), marks, id)).toMatch(/no pass is recorded/);
     expect(marks.added).toEqual([]);
   });
 
   it('forgets the start, so a second finish records nothing', () => {
     const marks = memoryMarks();
-    gateStarted(fakeGit(''), marks);
-    markPassed(fakeGit(''), marks);
+    gateStarted(fakeGit(''), marks, 'r1');
+    markPassed(fakeGit(''), marks, 'r1');
     marks.added.length = 0;
-    markPassed(fakeGit(''), marks);
+    markPassed(fakeGit(''), marks, 'r1');
     expect(marks.added).toEqual([]);
+  });
+
+  it('does not credit a run with the commit an overlapping run started on', () => {
+    const marks = memoryMarks();
+    gateStarted(fakeGit(''), marks, 'a');
+    gateStarted(fakeGit('', OTHER), marks, 'b');
+    expect(markPassed(fakeGit('', OTHER), marks, 'a')).toMatch(/no pass is recorded/);
+    expect(marks.added).toEqual([]);
+    markPassed(fakeGit('', OTHER), marks, 'b');
+    expect(marks.added).toEqual([OTHER]);
   });
 });
 

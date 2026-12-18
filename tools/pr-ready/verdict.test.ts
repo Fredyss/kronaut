@@ -103,6 +103,30 @@ describe('readinessProblems', () => {
     expect(readinessProblems({ ...READY, reviews }, OWNER)).toEqual([]);
   });
 
+  it.each([
+    ['as a bullet', `${ROUTINE_MARKER}\n- **Verdict:** OK\n- **Reviewed:** x`],
+    ['with the owner spelled in another case', `${ROUTINE_MARKER}\n**Verdict:** OK`, 'Maintainer'],
+  ])('reads the verdict %s', (_, body, author = OWNER) => {
+    const reviews = [{ author, commit: HEAD, body }];
+    expect(readinessProblems({ ...READY, reviews }, OWNER)).toEqual([]);
+  });
+
+  it('does not read a verdict from the next line', () => {
+    const reviews = [{ author: OWNER, commit: HEAD, body: `${ROUTINE_MARKER}\n**Verdict:**\nOK` }];
+    expect(readinessProblems({ ...READY, reviews }, OWNER).join('\n')).toMatch(/no verdict line/);
+  });
+
+  it.each([
+    [
+      'a draft',
+      { draft: true, mergeable: 'UNKNOWN', mergeState: 'UNKNOWN' },
+      ['The PR is a draft.'],
+    ],
+    ['pre-receive hooks', { mergeState: 'HAS_HOOKS' }, []],
+  ])('reports only what blocks for %s', (_, change, expected) => {
+    expect(readinessProblems({ ...READY, ...change }, OWNER)).toEqual(expected);
+  });
+
   it('ignores reviews without the routine marker', () => {
     const reviews = [{ author: OWNER, commit: HEAD, body: '**Verdict:** OK' }];
     expect(readinessProblems({ ...READY, reviews }, OWNER).join('\n')).toMatch(/not reviewed/);

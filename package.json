@@ -10,7 +10,7 @@
   },
   "scripts": {
     "check": "biome check . && jscpd && tsc -b && vitest run && pnpm licenses:check",
-    "gate": "node tools/gate/mark.ts start && pnpm check && pnpm gen:check && node tools/adr-check/check.ts && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow && node tools/gate/mark.ts",
+    "gate": "RUN=$(node tools/gate/mark.ts start) && pnpm check && pnpm gen:check && node tools/adr-check/check.ts && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow && node tools/gate/mark.ts \"$RUN\"",
     "gate:passed": "node tools/gate/passed.ts",
     "pr-ready": "node tools/pr-ready/pr-ready.ts",
     "lint": "biome check .",

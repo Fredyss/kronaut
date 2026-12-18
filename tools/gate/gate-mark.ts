@@ -3,8 +3,9 @@ import { type Git, treeIsClean } from '../git-hooks/push-plan.ts';
 export interface Marks {
   has(sha: string): boolean;
   add(sha: string): void;
-  begin(sha: string | null): void;
-  begun(): string | null;
+  begin(run: string, sha: string | null): void;
+  begun(run: string): string | null;
+  end(run: string): void;
 }
 
 function cleanHead(git: Git): string | null {
@@ -13,15 +14,19 @@ function cleanHead(git: Git): string | null {
   return head.out;
 }
 
-export function gateStarted(git: Git, marks: Marks): void {
-  marks.begin(cleanHead(git));
+const RUN_ID = /^[\w-]+$/;
+
+export function gateStarted(git: Git, marks: Marks, run: string): string {
+  marks.begin(run, cleanHead(git));
+  return run;
 }
 
-// The gate runs for minutes; a pass counts only if HEAD and a clean tree held from start to end,
-// so a commit, checkout or stash during the run can't be credited with a pass it never got.
-export function markPassed(git: Git, marks: Marks): string {
-  const atStart = marks.begun();
-  marks.begin(null);
+// The gate runs for minutes; a pass counts only if HEAD and a clean tree held from this run's start
+// to its end, so a commit, checkout, stash or an overlapping run can't credit a commit it never checked.
+export function markPassed(git: Git, marks: Marks, run: string): string {
+  const known = RUN_ID.test(run);
+  const atStart = known ? marks.begun(run) : null;
+  if (known) marks.end(run);
   const atEnd = cleanHead(git);
   if (atStart === null || atEnd !== atStart) {
     return 'gate-mark: the tree had changes or HEAD moved during the gate, so no pass is recorded.';

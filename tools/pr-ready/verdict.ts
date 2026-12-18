@@ -36,13 +36,14 @@ export interface PrState {
   readonly reviews: readonly Review[];
 }
 
-const VERDICT = /^\*\*Verdict:\*\*\s*(.+)$/m;
+const VERDICT = /^(?:[-*][ \t]+)?\*\*Verdict:\*\*[ \t]*(.+)$/m;
 
 // The repo is public, so anyone can post a review carrying the marker; only the routine's account counts.
+// GitHub logins are case-insensitive, and the remote URL may spell the owner differently.
 function routineVerdict(state: PrState, routineAuthor: string): string | null {
   const atHead = state.reviews.filter(
     (review) =>
-      review.author === routineAuthor &&
+      review.author?.toLowerCase() === routineAuthor.toLowerCase() &&
       review.commit === state.head &&
       review.body.includes(ROUTINE_MARKER),
   );
@@ -80,7 +81,7 @@ function mergeProblem(state: PrState): string[] {
   if (state.mergeable !== 'MERGEABLE' || state.mergeState === 'UNKNOWN') {
     return ['GitHub has not worked out mergeability yet; run this again in a minute.'];
   }
-  if (['CLEAN', 'HAS_HOOKS', 'DRAFT'].includes(state.mergeState)) return [];
+  if (['CLEAN', 'HAS_HOOKS'].includes(state.mergeState)) return [];
   return [MERGE_STATE[state.mergeState] ?? `GitHub's merge state is ${state.mergeState}.`];
 }
 
@@ -108,8 +109,7 @@ function threadProblems(state: PrState): string[] {
 
 export function readinessProblems(state: PrState, routineAuthor: string): string[] {
   return [
-    ...(state.draft ? ['The PR is a draft.'] : []),
-    ...mergeProblem(state),
+    ...(state.draft ? ['The PR is a draft.'] : mergeProblem(state)),
     ...checkProblems(state),
     ...reviewProblem(state, routineAuthor),
     ...threadProblems(state),

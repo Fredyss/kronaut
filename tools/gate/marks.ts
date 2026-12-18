@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Git } from '../git-hooks/push-plan.ts';
 import type { Marks } from './gate-mark.ts';
@@ -15,20 +23,34 @@ function gitDir(which: '--git-dir' | '--git-common-dir'): string {
   return resolve(dir.out);
 }
 
-// Passes live in the common git dir, which every worktree shares; the start of a run is per worktree.
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function pruneOldRuns(dir: string): void {
+  if (!existsSync(dir)) return;
+  for (const name of readdirSync(dir)) {
+    const file = join(dir, name);
+    if (Date.now() - statSync(file).mtimeMs > DAY_MS) rmSync(file, { force: true });
+  }
+}
+
+// Passes live in the common git dir, which every worktree shares; a run's start is per worktree.
 export function fileMarks(): Marks {
   const passed = join(gitDir('--git-common-dir'), 'kronaut', 'gate-passed');
-  const start = join(gitDir('--git-dir'), 'kronaut-gate-start');
+  const runs = join(gitDir('--git-dir'), 'kronaut-gate-runs');
+  const runFile = (run: string) => join(runs, run);
   return {
     has: (sha) => existsSync(join(passed, sha)),
     add: (sha) => {
       mkdirSync(passed, { recursive: true });
       writeFileSync(join(passed, sha), `${new Date().toISOString()}\n`);
     },
-    begin: (sha) => {
-      if (sha === null) rmSync(start, { force: true });
-      else writeFileSync(start, sha);
+    begin: (run, sha) => {
+      pruneOldRuns(runs);
+      mkdirSync(runs, { recursive: true });
+      writeFileSync(runFile(run), sha ?? '');
     },
-    begun: () => (existsSync(start) ? readFileSync(start, 'utf8').trim() || null : null),
+    begun: (run) =>
+      existsSync(runFile(run)) ? readFileSync(runFile(run), 'utf8').trim() || null : null,
+    end: (run) => rmSync(runFile(run), { force: true }),
   };
 }
