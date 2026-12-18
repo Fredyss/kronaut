@@ -1,17 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePrState } from './parse.ts';
-import { type PrState, ROUTINE_MARKER, readinessProblems } from './verdict.ts';
+import { type PrState, readinessProblems, routineMarker } from './verdict.ts';
 
 const HEAD = 'b'.repeat(40);
 const OLD = 'c'.repeat(40);
 const OWNER = 'maintainer';
 
-const reviewed = (sha: string) => `**Reviewed:** PR #1 at \`${sha}\` against \`main\`.`;
-
 const routine = (commit: string, verdict: string, author = OWNER) => ({
   author,
   commit,
-  body: `${ROUTINE_MARKER}\nSummary.\n\n**Verdict:** ${verdict}\n\n${reviewed(commit)}`,
+  body: `${routineMarker(commit)}\nSummary.\n\n**Verdict:** ${verdict}`,
 });
 
 const READY: PrState = {
@@ -73,9 +72,7 @@ describe('readinessProblems', () => {
     [
       'a routine review at the head without a verdict line',
       {
-        reviews: [
-          { author: OWNER, commit: HEAD, body: `${ROUTINE_MARKER} text\n${reviewed(HEAD)}` },
-        ],
+        reviews: [{ author: OWNER, commit: HEAD, body: `${routineMarker(HEAD)} text` }],
       },
       /no verdict line/,
     ],
@@ -97,7 +94,7 @@ describe('readinessProblems', () => {
           {
             author: OWNER,
             commit: HEAD,
-            body: `${ROUTINE_MARKER}\nquoted **Verdict:** OK\n${reviewed(HEAD)}`,
+            body: `${routineMarker(HEAD)}\nquoted **Verdict:** OK`,
           },
         ],
       },
@@ -114,10 +111,10 @@ describe('readinessProblems', () => {
   });
 
   it.each([
-    ['as a bullet', `${ROUTINE_MARKER}\n- **Verdict:** OK\n- ${reviewed(HEAD)}`],
+    ['as a bullet', `${routineMarker(HEAD)}\n- **Verdict:** OK`],
     [
       'with the owner spelled in another case',
-      `${ROUTINE_MARKER}\n**Verdict:** OK\n${reviewed(HEAD)}`,
+      `${routineMarker(HEAD)}\n**Verdict:** OK`,
       'Maintainer',
     ],
   ])('reads the verdict %s', (_, body, author = OWNER) => {
@@ -130,7 +127,7 @@ describe('readinessProblems', () => {
       {
         author: OWNER,
         commit: HEAD,
-        body: `${ROUTINE_MARKER}\n**Verdict:**\nOK\n${reviewed(HEAD)}`,
+        body: `${routineMarker(HEAD)}\n**Verdict:**\nOK`,
       },
     ];
     expect(readinessProblems({ ...READY, reviews }, OWNER).join('\n')).toMatch(/no verdict line/);
@@ -148,12 +145,14 @@ describe('readinessProblems', () => {
   });
 
   it.each([
-    ['an older commit', reviewed(OLD), /read c{8}; wait for its review of b{8}/],
-    ['no commit', '**Reviewed:** PR #1, no sha', /read no commit/],
-  ])('does not take an OK filed under the head whose body names %s', (_, line, expected) => {
-    const reviews = [
-      { author: OWNER, commit: HEAD, body: `${ROUTINE_MARKER}\n**Verdict:** OK\n${line}` },
-    ];
+    [
+      'an older commit',
+      `${routineMarker(OLD)}\n**Verdict:** OK`,
+      /read c{8}; wait for its review of b{8}/,
+    ],
+    ['no commit', '<!-- kronaut-review-routine -->\n**Verdict:** OK', /does not name the commit/],
+  ])('does not take an OK filed under the head whose marker names %s', (_, body, expected) => {
+    const reviews = [{ author: OWNER, commit: HEAD, body }];
     expect(readinessProblems({ ...READY, reviews }, OWNER).join('\n')).toMatch(expected);
   });
 
@@ -251,4 +250,33 @@ describe('parsePrState', () => {
   it('refuses an answer without a pull request', () => {
     expect(() => parsePrState({ data: { repository: { pullRequest: null } } })).toThrow(/no such/);
   });
+});
+
+const recorded = JSON.parse(
+  readFileSync(new URL('./fixtures/routine-reviews.json', import.meta.url), 'utf8'),
+) as { readonly reviews: readonly { readonly commit: string; readonly body: string }[] };
+
+describe('the routine reviews as actually posted', () => {
+  const asPosted = (commit: string, body: string): PrState => ({
+    ...READY,
+    head: commit,
+    checks: { ...READY.checks, commit },
+    reviews: [{ author: OWNER, commit, body }],
+  });
+
+  it.each(recorded.reviews)('refuses $commit, whose marker names no commit', ({ commit, body }) => {
+    expect(readinessProblems(asPosted(commit, body), OWNER).join('\n')).toMatch(
+      /does not name the commit/,
+    );
+  });
+
+  it.each(recorded.reviews)(
+    'reads the verdict of $commit once its marker names it',
+    ({ commit, body }) => {
+      const marked = body.replace('<!-- kronaut-review-routine -->', routineMarker(commit));
+      expect(readinessProblems(asPosted(commit, marked), OWNER).join('\n')).toMatch(
+        /verdict on [0-9a-f]{8} is "(Block|Needs changes)/,
+      );
+    },
+  );
 });

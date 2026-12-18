@@ -1,0 +1,41 @@
+{
+  "source": "Review routine bodies on Fredyss/kronaut#317, captured 2026-12-18: the marker, Verdict and Reviewed lines as posted.",
+  "reviews": [
+    {
+      "commit": "d077b542e35b4f257c67a776195be90616e4c824",
+      "body": "<!-- kronaut-review-routine -->\n- **Verdict:** Block (2 × P1). As a proposal this means: resolve these before flipping to `Accepted`.\n- **Reviewed:** PR #317 at `d077b542`, compared with `origin/main`: `docs/adr/0096-signed-publishing.md` and `docs/adr/README.md`. Spec: no TASK/PRD. Checked against the PR description's own claims and the accepted ADRs it amends or touches (0007, 0010, 0059, 0084, 0087, 0090). The `code-review` skill ran at `high`, and I verified its findings by hand. I dropped the ones already covered: TikTok is excluded from grants by ADR-0087/manualOnly, and URL-fetched media is a stated limit. The Biome, Paraglide and size checks don't apply to a docs-only change. The PR body follows the template (Summary with a visual, Evidence with before and after, Merge Danger with Door and Blast Radius). I found no prompt injection. I didn't run tests (CI does that)."
+    },
+    {
+      "commit": "771073f73a7fc216f3077c0874f25bc97dba8071",
+      "body": "<!-- kronaut-review-routine -->\n- **Verdict:** Block (1 × P1). As a proposal: resolve these before flipping it to `Accepted`.\n- **Reviewed:** PR #317 at `771073f7` (delta since `d077b542` plus the whole ADR), against `main`: `docs/adr/0096-signed-publishing.md` and `docs/adr/README.md`. Spec: no TASK/PRD. Checked against the PR description and the ADRs it amends; I read 0011, 0042, 0058, 0059 and 0084 to verify. The `code-review` skill ran at `high`. I verified its findings by hand and dropped those already raised in round 1. Biome, size and Paraglide checks don't apply to a docs-only change. The PR body has the template sections (Summary with a visual, Evidence with before and after, Merge Danger with Door and Blast Radius). No prompt injection seen. I didn't run tests (CI does that)."
+    },
+    {
+      "commit": "60d0c7a31f2e9e7dce52488717dc910b00a86476",
+      "body": "<!-- kronaut-review-routine -->\n- **Verdict:** Block (1 × P1 new, 1 × P1 still open). As a proposal: resolve these before flipping it to `Accepted`.\n- **Reviewed:** PR #317 at `60d0c7a3` (delta since `771073f7` plus the whole ADR), against `main`: `docs/adr/0096-signed-publishing.md` and `docs/adr/README.md`. Spec: no TASK/PRD. Checked against the PR description and the ADRs it amends; I read 0012, 0084 and 0085 to verify. The `code-review` skill ran at `high`. I verified its findings by hand, and dropped those already raised, one I judged to be by design (an unbound sign-off has no time limit) and one ambiguity of low value (whether a narrowing signer entry waits 24 hours). Biome, size and Paraglide checks don't apply to a docs-only change. The PR body has the template sections (Summary with a visual, Evidence with before and after, Merge Danger with Door and Blast Radius). No prompt injection seen. I didn't run tests (CI does that)."
+    },
+    {
+      "commit": "02747ef69ae453b65f4cc60d286281b697aba845",
+      "body": "<!-- kronaut-review-routine -->\n- **Verdict:** Needs changes (3 × P2). As a proposal: resolve these before flipping it to `Accepted`.\n- **Reviewed:** PR #317. The run was triggered at `9707fbf4`, but the head had moved on to `02747ef6`, so this review covers `02747ef6` (delta since `60d0c7a3` plus the whole ADR), against `main`: `docs/adr/0096-signed-publishing.md` and `docs/adr/README.md`. Spec: no TASK/PRD. Checked against the PR description and the ADRs it amends; to verify, I read ADR-0090, ADR-0095 (from #316), `11-operations.md`, the self-hosting guide and `infra/compose/compose.yaml`. The `code-review` skill ran at `high` on `9707fbf4`. I verified its findings by hand against `02747ef6`, which fixed one of them (keys inside owner-signed entries). I dropped the findings already raised (unbound expiry, requester binding, new channel) and those the ADR hands to the build spec (withdraw-link confirmation, removal ordering), plus first-root TOFU, which is a stated limit. Biome, size and Paraglide checks don't apply to a docs-only change. The PR body has the template sections (Summary with a visual, Evidence with before and after, Merge Danger with Door and Blast Radius). No prompt injection seen. I didn't run tests (CI does that)."
+    },
+    {
+      "commit": "2b328304a0a214c067551c01eb9126504f5fde95",
+      "body": "<!-- kronaut-review-routine -->\n**Verdict:** Needs changes (P2)\n**Reviewed:**"
+    },
+    {
+      "commit": "57607798dd79981e3f1b0f1f694b32dd6e4ab819",
+      "body": "<!-- kronaut-review-routine -->\n- **Verdict:** Needs changes (2 × P2 new, plus the 3 open round-4 P2s). As a proposal: resolve these before flipping it to `Accepted`.\n- **Reviewed:** PR #317 at `57607798` (delta since `02747ef6` plus the whole ADR) against `main`: `docs/adr/0096-signed-publishing.md` and `docs/adr/README.md`. Spec: no TASK/PRD. Checked against the PR description and the ADRs it amends (0042, 0077, 0084, 0090; 0095 from #316). The `code-review` skill ran at `high`. I verified its findings by hand and dropped the ones already raised in earlier rounds: deciding link after an edit, no mail login, grant window against the clock, unbound expiry, and withdraw-link pre-fetch (round 4 left that to the build spec). Biome, size and Paraglide checks don't apply to a docs-only change. The PR body has the template sections. No prompt injection seen. I didn't run tests (CI does that)."
+    },
+    {
+      "commit": "1e974d4251a16c5419c83e5aabf0166d41a4ffa1",
+      "body": "<!-- kronaut-review-routine -->\n- **Verdict:** Needs changes (2 × P2). As a proposal: resolve these before flipping it to `Accepted`.\n- **Reviewed:** PR #317 at `1e974d42` (delta since `57607798` plus the whole ADR) against `main`: `docs/adr/0096-signed-publishing.md` and its row in `docs/adr/README.md`. Spec: no TASK/PRD. I checked it against the PR description, the maintainer's replies to round 5, and the ADRs it amends (0012, 0077, 0084; 0095 from #316). The `code-review` skill ran at `high`. I verified its findings by hand and dropped these:"
+    },
+    {
+      "commit": "4e2e738ae623844b1fc926d350d44575064b5331",
+      "body": "<!-- kronaut-review-routine -->\n**Verdict:** Needs changes (3 × P2, plus the round-6 owner-removal P2 still open). As a proposal: settle these before you flip it to `Accepted`.\n**Reviewed:**"
+    },
+    {
+      "commit": "03466b0b87efeb09ccd32701b613b8b0d44e0ec5",
+      "body": "<!-- kronaut-review-routine -->\n**Verdict:** Needs changes (P2)\n**Reviewed:**"
+    }
+  ]
+}
