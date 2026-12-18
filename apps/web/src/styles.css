@@ -139,9 +139,9 @@
   [role="button"]:not(:disabled),
   select:not(:disabled),
   input:is([type="checkbox"], [type="radio"]):not(:disabled),
+  label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)),
   input:is([type="checkbox"], [type="radio"]):not(:disabled) ~ label,
-  input:is([type="checkbox"], [type="radio"]):not(:disabled) + div > label,
-  label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
+  input:is([type="checkbox"], [type="radio"]):not(:disabled) + div > label {
     cursor: pointer;
   }
 }

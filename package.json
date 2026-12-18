@@ -9,9 +9,9 @@
     "node": ">=24.11"
   },
   "scripts": {
-    "check": "biome check . && jscpd && tsc -b && vitest run && pnpm licenses:check",
+    "check": "biome check --error-on-warnings . && jscpd && tsc -b && vitest run && pnpm licenses:check",
     "gate": "pnpm check && pnpm gen:check && node tools/adr-check/check.ts && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "dup": "jscpd --reporters console",
     "fallow": "fallow audit",
     "format": "biome check --write .",
