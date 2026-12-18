@@ -81,7 +81,7 @@ export function CalendarBody(props: BodyProps) {
         workspaceId={workspaceId}
         moved={moved}
         when={moved === null ? '' : formats.stamp.format(new Date(moved.at))}
-        onUndo={moves.undo}
+        onUndo={(notice) => void moves.undo(notice)}
         onDismiss={moves.dismiss}
       />
       <CalendarCompose workspaceId={workspaceId} role={role} />

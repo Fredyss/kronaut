@@ -3,7 +3,7 @@ import { createApiClient } from '@kronaut/sdk';
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useApiClient } from '../../base/api/client.ts';
-import { writeContract } from '../../base/api/testing.tsx';
+import { refreshContract, writeContract } from '../../base/api/testing.tsx';
 import { duplicatePost } from './duplicate.ts';
 
 function run(answers: (() => Response)[]) {
@@ -88,3 +88,5 @@ function useDuplicate() {
 }
 
 writeContract(useDuplicate, { kind: 'copy', input: undefined, success: copy });
+
+refreshContract(useDuplicate, undefined, ['posts', 'ws_1']);

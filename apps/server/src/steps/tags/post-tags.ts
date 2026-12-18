@@ -13,7 +13,7 @@ import { loadPostTags, PostTagSchema, tagFields } from './read.ts';
 
 const MAX_POST_TAGS = 20;
 
-export const postTagsReplaceRoute = defineRoute({
+const postTagsReplaceRoute = defineRoute({
   id: 'posts.tags_replace',
   method: 'PUT',
   path: '/v1/workspaces/:workspaceId/posts/:postId/tags',

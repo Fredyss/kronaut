@@ -152,6 +152,11 @@ protected_paths:
   - apps/web/.size-limit.js
   - .jscpd.json
   - .fallowrc.json
+  - .fallowrc.unused-exports.json
+  - .oxlintrc.json
+  - "**/.oxlintrc.json*"
+  - "**/oxlint.config.*"
+  - .eslintignore
   - .gitleaks.toml
   - .nvmrc
   - docs/**
@@ -232,7 +237,7 @@ sandbox:
     - registry.npmjs.org
 
 host_commands:
-  check: pnpm check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow && gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts=origin/main..HEAD . && pnpm test:db && pnpm test:e2e
+  check: pnpm check && pnpm --filter @kronaut/web build && pnpm --filter @kronaut/web size && ! find apps/web/dist/web -name '*.map' | grep -q . && pnpm fallow && pnpm fallow:repo && gitleaks git --no-banner --redact --config .gitleaks.toml --log-opts=origin/main..HEAD . && pnpm test:db && pnpm test:e2e
   test: pnpm test && pnpm test:db
   preflight: docker info
   required: true

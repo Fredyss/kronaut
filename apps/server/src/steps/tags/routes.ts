@@ -23,7 +23,7 @@ const TagParams = z.object({ workspaceId: z.string(), tagId: z.string() });
 const Color = z.enum(TAG_COLORS);
 const TagSchema = PostTagSchema.extend({ postCount: z.number().int().nonnegative() });
 
-export const tagListRoute = defineRoute({
+const tagListRoute = defineRoute({
   id: 'tags.list',
   method: 'GET',
   path: PATH,
@@ -37,7 +37,7 @@ export const tagListRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const tagCreateRoute = defineRoute({
+const tagCreateRoute = defineRoute({
   id: 'tags.create',
   method: 'POST',
   path: PATH,
@@ -53,7 +53,7 @@ export const tagCreateRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const tagUpdateRoute = defineRoute({
+const tagUpdateRoute = defineRoute({
   id: 'tags.update',
   method: 'PATCH',
   path: TAG_PATH,
@@ -68,7 +68,7 @@ export const tagUpdateRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const tagDeleteRoute = defineRoute({
+const tagDeleteRoute = defineRoute({
   id: 'tags.delete',
   method: 'DELETE',
   path: TAG_PATH,

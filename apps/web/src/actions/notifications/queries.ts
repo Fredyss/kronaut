@@ -6,7 +6,7 @@ export type NotificationList = NotificationsListResponse;
 
 export type NotificationItem = NotificationList['items'][number];
 
-export const NOTIFICATIONS_LIMIT = 20;
+const NOTIFICATIONS_LIMIT = 20;
 
 export function notificationsKey(workspaceId: string) {
   return ['notifications', workspaceId] as const;

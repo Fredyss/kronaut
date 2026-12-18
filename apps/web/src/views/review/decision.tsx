@@ -63,7 +63,12 @@ function decidedOf(approval: ReviewApproval, outcome: Outcome | null): Choice | 
   return outcome.kind as Choice;
 }
 
-function problemShown(outcome: Outcome | null, verified: boolean): Outcome | null {
+function problemShown(
+  approval: ReviewApproval,
+  outcome: Outcome | null,
+  verified: boolean,
+): Outcome | null {
+  if (approval.yourDecision !== null) return null;
   if (outcome === null || !isProblem(outcome)) return null;
   if (outcome.kind === 'code_expired' && verified) return null;
   return outcome;
@@ -94,7 +99,7 @@ export function Decision({ approval, verified, locked, outcome, onOutcome }: Dec
     onError: (error) => onOutcome({ requestId: approval.requestId, kind: problemOf(error) }),
     onSettled: () => refreshReview(queryClient),
   });
-  const problem = problemShown(outcome, verified);
+  const problem = problemShown(approval, outcome, verified);
   const decided = decidedOf(approval, outcome);
   return (
     <section className="flex flex-col gap-2 rounded-md border p-3">

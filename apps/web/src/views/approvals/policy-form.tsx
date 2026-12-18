@@ -8,12 +8,12 @@ import {
   SettingsRow,
   toast,
 } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useApiClient } from '../../base/api/client.ts';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
-import { useWriteKey } from '../../base/api/write-key.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { errorCode } from '../../base/api/errors.ts';
+import { useKeyedWrite } from '../../base/api/keyed-write.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m } from '../../base/locale/i18n.ts';
+import { editing, Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { approvalPolicyKey, type PolicyValues } from '../../records/approval-policy/queries.ts';
 
@@ -32,30 +32,37 @@ interface PolicyTarget {
 }
 
 export function useSavePolicy({ workspaceId, brandId, version }: PolicyTarget) {
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  const key = useWriteKey('create');
-  return useMutation({
-    mutationFn: async (values: PolicyValues) => {
-      const body = version === undefined ? values : { ...values, expectedVersion: version };
-      if (brandId === undefined) {
-        const path = { workspaceId };
-        await key.send({ path, body }, (keyed) => approvalsPolicyUpdate({ client, ...keyed }));
-      } else {
-        const path = { workspaceId, brandId };
-        await key.send({ path, body }, (keyed) => approvalsBrandPolicyUpdate({ client, ...keyed }));
-      }
+  const bodyOf = (values: PolicyValues) =>
+    version === undefined ? values : { ...values, expectedVersion: version };
+  const effects = {
+    refresh: () => [approvalPolicyKey(workspaceId)],
+    done: () => toast(settingsText.settings_saved()),
+    report: 'inline',
+  } as const;
+  const workspace = useKeyedWrite(
+    {
+      kind: 'create',
+      request: (values: PolicyValues) => ({ path: { workspaceId }, body: bodyOf(values) }),
+      route: (client, keyed) => approvalsPolicyUpdate({ client, ...keyed }),
     },
-    onSuccess: () => {
-      key.done();
-      toast(settingsText.settings_saved());
+    effects,
+  );
+  const brand = useKeyedWrite(
+    {
+      kind: 'create',
+      request: (values: PolicyValues) => ({
+        path: { workspaceId, brandId: brandId ?? '' },
+        body: bodyOf(values),
+      }),
+      route: (client, keyed) => approvalsBrandPolicyUpdate({ client, ...keyed }),
     },
-    onError: (error) => {
-      key.failed(error);
-      if (errorStatus(error) === 409) toast(settingsText.settings_conflict());
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: approvalPolicyKey(workspaceId) }),
-  });
+    effects,
+  );
+  return brandId === undefined ? workspace : brand;
+}
+
+function isConflict(error: unknown): boolean {
+  return errorCode(error) === 'version_conflict';
 }
 
 type SavePolicy = ReturnType<typeof useSavePolicy>;
@@ -90,8 +97,9 @@ function Checkbox({
 }
 
 function SaveFooter({ save, editable }: { readonly save: SavePolicy; readonly editable: boolean }) {
-  const failed = save.error !== null && errorStatus(save.error) !== 409;
-  if (!failed && !editable) return null;
+  const lost = save.failure?.class === 'ambiguous';
+  const failed = save.error !== null && !isConflict(save.error) && !lost;
+  if (!failed && !lost && !editable) return null;
   return (
     <>
       {failed ? (
@@ -99,6 +107,7 @@ function SaveFooter({ save, editable }: { readonly save: SavePolicy; readonly ed
           {apiErrorMessage(errorCode(save.error))}
         </p>
       ) : null}
+      <Unconfirmed write={save} />
       {editable ? (
         <div>
           <Button type="submit" disabled={save.isPending}>
@@ -114,12 +123,19 @@ export function PolicyForm({ title, initial, editable, ...target }: PolicyFormPr
   const [values, setValues] = useState(() => valuesOf(initial));
   const save = useSavePolicy(target);
   const disabled = !editable || save.isPending;
-  const set = (patch: Partial<PolicyValues>) => setValues((current) => ({ ...current, ...patch }));
+  const set = editing(save, (patch: Partial<PolicyValues>) =>
+    setValues((current) => ({ ...current, ...patch })),
+  );
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (editable && !save.isPending) save.mutate(values);
+        if (!editable || save.isPending) return;
+        save.mutate(values, {
+          onError: (error) => {
+            if (isConflict(error)) toast(settingsText.settings_conflict());
+          },
+        });
       }}
     >
       <SettingsCard title={title} footer={<SaveFooter save={save} editable={editable} />}>

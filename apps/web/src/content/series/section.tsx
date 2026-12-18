@@ -11,8 +11,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { useWallFormat } from '../../base/locale/format.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { m } from '../../base/locale/i18n.ts';
 import { useRuleText } from './rule-text.ts';
 
 interface SeriesScope {
@@ -47,6 +48,8 @@ export function useSeriesAction(path: SeriesScope) {
       key.failed(error);
       if (errorStatus(error) !== 401) toast(apiErrorMessage(errorCode(error)), 'destructive');
     },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: seriesQuery(client, path).queryKey }),
   });
 }
 

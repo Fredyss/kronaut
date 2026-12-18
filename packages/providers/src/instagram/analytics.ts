@@ -37,7 +37,7 @@ function readUrl(
   });
 }
 
-export function insightNames(postType: string | undefined): InsightNames {
+function insightNames(postType: string | undefined): InsightNames {
   return postType === 'story' ? STORY_INSIGHTS : POST_INSIGHTS;
 }
 

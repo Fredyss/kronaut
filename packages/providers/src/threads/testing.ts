@@ -11,9 +11,9 @@ import type { RecordedRequest, ScriptedExchange } from '../_kit/testing.ts';
 import type { ThreadsSettings } from './manifest.ts';
 import type { ThreadsCredentials } from './runtime.ts';
 
-export const USER_ID = '1234567';
-export const TOKEN = 'threads-token-canary-91fe';
-export const GRAPH = 'https://graph.threads.com/v1.0';
+const USER_ID = '1234567';
+const TOKEN = 'threads-token-canary-91fe';
+const GRAPH = 'https://graph.threads.com/v1.0';
 export const CREATE = `${GRAPH}/${USER_ID}/threads?access_token=${TOKEN}`;
 export const PUBLISH = `${GRAPH}/${USER_ID}/threads_publish?access_token=${TOKEN}`;
 export const RECENT = `${GRAPH}/${USER_ID}/threads?fields=id%2Cpermalink%2Ctext%2Ctimestamp%2Cmedia_type%2Cchildren&limit=10&access_token=${TOKEN}`;
@@ -68,7 +68,7 @@ export function input(
   };
 }
 
-export const statusUrl = (id: string) =>
+const statusUrl = (id: string) =>
   `${GRAPH}/${id}?fields=status%2Cerror_message&access_token=${TOKEN}`;
 export const createdAs = (id: string): ScriptedExchange => ({
   method: 'POST',

@@ -1,4 +1,4 @@
-export const TIERS: Readonly<Record<string, readonly string[]>> = {
+const TIERS: Readonly<Record<string, readonly string[]>> = {
   server: ['actors', 'flow', 'steps', 'records', 'policy', 'access', 'identity', 'infrastructure'],
   web: ['pages', 'views', 'actions', 'lists', 'composer', 'content', 'records'],
 };

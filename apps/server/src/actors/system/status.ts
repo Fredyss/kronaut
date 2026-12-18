@@ -5,7 +5,7 @@ import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { CRON_INTERVAL_MS, type CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
 
-export const SLO_TARGETS = { onTimePct: 99.5, duplicates: 0, unconfirmedPct: 0.5 } as const;
+const SLO_TARGETS = { onTimePct: 99.5, duplicates: 0, unconfirmedPct: 0.5 } as const;
 
 const DAY_MS = 86_400_000;
 const INCIDENT_RECENT_DAYS = 7;

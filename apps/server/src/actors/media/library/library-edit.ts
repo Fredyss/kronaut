@@ -13,7 +13,7 @@ export interface AssetTarget {
   readonly mediaId: string;
 }
 
-export async function lockAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {
+async function lockAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {
   const row = await trx
     .selectFrom('media_assets')
     .select(['ai_generated', 'ai_locked'])

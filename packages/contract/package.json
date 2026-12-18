@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "@kronaut/core": "workspace:*",
-    "hono": "catalog:",
     "zod": "catalog:"
   }
 }

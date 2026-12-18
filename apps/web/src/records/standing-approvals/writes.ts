@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKeys } from '../../base/api/write-key.ts';
-import { apiErrorMessage, m } from '../../base/locale/i18n.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import { m } from '../../base/locale/i18n.ts';
 import { standingApprovalsKey } from './queries.ts';
 
 export function useRevokeStanding(workspaceId: string) {

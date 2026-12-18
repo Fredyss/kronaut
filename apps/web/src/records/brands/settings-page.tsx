@@ -2,24 +2,25 @@ import { Button, Input, SettingsCard, SettingsPage } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { errorStatus } from '../../base/api/errors.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { NameField } from '../../base/ui/name-field.tsx';
+import { Unconfirmed } from '../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { BRAND_NAME_MAX, type Brand, brandsQuery } from './queries.ts';
 import { brandError, useCreateBrand, useUpdateBrand } from './writes.ts';
 
 function CreateBrand({ workspaceId }: { readonly workspaceId: string }) {
-  const create = useCreateBrand(workspaceId);
   const [name, setName] = useState('');
+  const create = useCreateBrand(workspaceId, () => setName(''));
   const errorId = useId();
-  const failed = create.error !== null && errorStatus(create.error) !== 401;
+  const failed = create.failure !== null && create.failure.class !== 'reauth';
+  const refused = failed && create.failure?.class !== 'ambiguous';
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const next = name.normalize('NFC').trim();
     if (next === '' || create.isPending) return;
-    create.mutate(next, { onSuccess: () => setName('') });
+    create.mutate(next);
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
@@ -41,11 +42,14 @@ function CreateBrand({ workspaceId }: { readonly workspaceId: string }) {
           {settingsText.settings_brand_add()}
         </Button>
       </div>
-      {failed ? (
+      {refused ? (
         <p id={errorId} role="alert" className="text-destructive text-sm">
           {brandError(create.error)}
         </p>
       ) : null}
+      <div id={refused ? undefined : errorId}>
+        <Unconfirmed write={create} />
+      </div>
     </form>
   );
 }

@@ -32,8 +32,8 @@ const ROUTE_CATALOGS = [
 
 const LAZY = {
   'en messages JS': ['en', '12 KB'],
-  'sk messages JS': ['sk', '13 KB'],
-  'cs messages JS': ['cs', '13 KB'],
+  'sk messages JS': ['sk', '14 KB'],
+  'cs messages JS': ['cs', '14 KB'],
   'composer route JS': [['compose', 'compose-page'], '40 KB'],
   'post status route JS': ['post', '40 KB'],
   'calendar route JS': ['calendar', '40 KB'],

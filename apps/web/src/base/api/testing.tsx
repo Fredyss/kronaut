@@ -1,5 +1,5 @@
 import { createApiClient } from '@kronaut/sdk';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, type QueryKey } from '@tanstack/react-query';
 import { cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,9 +12,11 @@ interface Write<V> {
 
 type Reply = () => Response;
 
-function wrapperFor(fetch: typeof globalThis.fetch) {
+function wrapperFor(
+  fetch: typeof globalThis.fetch,
+  queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } }),
+) {
   const client = createApiClient({ baseUrl: 'http://kronaut.test', fetch });
-  const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   return ({ children }: { readonly children: ReactNode }) => (
     <ApiClientContext.Provider value={client}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -140,5 +142,20 @@ export function writeContract<V>(useAttempt: () => Attempt<V>, contract: WriteCo
       const [first, second] = await keys([lost, 'later', success]);
       expect(second === first).toBe(!windowed);
     });
+  });
+}
+
+export function refreshContract<V>(useAttempt: () => Attempt<V>, input: V, list: QueryKey): void {
+  it(`refreshes ${JSON.stringify(list)} after a lost answer`, async () => {
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const wrapper = wrapperFor(async (raw) => {
+      if ((raw as Request).method === 'GET') return Response.json({ items: [] });
+      return lost();
+    }, queryClient);
+    const { result } = renderHook(useAttempt, { wrapper });
+    await result.current(input).catch(() => undefined);
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: list }));
+    cleanup();
   });
 }

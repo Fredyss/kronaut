@@ -24,40 +24,41 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048, then 0056: read [0056](0056-least-privilege-global-tables-third-revision.md). Its `provider_apps` grants are partly superseded by 0067 |
 | [0046](0046-job-queue-schema-owned-by-the-migration-role.md) | Job queue schema owned by the migration role |
 | [0048](0048-least-privilege-global-tables-and-cross-tenant-entry-points-revised.md) | ~~Least-privilege global tables and bounded cross-tenant entry points (revised)~~ Superseded by 0056: read [0056](0056-least-privilege-global-tables-third-revision.md) |
-| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`), 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants) |
+| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`), 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants); amended by 0095 (the credential broker) |
 | [0092](0092-oauth-codes-are-a-tenant-table.md) | `oauth_codes` is a tenant table under `tenant_isolation`; `oauth_clients` stays instance-wide; six OAuth definer functions join the entry points (amends 0056, 0088) |
 | [0093](0093-media-imports-sweep.md) | `sweep_media_imports` is an allowlisted entry point: stale and expired media imports for the hourly media GC, ids only, paused with publishing (amends 0056) |
-| [0094](0094-provider-apps-workspace-column-grants.md) | The app role may update only the health, client-secret and bot-token columns and `bot_username` of `provider_apps`; row rules unchanged (amends 0056, 0067, 0075) |
+| [0094](0094-provider-apps-workspace-column-grants.md) | The app role may update only the health, client-secret and bot-token columns and `bot_username` of `provider_apps`; row rules unchanged (amends 0056, 0067, 0075); amended by 0095 (the credential broker) |
 
 ## Content & approval
 
 | ADR | Decision |
 |---|---|
-| [0010](0010-per-destination-content-hash-and-canonicalisation.md) | Per-destination content hash and canonicalisation; amended by 0084 (a standing approval binds no content hash) |
-| [0011](0011-schedule-bound-as-columns.md) | Schedule bound as columns |
+| [0010](0010-per-destination-content-hash-and-canonicalisation.md) | Per-destination content hash and canonicalisation; amended by 0084 (a standing approval binds no content hash); amended by 0096 (passkey sign-offs) |
+| [0011](0011-schedule-bound-as-columns.md) | Schedule bound as columns; amended by 0096 (passkey sign-offs) |
 | [0012](0012-agent-authorship-derived-in-the-database.md) | Agent authorship derived in the database |
-| [0016](0016-client-review-links.md) | Client review links; extended by 0090; not built yet (Phase 2) |
+| [0016](0016-client-review-links.md) | Client review links; extended by 0090; not built yet (Phase 2); amended by 0096 (passkey sign-offs) |
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
-| [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077 |
-| [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077 |
-| [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; server built, web screens next (amends 0010, 0027); amended by 0085 and by 0087 (no standing approval on a channel that needs consent, such as TikTok) |
-| [0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md) | A partly published destination that loses its standing cover goes to `blocked`, not `draft`; a canceled destination that may have gone out still counts toward the daily cap (amends 0084) |
-| [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's consent: the TikTok choices (privacy, interactions, disclosure) leave `settings` and the hash and are stored per content hash in the insert-only `destination_consents`, written only with a person's approve decision or schedule; no standing approval, `manualOnly`, `creator_info` read live; built for self-hosters too (amends 0043, 0063, 0064, 0084; extends 0036); its review-link note is settled by 0090 |
-| [0090](0090-what-a-reviewer-sees-and-decides.md) | What a reviewer sees and decides: deciding links only from members who may approve, only where the policy allows them, one email code per 12-hour session, the creator's self-approval rule and one vote per creator, live checks at each decision, never edits or consent (extends 0016, 0028) |
+| [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077; amended by 0096 (passkey sign-offs) |
+| [0059](0059-approval-policy-from-the-destinations-brands.md) | Approval policy comes from the destinations' brands (extends 0042); amended by 0077; amended by 0096 (passkey sign-offs) |
+| [0084](0084-standing-approval-for-an-api-key.md) | Standing approval for an API key: a person approves ahead of time per key, channel and window (at most 90 days) with a daily cap, blind to content; server built, web screens next (amends 0010, 0027); amended by 0085 and by 0087 (no standing approval on a channel that needs consent, such as TikTok); amended by 0096 (passkey sign-offs) |
+| [0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md) | A partly published destination that loses its standing cover goes to `blocked`, not `draft`; a canceled destination that may have gone out still counts toward the daily cap (amends 0084); amended by 0096 (passkey sign-offs) |
+| [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's consent: the TikTok choices (privacy, interactions, disclosure) leave `settings` and the hash and are stored per content hash in the insert-only `destination_consents`, written only with a person's approve decision or schedule; no standing approval, `manualOnly`, `creator_info` read live; built for self-hosters too (amends 0043, 0063, 0064, 0084; extends 0036); its review-link note is settled by 0090; amended by 0096 (passkey sign-offs) |
+| [0090](0090-what-a-reviewer-sees-and-decides.md) | What a reviewer sees and decides: deciding links only from members who may approve, only where the policy allows them, one email code per 12-hour session, the creator's self-approval rule and one vote per creator, live checks at each decision, never edits or consent (extends 0016, 0028); amended by 0096 (passkey sign-offs) |
+| [0096](0096-signed-publishing.md) | Nothing publishes without a person's passkey sign-off, checked by the broker of 0095: destination-bound, broker-issued nonces, policy `none` included, standing sign-offs (standing approval, feed, evergreen, series), owner-rooted signer chain, power-granting changes wait 24 h behind broker-sent notices with a withdraw link, report mode first (amends 0010, 0011, 0016, 0027, 0028, 0042, 0058, 0059, 0077, 0084, 0085, 0087, 0090, 0095) |
 
 ## Publishing pipeline
 
 | ADR | Decision |
 |---|---|
 | [0007](0007-eleven-destination-states.md) | Eleven destination states |
-| [0008](0008-write-ahead-public-send-marker.md) | Write-ahead public send marker |
-| [0009](0009-token-refresh-lease.md) | Token refresh lease |
+| [0008](0008-write-ahead-public-send-marker.md) | Write-ahead public send marker; amended by 0095 (the credential broker) |
+| [0009](0009-token-refresh-lease.md) | Token refresh lease; amended by 0095 (the credential broker) |
 | [0020](0020-restore-quarantine-and-instance-fencing.md) | Restore quarantine and instance fencing |
 | [0022](0022-provider-rate-buckets-in-postgres.md) | Provider rate buckets in Postgres |
-| [0031](0031-outgoing-webhooks.md) | Outgoing webhooks; extended by 0069 |
+| [0031](0031-outgoing-webhooks.md) | Outgoing webhooks; extended by 0069; amended by 0095 (the credential broker) |
 | [0032](0032-providererror-contract.md) | ProviderError contract |
 | [0034](0034-delivery-mode-and-manual-reminders.md) | Delivery mode and manual reminders |
-| [0058](0058-short-links-swapped-in-at-the-first-claim.md) | Short links swapped in at the first claim |
+| [0058](0058-short-links-swapped-in-at-the-first-claim.md) | Short links swapped in at the first claim; amended by 0095 (the credential broker) and 0096 (passkey sign-offs) |
 | [0069](0069-outgoing-webhook-delivery.md) | Outgoing webhook delivery: claim lease, retries, auto-disable, session-only management (extends 0031; supersedes in part 0056 and 0040) |
 
 ## Identity, agents & security
@@ -68,10 +69,10 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0014](0014-explicit-resource-scope.md) | Explicit resource scope |
 | [0015](0015-insert-only-audit-log.md) | Insert-only audit log |
 | [0019](0019-entitlements-boundary.md) | Entitlements boundary; planned |
-| [0021](0021-credential-envelope-encryption.md) | Credential envelope encryption |
+| [0021](0021-credential-envelope-encryption.md) | Credential envelope encryption; amended by 0095 (the credential broker) |
 | [0026](0026-principal-types.md) | Principal types |
-| [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`) |
-| [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag; extended by 0090 (who may make a deciding review link) |
+| [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`); amended by 0096 (passkey sign-offs) |
+| [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag; extended by 0090 (who may make a deciding review link); amended by 0096 (passkey sign-offs) |
 | [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089 |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086 |
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools |
@@ -84,12 +85,13 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0074](0074-trial-access-setup-caveat.md) | A `trial_access` setup caveat kind for networks that approve apps and start them on reduced access (amends 0073) |
 | [0075](0075-telegram-workspace-bot.md) | Telegram posts through the workspace's own bot, registered as a workspace app; channels added by username and checked with the Bot API (extends 0061, 0062, 0067); its grant line amended by 0094 |
 | [0076](0076-telegram-plain-text-until-marks.md) | Telegram sends plain text without `entities` until the ProseMirror schema has marks; `parse_mode` stays banned (amends 0075) |
-| [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059) |
+| [0077](0077-key-sponsor-is-the-requester-for-self-approval.md) | A key's sponsor is the requester of the key's approval request for self-approval, in `authorize()`, the DB guard and notifications (amends 0042, 0059); amended by 0096 (passkey sign-offs) |
 | [0078](0078-egress-is-the-only-network-path.md) | Egress is the only server-side network path: address guard, 30 s provider default, per-request timeout clamped to 10 min |
 | [0082](0082-declared-connect-path-and-registration.md) | Each provider's manifest declares its connect path (`auth.connect` redirect or chat, with the redirect options on that variant only) and its app registration; server, CLI and web read them (extends 0036) |
 | [0086](0086-mcp-planning-tools.md) | Six MCP planning tools over existing routes (`list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`) and query passthrough; media upload stays REST only (amends 0030, 0072) |
 | [0088](0088-oauth-sign-in-for-mcp-clients.md) | OAuth sign-in for MCP clients: Kronaut as its own authorization server, PKCE, metadata documents and DCR, owner/admin consent per workspace, tokens only for the MCP route (supersedes in part 0072); amended by 0092 (`oauth_codes` is a tenant table) |
 | [0089](0089-a-workspace-wide-read-must-apply-its-scope.md) | A workspace-wide read reaches a handler only as a read scope it must use (filter, refuse or a listed entry gate); an unused one fails the request. |
+| [0095](0095-credential-broker.md) | A credential broker in its own container is the only runtime holder of the KEK, and every use of a stored secret, publishing included, runs there; the app calls it over a Unix socket, and whatever steers which secret is used, where it goes or what a public step sends is signed or broker-written; a public listener on its own host serves ADR-0096's pages (amends 0008, 0009, 0021, 0031, 0049, 0056, 0058, 0061, 0094); amended by 0096 (passkey sign-offs) |
 
 ## Providers & product
 
@@ -104,7 +106,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0038](0038-localised-provider-errors.md) | Localised provider errors |
 | [0043](0043-effective-provider-availability.md) | Effective provider availability; amended by 0087 (TikTok is not hosted-only) |
 | [0047](0047-bluesky-client-signing-keys.md) | ~~Bluesky client signing keys~~ Superseded by 0050 |
-| [0049](0049-oauth-channel-connect-flow.md) | ~~OAuth channel connect flow~~ Superseded by 0053: read [0053](0053-multi-account-channel-connect.md). App selection partly superseded by 0067 |
+| [0049](0049-oauth-channel-connect-flow.md) | ~~OAuth channel connect flow~~ Superseded by 0053: read [0053](0053-multi-account-channel-connect.md). App selection partly superseded by 0067; amended by 0095 (the credential broker) |
 | [0050](0050-bluesky-client-signing-keys-revised.md) | Bluesky client signing keys (revised). `client_key_id` is already in the frozen `v1.sql`; any later change comes through a migration |
 | [0051](0051-per-instance-oauth-apps.md) | Per-instance OAuth apps (Mastodon), extends 0049; partly superseded by 0067 |
 | [0052](0052-mvp-scope-cut.md) | MVP scope cut: Phase 1 and Phase 1.1 |
@@ -113,7 +115,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0055](0055-reply-chains-and-first-comment.md) | Reply chains and first comment, published one item at a time |
 | [0057](0057-meta-data-deletion-and-deauthorize-callbacks.md) | Meta data deletion and deauthorize callbacks |
 | [0060](0060-provider-data-retention.md) | Provider data retention |
-| [0061](0061-instance-bot-token.md) | The instance bot token is a second app secret |
+| [0061](0061-instance-bot-token.md) | The instance bot token is a second app secret; amended by 0095 (the credential broker) |
 | [0062](0062-kronaut-picker-for-providers-without-one.md) | Kronaut picks the channels when the network's dialog can't (extends 0053) |
 | [0063](0063-per-account-setting-options.md) | A provider may offer per-account options for a post setting; amended by 0087 (a live options hook for TikTok) |
 | [0064](0064-manual-only-providers.md) | A provider may require that a person chooses each post; amended by 0087 (no CSV import scheduling to a consent provider) |

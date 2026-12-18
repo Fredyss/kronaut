@@ -17,5 +17,147 @@
   "audit": {
     "health": false,
     "dupes": false
-  }
+  },
+  "ignoreExports": [
+    {
+      "file": "apps/server/src/actors/media/testing/import.ts",
+      "exports": ["SYSTEM"]
+    },
+    {
+      "file": "apps/server/src/flow/posts/testing.ts",
+      "exports": ["SYSTEM"]
+    },
+    {
+      "file": "apps/server/src/identity/auth/grants/input.ts",
+      "exports": ["refused"]
+    },
+    {
+      "file": "apps/server/src/identity/auth/oauth/tokens.ts",
+      "exports": ["refused"]
+    },
+    {
+      "file": "apps/web/src/base/locale/i18n.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/analytics.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/calendar.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/compose.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/inbox.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/integrations.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/media.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/review.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/settings.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "apps/web/src/i18n/system.ts",
+      "exports": ["m"]
+    },
+    {
+      "file": "packages/providers/src/_kit/meta-container-state.ts",
+      "exports": ["State", "parseState", "publishState"]
+    },
+    {
+      "file": "packages/providers/src/bluesky/publish.ts",
+      "exports": ["failureOf", "publishState"]
+    },
+    {
+      "file": "packages/providers/src/facebook/publish-input.ts",
+      "exports": ["Input", "State", "parseState", "publishState"]
+    },
+    {
+      "file": "packages/providers/src/instagram/graph-call.ts",
+      "exports": ["graph"]
+    },
+    {
+      "file": "packages/providers/src/instagram/testing.ts",
+      "exports": [
+        "PERMALINK",
+        "PUBLISH",
+        "RECENT",
+        "SENT_AT",
+        "createdAs",
+        "failureOf",
+        "form",
+        "graphError",
+        "input",
+        "main",
+        "permalink",
+        "publishes",
+        "status"
+      ]
+    },
+    {
+      "file": "packages/providers/src/linkedin/errors.ts",
+      "exports": ["bodyFailure", "failureFromBody"]
+    },
+    {
+      "file": "packages/providers/src/linkedin/testing.ts",
+      "exports": ["SENT_AT", "input", "main"]
+    },
+    {
+      "file": "packages/providers/src/mastodon/publish-state.ts",
+      "exports": ["Input", "State", "failureOf", "parseState", "publishState"]
+    },
+    {
+      "file": "packages/providers/src/mastodon/testing.ts",
+      "exports": ["failureOf"]
+    },
+    {
+      "file": "packages/providers/src/pinterest/errors.ts",
+      "exports": ["bodyFailure", "failureFromBody"]
+    },
+    {
+      "file": "packages/providers/src/threads/graph.ts",
+      "exports": ["graph"]
+    },
+    {
+      "file": "packages/providers/src/threads/testing.ts",
+      "exports": [
+        "PERMALINK",
+        "PUBLISH",
+        "RECENT",
+        "SENT_AT",
+        "createdAs",
+        "failureOf",
+        "form",
+        "graphError",
+        "input",
+        "main",
+        "permalink",
+        "publishes",
+        "status"
+      ]
+    },
+    {
+      "file": "packages/providers/src/x-com/errors.ts",
+      "exports": ["failureFromBody"]
+    },
+    {
+      "file": "packages/providers/src/youtube/errors.ts",
+      "exports": ["failureFromBody"]
+    }
+  ]
 }

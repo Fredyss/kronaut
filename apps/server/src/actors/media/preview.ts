@@ -10,7 +10,7 @@ import {
 import { MediaError } from './errors.ts';
 import { POSTER_TRANSFORM } from './video/process-finish.ts';
 
-export const PREVIEW_TTL_SECONDS = 3600;
+const PREVIEW_TTL_SECONDS = 3600;
 
 export const LibraryAssetSchema = MediaAssetSchema.extend({
   previewUrl: z.url().nullable(),

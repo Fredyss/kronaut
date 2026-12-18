@@ -1,8 +1,6 @@
 import { Button, ConfirmDelete, toast } from '@kronaut/ui';
 import { useState } from 'react';
-import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import type { Formats } from '../../base/locale/formats.ts';
-import { apiErrorMessage } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import type { ReviewLink } from './queries.ts';
 import { useRevokeReviewLink } from './writes.ts';
@@ -61,11 +59,6 @@ function RevokeButton({
           onConfirm={() =>
             revoke.mutate(link.id, {
               onSuccess: () => toast(settingsText.settings_review_links_revoked_toast({ who })),
-              onError: (error) => {
-                if (errorStatus(error) !== 401) {
-                  toast(apiErrorMessage(errorCode(error)), 'destructive');
-                }
-              },
               onSettled: () => setAsking(false),
             })
           }

@@ -5,7 +5,6 @@ import type {
   ConnectStart,
   ConnectStartInput,
 } from '@kronaut/core';
-import { permanent } from '../_kit/failure.ts';
 import { callbackCode, requireScopes } from '../_kit/oauth-callback.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { accountProfile, listPublicBoards, readUserAccount } from './boards.ts';

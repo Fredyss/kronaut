@@ -69,7 +69,7 @@ export function graphFailureFrom(
   return permanent('graph_error', graphErrorDetail(codes));
 }
 
-export async function graphFailure(
+async function graphFailure(
   ctx: BaseContext,
   response: ProviderHttpResponse,
 ): Promise<ProviderFailure> {

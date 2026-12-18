@@ -4,7 +4,7 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../base/http/errors.ts';
 
-export const QUEUE_DAYS = 56;
+const QUEUE_DAYS = 56;
 const LEAD_MINUTES = 5;
 const OCCUPYING = [
   'scheduled',
@@ -67,7 +67,7 @@ export async function loadTimetable(
   };
 }
 
-export function candidates(
+function candidates(
   timezone: string,
   slots: readonly QueueSlot[],
   now: Temporal.Instant,

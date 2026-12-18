@@ -2,7 +2,7 @@ import type { Client } from '@kronaut/sdk';
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { AppRouter } from '../app.tsx';
-import { useLocaleChoice } from '../base/locale/choice.ts';
+import { useLocaleChoice } from '../base/api/locale-choice.ts';
 import { LocaleContext } from '../base/locale/context.ts';
 import { applyLocale, baseLocale, isLoaded, type Locale, loadLocale } from '../base/locale/i18n.ts';
 

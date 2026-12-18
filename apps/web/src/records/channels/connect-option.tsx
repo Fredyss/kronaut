@@ -43,7 +43,7 @@ export function connectError(error: unknown, request: ConnectRequest): ConnectEr
   return field === null ? { text: startError(error), field: false } : { text: field, field: true };
 }
 
-export function serverFieldId(prefix: string, provider: string): string {
+function serverFieldId(prefix: string, provider: string): string {
   return `${prefix}-${provider}-server`;
 }
 
