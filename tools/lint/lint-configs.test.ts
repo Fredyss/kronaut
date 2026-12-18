@@ -15,6 +15,10 @@ describe('lint configs', () => {
     const nested = [
       'apps/server/src/publish/biome.json',
       'apps/web/biome.jsonc',
+      'apps/web/src/.biome.json',
+      'packages/ui/.biome.jsonc',
+      'apps/server/src/x/.ignore',
+      'café/biome.json',
       'packages/core/.oxlintrc.json',
       'packages/core/src/.oxlintrc.jsonc',
       'apps/server/oxlint.config.ts',
@@ -25,6 +29,8 @@ describe('lint configs', () => {
       'packages/db/eslint.config.mjs',
       'packages/sdk/.jscpd.json',
       'tools/.fallowrc.json',
+      'tools/fallow.toml',
+      'packages/core/.fallow.toml',
     ];
     const root = [
       'biome.json',

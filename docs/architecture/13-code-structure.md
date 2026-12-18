@@ -67,7 +67,7 @@ Use this table before you create a file or move one.
 
 ## Files and modules
 
-- **Lint configs and ignore files sit only at the repo root (checked).** A nested `biome.json`, oxlint or ESLint config, `.eslintignore`, `.gitignore`, `.jscpd.json` or `.fallowrc.json` could switch a gate rule off for its folder without touching the protected root config. A rule change goes through the root file, so it gets reviewed. [`tools/lint/lint-configs.ts`](../../tools/lint/lint-configs.ts) holds the list.
+- **Lint configs and ignore files sit only at the repo root (checked).** Biome obeys a nested `biome.json`, `.biome.json`, `.ignore` or `.gitignore`, and oxlint a nested `.gitignore`, so one of them could switch a gate rule off for its folder without touching the protected root config. The rule also keeps every other linter config (oxlint, ESLint, jscpd, fallow) at the root, so a rule change always goes through a reviewed root file. [`tools/lint/lint-configs.ts`](../../tools/lint/lint-configs.ts) holds the list.
 - **Name a file for its concept,** in kebab-case (checked by Biome). Catch-all names (`utils`, `helpers`, `common`, `misc`, `types`) hide the owner.
 - **Types live with their owner.**
 - **Code stays with its only user.** A module becomes shared once a second module imports it. Repeated logic gets abstracted on the third copy, not the second.

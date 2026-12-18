@@ -138,6 +138,8 @@ protected_paths:
   - ".pnpmfile.*"
   - "**/.npmrc"
   - "**/biome.json*"
+  - "**/.biome.json*"
+  - "**/.ignore"
   - "**/.gitignore"
   - .claude/**
   - .devcontainer/**
