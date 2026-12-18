@@ -1,11 +1,15 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { sql } from 'kysely';
 import * as z from 'zod';
 import type { RequestContext } from '../../../base/http/request.ts';
+import { linkFacts } from '../../../infrastructure/review-link/facts.ts';
 import { consentSchemaOf } from '../../../policy/approval-policy/consent/consent-settings.ts';
+import {
+  isCreatorVote,
+  linkVoteCounts,
+} from '../../../policy/approval-policy/reviewer-vote/reviewer-vote.ts';
 import type { ReviewerDecideDeps } from './decide.ts';
-import { actingReviewer, linkFacts } from './session.ts';
+import { actingReviewer } from './session.ts';
 
 export const ReviewRequestSchema = z.object({
   requestId: z.string(),
@@ -65,26 +69,13 @@ function decisions(trx: TenantDb, voter: Voter, requestIds: readonly string[]) {
     )
     .select(['ad.request_id', 'ad.decision', 'ad.approver_kind', 'ad.user_id', 'ad.review_link_id'])
     .select(['ad.reviewer_email_normalized', 'l.created_by'])
-    .select(
-      sql<boolean>`coalesce(l.revoked_at IS NULL AND l.can_decide
-        AND NOT workspace_member_email(l.invitee_email_normalized), false)`.as('link_counts'),
-    )
+    .select(linkVoteCounts('l').as('link_counts'))
     .where('ad.workspace_id', '=', voter.workspaceId)
     .where('ad.request_id', 'in', requestIds)
     .execute();
 }
 
 type DecisionRow = Awaited<ReturnType<typeof decisions>>[number];
-
-// Mirrors approval_qualifying_votes for another of the creator's links. Its other conditions (the policy, the
-// creator's can_approve and reach) are the same ones this link's own decision needs, so they hold whenever the flag matters.
-function isCreatorVote(row: DecisionRow, voter: Voter): boolean {
-  if (row.decision !== 'approve') return false;
-  if (row.approver_kind === 'user') return row.user_id === voter.creatorId;
-  return (
-    row.created_by === voter.creatorId && row.review_link_id !== voter.linkId && row.link_counts
-  );
-}
 
 function yourDecision(rows: readonly DecisionRow[], voter: Voter): ReviewRequest['yourDecision'] {
   const own = rows.find(
