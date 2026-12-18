@@ -11,7 +11,7 @@ import type { RecordedRequest, ScriptedExchange } from '../_kit/testing.ts';
 import type { InstagramSettings } from './manifest.ts';
 import type { InstagramCredentials } from './runtime.ts';
 
-export const IG_ID = '17841400000000001';
+const IG_ID = '17841400000000001';
 const TOKEN = 'ig-token-canary-7c1d';
 export const GRAPH = 'https://graph.instagram.com/v26.0';
 export const MEDIA = `${GRAPH}/${IG_ID}/media?access_token=${TOKEN}`;

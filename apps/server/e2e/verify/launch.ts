@@ -53,8 +53,8 @@ function stopOnSignal(shutdown: () => Promise<void>): void {
     (code) => process.exit(code),
     (err) => process.stderr.write(`stop failed: ${String(err)}\n`),
   );
-  process.on('SIGINT', onSignal);
-  process.on('SIGTERM', onSignal);
+  process.on('SIGINT', () => void onSignal());
+  process.on('SIGTERM', () => void onSignal());
 }
 
 async function main(): Promise<void> {

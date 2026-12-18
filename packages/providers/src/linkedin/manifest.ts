@@ -1,7 +1,7 @@
 import type { ProviderManifest } from '@kronaut/core';
 import * as z from 'zod';
 
-export const linkedinSettings = z.object({});
+const linkedinSettings = z.object({});
 export type LinkedinSettings = z.infer<typeof linkedinSettings>;
 
 const DAY_MS = 24 * 60 * 60 * 1000;

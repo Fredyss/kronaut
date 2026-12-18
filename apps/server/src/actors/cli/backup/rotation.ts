@@ -1,7 +1,7 @@
 import { Temporal } from 'temporal-polyfill';
 
-export const KEEP_DAILY = 7;
-export const KEEP_WEEKLY = 4;
+const KEEP_DAILY = 7;
+const KEEP_WEEKLY = 4;
 
 const ARCHIVE = /^kronaut-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.age$/;
 const PARTIAL_SUFFIX = '.partial';

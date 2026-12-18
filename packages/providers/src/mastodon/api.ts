@@ -11,7 +11,7 @@ import { retryable, transient } from '../_kit/failure.ts';
 import { readJson, send, tryJson } from '../_kit/http.ts';
 import { MASTODON_SCOPES } from './manifest.ts';
 
-export const SCOPES = MASTODON_SCOPES;
+const SCOPES = MASTODON_SCOPES;
 export const SCOPE = SCOPES.join(' ');
 
 const ERROR_CODE = /^[a-z_]{1,64}$/;

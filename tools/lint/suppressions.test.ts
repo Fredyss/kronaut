@@ -28,6 +28,8 @@ describe('suppression comments', () => {
         'apps/server/src/j.ts',
         '/* v8 ignore next */\n/* istanbul ignore next */\n/* c8 ignore next */',
       ],
+      ['apps/server/src/k.ts', '// oxlint-disable-next-line typescript/no-floating-promises'],
+      ['apps/web/src/l.tsx', '/* eslint-disable */'],
     ]);
     expect(suppressions(sources)).toEqual([
       'apps/web/src/a.tsx:2',
@@ -42,6 +44,8 @@ describe('suppression comments', () => {
       'apps/server/src/j.ts:1',
       'apps/server/src/j.ts:2',
       'apps/server/src/j.ts:3',
+      'apps/server/src/k.ts:1',
+      'apps/web/src/l.tsx:1',
     ]);
   });
 });

@@ -6,7 +6,7 @@ import type { LinkedinSettings } from './manifest.ts';
 import { AUTHORIZE_URL, exchangeCode, grantedScopes, readUserInfo, SCOPES } from './oauth.ts';
 import { publishPost } from './publish.ts';
 
-export const linkedinCredentials = z.object({
+const linkedinCredentials = z.object({
   accessToken: z.string().min(1),
   refreshToken: z.string().min(1).optional(),
 });

@@ -25,7 +25,7 @@ const LocalTime = z.iso.datetime({ local: true });
 
 const SeriesParams = z.object({ workspaceId: z.string(), seriesId: z.string() });
 
-export const SeriesSchema = z.object({
+const SeriesSchema = z.object({
   id: z.string(),
   rule: RepeatInput,
   timezone: z.string(),
@@ -38,7 +38,7 @@ export const SeriesSchema = z.object({
   nextLocal: LocalTime.nullable(),
 });
 
-export const seriesGetRoute = defineRoute({
+const seriesGetRoute = defineRoute({
   id: 'series.get',
   method: 'GET',
   path: PATH,
@@ -52,7 +52,7 @@ export const seriesGetRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const seriesStopRoute = defineRoute({
+const seriesStopRoute = defineRoute({
   id: 'series.stop',
   method: 'POST',
   path: `${PATH}/stop`,
@@ -67,7 +67,7 @@ export const seriesStopRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const seriesResumeRoute = defineRoute({
+const seriesResumeRoute = defineRoute({
   id: 'series.resume',
   method: 'POST',
   path: `${PATH}/resume`,

@@ -3,7 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 
-export const REUSE_DAYS = 30;
+const REUSE_DAYS = 30;
 const IN_FLIGHT = ['scheduled', 'publishing', 'retry_wait', 'verifying', 'awaiting_manual'];
 
 export interface ChannelScope {

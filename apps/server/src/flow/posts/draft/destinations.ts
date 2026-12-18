@@ -7,6 +7,7 @@ import type { PostRef } from '../../../access/post-access/locks.ts';
 import { scopeUnit } from '../../../access/post-access/units.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
+import { linkUsable } from '../../../infrastructure/review-link/usable.ts';
 import type { Resolving } from '../deps.ts';
 import { UNFROZEN } from '../schedule/freeze.ts';
 import { discardPublishProgress, refuseLive } from './progress.ts';
@@ -198,8 +199,7 @@ async function refuseEmptyInLiveLink(trx: TenantDb, { workspaceId, postId }: Pos
     .select('l.id')
     .where('p.workspace_id', '=', workspaceId)
     .where('p.post_id', '=', postId)
-    .where('l.revoked_at', 'is', null)
-    .where('l.expires_at', '>', sql<Date>`now()`)
+    .where(linkUsable('l'))
     .limit(1)
     .executeTakeFirst();
   if (live !== undefined) {

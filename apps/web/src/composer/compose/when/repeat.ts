@@ -63,9 +63,9 @@ function ending(state: RepeatState, start: Temporal.PlainDate): Partial<Repeat> 
   return { until: until.toString() };
 }
 
-export type RepeatResult = { readonly repeat: Repeat | undefined } | { readonly problem: string };
+type RepeatResult = { readonly repeat: Repeat | undefined } | { readonly problem: string };
 
-export function repeatOf(state: RepeatState, date: string): RepeatResult {
+function repeatOf(state: RepeatState, date: string): RepeatResult {
   const start = dateOf(date);
   if (state.freq === 'none' || start === null) return { repeat: undefined };
   const interval = whole(state.every, 99);
@@ -77,7 +77,7 @@ export function repeatOf(state: RepeatState, date: string): RepeatResult {
   return { repeat: { freq: state.freq, ...(interval > 1 ? { interval } : {}), ...days, ...end } };
 }
 
-export function repeatsOften(repeat: Repeat | undefined): boolean {
+function repeatsOften(repeat: Repeat | undefined): boolean {
   if (repeat === undefined || repeat.freq === 'monthly') return false;
   const interval = repeat.interval ?? 1;
   if (repeat.freq === 'daily') return interval < DUPLICATE_WINDOW_DAYS;

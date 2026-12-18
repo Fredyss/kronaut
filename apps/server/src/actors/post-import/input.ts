@@ -3,7 +3,7 @@ import { InstantFields } from '../../base/http/params.ts';
 import { DestinationsInput } from '../../flow/posts/draft/destinations.ts';
 import { ItemsInput } from '../../flow/posts/draft/items.ts';
 
-export const MAX_IMPORT_ROWS = 500;
+const MAX_IMPORT_ROWS = 500;
 
 const RowSchedule = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('instant'), ...InstantFields }),

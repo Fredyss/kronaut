@@ -40,7 +40,7 @@ const MEDIA_FAILURES: Readonly<Record<string, ImportError>> = {
   invalid_request: 'file_corrupt',
 };
 
-export class ImportRefused extends Error {
+class ImportRefused extends Error {
   readonly failure: ImportFailure;
 
   constructor(failure: ImportFailure) {

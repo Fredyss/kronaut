@@ -12,7 +12,6 @@
     "codegen": "node scripts/codegen.ts"
   },
   "dependencies": {
-    "@kronaut/core": "workspace:*",
     "kysely": "catalog:",
     "pg": "catalog:"
   },

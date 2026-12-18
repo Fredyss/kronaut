@@ -4,7 +4,7 @@ import { MediaError } from './errors.ts';
 
 const encoder = new TextEncoder();
 
-export function text(value: string): Uint8Array {
+function text(value: string): Uint8Array {
   return encoder.encode(value);
 }
 
@@ -218,9 +218,9 @@ export function vp8Chunk(width: number, height: number, keyFrame = true): Uint8A
   ]);
 }
 
-export const VP8X_ICC = 0x20;
-export const VP8X_EXIF = 0x08;
-export const VP8X_XMP = 0x04;
+const VP8X_ICC = 0x20;
+const VP8X_EXIF = 0x08;
+const VP8X_XMP = 0x04;
 export const VP8X_ANIMATION = 0x02;
 
 export function vp8xChunk(flags: number, width: number, height: number): Uint8Array {

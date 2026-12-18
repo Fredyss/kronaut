@@ -17,7 +17,7 @@ import {
 
 const PATH = '/v1/workspaces/:workspaceId/posts/:postId/evergreen';
 
-export const EvergreenSchema = z.object({
+const EvergreenSchema = z.object({
   state: z.enum(['active', 'removed']),
   stateReason: z.enum(['owner_lost', 'copy_failed', 'unmarked']).nullable(),
   recent: z.array(
@@ -29,7 +29,7 @@ export const EvergreenSchema = z.object({
   ),
 });
 
-export const evergreenGetRoute = defineRoute({
+const evergreenGetRoute = defineRoute({
   id: 'evergreen.get',
   method: 'GET',
   path: PATH,
@@ -42,7 +42,7 @@ export const evergreenGetRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const evergreenMarkRoute = defineRoute({
+const evergreenMarkRoute = defineRoute({
   id: 'evergreen.mark',
   method: 'PUT',
   path: PATH,
@@ -57,7 +57,7 @@ export const evergreenMarkRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const evergreenUnmarkRoute = defineRoute({
+const evergreenUnmarkRoute = defineRoute({
   id: 'evergreen.unmark',
   method: 'DELETE',
   path: PATH,

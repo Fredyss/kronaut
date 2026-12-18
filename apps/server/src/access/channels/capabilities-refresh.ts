@@ -10,7 +10,7 @@ import type { PublishDeps } from '../../steps/publish/task.ts';
 
 export type CapabilitiesDeps = Pick<PublishDeps, 'db' | 'providers' | 'logger' | 'now'>;
 
-export const CAPABILITIES_MAX_AGE = Temporal.Duration.from({ hours: 24 });
+const CAPABILITIES_MAX_AGE = Temporal.Duration.from({ hours: 24 });
 const WORKSPACE_PAGE = 1000;
 const SYSTEM: Actor = { kind: 'system' };
 

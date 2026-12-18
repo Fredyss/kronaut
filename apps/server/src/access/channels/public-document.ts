@@ -7,7 +7,7 @@ import { type ChannelRouteDeps, loadApp, oauthEntry, PROVIDER_ID, SYSTEM } from 
 
 const DOCUMENT_CACHE = 'public, max-age=300';
 
-export const publicDocumentRoute = defineRoute({
+const publicDocumentRoute = defineRoute({
   id: 'oauth.public_document',
   method: 'GET',
   path: '/oauth/:provider/:name',

@@ -16,7 +16,7 @@ import {
 import type { LinkedinSettings } from './manifest.ts';
 import { type LinkedinCredentials, linkedinRuntime } from './runtime.ts';
 
-export const SUB = 'aB3_x-9Q';
+const SUB = 'aB3_x-9Q';
 export const AUTHOR = `urn:li:person:${SUB}`;
 export const TOKEN = 'linkedin-member-canary-3f9a';
 export const POSTS = 'https://api.linkedin.com/rest/posts';
@@ -38,7 +38,7 @@ export const ref = (id: string, extra: Partial<MediaRef> = {}): MediaRef => ({
   ...extra,
 });
 
-export const defaultMedia: Readonly<Record<string, TestMedia>> = {
+const defaultMedia: Readonly<Record<string, TestMedia>> = {
   m1: { url: 'https://media.example.org/m1', bytes: new Uint8Array([1, 2, 3]) },
   m2: { url: 'https://media.example.org/m2', bytes: new Uint8Array([4]) },
   m3: { url: 'https://media.example.org/m3', bytes: new Uint8Array([5]) },

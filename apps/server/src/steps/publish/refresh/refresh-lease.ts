@@ -13,9 +13,9 @@ import { SYSTEM } from '../../../access/post-access/lock.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import {
   loadCredentialById,
-  loadProviderApp,
   persistRefreshed,
 } from '../../../infrastructure/credentials/credential-store.ts';
+import { openCredentialCall } from '../../../infrastructure/credentials/provider-call.ts';
 import { resolveExpiring } from '../incidents.ts';
 import type { RefreshDeps, RefreshOutcome, RefreshTarget } from './refresh.ts';
 
@@ -98,14 +98,9 @@ async function acquireIn(
   const entry = deps.providers.get(row.provider);
   if (!canRefresh(entry)) throw new Error(`provider ${row.provider} cannot refresh`);
   const credentials = entry.runtime.parseCredentials(row.value);
-  const app = await loadProviderApp(
-    trx,
-    deps.keyring,
-    { id: row.providerAppId },
-    { publicBaseUrl: deps.publicBaseUrl, keys: { use: 'bound', keyId: row.clientKeyId } },
-  );
-  if (app === null) throw new Error('social account has no provider app');
-  if (app.signingKeyMissing) {
+  const call = await openCredentialCall(trx, deps, row);
+  if (call === 'no_app') throw new Error('social account has no provider app');
+  if (call.app.signingKeyMissing) {
     return { kind: 'done', outcome: { kind: 'app', code: 'signing_key_missing' } };
   }
   if (!(await takeLease(trx, target, owner))) return { kind: 'held' };
@@ -114,12 +109,7 @@ async function acquireIn(
     takeover: row.refreshLeaseOwner !== null,
     entry,
     provider: row.provider,
-    app: app.app,
-    account: {
-      providerAccountId: row.providerAccountId,
-      ...(row.handle === null ? {} : { handle: row.handle }),
-    },
-    credentials,
+    ...call.input(() => credentials),
   };
 }
 

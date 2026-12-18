@@ -58,6 +58,7 @@ jobs:
       - run: pnpm fallow --base "$BASE_SHA" --format github-annotations
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      - run: pnpm fallow:repo
 
   db:
     runs-on: ubuntu-latest
