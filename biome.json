@@ -474,16 +474,6 @@
           }
         }
       }
-    },
-    {
-      "includes": ["apps/server/e2e/**"],
-      "linter": {
-        "rules": {
-          "performance": {
-            "useDomNodeTextContent": "off"
-          }
-        }
-      }
     }
   ],
   "assist": {
