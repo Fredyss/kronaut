@@ -66,6 +66,26 @@ describe('markPassed', () => {
     expect(marks.added).toEqual([]);
   });
 
+  it('rejects a malformed run id even when a run of that name was started', () => {
+    const marks = memoryMarks();
+    gateStarted(fakeGit(''), marks, '../x');
+    expect(markPassed(fakeGit(''), marks, '../x')).toMatch(/no pass is recorded/);
+    expect(marks.added).toEqual([]);
+  });
+
+  it('skips the record instead of failing when the git dir cannot be written', () => {
+    const broken = (): never => {
+      throw new Error('EPERM');
+    };
+    const marks = { ...memoryMarks(), begin: broken, add: broken };
+    expect(gateStarted(fakeGit(''), marks, 'r1')).toBe('');
+    const writable = memoryMarks();
+    gateStarted(fakeGit(''), writable, 'r1');
+    expect(markPassed(fakeGit(''), { ...writable, add: broken }, 'r1')).toMatch(
+      /could not be recorded: Error: EPERM/,
+    );
+  });
+
   it('does not credit a run with the commit an overlapping run started on', () => {
     const marks = memoryMarks();
     gateStarted(fakeGit(''), marks, 'a');

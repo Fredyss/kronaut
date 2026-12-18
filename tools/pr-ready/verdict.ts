@@ -37,19 +37,19 @@ export interface PrState {
 }
 
 const VERDICT = /^(?:[-*][ \t]+)?\*\*Verdict:\*\*[ \t]*(.+)$/m;
+const REVIEWED = /^(?:[-*][ \t]+)?\*\*Reviewed:\*\*[^\n`]*`([0-9a-f]{40})`/m;
 
-// The repo is public, so anyone can post a review carrying the marker; only the routine's account counts.
-// GitHub logins are case-insensitive, and the remote URL may spell the owner differently.
-function routineVerdict(state: PrState, routineAuthor: string): string | null {
+// Anyone can post a review carrying the marker on this public repo, so only the owner's account counts.
+// Builder sessions post as that account too: this keeps out strangers, not agents. ADR-0071's
+// kronaut/review status is the real boundary once the reviewer App exists.
+function routineBodyAtHead(state: PrState, routineAuthor: string): string | null {
   const atHead = state.reviews.filter(
     (review) =>
       review.author?.toLowerCase() === routineAuthor.toLowerCase() &&
       review.commit === state.head &&
       review.body.includes(ROUTINE_MARKER),
   );
-  const last = atHead.at(-1);
-  if (last === undefined) return null;
-  return VERDICT.exec(last.body)?.[1]?.trim() ?? 'no verdict line';
+  return atHead.at(-1)?.body ?? null;
 }
 
 function checkProblems(state: PrState): string[] {
@@ -87,8 +87,18 @@ function mergeProblem(state: PrState): string[] {
 
 function reviewProblem(state: PrState, routineAuthor: string): string[] {
   const short = state.head.slice(0, 8);
-  const verdict = routineVerdict(state, routineAuthor);
-  if (verdict === null) return [`The review routine has not reviewed ${short} yet.`];
+  const body = routineBodyAtHead(state, routineAuthor);
+  if (body === null) return [`The review routine has not reviewed ${short} yet.`];
+  // GitHub files a review under the head at the moment it is posted, so a push during a routine run
+  // would inherit the verdict on the commit before it; the body names the commit the routine read.
+  const read = REVIEWED.exec(body)?.[1];
+  if (read !== state.head) {
+    const named = read === undefined ? 'no commit' : read.slice(0, 8);
+    return [
+      `The routine's latest review at ${short} read ${named}; wait for its review of ${short}.`,
+    ];
+  }
+  const verdict = VERDICT.exec(body)?.[1]?.trim() ?? 'no verdict line';
   if (verdict.startsWith('OK')) return [];
   return [
     `The routine's verdict on ${short} is "${verdict}": fix it, or the maintainer accepts it.`,

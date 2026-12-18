@@ -6,10 +6,12 @@ const HEAD = 'b'.repeat(40);
 const OLD = 'c'.repeat(40);
 const OWNER = 'maintainer';
 
+const reviewed = (sha: string) => `**Reviewed:** PR #1 at \`${sha}\` against \`main\`.`;
+
 const routine = (commit: string, verdict: string, author = OWNER) => ({
   author,
   commit,
-  body: `${ROUTINE_MARKER}\nSummary.\n\n**Verdict:** ${verdict}\n\n**Reviewed:** …`,
+  body: `${ROUTINE_MARKER}\nSummary.\n\n**Verdict:** ${verdict}\n\n${reviewed(commit)}`,
 });
 
 const READY: PrState = {
@@ -70,7 +72,11 @@ describe('readinessProblems', () => {
     ],
     [
       'a routine review at the head without a verdict line',
-      { reviews: [{ author: OWNER, commit: HEAD, body: `${ROUTINE_MARKER} text` }] },
+      {
+        reviews: [
+          { author: OWNER, commit: HEAD, body: `${ROUTINE_MARKER} text\n${reviewed(HEAD)}` },
+        ],
+      },
       /no verdict line/,
     ],
     [
@@ -88,7 +94,11 @@ describe('readinessProblems', () => {
       'a verdict quoted mid-line',
       {
         reviews: [
-          { author: OWNER, commit: HEAD, body: `${ROUTINE_MARKER}\nquoted **Verdict:** OK` },
+          {
+            author: OWNER,
+            commit: HEAD,
+            body: `${ROUTINE_MARKER}\nquoted **Verdict:** OK\n${reviewed(HEAD)}`,
+          },
         ],
       },
       /no verdict line/,
@@ -104,15 +114,25 @@ describe('readinessProblems', () => {
   });
 
   it.each([
-    ['as a bullet', `${ROUTINE_MARKER}\n- **Verdict:** OK\n- **Reviewed:** x`],
-    ['with the owner spelled in another case', `${ROUTINE_MARKER}\n**Verdict:** OK`, 'Maintainer'],
+    ['as a bullet', `${ROUTINE_MARKER}\n- **Verdict:** OK\n- ${reviewed(HEAD)}`],
+    [
+      'with the owner spelled in another case',
+      `${ROUTINE_MARKER}\n**Verdict:** OK\n${reviewed(HEAD)}`,
+      'Maintainer',
+    ],
   ])('reads the verdict %s', (_, body, author = OWNER) => {
     const reviews = [{ author, commit: HEAD, body }];
     expect(readinessProblems({ ...READY, reviews }, OWNER)).toEqual([]);
   });
 
   it('does not read a verdict from the next line', () => {
-    const reviews = [{ author: OWNER, commit: HEAD, body: `${ROUTINE_MARKER}\n**Verdict:**\nOK` }];
+    const reviews = [
+      {
+        author: OWNER,
+        commit: HEAD,
+        body: `${ROUTINE_MARKER}\n**Verdict:**\nOK\n${reviewed(HEAD)}`,
+      },
+    ];
     expect(readinessProblems({ ...READY, reviews }, OWNER).join('\n')).toMatch(/no verdict line/);
   });
 
@@ -125,6 +145,16 @@ describe('readinessProblems', () => {
     ['pre-receive hooks', { mergeState: 'HAS_HOOKS' }, []],
   ])('reports only what blocks for %s', (_, change, expected) => {
     expect(readinessProblems({ ...READY, ...change }, OWNER)).toEqual(expected);
+  });
+
+  it.each([
+    ['an older commit', reviewed(OLD), /read c{8}; wait for its review of b{8}/],
+    ['no commit', '**Reviewed:** PR #1, no sha', /read no commit/],
+  ])('does not take an OK filed under the head whose body names %s', (_, line, expected) => {
+    const reviews = [
+      { author: OWNER, commit: HEAD, body: `${ROUTINE_MARKER}\n**Verdict:** OK\n${line}` },
+    ];
+    expect(readinessProblems({ ...READY, reviews }, OWNER).join('\n')).toMatch(expected);
   });
 
   it('ignores reviews without the routine marker', () => {
