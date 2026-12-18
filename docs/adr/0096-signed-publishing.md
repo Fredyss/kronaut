@@ -18,7 +18,7 @@
   - [ADR-0095](0095-credential-broker.md): the broker gets its own mail login, reads the break-glass request table that only the owner login writes, and serves a break-glass enrolment page beside the withdraw route on its own listener.
 - **Enforced by:** nothing yet. Planned:
   - broker tests that refuse a `public` step without a valid sign-off set, one for each attack this ADR names;
-  - a database test showing that only the broker role writes the signer chain, the signed policy, the nonce ledger and withdrawals, and that the app role can't write the break-glass request table.
+  - a database test showing that only the broker role writes the signer chain, the signed policy, the nonce ledger and withdrawals, and that the app role can't read or write the break-glass request table.
 
 ## Decision
 
