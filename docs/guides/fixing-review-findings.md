@@ -80,6 +80,8 @@ Local `fallow` compares against `origin/main`, CI against the PR's base: on a st
 - **A new mechanism is a new PR.** When a finding needs a mechanism that was not in the plan, open its own PR. Don't grow the current one.
 - **Reuse before you write.** Reach for types, the import-boundary check (`tools/lint/feature-imports.json` and the structure tests) or an existing lint before a new one. A text check cannot stop a deliberate bypass; don't make it the guard.
 - **One push per round.** Collect a round's fixes into one push. Every push starts the routine review again.
+- **Review a gated commit.** A reviewer starts only on a commit `pnpm gate:passed <sha>` accepts. In #315, fallow and the size budget failed after the review, which cost two commits and another review pass.
+- **Ready is `pnpm pr-ready <n>`.** It reads the PR at its head: the routine's verdict, the threads, CI and conflicts. Every push starts a new routine review, so a ready report from before the push no longer holds.
 - **Only P1 and P2 block.** A P3 gets a reply naming its follow-up (an issue or a line in the plan) and is resolved. It does not get a fix commit in the same PR.
 - **Stop after round two.** After the second round, don't push another fix. Ask the maintainer, listing what is left: they decide, per finding, between a known limit, a redesign in its own PR, or one more round. A P1 or P2 never becomes a known limit without their answer.
 - **Brief the reviewer with the threat model.** Name what is in scope and what is not. Without that, a fresh reviewer always finds another bypass.
