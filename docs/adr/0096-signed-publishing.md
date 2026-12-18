@@ -85,7 +85,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **A `public` step is sent again only as ADR-0095 allows.** A send again after `unconfirmed` needs a new sign-off; the broker's own retries run on the sign-offs that covered the first send.
 - **Withdrawing needs no sign-off,** because refusing to publish is always safe. It covers a cancel, an unschedule, an edit, a revoked standing sign-off, a removed signer who isn't an owner, and a revoked passkey. A withdrawal through the break-glass CLI also applies at once, which is the way out once a notice's link has expired and the app is suspect.
   - **Removing an owner is not a withdrawal:** it needs another owner's signed signer entry, and then applies at once. So the app alone can't take away the owners who would be warned.
-  - The root and the last owner leave only through a root change or the break-glass CLI. Revoking the root's passkey is not a withdrawal: it needs a sign-off from another of the root holder's keys in effect, or the break-glass CLI, where it applies at once.
+  - The root and the last owner leave only through a root change or the break-glass CLI. Revoking the root's passkey is not a withdrawal: it needs a sign-off from another of the root holder's keys in effect, which becomes the root, or the break-glass CLI. Either applies at once and withdraws the waiting keys the revoked key signed.
   - A chain that once had a root never takes a new one through the app without the old root's sign-off.
 - **Short links (ADR-0058):** the broker calls the shortener and records the mapping itself.
 - **Never signs off:** an API key, an agent, an MCP tool, a reviewer or the worker.
@@ -100,7 +100,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - Its passkey is enrolled on the broker's page like any other (below). For a re-root, the page checks the RP ID against the one the request carries: the registrable domain of the public URL when the CLI wrote it.
 - **Every passkey is enrolled on the broker, never through the app:** a member's first key and further ones, the root, and keys entered through the break-glass CLI.
   - **The link:** the broker mails the person a one-time link, at their notice address in effect, to an enrolment page it serves on its own listener (ADR-0095) and host (above), which the app never serves. The app can ask for a link but never sees it, so it can't enrol a key of its own in someone's name. For a workspace's first root, the address is the one the owner gives at setup, trusted on first use like the key. For a break-glass request, the link goes to the address the request sets, since whoever holds the owner login can rewrite the chain anyway.
-  - **The page:** a separate origin keeps the app's scripts and service workers off it; it keeps no cookie state, and only the one-time token in the link authorizes it. The broker issues the challenge, checks the origin against its own host from its config and the RP ID against the chain's, and keeps the public key it received. An unsigned received key expires with its link, within hours, and a change of the member's address voids it.
+  - **The page:** a separate origin keeps the app's scripts and service workers off it; it keeps no cookie state, and only the one-time token in the link authorizes it. The broker issues the challenge, checks the origin against its own host from its config and the RP ID against the chain's, and keeps the public key it received. A received key is bound once an accepted Key statement, root change or break-glass request names it. Until then it expires with its link (a lifetime the build spec sets) and a change of the member's address voids it; a break-glass request's own address change doesn't void the key it names.
   - **The sign-off:** the Key statement an owner or the member then signs names that key, as the broker received it. Each received key is used in one Key statement at most, and a key that was ever withdrawn or retired is never accepted again. The new key waits 24 hours behind the usual notices, except a workspace's first root, which applies at once.
 - **The root is the owner's first passkey,** enrolled on the broker's page and accepted on first use. The broker emails its fingerprint and Settings shows it.
 - **An owner signs every signer entry and every policy change.** A person's further key is signed by one of their own keys and gets exactly that member's rights.
@@ -114,10 +114,10 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - making someone an owner, or a change of a notice address;
   - a root change;
   - a policy change that loosens anything;
-  - every standing sign-off, except those signed with a workspace's first root.
+  - every standing sign-off.
 
   Each takes effect 24 hours after its notice reaches an owner (below).
-- **Everything else applies at once:** rights on channels, every tightening, every withdrawal, removing an owner (signed by another owner), and a workspace's first root with the policy and standing sign-offs signed alongside it.
+- **Everything else applies at once:** rights on channels, every tightening, every withdrawal, removing an owner (signed by another owner), and a workspace's first root with the policy signed alongside it.
 - **The broker announces each waiting change itself** at once, with its own mail login, to the owners and to the person named, at the addresses in effect. When an address changes, the old one is warned as well as the new one. It also tells a member and the owners when the member's last key is withdrawn.
 - **Losing owner status or a right is announced too,** at once, to the person and the owners.
 - **No change that gives power takes effect unannounced.** Its 24 hours start only once its notice has reached an owner who didn't sign it, or the signer where no other owner exists.
@@ -132,7 +132,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **Release 1** ships enrolment, sign-offs in every flow and the broker in report mode: it records each publish it would refuse and refuses none.
   - It needs HTTPS, a domain name, the broker's own host and its mail login, so keys and standing sign-offs can finish their 24 hours before enforcement. `doctor` checks them, and the upgrade refuses an instance without them.
   - It asks for everything that release 2 would refuse, so the 24 hours pass in report mode:
-    - the owners, to sign an entry for each existing member, and each member, to enrol a passkey;
+    - the owners, to sign an entry for each existing member; each member, to enrol a passkey; and the owners, to sign each member's first key;
     - each member who gave a standing approval, to sign it again;
     - for each active feed, evergreen pool and series, one standing sign-off per channel: from the person who owns it, or, where an API key owns it, a standing approval for the key from a member ADR-0084 allows to grant one;
     - the sign-offs for each destination scheduled before release 1.
@@ -174,7 +174,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 
 GOAL.md promises that a human keeps control of what gets published. Today that promise holds only as long as the app process, its database role and its policy tables are honest. Making it cryptographic changes what a published post needs, the approval and scheduling flows, the review links and the roll-out for every existing instance. Undoing it later would void every sign-off users made.
 
-A standing sign-off given after setup waits 24 hours, so a newly trusted agent publishes nothing for a day (GOAL outcome 3). That wait is what stops one swapped touch from handing an agent power unannounced; ones signed with the first root apply at once, so a new instance's first agent run isn't held.
+Every standing sign-off waits 24 hours, so a newly trusted agent publishes nothing for its first day, a new instance's first agent run included (GOAL outcome 3). That wait is what stops one swapped touch from handing an agent power unannounced, so it has no exception.
 
 ## Rejected
 
