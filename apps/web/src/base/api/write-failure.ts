@@ -58,6 +58,15 @@ export function failureClass(error: unknown): FailureClass {
   return CLASS[code];
 }
 
+export type WriteOutcome = 'keep' | 'drop' | 'forget';
+
+// A key's fate follows from the class, so the two can't disagree: only an answer that may hide a
+// commit keeps the key, and a key the server holds for another request can never replay.
+export function writeOutcome(error: unknown): WriteOutcome {
+  if (failureClass(error) === 'ambiguous') return 'keep';
+  return errorCode(error) === 'idempotency_key_reused' ? 'forget' : 'drop';
+}
+
 export interface Says {
   readonly codes?: { readonly [C in ApiErrorCode]?: () => string };
   readonly details?: Readonly<Record<string, () => string>>;
