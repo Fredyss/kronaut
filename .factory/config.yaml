@@ -152,6 +152,10 @@ protected_paths:
   - apps/web/.size-limit.js
   - .jscpd.json
   - .fallowrc.json
+  - .oxlintrc.json
+  - "**/.oxlintrc.json*"
+  - "**/oxlint.config.*"
+  - .eslintignore
   - .gitleaks.toml
   - .nvmrc
   - docs/**
