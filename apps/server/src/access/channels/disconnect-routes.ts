@@ -6,7 +6,7 @@ import { bindRoute } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { disconnect } from './disconnect.ts';
 
-export const channelDisconnectRoute = defineRoute({
+const channelDisconnectRoute = defineRoute({
   id: 'channels.disconnect',
   method: 'POST',
   path: '/v1/workspaces/:workspaceId/channels/:channelId/disconnect',

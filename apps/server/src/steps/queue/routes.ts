@@ -22,7 +22,7 @@ const SlotSchema = z.strictObject({
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
 });
 
-export const QueueSchema = z.object({
+const QueueSchema = z.object({
   timezone: z.string().nullable(),
   slots: z.array(SlotSchema),
   upcoming: z.array(
@@ -34,7 +34,7 @@ export const QueueSchema = z.object({
   ),
 });
 
-export const channelQueueRoute = defineRoute({
+const channelQueueRoute = defineRoute({
   id: 'channels.queue',
   method: 'GET',
   path: PATH,
@@ -48,7 +48,7 @@ export const channelQueueRoute = defineRoute({
   tags: ['channels'],
 });
 
-export const channelQueueUpdateRoute = defineRoute({
+const channelQueueUpdateRoute = defineRoute({
   id: 'channels.queue_update',
   method: 'PUT',
   path: PATH,

@@ -39,7 +39,7 @@ const NotificationListSchema = z.object({
 type NotificationListDto = z.output<typeof NotificationListSchema>;
 export type NotificationDto = z.output<typeof NotificationSchema>;
 
-export const notificationListRoute = defineRoute({
+const notificationListRoute = defineRoute({
   id: 'notifications.list',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/notifications',

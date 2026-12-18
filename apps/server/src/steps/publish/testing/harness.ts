@@ -53,7 +53,7 @@ export function audits(seeded: Seeded) {
   );
 }
 
-export async function jobRunAt(key: string): Promise<Date | undefined> {
+async function jobRunAt(key: string): Promise<Date | undefined> {
   const result = await owner.withActor(CLI, (trx) =>
     sql<{ run_at: Date }>`select run_at from graphile_worker.jobs where key = ${key}`.execute(trx),
   );

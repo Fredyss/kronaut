@@ -110,7 +110,7 @@ function overlaps(a: Span, b: Span): boolean {
   return a.start < b.end && b.start < a.end;
 }
 
-export function detectFacets(text: string): Candidate[] {
+function detectFacets(text: string): Candidate[] {
   const urls = links(text);
   const others = [...mentions(text), ...tags(text)].filter(
     (candidate) => !urls.some((url) => overlaps(url, candidate)),

@@ -10,7 +10,7 @@ export const MANIFEST_MAX_BYTES = 64 * 1024;
 
 const count = z.number().int().nonnegative();
 
-export const manifestSchema = z.strictObject({
+const manifestSchema = z.strictObject({
   format: z.literal(ARCHIVE_FORMAT),
   created_at: z.iso.datetime(),
   schema_version: z.number().int().positive(),

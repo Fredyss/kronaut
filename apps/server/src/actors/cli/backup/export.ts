@@ -46,7 +46,7 @@ const ENTRY_MODE = 0o600;
 type Pack = ReturnType<typeof tar.pack>;
 type PackHeader = Parameters<Pack['entry']>[0];
 
-export function backupEncrypter(recipient: string): Encrypter {
+function backupEncrypter(recipient: string): Encrypter {
   const fail = new ConfigError(
     'KRONAUT_BACKUP_RECIPIENT',
     'must be an age X25519 recipient (age1…)',

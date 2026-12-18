@@ -11,7 +11,7 @@ import type { NotificationDto } from './list.ts';
 
 const CATALOGS = { en, sk, cs } as const;
 
-export const MANAGE_PATH = '/settings/notifications';
+const MANAGE_PATH = '/settings/notifications';
 
 export type EmailItem = Pick<
   NotificationDto,
@@ -38,7 +38,7 @@ function oneLine(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
 }
 
-export function notificationPath(item: EmailItem): string {
+function notificationPath(item: EmailItem): string {
   if (CHANNEL_KINDS.has(item.kind)) return '/channels';
   if (item.postId !== null && item.excerpt !== null) {
     return `/posts/${encodeURIComponent(item.postId)}`;

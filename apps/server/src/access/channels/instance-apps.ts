@@ -9,7 +9,7 @@ import { sealAppSecret } from '../../infrastructure/credentials/credential-store
 import { takeWindowQuota } from '../../infrastructure/quota/window-quota.ts';
 import { type ChannelRouteDeps, providerContext, redirectUri, SYSTEM } from './deps.ts';
 
-export const REGISTRATIONS_PER_HOUR = 10;
+const REGISTRATIONS_PER_HOUR = 10;
 const REGISTRATION_WINDOW_SECONDS = 60 * 60;
 const CLIENT_NAME = 'Kronaut';
 
@@ -23,7 +23,7 @@ interface InstanceApp {
   readonly redirectUri: string;
 }
 
-export async function selectInstanceAppId(trx: TenantDb, app: InstanceApp): Promise<string | null> {
+async function selectInstanceAppId(trx: TenantDb, app: InstanceApp): Promise<string | null> {
   const row = await trx
     .selectFrom('provider_apps')
     .select('id')
@@ -38,7 +38,7 @@ export async function selectInstanceAppId(trx: TenantDb, app: InstanceApp): Prom
   return row?.id ?? null;
 }
 
-export function takeRegistration(trx: TenantDb, workspaceId: string): Promise<boolean> {
+function takeRegistration(trx: TenantDb, workspaceId: string): Promise<boolean> {
   return takeWindowQuota(trx, {
     key: registrationBucketKey(workspaceId),
     capacity: REGISTRATIONS_PER_HOUR,

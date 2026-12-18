@@ -20,7 +20,7 @@ import { connectAppId } from './workspace-apps/store.ts';
 const LOGIN_HINT_MAX = 253;
 const INSTANCE_INPUT_MAX = 512;
 
-export const connectStartRoute = defineRoute({
+const connectStartRoute = defineRoute({
   id: 'channels.connect_start',
   method: 'POST',
   path: '/v1/workspaces/:workspaceId/channels/connect',

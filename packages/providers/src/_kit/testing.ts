@@ -112,7 +112,7 @@ export function egressError(code: string): Error {
   return Object.assign(error, { code });
 }
 
-export const silentLogger: ProviderLogger = {
+const silentLogger: ProviderLogger = {
   debug: () => {},
   info: () => {},
   warn: () => {},

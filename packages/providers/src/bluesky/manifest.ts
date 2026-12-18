@@ -2,7 +2,7 @@ import type { ProviderManifest } from '@kronaut/core';
 import * as z from 'zod';
 import { REPLY_THREAD } from '../_kit/items.ts';
 
-export const blueskySettings = z.object({});
+const blueskySettings = z.object({});
 export type BlueskySettings = z.infer<typeof blueskySettings>;
 
 export const BLUESKY_CLIENT_METADATA = 'oauth-client-metadata.json';

@@ -40,10 +40,6 @@ export function challenged(err: unknown, challenge: string): unknown {
   });
 }
 
-export function httpError(code: ApiErrorCode, message: string): HttpError {
-  return new HttpError(code, message);
-}
-
 const DENY_MESSAGES: Readonly<Record<DenyCode, string>> = {
   workspace_mismatch: 'The credential belongs to another workspace.',
   not_permitted: 'Your role does not allow this action.',

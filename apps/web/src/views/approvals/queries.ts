@@ -10,7 +10,7 @@ import { postKey, postsKey } from '../../records/posts/queries.ts';
 
 export type ApprovalRequest = PostsApprovalRequestsResponse['items'][number];
 
-export function approvalRequestsKey(workspaceId: string, postId: string) {
+function approvalRequestsKey(workspaceId: string, postId: string) {
   return [...postKey(workspaceId, postId), 'approval-requests'] as const;
 }
 

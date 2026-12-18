@@ -43,13 +43,13 @@ const EMAIL = /^[^\s@]+@[^\s@]+$/;
 const NAME_MAX_LENGTH = 120;
 const SLUG_MAX_LENGTH = 63;
 
-export function resetLink(publicUrl: URL, token: string): string {
+function resetLink(publicUrl: URL, token: string): string {
   const url = new URL('/reset-password', publicUrl);
   url.hash = `token=${token}`;
   return url.href;
 }
 
-export function slugify(name: string): string {
+function slugify(name: string): string {
   return name
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')

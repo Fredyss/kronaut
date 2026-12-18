@@ -2,7 +2,7 @@ import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 
-export const REJECTED_REASONS = [
+const REJECTED_REASONS = [
   'video_stream_missing',
   'video_too_short',
   'video_too_long',
