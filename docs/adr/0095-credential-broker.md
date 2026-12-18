@@ -6,7 +6,7 @@
 - **Area:** Identity, agents & security
 - **Amends:**
   - [ADR-0021](0021-credential-envelope-encryption.md): who holds the KEK.
-  - [ADR-0056](0056-least-privilege-global-tables-third-revision.md) and [ADR-0094](0094-provider-apps-workspace-column-grants.md): the app role's grants on sealed and destination columns.
+  - [ADR-0056](0056-least-privilege-global-tables-third-revision.md) and [ADR-0094](0094-provider-apps-workspace-column-grants.md): the app role's grants on sealed and destination columns, and the broker role's sweep functions.
   - [ADR-0008](0008-write-ahead-public-send-marker.md): the write-ahead marker is kept by the broker.
   - [ADR-0009](0009-token-refresh-lease.md): the refresh lease is taken by the broker.
   - [ADR-0031](0031-outgoing-webhooks.md) and [ADR-0069](0069-outgoing-webhook-delivery.md): webhook signing.
@@ -22,7 +22,7 @@
 - **Enforced by:** nothing yet. Planned:
   - a `tools/lint` rule that only the broker and the break-glass CLI import `@kronaut/credentials`;
   - TEN-04 in `packages/db/test/privileges.sql`, showing that `kronaut_app` can't read a sealed column or a broker-only table, and can't write a destination or control column;
-  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, that the owner login (`migration_database_url`) is never mounted into `app` or the broker, that only the broker mounts its mail login, that only `app` and the broker mount the socket volume, and that `cloudflared` shares a network with the broker's withdraw listener only;
+  - a compose lint that only the broker and `cli` services mount a `kek_*` secret or the broker's database login, that the owner login (`migration_database_url`) is never mounted into `app` or the broker, that only `cli` mounts the operator login (`operator_database_url`), that only the broker mounts its mail login, that only `app` and the broker mount the socket volume, and that `cloudflared` shares a network with the broker's withdraw listener only;
   - the secret canary, run across the broker's answers.
 
 ## Decision
@@ -54,9 +54,14 @@
   - `users.totp_last_step`, the replay guard for TOTP checks.
 
   A connect, an app registration or a shortener's setup therefore runs in the broker.
-- **A changed destination drops the secret.** When a destination column changes, the stored secret goes with it, or the person enters a new one in the same request. The broker never uses a stored secret with a new destination. Today's shortener update, which keeps the stored key when only the address changes, goes.
+- **A changed destination drops every secret it guards.** When a destination column changes, the stored secrets used with it go, or the person enters new ones in the same request. The broker never uses a stored secret with a new destination. ADR-0021's AAD binds neither an app nor a host, so this rule is what holds:
+  - a new `link_shorteners.base_url` drops that shortener's key; today's shortener update, which keeps the key when only the address changes, goes;
+  - a new `social_accounts.provider_app_id` drops that account's `account_credentials`, and the channel reconnects;
+  - a new `provider_apps.instance_host` drops the app's own secrets and the credentials of every account under the app, and those channels reconnect.
 - **A connect's pending state is the broker's.** The broker keeps it, from the connect's start to its finish, together with the channel picker's candidates (ADR-0062), in a table that only it reads and writes. The pending state holds the PKCE verifier, the token endpoint, the server and app the token will be used with, and any proof-of-possession key; the candidates may hold the tokens of each account. Their secret parts are sealed under the KEK. The app reads the candidates' display fields through a broker action, never the table. If the app held that state, it could swap the server while a person connects. A new sealed, destination or control column, or a new table of this kind, gets the same grants.
 - **The app sees only that a secret is set.** It reads a plain flag that only the broker writes, beside each sealed value (for example, that TOTP is enrolled or that a previous webhook secret is still valid). The broker clears expired previous webhook secrets in its own sweep.
+- **Only the broker clears a sealed value,** together with its flag, even where no secret is used: turning TOTP off, an admin resetting a member's TOTP, removing a webhook secret, and erasing a user, whose row stays (`erased_at`) and so keeps no sealed TOTP seed.
+- **The broker role is bound by `tenant_isolation` like `kronaut_app`,** never `BYPASSRLS`. Its cross-tenant work goes through named `SECURITY DEFINER` sweep functions (ADR-0056): the credential refresh sweep (`sweep_expiring_credentials`, granted to the broker instead of the app) and a new one for expired previous webhook secrets.
 - **The app keeps its access to every other column of these tables.**
 
 **What runs in the broker**
