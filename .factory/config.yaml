@@ -137,6 +137,8 @@ protected_paths:
   - .github/**
   - ".pnpmfile.*"
   - "**/.npmrc"
+  - "**/biome.json*"
+  - "**/.gitignore"
   - .claude/**
   - .devcontainer/**
   - CLAUDE.md
