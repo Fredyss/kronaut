@@ -1,6 +1,6 @@
 # ADR-0095: A credential broker holds every sealed secret
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-17
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
