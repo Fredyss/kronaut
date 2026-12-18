@@ -15,7 +15,7 @@
   - [ADR-0084](0084-standing-approval-for-an-api-key.md): a standing approval is a signed grant that waits 24 hours and whose cap the broker counts.
   - [ADR-0085](0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md): what a missing sign-off does, and that new sign-offs are a way out of `blocked`.
   - [ADR-0087](0087-tiktok-posts-need-a-persons-consent.md): consent is signed.
-  - [ADR-0095](0095-credential-broker.md): the broker gets its own mail login and one withdraw-only public route.
+  - [ADR-0095](0095-credential-broker.md): the broker gets its own mail login, reads the break-glass request table that only the owner login writes, and serves a break-glass enrolment page beside the withdraw route on its own listener.
 - **Enforced by:** nothing yet. Planned:
   - broker tests that refuse a `public` step without a valid sign-off set, one for each attack this ADR names;
   - a database test showing that only the broker role writes the signer chain, the signed policy, the nonce ledger and withdrawals, and that the app role can't write the break-glass request table.
@@ -71,7 +71,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **Its own clock, never a time the app reports.** A sign-off matches a destination whose scheduled time is within the reschedule tolerance of the signed time, and covers its send only until the late limit after the signed time, by the broker's clock. A grant covers only inside its window.
 - **A `public` step goes out only when its destination is covered,** by either of:
   - **sign-offs** that name it, with a matching post, channel, recomputed content hash and consent, meeting the signed policy combined over the post's signed channels as ADR-0059 combines it:
-    - under `none`, one member who may schedule; one who may approve when the requester is a key or the content is agent-written (ADR-0012). A person who requested the post may sign it off themselves. A key's sponsor is its requester (ADR-0077), so their own sign-off counts only where the signed policy allows self-approval;
+    - under `none`, one member who may schedule; one who may approve when the requester is a key or the content is agent-written (ADR-0012). A person who requested the post may sign it off themselves, unless the content is agent-written. A key's sponsor is its requester (ADR-0077). For agent-written content and for a key's sponsor, the requester's own sign-off counts only where the signed policy allows self-approval;
     - under `required`, as many distinct members as the policy asks, each allowed to approve, with self-approval as the signed policy allows;
     - a member counts once;
   - **a live grant**, under ADR-0084's conditions, checked against signed statements.
@@ -89,10 +89,11 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 
 - **The signer chain belongs to the workspace,** and of the running services only the broker writes it.
 - **The break-glass CLI never writes the chain itself.** It writes a request with the database owner login into a table the app role can't write, and the broker takes it as a change that waits 24 hours behind the same notices as one from the app.
-  - A new root it installs needs no old root's sign-off. The CLI prints the new root's fingerprint and the notice shows it, so the owner can check that the passkey enrolled through the app is theirs.
+  - A new root it installs needs no old root's sign-off.
+  - **Its passkey is enrolled on the broker, never through the app.** The broker mails the person named a one-time link to an enrolment page it serves on its own listener (ADR-0095), at the instance's public hostname. It issues the challenge and checks the RP ID and origin against the public URL in its own config. The new key then waits 24 hours behind the usual notices.
 - **The root is the owner's first passkey,** accepted on first use. The broker emails its fingerprint and Settings shows it.
 - **An owner signs every signer entry and every policy change.** A person's further key is signed by one of their own keys and gets exactly that member's rights.
-- **Lost every passkey:** the lost keys are withdrawn first, so the member holds none, and then an owner signs their new key. An owner who lost theirs is entered by another owner, or else by the break-glass CLI. The owner who holds the root comes back only through the break-glass CLI, since without the old root's sign-off only the CLI changes the root.
+- **Lost every passkey:** the lost keys are withdrawn first, so the member holds none, and then an owner signs their new key. An owner who lost theirs is entered by another owner, or else by the break-glass CLI, through the broker's enrolment page. The owner who holds the root comes back only through the break-glass CLI, since without the old root's sign-off only the CLI changes the root.
 - **Backup flags:** the broker stores each key's BE and BS flags. It never relies on the sign counter.
 
 **Changes that give publishing power wait 24 hours**
