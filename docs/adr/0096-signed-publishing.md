@@ -83,7 +83,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - **a live standing sign-off**, under ADR-0084's conditions, checked against signed statements.
 - **Only the newest version counts.** A version is a destination's content hash, its channels (as the publish entry above treats them), its requester and its time, where times within the reschedule tolerance of each other count as one. An `unbound` sign-off belongs to the same version as any bound time with the same hash, channels and requester, so a later bound sign-off adds to it. A sign-off over a version the broker accepted later ends the sign-offs over every other version of that destination, so reverting a post brings no old sign-off back. A sign-off also stops counting when the destination no longer matches it. Sign-offs over the same version add up toward the approval count.
 - A send again after `unconfirmed` needs a new sign-off; the broker's own retries run on the sign-offs that covered the first send.
-- **Withdrawing needs no sign-off,** because refusing to publish is always safe. It covers a cancel, an unschedule, an edit, a revoked standing sign-off, a removed signer who isn't an owner, and a revoked passkey. A withdrawal through the break-glass CLI also applies at once, which is the way out once a notice's link has expired and the app is suspect.
+- **Withdrawing needs no sign-off,** because refusing to publish is always safe. It covers a cancel, an unschedule, an edit, a revoked standing sign-off, a removed signer who isn't an owner, and a revoked passkey other than the root's. A withdrawal through the break-glass CLI also applies at once, which is the way out once a notice's link has expired and the app is suspect.
   - **Removing an owner is not a withdrawal:** it needs another owner's signed signer entry, and then applies at once. So the app alone can't take away the owners who would be warned.
   - The root and the last owner leave only through a root change or the break-glass CLI.
   - A chain that once had a root never takes a new one through the app without the old root's sign-off.
@@ -139,7 +139,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
   - `doctor` and the release-2 upgrade list the members without a signed entry or a key, and the destinations and automations still not covered. A standing approval or automation still unsigned covers nothing from release 2.
 - **Release 2** enforces.
   - A destination not covered at its claim goes to `draft` with the reason `signoff_required`, or to `blocked` with the same reason once its main item is live (ADR-0085).
-  - The owner is notified. Releasing a held destination gives it a new time, and the sign-offs the policy asks for over that time release it, from `draft` or from `blocked`. That is one touch per member for each batch of up to 100.
+  - The owner is notified. Releasing a held destination gives it a new time, and the sign-offs the policy asks for over that time release it from `draft`. That is one touch per member for each batch of up to 100. A `blocked` destination keeps its time (ADR-0085); new sign-offs over its remaining items release it.
 - **No skipping:** an instance can't go from before release 1 straight to release 2.
 
 **What the build spec settles** (with its event × outcome table)
@@ -157,6 +157,7 @@ The broker of [ADR-0095](0095-credential-broker.md) checks every sign-off and al
 - **"Publish now":** how an entry without a scheduled time is signed.
 - **Keys:** revoking a key or the root's key, and what stays of what it signed.
 - **Existing workspaces:** which owner becomes the root at release 1, and from which address.
+- **Releasing `blocked`:** which time the sign-offs over a blocked destination's remaining items name, since its own time may be past the late limit.
 
 **What it doesn't cover**
 - **A server compromised while someone signs:**
