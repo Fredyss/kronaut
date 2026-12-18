@@ -3,10 +3,10 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_CONCURRENT_REENCODES,
-  MEDIA_IMAGE_MAX_PIXELS,
   ReencodeError,
   reencodeImage,
 } from './reencode.ts';
+import { MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';
 
 const EXIF_SECRET = 'GPS owner Jane Doe';
 const XMP_SECRET = 'xmp-creator-secret';
