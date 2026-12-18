@@ -122,7 +122,15 @@ const CASES: readonly Case[] = [
   {
     name: 'a revoked link',
     expected: false,
-    change: ({ linkId }) => updateLink(linkId, { revoked_at: new Date(), revoked_by: ownerId }),
+    change: async ({ linkId }) => {
+      await owner.withActor({ kind: 'user', id: ownerId }, (trx) =>
+        trx
+          .updateTable('review_links')
+          .set({ revoked_at: new Date(), revoked_by: ownerId })
+          .where('id', '=', linkId)
+          .execute(),
+      );
+    },
   },
   {
     name: 'an expired link, which keeps its approvals',
