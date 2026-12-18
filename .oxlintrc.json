@@ -23,10 +23,9 @@
   },
   "ignorePatterns": [
     "**/dist/**",
-    "**/gen/**",
-    "**/*.gen.ts",
-    "**/paraglide/**",
     "**/node_modules/**",
+    "packages/sdk/src/gen/**",
+    "packages/db/src/schema.gen.ts",
     "packages/i18n/src/paraglide*/**"
   ]
 }
