@@ -76,6 +76,17 @@ export function updateDestination(seeded: Seeded, assignments: ReturnType<typeof
   );
 }
 
+export function breakSnapshot(seeded: Seeded) {
+  return owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await trx
+      .updateTable('post_revisions')
+      .set({ snapshot: sql`'{}'::jsonb` })
+      .where('post_id', '=', seeded.postId)
+      .execute();
+  });
+}
+
 export async function strand(
   seeded: Seeded,
   options: {

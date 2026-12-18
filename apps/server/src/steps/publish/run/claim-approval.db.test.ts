@@ -2,6 +2,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  breakSnapshot,
   CLI,
   createUser,
   fake,
@@ -161,6 +162,28 @@ describe('scheduling permission at the claim', () => {
       state: 'blocked',
       state_reason: 'policy_denied',
       approval_request_id: expect.any(String),
+    });
+  });
+
+  it('returns voided content to draft before it finds the provider gone', async () => {
+    const seeded = await seed({ provider: 'gone_provider' });
+    await bindRequest(seeded, { state: 'approved', contentHash: OTHER_HASH });
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'draft',
+      state_reason: 'approval_voided',
+    });
+  });
+
+  it('fails an unreadable snapshot before it compares the approved content', async () => {
+    const seeded = await seed();
+    await bindRequest(seeded, { state: 'approved', contentHash: OTHER_HASH });
+    await breakSnapshot(seeded);
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'failed',
+      state_reason: 'permanent_error',
+      last_error_code: 'snapshot_invalid',
     });
   });
 });

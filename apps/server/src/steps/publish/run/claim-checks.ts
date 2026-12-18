@@ -115,8 +115,8 @@ export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Acce
 
 interface CoverParts {
   readonly account: ClaimAccount;
-  readonly entry: ProviderEntry;
-  readonly prove: () => Promise<ContentProof>;
+  readonly entry: ProviderEntry | undefined;
+  readonly prove: (() => Promise<ContentProof>) | null;
 }
 
 async function checkCover(scope: ClaimScope, parts: CoverParts): Promise<ClaimCover> {
@@ -134,11 +134,13 @@ async function checkCover(scope: ClaimScope, parts: CoverParts): Promise<ClaimCo
     account: { id: account.id, brandId: account.brand_id, locationId: account.location_id },
     now,
     prove: parts.prove,
-    consentSchema: parts.entry.manifest.consentSettings,
+    consentSchema: parts.entry?.manifest.consentSettings,
   });
 }
 
-function settleUncovered(scope: ClaimScope, cover: Exclude<ClaimCover, { kind: 'covered' }>) {
+type Uncovered = Exclude<ClaimCover, { kind: 'covered' | 'unproven' }>;
+
+function settleUncovered(scope: ClaimScope, cover: Uncovered) {
   if (cover.kind === 'standing_voided') return voidStanding(scope, cover.standingId);
   if (cover.kind === 'policy_denied') return settle(scope, 'blocked', 'policy_denied');
   return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
@@ -156,13 +158,12 @@ export async function checkContent(
     socialAccountId: dest.social_account_id,
     publishType: dest.publish_type,
   });
-  if (frozen === undefined) return fail(scope, 'snapshot_invalid');
-  const { resolved, prove } = frozen;
   const entry = deps.providers.get(dest.provider);
+  const cover = await checkCover(scope, { account, entry, prove: frozen?.prove ?? null });
+  if (cover.kind !== 'covered' && cover.kind !== 'unproven') return settleUncovered(scope, cover);
+  if (frozen === undefined || cover.kind === 'unproven') return fail(scope, 'snapshot_invalid');
   if (entry === undefined) return fail(scope, 'provider_unavailable');
-
-  const cover = await checkCover(scope, { account, entry, prove });
-  if (cover.kind !== 'covered') return settleUncovered(scope, cover);
+  const { resolved } = frozen;
   const prepared = await prepareInput(deps, trx, {
     workspaceId: job.workspaceId,
     publishType: dest.publish_type,

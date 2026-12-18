@@ -268,6 +268,7 @@ describe('claimCover', () => {
     readonly requestId?: string | null;
     readonly lost?: boolean;
     readonly hash?: Buffer;
+    readonly unreadable?: boolean;
   }
 
   async function cover(approved: Approved, cased: CoverCase = {}) {
@@ -283,7 +284,9 @@ describe('claimCover', () => {
         standing: null,
         account: { id: socialAccountId, brandId: null, locationId: null },
         now: NOW,
-        prove: async () => ({ hash: cased.hash ?? approved.content_hash, v: CONTENT_HASH_V }),
+        prove: cased.unreadable
+          ? null
+          : async () => ({ hash: cased.hash ?? approved.content_hash, v: CONTENT_HASH_V }),
         consentSchema: undefined,
       });
     });
@@ -299,6 +302,15 @@ describe('claimCover', () => {
   it('voids content that differs from what the request was shown', async () => {
     const approved = await approvedPost();
     expect(await cover(approved, { hash: OTHER_HASH })).toEqual({ kind: 'approval_voided' });
+  });
+
+  it('asks for the frozen proof only when a request or consent needs it', async () => {
+    const approved = await approvedPost();
+    expect(await cover(approved, { unreadable: true })).toEqual({ kind: 'unproven' });
+    await setPolicy({ mode: 'none' });
+    expect(await cover(approved, { requestId: null, unreadable: true })).toEqual({
+      kind: 'covered',
+    });
   });
 
   it('voids a request that does not name the destination', async () => {
