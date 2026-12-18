@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
 const LINT_CONFIG =
-  /(?:^|\/)(?:\.?biome\.jsonc?|\.ignore|\.oxlintrc\.jsonc?|oxlint\.config\.[cm]?[jt]s|\.eslintrc(?:\.[a-z]+)?|eslint\.config\.[cm]?[jt]s|\.eslintignore|\.gitignore|\.jscpd\.json|\.?fallow(?:rc)?(?:\.config)?\.(?:jsonc?|ya?ml|toml|mjs)|\.fallowrc)$/;
+  /(?:^|\/)(?:\.?biome\.jsonc?|\.ignore|\.oxlintrc\.jsonc?|oxlint\.config\.[cm]?[jt]s|\.eslintrc(?:\.[a-z]+)?|eslint\.config\.[cm]?[jt]s|\.eslintignore|\.gitignore|\.jscpd\.json|\.fallowrc\.jsonc?|\.?fallow\.toml)$/;
 
 // A git hook exports GIT_DIR and friends, which would point git at the hook's repo instead of `root`.
 // Config passed through GIT_CONFIG_* (e.g. safe.directory in a container) is kept.

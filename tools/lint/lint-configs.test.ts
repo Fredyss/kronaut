@@ -32,14 +32,9 @@ describe('lint configs', () => {
       'packages/db/eslint.config.mjs',
       'packages/sdk/.jscpd.json',
       'tools/.fallowrc.json',
+      'packages/core/.fallowrc.jsonc',
       'tools/fallow.toml',
       'packages/core/.fallow.toml',
-      'packages/core/fallow.jsonc',
-      'packages/core/fallow.yml',
-      'apps/web/fallow.config.mjs',
-      'apps/web/.fallowrc',
-      'apps/web/.fallowrc.yaml',
-      'apps/server/.fallow.json',
     ];
     const root = [
       'biome.json',
@@ -55,6 +50,9 @@ describe('lint configs', () => {
       'tools/biome/x.grit',
       'tools/fallow',
       'docs/fallow.md',
+      '.github/workflows/fallow.yml',
+      'tools/x/fixtures/fallow.json',
+      'apps/web/.fallowrc.yaml',
     ];
     expect(nestedLintConfigs([...nested, ...root, ...lookalikes])).toEqual(nested);
   });
