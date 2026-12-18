@@ -1,8 +1,8 @@
-import type { ProviderState, PublishContext, StepEffect } from '@kronaut/core';
+import type { PublishContext, StepEffect } from '@kronaut/core';
 import { sql } from 'kysely';
 import { lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
-import { createBaseContext } from '../../../base/providers/providers.ts';
 import { stepsFor } from '../chain.ts';
+import { providerContext } from '../provider-context.ts';
 import type { PublishDeps } from '../task.ts';
 import type { Claimed } from './claim.ts';
 
@@ -101,23 +101,43 @@ export function createRunContext(
   claimed: Claimed,
   controller: AbortController,
 ): RunContext {
-  const { workspaceId, id } = claimed.job;
-  const logger = deps.logger.child({
-    destinationId: id,
-    attemptId: claimed.attemptId,
-    provider: claimed.entry.manifest.id,
-  });
   let effect: StepEffect = 'none';
   let refusal: Refusal | null = null;
   let stopped = false;
   let timer: NodeJS.Timeout | undefined;
   let beating: Promise<void> | null = null;
 
+  const ctx = providerContext(
+    deps,
+    {
+      workspaceId: claimed.job.workspaceId,
+      destinationId: claimed.job.id,
+      attemptId: claimed.attemptId,
+      claimedAttemptId: claimed.attemptId,
+      entry: claimed.entry,
+      steps: stepsFor(claimed.postType, claimed.role),
+    },
+    {
+      signal: controller.signal,
+      signedUrlTtlSeconds: (mediaId) => mediaTtlSeconds(claimed, mediaId),
+      async enter(stepEffect) {
+        if (effect !== 'public') effect = stepEffect;
+        if (stepEffect !== 'public') return;
+        const refused = await writeAhead(deps, claimed);
+        if (refused === null) return;
+        refusal = refused;
+        const error = new StepRefused(refused);
+        controller.abort(error);
+        throw error;
+      },
+    },
+  );
+
   const beat = async (): Promise<void> => {
     try {
       if (!(await renewLease(deps, claimed))) controller.abort(new Error('lease lost'));
     } catch (err) {
-      logger.warn({ err }, 'lease renewal failed');
+      ctx.logger.warn({ err }, 'lease renewal failed');
     }
   };
   const schedule = (): void => {
@@ -131,38 +151,6 @@ export function createRunContext(
     timer.unref();
   };
   schedule();
-
-  const ctx: PublishContext = {
-    ...createBaseContext(claimed.entry, logger, controller.signal, deps.now),
-    media: {
-      signedUrl: (mediaId) =>
-        deps.media.signedUrl(workspaceId, mediaId, mediaTtlSeconds(claimed, mediaId)),
-      read: (mediaId) => deps.media.read(workspaceId, mediaId),
-    },
-    async step(stepId) {
-      const spec = stepsFor(claimed.postType, claimed.role).find((step) => step.id === stepId);
-      if (spec === undefined) throw new Error(`unknown step ${stepId}`);
-      if (effect !== 'public') effect = spec.effect;
-      if (spec.effect !== 'public') return;
-      const refused = await writeAhead(deps, claimed);
-      if (refused === null) return;
-      refusal = refused;
-      const error = new StepRefused(refused);
-      controller.abort(error);
-      throw error;
-    },
-    async checkpoint(state: ProviderState) {
-      await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
-        trx
-          .updateTable('post_destinations')
-          .set({ provider_state: sql`${JSON.stringify(state)}::jsonb` })
-          .where('workspace_id', '=', workspaceId)
-          .where('id', '=', id)
-          .where('claimed_attempt_id', '=', claimed.attemptId)
-          .execute(),
-      );
-    },
-  };
 
   return {
     ctx,
