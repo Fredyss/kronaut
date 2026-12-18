@@ -8,7 +8,9 @@ type Fetch = Hono['fetch'];
 
 export function listen(fetch: Fetch, port: number): Promise<Server> {
   return new Promise((resolve, reject) => {
-    const server = createServer(getRequestListener(fetch));
+    const listener = getRequestListener(fetch);
+    // Hono's listener answers its own errors with a response, so its promise never rejects.
+    const server = createServer((req, res) => void listener(req, res));
     server.once('error', reject);
     server.listen(port, () => {
       server.off('error', reject);

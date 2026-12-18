@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "plugins": ["typescript"],
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": true
+      }
+    ],
+    "typescript/await-thenable": "error"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/gen/**",
+    "**/*.gen.ts",
+    "**/paraglide/**",
+    "**/node_modules/**",
+    "packages/i18n/src/paraglide*/**"
+  ]
+}
