@@ -260,27 +260,6 @@ describe('needs-action inbox', () => {
     await waitFor(() => expect(lists.count).toBe(2));
   });
 
-  it('keeps a resend refused while the first attempt runs not confirmed', async () => {
-    const replies = [
-      () => Response.json({ error: { code: 'unavailable', message: '' } }, { status: 503 }),
-      () => error(409, 'conflict'),
-    ];
-    const { calls } = mount(listOf([item('dst_f', 'failed', null)]), () => replies.shift()?.());
-    const li = await row('Hello dst_f');
-    const count = (text: RegExp) => screen.queryAllByText(text).length;
-    const changed = count(/This item changed in the meantime/);
-    const unconfirmed = count(/Not confirmed/);
-    const cancel = within(li).getByRole('button', { name: 'Cancel' });
-    fireEvent.click(cancel);
-    await waitFor(() => expect(calls).toHaveLength(1));
-    await waitFor(() => expect((cancel as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(cancel);
-    await waitFor(() => expect(calls).toHaveLength(2));
-    expect(calls[1]?.key).toBe(calls[0]?.key);
-    await waitFor(() => expect(count(/Not confirmed/)).toBe(unconfirmed + 2));
-    expect(count(/This item changed in the meantime/)).toBe(changed);
-  });
-
   it('does not call a key held for another request a change', async () => {
     const { lists } = mount(listOf([item('dst_f', 'failed', null)]), () =>
       error(409, 'idempotency_key_reused'),

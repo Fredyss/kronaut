@@ -11,7 +11,6 @@ import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors
 import { failureClass } from '../../base/api/write-failure.ts';
 import { useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
-import { m } from '../../base/locale/i18n.ts';
 import { issueMessage } from '../../composer/compose/issues.ts';
 import { m as inboxText } from '../../i18n/inbox.ts';
 import { type Post, postKey, postsKey } from '../../records/posts/queries.ts';
@@ -98,12 +97,10 @@ function refresh(queryClient: QueryClient, workspaceId: string): Promise<void> {
   ]).then(() => undefined);
 }
 
-function failed(error: unknown, unsettled: boolean): Outcome {
+function failed(error: unknown): Outcome {
   if (isDuplicateRisk(error)) return 'duplicate_risk';
-  const kind = failureClass(error, unsettled);
-  if (kind === 'ambiguous') {
-    toast(m.error_unconfirmed(), 'destructive');
-  } else if (kind === 'changed' || kind === 'refresh-and-retry') {
+  const kind = failureClass(error);
+  if (kind === 'changed' || kind === 'refresh-and-retry') {
     toast(inboxText.inbox_changed());
   } else if (!isUnauthenticated(error)) {
     toast(failureMessage(error), 'destructive');
@@ -134,7 +131,7 @@ export function useResolve(workspaceId: string, item: NeedsActionItem) {
       return 'done';
     } catch (error) {
       void refresh(queryClient, workspaceId);
-      return failed(error, keyFor(request.kind).unsettled());
+      return failed(error);
     }
   };
   return { run, pending: mutation.isPending };

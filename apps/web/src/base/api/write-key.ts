@@ -26,7 +26,6 @@ export interface WriteKey {
   ): Promise<T>;
   failed(error: unknown): void;
   done(): void;
-  unsettled(): boolean;
 }
 
 const RETRY_WINDOW_MS = 10 * 60 * 1000;
@@ -81,7 +80,6 @@ export function writeKey(kind: WriteKind): WriteKey {
       else if (!uncertain) keyed = null;
     },
     done: forget,
-    unsettled: () => keyed !== null && uncertain,
   };
 }
 
