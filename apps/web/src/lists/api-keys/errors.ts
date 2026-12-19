@@ -1,11 +1,11 @@
-import { errorCode, errorDetails } from '../../base/api/errors.ts';
-import { apiErrorMessage } from '../../base/locale/api-errors.ts';
+import type { ErrorDetail } from '../../base/api/errors.ts';
+import { type FieldErrors, fieldErrors, type Placed } from '../../base/api/field-errors.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import { API_KEY_NAME_MAX, RATE_LIMIT_MAX } from './queries.ts';
 
 type Field = 'name' | 'scopes' | 'access' | 'expiry' | 'rateLimit';
 
-export type KeyErrors = Partial<Record<Field | 'form', string>>;
+export type KeyErrors = FieldErrors<Field>;
 
 const CODES: Readonly<Record<string, readonly [Field, () => string]>> = {
   name_invalid: [
@@ -18,7 +18,7 @@ const CODES: Readonly<Record<string, readonly [Field, () => string]>> = {
   in_past: ['expiry', () => integrationsText.integrations_api_keys_expiry_in_past()],
 };
 
-function fieldError(path: string, code: string): readonly [Field, string] | null {
+function place({ path, code }: ErrorDetail): Placed<Field> | null {
   const known = Object.hasOwn(CODES, code) ? CODES[code] : undefined;
   if (known !== undefined) return [known[0], known[1]()];
   if (code === 'invalid' && path.startsWith('body.access')) {
@@ -34,9 +34,5 @@ function fieldError(path: string, code: string): readonly [Field, string] | null
 }
 
 export function keyErrors(error: unknown): KeyErrors {
-  const found = errorDetails(error).map((detail) => fieldError(detail.path, detail.code));
-  const fields = found.filter((entry) => entry !== null);
-  const errors: KeyErrors = Object.fromEntries(fields);
-  if (fields.length > 0 && fields.length === found.length) return errors;
-  return { ...errors, form: apiErrorMessage(errorCode(error)) };
+  return fieldErrors(error, place);
 }
