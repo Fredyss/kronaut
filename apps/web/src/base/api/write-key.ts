@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { idempotency, type Keyed, keyFor, stableJson } from './idempotency.ts';
-import { writeOutcome } from './write-outcome.ts';
+import { writeOutcome } from './write-failure.ts';
 
 export type WriteKind = 'create' | 'repeatable-create' | 'replace' | 'copy' | 'delete';
 
