@@ -5,7 +5,7 @@ import { m as integrationsText } from '../../i18n/integrations.ts';
 
 export type EndpointErrors = FieldErrors<'url'>;
 
-const URL = byPathAndCode({
+const FIELD_ERRORS = byPathAndCode({
   'body.url:url_invalid': ['url', () => integrationsText.integrations_webhooks_url_invalid()],
 });
 
@@ -13,7 +13,7 @@ export function endpointErrors(error: unknown): EndpointErrors {
   if (detailCodes(error).includes('webhook_limit')) {
     return { form: integrationsText.integrations_webhooks_limit() };
   }
-  return fieldErrors(error, URL);
+  return fieldErrors(error, FIELD_ERRORS);
 }
 
 export const TEST_SAYS: Says = {
