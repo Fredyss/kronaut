@@ -8,6 +8,7 @@ import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { NOT_FOUND } from '../analytics.ts';
 import { retryAfter, tryJson } from '../http.ts';
+import type { PublicRefusal } from '../public-refusal.ts';
 import { failureForStatus } from '../status-failure.ts';
 
 export const DISCORD_API = 'https://discord.com/api/v10';
@@ -20,6 +21,10 @@ const MISSING_PERMISSIONS = 50_013;
 const ENTITY_TOO_LARGE = 40_005;
 const FORUM_NEEDS_THREAD = 220_001;
 const RATE_LIMIT_FALLBACK_MS = 60_000;
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  { kind: 'rate_limited', status: 429, basis: { kind: 'documented', fact: 'D3 pf:451, pf:472' } },
+];
 
 export type DiscordAuth = 'webhook' | 'bot';
 
@@ -86,6 +91,8 @@ export async function discordFailure(
   return new ProviderFailure(
     failureForStatus(status, effect, {
       known: () => knownError(status, body.code, detail, auth),
+      publicRefusals: PUBLIC_REFUSALS,
+      networkCode: body.code,
       rateLimited: () => rateLimited(response, body, now),
       unauthorized: () =>
         auth === 'bot'

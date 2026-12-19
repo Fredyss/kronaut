@@ -11,6 +11,7 @@ import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { readJson, send, tryJson } from '../_kit/http.ts';
 import { type GraphErrorCodes, graphErrorCodes, graphErrorDetail } from '../_kit/meta-graph.ts';
+import { guardPublicFailure, type PublicRefusal } from '../_kit/public-refusal.ts';
 
 const RATE_LIMIT_FALLBACK = { hours: 1 };
 const BUC_HEADER = 'x-business-use-case-usage';
@@ -41,6 +42,27 @@ const TRANSIENT_CODES = new Set([1, 2]);
 const TOKEN_INVALID = 190;
 const SUBCODES_EXPIRED = new Set([463, 467]);
 const NO_PAGE_TASK = '1/2853006';
+
+const throttled = (code: number, fact: string): PublicRefusal => ({
+  kind: 'rate_limited',
+  code,
+  basis: { kind: 'documented', fact },
+});
+
+export const FACEBOOK_PUBLISH_REFUSALS: readonly PublicRefusal[] = [
+  throttled(4, 'M4 pf:120, pf:123'),
+  throttled(17, 'M4 pf:120, pf:123'),
+  throttled(32, 'pf:123: throttling with a user or app token'),
+  throttled(341, 'M4 pf:120'),
+  throttled(613, 'pf:123'),
+  throttled(80001, 'pf:123: throttling with a Page token'),
+  {
+    kind: 'rate_limited',
+    status: 429,
+    code: null,
+    basis: { kind: 'unverified', question: 'pf:123 names codes, not a bare 429' },
+  },
+];
 
 const errorType = z.looseObject({ error: z.looseObject({ type: z.string().optional() }) });
 const usage = z.record(
@@ -115,46 +137,63 @@ function permanentCode(code: number, subcode: number | undefined): string | unde
   return code >= 200 && code <= 299 ? 'permission_missing' : PERMANENT_CODES.get(code);
 }
 
-export async function graphFailure(
+interface FailureRead {
+  readonly effect: StepEffect;
+  readonly refusals?: readonly PublicRefusal[] | undefined;
+}
+
+function bodyError(
   ctx: BaseContext,
   response: ProviderHttpResponse,
-  effect: StepEffect,
-): Promise<ProviderFailure> {
-  const body = response.status >= 500 ? undefined : await tryJson(response);
-  return graphBodyFailure(ctx, response, { body, effect });
+  codes: GraphErrorCodes,
+  read: FailureRead & { readonly body: unknown },
+): ProviderError {
+  const isPublic = read.effect === 'public';
+  if (response.status >= 500)
+    return { kind: isPublic ? 'ambiguous' : 'transient', detail: `http_${response.status}` };
+  const known = knownError(ctx, response, codes, read.body);
+  if (known !== undefined) return known;
+  const detail = graphErrorDetail(codes) ?? `http_${response.status}`;
+  if (isPublic) return { kind: 'ambiguous', detail };
+  if (codes.code !== undefined && TRANSIENT_CODES.has(codes.code))
+    return { kind: 'transient', detail };
+  return { kind: 'permanent', code: 'graph_error', detail };
 }
 
 export function graphBodyFailure(
   ctx: BaseContext,
   response: ProviderHttpResponse,
-  read: { readonly body: unknown; readonly effect: StepEffect },
+  read: FailureRead & { readonly body: unknown },
 ): ProviderFailure {
-  const { body, effect } = read;
-  const isPublic = effect === 'public';
-  if (response.status >= 500)
-    return new ProviderFailure({
-      kind: isPublic ? 'ambiguous' : 'transient',
-      detail: `http_${response.status}`,
-    });
-  const codes = graphErrorCodes(body);
-  const known = knownError(ctx, response, codes, body);
-  if (known !== undefined) return new ProviderFailure(known);
-  const detail = graphErrorDetail(codes) ?? `http_${response.status}`;
-  if (isPublic) return new ProviderFailure({ kind: 'ambiguous', detail });
-  if (codes.code !== undefined && TRANSIENT_CODES.has(codes.code))
-    return new ProviderFailure({ kind: 'transient', detail });
-  return new ProviderFailure({ kind: 'permanent', code: 'graph_error', detail });
+  const codes = graphErrorCodes(read.body);
+  const error = bodyError(ctx, response, codes, read);
+  if (read.effect !== 'public') return new ProviderFailure(error);
+  const answer = { status: response.status, ...codes };
+  return new ProviderFailure(guardPublicFailure(error, answer, read.refusals ?? []));
+}
+
+async function graphFailure(
+  ctx: BaseContext,
+  response: ProviderHttpResponse,
+  read: FailureRead,
+): Promise<ProviderFailure> {
+  const body = response.status >= 500 ? undefined : await tryJson(response);
+  return graphBodyFailure(ctx, response, { ...read, body });
 }
 
 export async function graphCall<T>(
   ctx: BaseContext,
   effect: StepEffect,
-  request: { readonly url: URL; readonly init?: ProviderHttpRequest },
+  request: {
+    readonly url: URL;
+    readonly init?: ProviderHttpRequest;
+    readonly refusals?: readonly PublicRefusal[];
+  },
   schema: z.ZodType<T>,
 ): Promise<T> {
-  const { url, init = {} } = request;
+  const { url, init = {}, refusals } = request;
   const headers = { accept: 'application/json', ...init.headers };
   const response = await send(ctx, effect, url, { ...init, headers });
-  if (response.status !== 200) throw await graphFailure(ctx, response, effect);
+  if (response.status !== 200) throw await graphFailure(ctx, response, { effect, refusals });
   return readJson(response, schema, effect);
 }

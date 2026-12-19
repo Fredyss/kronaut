@@ -5,7 +5,7 @@ import {
   type ReencodeFormat,
   type ReencodeJob,
   type ReencodeReply,
-} from './reencode.ts';
+} from './reencode-protocol.ts';
 
 const PIXEL_LIMIT_RE = /exceeds pixel limit/i;
 

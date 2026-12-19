@@ -87,6 +87,7 @@ describe('requesting approval', () => {
             shownLocal: null,
             shownTz: null,
             toleranceMin: null,
+            needsConsent: false,
           },
         ],
         decisions: [],

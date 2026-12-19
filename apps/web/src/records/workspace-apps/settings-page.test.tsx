@@ -23,13 +23,13 @@ interface App {
   updatedAt: string;
 }
 
-function mount(apps: App[]) {
+function mount(apps: App[], supported = ['x_com'], bots: string[] = []) {
   const calls: string[] = [];
   const fetch = async (raw: Request | URL | string) => {
     const request = raw as Request;
     const path = new URL(request.url).pathname;
     if (path === '/v1/me') return Response.json(ME);
-    if (request.method === 'GET') return Response.json({ items: apps, supported: ['x_com'] });
+    if (request.method === 'GET') return Response.json({ items: apps, supported, bots });
     const body =
       request.method === 'POST' && path.endsWith('/disable') ? null : await request.json();
     calls.push(
@@ -73,6 +73,12 @@ function type(name: string, value: string) {
 }
 
 describe('workspace app settings', () => {
+  it('asks for a bot token only for a provider the server lists as a bot', async () => {
+    mount([], ['telegram', 'x_com'], ['telegram']);
+    expect(await screen.findByLabelText('Bot token')).toBeDefined();
+    expect(screen.getAllByLabelText('Client secret')).toHaveLength(1);
+  });
+
   it('shows the callback URL and registers an app, with a taken client id at its field', async () => {
     const calls = mount([]);
     const callback = await screen.findByRole('textbox', { name: 'Callback URL' });

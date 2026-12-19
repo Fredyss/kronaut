@@ -1,4 +1,4 @@
-export const ALLOWED: ReadonlySet<string> = new Set([
+const ALLOWED: ReadonlySet<string> = new Set([
   'MIT',
   'MIT-0',
   'Apache-2.0',
@@ -13,7 +13,7 @@ export const ALLOWED: ReadonlySet<string> = new Set([
   'Unlicense',
 ]);
 
-export const EXCEPTIONS: Readonly<Record<string, string>> = {};
+const EXCEPTIONS: Readonly<Record<string, string>> = {};
 
 const TOKEN = /\(|\)|[^\s()]+/g;
 

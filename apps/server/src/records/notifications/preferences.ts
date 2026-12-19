@@ -20,7 +20,7 @@ const PreferencesSchema = z.strictObject({ email: EmailPreferences });
 
 type Preferences = z.output<typeof PreferencesSchema>;
 
-export const notificationPreferencesRoute = defineRoute({
+const notificationPreferencesRoute = defineRoute({
   id: 'notifications.preferences',
   method: 'GET',
   path: PATH,
@@ -34,7 +34,7 @@ export const notificationPreferencesRoute = defineRoute({
   tags: ['notifications'],
 });
 
-export const notificationPreferencesUpdateRoute = defineRoute({
+const notificationPreferencesUpdateRoute = defineRoute({
   id: 'notifications.preferences_update',
   method: 'PUT',
   path: PATH,
@@ -60,7 +60,7 @@ function preferencesOf(muted: readonly string[]): Preferences {
   };
 }
 
-export async function readPreferences(trx: TenantDb, owner: Owner): Promise<Preferences> {
+async function readPreferences(trx: TenantDb, owner: Owner): Promise<Preferences> {
   const row = await trx
     .selectFrom('memberships')
     .select('email_muted')
@@ -70,7 +70,7 @@ export async function readPreferences(trx: TenantDb, owner: Owner): Promise<Pref
   return preferencesOf(row.email_muted);
 }
 
-export async function writePreferences(
+async function writePreferences(
   trx: TenantDb,
   owner: Owner,
   body: Preferences,

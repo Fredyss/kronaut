@@ -22,7 +22,7 @@ const BrandParams = z.object({ workspaceId: z.string(), brandId: z.string() });
 const WRITE_NOTE =
   'Owners and admins only. Existing approval requests and destinations keep what they were bound to: a stricter policy applies when a destination is claimed, a looser one never approves anything by itself. A stale expectedVersion is 409.';
 
-export const policyRoute = defineRoute({
+const policyRoute = defineRoute({
   id: 'approvals.policy',
   method: 'GET',
   path: PATH,
@@ -40,7 +40,7 @@ export const policyRoute = defineRoute({
   tags: ['approvals'],
 });
 
-export const policyUpdateRoute = defineRoute({
+const policyUpdateRoute = defineRoute({
   id: 'approvals.policy_update',
   method: 'PUT',
   path: PATH,
@@ -55,7 +55,7 @@ export const policyUpdateRoute = defineRoute({
   tags: ['approvals'],
 });
 
-export const brandPolicyUpdateRoute = defineRoute({
+const brandPolicyUpdateRoute = defineRoute({
   id: 'approvals.brand_policy_update',
   method: 'PUT',
   path: `${PATH}/brands/:brandId`,
@@ -70,7 +70,7 @@ export const brandPolicyUpdateRoute = defineRoute({
   tags: ['approvals'],
 });
 
-export const brandPolicyDeleteRoute = defineRoute({
+const brandPolicyDeleteRoute = defineRoute({
   id: 'approvals.brand_policy_delete',
   method: 'DELETE',
   path: `${PATH}/brands/:brandId`,

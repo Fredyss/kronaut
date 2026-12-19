@@ -18,6 +18,7 @@ export interface ClientSecretRegistration {
   readonly clientIdLabel: string;
   readonly clientIdPattern: RegExp;
   readonly stdin: SecretStdin;
+  readonly lifecycleCallbacks?: 'meta';
 }
 
 export interface MetadataUrlRegistration {

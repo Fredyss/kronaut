@@ -6,7 +6,7 @@ import type {
   BaseContext,
 } from '@kronaut/core';
 import * as z from 'zod';
-import { PostResults } from '../_kit/analytics.ts';
+import { eachChunk, type PostResults } from '../_kit/analytics.ts';
 import { callJson } from '../_kit/call.ts';
 import { permanent } from '../_kit/failure.ts';
 import { channelProfile, listChannels } from './channel.ts';
@@ -19,8 +19,6 @@ const CHUNK = 50;
 const API_VERSION = youtubeManifest.apiVersion.version;
 const VIDEO_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DIGITS = /^\d{1,16}$/;
-// A video can be briefly missing or listed as failed while it processes, so neither proves it gone; the attempt cap ends it.
-const NOT_IN_RESPONSE = { kind: 'transient', detail: 'not_in_response' } as const;
 
 const stats = z.looseObject({
   items: z
@@ -48,50 +46,43 @@ function countOf(value: unknown): number | null {
 
 async function readChunk(
   ctx: BaseContext,
-  input: AnalyticsInput<YoutubeCredentials>,
+  token: string,
   ids: readonly string[],
   results: PostResults,
 ): Promise<void> {
   const url = `${STATS_URL}?part=statistics&id=${ids.join(',')}`;
-  try {
-    const init = { headers: { Authorization: `Bearer ${input.credentials.accessToken}` } };
-    const { items, summary } = await callJson(
-      ctx,
-      'none',
-      { url, init, schema: stats },
-      failureFromBody,
-    );
-    const failed = new Set(summary?.failedVideoIds ?? []);
-    const byId = new Map((items ?? []).map((item) => [item.id, item.statistics]));
-    for (const id of ids) {
-      const statistics = byId.get(id);
-      if (failed.has(id) || !byId.has(id)) results.fail(id, NOT_IN_RESPONSE);
-      else
-        results.ok(id, {
-          views: countOf(statistics?.viewCount),
-          likes: countOf(statistics?.likeCount),
-          comments: countOf(statistics?.commentCount),
-        });
-    }
-  } catch (error) {
-    results.catch(ids, error);
+  const init = { headers: { Authorization: `Bearer ${token}` } };
+  const { items, summary } = await callJson(
+    ctx,
+    'none',
+    { url, init, schema: stats },
+    failureFromBody,
+  );
+  const failed = new Set(summary?.failedVideoIds ?? []);
+  const byId = new Map((items ?? []).map((item) => [item.id, item.statistics]));
+  for (const id of ids) {
+    if (failed.has(id) || !byId.has(id)) continue;
+    const statistics = byId.get(id);
+    results.ok(id, {
+      views: countOf(statistics?.viewCount),
+      likes: countOf(statistics?.likeCount),
+      comments: countOf(statistics?.commentCount),
+    });
   }
 }
 
-export async function videoAnalytics(
+export function videoAnalytics(
   ctx: BaseContext,
   input: AnalyticsInput<YoutubeCredentials>,
 ): Promise<AnalyticsResult> {
-  const results = new PostResults();
-  const ids: string[] = [];
-  for (const id of new Set(input.remoteIds)) {
-    if (VIDEO_ID.test(id)) ids.push(id);
-    else results.fail(id, { kind: 'permanent', code: 'remote_id_invalid' });
-  }
-  for (let start = 0; start < ids.length; start += CHUNK) {
-    await readChunk(ctx, input, ids.slice(start, start + CHUNK), results);
-  }
-  return results.result(API_VERSION);
+  const reading = {
+    size: CHUNK,
+    isValidId: (id: string) => VIDEO_ID.test(id),
+    apiVersion: API_VERSION,
+  };
+  return eachChunk(input.remoteIds, reading, (ids, results) =>
+    readChunk(ctx, input.credentials.accessToken, ids, results),
+  );
 }
 
 export async function channelMetrics(

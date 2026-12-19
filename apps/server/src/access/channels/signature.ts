@@ -8,7 +8,7 @@ import { bindRoute } from '../../base/http/request.ts';
 import { type ChannelRef, requireChannel } from './channel-ref.ts';
 import { loadSignatures, SignatureSchema } from './signature-read.ts';
 
-export const channelSignatureRoute = defineRoute({
+const channelSignatureRoute = defineRoute({
   id: 'channels.set_signature',
   method: 'PUT',
   path: '/v1/workspaces/:workspaceId/channels/:channelId/saved-text',

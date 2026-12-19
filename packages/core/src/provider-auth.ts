@@ -7,6 +7,7 @@ interface AuthBase {
   readonly refreshTtlMs?: number;
   readonly warnLeadMs: number;
   readonly scopes?: readonly string[];
+  readonly insightsScope?: string;
 }
 
 export interface RedirectAuth extends AuthBase {

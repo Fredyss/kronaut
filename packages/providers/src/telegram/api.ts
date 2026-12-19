@@ -9,6 +9,7 @@ import * as z from 'zod';
 import { toProviderFailure, unexpectedResponse } from '../_kit/failure.ts';
 import { send, tryJson } from '../_kit/http.ts';
 import { type FilePart, type MultipartBody, multipartFiles } from '../_kit/multipart.ts';
+import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 import { uploadTimeoutMs } from './upload-timeout.ts';
 
@@ -16,6 +17,17 @@ const API = 'https://api.telegram.org';
 const TOKEN = /^\d{1,20}:[A-Za-z0-9_-]{1,128}$/;
 const CHAT_NOT_FOUND = /chat not found/i;
 const RATE_LIMIT_FALLBACK_SECONDS = 60;
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  {
+    kind: 'rate_limited',
+    status: 429,
+    basis: {
+      kind: 'unverified',
+      question: 'TG2 (pf:501) ties flood control to retry_after: does a 429 write nothing?',
+    },
+  },
+];
 
 const envelope = z.looseObject({
   ok: z.boolean().optional(),
@@ -62,6 +74,7 @@ function telegramError(
   const seconds = body.parameters?.retry_after ?? RATE_LIMIT_FALLBACK_SECONDS;
   return failureForStatus(status, effect, {
     known: () => knownError(status, body.description ?? ''),
+    publicRefusals: PUBLIC_REFUSALS,
     rateLimited: () => ({ kind: 'rate_limited', scope: 'account', resetAt: now.add({ seconds }) }),
     clientError: () => ({ kind: 'permanent', code: 'request_rejected', detail: `http_${status}` }),
   });

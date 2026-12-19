@@ -53,7 +53,7 @@ export function audits(seeded: Seeded) {
   );
 }
 
-export async function jobRunAt(key: string): Promise<Date | undefined> {
+async function jobRunAt(key: string): Promise<Date | undefined> {
   const result = await owner.withActor(CLI, (trx) =>
     sql<{ run_at: Date }>`select run_at from graphile_worker.jobs where key = ${key}`.execute(trx),
   );
@@ -74,6 +74,17 @@ export function updateDestination(seeded: Seeded, assignments: ReturnType<typeof
       trx,
     ),
   );
+}
+
+export function breakSnapshot(seeded: Seeded) {
+  return owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await trx
+      .updateTable('post_revisions')
+      .set({ snapshot: sql`'{}'::jsonb` })
+      .where('post_id', '=', seeded.postId)
+      .execute();
+  });
 }
 
 export async function strand(

@@ -65,10 +65,15 @@ function request(state: string, by: string, decisions: Decision[] = [], bound = 
         shownLocal: bound ? '2099-01-02T10:30:00' : null,
         shownTz: bound ? 'Europe/Bratislava' : null,
         toleranceMin: bound ? 15 : null,
+        needsConsent: false,
       },
     ],
     decisions,
   };
+}
+
+function needingConsent(sent: ReturnType<typeof request>) {
+  return { ...sent, destinations: sent.destinations.map((d) => ({ ...d, needsConsent: true })) };
 }
 
 const APPROVED: Decision = {
@@ -309,7 +314,7 @@ describe('approval panel', () => {
       canApprove: true,
       summary: 'in_review',
       destinations: [tiktok],
-      requests: () => [request('open', 'usr_2')],
+      requests: () => [needingConsent(request('open', 'usr_2'))],
       respond: (call) => {
         if (call.path === `${BASE}/channels/acct_tt/live-options`) return Response.json(live);
         return call.path === DECISIONS

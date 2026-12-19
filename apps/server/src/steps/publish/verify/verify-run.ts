@@ -1,4 +1,4 @@
-import type { ItemAnchor, PublishInput, VerifyMode } from '@kronaut/core';
+import type { ItemAnchor, PostStep, PublishInput, VerifyMode } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import type { PlanContext } from '../apply.ts';
@@ -22,7 +22,7 @@ export type Probed =
 
 export interface Call {
   readonly entry: ProviderEntry;
-  readonly steps: ReadonlyMap<string, string>;
+  readonly steps: readonly PostStep[];
   readonly input: PublishInput<unknown, unknown>;
 }
 

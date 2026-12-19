@@ -2,7 +2,6 @@
 import { cleanup, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ProviderAppState } from './queries.ts';
-import { guideShowsCallback } from './steps.ts';
 import { appGuide, codes, providerApp, steps } from './testing.tsx';
 
 afterEach(() => {
@@ -73,24 +72,10 @@ describe('Bluesky setup guide', () => {
     expect(codes(section)).toEqual(['atproto', 'transition:generic', BLUESKY_APP.command]);
     expect(within(section).queryByText('Callback URL')).toBeNull();
     expect(within(section).queryByRole('button', { name: 'Copy callback URL' })).toBeNull();
-    expect(section.textContent).not.toContain(BLUESKY_APP.callbackUrl);
+    expect(section.textContent).not.toContain('/v1/oauth/bluesky/callback');
     expect(within(section).getByText('Permissions Kronaut asks for')).toBeDefined();
     expect(within(section).getByText('Register the app on the server')).toBeDefined();
     expect(within(section).getByRole('button', { name: 'Copy command' })).toBeDefined();
     expect(within(section).queryByText('Before you start')).toBeNull();
   });
-});
-
-describe('guideShowsCallback', () => {
-  for (const [provider, expected] of [
-    ['bluesky', false],
-    ['instagram', true],
-    ['x_com', true],
-    ['discord', true],
-    ['not_a_network', true],
-  ] as const) {
-    it(`is ${expected} for "${provider}"`, () => {
-      expect(guideShowsCallback(provider)).toBe(expected);
-    });
-  }
 });

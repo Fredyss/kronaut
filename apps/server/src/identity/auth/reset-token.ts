@@ -2,7 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 import type { Temporal } from 'temporal-polyfill';
 import { constantTimeEqual, TOKEN_PREFIX } from '../../base/crypto/crypto.ts';
 
-export const RESET_TOKEN_TTL_SECONDS = 15 * 60;
+const RESET_TOKEN_TTL_SECONDS = 15 * 60;
 export const RESET_TOKEN_MAX_LENGTH = 512;
 
 const USER_ID_BYTES = 16;

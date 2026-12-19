@@ -4,9 +4,9 @@ import { Temporal } from 'temporal-polyfill';
 import { hmacToken, randomToken, TOKEN_PREFIX } from '../../base/crypto/crypto.ts';
 
 export const SESSION_COOKIE = '__Host-kronaut_session';
-export const SESSION_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
 export const SESSION_ABSOLUTE_MS = 30 * 24 * 60 * 60 * 1000;
-export const SESSION_SLIDE_INTERVAL_MS = 60 * 60 * 1000;
+const SESSION_SLIDE_INTERVAL_MS = 60 * 60 * 1000;
 
 const SESSION_TOKEN = /^kro_sess_[A-Za-z0-9_-]{43}$/;
 
@@ -40,11 +40,11 @@ function later(a: Temporal.Instant, b: Temporal.Instant): boolean {
   return Temporal.Instant.compare(a, b) > 0;
 }
 
-export function isSessionToken(value: string): boolean {
+function isSessionToken(value: string): boolean {
   return SESSION_TOKEN.test(value);
 }
 
-export function hashSessionToken(key: Uint8Array, token: string): Buffer {
+function hashSessionToken(key: Uint8Array, token: string): Buffer {
   return hmacToken(key, token);
 }
 

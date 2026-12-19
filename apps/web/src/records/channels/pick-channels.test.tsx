@@ -55,7 +55,8 @@ function mount(
       const path = new URL(request.url).pathname;
       if (path === '/v1/me') return Response.json(ME);
       if (path === '/v1/workspaces/ws_1/channels') return Response.json({ items: [] });
-      if (path === '/v1/workspaces/ws_1/channels/providers') return Response.json({ items: [] });
+      if (path === '/v1/workspaces/ws_1/channels/providers')
+        return Response.json({ items: [], connectPaths: {} });
       if (path.startsWith(SELECTION)) {
         const response = await answer(request, calls, selection);
         if (drop && request.method === 'POST') {

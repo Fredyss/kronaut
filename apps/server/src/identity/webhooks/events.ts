@@ -4,7 +4,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { insertEnvelope } from './envelope.ts';
 
-export const DESTINATION_EVENT_STATES = [
+const DESTINATION_EVENT_STATES = [
   'published',
   'failed',
   'unconfirmed',
@@ -126,7 +126,7 @@ export function destinationEvent(
   };
 }
 
-export function postCompletedEvent(
+function postCompletedEvent(
   workspaceId: string,
   settleSeq: number,
   data: PostCompletedData,

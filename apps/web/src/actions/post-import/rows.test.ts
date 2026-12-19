@@ -32,6 +32,8 @@ const ada: Channel = {
   warnDuplicateText: false,
   cost: null,
   insights: false,
+  insightsAvailable: false,
+  needsConsent: false,
 };
 const bob: Channel = { ...ada, id: 'acct_bob', handle: 'bob', displayName: 'Bob' };
 const twin: Channel = {

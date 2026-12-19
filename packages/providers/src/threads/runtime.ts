@@ -27,7 +27,7 @@ import { publishThread, verifyThread } from './publish.ts';
 
 const MIN_REFRESH_AGE = Temporal.Duration.from({ hours: 24 });
 
-export const threadsCredentials = z.object({
+const threadsCredentials = z.object({
   userId: z.string().regex(/^\d+$/),
   accessToken: z.string().min(1),
   issuedAt: z.iso.datetime(),

@@ -26,7 +26,7 @@ const ListedSavedTextSchema = SavedTextSchema.extend({
   channelCount: z.number().int().nonnegative(),
 });
 
-export const savedTextListRoute = defineRoute({
+const savedTextListRoute = defineRoute({
   id: 'saved_texts.list',
   method: 'GET',
   path: PATH,
@@ -39,7 +39,7 @@ export const savedTextListRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const savedTextCreateRoute = defineRoute({
+const savedTextCreateRoute = defineRoute({
   id: 'saved_texts.create',
   method: 'POST',
   path: PATH,
@@ -55,7 +55,7 @@ export const savedTextCreateRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const savedTextUpdateRoute = defineRoute({
+const savedTextUpdateRoute = defineRoute({
   id: 'saved_texts.update',
   method: 'PATCH',
   path: SAVED_TEXT_PATH,
@@ -71,7 +71,7 @@ export const savedTextUpdateRoute = defineRoute({
   tags: ['posts'],
 });
 
-export const savedTextDeleteRoute = defineRoute({
+const savedTextDeleteRoute = defineRoute({
   id: 'saved_texts.delete',
   method: 'DELETE',
   path: SAVED_TEXT_PATH,

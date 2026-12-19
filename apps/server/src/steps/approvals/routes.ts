@@ -4,5 +4,5 @@ import { listRoutes } from './list.ts';
 import { withdrawRoutes } from './withdraw.ts';
 
 export function approvalRoutes(deps: DecideRouteDeps): BoundRoute[] {
-  return [...decideRoutes(deps), ...withdrawRoutes(), ...listRoutes()];
+  return [...decideRoutes(deps), ...withdrawRoutes(deps), ...listRoutes(deps)];
 }

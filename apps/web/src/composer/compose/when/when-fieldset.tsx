@@ -7,13 +7,13 @@ import type { QueueChoice, QueueEntry } from './queue-choice.ts';
 import type { RepeatControl } from './repeat.ts';
 import type { Mode, WhenState } from './when.ts';
 
-export const NOTE_MAX = 2000;
+const NOTE_MAX = 2000;
 
 const RepeatFields = lazy(() =>
   import('./repeat-fieldset.tsx').then((module) => ({ default: module.RepeatFields })),
 );
 
-export interface NoteState {
+interface NoteState {
   readonly value: string;
   set(value: string): void;
 }

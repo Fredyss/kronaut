@@ -7,10 +7,8 @@ import {
   PROVIDER_EGRESS,
   type ProviderEntry,
 } from '../../base/providers/providers.ts';
-import {
-  loadCredentialById,
-  loadProviderApp,
-} from '../../infrastructure/credentials/credential-store.ts';
+import { loadCredentialById } from '../../infrastructure/credentials/credential-store.ts';
+import { openCredentialCall } from '../../infrastructure/credentials/provider-call.ts';
 import type { RevokeJob } from '../../infrastructure/jobs/jobs.ts';
 import type { PublishDeps } from '../../steps/publish/task.ts';
 
@@ -62,26 +60,14 @@ function load(deps: RevokeDeps, job: RevokeJob): Promise<Revocable | null> {
       .executeTakeFirst();
     const entry = deps.providers.get(row.provider);
     if (account?.status !== 'disconnected' || entry?.runtime.revoke === undefined) return null;
-    const app = await loadProviderApp(
-      trx,
-      deps.keyring,
-      { id: row.providerAppId },
-      { publicBaseUrl: deps.publicBaseUrl, keys: { use: 'bound', keyId: row.clientKeyId } },
-    );
-    if (app === null) return null;
+    const call = await openCredentialCall(trx, deps, row);
+    if (call === 'no_app') return null;
     return {
       entry,
       provider: row.provider,
       providerAppId: row.providerAppId,
       subject: account.provider_subject_id,
-      input: {
-        app: app.app,
-        account: {
-          providerAccountId: row.providerAccountId,
-          ...(row.handle === null ? {} : { handle: row.handle }),
-        },
-        credentials: entry.runtime.parseCredentials(row.value),
-      },
+      input: call.input((value) => entry.runtime.parseCredentials(value)),
     };
   });
 }

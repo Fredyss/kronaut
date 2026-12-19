@@ -92,8 +92,6 @@ export async function runTarget(
     current,
     state: dest.provider_state,
   });
-  const steps = new Map(
-    stepsFor(postType, current.item.role).map((step) => [step.id, step.effect]),
-  );
+  const steps = stepsFor(postType, current.item.role);
   return { kind: 'run', run: { ...base, target: { kind: 'call', call: { entry, steps, input } } } };
 }

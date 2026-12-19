@@ -52,18 +52,9 @@ export function DisconnectConfirm(props: ConfirmProps) {
     >
       <legend className="sr-only">{m.channels_disconnect()}</legend>
       <p>{m.channels_disconnect_body({ name })}</p>
-      {ui.googleGrant === true ? (
-        <p className="text-muted-foreground">{m.channels_disconnect_google()}</p>
-      ) : null}
-      {ui.removesWebhook === true ? (
-        <p className="text-muted-foreground">{m.channels_disconnect_discord()}</p>
-      ) : null}
-      {ui.botStays === true ? (
-        <p className="text-muted-foreground">{m.channels_disconnect_discord_bot()}</p>
-      ) : null}
-      {ui.botAdmin === true ? (
-        <p className="text-muted-foreground">{m.channels_disconnect_telegram()}</p>
-      ) : null}
+      {ui.disconnectNote === undefined ? null : (
+        <p className="text-muted-foreground">{ui.disconnectNote()}</p>
+      )}
       {dataRetentionDays === null ? null : (
         <p className="text-muted-foreground">
           {m.channels_disconnect_data({ count: dataRetentionDays })}

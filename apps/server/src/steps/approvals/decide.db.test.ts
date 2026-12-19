@@ -105,6 +105,7 @@ describe('deciding', () => {
 
   it('approves with one approval and tells the requester', async () => {
     const [post, request] = await opened();
+    expect(request.destinations.map((d) => d.needsConsent)).toEqual([false]);
     const result = await decided(request, 'approve', first.auth);
     expect(result).toMatchObject({
       state: 'approved',

@@ -1,49 +1,32 @@
-import type { ItemAnchor, ProviderState, PublishContext } from '@kronaut/core';
+import type { ItemAnchor, PublishContext } from '@kronaut/core';
 import { toProviderFailure } from '@kronaut/providers/failure';
-import { sql } from 'kysely';
-import { SYSTEM } from '../../../access/post-access/lock.ts';
-import { createBaseContext, PROVIDER_EGRESS } from '../../../base/providers/providers.ts';
+import { PROVIDER_EGRESS } from '../../../base/providers/providers.ts';
 import { witnessVerifyAnswer } from '../evidence.ts';
 import { errorFields } from '../plan.ts';
+import { providerContext } from '../provider-context.ts';
 import { StepRefused } from '../run/context.ts';
 import type { PublishDeps } from '../task.ts';
 import { type Call, inconclusive, type Probed, type VerifyRun } from './verify-run.ts';
 
 function verifyContext(deps: PublishDeps, run: VerifyRun, call: Call): PublishContext {
-  const { workspaceId, id } = run.ref;
-  const logger = deps.logger.child({
-    destinationId: id,
-    attemptId: run.context.attemptId,
-    provider: call.entry.manifest.id,
-  });
-  return {
-    ...createBaseContext(
-      call.entry,
-      logger,
-      AbortSignal.timeout(PROVIDER_EGRESS.timeoutMs),
-      deps.now,
-    ),
-    media: {
-      signedUrl: () => Promise.reject(new Error('a verifier cannot sign media URLs')),
-      read: (mediaId) => deps.media.read(workspaceId, mediaId),
+  return providerContext(
+    deps,
+    {
+      workspaceId: run.ref.workspaceId,
+      destinationId: run.ref.id,
+      attemptId: run.context.attemptId,
+      claimedAttemptId: run.claimedAttemptId,
+      entry: call.entry,
+      steps: call.steps,
     },
-    async step(stepId) {
-      const effect = call.steps.get(stepId);
-      if (effect === undefined) throw new Error(`unknown step ${stepId}`);
-      if (effect === 'public') throw new StepRefused('fenced');
+    {
+      signal: AbortSignal.timeout(PROVIDER_EGRESS.timeoutMs),
+      signedUrlTtlSeconds: null,
+      async enter(effect) {
+        if (effect === 'public') throw new StepRefused('fenced');
+      },
     },
-    async checkpoint(state: ProviderState) {
-      await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
-        trx
-          .updateTable('post_destinations')
-          .set({ provider_state: sql`${JSON.stringify(state)}::jsonb` })
-          .where('workspace_id', '=', workspaceId)
-          .where('id', '=', id)
-          .where('claimed_attempt_id', '=', run.claimedAttemptId)
-          .execute(),
-      );
-    },
-  };
+  );
 }
 
 function found(outcome: {

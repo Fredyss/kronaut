@@ -16,7 +16,7 @@ export const LIBRARY_DEFAULT_LIMIT = 50;
 export const LIBRARY_MAX_LIMIT = 100;
 export const USAGE_MAX_POSTS = 50;
 
-export const LibraryItemSchema = LibraryAssetSchema.extend({
+const LibraryItemSchema = LibraryAssetSchema.extend({
   usageCount: z.number().int().nonnegative(),
 });
 
@@ -60,7 +60,7 @@ export function libraryFilter(query: Readonly<Record<string, string | undefined>
   return { kind: kind ?? null, after, limit: limit ?? LIBRARY_DEFAULT_LIMIT };
 }
 
-export function postsUsing(workspaceId: RawBuilder<unknown>, mediaId: RawBuilder<unknown>) {
+function postsUsing(workspaceId: RawBuilder<unknown>, mediaId: RawBuilder<unknown>) {
   return sql<{ post_id: string }>`
     SELECT i.post_id FROM item_media im
       JOIN variant_items i ON i.workspace_id = im.workspace_id AND i.id = im.item_id

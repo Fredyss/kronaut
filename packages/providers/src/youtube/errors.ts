@@ -2,6 +2,7 @@ import { type ProviderError, ProviderFailure } from '@kronaut/core';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import type { BodyFailure } from '../_kit/call.ts';
+import type { PublicRefusal } from '../_kit/public-refusal.ts';
 import { failureForStatus } from '../_kit/status-failure.ts';
 
 const PACIFIC = 'America/Los_Angeles';
@@ -18,6 +19,27 @@ const PERMANENT_REASONS: ReadonlySet<string> = new Set([
   'forbiddenPrivacySetting',
   'insufficientPermissions',
 ]);
+
+const PUBLIC_REFUSALS: readonly PublicRefusal[] = [
+  {
+    kind: 'rate_limited',
+    status: 403,
+    code: 'quotaExceeded',
+    basis: {
+      kind: 'resend_rechecks',
+      fact: 'pf:409; the resend queries the session first (pf:395)',
+    },
+  },
+  {
+    kind: 'rate_limited',
+    status: 400,
+    code: 'uploadLimitExceeded',
+    basis: {
+      kind: 'resend_rechecks',
+      fact: 'pf:407; the resend queries the session first (pf:395)',
+    },
+  },
+];
 
 const envelope = z.looseObject({
   error: z.looseObject({
@@ -70,6 +92,8 @@ export const failureFromBody: BodyFailure = ({ status }, text, effect, now) => {
   return new ProviderFailure(
     failureForStatus(status, effect, {
       known: () => rejection(status, reason, now),
+      publicRefusals: PUBLIC_REFUSALS,
+      networkCode: reason,
       rateLimited: () => ({ kind: effect === 'public' ? 'ambiguous' : 'transient', detail }),
       unauthorized: () =>
         effect === 'public' ? { kind: 'ambiguous', detail } : { kind: 'auth_expired' },

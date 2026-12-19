@@ -59,7 +59,7 @@ export async function latestOccurrence(trx: TenantDb, workspaceId: string, serie
 
 export type Occurrence = NonNullable<Awaited<ReturnType<typeof latestOccurrence>>>;
 
-export function intendedTime(post: Occurrence) {
+function intendedTime(post: Occurrence) {
   if (post.schedule_local === null || post.schedule_tz === null) return null;
   return resolveLocal(plainOf(post.schedule_local), post.schedule_tz);
 }

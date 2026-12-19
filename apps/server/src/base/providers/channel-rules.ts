@@ -133,5 +133,7 @@ export function providerRules(entry: ProviderEntry | undefined, capabilities: un
     noRepeats: entry?.manifest.noRepeats === true,
     warnDuplicateText: entry?.manifest.warnDuplicateText === true,
     cost: costPerPost(entry),
+    needsConsent: entry?.manifest.consentSettings !== undefined,
+    insightsAvailable: entry?.manifest.auth.insightsScope !== undefined,
   };
 }

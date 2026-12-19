@@ -16,7 +16,7 @@ export async function showsLoggedOut(
       try {
         await page.goto(url, { waitUntil: 'domcontentloaded' });
         await page.waitForTimeout(SETTLE_MS);
-        seen.set(url, (await page.locator('body').innerText()).includes(token));
+        seen.set(url, (await page.getByText(token).filter({ visible: true }).count()) > 0);
       } catch {
         seen.set(url, false);
       } finally {

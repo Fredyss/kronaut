@@ -9,8 +9,8 @@ import { referenced } from './library/library.ts';
 import type { Staging } from './staging.ts';
 import { rejectMedia } from './video/process-finish.ts';
 
-export const MEDIA_GC_BATCH = 500;
-export const INCOMING_MAX_AGE_MS = 3_600_000;
+const MEDIA_GC_BATCH = 500;
+const INCOMING_MAX_AGE_MS = 3_600_000;
 const SYSTEM: Actor = { kind: 'system' };
 
 export interface MediaGcDeps {

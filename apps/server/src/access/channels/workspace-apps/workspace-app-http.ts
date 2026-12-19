@@ -65,9 +65,13 @@ export function actorOf(
   return { ctx, keyring: deps.keyring, workspaceId, userId: ctx.session.userId };
 }
 
+export function takesBotToken(entry: ProviderEntry): boolean {
+  return entry.manifest.auth.connect === 'chat';
+}
+
 function fitsShape(entry: ProviderEntry, shape: AppShape): boolean {
   if (shape === 'any') return true;
-  return (entry.manifest.auth.connect === 'chat') === (shape === 'bot_token');
+  return takesBotToken(entry) === (shape === 'bot_token');
 }
 
 export function supportedEntry(

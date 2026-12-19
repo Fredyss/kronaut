@@ -9,10 +9,7 @@ import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import type { ChannelRef } from '../../access/channels/channel-ref.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
-import {
-  loadCredential,
-  loadProviderApp,
-} from '../../infrastructure/credentials/credential-store.ts';
+import { openAccountCall } from '../../infrastructure/credentials/provider-call.ts';
 import type { RefreshDeps } from '../../steps/publish/refresh/refresh.ts';
 
 export interface CredentialVersion {
@@ -62,7 +59,7 @@ export interface Source {
   readonly fence: CredentialVersion;
 }
 
-export async function loadSource(
+async function loadSource(
   trx: TenantDb,
   deps: PullDeps,
   channel: ChannelRef & { readonly entry: ProviderEntry },
@@ -70,33 +67,18 @@ export async function loadSource(
   const { workspaceId, accountId, entry } = channel;
   const account = await trx
     .selectFrom('social_accounts')
-    .select(['provider_app_id', 'provider_account_id', 'handle'])
+    .select(['id', 'provider_app_id', 'provider_account_id', 'handle'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', accountId)
     .executeTakeFirst();
   if (account === undefined) return null;
-  const credential = await loadCredential(trx, deps.keyring, {
+  const call = await openAccountCall(trx, deps, {
     workspaceId,
-    socialAccountId: accountId,
+    account,
     kind: entry.manifest.auth.kind,
   });
-  if (credential === null) return null;
-  const app = await loadProviderApp(
-    trx,
-    deps.keyring,
-    { id: account.provider_app_id },
-    { publicBaseUrl: deps.publicBaseUrl },
-  );
-  if (app === null) return null;
-  return {
-    app: app.app,
-    account: {
-      providerAccountId: account.provider_account_id,
-      ...(account.handle === null ? {} : { handle: account.handle }),
-    },
-    credentials: entry.runtime.parseCredentials(credential.value),
-    fence: { id: credential.id, version: credential.version },
-  };
+  if (typeof call === 'string') return null;
+  return { ...call.input((value) => entry.runtime.parseCredentials(value)), fence: call.fence };
 }
 
 // A credential the runtime cannot parse stays broken until the channel is reconnected; skip it, don't fail the run.

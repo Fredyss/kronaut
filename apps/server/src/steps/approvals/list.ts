@@ -3,9 +3,9 @@ import { postUnits } from '../../access/post-access/units.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { PostParams, pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
-import { ApprovalRequestListSchema, readRequests } from './dto.ts';
+import { type ApprovalReadDeps, ApprovalRequestListSchema, readRequests } from './dto.ts';
 
-export const approvalListRoute = defineRoute({
+const approvalListRoute = defineRoute({
   id: 'posts.approval_requests',
   method: 'GET',
   path: '/v1/workspaces/:workspaceId/posts/:postId/approval-requests',
@@ -19,7 +19,7 @@ export const approvalListRoute = defineRoute({
   tags: ['approvals'],
 });
 
-export function listRoutes(): BoundRoute[] {
+export function listRoutes(deps: ApprovalReadDeps): BoundRoute[] {
   return [
     bindRoute(approvalListRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
@@ -38,7 +38,8 @@ export function listRoutes(): BoundRoute[] {
           postId,
           units: await postUnits(trx, workspaceId, post),
         });
-        return await readRequests(trx, { workspaceId, viewer: ctx.principal }, { postId });
+        const reader = { workspaceId, viewer: ctx.principal, providers: deps.providers };
+        return await readRequests(trx, reader, { postId });
       });
       return { body: { items } };
     }),

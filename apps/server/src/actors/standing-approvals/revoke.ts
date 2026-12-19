@@ -1,13 +1,13 @@
 import { authorize } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { writeResourceAudit } from '../../access/audit/write.ts';
 import { requireChannel } from '../../access/channels/channel-ref.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { endCover } from '../../flow/posts/schedule/standing-end.ts';
 import { standingParties } from '../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../records/notifications/write.ts';
-import { auditStanding } from './audit.ts';
 
 async function readStanding(trx: TenantDb, workspaceId: string, id: string) {
   const row = await trx
@@ -71,11 +71,12 @@ export async function revokeStanding(
     .executeTakeFirst();
   if (updated.numUpdatedRows === 0n) return;
   const accountId = row.social_account_id;
-  await auditStanding(trx, ctx, {
+  await writeResourceAudit(trx, ctx, {
     workspaceId,
     action: 'standing_approval.revoked',
-    standingId: id,
-    accountId,
+    resourceKind: 'standing_approval',
+    resourceId: id,
+    accountIds: [accountId],
     args: {},
   });
   const parties = await standingParties(trx, workspaceId, id);
