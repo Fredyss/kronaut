@@ -1,4 +1,4 @@
-export const SIGN_IN_CLIENTS = ['claude_app', 'chatgpt', 'gemini', 'grok_app'] as const;
+const SIGN_IN_CLIENTS = ['claude_app', 'chatgpt', 'gemini', 'grok_app'] as const;
 export const KEY_CLIENTS = ['claude_code', 'cursor', 'codex', 'hermes', 'grok'] as const;
 
 export type SignInClient = (typeof SIGN_IN_CLIENTS)[number];
