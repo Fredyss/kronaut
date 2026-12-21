@@ -85,10 +85,28 @@ Most MCP clients take a remote server as an address plus headers. In a client th
 }
 ```
 
-**Chat apps such as ChatGPT sign in instead of using a key:** their custom MCP connectors offer only OAuth or no authentication (OpenAI, developers.openai.com/api/docs/guides/developer-mode, checked 2026-12-08). Give the app the MCP address and choose OAuth; it sends you to Kronaut, where a workspace owner or admin ticks what it may do, the same permissions as a key, and selects **Allow** ([ADR-0088](../adr/0088-oauth-sign-in-for-mcp-clients.md)). The server needs the setup in [Self-hosting guide, Chat apps](self-hosting.md#chat-apps-oauth-sign-in). **Settings → API keys → Connected agents** lists and revokes connected apps, and the first-run checklist counts a connected app as its key step. A chat app can't hold a standing approval, so its posts always wait for a person's approval.
+**Chat apps sign in instead of using a key.** Give the app the MCP address and choose OAuth. It sends you to Kronaut, where a workspace owner or admin ticks what it may do, the same permissions as a key, and selects **Allow** ([ADR-0088](../adr/0088-oauth-sign-in-for-mcp-clients.md)). The server needs the setup in [Self-hosting guide, Chat apps](self-hosting.md#chat-apps-oauth-sign-in). **Settings → API keys → Connected agents** lists and revokes connected apps, and the first-run checklist counts a connected app as its key step. A chat app can't hold a standing approval, so its posts always wait for a person's approval.
+
+**Connect an agent** on **Settings → API keys** shows the steps or the configuration for each of these (official docs checked 2026-12-21):
+
+| App | How it connects | Where you add Kronaut |
+|---|---|---|
+| Claude app (web, desktop, mobile) | sign-in | claude.ai/customize/connectors → **Add** → **Add custom connector**, sign-in method OAuth. On Team and Enterprise an owner adds it under Organization settings → Connectors first (support.claude.com/en/articles/11175166). |
+| Claude Desktop | key | `claude_desktop_config.json` (Settings → Developer → Edit Config), running `mcp-remote` with the `Authorization` header. Use it behind Cloudflare Access while `ACCESS_EXEMPT_AGENT_AUTH` is off, where the Claude app can't sign in. |
+| ChatGPT | sign-in | chatgpt.com/plugins → **+** → **Add custom MCP server**, authentication OAuth (developers.openai.com/api/docs/guides/developer-mode). |
+| Gemini app | sign-in | gemini.google.com → Settings → **Connected Apps** → **Add a custom app**. Only personal Google accounts in the US, aged 18 or over (support.google.com/gemini/answer/17209137). |
+| Grok app | sign-in | grok.com/connectors → **New Connector** → **Custom**. xAI doesn't document how it signs in (docs.grok.com/grok/connectors). |
+| Claude Code | key | `claude mcp add --transport http` with the `Authorization` header. |
+| Cursor | key | `.cursor/mcp.json` or `~/.cursor/mcp.json`, `url` and `headers` (cursor.com/docs/mcp). |
+| Codex | key | `~/.codex/config.toml`, `url` and `bearer_token_env_var` (learn.chatgpt.com/docs/extend/mcp). |
+| Hermes Agent | key | `~/.hermes/config.yaml`, `url` and `headers`, with the key in `~/.hermes/.env` (hermesagent.com/docs/user-guide/features/mcp). |
+| Grok (xAI API) | key | the `tools` list of a Responses API request, as above. |
+
+- **Claude Code and Cursor desktop use a key, not sign-in.** Both sign in through a redirect to `http://localhost`, and Kronaut accepts only `127.0.0.1` and `[::1]` ([ADR-0088](../adr/0088-oauth-sign-in-for-mcp-clients.md)). Codex and Hermes Agent can sign in too, because they redirect to `127.0.0.1`.
+- **Meta Muse isn't listed:** Meta's help pages don't describe custom MCP connectors (checked 2026-12-21). It is added once a live test shows how it connects.
 
 - **Only the public address works.** A LAN address, a Tailscale name or `localhost` gets 403, also from the same machine.
-- **No sign-in window with a key:** the key is the whole login. Only chat apps sign in.
+- **No sign-in window with a key:** the key is the whole login.
 - **Keep the key out of chat.** Put it in the client's configuration or a secret store, never in a prompt. With Grok, your program adds the key to each request from its own secret store.
 
 **Check it without an agent:**

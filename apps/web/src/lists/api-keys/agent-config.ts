@@ -1,6 +1,33 @@
-export const AGENT_CLIENTS = ['claude_code', 'claude_desktop', 'cursor', 'codex', 'grok'] as const;
+const SIGN_IN_CLIENTS = ['claude_app', 'chatgpt', 'gemini', 'grok_app'] as const;
+export const KEY_CLIENTS = [
+  'claude_code',
+  'claude_desktop',
+  'cursor',
+  'codex',
+  'hermes',
+  'grok',
+] as const;
 
-export type AgentClient = (typeof AGENT_CLIENTS)[number];
+export type SignInClient = (typeof SIGN_IN_CLIENTS)[number];
+export type KeyClient = (typeof KEY_CLIENTS)[number];
+export type AgentClient = SignInClient | KeyClient;
+
+export const AGENT_CLIENTS: readonly AgentClient[] = [
+  'claude_code',
+  'claude_app',
+  'claude_desktop',
+  'chatgpt',
+  'gemini',
+  'grok_app',
+  'cursor',
+  'codex',
+  'hermes',
+  'grok',
+];
+
+export function isSignInClient(client: AgentClient): client is SignInClient {
+  return (SIGN_IN_CLIENTS as readonly AgentClient[]).includes(client);
+}
 
 export interface AgentConfigInput {
   readonly address: string;
@@ -40,12 +67,17 @@ function claudeDesktop({ address, cloudflare }: AgentConfigInput): string {
   return JSON.stringify(value, null, 2);
 }
 
-function cursor({ address, cloudflare }: AgentConfigInput): string {
+function staticHeaders(cloudflare: boolean): Record<string, string> {
   const headers: Record<string, string> = { Authorization: `Bearer ${KEY}` };
   if (cloudflare) {
     headers['CF-Access-Client-Id'] = CF_ID;
     headers['CF-Access-Client-Secret'] = CF_SECRET;
   }
+  return headers;
+}
+
+function cursor({ address, cloudflare }: AgentConfigInput): string {
+  const headers = staticHeaders(cloudflare);
   return JSON.stringify({ mcpServers: { kronaut: { url: address, headers } } }, null, 2);
 }
 
@@ -63,24 +95,36 @@ function codex({ address, cloudflare }: AgentConfigInput): string {
   return lines.join('\n');
 }
 
-function grok({ address, cloudflare }: AgentConfigInput): string {
-  const headers: Record<string, string> = { Authorization: `Bearer ${KEY}` };
+function hermes({ address, cloudflare }: AgentConfigInput): string {
+  const lines = [
+    'mcp_servers:',
+    '  kronaut:',
+    `    url: "${address}"`,
+    '    headers:',
+    `      Authorization: "Bearer ${envRef('KRONAUT_API_KEY')}"`,
+  ];
   if (cloudflare) {
-    headers['CF-Access-Client-Id'] = CF_ID;
-    headers['CF-Access-Client-Secret'] = CF_SECRET;
+    lines.push(`      CF-Access-Client-Id: "${envRef('CF_ACCESS_CLIENT_ID')}"`);
+    lines.push(`      CF-Access-Client-Secret: "${envRef('CF_ACCESS_CLIENT_SECRET')}"`);
   }
+  return lines.join('\n');
+}
+
+function grok({ address, cloudflare }: AgentConfigInput): string {
+  const headers = staticHeaders(cloudflare);
   const tool = { type: 'mcp', server_url: address, server_label: 'kronaut', headers };
   return JSON.stringify(tool, null, 2);
 }
 
-const BUILDERS: Record<AgentClient, (input: AgentConfigInput) => string> = {
+const BUILDERS: Record<KeyClient, (input: AgentConfigInput) => string> = {
   claude_code: claudeCode,
   claude_desktop: claudeDesktop,
   cursor,
   codex,
+  hermes,
   grok,
 };
 
-export function agentConfig(client: AgentClient, input: AgentConfigInput): string {
+export function agentConfig(client: KeyClient, input: AgentConfigInput): string {
   return BUILDERS[client](input);
 }

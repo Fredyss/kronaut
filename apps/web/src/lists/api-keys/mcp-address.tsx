@@ -1,23 +1,41 @@
 import { Button, SettingsCard, toast } from '@kronaut/ui';
 import { type ReactNode, useState } from 'react';
 import { m as integrationsText } from '../../i18n/integrations.ts';
-import { AGENT_CLIENTS, type AgentClient, agentConfig } from './agent-config.ts';
+import {
+  AGENT_CLIENTS,
+  type AgentClient,
+  agentConfig,
+  isSignInClient,
+  type KeyClient,
+} from './agent-config.ts';
 
 const CLIENT_NAME: Record<AgentClient, () => string> = {
   claude_code: integrationsText.integrations_agent_claude_code,
+  claude_app: integrationsText.integrations_agent_claude_app,
   claude_desktop: integrationsText.integrations_agent_claude_desktop,
+  chatgpt: integrationsText.integrations_agent_chatgpt,
+  gemini: integrationsText.integrations_agent_gemini,
+  grok_app: integrationsText.integrations_agent_grok_app,
   cursor: integrationsText.integrations_agent_cursor,
   codex: integrationsText.integrations_agent_codex,
+  hermes: integrationsText.integrations_agent_hermes,
   grok: integrationsText.integrations_agent_grok,
 };
 
 const CLIENT_HINT: Record<AgentClient, () => string> = {
   claude_code: integrationsText.integrations_agent_hint_claude_code,
+  claude_app: integrationsText.integrations_agent_hint_claude_app,
   claude_desktop: integrationsText.integrations_agent_hint_claude_desktop,
+  chatgpt: integrationsText.integrations_agent_hint_chatgpt,
+  gemini: integrationsText.integrations_agent_hint_gemini,
+  grok_app: integrationsText.integrations_agent_hint_grok_app,
   cursor: integrationsText.integrations_agent_hint_cursor,
   codex: integrationsText.integrations_agent_hint_codex,
+  hermes: integrationsText.integrations_agent_hint_hermes,
   grok: integrationsText.integrations_agent_hint_grok,
 };
+
+const NOTE = 'text-muted-foreground text-sm';
 
 async function copy(text: string): Promise<void> {
   try {
@@ -56,17 +74,61 @@ function ClientPicker({
   );
 }
 
-export function McpAddress({ workspaceId }: { readonly workspaceId: string }) {
-  const address = `${window.location.origin}/v1/workspaces/${workspaceId}/mcp`;
-  const [client, setClient] = useState<AgentClient>('claude_code');
+function KeySetup({
+  client,
+  address,
+}: {
+  readonly client: KeyClient;
+  readonly address: string;
+}): ReactNode {
   const [cloudflare, setCloudflare] = useState(false);
   const config = agentConfig(client, { address, cloudflare });
   return (
+    <>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={cloudflare}
+          onChange={(event) => setCloudflare(event.target.checked)}
+        />
+        {integrationsText.integrations_agent_cloudflare()}
+      </label>
+      <p className={NOTE}>{CLIENT_HINT[client]()}</p>
+      <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm">
+        <code>{config}</code>
+      </pre>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="self-start"
+        onClick={() => void copy(config)}
+      >
+        {integrationsText.integrations_agent_copy_config()}
+      </Button>
+      <p className={NOTE}>{integrationsText.integrations_agent_placeholder()}</p>
+      <p className={NOTE}>{integrationsText.integrations_agent_upload()}</p>
+    </>
+  );
+}
+
+function SignInSetup({ client }: { readonly client: AgentClient }): ReactNode {
+  return (
+    <>
+      <p className={NOTE}>{CLIENT_HINT[client]()}</p>
+      <p className={NOTE}>{integrationsText.integrations_agent_sign_in()}</p>
+      <p className={NOTE}>{integrationsText.integrations_agent_sign_in_cloudflare()}</p>
+    </>
+  );
+}
+
+export function McpAddress({ workspaceId }: { readonly workspaceId: string }) {
+  const address = `${window.location.origin}/v1/workspaces/${workspaceId}/mcp`;
+  const [client, setClient] = useState<AgentClient>('claude_code');
+  return (
     <SettingsCard title={integrationsText.integrations_api_keys_mcp_title()}>
       <div className="flex flex-col gap-3 px-6 py-4">
-        <p className="text-muted-foreground text-sm">
-          {integrationsText.integrations_api_keys_mcp_hint()}
-        </p>
+        <p className={NOTE}>{integrationsText.integrations_api_keys_mcp_hint()}</p>
         <code className="break-all font-mono text-sm">{address}</code>
         <Button
           type="button"
@@ -78,33 +140,11 @@ export function McpAddress({ workspaceId }: { readonly workspaceId: string }) {
           {integrationsText.integrations_agent_copy_address()}
         </Button>
         <ClientPicker client={client} onChange={setClient} />
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={cloudflare}
-            onChange={(event) => setCloudflare(event.target.checked)}
-          />
-          {integrationsText.integrations_agent_cloudflare()}
-        </label>
-        <p className="text-muted-foreground text-sm">{CLIENT_HINT[client]()}</p>
-        <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-sm">
-          <code>{config}</code>
-        </pre>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="self-start"
-          onClick={() => void copy(config)}
-        >
-          {integrationsText.integrations_agent_copy_config()}
-        </Button>
-        <p className="text-muted-foreground text-sm">
-          {integrationsText.integrations_agent_placeholder()}
-        </p>
-        <p className="text-muted-foreground text-sm">
-          {integrationsText.integrations_agent_upload()}
-        </p>
+        {isSignInClient(client) ? (
+          <SignInSetup client={client} />
+        ) : (
+          <KeySetup client={client} address={address} />
+        )}
       </div>
     </SettingsCard>
   );

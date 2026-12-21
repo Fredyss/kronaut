@@ -1,4 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Integrations_Agent_ChatgptInputs */
+/** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
 /** @typedef {{}} Integrations_Agent_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_ClientsInputs */
@@ -9,13 +11,23 @@
 /** @typedef {{}} Integrations_Agent_Copy_ConfigInputs */
 /** @typedef {{}} Integrations_Agent_Copy_FailedInputs */
 /** @typedef {{}} Integrations_Agent_CursorInputs */
+/** @typedef {{}} Integrations_Agent_GeminiInputs */
 /** @typedef {{}} Integrations_Agent_GrokInputs */
+/** @typedef {{}} Integrations_Agent_Grok_AppInputs */
+/** @typedef {{}} Integrations_Agent_HermesInputs */
+/** @typedef {{}} Integrations_Agent_Hint_ChatgptInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
+/** @typedef {{}} Integrations_Agent_Hint_GeminiInputs */
 /** @typedef {{}} Integrations_Agent_Hint_GrokInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Grok_AppInputs */
+/** @typedef {{}} Integrations_Agent_Hint_HermesInputs */
 /** @typedef {{}} Integrations_Agent_PlaceholderInputs */
+/** @typedef {{}} Integrations_Agent_Sign_InInputs */
+/** @typedef {{}} Integrations_Agent_Sign_In_CloudflareInputs */
 /** @typedef {{}} Integrations_Agent_UploadInputs */
 /** @typedef {{}} Integrations_Api_Keys_AccessInputs */
 /** @typedef {{}} Integrations_Api_Keys_Access_BrandsInputs */
@@ -227,12 +239,20 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
+export const integrations_agent_chatgpt = /** @type {(inputs: Integrations_Agent_ChatgptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`ChatGPT`)
+};
+
+export const integrations_agent_claude_app = /** @type {(inputs: Integrations_Agent_Claude_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikácia Claude`)
+};
+
 export const integrations_agent_claude_code = /** @type {(inputs: Integrations_Agent_Claude_CodeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Claude Code`)
 };
 
 export const integrations_agent_claude_desktop = /** @type {(inputs: Integrations_Agent_Claude_DesktopInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Claude Desktop`)
+	return /** @type {LocalizedString} */ (`Claude Desktop s kľúčom`)
 };
 
 export const integrations_agent_clients = /** @type {(inputs: Integrations_Agent_ClientsInputs) => LocalizedString} */ () => {
@@ -267,8 +287,28 @@ export const integrations_agent_cursor = /** @type {(inputs: Integrations_Agent_
 	return /** @type {LocalizedString} */ (`Cursor a iní klienti`)
 };
 
+export const integrations_agent_gemini = /** @type {(inputs: Integrations_Agent_GeminiInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikácia Gemini`)
+};
+
 export const integrations_agent_grok = /** @type {(inputs: Integrations_Agent_GrokInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Grok (xAI API)`)
+};
+
+export const integrations_agent_grok_app = /** @type {(inputs: Integrations_Agent_Grok_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aplikácia Grok`)
+};
+
+export const integrations_agent_hermes = /** @type {(inputs: Integrations_Agent_HermesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hermes Agent`)
+};
+
+export const integrations_agent_hint_chatgpt = /** @type {(inputs: Integrations_Agent_Hint_ChatgptInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na chatgpt.com/plugins vyberte + a potom Add custom MCP server. Túto adresu vložte ako Server URL, zvoľte OAuth a vyberte Create as a plugin. Keď plugin nainštalujete, ChatGPT vás pošle sem, aby ste zvolili, čo smie robiť.`)
+};
+
+export const integrations_agent_hint_claude_app = /** @type {(inputs: Integrations_Agent_Hint_Claude_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na claude.ai/customize/connectors vyberte + Add, potom Add custom connector a vložte túto adresu. Ako spôsob prihlásenia zvoľte OAuth a vyberte Add. Claude vás potom pošle sem, aby ste zvolili, čo smie robiť. Pri pláne Team alebo Enterprise musí konektor najprv pridať vlastník v Organization settings → Connectors.`)
 };
 
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {
@@ -276,7 +316,7 @@ export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrati
 };
 
 export const integrations_agent_hint_claude_desktop = /** @type {(inputs: Integrations_Agent_Hint_Claude_DesktopInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`V Claude otvorte Customize → Connectors a pridajte vlastný konektor s touto adresou. Zvoľte „No sign in“ a pridajte hlavičku požiadavky Authorization s hodnotou „Bearer“, za ktorou nasleduje váš API kľúč. Ak Claude hlavičku odmietne, vložte túto konfiguráciu radšej do claude_desktop_config.json.`)
+	return /** @type {LocalizedString} */ (`Vložte to do claude_desktop_config.json (v Claude Desktop: Settings → Developer → Edit Config) a Claude reštartujte. Spúšťa mcp-remote cez npx, preto potrebuje Node.js. Použite to namiesto prihlásenia v aplikácii Claude, keď je váš server za Cloudflare Access a aplikácie sa tam prihlásiť nemôžu.`)
 };
 
 export const integrations_agent_hint_codex = /** @type {(inputs: Integrations_Agent_Hint_CodexInputs) => LocalizedString} */ () => {
@@ -287,12 +327,32 @@ export const integrations_agent_hint_cursor = /** @type {(inputs: Integrations_A
 	return /** @type {LocalizedString} */ (`V Cursore to uložte ako .cursor/mcp.json vo svojom projekte alebo ako ~/.cursor/mcp.json. Iní klienti, ktorí čítajú MCP JSON, použijú rovnaké url a headers.`)
 };
 
+export const integrations_agent_hint_gemini = /** @type {(inputs: Integrations_Agent_Hint_GeminiInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na gemini.google.com otvorte Settings → Connected Apps, vyberte Add a custom app a vložte túto adresu. Gemini vás potom pošle sem, aby ste zvolili, čo smie robiť. Vlastné aplikácie Gemini ponúka len osobným účtom Google v USA a ľuďom od 18 rokov.`)
+};
+
 export const integrations_agent_hint_grok = /** @type {(inputs: Integrations_Agent_Hint_GrokInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pridajte to do zoznamu tools vo svojej požiadavke na xAI Responses API (https://api.x.ai/v1/responses). xAI volá váš server zo svojho cloudu, preto musí byť adresa dostupná z internetu.`)
 };
 
+export const integrations_agent_hint_grok_app = /** @type {(inputs: Integrations_Agent_Hint_Grok_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na grok.com/connectors vyberte New Connector, potom Custom a vložte túto adresu. Grok vás potom pošle sem, aby ste zvolili, čo smie robiť.`)
+};
+
+export const integrations_agent_hint_hermes = /** @type {(inputs: Integrations_Agent_Hint_HermesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridajte to do ~/.hermes/config.yaml a do ~/.hermes/.env zapíšte KRONAUT_API_KEY=<your API key>. Pri Cloudflare Access tam zapíšte aj CF_ACCESS_CLIENT_ID a CF_ACCESS_CLIENT_SECRET. Potom začnite novú reláciu alebo spustite /reload mcp.`)
+};
+
 export const integrations_agent_placeholder = /** @type {(inputs: Integrations_Agent_PlaceholderInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nahraďte <your API key> kľúčom zo zoznamu vyššie. Kľúč sa zobrazí iba raz, keď ho vytvoríte.`)
+};
+
+export const integrations_agent_sign_in = /** @type {(inputs: Integrations_Agent_Sign_InInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`API kľúč netreba: vlastník alebo správca sa tu prihlási, zaškrtne, čo aplikácia smie robiť, a povolí ju. Aplikácia sa potom zobrazí v Pripojených agentoch, kde ju môžete odvolať. Jej príspevky vždy čakajú na schválenie človekom a médiá pridáva len z odkazu.`)
+};
+
+export const integrations_agent_sign_in_cloudflare = /** @type {(inputs: Integrations_Agent_Sign_In_CloudflareInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak váš server chráni Cloudflare Access, aplikácie sa môžu prihlásiť až vtedy, keď prevádzkovateľ servera zapne ACCESS_EXEMPT_AGENT_AUTH a pridá výnimky ciest zo sprievodcu vlastným hostingom.`)
 };
 
 export const integrations_agent_upload = /** @type {(inputs: Integrations_Agent_UploadInputs) => LocalizedString} */ () => {
@@ -420,7 +480,7 @@ export const integrations_api_keys_keep = /** @type {(inputs: Integrations_Api_K
 };
 
 export const integrations_api_keys_mcp_hint = /** @type {(inputs: Integrations_Api_Keys_Mcp_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Agent, ktorý používa MCP, sa na túto adresu pripája jedným z vašich API kľúčov. Musí to byť verejná adresa Kronautu: ak ste túto stránku otvorili cez lokálnu alebo súkromnú adresu, použite namiesto nej verejnú.`)
+	return /** @type {LocalizedString} */ (`Agent, ktorý používa MCP, sa na túto adresu pripája jedným z vašich API kľúčov, alebo sa chatovacia aplikácia prihlási. Musí to byť verejná adresa Kronautu: ak ste túto stránku otvorili cez lokálnu alebo súkromnú adresu, použite namiesto nej verejnú.`)
 };
 
 export const integrations_api_keys_mcp_title = /** @type {(inputs: Integrations_Api_Keys_Mcp_TitleInputs) => LocalizedString} */ () => {

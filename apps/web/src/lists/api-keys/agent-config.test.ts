@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_CLIENTS, agentConfig } from './agent-config.ts';
+import { AGENT_CLIENTS, agentConfig, isSignInClient, KEY_CLIENTS } from './agent-config.ts';
 
 const address = 'https://k.example/v1/workspaces/ws_1/mcp';
 const off = { address, cloudflare: false };
@@ -64,6 +64,24 @@ describe('agentConfig', () => {
         null,
         2,
       ),
+    );
+  });
+
+  it('builds the Hermes Agent YAML with the key from the environment', () => {
+    const base = [
+      'mcp_servers:',
+      '  kronaut:',
+      '    url: "https://k.example/v1/workspaces/ws_1/mcp"',
+      '    headers:',
+      '      Authorization: "Bearer $' + '{KRONAUT_API_KEY}"',
+    ];
+    expect(agentConfig('hermes', off)).toBe(base.join('\n'));
+    expect(agentConfig('hermes', on)).toBe(
+      [
+        ...base,
+        '      CF-Access-Client-Id: "$' + '{CF_ACCESS_CLIENT_ID}"',
+        '      CF-Access-Client-Secret: "$' + '{CF_ACCESS_CLIENT_SECRET}"',
+      ].join('\n'),
     );
   });
 
@@ -132,8 +150,20 @@ describe('agentConfig', () => {
   });
 
   it('never ends with a newline', () => {
-    for (const client of AGENT_CLIENTS) {
+    for (const client of KEY_CLIENTS) {
       expect(agentConfig(client, on).endsWith('\n')).toBe(false);
     }
+  });
+});
+
+describe('isSignInClient', () => {
+  it('marks the chat apps that sign in, and only them', () => {
+    expect(AGENT_CLIENTS.filter(isSignInClient)).toEqual([
+      'claude_app',
+      'chatgpt',
+      'gemini',
+      'grok_app',
+    ]);
+    expect(AGENT_CLIENTS.filter((client) => !isSignInClient(client))).toEqual([...KEY_CLIENTS]);
   });
 });

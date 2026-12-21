@@ -62,9 +62,14 @@ describe('Connect an agent', () => {
         .map((b) => b.textContent),
     ).toEqual([
       'Claude Code',
-      'Claude Desktop',
+      'Claude app',
+      'Claude Desktop with a key',
+      'ChatGPT',
+      'Gemini app',
+      'Grok app',
       'Cursor and other clients',
       'Codex',
+      'Hermes Agent',
       'Grok (xAI API)',
     ]);
     expect(pressed()).toEqual(['Claude Code']);
@@ -99,11 +104,48 @@ describe('Connect an agent', () => {
     expect(shownConfig()).toBe(agentConfig('codex', { address, cloudflare: true }));
   });
 
+  it.each([
+    ['Claude app', /^On claude\.ai\/customize\/connectors/],
+    ['ChatGPT', /^On chatgpt\.com\/plugins/],
+    ['Gemini app', /^On gemini\.google\.com/],
+    ['Grok app', /^On grok\.com\/connectors/],
+  ])('shows sign-in steps without a key or configuration for %s', (name, hint) => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(pressed()).toEqual([name]);
+    expect(screen.getByText(hint)).toBeTruthy();
+    expect(screen.getByText(/^No API key needed/)).toBeTruthy();
+    expect(screen.getByText(/ACCESS_EXEMPT_AGENT_AUTH/)).toBeTruthy();
+    expect(document.querySelector('pre')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy configuration' })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByText(/^Replace <your API key>/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy address' })).toBeTruthy();
+  });
+
+  it('keeps a key route for Claude Desktop, with the Cloudflare headers', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Claude Desktop with a key' }));
+    expect(screen.getByText(/^Put this in claude_desktop_config\.json/)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'My server is behind Cloudflare Access' }),
+    );
+    expect(shownConfig()).toBe(agentConfig('claude_desktop', { address, cloudflare: true }));
+    expect(shownConfig()).toContain('CF-Access-Client-Id');
+  });
+
+  it('shows the Hermes Agent configuration with its setup hint', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Hermes Agent' }));
+    expect(shownConfig()).toBe(agentConfig('hermes', { address, cloudflare: false }));
+    expect(screen.getByText(/^Add this to ~\/\.hermes\/config\.yaml/)).toBeTruthy();
+  });
+
   it('copies exactly the shown configuration', async () => {
     const writeText = vi.fn((_text: string) => Promise.resolve());
     stubClipboard(writeText);
     mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Claude Desktop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hermes Agent' }));
     fireEvent.click(screen.getByRole('button', { name: 'Copy configuration' }));
     expect(await screen.findByText('Copied.')).toBeTruthy();
     expect(writeText.mock.calls).toEqual([[shownConfig()]]);
