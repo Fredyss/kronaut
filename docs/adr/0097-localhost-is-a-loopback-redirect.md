@@ -13,7 +13,12 @@ An OAuth redirect URI with scheme `http` and host `localhost` counts as a loopba
 
 ## Why
 
-Claude Code's Client ID Metadata Document lists `http://localhost/callback` and `http://127.0.0.1/callback`, and Claude Code redirects to `localhost` (claude.com/docs/connectors/building/authentication, checked 2026-12-21). Kronaut refuses the whole document today. Cursor's desktop app redirects to `http://localhost:8787/callback` (cursor.com/docs/mcp, checked 2026-12-21). The MCP authorization spec (2025-11-25) allows `localhost` redirects. A process on the same machine can already bind a loopback port, so the name adds no new attacker, and the consent page warns about loopback redirects either way.
+Claude Code's Client ID Metadata Document lists `http://localhost/callback` and `http://127.0.0.1/callback`, and Claude Code redirects to `localhost` (claude.com/docs/connectors/building/authentication, checked 2026-12-21). Kronaut refuses the whole document today. Cursor's desktop app redirects to `http://localhost:8787/callback` (cursor.com/docs/mcp, checked 2026-12-21). The MCP authorization spec (2025-11-25) allows `localhost` redirects.
+
+This goes against RFC 8252, which ADR-0088 follows for loopback redirects. RFC 8252 §8.3 calls `localhost` NOT RECOMMENDED, because the name can resolve off the device (a hosts file, a resolver, proxy settings) and can be blocked by a firewall. The risk is accepted for three reasons:
+- The browser resolves the redirect, and Chrome and Firefox resolve `localhost` to loopback without asking DNS, as the Secure Contexts spec and the "Let localhost be localhost" draft ask.
+- Where a machine still sends the redirect elsewhere, the code that leaks is useless alone: PKCE `S256` is required, so redeeming it needs the client's verifier, and the code is single use and lives 60 seconds (ADR-0088).
+- The consent page already warns about loopback redirects, and a process on the same machine can already bind a loopback port.
 
 ## Rejected
 
@@ -22,4 +27,4 @@ Claude Code's Client ID Metadata Document lists `http://localhost/callback` and 
 
 ## Revisit when
 
-A client is found that resolves `localhost` off the device, or the MCP spec drops `localhost` redirects.
+A supported browser resolves `localhost` through DNS or proxy settings again, or the MCP spec drops `localhost` redirects.
