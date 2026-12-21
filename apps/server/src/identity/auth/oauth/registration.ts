@@ -55,7 +55,7 @@ export function clientMetadata(req: RegistrationRequest): ClientMetadata {
   if (first === undefined || !req.redirect_uris.every(validRedirectUri)) {
     throw new OAuthError(
       'invalid_redirect_uri',
-      'Redirect URIs must be https, or http on 127.0.0.1 or [::1].',
+      'Redirect URIs must be https, or http on 127.0.0.1, [::1] or localhost.',
     );
   }
   return { name: clientName(req, first), redirectUris: [...new Set(req.redirect_uris)] };

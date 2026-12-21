@@ -1,5 +1,5 @@
 const URI_MAX = 2048;
-const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', '[::1]']);
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['127.0.0.1', '[::1]', 'localhost']);
 
 function canonical(uri: string): URL | null {
   if (uri.length > URI_MAX) return null;

@@ -87,6 +87,25 @@ describe('client ID metadata document', () => {
     });
   });
 
+  it("accepts Claude Code's document with its localhost and 127.0.0.1 redirects", async () => {
+    // Recorded from https://claude.ai/oauth/claude-code-client-metadata on 2026-12-21.
+    const clientId = 'https://claude.ai/oauth/claude-code-client-metadata';
+    const recorded = {
+      client_id: clientId,
+      client_name: 'Claude Code',
+      client_uri: 'https://claude.ai',
+      redirect_uris: ['http://localhost/callback', 'http://127.0.0.1/callback'],
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      application_type: 'native',
+      token_endpoint_auth_method: 'none',
+    };
+    const fetched = await fetchClientDocument(answering({ body: recorded }).http, clientId, NOW);
+
+    expect(fetched.name).toBe('Claude Code');
+    expect(fetched.redirectUris).toEqual(recorded.redirect_uris);
+  });
+
   it('refuses a document whose client_id is not its own URL', async () => {
     expect(
       await failure({ body: document({ client_id: 'https://evil.example.test/c.json' }) }),
