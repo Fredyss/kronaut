@@ -63,6 +63,7 @@ describe('Connect an agent', () => {
     ).toEqual([
       'Claude Code',
       'Claude app',
+      'Claude Desktop with a key',
       'ChatGPT',
       'Gemini app',
       'Grok app',
@@ -120,6 +121,17 @@ describe('Connect an agent', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByText(/^Replace <your API key>/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Copy address' })).toBeTruthy();
+  });
+
+  it('keeps a key route for Claude Desktop, with the Cloudflare headers', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Claude Desktop with a key' }));
+    expect(screen.getByText(/^Put this in claude_desktop_config\.json/)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'My server is behind Cloudflare Access' }),
+    );
+    expect(shownConfig()).toBe(agentConfig('claude_desktop', { address, cloudflare: true }));
+    expect(shownConfig()).toContain('CF-Access-Client-Id');
   });
 
   it('shows the Hermes Agent configuration with its setup hint', () => {

@@ -2,6 +2,7 @@
 /** @typedef {{}} Integrations_Agent_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_ClientsInputs */
 /** @typedef {{}} Integrations_Agent_CloudflareInputs */
 /** @typedef {{}} Integrations_Agent_CodexInputs */
@@ -17,6 +18,7 @@
 /** @typedef {{}} Integrations_Agent_Hint_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
 /** @typedef {{}} Integrations_Agent_Hint_GeminiInputs */
@@ -249,6 +251,10 @@ export const integrations_agent_claude_code = /** @type {(inputs: Integrations_A
 	return /** @type {LocalizedString} */ (`Claude Code`)
 };
 
+export const integrations_agent_claude_desktop = /** @type {(inputs: Integrations_Agent_Claude_DesktopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Claude Desktop with a key`)
+};
+
 export const integrations_agent_clients = /** @type {(inputs: Integrations_Agent_ClientsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Agent client`)
 };
@@ -307,6 +313,10 @@ export const integrations_agent_hint_claude_app = /** @type {(inputs: Integratio
 
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Run this in a terminal. It adds Kronaut to Claude Code in the current project.`)
+};
+
+export const integrations_agent_hint_claude_desktop = /** @type {(inputs: Integrations_Agent_Hint_Claude_DesktopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Put this in claude_desktop_config.json (in Claude Desktop: Settings → Developer → Edit Config) and restart Claude. It runs mcp-remote with npx, so it needs Node.js. Use it instead of the Claude app sign-in when your server is behind Cloudflare Access and apps can't sign in there.`)
 };
 
 export const integrations_agent_hint_codex = /** @type {(inputs: Integrations_Agent_Hint_CodexInputs) => LocalizedString} */ () => {

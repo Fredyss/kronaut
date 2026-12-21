@@ -92,6 +92,7 @@ Most MCP clients take a remote server as an address plus headers. In a client th
 | App | How it connects | Where you add Kronaut |
 |---|---|---|
 | Claude app (web, desktop, mobile) | sign-in | claude.ai/customize/connectors → **Add** → **Add custom connector**, sign-in method OAuth. On Team and Enterprise an owner adds it under Organization settings → Connectors first (support.claude.com/en/articles/11175166). |
+| Claude Desktop | key | `claude_desktop_config.json` (Settings → Developer → Edit Config), running `mcp-remote` with the `Authorization` header. Use it behind Cloudflare Access while `ACCESS_EXEMPT_AGENT_AUTH` is off, where the Claude app can't sign in. |
 | ChatGPT | sign-in | chatgpt.com/plugins → **+** → **Add custom MCP server**, authentication OAuth (developers.openai.com/api/docs/guides/developer-mode). |
 | Gemini app | sign-in | gemini.google.com → Settings → **Connected Apps** → **Add a custom app**. Only personal Google accounts in the US, aged 18 or over (support.google.com/gemini/answer/17209137). |
 | Grok app | sign-in | grok.com/connectors → **New Connector** → **Custom**. xAI doesn't document how it signs in (docs.grok.com/grok/connectors). |

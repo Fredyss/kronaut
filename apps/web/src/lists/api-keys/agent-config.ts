@@ -1,5 +1,12 @@
 const SIGN_IN_CLIENTS = ['claude_app', 'chatgpt', 'gemini', 'grok_app'] as const;
-export const KEY_CLIENTS = ['claude_code', 'cursor', 'codex', 'hermes', 'grok'] as const;
+export const KEY_CLIENTS = [
+  'claude_code',
+  'claude_desktop',
+  'cursor',
+  'codex',
+  'hermes',
+  'grok',
+] as const;
 
 export type SignInClient = (typeof SIGN_IN_CLIENTS)[number];
 export type KeyClient = (typeof KEY_CLIENTS)[number];
@@ -8,6 +15,7 @@ export type AgentClient = SignInClient | KeyClient;
 export const AGENT_CLIENTS: readonly AgentClient[] = [
   'claude_code',
   'claude_app',
+  'claude_desktop',
   'chatgpt',
   'gemini',
   'grok_app',
@@ -44,6 +52,19 @@ function claudeCode({ address, cloudflare }: AgentConfigInput): string {
 
 function envRef(name: string): string {
   return `\${${name}}`;
+}
+
+function claudeDesktop({ address, cloudflare }: AgentConfigInput): string {
+  const args = ['mcp-remote', address, '--header', `Authorization:${envRef('KRONAUT_AUTH')}`];
+  const env: Record<string, string> = { KRONAUT_AUTH: `Bearer ${KEY}` };
+  if (cloudflare) {
+    args.push('--header', `CF-Access-Client-Id:${envRef('CF_ACCESS_CLIENT_ID')}`);
+    args.push('--header', `CF-Access-Client-Secret:${envRef('CF_ACCESS_CLIENT_SECRET')}`);
+    env.CF_ACCESS_CLIENT_ID = CF_ID;
+    env.CF_ACCESS_CLIENT_SECRET = CF_SECRET;
+  }
+  const value = { mcpServers: { kronaut: { command: 'npx', args, env } } };
+  return JSON.stringify(value, null, 2);
 }
 
 function staticHeaders(cloudflare: boolean): Record<string, string> {
@@ -97,6 +118,7 @@ function grok({ address, cloudflare }: AgentConfigInput): string {
 
 const BUILDERS: Record<KeyClient, (input: AgentConfigInput) => string> = {
   claude_code: claudeCode,
+  claude_desktop: claudeDesktop,
   cursor,
   codex,
   hermes,

@@ -2,6 +2,7 @@
 /** @typedef {{}} Integrations_Agent_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_ClientsInputs */
 /** @typedef {{}} Integrations_Agent_CloudflareInputs */
 /** @typedef {{}} Integrations_Agent_CodexInputs */
@@ -17,6 +18,7 @@
 /** @typedef {{}} Integrations_Agent_Hint_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
 /** @typedef {{}} Integrations_Agent_Hint_GeminiInputs */
@@ -249,6 +251,10 @@ export const integrations_agent_claude_code = /** @type {(inputs: Integrations_A
 	return /** @type {LocalizedString} */ (`Claude Code`)
 };
 
+export const integrations_agent_claude_desktop = /** @type {(inputs: Integrations_Agent_Claude_DesktopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Claude Desktop s kľúčom`)
+};
+
 export const integrations_agent_clients = /** @type {(inputs: Integrations_Agent_ClientsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Klient agenta`)
 };
@@ -307,6 +313,10 @@ export const integrations_agent_hint_claude_app = /** @type {(inputs: Integratio
 
 export const integrations_agent_hint_claude_code = /** @type {(inputs: Integrations_Agent_Hint_Claude_CodeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Spustite to v termináli. Pridá Kronaut do Claude Code v aktuálnom projekte.`)
+};
+
+export const integrations_agent_hint_claude_desktop = /** @type {(inputs: Integrations_Agent_Hint_Claude_DesktopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vložte to do claude_desktop_config.json (v Claude Desktop: Settings → Developer → Edit Config) a Claude reštartujte. Spúšťa mcp-remote cez npx, preto potrebuje Node.js. Použite to namiesto prihlásenia v aplikácii Claude, keď je váš server za Cloudflare Access a aplikácie sa tam prihlásiť nemôžu.`)
 };
 
 export const integrations_agent_hint_codex = /** @type {(inputs: Integrations_Agent_Hint_CodexInputs) => LocalizedString} */ () => {

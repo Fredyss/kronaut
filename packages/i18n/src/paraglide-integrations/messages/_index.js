@@ -4,6 +4,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Agent_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_ClientsInputs */
 /** @typedef {{}} Integrations_Agent_CloudflareInputs */
 /** @typedef {{}} Integrations_Agent_CodexInputs */
@@ -19,6 +20,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Agent_Hint_ChatgptInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
 /** @typedef {{}} Integrations_Agent_Hint_GeminiInputs */
@@ -287,6 +289,21 @@ export const integrations_agent_claude_code = /** @type {((inputs?: Integrations
 /**
 * | output |
 * | --- |
+* | "Claude Desktop with a key" |
+*
+* @param {Integrations_Agent_Claude_DesktopInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_claude_desktop = /** @type {((inputs?: Integrations_Agent_Claude_DesktopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Claude_DesktopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_claude_desktop(inputs)
+	if (locale === "cs") return __cs.integrations_agent_claude_desktop(inputs)
+	return __en.integrations_agent_claude_desktop(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Agent client" |
 *
 * @param {Integrations_Agent_ClientsInputs} inputs
@@ -508,6 +525,21 @@ export const integrations_agent_hint_claude_code = /** @type {((inputs?: Integra
 	if (locale === "sk") return __sk.integrations_agent_hint_claude_code(inputs)
 	if (locale === "cs") return __cs.integrations_agent_hint_claude_code(inputs)
 	return __en.integrations_agent_hint_claude_code(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Put this in claude_desktop_config.json (in Claude Desktop: Settings → Developer → Edit Config) and restart Claude. It runs mcp-remote with npx, so it needs N..." |
+*
+* @param {Integrations_Agent_Hint_Claude_DesktopInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_claude_desktop = /** @type {((inputs?: Integrations_Agent_Hint_Claude_DesktopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_Claude_DesktopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_claude_desktop(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_claude_desktop(inputs)
+	return __en.integrations_agent_hint_claude_desktop(inputs)
 });
 /**
 * | output |

@@ -23,6 +23,50 @@ describe('agentConfig', () => {
     );
   });
 
+  it('builds the Claude Desktop mcp-remote configuration', () => {
+    const base = ['mcp-remote', address, '--header', 'Authorization:$' + '{KRONAUT_AUTH}'];
+    expect(agentConfig('claude_desktop', off)).toBe(
+      JSON.stringify(
+        {
+          mcpServers: {
+            kronaut: {
+              command: 'npx',
+              args: base,
+              env: { KRONAUT_AUTH: 'Bearer <your API key>' },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    );
+    expect(agentConfig('claude_desktop', on)).toBe(
+      JSON.stringify(
+        {
+          mcpServers: {
+            kronaut: {
+              command: 'npx',
+              args: [
+                ...base,
+                '--header',
+                'CF-Access-Client-Id:$' + '{CF_ACCESS_CLIENT_ID}',
+                '--header',
+                'CF-Access-Client-Secret:$' + '{CF_ACCESS_CLIENT_SECRET}',
+              ],
+              env: {
+                KRONAUT_AUTH: 'Bearer <your API key>',
+                CF_ACCESS_CLIENT_ID: '<service token id>',
+                CF_ACCESS_CLIENT_SECRET: '<service token secret>',
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    );
+  });
+
   it('builds the Hermes Agent YAML with the key from the environment', () => {
     const base = [
       'mcp_servers:',

@@ -12,6 +12,7 @@ import {
 const CLIENT_NAME: Record<AgentClient, () => string> = {
   claude_code: integrationsText.integrations_agent_claude_code,
   claude_app: integrationsText.integrations_agent_claude_app,
+  claude_desktop: integrationsText.integrations_agent_claude_desktop,
   chatgpt: integrationsText.integrations_agent_chatgpt,
   gemini: integrationsText.integrations_agent_gemini,
   grok_app: integrationsText.integrations_agent_grok_app,
@@ -24,6 +25,7 @@ const CLIENT_NAME: Record<AgentClient, () => string> = {
 const CLIENT_HINT: Record<AgentClient, () => string> = {
   claude_code: integrationsText.integrations_agent_hint_claude_code,
   claude_app: integrationsText.integrations_agent_hint_claude_app,
+  claude_desktop: integrationsText.integrations_agent_hint_claude_desktop,
   chatgpt: integrationsText.integrations_agent_hint_chatgpt,
   gemini: integrationsText.integrations_agent_hint_gemini,
   grok_app: integrationsText.integrations_agent_hint_grok_app,
