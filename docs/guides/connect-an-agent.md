@@ -102,7 +102,7 @@ Most MCP clients take a remote server as an address plus headers. In a client th
 | Hermes Agent | key | `~/.hermes/config.yaml`, `url` and `headers`, with the key in `~/.hermes/.env` (hermesagent.com/docs/user-guide/features/mcp). |
 | Grok (xAI API) | key | the `tools` list of a Responses API request, as above. |
 
-- **Claude Code and Cursor desktop use a key, not sign-in.** Both sign in through a redirect to `http://localhost`, and Kronaut accepts only `127.0.0.1` and `[::1]` ([ADR-0088](../adr/0088-oauth-sign-in-for-mcp-clients.md)). Codex and Hermes Agent can sign in too, because they redirect to `127.0.0.1`.
+- **Claude Code, Cursor, Codex and Hermes Agent can sign in too,** instead of using a key, where the client offers OAuth: Kronaut accepts their loopback redirects to `localhost`, `127.0.0.1` and `[::1]` on any port ([ADR-0097](../adr/0097-localhost-is-a-loopback-redirect.md)). The card shows the key setup for them, which also works behind Cloudflare Access.
 - **Meta Muse isn't listed:** Meta's help pages don't describe custom MCP connectors (checked 2026-12-21). It is added once a live test shows how it connects.
 
 - **Only the public address works.** A LAN address, a Tailscale name or `localhost` gets 403, also from the same machine.
