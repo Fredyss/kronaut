@@ -1,8 +1,9 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Integrations_Agent_ChatgptInputs */
+/** @typedef {{}} Integrations_Agent_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Claude_CodeInputs */
-/** @typedef {{}} Integrations_Agent_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_ClientsInputs */
 /** @typedef {{}} Integrations_Agent_CloudflareInputs */
 /** @typedef {{}} Integrations_Agent_CodexInputs */
@@ -11,13 +12,22 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Agent_Copy_ConfigInputs */
 /** @typedef {{}} Integrations_Agent_Copy_FailedInputs */
 /** @typedef {{}} Integrations_Agent_CursorInputs */
+/** @typedef {{}} Integrations_Agent_GeminiInputs */
 /** @typedef {{}} Integrations_Agent_GrokInputs */
+/** @typedef {{}} Integrations_Agent_Grok_AppInputs */
+/** @typedef {{}} Integrations_Agent_HermesInputs */
+/** @typedef {{}} Integrations_Agent_Hint_ChatgptInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Claude_AppInputs */
 /** @typedef {{}} Integrations_Agent_Hint_Claude_CodeInputs */
-/** @typedef {{}} Integrations_Agent_Hint_Claude_DesktopInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CodexInputs */
 /** @typedef {{}} Integrations_Agent_Hint_CursorInputs */
+/** @typedef {{}} Integrations_Agent_Hint_GeminiInputs */
 /** @typedef {{}} Integrations_Agent_Hint_GrokInputs */
+/** @typedef {{}} Integrations_Agent_Hint_Grok_AppInputs */
+/** @typedef {{}} Integrations_Agent_Hint_HermesInputs */
 /** @typedef {{}} Integrations_Agent_PlaceholderInputs */
+/** @typedef {{}} Integrations_Agent_Sign_InInputs */
+/** @typedef {{}} Integrations_Agent_Sign_In_CloudflareInputs */
 /** @typedef {{}} Integrations_Agent_UploadInputs */
 /** @typedef {{}} Integrations_Api_Keys_AccessInputs */
 /** @typedef {{}} Integrations_Api_Keys_Access_BrandsInputs */
@@ -232,6 +242,36 @@ import * as __cs from "./cs.js"
 /**
 * | output |
 * | --- |
+* | "ChatGPT" |
+*
+* @param {Integrations_Agent_ChatgptInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_chatgpt = /** @type {((inputs?: Integrations_Agent_ChatgptInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_ChatgptInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_chatgpt(inputs)
+	if (locale === "cs") return __cs.integrations_agent_chatgpt(inputs)
+	return __en.integrations_agent_chatgpt(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Claude app" |
+*
+* @param {Integrations_Agent_Claude_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_claude_app = /** @type {((inputs?: Integrations_Agent_Claude_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Claude_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_claude_app(inputs)
+	if (locale === "cs") return __cs.integrations_agent_claude_app(inputs)
+	return __en.integrations_agent_claude_app(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Claude Code" |
 *
 * @param {Integrations_Agent_Claude_CodeInputs} inputs
@@ -243,21 +283,6 @@ export const integrations_agent_claude_code = /** @type {((inputs?: Integrations
 	if (locale === "sk") return __sk.integrations_agent_claude_code(inputs)
 	if (locale === "cs") return __cs.integrations_agent_claude_code(inputs)
 	return __en.integrations_agent_claude_code(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Claude Desktop" |
-*
-* @param {Integrations_Agent_Claude_DesktopInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const integrations_agent_claude_desktop = /** @type {((inputs?: Integrations_Agent_Claude_DesktopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Claude_DesktopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.integrations_agent_claude_desktop(inputs)
-	if (locale === "cs") return __cs.integrations_agent_claude_desktop(inputs)
-	return __en.integrations_agent_claude_desktop(inputs)
 });
 /**
 * | output |
@@ -382,6 +407,21 @@ export const integrations_agent_cursor = /** @type {((inputs?: Integrations_Agen
 /**
 * | output |
 * | --- |
+* | "Gemini app" |
+*
+* @param {Integrations_Agent_GeminiInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_gemini = /** @type {((inputs?: Integrations_Agent_GeminiInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_GeminiInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_gemini(inputs)
+	if (locale === "cs") return __cs.integrations_agent_gemini(inputs)
+	return __en.integrations_agent_gemini(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Grok (xAI API)" |
 *
 * @param {Integrations_Agent_GrokInputs} inputs
@@ -397,6 +437,66 @@ export const integrations_agent_grok = /** @type {((inputs?: Integrations_Agent_
 /**
 * | output |
 * | --- |
+* | "Grok app" |
+*
+* @param {Integrations_Agent_Grok_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_grok_app = /** @type {((inputs?: Integrations_Agent_Grok_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Grok_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_grok_app(inputs)
+	if (locale === "cs") return __cs.integrations_agent_grok_app(inputs)
+	return __en.integrations_agent_grok_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Hermes Agent" |
+*
+* @param {Integrations_Agent_HermesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hermes = /** @type {((inputs?: Integrations_Agent_HermesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_HermesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hermes(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hermes(inputs)
+	return __en.integrations_agent_hermes(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "On chatgpt.com/plugins, select +, then Add custom MCP server. Paste this address as the Server URL, choose OAuth and select Create as a plugin. When you inst..." |
+*
+* @param {Integrations_Agent_Hint_ChatgptInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_chatgpt = /** @type {((inputs?: Integrations_Agent_Hint_ChatgptInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_ChatgptInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_chatgpt(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_chatgpt(inputs)
+	return __en.integrations_agent_hint_chatgpt(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "On claude.ai/customize/connectors, select + Add, then Add custom connector, and paste this address. Choose OAuth as the sign-in method and select Add. Claude..." |
+*
+* @param {Integrations_Agent_Hint_Claude_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_claude_app = /** @type {((inputs?: Integrations_Agent_Hint_Claude_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_Claude_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_claude_app(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_claude_app(inputs)
+	return __en.integrations_agent_hint_claude_app(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Run this in a terminal. It adds Kronaut to Claude Code in the current project." |
 *
 * @param {Integrations_Agent_Hint_Claude_CodeInputs} inputs
@@ -408,21 +508,6 @@ export const integrations_agent_hint_claude_code = /** @type {((inputs?: Integra
 	if (locale === "sk") return __sk.integrations_agent_hint_claude_code(inputs)
 	if (locale === "cs") return __cs.integrations_agent_hint_claude_code(inputs)
 	return __en.integrations_agent_hint_claude_code(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "In Claude, open Customize → Connectors and add a custom connector with this address. Choose \"No sign in\" and add the request header Authorization with the va..." |
-*
-* @param {Integrations_Agent_Hint_Claude_DesktopInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const integrations_agent_hint_claude_desktop = /** @type {((inputs?: Integrations_Agent_Hint_Claude_DesktopInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_Claude_DesktopInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.integrations_agent_hint_claude_desktop(inputs)
-	if (locale === "cs") return __cs.integrations_agent_hint_claude_desktop(inputs)
-	return __en.integrations_agent_hint_claude_desktop(inputs)
 });
 /**
 * | output |
@@ -457,6 +542,21 @@ export const integrations_agent_hint_cursor = /** @type {((inputs?: Integrations
 /**
 * | output |
 * | --- |
+* | "On gemini.google.com, open Settings → Connected Apps, select Add a custom app and paste this address. Gemini then sends you here to choose what it may do. Ge..." |
+*
+* @param {Integrations_Agent_Hint_GeminiInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_gemini = /** @type {((inputs?: Integrations_Agent_Hint_GeminiInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_GeminiInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_gemini(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_gemini(inputs)
+	return __en.integrations_agent_hint_gemini(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Add this to the tools list of your request to the xAI Responses API (https://api.x.ai/v1/responses). xAI calls your server from its cloud, so the address mus..." |
 *
 * @param {Integrations_Agent_Hint_GrokInputs} inputs
@@ -472,6 +572,36 @@ export const integrations_agent_hint_grok = /** @type {((inputs?: Integrations_A
 /**
 * | output |
 * | --- |
+* | "On grok.com/connectors, select New Connector, then Custom, and paste this address. Grok then sends you here to choose what it may do." |
+*
+* @param {Integrations_Agent_Hint_Grok_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_grok_app = /** @type {((inputs?: Integrations_Agent_Hint_Grok_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_Grok_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_grok_app(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_grok_app(inputs)
+	return __en.integrations_agent_hint_grok_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add this to ~/.hermes/config.yaml and put KRONAUT_API_KEY=<your API key> in ~/.hermes/.env. With Cloudflare Access, also put CF_ACCESS_CLIENT_ID and CF_ACCES..." |
+*
+* @param {Integrations_Agent_Hint_HermesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_hint_hermes = /** @type {((inputs?: Integrations_Agent_Hint_HermesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Hint_HermesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_hint_hermes(inputs)
+	if (locale === "cs") return __cs.integrations_agent_hint_hermes(inputs)
+	return __en.integrations_agent_hint_hermes(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Replace <your API key> with a key from the list above. A key is shown only once, when you create it." |
 *
 * @param {Integrations_Agent_PlaceholderInputs} inputs
@@ -483,6 +613,36 @@ export const integrations_agent_placeholder = /** @type {((inputs?: Integrations
 	if (locale === "sk") return __sk.integrations_agent_placeholder(inputs)
 	if (locale === "cs") return __cs.integrations_agent_placeholder(inputs)
 	return __en.integrations_agent_placeholder(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No API key needed: an owner or admin signs in here, ticks what the app may do and allows it. The app then shows under Connected agents, where you can revoke ..." |
+*
+* @param {Integrations_Agent_Sign_InInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_sign_in = /** @type {((inputs?: Integrations_Agent_Sign_InInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Sign_InInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_sign_in(inputs)
+	if (locale === "cs") return __cs.integrations_agent_sign_in(inputs)
+	return __en.integrations_agent_sign_in(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If Cloudflare Access protects your server, apps can sign in only after the server's operator turns on ACCESS_EXEMPT_AGENT_AUTH and adds the bypass paths from..." |
+*
+* @param {Integrations_Agent_Sign_In_CloudflareInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_agent_sign_in_cloudflare = /** @type {((inputs?: Integrations_Agent_Sign_In_CloudflareInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Agent_Sign_In_CloudflareInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_agent_sign_in_cloudflare(inputs)
+	if (locale === "cs") return __cs.integrations_agent_sign_in_cloudflare(inputs)
+	return __en.integrations_agent_sign_in_cloudflare(inputs)
 });
 /**
 * | output |
@@ -924,7 +1084,7 @@ export const integrations_api_keys_keep = /** @type {((inputs?: Integrations_Api
 /**
 * | output |
 * | --- |
-* | "An agent that speaks MCP connects to this address with one of your API keys. It works only as Kronaut's public address: if you opened this page through a loc..." |
+* | "An agent that speaks MCP connects to this address, with one of your API keys or, for chat apps, by signing in. It works only as Kronaut's public address: if ..." |
 *
 * @param {Integrations_Api_Keys_Mcp_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
