@@ -98,10 +98,6 @@
   @apply theme-dark;
 }
 
-@utility hatch-past {
-  background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 7px);
-}
-
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --text-2xl: 1.75rem;

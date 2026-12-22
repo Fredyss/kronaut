@@ -81,6 +81,12 @@ export const PostSchema = z.object({
 
 export type PostDto = z.output<typeof PostSchema>;
 
+export const ThumbnailSchema = z.object({
+  kind: z.enum(['image', 'video']),
+  url: z.url(),
+  durationMs: z.number().int().nonnegative().nullable(),
+});
+
 export const PostSummarySchema = PostSchema.pick({
   id: true,
   version: true,
@@ -94,6 +100,7 @@ export const PostSummarySchema = PostSchema.pick({
 }).extend({
   excerpt: z.string(),
   mediaCount: z.number().int().nonnegative(),
+  thumbnail: ThumbnailSchema.nullable(),
   destinations: z.array(
     PostDestinationSchema.pick({
       id: true,

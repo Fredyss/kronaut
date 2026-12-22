@@ -152,6 +152,7 @@ describe('mcp tools/list', () => {
       'tag',
       'to',
       'unscheduled',
+      'waiting',
     ]);
     for (const value of Object.values(query.properties)) expect(value).toEqual({ type: 'string' });
     const others = listed.filter((candidate) => !QUERY_TOOLS.includes(candidate.name));

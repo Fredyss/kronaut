@@ -1,16 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { lazy, type ReactNode, Suspense, useMemo, useState } from 'react';
-import { useApiClient } from '../../base/api/client.ts';
-import type { PostSummary } from '../../records/posts/queries.ts';
-import { type EntryActions, EntryActionsContext, type EntryDialog } from './entry-menu.tsx';
+import { useApiClient } from '../../../base/api/client.ts';
+import type { PostSummary } from '../../../records/posts/queries.ts';
+import { type EntryActions, EntryActionsContext, type EntryDialog } from './menu.tsx';
 
-const load = () => import('../../actions/post-actions/entry-actions.tsx');
+const load = () => import('../../../actions/post-actions/entry-actions.tsx');
 const DeleteDialog = lazy(() => load().then((module) => ({ default: module.DeleteDialog })));
 const PreviewDialog = lazy(() => load().then((module) => ({ default: module.PreviewDialog })));
 const ComposeDialog = lazy(() => load().then((module) => ({ default: module.ComposeDialog })));
 const ShareDialog = lazy(() =>
-  import('../../actions/review-links/share-dialog.tsx').then((module) => ({
+  import('../../../actions/review-links/share-dialog.tsx').then((module) => ({
     default: module.ShareDialog,
   })),
 );

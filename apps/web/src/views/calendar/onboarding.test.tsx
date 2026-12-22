@@ -132,6 +132,26 @@ describe('first-run checklist', () => {
     expect(screen.queryByRole('region', { name: 'Get your agent posting' })).toBeNull();
   });
 
+  it('folds to the current step, opens again and remembers the choice', async () => {
+    mount('owner');
+    const steps = (list: HTMLElement) =>
+      within(list)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent);
+    const toggle = (list: HTMLElement) => within(list).getByRole('button', { name: 'All steps' });
+    const list = await region();
+    expect(toggle(list).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(toggle(list));
+    expect(toggle(list).getAttribute('aria-expanded')).toBe('false');
+    expect(steps(list)).toEqual(['Create an API key']);
+    cleanup();
+    mount('owner');
+    const again = await region();
+    expect(steps(again)).toEqual(['Create an API key']);
+    fireEvent.click(toggle(again));
+    expect(steps(again)).toHaveLength(5);
+  });
+
   it('hides for good and remembers it in this browser', async () => {
     mount('owner');
     const list = await region();

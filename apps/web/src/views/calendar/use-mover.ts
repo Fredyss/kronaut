@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { keptFilter, type PostSummary } from '../../records/posts/queries.ts';
-import type { Entry } from './entries.ts';
+import type { Entry } from './entry/entries.ts';
 import {
   canLand,
   dayDelta,
@@ -149,7 +149,7 @@ export function useMover({ workspaceId, role, view, range, timeZone }: MoverProp
     restoreFocus() {
       const id = focus.current;
       if (id === null) return;
-      const chip = document.querySelector<HTMLElement>(`[data-chip="${id}"]`);
+      const chip = document.querySelector<HTMLElement>(`[data-chip~="${id}"]`);
       if (chip === null) return;
       focus.current = null;
       if (document.activeElement !== chip) chip.focus();
@@ -159,10 +159,11 @@ export function useMover({ workspaceId, role, view, range, timeZone }: MoverProp
       if (days === undefined || !event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) {
         return;
       }
-      const { post } = entry;
+      const { post, destinations } = entry;
       if (!canMove(post)) return;
       event.preventDefault();
-      if (canLand(post, days)) move(post, movedLocal(post, days), entry.destination.id);
+      const moving = destinations.find((d) => d.state === 'scheduled')?.id ?? entry.id;
+      if (canLand(post, days)) move(post, movedLocal(post, days), moving);
     },
     dragStart(event, entry) {
       if (!canMove(entry.post)) return;

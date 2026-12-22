@@ -2,7 +2,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Calendar_Add_ChannelInputs */
+/** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Calendar_Channel_NetworkInputs */
+/** @typedef {{ channel: NonNullable<unknown>, state: NonNullable<unknown> }} Calendar_Channel_StateInputs */
 /** @typedef {{ time: NonNullable<unknown>, channel: NonNullable<unknown>, state: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_LabelInputs */
+/** @typedef {{ time: NonNullable<unknown>, channels: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_Label_MixedInputs */
 /** @typedef {{ label: NonNullable<unknown>, tags: NonNullable<unknown> }} Calendar_Chip_TagsInputs */
 /** @typedef {{}} Calendar_Create_PostInputs */
 /** @typedef {{}} Calendar_Day_EmptyInputs */
@@ -66,10 +69,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_Import_ScheduledInputs */
 /** @typedef {{}} Calendar_Import_SubmitInputs */
 /** @typedef {{}} Calendar_Import_TitleInputs */
-/** @typedef {{}} Calendar_LayoutInputs */
-/** @typedef {{}} Calendar_Layout_GridInputs */
 /** @typedef {{}} Calendar_Load_FailedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_MoreInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_More_ChannelsInputs */
 /** @typedef {{}} Calendar_Move_ApprovalInputs */
 /** @typedef {{}} Calendar_Move_ChangedInputs */
 /** @typedef {{}} Calendar_Move_FailedInputs */
@@ -137,6 +139,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Calendar_View_MonthInputs */
 /** @typedef {{}} Calendar_View_WeekInputs */
 /** @typedef {{}} Calendar_ViewsInputs */
+/** @typedef {{}} Calendar_WaitingInputs */
+/** @typedef {{}} Calendar_Waiting_ApprovalInputs */
 /** @typedef {{}} Home_Empty_BodyInputs */
 /** @typedef {{}} Home_Empty_TitleInputs */
 /** @typedef {{}} Nav_New_PostInputs */
@@ -148,6 +152,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ done: NonNullable<unknown> }} Onboarding_CountInputs */
 /** @typedef {{}} Onboarding_DoneInputs */
 /** @typedef {{}} Onboarding_HideInputs */
+/** @typedef {{}} Onboarding_StepsInputs */
 /** @typedef {{}} Onboarding_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Posts_ScheduledInputs */
 import * as __en from "./en.js"
@@ -171,6 +176,36 @@ export const calendar_add_channel = /** @type {((inputs?: Calendar_Add_ChannelIn
 /**
 * | output |
 * | --- |
+* | "{channel} on {network}" |
+*
+* @param {Calendar_Channel_NetworkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_channel_network = /** @type {((inputs: Calendar_Channel_NetworkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Channel_NetworkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_channel_network(inputs)
+	if (locale === "cs") return __cs.calendar_channel_network(inputs)
+	return __en.calendar_channel_network(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{channel}: {state}" |
+*
+* @param {Calendar_Channel_StateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_channel_state = /** @type {((inputs: Calendar_Channel_StateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Channel_StateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_channel_state(inputs)
+	if (locale === "cs") return __cs.calendar_channel_state(inputs)
+	return __en.calendar_channel_state(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "{time}, {channel}, {state}: {text}" |
 *
 * @param {Calendar_Chip_LabelInputs} inputs
@@ -182,6 +217,21 @@ export const calendar_chip_label = /** @type {((inputs: Calendar_Chip_LabelInput
 	if (locale === "sk") return __sk.calendar_chip_label(inputs)
 	if (locale === "cs") return __cs.calendar_chip_label(inputs)
 	return __en.calendar_chip_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{time}, {channels}: {text}" |
+*
+* @param {Calendar_Chip_Label_MixedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_chip_label_mixed = /** @type {((inputs: Calendar_Chip_Label_MixedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Chip_Label_MixedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_chip_label_mixed(inputs)
+	if (locale === "cs") return __cs.calendar_chip_label_mixed(inputs)
+	return __en.calendar_chip_label_mixed(inputs)
 });
 /**
 * | output |
@@ -1140,36 +1190,6 @@ export const calendar_import_title = /** @type {((inputs?: Calendar_Import_Title
 /**
 * | output |
 * | --- |
-* | "Layout" |
-*
-* @param {Calendar_LayoutInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const calendar_layout = /** @type {((inputs?: Calendar_LayoutInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_LayoutInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.calendar_layout(inputs)
-	if (locale === "cs") return __cs.calendar_layout(inputs)
-	return __en.calendar_layout(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Grid" |
-*
-* @param {Calendar_Layout_GridInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const calendar_layout_grid = /** @type {((inputs?: Calendar_Layout_GridInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Layout_GridInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.calendar_layout_grid(inputs)
-	if (locale === "cs") return __cs.calendar_layout_grid(inputs)
-	return __en.calendar_layout_grid(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "The calendar couldn't be loaded. Try again." |
 *
 * @param {Calendar_Load_FailedInputs} inputs
@@ -1197,6 +1217,21 @@ export const calendar_more = /** @type {((inputs: Calendar_MoreInputs, options?:
 	if (locale === "sk") return __sk.calendar_more(inputs)
 	if (locale === "cs") return __cs.calendar_more(inputs)
 	return __en.calendar_more(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "+{count}" |
+*
+* @param {Calendar_More_ChannelsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_more_channels = /** @type {((inputs: Calendar_More_ChannelsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_More_ChannelsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_more_channels(inputs)
+	if (locale === "cs") return __cs.calendar_more_channels(inputs)
+	return __en.calendar_more_channels(inputs)
 });
 /**
 * | output |
@@ -1999,7 +2034,7 @@ export const calendar_share_submit = /** @type {((inputs?: Calendar_Share_Submit
 /**
 * | output |
 * | --- |
-* | "Collapse the sidebar" |
+* | "Hide the channel list" |
 *
 * @param {Calendar_Sidebar_CollapseInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -2014,7 +2049,7 @@ export const calendar_sidebar_collapse = /** @type {((inputs?: Calendar_Sidebar_
 /**
 * | output |
 * | --- |
-* | "Expand the sidebar" |
+* | "Show the channel list" |
 *
 * @param {Calendar_Sidebar_ExpandInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -2209,6 +2244,36 @@ export const calendar_views = /** @type {((inputs?: Calendar_ViewsInputs, option
 /**
 * | output |
 * | --- |
+* | "Waiting" |
+*
+* @param {Calendar_WaitingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_waiting = /** @type {((inputs?: Calendar_WaitingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_WaitingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_waiting(inputs)
+	if (locale === "cs") return __cs.calendar_waiting(inputs)
+	return __en.calendar_waiting(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Waiting for approval" |
+*
+* @param {Calendar_Waiting_ApprovalInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_waiting_approval = /** @type {((inputs?: Calendar_Waiting_ApprovalInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Waiting_ApprovalInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_waiting_approval(inputs)
+	if (locale === "cs") return __cs.calendar_waiting_approval(inputs)
+	return __en.calendar_waiting_approval(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Posts you schedule will show up here." |
 *
 * @param {Home_Empty_BodyInputs} inputs
@@ -2371,6 +2436,21 @@ export const onboarding_hide = /** @type {((inputs?: Onboarding_HideInputs, opti
 	if (locale === "sk") return __sk.onboarding_hide(inputs)
 	if (locale === "cs") return __cs.onboarding_hide(inputs)
 	return __en.onboarding_hide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "All steps" |
+*
+* @param {Onboarding_StepsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const onboarding_steps = /** @type {((inputs?: Onboarding_StepsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onboarding_StepsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.onboarding_steps(inputs)
+	if (locale === "cs") return __cs.onboarding_steps(inputs)
+	return __en.onboarding_steps(inputs)
 });
 /**
 * | output |

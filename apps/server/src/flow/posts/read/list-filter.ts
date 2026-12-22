@@ -11,6 +11,7 @@ export const ListQuery = z.object({
   from: z.string().optional(),
   to: z.string().optional(),
   unscheduled: z.string().optional(),
+  waiting: z.string().optional(),
   limit: z.string().optional(),
   tag: z.string().optional(),
   brand: z.string().optional(),
@@ -22,6 +23,7 @@ const Instant = z.iso.datetime({ offset: true });
 const RangeQuery = z.strictObject({
   from: Instant,
   to: Instant,
+  waiting: z.literal('true').optional(),
   tag: z.string().optional(),
   brand: z.string().optional(),
   group: z.string().optional(),
@@ -46,8 +48,15 @@ interface Labels {
   readonly group?: string;
 }
 
+export interface RangeFilter {
+  readonly kind: 'range';
+  readonly from: Date;
+  readonly to: Date;
+  readonly waiting: boolean;
+}
+
 export type ListFilter =
-  | ({ readonly kind: 'range'; readonly from: Date; readonly to: Date } & Labels)
+  | (RangeFilter & Labels)
   | ({ readonly kind: 'unscheduled'; readonly limit: number } & Labels);
 
 export function listFilter(query: z.output<typeof ListQuery>): ListFilter {
@@ -68,5 +77,6 @@ export function listFilter(query: z.output<typeof ListQuery>): ListFilter {
   const to = Temporal.Instant.from(parsed.data.to).epochMilliseconds;
   if (to <= from) throw invalid([{ path: 'query.to', code: 'range_invalid' }]);
   if (to - from > RANGE_MAX_MS) throw invalid([{ path: 'query.to', code: 'range_too_large' }]);
-  return { kind: 'range', from: new Date(from), to: new Date(to), ...tag };
+  const waiting = parsed.data.waiting === 'true';
+  return { kind: 'range', from: new Date(from), to: new Date(to), waiting, ...tag };
 }

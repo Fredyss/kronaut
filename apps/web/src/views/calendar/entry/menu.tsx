@@ -1,3 +1,4 @@
+import { cn } from '@kronaut/ui';
 import { Link } from '@tanstack/react-router';
 import {
   createContext,
@@ -11,17 +12,17 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { m } from '../../base/locale/i18n.ts';
-import { m as calendarText } from '../../i18n/calendar.ts';
-import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
+import { m } from '../../../base/locale/i18n.ts';
+import { m as calendarText } from '../../../i18n/calendar.ts';
+import { ANALYTICS_ROLES } from '../../../records/analytics/roles.ts';
 import {
   canDelete,
   canDuplicate,
   canShareForReview,
   editableBy,
-} from '../../records/posts/permissions.ts';
-import type { PostSummary } from '../../records/posts/queries.ts';
-import { MoreIcon } from './icons.tsx';
+} from '../../../records/posts/permissions.ts';
+import type { PostSummary } from '../../../records/posts/queries.ts';
+import { MoreIcon } from '../icons.tsx';
 
 export type EntryDialog = 'preview' | 'delete';
 
@@ -211,7 +212,13 @@ function MenuItems({ post, actions, pick }: MenuItemsProps) {
   );
 }
 
-export function EntryMenu({ post, text }: { readonly post: PostSummary; readonly text: string }) {
+interface EntryMenuProps {
+  readonly post: PostSummary;
+  readonly text: string;
+  readonly className: string;
+}
+
+export function EntryMenu({ post, text, className }: EntryMenuProps) {
   const actions = useContext(EntryActionsContext);
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -236,7 +243,10 @@ export function EntryMenu({ post, text }: { readonly post: PostSummary; readonly
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((was) => !was)}
-        className="absolute top-1/2 right-0 z-20 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm bg-card text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover/chip:opacity-100 group-focus-within/chip:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
+        className={cn(
+          'absolute z-20 flex size-7 items-center justify-center rounded-full bg-background/80 text-foreground opacity-0 backdrop-blur-sm transition-opacity hover:bg-background focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring group-hover/entry:opacity-100 group-focus-within/entry:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100',
+          className,
+        )}
       >
         <MoreIcon />
       </button>

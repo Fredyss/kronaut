@@ -8,7 +8,7 @@ import { useLocale } from '../../base/locale/context.ts';
 import { useFormats } from '../../base/locale/formats.ts';
 import { OnboardingChecklist } from '../../records/onboarding/checklist.tsx';
 import { CalendarBody } from './body.tsx';
-import { CalendarSidebar } from './sidebar.tsx';
+import { ChannelPanel, ChannelStrip, useChannelPanel } from './channels.tsx';
 import { currentInstant, parseDate, today, visibleRange } from './time.ts';
 import { CalendarToolbar } from './toolbar.tsx';
 
@@ -22,6 +22,7 @@ export function CalendarPage() {
   const workspace = me?.workspaces[0];
   const [timeZone] = useState(browserTimeZone);
   const formats = useFormats(locale, timeZone);
+  const panel = useChannelPanel();
   const view = search.view ?? 'week';
   const now = today(timeZone);
   const current = parseDate(search.date) ?? now;
@@ -29,39 +30,39 @@ export function CalendarPage() {
   const filter = { tag: search.tag, brand: search.brand, group: search.group };
   const range = visibleRange(view === 'list' ? 'week' : view, current, firstDay, timeZone);
   return (
-    <div className="flex w-full flex-1 flex-col md:flex-row">
-      <CalendarSidebar workspaceId={workspace?.id} />
-      <section className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
-        {workspace === undefined || me === undefined ? null : (
-          <OnboardingChecklist
-            workspaceId={workspace.id}
-            userId={me.user.id}
-            role={workspace.role}
-          />
-        )}
-        <CalendarToolbar
-          view={view}
-          current={current}
-          range={range}
-          formats={formats}
-          workspaceId={workspace?.id}
-          role={workspace?.role}
-          filter={filter}
-        />
-        {workspace === undefined ? null : (
-          <CalendarBody
-            workspaceId={workspace.id}
-            role={workspace.role}
-            view={view}
-            range={range}
-            current={current}
-            now={now.toString()}
-            clock={currentInstant()}
-            formats={formats}
-            filter={filter}
-          />
-        )}
-      </section>
+    <div className="flex w-full flex-1 flex-col">
+      {workspace === undefined || me === undefined ? null : (
+        <OnboardingChecklist workspaceId={workspace.id} userId={me.user.id} role={workspace.role} />
+      )}
+      <CalendarToolbar
+        view={view}
+        current={current}
+        range={range}
+        formats={formats}
+        workspaceId={workspace?.id}
+        role={workspace?.role}
+        filter={filter}
+      >
+        {workspace === undefined ? null : <ChannelStrip workspaceId={workspace.id} panel={panel} />}
+      </CalendarToolbar>
+      {workspace === undefined ? null : (
+        <div className="flex flex-1 flex-col md:flex-row">
+          {panel.expanded ? <ChannelPanel workspaceId={workspace.id} panel={panel} /> : null}
+          <section className="flex min-w-0 flex-1 flex-col">
+            <CalendarBody
+              workspaceId={workspace.id}
+              role={workspace.role}
+              view={view}
+              range={range}
+              current={current}
+              now={now.toString()}
+              clock={currentInstant()}
+              formats={formats}
+              filter={filter}
+            />
+          </section>
+        </div>
+      )}
     </div>
   );
 }
