@@ -21,6 +21,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Comments_SubmitInputs */
 /** @typedef {{}} Comments_TitleInputs */
 /** @typedef {{}} Comments_VerifiedInputs */
+/** @typedef {{}} Item_First_CommentInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
@@ -323,4 +325,34 @@ export const comments_verified = /** @type {((inputs?: Comments_VerifiedInputs, 
 	if (locale === "sk") return __sk.comments_verified(inputs)
 	if (locale === "cs") return __cs.comments_verified(inputs)
 	return __en.comments_verified(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "First comment" |
+*
+* @param {Item_First_CommentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const item_first_comment = /** @type {((inputs?: Item_First_CommentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Item_First_CommentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.item_first_comment(inputs)
+	if (locale === "cs") return __cs.item_first_comment(inputs)
+	return __en.item_first_comment(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Reply {position}" |
+*
+* @param {Item_ReplyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const item_reply = /** @type {((inputs: Item_ReplyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Item_ReplyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.item_reply(inputs)
+	if (locale === "cs") return __cs.item_reply(inputs)
+	return __en.item_reply(inputs)
 });

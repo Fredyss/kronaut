@@ -296,6 +296,7 @@
   "web/pages/post-page -> content/series/section.tsx",
   "web/pages/post-page -> content/short-links/post-links.tsx",
   "web/pages/post-page -> content/tags/picker.tsx",
+  "web/pages/post-page -> i18n/post.ts",
   "web/pages/post-page -> records/analytics/roles.ts",
   "web/pages/post-page -> records/analytics/section.tsx",
   "web/pages/post-page -> records/channels/queries.ts",
