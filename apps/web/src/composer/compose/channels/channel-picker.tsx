@@ -1,16 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type Dispatch, type SetStateAction, useId } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
-import { providerUi } from '../../../base/providers/ui.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import { type Brand, brandsQuery, groupByBrand } from '../../../records/brands/queries.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { statusLabel } from '../../../records/channels/status-label.ts';
 import { type Group, groupsQuery } from '../../../records/groups/queries.ts';
-import { choiceFor, type MediaFacts, type PublishChoice } from './choice.ts';
+import { choiceFor, type MediaFacts, type PublishChoice } from '../content/choice.ts';
+import { ChannelPills, type PillRow } from './channel-pills.tsx';
 import { GroupChips } from './group-chips.tsx';
 import { groupSources, manualSources, type Sources, toggled } from './group-picks.ts';
 
@@ -56,56 +56,14 @@ interface PickerProps {
   readonly addGroup: (groupId: string, ids: readonly string[]) => void;
 }
 
-interface Row {
-  readonly channel: Channel;
-  readonly brandId: string | null;
-  readonly hint: string | null;
-  readonly usable: boolean;
-}
-
-function ChannelRows({
+function Pills({
   rows,
-  picker,
+  picker: { selected, disabled, toggle },
 }: {
-  readonly rows: readonly Row[];
+  readonly rows: readonly PillRow[];
   readonly picker: PickerProps;
 }) {
-  const prefix = useId();
-  const { selected, disabled, toggle } = picker;
-  return (
-    <ul className="flex flex-col gap-2">
-      {rows.map(({ channel, hint, usable }) => {
-        const id = `${prefix}-${channel.id}`;
-        const hintId = `${id}-hint`;
-        return (
-          <li key={channel.id} className="flex items-start gap-3">
-            <input
-              id={id}
-              type="checkbox"
-              className="mt-0.5 size-4"
-              checked={usable && selected.has(channel.id)}
-              disabled={disabled || !usable}
-              aria-describedby={hint === null ? undefined : hintId}
-              onChange={(event) => toggle([channel.id], event.currentTarget.checked)}
-            />
-            <div className="flex flex-col gap-0.5">
-              <label htmlFor={id} className="font-medium text-sm">
-                {channel.displayName}{' '}
-                <span className="font-normal text-muted-foreground">
-                  {providerUi(channel.provider).name()}
-                </span>
-              </label>
-              {hint === null ? null : (
-                <span id={hintId} className="text-muted-foreground text-xs">
-                  {hint}
-                </span>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
+  return <ChannelPills rows={rows} selected={selected} disabled={disabled} toggle={toggle} />;
 }
 
 function BrandGroup({
@@ -114,18 +72,18 @@ function BrandGroup({
   picker,
 }: {
   name: string;
-  rows: readonly Row[];
+  rows: readonly PillRow[];
   picker: PickerProps;
 }) {
   const selectable = rows.filter((row) => row.usable).map((row) => row.channel.id);
   const all = selectable.length > 0 && selectable.every((id) => picker.selected.has(id));
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="font-medium text-muted-foreground text-xs">{name}</h3>
+      <div className="flex items-baseline gap-3">
+        <h3 className="font-medium text-sm">{name}</h3>
         <button
           type="button"
-          className="text-xs underline underline-offset-4 disabled:no-underline disabled:opacity-50"
+          className="rounded-sm text-muted-foreground text-xs underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring disabled:no-underline disabled:opacity-50"
           disabled={picker.disabled || selectable.length === 0}
           aria-label={
             all
@@ -137,18 +95,18 @@ function BrandGroup({
           {all ? composeText.compose_brand_clear() : composeText.compose_brand_select_all()}
         </button>
       </div>
-      <ChannelRows rows={rows} picker={picker} />
+      <Pills rows={rows} picker={picker} />
     </section>
   );
 }
 
-function BrandRows({ rows, picker }: { rows: readonly Row[]; picker: PickerProps }) {
+function BrandRows({ rows, picker }: { rows: readonly PillRow[]; picker: PickerProps }) {
   const { brands } = picker;
   if (brands === undefined || brands.length === 0) {
-    return <ChannelRows rows={rows} picker={picker} />;
+    return <Pills rows={rows} picker={picker} />;
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {groupByBrand(rows, brands).map(({ brand, items }) => (
         <BrandGroup
           key={brand?.id ?? ''}
@@ -174,7 +132,7 @@ function ChannelPicker(picker: PickerProps) {
       </p>
     );
   }
-  const rows = channels.map((channel): Row => {
+  const rows = channels.map((channel): PillRow => {
     const choice = choiceFor(channel, mediaFor(channel.id));
     const usable = choice.kind === 'ok' || (customized(channel.id) && selected.has(channel.id));
     const hint = channelHint(channel, choice, locale);
@@ -183,6 +141,7 @@ function ChannelPicker(picker: PickerProps) {
   const usable = new Set(rows.filter((row) => row.usable).map((row) => row.channel.id));
   return (
     <div className="flex flex-col gap-4">
+      <BrandRows rows={rows} picker={picker} />
       <GroupChips
         groups={picker.groups}
         usable={usable}
@@ -190,7 +149,6 @@ function ChannelPicker(picker: PickerProps) {
         disabled={picker.disabled}
         onPick={picker.addGroup}
       />
-      <BrandRows rows={rows} picker={picker} />
     </div>
   );
 }
@@ -227,8 +185,8 @@ export function ChannelsFieldset({
   const groups = useQuery(groupsQuery(client, workspaceId)).data;
   const held = (id: string) => stored.has(id) && selected.has(id);
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="mb-3 font-medium text-sm">{composeText.compose_channels_title()}</legend>
+    <fieldset className="flex min-w-0 flex-col gap-3">
+      <legend className="sr-only">{composeText.compose_channels_title()}</legend>
       {failed ? (
         <p role="alert" className="text-destructive text-sm">
           {m.error_generic()}

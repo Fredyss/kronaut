@@ -1,8 +1,9 @@
 # Frontend
 
 - **Create and edit flows open in a dialog over the current page,** so the user keeps their place.
-  - The composer dialog holds the form on the left and the live preview on the right; below `lg` they stack. Its header (title, Close) and a bottom bar stay in place while the rest scrolls.
-  - The bar holds errors, the time and the main button. Channels, content and tags scroll above it, in that order. On a small screen the time options scroll inside the bar; errors and the main button don't.
+  - The composer holds the form on the left and the live preview on the right, as a dialog and as a page. Below `lg` a Preview button in the bar swaps the form for the preview and back; the form stays mounted. The header (title, Close) and a bottom bar stay in place while the rest scrolls.
+  - The bar holds errors, the time and one main button, with "Request approval" beside it as a second choice when the role may do both. Channels, text, media, network settings, replies and tags scroll above it, in that order. On a phone the bar shows one line saying when the post goes out, which opens the time options; an error opens them too. They scroll inside the bar; errors and the main button don't.
+  - TikTok's choices sit with the network settings in the form. The bar keeps TikTok's consent notice before the main button ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)) and, until the choices are made, a button that jumps to them.
   - A save in progress can't be left: Close, Escape and Back wait for it, because it can't be taken back once it's sent.
   - "New post" opens it over the calendar (`?compose=new`); Edit and Duplicate open it over the page they're on (`?compose=<id>` on the calendar or the post page).
   - A link that opens it marks its history entry, so Close goes back one step. A dialog reached by a direct link closes by replacing the URL, which leaves nothing to go back to.
@@ -26,11 +27,13 @@
   - Charts are hand-drawn SVG in the route chunk; no chart library.
 - **Previews** are React components per archetype (short-feed, pro-feed, media-grid, vertical-video, chat, article):
   - They use real truncation cutoffs and crop overlays.
+  - The composer shows one channel at a time, with a switch when several are picked. A publish type of `reel` uses the vertical-video card on every network.
   - Golden tests per network keep preview == published.
   - MVP: line clamps approximate the in-feed cutoff (pro-feed 3 lines, media-grid 2 lines); exact per-network cutoffs come later.
 - **Per-media alt text + AI label:**
   - IG `is_ai_generated`, TikTok `is_aigc`, X `made_with_ai`, YouTube `containsSyntheticMedia`.
   - The flag is sticky for agent-generated media.
+  - In the composer each image is a tile marked "+ ALT" until it has alt text. Pressing a tile opens its alt text, AI label, order and Remove below the tiles; the last image added starts open.
   - Compose sets it per image as `aiGenerated` on the upload. The flag lives on the deduplicated `media_assets` row, so an upload can set it but never clear it; clearing belongs to the media library.
   - Of the shipped networks Instagram takes it (`is_ai_generated` on the single image, the carousel parent and the Reel), and so do Facebook Reels (`is_ai_generated` on `finish`). Threads, Facebook photo posts, Bluesky, Mastodon and LinkedIn have no such field (checked 2026-10-27; Threads re-checked 2026-10-28 against the `POST /{threads-user-id}/threads` reference). Telegram lists neither alt text nor an AI label ([provider facts](../reference/provider-facts.md), checked 2026-12-01).
 - **Media library** (`/media`):
@@ -41,7 +44,7 @@
   - A post content carries images or one video, never both; the media picker refuses the mix, other types and files over 300 MB.
   - The video belongs to the content, so a customized copy shares the default's video and its upload. A registry in the compose form holds each upload by a local id.
   - Picking a video starts the upload at once: the create call with an idempotency key, then 8 MiB parts in sequence (each retried up to 3 times on a network error or 5xx), then complete, then a poll every 3 s until the master is ready or rejected. A duplicate master switches to the kept asset. Removing the video or leaving compose aborts it; the server collects expired uploads.
-  - The video row shows a muted preview, progress, processing, the duration, or the rejection reason, with Retry on an error, and an alt-text field as images have. The AI label is sent on create, or set later through `media.mark_ai`, and locks once the asset reports it.
+  - The video tile shows a muted preview and the duration; the details below it show progress, processing, the duration, or the rejection reason, with Retry on an error, and an alt-text field as images have. The AI label is sent on create, or set later through `media.mark_ai`, and locks once the asset reports it.
   - A ready master is checked against the destination post type's `video` rules (mime, size, duration, aspect, and the frame rate and pixel count when the network sets them, as Mastodon instances do) with the `@kronaut/compose` issue codes. Instagram and Facebook publish it as `reel`, Threads, Mastodon and LinkedIn as `video`, with the alt text, and Telegram as `media` without it; the other networks show video as not supported yet. Submitting waits until every used video is ready.
 - **Platform-mandated UX:**
   - **TikTok:**
@@ -103,7 +106,7 @@
 - **Account groups:** saved sets of channels for picking them together in the composer. A group never grants access (ADR-0014).
   - Settings → Groups lists each group with its channel count. Owners and admins create a group in a dialog, rename it in place, and delete it after a confirmation; posts keep their channels. Each group's channels dialog has a checkbox per channel that adds or removes it at once.
   - On the Channels page, each card shows the channel's groups, and owners and admins change them from a "Groups" menu on the card.
-  - The composer shows a chip per group above the channel list, hidden while the workspace has no groups. A chip adds the group's usable channels and removes nothing. Each destination it adds sends `sourceGroupId`, which stays while the destination stays selected and clears when it's picked again by hand; the first chip to add a channel wins. An opened post sends its stored `sourceGroupId` back unchanged. When the server refuses a pick because the channel left the group or the group was deleted (422 `not_in_group` or `not_found` at `sourceGroupId`), the composer says so on that channel, drops the pick so the channel counts as picked by hand, and reloads the groups; saving again works. Picking is a snapshot: later changes to the group never change the post.
+  - The composer shows a chip per group below the channels, hidden while the workspace has no groups. A chip adds the group's usable channels and removes nothing. Each destination it adds sends `sourceGroupId`, which stays while the destination stays selected and clears when it's picked again by hand; the first chip to add a channel wins. An opened post sends its stored `sourceGroupId` back unchanged. When the server refuses a pick because the channel left the group or the group was deleted (422 `not_in_group` or `not_found` at `sourceGroupId`), the composer says so on that channel, drops the pick so the channel counts as picked by hand, and reloads the groups; saving again works. Picking is a snapshot: later changes to the group never change the post.
   - The calendar and the inbox filter by one group (`?group=<id>`), next to the brand filter and combined with it. The filter is hidden while the workspace has no groups.
 - **Feeds:** Settings → Feeds, for roles with `settings:write`, lists each feed with its name, host, channels, mode, last check and status: active, or paused with the reason and a Resume button.
   - Adding or editing opens a dialog: URL, name, channels (those that can post text alone or text with one image; a hint below the list says that channels needing an image, such as Instagram, get only the items that have one), mode ("Add to queue" or "Save as draft") and the template, with the three placeholders listed below it. Saving runs the first check, and its error shows in the dialog.
@@ -114,7 +117,7 @@
 - **Own apps:** Settings → Own apps (`/settings/workspace-apps`), for owners and admins (`provider_apps:manage`, ADR-0067), has one card per network that takes a workspace's own app (today X). Without a live app, the card says that connects use the server's app and its operator pays, shows the callback URL `<origin>/v1/oauth/<provider>/callback` to enter in the network's developer portal, and registers a client ID and secret. With one, it shows the client ID and status, a warning while the app is misconfigured, and lets you replace the secret (write-only) or disable the app after a confirmation that says its channels need reconnecting. Disabled apps aren't listed.
 - **Saved texts:** reusable text, such as a signature or a template, kept for the whole workspace.
   - Settings → Saved texts adds, edits and deletes them, for roles with `settings:write`. It's plain text, edited in a text box.
-  - In the composer, an "Insert saved text" select and an Insert button sit above the text box, hidden while the workspace has none. Choosing a text inserts nothing until Insert is pressed, so type-ahead and arrow keys can't change the post.
+  - In the composer, an "Insert saved text" select and an Insert button sit below the text and its replies, hidden while the workspace has none. Choosing a text inserts nothing until Insert is pressed, so type-ahead and arrow keys can't change the post.
   - It inserts at the cursor of the box last focused in the tab being edited: the text, a reply or the first comment. With no focused box, it uses the text box. With no cursor placed, it inserts at the end.
   - Inserted text is ordinary post text: it counts toward limits, shows in the preview and can be edited. Changing or deleting a saved text doesn't change posts that already used it.
   - **Channel signature:** the Channels page gives each channel an optional saved text, for roles with `settings:write`; others see its name. The server adds it when the post is frozen ([Channel signature](05-publishing-pipeline.md#channel-signature)).

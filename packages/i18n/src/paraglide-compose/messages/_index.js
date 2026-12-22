@@ -6,6 +6,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Add_SignatureInputs */
 /** @typedef {{}} Compose_Ai_Generated_HintInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Ai_Generated_LabelInputs */
+/** @typedef {{}} Compose_Alt_BadgeInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Alt_Text_HintInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Alt_Text_LabelInputs */
 /** @typedef {{}} Compose_BackInputs */
@@ -25,6 +26,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Check_ContentInputs */
 /** @typedef {{}} Compose_Comment_LabelInputs */
 /** @typedef {{}} Compose_Connect_ChannelInputs */
+/** @typedef {{}} Compose_Consent_FirstInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
 /** @typedef {{}} Compose_Discord_Ping_EveryoneInputs */
@@ -53,8 +55,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
+/** @typedef {{}} Compose_Image_No_AltInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_PositionInputs */
 /** @typedef {{ name: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Image_Too_BigInputs */
 /** @typedef {{}} Compose_Images_AddInputs */
@@ -69,6 +73,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
+/** @typedef {{}} Compose_Out_ApprovedInputs */
+/** @typedef {{}} Compose_Out_DraftInputs */
+/** @typedef {{}} Compose_Out_LabelInputs */
+/** @typedef {{}} Compose_Out_NowInputs */
+/** @typedef {{}} Compose_Out_QueueInputs */
+/** @typedef {{}} Compose_Out_UnsetInputs */
 /** @typedef {{}} Compose_Pinterest_BoardInputs */
 /** @typedef {{}} Compose_Pinterest_Board_PickInputs */
 /** @typedef {{}} Compose_Pinterest_LinkInputs */
@@ -80,6 +90,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Pinterest_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Pinterest_Title_CountInputs */
 /** @typedef {{}} Compose_Pinterest_Title_Too_LongInputs */
+/** @typedef {{}} Compose_Preview_ChannelInputs */
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
@@ -96,15 +107,16 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
-/** @typedef {{}} Compose_SubtitleInputs */
 /** @typedef {{}} Compose_Tab_AllInputs */
 /** @typedef {{}} Compose_Tab_ProblemsInputs */
 /** @typedef {{}} Compose_Tabs_LabelInputs */
 /** @typedef {{}} Compose_Text_LabelInputs */
+/** @typedef {{}} Compose_Text_PlaceholderInputs */
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
 /** @typedef {{}} Compose_Video_Alt_LabelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
@@ -209,6 +221,21 @@ export const compose_ai_generated_label = /** @type {((inputs: Compose_Ai_Genera
 	if (locale === "sk") return __sk.compose_ai_generated_label(inputs)
 	if (locale === "cs") return __cs.compose_ai_generated_label(inputs)
 	return __en.compose_ai_generated_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "ALT" |
+*
+* @param {Compose_Alt_BadgeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_alt_badge = /** @type {((inputs?: Compose_Alt_BadgeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Alt_BadgeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_alt_badge(inputs)
+	if (locale === "cs") return __cs.compose_alt_badge(inputs)
+	return __en.compose_alt_badge(inputs)
 });
 /**
 * | countPlural | output |
@@ -500,6 +527,21 @@ export const compose_connect_channel = /** @type {((inputs?: Compose_Connect_Cha
 /**
 * | output |
 * | --- |
+* | "Finish the TikTok settings first" |
+*
+* @param {Compose_Consent_FirstInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_consent_first = /** @type {((inputs?: Compose_Consent_FirstInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Consent_FirstInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_consent_first(inputs)
+	if (locale === "cs") return __cs.compose_consent_first(inputs)
+	return __en.compose_consent_first(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Customize for {channel}" |
 *
 * @param {Compose_CustomizeInputs} inputs
@@ -695,7 +737,7 @@ export const compose_error_channel_gone = /** @type {((inputs: Compose_Error_Cha
 /**
 * | output |
 * | --- |
-* | "Write some text or add an image." |
+* | "Write some text, or add an image or a video." |
 *
 * @param {Compose_Error_EmptyInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -710,7 +752,7 @@ export const compose_error_empty = /** @type {((inputs?: Compose_Error_EmptyInpu
 /**
 * | output |
 * | --- |
-* | "Write some text or add an image for {channel}." |
+* | "Write some text, or add an image or a video for {channel}." |
 *
 * @param {Compose_Error_Empty_ChannelInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -920,7 +962,22 @@ export const compose_image_bad_type = /** @type {((inputs: Compose_Image_Bad_Typ
 /**
 * | output |
 * | --- |
-* | "Move image {position} down" |
+* | "Details of image {position}" |
+*
+* @param {Compose_Image_DetailsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_details = /** @type {((inputs: Compose_Image_DetailsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_DetailsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_details(inputs)
+	if (locale === "cs") return __cs.compose_image_details(inputs)
+	return __en.compose_image_details(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Move image {position} later" |
 *
 * @param {Compose_Image_Move_DownInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -935,7 +992,7 @@ export const compose_image_move_down = /** @type {((inputs: Compose_Image_Move_D
 /**
 * | output |
 * | --- |
-* | "Move image {position} up" |
+* | "Move image {position} earlier" |
 *
 * @param {Compose_Image_Move_UpInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -946,6 +1003,21 @@ export const compose_image_move_up = /** @type {((inputs: Compose_Image_Move_UpI
 	if (locale === "sk") return __sk.compose_image_move_up(inputs)
 	if (locale === "cs") return __cs.compose_image_move_up(inputs)
 	return __en.compose_image_move_up(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "no alt text" |
+*
+* @param {Compose_Image_No_AltInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_no_alt = /** @type {((inputs?: Compose_Image_No_AltInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_No_AltInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_no_alt(inputs)
+	if (locale === "cs") return __cs.compose_image_no_alt(inputs)
+	return __en.compose_image_no_alt(inputs)
 });
 /**
 * | output |
@@ -980,7 +1052,7 @@ export const compose_image_too_big = /** @type {((inputs: Compose_Image_Too_BigI
 /**
 * | output |
 * | --- |
-* | "Add images" |
+* | "Add images or a video" |
 *
 * @param {Compose_Images_AddInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1027,7 +1099,7 @@ export const compose_images_limit = /** @type {((inputs: Compose_Images_LimitInp
 /**
 * | output |
 * | --- |
-* | "Images" |
+* | "Images and video" |
 *
 * @param {Compose_Images_TitleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1158,6 +1230,96 @@ export const compose_no_channels = /** @type {((inputs?: Compose_No_ChannelsInpu
 	if (locale === "sk") return __sk.compose_no_channels(inputs)
 	if (locale === "cs") return __cs.compose_no_channels(inputs)
 	return __en.compose_no_channels(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "once approved" |
+*
+* @param {Compose_Out_ApprovedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_out_approved = /** @type {((inputs?: Compose_Out_ApprovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_ApprovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_out_approved(inputs)
+	if (locale === "cs") return __cs.compose_out_approved(inputs)
+	return __en.compose_out_approved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Stays a draft" |
+*
+* @param {Compose_Out_DraftInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_out_draft = /** @type {((inputs?: Compose_Out_DraftInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_DraftInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_out_draft(inputs)
+	if (locale === "cs") return __cs.compose_out_draft(inputs)
+	return __en.compose_out_draft(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Goes out" |
+*
+* @param {Compose_Out_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_out_label = /** @type {((inputs?: Compose_Out_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_out_label(inputs)
+	if (locale === "cs") return __cs.compose_out_label(inputs)
+	return __en.compose_out_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "right away" |
+*
+* @param {Compose_Out_NowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_out_now = /** @type {((inputs?: Compose_Out_NowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_NowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_out_now(inputs)
+	if (locale === "cs") return __cs.compose_out_now(inputs)
+	return __en.compose_out_now(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "in the next free slot" |
+*
+* @param {Compose_Out_QueueInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_out_queue = /** @type {((inputs?: Compose_Out_QueueInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_QueueInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_out_queue(inputs)
+	if (locale === "cs") return __cs.compose_out_queue(inputs)
+	return __en.compose_out_queue(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No time picked yet" |
+*
+* @param {Compose_Out_UnsetInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_out_unset = /** @type {((inputs?: Compose_Out_UnsetInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_UnsetInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_out_unset(inputs)
+	if (locale === "cs") return __cs.compose_out_unset(inputs)
+	return __en.compose_out_unset(inputs)
 });
 /**
 * | output |
@@ -1323,6 +1485,21 @@ export const compose_pinterest_title_too_long = /** @type {((inputs?: Compose_Pi
 	if (locale === "sk") return __sk.compose_pinterest_title_too_long(inputs)
 	if (locale === "cs") return __cs.compose_pinterest_title_too_long(inputs)
 	return __en.compose_pinterest_title_too_long(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Channel in the preview" |
+*
+* @param {Compose_Preview_ChannelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_preview_channel = /** @type {((inputs?: Compose_Preview_ChannelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Preview_ChannelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_preview_channel(inputs)
+	if (locale === "cs") return __cs.compose_preview_channel(inputs)
+	return __en.compose_preview_channel(inputs)
 });
 /**
 * | output |
@@ -1567,21 +1744,6 @@ export const compose_reply_label = /** @type {((inputs: Compose_Reply_LabelInput
 /**
 * | output |
 * | --- |
-* | "Write it once, pick the channels, then publish it now or schedule it." |
-*
-* @param {Compose_SubtitleInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const compose_subtitle = /** @type {((inputs?: Compose_SubtitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_SubtitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.compose_subtitle(inputs)
-	if (locale === "cs") return __cs.compose_subtitle(inputs)
-	return __en.compose_subtitle(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "All channels" |
 *
 * @param {Compose_Tab_AllInputs} inputs
@@ -1642,6 +1804,21 @@ export const compose_text_label = /** @type {((inputs?: Compose_Text_LabelInputs
 /**
 * | output |
 * | --- |
+* | "What do you want to say?" |
+*
+* @param {Compose_Text_PlaceholderInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_text_placeholder = /** @type {((inputs?: Compose_Text_PlaceholderInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Text_PlaceholderInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_text_placeholder(inputs)
+	if (locale === "cs") return __cs.compose_text_placeholder(inputs)
+	return __en.compose_text_placeholder(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "New post" |
 *
 * @param {Compose_TitleInputs} inputs
@@ -1698,6 +1875,22 @@ export const compose_video_ai_marked = /** @type {((inputs?: Compose_Video_Ai_Ma
 	if (locale === "sk") return __sk.compose_video_ai_marked(inputs)
 	if (locale === "cs") return __cs.compose_video_ai_marked(inputs)
 	return __en.compose_video_ai_marked(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "Describe the video for people who can't see it. Up to {count} character." |
+* | * | "Describe the video for people who can't see it. Up to {count} characters." |
+*
+* @param {Compose_Video_Alt_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_video_alt_hint = /** @type {((inputs: Compose_Video_Alt_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Video_Alt_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_video_alt_hint(inputs)
+	if (locale === "cs") return __cs.compose_video_alt_hint(inputs)
+	return __en.compose_video_alt_hint(inputs)
 });
 /**
 * | output |

@@ -5,6 +5,7 @@ import { providerUi } from '../../../base/providers/ui.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { effective } from './contents.ts';
+import { NetworkTitle } from './network-title.tsx';
 import type { ContentsState } from './use-contents.ts';
 import type { Settings } from './use-settings.ts';
 import {
@@ -168,8 +169,9 @@ function YoutubeFieldset({ channel, settings, state, pending }: YoutubeFieldsetP
   const set = (field: string, value: unknown) =>
     state.setSettings(channel.id, withField(settings, field, value));
   return (
-    <fieldset className="flex flex-col gap-4 rounded-md border bg-card p-4">
-      <legend className="px-1 font-medium text-sm">{providerUi(channel.provider).name()}</legend>
+    <fieldset className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
+      <legend className="sr-only">{providerUi(channel.provider).name()}</legend>
+      <NetworkTitle provider={channel.provider} />
       <TitleField
         value={fields.title}
         pending={pending}

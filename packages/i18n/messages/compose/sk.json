@@ -1,11 +1,10 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "compose_title": "Nový príspevok",
-  "compose_subtitle": "Napíšte ho raz, vyberte kanály a potom ho uverejnite hneď alebo naplánujte.",
   "compose_back": "Späť",
   "compose_preview_empty": "Zatiaľ nie je čo zobraziť v náhľade.",
   "compose_text_label": "Text",
-  "compose_images_title": "Obrázky",
+  "compose_images_title": "Obrázky a video",
   "compose_images_hint": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -18,7 +17,7 @@
       }
     }
   ],
-  "compose_images_add": "Pridať obrázky",
+  "compose_images_add": "Pridať obrázky alebo video",
   "compose_image_bad_type": "{name}: pridať môžete iba obrázky JPEG, PNG a WebP.",
   "compose_image_too_big": "{name}: súbor je väčší ako {max}.",
   "compose_images_limit": [
@@ -49,8 +48,8 @@
   ],
   "compose_ai_generated_label": "Obrázok {position} je vytvorený pomocou AI",
   "compose_ai_generated_hint": "Instagram ho označí ako vytvorený pomocou AI. Ostatné siete takéto označenie nemajú.",
-  "compose_image_move_up": "Posunúť obrázok {position} vyššie",
-  "compose_image_move_down": "Posunúť obrázok {position} nižšie",
+  "compose_image_move_up": "Posunúť obrázok {position} dopredu",
+  "compose_image_move_down": "Posunúť obrázok {position} dozadu",
   "compose_video_hint": "Alebo jedno video vo formáte MP4, QuickTime či WebM do {max}.",
   "compose_video_bad_type": "{name}: pridať sa dajú iba videá MP4, QuickTime a WebM.",
   "compose_video_too_big": "{name}: video je väčšie ako {max}.",
@@ -89,7 +88,7 @@
   ],
   "compose_channel_unsupported": "Uverejňovanie v tejto sieti zatiaľ nie je podporované.",
   "compose_error_no_channel": "Vyberte aspoň jeden kanál.",
-  "compose_error_empty": "Napíšte text alebo pridajte obrázok.",
+  "compose_error_empty": "Napíšte text alebo pridajte obrázok či video.",
   "compose_error_upload": "Obrázok {position} sa nepodarilo nahrať.",
   "compose_error_ai_marked": "Obrázok {position} je v tomto pracovnom priestore už označený ako vytvorený pomocou AI a toto označenie zatiaľ nejde odstrániť. Ak ho chcete uverejniť, zaškrtnite „Obrázok {position} je vytvorený pomocou AI“, alebo použite iný obrázok.",
   "compose_error_fix": "Príspevok zatiaľ nemožno odoslať. Opravte nasledujúce a skúste to znova:",
@@ -126,7 +125,7 @@
   "compose_main_only": "{channel} uverejní iba hlavný príspevok.",
   "compose_tab_problems": "obsahuje chyby",
   "compose_check_content": "Skontrolujte obsah pre {channels}.",
-  "compose_error_empty_channel": "Pre {channel} napíšte text alebo pridajte obrázok.",
+  "compose_error_empty_channel": "Pre {channel} napíšte text alebo pridajte obrázok či video.",
   "compose_error_title_missing": "Doplňte názov pre {channel} ({network}).",
   "compose_error_board_missing": "Vyberte nástenku na Pintereste pre {channel}.",
   "compose_error_upload_channel": "Obrázok {position} pre {channel} sa nepodarilo nahrať.",
@@ -174,5 +173,29 @@
   "compose_brand_clear_of": "Zrušiť výber kanálov značky {name}",
   "compose_groups": "Pridať skupinu",
   "compose_group_add_of": "Pridať kanály zo skupiny {name}",
-  "compose_issue_group_changed": "Skupina, cez ktorú ste tento kanál vybrali, sa medzitým zmenila, preto sa kanál teraz považuje za vybraný ručne."
+  "compose_issue_group_changed": "Skupina, cez ktorú ste tento kanál vybrali, sa medzitým zmenila, preto sa kanál teraz považuje za vybraný ručne.",
+  "compose_text_placeholder": "Čo chcete povedať?",
+  "compose_image_details": "Podrobnosti obrázka {position}",
+  "compose_image_no_alt": "bez alternatívneho textu",
+  "compose_alt_badge": "ALT",
+  "compose_video_alt_hint": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Opíšte video pre ľudí, ktorí ho nevidia. Najviac {count} znak.",
+        "countPlural=few": "Opíšte video pre ľudí, ktorí ho nevidia. Najviac {count} znaky.",
+        "countPlural=many": "Opíšte video pre ľudí, ktorí ho nevidia. Najviac {count} znaku.",
+        "countPlural=*": "Opíšte video pre ľudí, ktorí ho nevidia. Najviac {count} znakov."
+      }
+    }
+  ],
+  "compose_preview_channel": "Kanál v náhľade",
+  "compose_out_label": "Uverejní sa",
+  "compose_out_now": "hneď",
+  "compose_out_queue": "v najbližšom voľnom termíne",
+  "compose_out_approved": "po schválení",
+  "compose_out_draft": "Zostane konceptom",
+  "compose_out_unset": "Čas ešte nie je vybraný",
+  "compose_consent_first": "Najprv dokončite nastavenia pre TikTok"
 }

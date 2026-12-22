@@ -3,9 +3,11 @@ import { type ComponentType, type ReactNode, useId } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
+import { Chat } from './chat.tsx';
 import { MediaGrid } from './media-grid.tsx';
 import type { CardProps, PreviewImage } from './parts.tsx';
 import { ProFeed } from './pro-feed.tsx';
+import { Reel } from './reel.tsx';
 import { ShortFeed } from './short-feed.tsx';
 
 export interface PreviewTarget {
@@ -21,22 +23,34 @@ export interface PreviewsProps {
   readonly targets: readonly PreviewTarget[];
   readonly empty?: ReactNode;
   readonly stacked?: boolean;
+  readonly bare?: boolean;
 }
 
 const CARDS: Partial<Record<Channel['preview'], ComponentType<CardProps>>> = {
   'short-feed': ShortFeed,
   'pro-feed': ProFeed,
   'media-grid': MediaGrid,
+  'vertical-video': Reel,
+  chat: Chat,
 };
+
+function cardFor({ channel, publishType }: PreviewTarget): ComponentType<CardProps> | undefined {
+  return publishType === 'reel' ? Reel : CARDS[channel.preview];
+}
 
 function aspectOf({ channel, publishType }: PreviewTarget) {
   return channel.postTypes.find((postType) => postType.id === publishType)?.imageAspect ?? null;
 }
 
-export default function Previews({ targets, empty = null, stacked = false }: PreviewsProps) {
+export default function Previews({
+  targets,
+  empty = null,
+  stacked = false,
+  bare = false,
+}: PreviewsProps) {
   const titleId = useId();
   const cards = targets.flatMap((target) => {
-    const Card = CARDS[target.channel.preview];
+    const Card = cardFor(target);
     if (Card === undefined) return [];
     return [
       <Card
@@ -53,11 +67,15 @@ export default function Previews({ targets, empty = null, stacked = false }: Pre
   if (cards.length === 0) return empty;
   return (
     <section className="flex flex-col gap-3" aria-labelledby={titleId}>
-      <h2 id={titleId} className="font-medium text-sm">
+      <h2 id={titleId} className={bare ? 'sr-only' : 'font-medium text-sm'}>
         {m.compose_preview_title()}
       </h2>
       <div
-        className={stacked ? 'grid grid-cols-[minmax(0,1fr)] gap-4' : 'grid gap-4 sm:grid-cols-2'}
+        className={
+          stacked
+            ? 'grid grid-cols-[minmax(0,1fr)] justify-items-center gap-4'
+            : 'grid gap-4 sm:grid-cols-2'
+        }
       >
         {cards}
       </div>

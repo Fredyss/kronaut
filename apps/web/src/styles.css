@@ -98,6 +98,11 @@
   @apply theme-dark;
 }
 
+@utility compose-frame {
+  --compose-head: 4rem;
+  --compose-pad: clamp(1.125rem, 4.5vw, 4.75rem);
+}
+
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --text-2xl: 1.75rem;

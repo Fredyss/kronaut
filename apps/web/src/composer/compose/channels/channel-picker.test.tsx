@@ -7,9 +7,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ApiClientContext } from '../../../base/api/client.ts';
 import { LocaleContext } from '../../../base/locale/context.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
+import { NO_MEDIA } from '../content/choice.ts';
 import { channel } from '../testing.tsx';
 import { ChannelsFieldset } from './channel-picker.tsx';
-import { NO_MEDIA } from './choice.ts';
 import type { Sources } from './group-picks.ts';
 
 afterEach(cleanup);
@@ -29,7 +29,7 @@ const CHANNELS = [
   { ...channel('acct_4', 'bluesky', 'Studio'), brandId: null },
 ] as unknown as readonly Channel[];
 
-function mount() {
+function mount(channels = CHANNELS) {
   const fetch = async (raw: Request | URL | string) =>
     (raw as Request).url.endsWith('/groups')
       ? Response.json({ items: [] })
@@ -41,7 +41,7 @@ function mount() {
     return (
       <ChannelsFieldset
         workspaceId="ws_1"
-        channels={CHANNELS}
+        channels={channels}
         failed={false}
         mediaFor={() => NO_MEDIA}
         customized={() => false}
@@ -83,5 +83,27 @@ describe('the channel picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear the channels of Acme' }));
     expect(checked('Acme on Bluesky')).toBe(false);
     expect(checked('Zeta on Bluesky')).toBe(true);
+  });
+
+  it('says once why several channels cannot be picked and ties the reason to each', async () => {
+    mount([
+      { ...channel('acct_1', 'bluesky', 'North'), status: 'needs_reauth' },
+      { ...channel('acct_2', 'bluesky', 'South'), status: 'needs_reauth' },
+      channel('acct_3', 'bluesky', 'West'),
+    ] as unknown as readonly Channel[]);
+    await screen.findByRole('heading', { name: 'No brand' });
+    const box = (name: RegExp) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
+    const north = box(/^North/);
+    const south = box(/^South/);
+    expect([north.disabled, south.disabled]).toEqual([true, true]);
+    const reasonId = north.getAttribute('aria-describedby');
+    expect(reasonId).not.toBeNull();
+    expect(south.getAttribute('aria-describedby')).toBe(reasonId);
+    const reason = document.getElementById(reasonId ?? '');
+    expect(reason?.textContent).toBe('Needs reconnecting');
+    expect(reason?.parentElement?.textContent).toContain('North and South');
+    expect(screen.getAllByText('Needs reconnecting')).toHaveLength(1);
+    const west = box(/^West/);
+    expect([west.disabled, west.getAttribute('aria-describedby')]).toEqual([false, null]);
   });
 });
