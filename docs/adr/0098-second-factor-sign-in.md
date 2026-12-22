@@ -1,17 +1,17 @@
 # ADR-0098: People sign in with a passkey, or a password plus a second factor
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
 - **Amends:**
   - [ADR-0028](0028-roles-and-the-approval-flag.md): re-authentication uses the second factor, and changes that give lasting access need it too. The 12 hours for approving a post stay.
-  - [ADR-0056](0056-least-privilege-global-tables-third-revision.md): two global tables and three entry points join the lists, three existing entry points change, and the app may update more columns on `sessions` and `users`.
+  - [ADR-0056](0056-least-privilege-global-tables-third-revision.md): two global tables and three entry points join the lists, two existing entry points change, and the app may update more columns on `sessions` and `users`.
   - [ADR-0084](0084-standing-approval-for-an-api-key.md) and [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): granting a standing approval and making any review link need the shorter window below; for the first and for a deciding link it replaces 12 hours.
   - [ADR-0095](0095-credential-broker.md) and [ADR-0096](0096-signed-publishing.md): "every passkey" enrolled on the broker means every sign-off passkey. A sign-in passkey is a different key and is enrolled in the app. Clearing a person's factors from the `cli` container is a third named exception to ADR-0095's rule for that container.
 - **Enforced by:** nothing yet. Planned:
   - database tests that a password alone opens no full session for a member who needs a second factor, and that a password reset removes no factor;
-  - a route test that fails for a route under a never-grantable action that neither asks for recent authentication nor is a named exemption;
+  - a route test that fails for a route that changes something under an action outside the grantable scopes and neither asks for recent authentication nor is a named exemption, plus tests for evergreen pools, for scheduling with a repeat and for the person's own password, address and factors;
   - TEN-04 to TEN-07 in `packages/db/test/privileges.sql` for the new tables and function.
 
 ## Decision
@@ -42,15 +42,15 @@
 
 **Recent authentication**
 
-- **Needed within the last 10 minutes** (a tuning value) for every change a session makes under an action no API key can hold (ADR-0027's never-grantable list), and for:
-  - evergreen pools and series, which keep acting after the session ends;
+- **Needed within the last 10 minutes** (a tuning value) for every change a session makes under an action outside ADR-0027's 15 grantable scopes, and for:
+  - starting an evergreen pool or a series, which keep acting after the session ends;
   - the person's own password, address and factors.
 - **The rule is the default, not a list of features.** So it covers channels and their brand and signature, saved texts, feeds, the shortener, keys, agents, webhooks, provider apps, members, policy, standing approvals and every review link, and a new setting falls under it from the start. An exemption is named in one file with its reason, and a test fails for any other route without the check.
-- **Exempt from the start:** approving a post, which keeps its 12 hours, and taking access away, below.
+- **Exempt from the start:** approving a post, which keeps its 12 hours, taking access away and stopping something, both below.
 - **With what:** a passkey, or the password plus a TOTP code. Only a person without a second factor uses the password alone.
 - **A recovery code** with the password counts for one thing only: enrolling or replacing the person's own factor. A sign-in with one opens a full session but starts neither the 10-minute window nor the 12 hours for approving.
 - **Changing the address** needs a second factor to be set up already. Otherwise a password alone could move the enrolment link to another mailbox. The new address applies only once a one-time link sent to it is opened. That link lives for an hour at most (a tuning value). A password reset or change, a factor change, a CLI clear, a newer request or a cancel link in the notice to the old address voids it. Where mail isn't set up, only the CLI changes an address.
-- **Never needed to take access away:** revoking a key or agent, disconnecting a channel or signing out. Removing one's own factor does need it.
+- **Never needed to take access away:** revoking a key or agent, disconnecting a channel or signing out. **Nor to stop something:** ending a series, taking a post out of an evergreen pool, pausing or deleting a feed, disabling or deleting a webhook. Removing one's own factor does need it.
 
 **Getting back in**
 
@@ -64,7 +64,7 @@
 **Guessing**
 
 - **Wrong passwords count per account and client address together,** also for addresses no account has. A looser count per account catches guessing from many addresses. Where the client address is unknown, only the count per account applies.
-- **Wrong second factors count per account,** and only after a correct password, so an outsider can't run that count up. After 100 wrong codes in a row, TOTP is switched off for the account and the person is mailed. A passkey sign-in, a recovery code or the CLI switches it back on. Wrong recovery codes count the same way, and then only a passkey, TOTP or the CLI helps.
+- **Wrong second factors count per account,** and only after a correct password, so an outsider can't run that count up. The person is mailed after 5 wrong codes, since someone else may know the password. After 100 wrong codes in a row, TOTP is switched off for the account and the person is mailed again. A full sign-in resets the count, so the early mail is what warns the person of an attacker who waits for that. A passkey sign-in, a recovery code or the CLI switches it back on. Wrong recovery codes count the same way, and then only a passkey, TOTP or the CLI helps. A switched-off factor still counts as set up everywhere: it never turns the account into one without a second factor.
 - **The wait grows to a cap of about a minute** and, for a password, never becomes a permanent lock. It never holds up a passkey sign-in or a session that is already open, where the limit of five failures stays.
 - **A newly enrolled factor starts with a clean count.**
 - **A TOTP code works once.**
@@ -76,11 +76,11 @@
 | `user_passkeys` | own rows only: `SELECT`, `INSERT`, `UPDATE` (name, sign counter, backup state, last use), `DELETE` |
 | `user_recovery_codes` | own rows only: `SELECT`, `INSERT`, `UPDATE` (used at), `DELETE` |
 | `sessions` | as today, plus `UPDATE` of how the session was authenticated and until when it may enrol a factor |
-| `users` | as today, plus `UPDATE` of when TOTP or recovery codes were switched off after too many failures |
+| `users` | as today, plus `UPDATE` of the failure counts, of when TOTP or recovery codes were switched off, and of a pending address change with its link's HMAC and expiry |
 | `auth_lookup_passkey` | `EXECUTE`: from a credential id to the user id and public key, before the actor is known |
-| `auth_login_lookup`, `auth_lookup_session` | the first also takes the current RP ID and returns whether the account has a second factor that counts, only factors for another host, or none; the second also returns how the session was opened |
+| `auth_login_lookup`, `auth_lookup_session` | the first also takes the current RP ID and returns whether the account has a second factor that counts, only factors that are switched off or for another host, or none; the second also returns how the session was opened |
 
-`kronaut_operator` gets `EXECUTE` on two new functions and no grant on the tables. Its `instance_mark_restored` also deletes every session. The new functions:
+`kronaut_operator` gets `EXECUTE` on two new functions and no grant on the tables. The new functions:
 
 - `second_factor_missing` takes the current RP ID and returns the id and address of each member who must have a second factor and has none that counts for the current host. The CLI adds instance admins from its config.
 - `second_factor_clear` deletes one person's passkeys, recovery codes, TOTP seed, sessions, failure counts and switched-off marks, voids a pending address change, and writes a `security_events` row.
@@ -92,7 +92,7 @@ The TOTP seed stays sealed (ADR-0021). The app checks codes until ADR-0095's bro
 **What it doesn't cover**
 
 - **A compromised app process or a stolen live session.** ADR-0096 bounds what the first may publish. Recent authentication keeps the second from gaining lasting access, but it can still do what needs none, such as scheduling a post under policy `none`. A session stolen within those 10 minutes can gain lasting access too.
-- **A restore** brings back factors, used recovery codes and TOTP seeds as the backup held them. The restore step ends every session, and the CLI tells the operator to have people check their factors.
+- **A restore** brings back factors, used recovery codes and TOTP seeds as the backup held them. It brings back old passwords too. The import itself ends every session, also for a backup older than this change, and the CLI tells the operator to have people check their factors and change a password that leaked since.
 - **A TOTP code can be phished** in real time. Only the passkey resists that, so the app offers it first.
 
 ## Why
