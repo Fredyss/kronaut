@@ -31,6 +31,7 @@ import {
 import {
   allowReviewers,
   asReviewer,
+  auditActionsOf,
   type Made,
   makeLink,
   opened,
@@ -120,6 +121,7 @@ describe('a reviewer deciding', () => {
     );
     expect(row).toMatchObject({ approver_kind: 'reviewer', reviewer_email_normalized: s.email });
     expect(row.otp_verified_at).toBeInstanceOf(Date);
+    expect((await auditActionsOf(s.link)).at(-1)?.action).toBe('review_link.decided');
   });
 
   it('rejects, and decides a request only once', async () => {

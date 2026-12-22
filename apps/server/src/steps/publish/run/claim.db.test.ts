@@ -171,6 +171,25 @@ describe('publish job', () => {
     });
   });
 
+  it.each([
+    ['disconnected', 'account_disconnected'],
+    ['needs_reauth', 'account_needs_reauth'],
+  ] as const)('sends nothing through a %s account (PUB-02)', async (status, reason) => {
+    const seeded = await seed();
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('social_accounts')
+        .set({ status })
+        .where('id', '=', seeded.accountId)
+        .execute(),
+    );
+    const calls = fake.calls.length;
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({ state: 'blocked', state_reason: reason });
+    expect(await attempts(seeded)).toHaveLength(0);
+    expect(fake.calls.length).toBe(calls);
+  });
+
   it('blocks a destination whose provider app is misconfigured', async () => {
     const app = await createApp('fake-client-misconfigured');
     const seeded = await seed({ appId: app });

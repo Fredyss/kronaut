@@ -135,7 +135,7 @@ describe('publish job', () => {
     ]);
   });
 
-  it('verifies an ambiguous public step and retries an ambiguous private one', async () => {
+  it('verifies an ambiguous public step and retries an ambiguous private one (PUB-01)', async () => {
     const after = await seed();
     fake.script({ kind: 'fail', error: { kind: 'ambiguous' }, at: 'after_public' });
     await publish(after);

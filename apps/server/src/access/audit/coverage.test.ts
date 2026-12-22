@@ -1,0 +1,217 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { renderOpenApi } from '../../openapi.ts';
+
+const SERVER = new URL('../../', import.meta.url);
+
+const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'access/audit/coverage.db.test.ts': {
+    'agent_auth.revoke': 'grant.revoked',
+    'agent_auth.token': 'grant.created',
+    'auth.login': 'auth.login_succeeded',
+    'comments.create': 'comment.created',
+    'media.update': 'media.updated',
+    'saved_texts.delete': 'saved_text.deleted',
+    'saved_texts.update': 'saved_text.updated',
+    'standing_approvals.grant': 'standing_approval.granted',
+    'standing_approvals.revoke': 'standing_approval.revoked',
+    'webhooks.rotate_secret': 'webhook_endpoint.secret_rotated',
+    'webhooks.test': 'webhook_endpoint.tested',
+  },
+  'access/channels/brand.db.test.ts': {
+    'channels.set_brand': 'channel.brand_updated',
+  },
+  'access/channels/chat/connect-chat.db.test.ts': {
+    'channels.connect_chat': 'channel.connected',
+  },
+  'access/channels/connect.db.test.ts': {
+    'channels.connect_callback': 'channel.reconnected',
+  },
+  'access/channels/disconnect.db.test.ts': {
+    'channels.disconnect': 'channel.disconnected',
+  },
+  'access/channels/selection/selection.db.test.ts': {
+    'channels.selection_confirm': 'channel.connected',
+  },
+  'access/channels/workspace-apps/bot-token.db.test.ts': {
+    'provider_apps.save_bot_token': 'provider_app.bot_token_replaced',
+  },
+  'access/channels/workspace-apps/workspace-apps.db.test.ts': {
+    'provider_apps.disable': 'provider_app.disabled',
+    'provider_apps.register': 'provider_app.registered',
+    'provider_apps.replace_secret': 'provider_app.secret_replaced',
+  },
+  'actors/cli/cli.db.test.ts': {
+    'auth.password_reset': 'user.password_reset',
+  },
+  'actors/destinations/actions.db.test.ts': {
+    'destinations.cancel': 'destination.canceled',
+    'destinations.mark_published': 'destination.marked_published',
+    'destinations.send_again': 'destination.resent',
+  },
+  'actors/destinations/return-to-draft.db.test.ts': {
+    'destinations.return_to_draft': 'destination.returned_to_draft',
+  },
+  'actors/evergreen/evergreen.db.test.ts': {
+    'evergreen.mark': 'evergreen.marked',
+    'evergreen.unmark': 'evergreen.unmarked',
+  },
+  'actors/media/library/library.db.test.ts': {
+    'media.clear_ai': 'media.ai_cleared',
+    'media.delete': 'media.deleted',
+  },
+  'actors/media/media.db.test.ts': {
+    'media.mark_ai': 'media.ai_marked',
+  },
+  'actors/meta/meta.db.test.ts': {
+    'meta.deauthorize': 'channel.deauthorized',
+    'meta.deletion': 'channel.data_deleted',
+  },
+  'actors/review-links/review-links.db.test.ts': {
+    'review_links.create': 'review_link.created',
+    'review_links.revoke': 'review_link.revoked',
+  },
+  'actors/review-links/reviewer/reviewer-comments.db.test.ts': {
+    'review.comment': 'comment.created',
+  },
+  'actors/review-links/reviewer/reviewer-decide.db.test.ts': {
+    'review.decide': 'review_link.decided',
+  },
+  'actors/review-links/reviewer/reviewer-session.db.test.ts': {
+    'review.code': 'review_link.code_issued',
+    'review.open': 'review_link.opened',
+    'review.verify': 'review_link.verified',
+  },
+  'actors/rss-feeds/routes.db.test.ts': {
+    'rss_feeds.create': 'rss_feed.created',
+    'rss_feeds.delete': 'rss_feed.deleted',
+    'rss_feeds.update': 'rss_feed.updated',
+  },
+  'actors/series/series.db.test.ts': {
+    'series.resume': 'series.resumed',
+    'series.stop': 'series.stopped',
+  },
+  'flow/posts/draft/delete.db.test.ts': {
+    'posts.delete': 'post.deleted',
+    'posts.duplicate': 'post.duplicated',
+  },
+  'flow/posts/schedule/cancel.db.test.ts': {
+    'posts.cancel': 'destination.canceled',
+  },
+  'flow/posts/schedule/signature.db.test.ts': {
+    'channels.set_signature': 'channel.signature_updated',
+  },
+  'identity/auth/grants/grants.db.test.ts': {
+    'grants.create': 'grant.created',
+    'grants.revoke': 'grant.revoked',
+  },
+  'identity/auth/oauth/connected/connected.db.test.ts': {
+    'agent_auth.connected_revoke': 'grant.revoked',
+  },
+  'identity/auth/password-change.db.test.ts': {
+    'auth.password_change': 'user.password_changed',
+  },
+  'identity/auth/reauth.db.test.ts': {
+    'auth.reauthenticate': 'auth.reauthenticated',
+  },
+  'identity/webhooks/endpoints/endpoints.db.test.ts': {
+    'webhooks.create': 'webhook_endpoint.created',
+    'webhooks.delete': 'webhook_endpoint.deleted',
+    'webhooks.update': 'webhook_endpoint.updated',
+  },
+  'policy/approval-policy/policy-routes.db.test.ts': {
+    'approvals.brand_policy_delete': 'approvals.brand_policy_delete',
+    'approvals.brand_policy_update': 'approvals.brand_policy_update',
+    'approvals.policy_update': 'approvals.policy_update',
+  },
+  'records/short-links/routes.db.test.ts': {
+    'channels.set_shorten_links': 'channel.shorten_links_updated',
+    'link_shortener.connect': 'link_shortener.connected',
+    'link_shortener.remove': 'link_shortener.removed',
+    'link_shortener.update': 'link_shortener.updated',
+  },
+  'steps/brands/brands.db.test.ts': {
+    'brands.create': 'brand.created',
+    'brands.update': 'brand.updated',
+  },
+  'steps/groups/groups.db.test.ts': {
+    'groups.add_channel': 'account_group.channel_added',
+    'groups.create': 'account_group.created',
+    'groups.delete': 'account_group.deleted',
+    'groups.remove_channel': 'account_group.channel_removed',
+    'groups.update': 'account_group.renamed',
+  },
+  'steps/queue/queue.db.test.ts': {
+    'channels.queue_update': 'channel.queue_updated',
+  },
+  'steps/saved-texts/saved-texts.db.test.ts': {
+    'saved_texts.create': 'saved_text.created',
+  },
+  'steps/tags/tags.db.test.ts': {
+    'posts.tags_replace': 'post.tags_changed',
+    'tags.create': 'tag.created',
+    'tags.delete': 'tag.deleted',
+    'tags.update': 'tag.updated',
+  },
+};
+
+const NOT_RECORDED: Readonly<Record<string, string>> = {
+  'agent_auth.consent': 'issues a short-lived code; agent_auth.token records the grant',
+  'agent_auth.register': 'registers a client that can do nothing until a person connects it',
+  'auth.logout': "ends only the caller's own session",
+  'auth.me_update': "changes only the caller's own name or language",
+  'channels.connect_start': 'changes nothing until the callback connects the channel',
+  'channels.selection_cancel': 'drops a pending choice before any channel exists',
+  'mcp.endpoint': 'runs other routes, which record their own writes',
+  'media.import_create': 'adds a file, whose row keeps who added it',
+  'media.upload': 'adds a file, whose row keeps who added it',
+  'media.video_complete': 'adds a file, whose row keeps who added it',
+  'media.video_part': 'is one part of a file that is not in the library yet',
+  'media.video_upload': 'starts a file that is not in the library yet',
+  'notifications.mark_read': "changes only the caller's own inbox",
+  'notifications.preferences_update': "changes only the caller's own mails",
+  'posts.create': 'writes a draft, whose row and revisions keep the author',
+  'posts.import_check': 'checks a file and saves no post',
+  'posts.update': 'writes a draft, whose row and revisions keep the author',
+};
+
+const GAPS: Readonly<Record<string, string>> = {
+  'approvals.decide': 'https://github.com/Fredyss/kronaut/issues/362',
+  'approvals.withdraw': 'https://github.com/Fredyss/kronaut/issues/362',
+  'posts.import': 'https://github.com/Fredyss/kronaut/issues/362',
+  'posts.request_approval': 'https://github.com/Fredyss/kronaut/issues/362',
+  'posts.reschedule': 'https://github.com/Fredyss/kronaut/issues/362',
+  'posts.schedule': 'https://github.com/Fredyss/kronaut/issues/362',
+  'posts.unschedule': 'https://github.com/Fredyss/kronaut/issues/362',
+};
+
+const WRITING_GETS = ['channels.connect_callback'];
+
+function writingRoutes(): string[] {
+  const { paths } = JSON.parse(renderOpenApi()) as {
+    paths: Record<string, Record<string, { operationId: string }>>;
+  };
+  return Object.values(paths)
+    .flatMap((path) => Object.entries(path))
+    .filter(([method, { operationId }]) => method !== 'get' || WRITING_GETS.includes(operationId))
+    .map(([, { operationId }]) => operationId);
+}
+
+describe('audit_coverage of every writing route (AUD-01)', () => {
+  it('says for each route what it records, or why it records nothing', () => {
+    const listed = [
+      ...Object.values(RECORDED).flatMap((routes) => Object.keys(routes)),
+      ...Object.keys(NOT_RECORDED),
+      ...Object.keys(GAPS),
+    ];
+    expect(listed.toSorted()).toEqual(writingRoutes().toSorted());
+  });
+
+  it.each(Object.entries(RECORDED))('finds each recorded action in %s', (file, routes) => {
+    const path = new URL(file, SERVER);
+    expect(existsSync(path)).toBe(true);
+    const source = readFileSync(path, 'utf8');
+    const unchecked = Object.values(routes).filter((action) => !source.includes(`'${action}'`));
+    expect(unchecked).toEqual([]);
+  });
+});

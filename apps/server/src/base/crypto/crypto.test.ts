@@ -4,7 +4,7 @@ import { constantTimeEqual, hmacToken, purposeKey, randomToken, TOKEN_PREFIX } f
 const SECRET = new Uint8Array(32).fill(1);
 
 describe('purposeKey', () => {
-  it('derives a distinct 32-byte key per purpose', () => {
+  it('derives a distinct 32-byte key per purpose (AUTH-04)', () => {
     const session = purposeKey(SECRET, 'session-token/v1');
     const review = purposeKey(SECRET, 'review-token/v1');
     expect(session).toHaveLength(32);

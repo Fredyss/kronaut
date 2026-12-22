@@ -346,7 +346,7 @@ describe('input and output parsing', () => {
     expect(wrongType.status).toBe(415);
   });
 
-  it('strips unknown response keys', async () => {
+  it('strips unknown response keys (AUTH-02)', async () => {
     const { app } = setup();
     const response = await app.request('/v1/probe/echo', json(JSON.stringify({ text: 'hi' })));
     expect(response.status).toBe(200);

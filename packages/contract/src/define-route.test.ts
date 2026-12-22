@@ -231,7 +231,7 @@ describe('action', () => {
     expect(() => make({ auth: 'public', action: 'posts:read' })).toThrow(/action null/);
   });
 
-  it('requires a known action on every other route', () => {
+  it('requires a known action on every other route (AUTH-02)', () => {
     expect(make({ auth: 'session', action: 'posts:read' }).action).toBe('posts:read');
     expect(make({ auth: ['session', 'grant'], action: 'posts:draft' }).action).toBe('posts:draft');
     expect(make({ auth: 'reviewer', action: 'approvals:decide' }).action).toBe('approvals:decide');

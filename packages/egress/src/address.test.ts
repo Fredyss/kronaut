@@ -124,7 +124,7 @@ const IPV6_JUST_OUTSIDE: readonly string[] = [
   '3fff:1000:ffff::1',
 ];
 
-describe('isPublicAddress', () => {
+describe('isPublicAddress (NET-01)', () => {
   describe.each(IPV4_RANGES)('ipv4 %s', (_cidr, first, last) => {
     it('rejects the first and last address of the range', () => {
       expect(isPublicAddress(first)).toBe(false);

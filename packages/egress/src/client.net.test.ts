@@ -49,7 +49,7 @@ async function expectEgress(promise: Promise<unknown>, code: EgressErrorCode): P
   throw new Error('expected the promise to reject');
 }
 
-describe('default dispatcher against real sockets', () => {
+describe('default dispatcher against real sockets (NET-01)', () => {
   it('blocks a hostname that resolves to loopback before connecting', async () => {
     const resolver: Resolver = async () => [{ address: '127.0.0.1', family: 4 }];
     const client = createHttpClient(policy(), { resolver });

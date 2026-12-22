@@ -1,5 +1,7 @@
 # Security acceptance tests
 
+An id counts as covered when the title of a test names it, such as `it('… (TEN-02)')`; in `packages/db/test/*.sql` the label of a check does the same. `tools/lint/security-tests.test.ts` fails `pnpm check` when no test names an id. An id whose test is still being built stands in its `WAITING` list with a link to that work, and leaves the list with the change that adds the test. The check reads titles only, so whether a test proves its id is for the review.
+
 - **Tenancy:**
   - `TEN-01 idor_generated` (every id-param route/tool, B→A gets 404)
   - `TEN-02 cross_ref_db_reject` (composite FKs on groups, destinations, locations)
@@ -53,10 +55,10 @@
   - `NET-03 webhook_url_guard` (an endpoint URL that resolves to a loopback, private, CGNAT, link-local, metadata, unique-local, mapped or NAT64 address fails as `blocked_address` with nothing sent, also when only one answer is private; every delivery resolves again; http, IP literals, other ports and credentials are refused at save time and by egress; no redirects)
   - `FILE-01 upload_polyglot_and_traversal`
   - `HOOK-01 inbound_webhook_forge_replay`
-- **CI:** `CI-01 fork_pr_no_secrets`
+- **CI:** `CI-01 fork_pr_no_secrets` (no workflow a fork can start reads a secret, writes with its token, or uses an environment or a self-hosted runner)
 - **Audit:**
-  - `AUD-01 audit_coverage`
-  - `AUD-02 audit_immutability_and_seal`
+  - `AUD-01 audit_coverage` (every route that writes is listed with the action it records and the test that asserts it, or with the reason it records nothing)
+  - `AUD-02 audit_immutability_and_seal` (the seal half waits for the job that fills `audit_seals`)
 - **Rate limits:**
   - `RL-01 per_principal_limits` (XFF ignored; a bucket per API key with its own `rate_limit_per_min`, 429 with `Retry-After`, refill over time, sessions unlimited)
   - `RL-02 public_ip_limits` (one bucket per client address and route family, so login can't starve OAuth or the Meta callbacks; probes excluded; `CF-Connecting-IP` only behind the Access gate; no per-IP bucket on a non-public socket address; IPv6 by /64; no raw address stored)

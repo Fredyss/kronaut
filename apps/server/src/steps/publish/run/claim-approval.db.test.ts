@@ -15,7 +15,7 @@ import {
   stopHarness,
   workspaceId,
 } from '../testing/harness.ts';
-import type { Seeded } from '../testing.ts';
+import { SEED_TEXT, type Seeded } from '../testing.ts';
 
 let test: TestDatabase;
 
@@ -114,6 +114,22 @@ async function editorSeed(): Promise<Seeded> {
   return seeded;
 }
 
+async function tamperText(seeded: Seeded, text: string): Promise<void> {
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    const { numUpdatedRows } = await trx
+      .updateTable('post_revisions')
+      .set({
+        snapshot: sql`jsonb_set(snapshot, '{variants,0,items,0,doc,content,0,content,0,text}',
+                                to_jsonb(${text}::text), false)`,
+      })
+      .where('post_id', '=', seeded.postId)
+      .where(sql<boolean>`snapshot::text like ${`%${SEED_TEXT}%`}`)
+      .executeTakeFirst();
+    expect(numUpdatedRows).toBe(1n);
+  });
+}
+
 const OTHER_HASH = Buffer.alloc(32, 7);
 
 describe('scheduling permission at the claim', () => {
@@ -150,6 +166,20 @@ describe('scheduling permission at the claim', () => {
       approved_scheduled_local: null,
       approved_scheduled_tz: null,
       approved_tolerance_min: null,
+    });
+    expect(fake.calls.length).toBe(calls);
+  });
+
+  it('rehashes the frozen content, so text changed in the database is never sent (APR-02)', async () => {
+    const seeded = await seed();
+    await bindRequest(seeded, { state: 'approved' });
+    await tamperText(seeded, 'Tampered');
+    const calls = fake.calls.length;
+    await publish(seeded);
+    expect(await destination(seeded)).toMatchObject({
+      state: 'draft',
+      state_reason: 'approval_voided',
+      approval_request_id: null,
     });
     expect(fake.calls.length).toBe(calls);
   });

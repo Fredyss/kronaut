@@ -131,7 +131,7 @@ describe('createMediaServer', () => {
     expect(response.status).toBe(200);
   });
 
-  it('never resolves traversal attempts', async () => {
+  it('never resolves traversal attempts (FILE-01)', async () => {
     const query = signed(jpegKey).slice(signed(jpegKey).indexOf('?'));
     for (const path of [
       `/m/..%2f..%2f${jpegKey}`,
@@ -164,7 +164,7 @@ describe('createMediaServer', () => {
     await expectBareNotFound(await app.request(signed(keyFor(randomBytes(8)))));
   });
 
-  it('refuses to serve stored bytes that are not an allowlisted image', async () => {
+  it('refuses to serve stored bytes that are not an allowlisted image (FILE-01)', async () => {
     const html = new TextEncoder().encode('<!doctype html><script>alert(1)</script>');
     const htmlKey = keyFor(html);
     await store.put(htmlKey, html);
@@ -172,7 +172,7 @@ describe('createMediaServer', () => {
     await expectBareNotFound(await app.request(signed(htmlKey), { method: 'HEAD' }));
   });
 
-  it('does not follow a symlink planted in the store', async () => {
+  it('does not follow a symlink planted in the store (FILE-01)', async () => {
     const target = join(root, 'outside.jpg');
     await writeFile(target, jpeg);
     const linkKey = keyFor(randomBytes(8));
