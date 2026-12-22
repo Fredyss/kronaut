@@ -214,6 +214,20 @@ describe('links beside other text', () => {
     expect(reasonsOf(text)[0]).toEqual(['evil.com', 'credentials']);
   });
 
+  it.each([
+    'https://bank.sk登录.com/a',
+    'https://bank.sk登录.com:443/a',
+    'https://bank.sk登录.com\\a',
+    'https://bank.sk登录.c%6fm/a',
+  ])('lists where %s leads, not only the name it starts with', (text) => {
+    expect(hosts(text)).toContain(new URL('https://bank.sk登录.com').host);
+  });
+
+  it('flags the real host when a port follows a name before the @', () => {
+    const { host } = new URL('https://bank.sk登录.com');
+    expect(reasonsOf('https://x@bank.sk登录.com:443/a')).toContainEqual([host, 'credentials']);
+  });
+
   const BETWEEN = [
     ...' \n\t.,;:!?-_~*|/\\()[]{}<>"\'`^=+&%$#•→←·…–—„“”‘’«»›、。，：⁄∕／★™©€№½١שعกक한あ漢αбñ👉',
   ].concat(
@@ -232,6 +246,9 @@ describe('links beside other text', () => {
     (c: string) => `x${c}evil.com`,
     (c: string) => `evil.com${c}bank.com/a`,
     (c: string) => `https://bank.com${c}evil.com/x`,
+    (c: string) => `https://bank.com${c}evil.com:443/x`,
+    (c: string) => `https://bank.com${c}evil.com\\x`,
+    (c: string) => `https://bank.com${c}evil.c%6fm/x`,
     (c: string) => `https://bank.com${c}@evil.com`,
     (c: string) => `https://${c}evil.com`,
     (c: string) => `https://bank.com/${c}evil.com/x`,

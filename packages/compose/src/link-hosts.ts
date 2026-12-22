@@ -128,8 +128,8 @@ function readUrl(url: string): LinkHost {
 // Some networks link everything up to the next space, so the host can go on past the character where the sentence seems to.
 function widestHost(url: string): string[] {
   const body = url.replace(SCHEME, '').replace(EXTRA_SLASHES, '');
-  const whole = trimSentence(body.slice(0, cutAt(body, /[/?#]/)));
-  return endsInTld(whole) ? [whole] : [];
+  const whole = trimSentence(body.slice(0, cutAt(body, /[/\\?#]/)));
+  return endsInTld(resolve(whole) ?? '') ? [whole] : [];
 }
 
 function readAuthority(authority: string): LinkHost {
