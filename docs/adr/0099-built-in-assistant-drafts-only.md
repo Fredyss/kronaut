@@ -17,11 +17,11 @@ Kronaut gets an assistant of its own for people who bring no agent. From a short
 - **The member's own limits hold.** The context holds only what the asking member may read, and a save is authorized as that member, with their current role and resource scope, before it is written as the grant.
 - **That grant can only draft.** It has no token, so nothing outside the server can use it. It never gets `posts:submit`, `posts:schedule` or `posts:cancel`, and never a standing approval ([ADR-0084](0084-standing-approval-for-an-api-key.md)).
 - **The output is untrusted.** It is shown as plain text and passes the same checks as text from any agent. No link or image in it is loaded.
-- **Off by default.** It runs only after the operator sets a model key and an owner or admin turns it on for the workspace, on a screen that says what is sent and to whom.
+- **Off by default.** It runs only after the operator sets a model key and an owner or admin turns it on for the workspace, on a screen that says what is sent and to whom. That yes covers the named company and the listed kinds of data. When either changes, the assistant is off for the workspace until an owner or admin confirms again; another model from the same company needs no new yes.
 - **What the model gets:** the brief, the brand's stored data, the chosen channels' names and limits, free queue times, recent post texts and the images the person picked. Never credentials, members' personal data or another workspace's data. Prompts and answers are not logged, and an unsaved proposal is kept only as long as a safe resend needs it.
 - **One model key per instance.** It is the operator's secret, held by the app like the SMTP password, not a workspace secret under [ADR-0095](0095-credential-broker.md). The operator pays and can set a monthly cap for the whole instance, checked before each call. It protects their bill and is not an entitlement: the AI check of [ADR-0019](0019-entitlements-boundary.md) stays per organization and unlimited when self-hosted.
 
-The vendor, the model and the size of the cap stay two-way doors.
+The vendor, the model and the size of the cap stay two-way doors for the operator; a new vendor still needs each workspace's yes.
 
 **Known limits,** both the same for any agent's text today:
 - When a person changes the text after a revision was recorded, for example after a rejected request, the new text counts as theirs. Under policy `none` it then needs no approval.
