@@ -501,6 +501,19 @@
 /** @typedef {{}} Tiktok_UnreachableInputs */
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
+/** @typedef {{}} Warning_DirectionInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
+/** @typedef {{}} Warning_IncompleteInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_CredentialsInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_EncodedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_IpInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_LookalikeInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MalformedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MaskedInputs */
+/** @typedef {{}} Warning_LinksInputs */
+/** @typedef {{}} Warning_SettingsInputs */
+/** @typedef {{}} Warning_TitleInputs */
 /** @typedef {{}} Workspace_LabelInputs */
 /** @typedef {{}} Write_RetryInputs */
 /** @typedef {{}} Write_Retry_SafeInputs */
@@ -2620,6 +2633,63 @@ export const tiktok_your_brand = /** @type {(inputs: Tiktok_Your_BrandInputs) =>
 
 export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Propagujete sebe nebo vlastní firmu.`)
+};
+
+export const warning_direction = /** @type {(inputs: Warning_DirectionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skryté značky mění pořadí, ve kterém se text zobrazuje. Může se číst jinak, než je napsaný.`)
+};
+
+export const warning_hidden = /** @type {(inputs: Warning_HiddenInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`V textu je ${i?.count} znak, který není vidět.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`V textu jsou ${i?.count} znaky, které nejsou vidět.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`V textu je ${i?.count} znaku, který není vidět.`);
+	if (countPlural === "other") return /** @type {LocalizedString} */ (`V textu je ${i?.count} znaků, které nejsou vidět.`);
+	return /** @type {LocalizedString} */ ("warning_hidden");
+};
+
+export const warning_hidden_text = /** @type {(inputs: Warning_Hidden_TextInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Je v nich napsáno: ${i?.text}`)
+};
+
+export const warning_incomplete = /** @type {(inputs: Warning_IncompleteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Část obsahu se nepodařilo zkontrolovat. Přečtěte si ho pozorně.`)
+};
+
+export const warning_link_credentials = /** @type {(inputs: Warning_Link_CredentialsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: adresa začíná jiným názvem, ale vede sem.`)
+};
+
+export const warning_link_encoded = /** @type {(inputs: Warning_Link_EncodedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: adresa je zapsaná v kódu a může se zobrazit jako jiný název.`)
+};
+
+export const warning_link_ip = /** @type {(inputs: Warning_Link_IpInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: odkaz vede na číselnou adresu místo názvu webu.`)
+};
+
+export const warning_link_lookalike = /** @type {(inputs: Warning_Link_LookalikeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: adresa obsahuje znaky, které se podobají jiným písmenům.`)
+};
+
+export const warning_link_malformed = /** @type {(inputs: Warning_Link_MalformedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: adresa je zapsaná chybně a může vést jinam.`)
+};
+
+export const warning_link_masked = /** @type {(inputs: Warning_Link_MaskedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: text odkazu uvádí jiný web.`)
+};
+
+export const warning_links = /** @type {(inputs: Warning_LinksInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkazy vedou na:`)
+};
+
+export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavení sítě, které tato stránka nezobrazuje, obsahuje odkaz nebo skryté znaky. Zeptejte se na ně odesílatele.`)
+};
+
+export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkontrolujte před rozhodnutím`)
 };
 
 export const workspace_label = /** @type {(inputs: Workspace_LabelInputs) => LocalizedString} */ () => {

@@ -4,6 +4,10 @@ import * as z from 'zod';
 import { iso, plainLocal } from '../../base/http/time.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { consentSchemaOf } from '../../policy/approval-policy/consent/consent-settings.ts';
+import {
+  loadRequestWarnings,
+  RequestWarningsSchema,
+} from '../../records/frozen-content/warnings.ts';
 import { isOwnRequest, requesterSponsor } from './requester.ts';
 
 const Instant = z.iso.datetime();
@@ -51,6 +55,9 @@ export const ApprovalRequestSchema = z.object({
       userId: z.string().nullable(),
       createdAt: Instant,
     }),
+  ),
+  warnings: RequestWarningsSchema.nullable().describe(
+    'What to look at in the frozen content before deciding; null once the request is closed. A warning never blocks an approval.',
   ),
 });
 
@@ -147,6 +154,8 @@ export async function readRequests(
     workspaceId,
     rows.map((row) => row.id),
   );
+  const open = rows.filter((row) => row.state === 'open').map((row) => row.id);
+  const warnings = await loadRequestWarnings(trx, workspaceId, open);
   return rows.map((row) =>
     ApprovalRequestSchema.parse({
       id: encodePublicId('approvalRequest', row.id),
@@ -176,6 +185,7 @@ export async function readRequests(
           userId: d.user_id === null ? null : encodePublicId('user', d.user_id),
           createdAt: iso(d.created_at),
         })),
+      warnings: warnings.get(row.id)?.member ?? null,
     }),
   );
 }

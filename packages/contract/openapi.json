@@ -1717,6 +1717,94 @@
                                   "requestId": {
                                     "type": "string"
                                   },
+                                  "warnings": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "complete": {
+                                            "description": "False when the frozen content of a destination could not be read, so these warnings miss it.",
+                                            "type": "boolean"
+                                          },
+                                          "hiddenCharacters": {
+                                            "description": "How many characters of the text a reader cannot see.",
+                                            "maximum": 9007199254740991,
+                                            "minimum": 0,
+                                            "type": "integer"
+                                          },
+                                          "hiddenText": {
+                                            "description": "The text spelled in invisible tag characters, when there is any.",
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "links": {
+                                            "description": "Every host the content links to, the suspicious ones first.",
+                                            "items": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "host": {
+                                                  "description": "The host the link leads to, in its ASCII form.",
+                                                  "type": "string"
+                                                },
+                                                "reasons": {
+                                                  "description": "Why the link looks suspicious; empty when nothing about it does.",
+                                                  "items": {
+                                                    "enum": [
+                                                      "credentials",
+                                                      "ip_address",
+                                                      "lookalike",
+                                                      "encoded",
+                                                      "masked",
+                                                      "malformed"
+                                                    ],
+                                                    "type": "string"
+                                                  },
+                                                  "type": "array"
+                                                },
+                                                "typed": {
+                                                  "description": "The host as written in the text, when it differs from host.",
+                                                  "type": [
+                                                    "string",
+                                                    "null"
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "host",
+                                                "typed",
+                                                "reasons"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "settings": {
+                                            "description": "Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls.",
+                                            "type": "boolean"
+                                          },
+                                          "textDirection": {
+                                            "description": "Whether control characters can show the text in another order than it is written.",
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": [
+                                          "complete",
+                                          "hiddenCharacters",
+                                          "hiddenText",
+                                          "textDirection",
+                                          "links",
+                                          "settings"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "What to look at in the frozen content before deciding. A warning never blocks an approval."
+                                  },
                                   "yourDecision": {
                                     "anyOf": [
                                       {
@@ -1739,7 +1827,8 @@
                                   "destinationIds",
                                   "needsConsent",
                                   "creatorVoted",
-                                  "yourDecision"
+                                  "yourDecision",
+                                  "warnings"
                                 ],
                                 "type": "object"
                               },
@@ -4339,6 +4428,89 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "warnings": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "complete": {
+                              "description": "False when the frozen content of a destination could not be read, so these warnings miss it.",
+                              "type": "boolean"
+                            },
+                            "hiddenCharacters": {
+                              "description": "How many characters of the text a reader cannot see.",
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "hiddenText": {
+                              "description": "The text spelled in invisible tag characters, when there is any.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "links": {
+                              "description": "Every host the content links to, the suspicious ones first.",
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "host": {
+                                    "description": "The host the link leads to, in its ASCII form.",
+                                    "type": "string"
+                                  },
+                                  "reasons": {
+                                    "description": "Why the link looks suspicious; empty when nothing about it does.",
+                                    "items": {
+                                      "enum": [
+                                        "credentials",
+                                        "ip_address",
+                                        "lookalike",
+                                        "encoded",
+                                        "masked",
+                                        "malformed"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "typed": {
+                                    "description": "The host as written in the text, when it differs from host.",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "host",
+                                  "typed",
+                                  "reasons"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "textDirection": {
+                              "description": "Whether control characters can show the text in another order than it is written.",
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "complete",
+                            "hiddenCharacters",
+                            "hiddenText",
+                            "textDirection",
+                            "links"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What to look at in the frozen content before deciding; null once the request is closed. A warning never blocks an approval."
                     }
                   },
                   "required": [
@@ -4353,7 +4525,8 @@
                     "createdAt",
                     "resolvedAt",
                     "destinations",
-                    "decisions"
+                    "decisions",
+                    "warnings"
                   ],
                   "type": "object"
                 }
@@ -4602,6 +4775,89 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "warnings": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "complete": {
+                              "description": "False when the frozen content of a destination could not be read, so these warnings miss it.",
+                              "type": "boolean"
+                            },
+                            "hiddenCharacters": {
+                              "description": "How many characters of the text a reader cannot see.",
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            "hiddenText": {
+                              "description": "The text spelled in invisible tag characters, when there is any.",
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "links": {
+                              "description": "Every host the content links to, the suspicious ones first.",
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "host": {
+                                    "description": "The host the link leads to, in its ASCII form.",
+                                    "type": "string"
+                                  },
+                                  "reasons": {
+                                    "description": "Why the link looks suspicious; empty when nothing about it does.",
+                                    "items": {
+                                      "enum": [
+                                        "credentials",
+                                        "ip_address",
+                                        "lookalike",
+                                        "encoded",
+                                        "masked",
+                                        "malformed"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "typed": {
+                                    "description": "The host as written in the text, when it differs from host.",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "host",
+                                  "typed",
+                                  "reasons"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "textDirection": {
+                              "description": "Whether control characters can show the text in another order than it is written.",
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "complete",
+                            "hiddenCharacters",
+                            "hiddenText",
+                            "textDirection",
+                            "links"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What to look at in the frozen content before deciding; null once the request is closed. A warning never blocks an approval."
                     }
                   },
                   "required": [
@@ -4616,7 +4872,8 @@
                     "createdAt",
                     "resolvedAt",
                     "destinations",
-                    "decisions"
+                    "decisions",
+                    "warnings"
                   ],
                   "type": "object"
                 }
@@ -15657,6 +15914,89 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "warnings": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "complete": {
+                                    "description": "False when the frozen content of a destination could not be read, so these warnings miss it.",
+                                    "type": "boolean"
+                                  },
+                                  "hiddenCharacters": {
+                                    "description": "How many characters of the text a reader cannot see.",
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "hiddenText": {
+                                    "description": "The text spelled in invisible tag characters, when there is any.",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "links": {
+                                    "description": "Every host the content links to, the suspicious ones first.",
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "host": {
+                                          "description": "The host the link leads to, in its ASCII form.",
+                                          "type": "string"
+                                        },
+                                        "reasons": {
+                                          "description": "Why the link looks suspicious; empty when nothing about it does.",
+                                          "items": {
+                                            "enum": [
+                                              "credentials",
+                                              "ip_address",
+                                              "lookalike",
+                                              "encoded",
+                                              "masked",
+                                              "malformed"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "typed": {
+                                          "description": "The host as written in the text, when it differs from host.",
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "host",
+                                        "typed",
+                                        "reasons"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "textDirection": {
+                                    "description": "Whether control characters can show the text in another order than it is written.",
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "complete",
+                                  "hiddenCharacters",
+                                  "hiddenText",
+                                  "textDirection",
+                                  "links"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What to look at in the frozen content before deciding; null once the request is closed. A warning never blocks an approval."
                           }
                         },
                         "required": [
@@ -15671,7 +16011,8 @@
                           "createdAt",
                           "resolvedAt",
                           "destinations",
-                          "decisions"
+                          "decisions",
+                          "warnings"
                         ],
                         "type": "object"
                       },

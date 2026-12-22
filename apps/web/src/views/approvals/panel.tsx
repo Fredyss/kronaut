@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { ContentWarnings } from '../../base/ui/content-warnings.tsx';
 import {
   approvalPolicyQuery,
   approvalRequired,
@@ -93,6 +94,7 @@ export function ApprovalSection({ workspaceId, post }: { workspaceId: string; po
     <section className="flex flex-col gap-3 rounded-xl border p-4">
       <h2 className="font-medium text-lg">{m.approval_title()}</h2>
       <RequestSummary request={request} meId={me.user.id} />
+      {request.warnings === null ? null : <ContentWarnings warnings={request.warnings} />}
       <RequestActions scope={scope} post={post} request={request} viewer={viewer} />
     </section>
   );

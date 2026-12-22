@@ -60,9 +60,13 @@ function asciiTld(host: string): string | undefined {
   }
 }
 
+export function hasKnownTld(host: string): boolean {
+  return KNOWN_TLDS.has(asciiTld(host) ?? '');
+}
+
 function linked([, schemeHost, bare]: RegExpExecArray, url: string): boolean {
   if (bare !== undefined && /^www\./i.test(bare)) return true;
-  if (!KNOWN_TLDS.has(asciiTld(schemeHost ?? bare ?? '') ?? '')) return false;
+  if (!hasKnownTld(schemeHost ?? bare ?? '')) return false;
   const countryOnly = bare !== undefined && /^[^.]+\.(?!co$|tv$)[a-z]{2}$/i.test(bare);
   return !countryOnly || /^(?::\d{1,5})?\//.test(url.slice(bare.length));
 }
