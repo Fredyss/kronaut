@@ -2,15 +2,17 @@
 
 The order of work comes from the [Goal](../GOAL.md), not from the Status section or the phase lists below. The phases record what exists; "Feature parity" is the old name of Phase 2 and no longer a target.
 
-## Status (2026-12-11)
+## Status (2026-12-22)
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
 - **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3.
 - **Built for Outcome 1:** the MCP planning tools (#233), the Connect-an-agent screen with its first-run checklist (#234), and the proof judge with its fixed brief (#237, #238; [Agent proof run](../guides/agent-proof-run.md)).
 - **Next:** the first-release proof runs from [Goal, What counts as proof](../GOAL.md#what-counts-as-proof). The owner picks two proof networks, connects their test channels and grants the standing approvals; then two agents from different vendors run the brief, and the judge scores each run.
-- **Decided, not built:** review links ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)).
-- **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187); webhooks, API keys and MCP; MCP OAuth sign-in for chat apps (ADR-0088), where whether Meta Muse can connect is still unchecked. Every provider stays `experimental` until it has run live.
-- **Phase 2 still open:** TikTok, Reddit, LinkedIn Page, Google Business Profile; review links; AI; the audit seal job.
+- **Built since:** review links with an email code, comments and decisions ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)); TikTok with a person's consent ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)).
+- **Being built:** sign-in with a second factor ([ADR-0098](../adr/0098-second-factor-sign-in.md), #350), starting with attempt limits.
+- **Decided, not built:** the audit seal job ([ADR-0015](../adr/0015-insert-only-audit-log.md), #352), the credential broker ([ADR-0095](../adr/0095-credential-broker.md), #354), signed publishing on top of it ([ADR-0096](../adr/0096-signed-publishing.md), #355), the built-in assistant ([ADR-0099](../adr/0099-built-in-assistant-drafts-only.md), #356), the merge gate for agent work ([ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md), #357) and entitlements ([ADR-0019](../adr/0019-entitlements-boundary.md), #359).
+- **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187), TikTok; webhooks, API keys and MCP; MCP OAuth sign-in for chat apps (ADR-0088), where whether Meta Muse can connect is still unchecked. Every provider stays `experimental` until it has run live.
+- **Phase 2 still open:** Reddit, LinkedIn Page, Google Business Profile; AI; the audit seal job.
 
 **Phase 0: Spine** (gate: **Bluesky + Instagram** image/carousel publish end-to-end, ADR-0017; fallback Bluesky + Mastodon if Meta access is blocked for more than 2 weeks)
 
@@ -48,17 +50,17 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 **Phase 1.1**
 
 - **Video:** Instagram Reels and video for every provider. Done.
-- **Editor:** threads (reply chains) and first comment: done. The remaining platform-mandated UX: open, it comes with TikTok.
+- **Editor:** threads (reply chains) and first comment: done. The remaining platform-mandated UX came with TikTok: done.
 - **Media library page.** Done.
-- **Ops:** DST tests for the calendar and the provider API version sunset alarm (LinkedIn): done. Jobs admin page: open.
+- **Ops:** DST tests for the calendar and the provider API version sunset alarm (LinkedIn): done. Jobs admin page: done.
 - **Languages:** the CLI in English, Slovak and Czech. Done.
 - **AI label:** set `ai_generated` on media and send it to the providers that support it. Done (Instagram, Facebook).
 
 **Phase 2: Feature parity**
 
 - **Providers:**
-  - Done: YouTube, X, Pinterest, Discord, Telegram.
-  - Open: TikTok (private-only until the app passes TikTok's audit, ADR-0087), Google Business Profile, LinkedIn Page (CMA, needs a legal org), Reddit.
+  - Done: YouTube, X, Pinterest, Discord, Telegram, TikTok (private-only until the app passes TikTok's audit, ADR-0087).
+  - Open: Google Business Profile, LinkedIn Page (CMA, needs a legal org), Reddit.
   - Then the long tail on demand: Lemmy, WordPress, dev.to, Hashnode, Medium, Tumblr, Nostr, Farcaster, Slack…
 - **Planning and content tools:**
   - Analytics snapshots: done.
@@ -69,7 +71,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
   - CSV bulk import: done.
   - RSS autopost: done.
   - Short-link adapter (Dub/Kutt): done.
-- **Collaboration:** review links with comments + OTP: open.
+- **Collaboration:** review links with comments + OTP: done.
 - **Integrations:**
   - Webhooks UI: done.
   - Public API + API keys UI + per-key rate limits: done.
