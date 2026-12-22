@@ -85,11 +85,9 @@ if [ "$(uname -s)" = Linux ]; then
       chmod 0400 "$f"
     done
   ' sh "$POSTGRES_UID" "$KRONAUT_UID"
-  if [ $# -eq 0 ]; then
-    (umask 022; mkdir -p "$root/data/backups")
-    docker run --rm --network none -v "$root/data/backups:/b" "$HELPER_IMAGE" chown "$KRONAUT_UID:$KRONAUT_UID" /b
-    echo "set the owner of data/backups"
-  fi
+  (umask 022; mkdir -p "$root/data/backups")
+  docker run --rm --network none -v "$root/data/backups:/b" "$HELPER_IMAGE" chown "$KRONAUT_UID:$KRONAUT_UID" /b
+  echo "set the owner of data/backups"
 else
   chmod 0400 "$dir"/*
 fi

@@ -55,10 +55,13 @@ describe('init-secrets.sh', () => {
     ).toHaveLength(1);
   });
 
-  it('leaves the backup dir alone when the secrets go to another directory', () => {
+  it('prepares the backup dir when the secrets go to another directory', () => {
     const calls = run(join(root, 'elsewhere'));
-    expect(existsSync(join(root, 'data'))).toBe(false);
-    expect(calls.some((c) => c.includes(':/b'))).toBe(false);
+    const backups = join(root, 'data/backups');
+    expect(existsSync(join(root, 'secrets'))).toBe(false);
+    expect(
+      calls.filter((c) => c.includes(`${backups}:/b`) && c.includes('65532:65532')),
+    ).toHaveLength(1);
   });
 
   it('leaves the backup dir alone on macOS', () => {

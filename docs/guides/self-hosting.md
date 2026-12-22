@@ -314,6 +314,8 @@ The `backup` service starts with the stack and makes an encrypted archive every 
   sh init-secrets.sh
   ```
 
+  If the restored `.env` sets another `KRONAUT_BACKUP_DIR`, prepare that directory as above and use it instead of `../../data/backups` in the commands below.
+
   Then put the archive and, briefly, the identity file into `data/backups/` and import:
 
   ```sh
