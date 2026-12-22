@@ -78,9 +78,15 @@ function requestedDestinations(trx: TenantDb, workspaceId: string, requestIds: r
         .onRef('d.workspace_id', '=', 'ard.workspace_id')
         .onRef('d.id', '=', 'ard.destination_id'),
     )
+    .innerJoin('social_accounts as a', (join) =>
+      join.onRef('a.workspace_id', '=', 'd.workspace_id').onRef('a.id', '=', 'd.social_account_id'),
+    )
     .select(['r.id', 'd.social_account_id', 'd.publish_type'])
     .where('r.workspace_id', '=', workspaceId)
     .where('r.id', 'in', requestIds)
+    .orderBy('a.created_at')
+    .orderBy('a.id')
+    .orderBy('d.publish_type')
     .execute();
 }
 
