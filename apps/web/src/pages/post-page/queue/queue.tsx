@@ -41,14 +41,13 @@ function channelNames({ destinations }: PostSummary, channels: Channels): string
 }
 
 interface ItemProps {
-  readonly workspaceId: string;
   readonly item: PostSummary;
   readonly current: boolean;
   readonly channels: Channels;
   due(local: string | null): string;
 }
 
-function QueueItem({ workspaceId, item, current, channels, due }: ItemProps) {
+function QueueItem({ item, current, channels, due }: ItemProps) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (current) ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -66,7 +65,7 @@ function QueueItem({ workspaceId, item, current, channels, due }: ItemProps) {
           current ? 'bg-primary xl:bg-secondary' : 'hover:bg-card',
         )}
       >
-        <QueueThumb workspaceId={workspaceId} item={item} />
+        <QueueThumb item={item} />
         <span className="sr-only min-w-0 xl:not-sr-only xl:flex-1">
           <span className="line-clamp-2 break-words font-medium leading-snug">
             {item.excerpt === '' ? m.calendar_untitled() : item.excerpt}
@@ -81,7 +80,7 @@ function QueueItem({ workspaceId, item, current, channels, due }: ItemProps) {
   );
 }
 
-function Items({ workspaceId, postId, queue, channels }: QueueProps) {
+function Items({ postId, queue, channels }: QueueProps) {
   const due = useDue();
   const note = 'px-5 text-muted-foreground text-sm';
   if (queue.items === undefined) {
@@ -97,7 +96,6 @@ function Items({ workspaceId, postId, queue, channels }: QueueProps) {
       {queue.items.map((item) => (
         <QueueItem
           key={item.id}
-          workspaceId={workspaceId}
           item={item}
           current={item.id === postId}
           channels={channels}

@@ -81,6 +81,26 @@ describe('approval queue', () => {
     expect(second.getAttribute('href')).toBe('/posts/post_2');
   });
 
+  it('shows a picture where the list has one, and the network where it has none', async () => {
+    const thumbnail = { kind: 'image', url: 'http://media.test/a.jpg', durationMs: null };
+    mount({
+      answer: ({ path }) =>
+        path === `${WS}/posts`
+          ? {
+              items: [{ ...listed(FIRST, null), thumbnail }, listed(SECOND, null)],
+              truncated: false,
+            }
+          : undefined,
+    });
+    const queue = await screen.findByRole('navigation', { name: 'To approve' });
+    const first = await within(queue).findByRole('link', { name: /Doors at ten/ });
+    const second = within(queue).getByRole('link', { name: /Six kilometres/ });
+    expect(first.querySelector('img')?.getAttribute('src')).toBe('http://media.test/a.jpg');
+    expect(second.querySelector('img')).toBeNull();
+    fireEvent.error(first.querySelector('img') as HTMLImageElement);
+    expect(first.querySelector('img')).toBeNull();
+  });
+
   it('opens the next waiting post after a decision and says what was decided', async () => {
     const page = mount();
     fireEvent.click(await pressable('Approve'));

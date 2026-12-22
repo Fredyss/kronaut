@@ -78,6 +78,7 @@ const LAZY = {
   'standing approvals JS': ['channel-section', '5 KB'],
   'standing approvals shared JS': [['standing', 'reauthenticate', 'password-dialog'], '6 KB'],
   'TikTok consent JS': ['consent', '4 KB'],
+  'approval form JS': ['approval-body', '5 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
@@ -107,6 +108,6 @@ export default [
   ...Object.entries(LAZY)
     .map(([name, [names, limit]]) => ({ name, path: namedChunks(names), limit, gzip: true }))
     .filter((check) => check.path.length > 0 || !PENDING.has(check.name)),
-  { name: 'shared lazy JS', path: sharedLazyChunks(shell), limit: '35 KB', gzip: true },
+  { name: 'shared lazy JS', path: sharedLazyChunks(shell), limit: '32 KB', gzip: true },
   { name: 'CSS', path: `${ASSETS}/*.css`, limit: '25 KB', gzip: true },
 ];

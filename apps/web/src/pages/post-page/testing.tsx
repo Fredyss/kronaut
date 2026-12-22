@@ -98,7 +98,7 @@ export function listed(post: ReturnType<typeof waitingPost>, scheduleLocal: stri
   const excerpt = post.items[0]?.doc.content[0]?.content[0]?.text ?? '';
   const times = { scheduleLocal, scheduleTz: scheduleLocal === null ? null : 'UTC' };
   const head = { id, version, title, scheduleMode, tags, publishSummary, updatedAt, destinations };
-  return { ...head, ...times, excerpt, mediaCount: 0 };
+  return { ...head, ...times, excerpt, mediaCount: 0, thumbnail: null };
 }
 
 type Answers = Readonly<Record<string, unknown>>;
