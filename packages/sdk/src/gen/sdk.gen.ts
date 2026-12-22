@@ -93,6 +93,8 @@ export const agentAuthToken = <ThrowOnError extends boolean = true>(options: Opt
 
 /**
  * Sign in with email and password
+ *
+ * Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same.
  */
 export const authLogin = <ThrowOnError extends boolean = true>(options: Options<AuthLoginData, ThrowOnError>): RequestResult<AuthLoginResponses, AuthLoginErrors, ThrowOnError> => (options.client ?? client).post<AuthLoginResponses, AuthLoginErrors, ThrowOnError>({
     url: '/v1/auth/login',

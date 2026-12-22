@@ -108,6 +108,7 @@ async function prepare(kernel: Kernel, req: Authorized): Promise<Prepared> {
     state,
     acceptLanguage: request.headers.get('accept-language'),
     headers: request.headers,
+    clientIp: req.clientIp,
     via: req.via,
     dispatch: (call) =>
       dispatchRoute(

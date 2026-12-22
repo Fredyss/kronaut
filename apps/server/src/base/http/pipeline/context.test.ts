@@ -74,6 +74,7 @@ function context(restricted: boolean, state = fresh(restricted)) {
     state,
     acceptLanguage: null,
     headers: new Headers(),
+    clientIp: null,
     via: null,
     dispatch: () => Promise.reject(new Error('no dispatch')),
   });

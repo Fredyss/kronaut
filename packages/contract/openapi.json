@@ -721,6 +721,7 @@
     },
     "/v1/auth/login": {
       "post": {
+        "description": "Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same.",
         "operationId": "auth.login",
         "requestBody": {
           "content": {
