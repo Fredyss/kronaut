@@ -3079,6 +3079,10 @@ export type MediaGetResponses = {
         id: string;
         kind: 'image' | 'video';
         mime: string | null;
+        /**
+         * A video file the page can play, while its original is kept; null for an image.
+         */
+        playUrl: string | null;
         previewUrl: string | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
         sha256: string | null;

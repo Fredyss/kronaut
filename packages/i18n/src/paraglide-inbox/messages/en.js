@@ -14,6 +14,8 @@
 /** @typedef {{}} Inbox_Send_AgainInputs */
 /** @typedef {{}} Inbox_Sent_AgainInputs */
 /** @typedef {{ shown: NonNullable<unknown>, total: NonNullable<unknown> }} Inbox_TruncatedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Inbox_WaitingInputs */
+/** @typedef {{}} Inbox_Waiting_OpenInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -77,4 +79,14 @@ export const inbox_truncated = /** @type {(inputs: Inbox_TruncatedInputs) => Loc
 	const totalPlural = __paraglideRegistry.plural("en", i?.total, {}, true);
 	if (totalPlural === "one") return /** @type {LocalizedString} */ (`Showing only the newest ${i?.shown} of ${i?.total} item.`);
 	return /** @type {LocalizedString} */ (`Showing only the newest ${i?.shown} of ${i?.total} items.`)
+};
+
+export const inbox_waiting = /** @type {(inputs: Inbox_WaitingInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post waits for your approval`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts wait for your approval`)
+};
+
+export const inbox_waiting_open = /** @type {(inputs: Inbox_Waiting_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Review`)
 };

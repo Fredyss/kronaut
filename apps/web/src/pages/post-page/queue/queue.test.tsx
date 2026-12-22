@@ -1,0 +1,173 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
+import { listed, openPage, type PageCall, requestOf, WS, waitingPost } from '../testing.tsx';
+
+afterEach(cleanup);
+
+const FIRST = waitingPost('post_1', 'Doors at ten');
+const SECOND = waitingPost('post_2', 'Six kilometres');
+const NOTE = 'What should change? (optional)';
+
+interface Scenario {
+  readonly posts?: readonly ReturnType<typeof waitingPost>[];
+  answer?(call: PageCall): unknown;
+}
+
+// The server's side: a decided post leaves the waiting list and its request closes.
+function mount({ posts = [FIRST, SECOND], answer }: Scenario = {}) {
+  const decided = new Map<string, string>();
+  const outcome = (id: string) => decided.get(id) ?? 'open';
+  return openPage('/posts/post_1', (call) => {
+    const special = answer?.(call);
+    if (special !== undefined) return { [call.path]: special };
+    const vote = posts.find(({ id }) => call.path.endsWith(`req_${id}/decisions`));
+    if (vote !== undefined) {
+      const { decision } = call.body as { decision: string };
+      decided.set(vote.id, decision === 'approve' ? 'approved' : 'rejected');
+      return { [call.path]: requestOf(vote.id, { state: outcome(vote.id) }) };
+    }
+    const waiting = posts.filter(({ id }) => !decided.has(id));
+    return {
+      [`${WS}/posts`]: {
+        items: waiting.map((post, index) => listed(post, `2027-01-0${index + 1}T10:00:00`)),
+        truncated: false,
+      },
+      ...Object.fromEntries(
+        posts.flatMap((post) => [
+          [
+            `${WS}/posts/${post.id}`,
+            {
+              ...post,
+              publishSummary: decided.has(post.id) ? 'draft' : 'in_review',
+              approval: { ...post.approval, state: outcome(post.id) },
+            },
+          ],
+          [
+            `${WS}/posts/${post.id}/approval-requests`,
+            { items: [requestOf(post.id, { state: outcome(post.id) })] },
+          ],
+        ]),
+      ),
+    };
+  });
+}
+
+const button = (name: string) => screen.findByRole<HTMLButtonElement>('button', { name });
+
+async function pressable(name: string): Promise<HTMLButtonElement> {
+  const found = await button(name);
+  await waitFor(() => expect(found.disabled).toBe(false));
+  return found;
+}
+
+const pathOf = ({ router }: ReturnType<typeof mount>) => router.state.location.pathname;
+
+warmUp(async () => {
+  mount();
+  await screen.findByRole('navigation', { name: 'To approve' }, COLD);
+  await screen.findByRole('button', { name: 'Approve' }, COLD);
+});
+
+describe('approval queue', () => {
+  it('lists the posts that wait and marks the open one', async () => {
+    mount();
+    const queue = await screen.findByRole('navigation', { name: 'To approve' });
+    const first = await within(queue).findByRole('link', { name: /Doors at ten/ });
+    expect(first.getAttribute('aria-current')).toBe('page');
+    const second = within(queue).getByRole('link', { name: /Six kilometres/ });
+    expect(second.getAttribute('aria-current')).toBeNull();
+    expect(second.getAttribute('href')).toBe('/posts/post_2');
+  });
+
+  it('opens the next waiting post after a decision and says what was decided', async () => {
+    const page = mount();
+    fireEvent.click(await pressable('Approve'));
+    await waitFor(() => expect(pathOf(page)).toBe('/posts/post_2'));
+    const said = await screen.findByText('You approved “Doors at ten”.');
+    const notice = said.closest('[role=status]') as HTMLElement;
+    expect(within(notice).getByRole('link').getAttribute('href')).toBe('/posts/post_1');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    expect(page.writes().map(({ body }) => body)).toEqual([{ decision: 'approve' }]);
+  });
+
+  it('holds the buttons of the next post for a second, so a double click decides one post', async () => {
+    const page = mount();
+    const approve = await pressable('Approve');
+    fireEvent.click(approve);
+    fireEvent.click(approve);
+    await waitFor(() => expect(pathOf(page)).toBe('/posts/post_2'));
+    await screen.findByRole('article', { name: /bluesky/ });
+    const next = await button('Approve');
+    expect(next.disabled).toBe(true);
+    fireEvent.click(next);
+    await waitFor(() => expect(next.disabled).toBe(false), { timeout: 2000 });
+    expect(page.writes()).toHaveLength(1);
+  });
+
+  it('stays on the last post and says that nothing else waits', async () => {
+    const page = mount({ posts: [FIRST] });
+    fireEvent.click(await pressable('Reject'));
+    expect(await screen.findByText(/You rejected “Doors at ten”\..+/)).toBeDefined();
+    expect(pathOf(page)).toBe('/posts/post_1');
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'To approve' })).toBeNull();
+  });
+
+  it('takes no decision on content that belongs to another request', async () => {
+    const stale = {
+      ...FIRST,
+      approval: { requestId: 'req_old', state: 'open', postVersion: 3, resolvedAt: null },
+    };
+    const page = mount({
+      answer: ({ path }) => (path === `${WS}/posts/post_1` ? stale : undefined),
+    });
+    const approve = await button('Approve');
+    expect(approve.disabled).toBe(true);
+    expect((await button('Reject')).disabled).toBe(true);
+    const reads = () => page.calls.filter(({ path }) => path === `${WS}/posts/post_1`).length;
+    await waitFor(() => expect(reads()).toBeGreaterThan(1));
+    expect(page.writes()).toEqual([]);
+  });
+});
+
+describe('asking for changes', () => {
+  it('saves the note as a comment, then asks', async () => {
+    const page = mount({
+      answer: ({ method, path }) =>
+        method === 'POST' && path.endsWith('/comments') ? { id: 'comment_1' } : undefined,
+    });
+    fireEvent.click(await pressable('Ask for changes'));
+    expect(page.writes()).toEqual([]);
+    fireEvent.change(await screen.findByLabelText(NOTE), { target: { value: ' Wide cut ' } });
+    fireEvent.click(await pressable('Ask for changes'));
+    await waitFor(() => expect(page.writes()).toHaveLength(2));
+    expect(page.writes().map(({ path, body }) => [path, body])).toEqual([
+      [`${WS}/posts/post_1/comments`, { body: 'Wide cut' }],
+      [`${WS}/approval-requests/req_post_1/decisions`, { decision: 'request_changes' }],
+    ]);
+  });
+
+  it('decides nothing when the note cannot be saved', async () => {
+    const page = mount();
+    fireEvent.click(await pressable('Ask for changes'));
+    fireEvent.change(await screen.findByLabelText(NOTE), { target: { value: 'Wide cut' } });
+    fireEvent.click(await pressable('Ask for changes'));
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(page.writes().map(({ path }) => path)).toEqual([`${WS}/posts/post_1/comments`]);
+    expect(pathOf(page)).toBe('/posts/post_1');
+  });
+
+  it('asks without a note, and goes back without deciding', async () => {
+    const page = mount();
+    fireEvent.click(await pressable('Ask for changes'));
+    fireEvent.click(await pressable('Not now'));
+    expect(await button('Approve')).toBeDefined();
+    expect(page.writes()).toEqual([]);
+    fireEvent.click(await pressable('Ask for changes'));
+    fireEvent.click(await pressable('Ask for changes'));
+    await waitFor(() => expect(page.writes()).toHaveLength(1));
+    expect(page.writes()[0]?.body).toEqual({ decision: 'request_changes' });
+  });
+});

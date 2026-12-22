@@ -14,6 +14,8 @@
 /** @typedef {{}} Inbox_Send_AgainInputs */
 /** @typedef {{}} Inbox_Sent_AgainInputs */
 /** @typedef {{ shown: NonNullable<unknown>, total: NonNullable<unknown> }} Inbox_TruncatedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Inbox_WaitingInputs */
+/** @typedef {{}} Inbox_Waiting_OpenInputs */
 import * as __paraglideRegistry from "../registry.js"
 
 
@@ -79,4 +81,16 @@ export const inbox_truncated = /** @type {(inputs: Inbox_TruncatedInputs) => Loc
 	if (totalPlural === "few") return /** @type {LocalizedString} */ (`Zobrazují se jen nejnovější: ${i?.shown} z ${i?.total} položek.`);
 	if (totalPlural === "many") return /** @type {LocalizedString} */ (`Zobrazují se jen nejnovější: ${i?.shown} z ${i?.total} položky.`);
 	return /** @type {LocalizedString} */ (`Zobrazují se jen nejnovější: ${i?.shown} z ${i?.total} položek.`)
+};
+
+export const inbox_waiting = /** @type {(inputs: Inbox_WaitingInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} příspěvek čeká na vaše schválení`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} příspěvky čekají na vaše schválení`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} příspěvku čeká na vaše schválení`);
+	return /** @type {LocalizedString} */ (`${i?.count} příspěvků čeká na vaše schválení`)
+};
+
+export const inbox_waiting_open = /** @type {(inputs: Inbox_Waiting_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Projít`)
 };

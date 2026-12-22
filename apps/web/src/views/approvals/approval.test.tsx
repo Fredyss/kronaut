@@ -39,6 +39,10 @@ function post(summary: string, destinations: unknown[] = []) {
     items: [{ position: 0, role: 'main', doc: {}, media: [] }],
     variants: [],
     destinations,
+    approval:
+      summary === 'in_review'
+        ? { requestId: 'req_1', state: 'open', postVersion: 4, resolvedAt: null }
+        : null,
     createdAt: '2026-10-24T07:00:00.000Z',
     updatedAt: '2026-10-24T07:00:00.000Z',
   };
@@ -163,7 +167,7 @@ describe('approval panel', () => {
     expect(screen.getByText('Waiting for approval')).toBeDefined();
     expect(screen.getByText('Please check the link')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Request changes' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Ask for changes' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
 

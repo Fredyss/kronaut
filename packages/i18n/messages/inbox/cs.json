@@ -25,5 +25,18 @@
   "inbox_marked": "Označeno jako zveřejněné.",
   "inbox_sent_again": "Brzy se odešle znovu.",
   "inbox_canceled": "Zrušeno.",
-  "inbox_changed": "Položka se mezitím změnila. Seznam teď ukazuje její aktuální stav."
+  "inbox_changed": "Položka se mezitím změnila. Seznam teď ukazuje její aktuální stav.",
+  "inbox_waiting_open": "Projít",
+  "inbox_waiting": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} příspěvek čeká na vaše schválení",
+        "countPlural=few": "{count} příspěvky čekají na vaše schválení",
+        "countPlural=many": "{count} příspěvku čeká na vaše schválení",
+        "countPlural=*": "{count} příspěvků čeká na vaše schválení"
+      }
+    }
+  ]
 }

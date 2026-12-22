@@ -1186,6 +1186,8 @@ export const mediaDelete = <ThrowOnError extends boolean = true>(options: Option
 
 /**
  * Get a media asset
+ *
+ * previewUrl is a signed URL of the image, or of a video's poster; playUrl is one of the video file. Both are valid for an hour.
  */
 export const mediaGet = <ThrowOnError extends boolean = true>(options: Options<MediaGetData, ThrowOnError>): RequestResult<MediaGetResponses, MediaGetErrors, ThrowOnError> => (options.client ?? client).get<MediaGetResponses, MediaGetErrors, ThrowOnError>({
     security: [{
