@@ -224,12 +224,18 @@ describe('post status page', () => {
   });
 
   it.each([
-    ['in_review', true],
-    ['completed_partial', false],
-  ])("shows a channel's whole customized version, %s open: %s", async (publishSummary, open) => {
+    ['open', true],
+    ['approved', false],
+    [null, false],
+  ])("shows a channel's whole customized version, request %s: unfolded %s", async (state, open) => {
     openPost({
       ...POST,
-      publishSummary,
+      publishSummary: 'needs_action',
+      approval: state === null ? null : { id: 'apr_1', state },
+      destinations: [
+        destination('a', 'published', null, null),
+        { ...destination('b', 'draft', null, null), variant: 0 },
+      ],
       items: [part(0, 'main', 'Main text')],
       variants: [
         {

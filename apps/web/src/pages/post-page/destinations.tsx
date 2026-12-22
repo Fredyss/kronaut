@@ -166,7 +166,7 @@ export function Destinations({ workspaceId, post, channels, format }: Destinatio
             custom={
               destination.variant === null ? undefined : post.variants[destination.variant]?.items
             }
-            deciding={post.publishSummary === 'in_review'}
+            deciding={post.approval?.state === 'open'}
             format={format}
             shortLinks={
               <ShortLinks
