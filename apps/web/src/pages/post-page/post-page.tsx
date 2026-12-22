@@ -15,7 +15,7 @@ import { type Post, postQuery } from '../../records/posts/queries.ts';
 import { summaryLabel } from '../../records/posts/summary.ts';
 import { ApprovalSection } from '../../views/approvals/panel.tsx';
 import { EVERGREEN_ROLES, EvergreenSection } from '../../views/evergreen/section.tsx';
-import { Content, Destinations } from './destinations.tsx';
+import { Contents, Destinations } from './destinations.tsx';
 import { PostCompose } from './post-compose.tsx';
 import { isSettled, PublishedView } from './published.tsx';
 
@@ -100,7 +100,7 @@ function PostStatus({
           post={data}
           role={role}
           time={publishedLine(data, format)}
-          content={<Content item={data.items[0]} />}
+          content={<Contents items={data.items} />}
         />
       ) : null}
       <Suspense fallback={null}>
@@ -122,7 +122,7 @@ function PostStatus({
       />
       {settled ? null : (
         <article className="flex flex-col gap-3 rounded-xl border p-4">
-          <Content item={data.items[0]} />
+          <Contents items={data.items} />
         </article>
       )}
       <AnalyticsSection

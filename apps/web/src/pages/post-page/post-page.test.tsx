@@ -111,7 +111,26 @@ const POST = {
   updatedAt: '2026-10-24T08:00:05.000Z',
 };
 
-function openPost(post: typeof POST): void {
+function part(position: number, role: string, text: string) {
+  return {
+    position,
+    role,
+    doc: {
+      type: 'doc' as const,
+      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+    },
+    media: [],
+  };
+}
+
+const THREAD = [
+  part(0, 'main', 'Main text'),
+  part(1, 'thread', 'Shared reply one'),
+  part(2, 'thread', 'Shared reply two'),
+  part(3, 'comment', 'Shared comment'),
+];
+
+function openPost(post: object): void {
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
@@ -181,6 +200,49 @@ describe('post status page', () => {
     ]);
     expect(links[0]?.getAttribute('rel')).toBe('noopener noreferrer');
     expect(document.querySelector('b')).toBeNull();
+  });
+
+  it.each([
+    ['in_review', 'draft'],
+    ['completed_all', 'published'],
+  ])('shows every reply and the first comment of a post %s', async (publishSummary, state) => {
+    openPost({
+      ...POST,
+      publishSummary,
+      items: THREAD,
+      variants: [],
+      destinations: [destination('a', state, null, null)],
+    });
+
+    const parts = await screen.findAllByRole('region', { name: /^(Reply \d|First comment)$/ });
+    expect(parts.map((region) => region.textContent)).toEqual([
+      'Reply 1Shared reply one',
+      'Reply 2Shared reply two',
+      'First commentShared comment',
+    ]);
+    expect(screen.getByText('Main text').closest('section[aria-label]')).toBeNull();
+  });
+
+  it("shows the replies and comment of a channel's customized version", async () => {
+    openPost({
+      ...POST,
+      items: [part(0, 'main', 'Main text')],
+      variants: [
+        {
+          items: [
+            part(0, 'main', 'Own text'),
+            part(1, 'thread', 'Own reply'),
+            part(2, 'comment', 'Own comment'),
+          ],
+        },
+      ],
+    });
+
+    const summary = await screen.findByText('Text customized for this channel');
+    const custom = summary.closest('details');
+    expect(custom?.textContent).toContain('Own text');
+    expect(custom?.textContent).toContain('Reply 1Own reply');
+    expect(custom?.textContent).toContain('First commentOwn comment');
   });
 
   it('waits until a scheduled post is nearly due before polling', () => {

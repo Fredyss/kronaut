@@ -3,6 +3,7 @@ import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { issueMessage } from '../../composer/compose/issues.ts';
 import { ShortLinks } from '../../content/short-links/post-links.tsx';
+import { m as postText } from '../../i18n/post.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import { httpsUrl, stateLabel } from '../../records/posts/destinations.ts';
 import { docParagraphs, docText, isBlank, toDoc } from '../../records/posts/doc.ts';
@@ -12,12 +13,12 @@ import { CopyLink } from './copy-link.tsx';
 
 type Item = Post['items'][number];
 
-export function Content({ item }: { readonly item: Item | undefined }) {
-  const media = item?.media.length ?? 0;
+function Content({ item }: { readonly item: Item }) {
+  const media = item.media.length;
   return (
     <>
       <div className="flex flex-col gap-2 whitespace-pre-wrap break-words text-sm">
-        {docParagraphs(item?.doc).map((paragraph) => (
+        {docParagraphs(item.doc).map((paragraph) => (
           <p key={paragraph.key} className="min-h-[1lh]">
             {paragraph.text}
           </p>
@@ -28,6 +29,28 @@ export function Content({ item }: { readonly item: Item | undefined }) {
       )}
     </>
   );
+}
+
+function itemLabel({ role, position }: Item): string | null {
+  if (role === 'thread') return postText.item_reply({ position });
+  return role === 'comment' ? postText.item_first_comment() : null;
+}
+
+export function Contents({ items }: { readonly items: readonly Item[] }) {
+  return items.map((item) => {
+    const label = itemLabel(item);
+    if (label === null) return <Content key={item.position} item={item} />;
+    return (
+      <section
+        key={item.position}
+        aria-label={label}
+        className="flex flex-col gap-2 border-t pt-3 text-sm"
+      >
+        <h3 className="font-medium text-muted-foreground text-xs">{label}</h3>
+        <Content item={item} />
+      </section>
+    );
+  });
 }
 
 function signatureText(
@@ -50,12 +73,12 @@ function DestinationRow({
   readonly destination: Destination;
   readonly channel: Channel | undefined;
   readonly main: Item | undefined;
-  readonly custom: Item | undefined;
+  readonly custom: readonly Item[] | undefined;
   readonly format: (iso: string) => string;
   readonly shortLinks: ReactNode;
 }) {
   const link = httpsUrl(destination.remoteUrl);
-  const signature = signatureText(destination, channel, custom ?? main);
+  const signature = signatureText(destination, channel, custom?.[0] ?? main);
   const error = destination.lastErrorCode;
   return (
     <li className="flex flex-wrap items-start gap-3 rounded-xl border p-4">
@@ -108,7 +131,7 @@ function DestinationRow({
               {m.post_customized()}
             </summary>
             <div className="mt-2 flex flex-col gap-2">
-              <Content item={custom} />
+              <Contents items={custom} />
             </div>
           </details>
         )}
@@ -139,9 +162,7 @@ export function Destinations({ workspaceId, post, channels, format }: Destinatio
             channel={channels.get(destination.accountId)}
             main={post.items[0]}
             custom={
-              destination.variant === null
-                ? undefined
-                : post.variants[destination.variant]?.items[0]
+              destination.variant === null ? undefined : post.variants[destination.variant]?.items
             }
             format={format}
             shortLinks={
