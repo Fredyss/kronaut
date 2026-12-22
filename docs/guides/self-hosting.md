@@ -327,6 +327,8 @@ The `backup` service starts with the stack and makes an encrypted archive every 
   docker compose up -d
   ```
 
+  Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
+
   The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
 - **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts.
 - **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
