@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contentWarnings, isSuspicious } from './content-warnings.ts';
+import { findLinks } from './count.ts';
 import { extractXUrls } from './count-x.ts';
 
 const NONE = { hiddenCharacters: 0, hiddenText: null, textDirection: false, links: [] };
@@ -136,6 +137,9 @@ describe('links', () => {
     ['https://xn--pypal-4ve.com', 'xn--pypal-4ve.com', 'encoded'],
     ['https://good.sk\\@evil.com', 'good.sk', 'credentials', 'malformed'],
     ['https://evil.com:99999/', 'evil.com', 'malformed'],
+    ['https:///evil.com/', 'evil.com', 'malformed'],
+    ['https:////evil.com', 'evil.com', 'malformed'],
+    ['https:///@evil.com/x', 'evil.com', 'credentials', 'malformed'],
   ])('flags %s', (text, ...expected) => {
     expect(reasonsOf(text)[0]).toEqual(expected);
   });
@@ -204,6 +208,8 @@ describe('links beside other text', () => {
     'https://bank.sk[x]@evil.com/',
     'https://[bank.sk]@evil.com/',
     '„https://bank.sk@evil.com“',
+    'https://bank.sk`@evil.com',
+    'https://bank.sk`@evil.com/',
   ])('sees through the name before the host in %s', (text) => {
     expect(reasonsOf(text)[0]).toEqual(['evil.com', 'credentials']);
   });
@@ -226,16 +232,18 @@ describe('links beside other text', () => {
     (c: string) => `x${c}evil.com`,
     (c: string) => `evil.com${c}bank.com/a`,
     (c: string) => `https://bank.com${c}evil.com/x`,
+    (c: string) => `https://bank.com${c}@evil.com`,
+    (c: string) => `https://${c}evil.com`,
     (c: string) => `https://bank.com/${c}evil.com/x`,
     (c: string) => `https://bank.com/a${c}https://evil.com`,
   ];
 
-  it.each(BETWEEN)('lists or flags every link X would make around %j', (char) => {
+  it.each(BETWEEN)('lists or flags every link a network would make around %j', (char) => {
     for (const shape of SHAPES) {
       const text = shape(char);
       const found = links(text);
       const flagged = found.some((link) => link.reasons.length > 0);
-      for (const { url } of extractXUrls(text)) {
+      for (const url of [...extractXUrls(text).map((link) => link.url), ...findLinks(text)]) {
         const address = url.replace(/^(?!https?:)/i, 'http://');
         if (!URL.canParse(address)) continue;
         const host = new URL(address).hostname;

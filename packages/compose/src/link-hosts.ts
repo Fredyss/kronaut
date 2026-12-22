@@ -22,17 +22,18 @@ interface UrlParts {
   readonly leftover: string;
 }
 
-const SCHEME_URL = /https?:\/\/(?:(?!https?:\/\/)[^\s<>"`])*/giu;
+const SCHEME_URL = /https?:\/\/(?:(?!https?:\/\/)[^\s<>"])*/giu;
 const SCHEME = /^https?:\/\//i;
+const EXTRA_SLASHES = /^[/\\]+/;
 const AUTHORITY = /^(?:\[[\da-f:.]*\](?::\d*)?|[^/?#[\]]*)/i;
-const AFTER_HOST = /[,;()'*!{}|$&+=]/;
+const AFTER_HOST = /[,;()'*!{}|$&+=`]/;
 const TWIN_SCRIPTS = String.raw`\p{sc=Latn}\p{sc=Cyrl}\p{sc=Grek}\p{sc=Armn}\p{sc=Cher}`;
 const SLASH_TWINS = String.raw`\u{2044}\u{2215}\u{2571}\u{29F8}\u{FF0F}`;
 const TEXT_AGAIN = new RegExp(
   String.raw`(?![\p{ASCII}${TWIN_SCRIPTS}${SLASH_TWINS}\p{M}\p{N}\p{Cc}\p{Default_Ignorable_Code_Point}])[^]`,
   'u',
 );
-const PATH_END = /^[^/?#]|(?![\p{ASCII}\p{sc=Latn}\p{sc=Cyrl}\p{M}])[\s\S]/u;
+const PATH_END = /^[^/?#]|`|(?![\p{ASCII}\p{sc=Latn}\p{sc=Cyrl}\p{M}])[\s\S]/u;
 const OTHER_LETTER = `(?![${TWIN_SCRIPTS}])\\p{L}`;
 const SCRIPT_CHANGE = new RegExp(
   `(?<=[A-Za-z0-9])(?=${OTHER_LETTER})|(?<=${OTHER_LETTER})(?=[A-Za-z0-9])`,
@@ -107,7 +108,7 @@ function hostEnd(rest: string): number {
 }
 
 function splitUrl(url: string): UrlParts {
-  const body = url.replace(SCHEME, '');
+  const body = url.replace(SCHEME, '').replace(EXTRA_SLASHES, '');
   const from = body.slice(0, cutAt(body, /[/?#]/)).lastIndexOf('@') + 1;
   const end = from + hostEnd(body.slice(from));
   const tail = body.slice(end);
@@ -115,6 +116,20 @@ function splitUrl(url: string): UrlParts {
     authority: trimSentence(body.slice(0, end)),
     leftover: tail.slice(cutAt(tail, PATH_END)),
   };
+}
+
+// Browsers skip extra slashes after the scheme, so the link works although it is written wrong.
+function readUrl(url: string): LinkHost {
+  const link = readAuthority(splitUrl(url).authority);
+  if (!EXTRA_SLASHES.test(url.replace(SCHEME, ''))) return link;
+  return { ...link, reasons: [...new Set([...link.reasons, 'malformed' as const])] };
+}
+
+// Some networks link everything up to the next space, so the host can go on past the character where the sentence seems to.
+function widestHost(url: string): string[] {
+  const body = url.replace(SCHEME, '').replace(EXTRA_SLASHES, '');
+  const whole = trimSentence(body.slice(0, cutAt(body, /[/?#]/)));
+  return endsInTld(whole) ? [whole] : [];
 }
 
 function readAuthority(authority: string): LinkHost {
@@ -190,7 +205,7 @@ function withoutWww(host: string): string {
 
 function maskedHosts(text: string): LinkHost[] {
   return [...text.matchAll(MASKED)].flatMap(([, label = '', url = '']) => {
-    const target = readAuthority(splitUrl(url).authority);
+    const target = readUrl(url);
     const shown = plainHosts(label).map(({ host }) => withoutWww(host));
     const differs = shown.some((host) => host !== withoutWww(target.host));
     return differs ? [{ ...target, reasons: ['masked' as const] }] : [];
@@ -198,15 +213,17 @@ function maskedHosts(text: string): LinkHost[] {
 }
 
 function plainHosts(text: string): LinkHost[] {
-  const found: string[] = [];
+  const found: LinkHost[] = [];
+  const wide: string[] = [];
   const rest = text.replace(SCHEME_URL, (url) => {
     const { authority, leftover } = splitUrl(url);
-    if (authority !== '') found.push(authority);
+    if (authority !== '') found.push(readUrl(url));
+    wide.push(...widestHost(url));
     return ` ${leftover} `;
   });
-  const guessed = [...bareHosts(rest), ...hostsLinkedByX(text)];
-  const hosts = new Set([...found, ...guessed.filter((host) => resolve(host) !== null)]);
-  return [...hosts].map(readAuthority);
+  const guessed = [...wide, ...bareHosts(rest), ...hostsLinkedByX(text)];
+  const bare = guessed.filter((host) => resolve(host) !== null);
+  return [...found, ...[...new Set(bare)].map(readAuthority)];
 }
 
 export function findHosts(texts: readonly string[]): LinkHost[] {
