@@ -30,7 +30,13 @@ cp .env.example .env
   - Rerunning the script is safe. It fixes the owner and mode of files you added by hand, such as the tunnel token.
 - **`.env`:** set `KRONAUT_PUBLIC_URL` and `KRONAUT_MEDIA_URL` now, and put your email in `KRONAUT_INSTANCE_ADMINS`, which opens the setup guides that [§5](#5-provider-apps) needs. The two Access values come from step 3.
 - **Changing `.env` later:** run `docker compose up -d` afterwards. `docker compose restart` keeps the old values.
-- **Back up `secrets/` somewhere safe.** The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). On Linux, read the directory with `sudo`, because its files belong to the container users.
+- **Back up `secrets/` and `.env` somewhere safe,** once you have finished step 3. The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). Reading them on Linux takes `sudo`, because they belong to the container users:
+
+  ```sh
+  (umask 077; sudo tar -C ../.. -cz secrets infra/compose/.env > ~/kronaut-secrets.tgz)
+  ```
+
+  Move that file off the server and delete it here. Anyone who has it can read your channel tokens.
 
 Run every command below from `infra/compose`, unless it says otherwise.
 
@@ -291,7 +297,7 @@ The `backup` service starts with the stack and makes an encrypted archive every 
   ```
 
   `{"ok":true,"at":"…","file":"kronaut-….age"}` means the last attempt worked; `"ok":false` carries an `error`. A failed run is retried after 1 h, at most twice.
-  - On the very first start the backup can run before `app` has finished starting. It then says `the instance has never started; start the server once, then export` and succeeds at the retry. To check the setup at once, make a manual backup.
+  - On the very first start the backup can run before `app` has finished starting. It then says `the instance has never started; start the server once, then export` and succeeds at the retry. To check the setup at once, make a manual backup: the path it prints is the proof, since only the nightly service writes `last-backup.json`.
 - **Manual backup:**
 
   ```sh
@@ -300,7 +306,15 @@ The `backup` service starts with the stack and makes an encrypted archive every 
 
   It prints the archive path and rotates like the nightly run. `kronaut export --out /backup/<file>.age` still writes a single archive without rotation.
 - **Copy archives off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from root's cron, since only uid 65532 and root can read them.
-- **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, restore `secrets/` and `.env`, and run `sh init-secrets.sh` to set the owners. Then put the archive and, briefly, the identity file into `data/backups/` and import:
+- **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, go to `kronaut/infra/compose` and unpack the copy from step 2:
+
+  ```sh
+  sudo tar -C ../.. -xzf /path/to/kronaut-secrets.tgz
+  sudo chown "$(id -u):$(id -g)" ../../secrets .env
+  sh init-secrets.sh
+  ```
+
+  Then put the archive and, briefly, the identity file into `data/backups/` and import:
 
   ```sh
   sudo install -o 65532 -g 65532 -m 0600 /path/to/<file>.age /path/to/kronaut-identity.txt ../../data/backups/
@@ -327,11 +341,11 @@ The `backup` service starts with the stack and makes an encrypted archive every 
 
 ## 7. Troubleshooting
 
-- **`dependency failed to start: container kronaut-app-1 is unhealthy`, or `app` keeps restarting:** run `docker compose logs app` and read the last `startup failed` line.
-  - An error that names `<team>.cloudflareaccess.com`: the app reads your team's keys from there when it starts. Check `ACCESS_TEAM_DOMAIN` in `.env`, and that the server can reach the internet and resolve names.
-  - After a change in `.env`, run `docker compose up -d`.
+- **`dependency failed to start: container kronaut-app-1 is unhealthy`, or `app` keeps restarting:** run `docker compose logs app` and read the last line with `"level":60`. Fix the cause, then run `docker compose up -d`.
+  - A message that starts with a variable name, such as `KRONAUT_PUBLIC_URL`: that value in `.env` is wrong.
+  - `Access certs request failed`, or an error that names `<team>.cloudflareaccess.com`: the app reads your team's keys from there when it starts. Check `ACCESS_TEAM_DOMAIN` in `.env`, and that the server can reach the internet and resolve names.
 - **`Permission denied` when you write a file in `secrets/`:** the file belongs to a container user already. Delete it with `rm -f`, write it again and rerun `sh init-secrets.sh`.
-- **`backup` logs `EACCES`:** `data/backups` doesn't belong to uid 65532. Rerun `sh init-secrets.sh`, then `docker compose restart backup`.
+- **`backup` logs `EACCES`:** `data/backups` doesn't belong to uid 65532. Rerun `sh init-secrets.sh`, then `docker compose restart backup`. The script doesn't touch a directory you set in `KRONAUT_BACKUP_DIR`; for that one see [§6](#6-backups-upgrades-and-logs).
 - **A plain 403 from the app** (not the Cloudflare login page):
   - The Access assertion was missing or invalid. The reason is logged at warn level in `docker compose logs app`.
   - Check that `ACCESS_AUD` is the AUD of the app application (not of the bypass one) and that `ACCESS_TEAM_DOMAIN` matches **Zero Trust > Settings**.

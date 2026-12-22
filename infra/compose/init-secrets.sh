@@ -99,8 +99,8 @@ if ! exists cloudflared_token; then
   [ $# -gt 0 ] && rerun="$rerun $1"
   cat <<EOF
 
-Next: paste the Cloudflare tunnel token (end with Ctrl-D), then rerun this script
-to set its owner and mode:
+Later, in step 3 of the self-hosting guide: paste the Cloudflare tunnel token
+(press Enter, then Ctrl-D), then rerun this script to set its owner and mode:
   (umask 077; cat > '$dir/cloudflared_token')
   $rerun
 EOF
