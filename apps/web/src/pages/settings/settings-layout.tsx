@@ -69,8 +69,7 @@ const SYSTEM_SECTION = {
 } as const;
 
 const SECTION =
-  '-mb-px block whitespace-nowrap border-transparent border-b-2 px-3 py-2 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:mb-0 md:rounded-r-md md:border-b-0 md:border-l-2';
-const ACTIVE = { className: 'border-primary font-medium text-foreground md:bg-accent' } as const;
+  '-mb-px block whitespace-nowrap border-transparent border-b-2 px-3 py-2 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:mb-0 md:rounded-md md:border-b-0 md:hover:bg-accent aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground md:aria-[current=page]:bg-accent';
 const SELF_HOSTING_GUIDE =
   'https://github.com/Fredyss/kronaut/blob/main/docs/guides/self-hosting.md#4-start';
 
@@ -135,7 +134,7 @@ export function SettingsLayout() {
           <ul className="flex border-b md:flex-col md:gap-1 md:border-b-0">
             {sections.map((section) => (
               <li key={section.to}>
-                <Link to={section.to} className={SECTION} activeProps={ACTIVE}>
+                <Link to={section.to} className={SECTION}>
                   {section.label()}
                 </Link>
               </li>

@@ -83,7 +83,7 @@ export default function PostEditor({
         'aria-multiline': 'true',
         'aria-label': label,
         class:
-          'min-h-40 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring',
+          'min-h-40 rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring',
       },
       handleDOMEvents: plainTextOnly,
       handleClick: () => {

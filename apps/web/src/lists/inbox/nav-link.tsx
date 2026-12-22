@@ -13,7 +13,7 @@ export function InboxBadge({ workspaceId }: { readonly workspaceId: string }) {
   if (total === undefined || total <= 0) return null;
   return (
     <>
-      <span className="absolute -top-1.5 left-3">
+      <span className="absolute -top-1.5 -right-1.5">
         <CountBadge count={total} />
       </span>
       <span className="sr-only">{m.inbox_badge({ count: total })}</span>

@@ -4,6 +4,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { ChannelAvatar } from '../../base/providers/icon.tsx';
 import { providerUi } from '../../base/providers/ui.ts';
 import { ChannelSignature } from '../../content/saved-texts/channel-signature.tsx';
 import { ChannelShortenLinks } from '../../content/short-links/channel-switch.tsx';
@@ -57,8 +58,8 @@ function CardActions({ channel, onReconnect, onDisconnect, pending, ...rest }: A
       <span
         className={
           healthy
-            ? 'rounded-full bg-secondary px-2 py-0.5 text-xs'
-            : 'rounded-full bg-destructive/10 px-2 py-0.5 text-destructive text-xs'
+            ? 'inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs before:size-1.5 before:rounded-full before:bg-approved'
+            : 'rounded-full bg-destructive/10 px-2.5 py-1 text-destructive text-xs'
         }
       >
         {statusLabel(channel.status)}
@@ -105,7 +106,8 @@ function ChannelCard(props: CardProps & { readonly workspaceId: string }) {
           new Date(channel.accessExpiresAt),
         );
   return (
-    <li className="flex flex-wrap items-start gap-3 rounded-xl border p-4">
+    <li className="flex flex-wrap items-start gap-3 rounded-xl border bg-card p-4">
+      <ChannelAvatar provider={channel.provider} name={channel.displayName} locale={locale} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-muted-foreground text-xs">{providerUi(channel.provider).name()}</span>
         <span className="truncate font-medium">{channel.displayName}</span>

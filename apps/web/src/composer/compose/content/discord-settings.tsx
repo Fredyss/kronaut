@@ -42,7 +42,7 @@ export function DiscordSettings({ state, channel, pending }: DiscordSettingsProp
   const set = (field: 'silent' | 'pingEveryone', value: boolean) =>
     state.setSettings(channel.id, { ...settings, [field]: value });
   return (
-    <fieldset className="flex flex-col gap-3 rounded-md border p-4">
+    <fieldset className="flex flex-col gap-3 rounded-md border bg-card p-4">
       <legend className="px-1 font-medium text-sm">{providerUi(channel.provider).name()}</legend>
       <Toggle
         label={composeText.compose_discord_silent()}

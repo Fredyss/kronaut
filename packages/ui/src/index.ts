@@ -10,6 +10,7 @@ export { Input } from './input.tsx';
 export { Label } from './label.tsx';
 export { Modal } from './modal.tsx';
 export { SecretDialog, type SecretLabels } from './secret-dialog.tsx';
+export { Segmented } from './segmented.tsx';
 export { Select } from './select.tsx';
 export { SettingsCard } from './settings-card.tsx';
 export { SettingsPage } from './settings-page.tsx';

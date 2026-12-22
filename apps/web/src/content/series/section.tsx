@@ -105,7 +105,7 @@ export function SeriesSection(scope: SeriesScope) {
   if (series === undefined) return null;
   const live = series.state === 'active' || series.state === 'paused';
   return (
-    <section className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
+    <section className="flex flex-col gap-2 rounded-xl border bg-card p-4 text-sm">
       <h2 className="font-medium">{m.repeat_label()}</h2>
       {ruleText(series.rule).map((line) => (
         <p key={line}>{line}</p>

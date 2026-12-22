@@ -125,7 +125,7 @@ function Channels({ workspaceId, role }: { readonly workspaceId: string; readonl
   };
 
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-6">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6">
       {search.connected === undefined && search.error === undefined ? null : (
         <SearchToasts channels={channels.data} />
       )}

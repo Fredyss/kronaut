@@ -18,7 +18,7 @@ const ItemCounters = lazy(() =>
 
 export function EditorFallback() {
   return (
-    <div className="min-h-40 rounded-md border px-3 py-2 text-muted-foreground text-sm">
+    <div className="min-h-40 rounded-md border bg-card px-3 py-2 text-muted-foreground text-sm">
       {m.loading()}
     </div>
   );

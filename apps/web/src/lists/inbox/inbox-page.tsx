@@ -24,7 +24,7 @@ export function InboxPage() {
       },
     });
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-semibold text-2xl tracking-tight">{m.nav_inbox()}</h1>
         {workspace === undefined ? null : (

@@ -36,7 +36,7 @@ function InsightsHint({ channel, onReconnect, pending }: Omit<FollowersProps, 'w
   return (
     <button
       type="button"
-      className="text-muted-foreground underline underline-offset-4 disabled:opacity-50"
+      className="text-left text-muted-foreground underline underline-offset-4 disabled:opacity-50"
       disabled={pending}
       onClick={onReconnect}
     >

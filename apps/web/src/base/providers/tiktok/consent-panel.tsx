@@ -157,7 +157,7 @@ export function ConsentPanel({
   readonly disabled: boolean;
 }) {
   return (
-    <fieldset className="flex flex-col gap-4 rounded-md border p-4">
+    <fieldset className="flex flex-col gap-4 rounded-md border bg-card p-4">
       <legend className="px-1 font-medium text-sm">
         {m.tiktok_panel_title({ channel: entry.channel.label })}
       </legend>

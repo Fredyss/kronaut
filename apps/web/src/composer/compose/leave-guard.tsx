@@ -35,7 +35,7 @@ export function Discard({ onKeep, onDiscard }: { onKeep(): void; onDiscard(): vo
         role="alertdialog"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
-        className="flex w-full max-w-sm flex-col gap-4 rounded-xl border bg-background p-5 shadow-lg"
+        className="flex w-full max-w-sm flex-col gap-4 rounded-xl border bg-card p-5 shadow-lg"
       >
         <h3 id={titleId} className="font-medium text-lg">
           {m.post_discard_title()}

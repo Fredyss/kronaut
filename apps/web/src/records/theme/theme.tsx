@@ -95,7 +95,7 @@ export function ThemeToggle() {
       type="button"
       aria-label={shown === 'dark' ? m.theme_dark() : m.theme_light()}
       onClick={() => chooseTheme(shown === 'dark' ? 'light' : 'dark')}
-      className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'size-8' })}
+      className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'size-9' })}
     >
       <ThemeIcon theme={shown} />
     </button>

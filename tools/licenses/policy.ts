@@ -13,7 +13,10 @@ const ALLOWED: ReadonlySet<string> = new Set([
   'Unlicense',
 ]);
 
-const EXCEPTIONS: Readonly<Record<string, string>> = {};
+const EXCEPTIONS: Readonly<Record<string, string>> = {
+  '@fontsource-variable/geist':
+    'OFL-1.1 covers the font files only; serving them with their license text adds no terms to the code',
+};
 
 const TOKEN = /\(|\)|[^\s()]+/g;
 

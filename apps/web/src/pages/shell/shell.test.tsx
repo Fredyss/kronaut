@@ -86,6 +86,14 @@ describe('icon rail', () => {
     expect(screen.queryByRole('link', { name: 'New post' })).toBeNull();
     expect(document.querySelector('header')?.querySelector('a')).toBeNull();
   });
+
+  it('offers the language in the account menu', async () => {
+    mount('/channels');
+    const account = await screen.findByRole('button', { name: 'Ada' });
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull();
+    fireEvent.click(account);
+    expect(screen.getByRole('combobox', { name: 'Language' })).toBeTruthy();
+  });
 });
 
 const SUMMARY = {

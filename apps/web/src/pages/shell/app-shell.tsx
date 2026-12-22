@@ -16,8 +16,8 @@ import { Rail } from './rail.tsx';
 function LocaleSwitch() {
   const id = useId();
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor={id} className="sr-only">
+    <div className="flex items-center justify-between gap-2 text-sm">
+      <label htmlFor={id} className="text-muted-foreground">
         {m.locale_label()}
       </label>
       <LocaleSelect id={id} />
@@ -61,6 +61,7 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
             <span className="font-medium">{name}</span>
             {email === null ? null : <span className="text-muted-foreground">{email}</span>}
           </div>
+          <LocaleSwitch />
           <Button
             variant="outline"
             size="sm"
@@ -85,16 +86,15 @@ export function AppShell() {
     <div className="flex min-h-svh">
       <Rail workspaceId={workspace?.id} role={workspace?.role} />
       <div className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
-        <header className="flex items-center gap-4 border-b px-4 py-2">
+        <header className="flex items-center min-h-14 gap-4 border-b px-4 py-2 md:px-6">
           {workspace === undefined ? null : (
             <span className="flex min-w-0 items-center gap-2 text-sm">
               <span className="sr-only">{m.workspace_label()}</span>
-              <span className="truncate font-medium">{workspace.name}</span>
+              <span className="truncate font-semibold">{workspace.name}</span>
             </span>
           )}
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
-            <LocaleSwitch />
             {workspace === undefined ? null : <NotificationsBell workspaceId={workspace.id} />}
             <AccountMenu name={name} email={me.user.email} />
           </div>

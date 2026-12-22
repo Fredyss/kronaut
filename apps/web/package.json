@@ -11,6 +11,7 @@
     "size": "size-limit"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "catalog:",
     "@kronaut/compose": "workspace:*",
     "@kronaut/i18n": "workspace:*",
     "@kronaut/sdk": "workspace:*",
