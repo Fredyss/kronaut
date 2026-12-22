@@ -10,7 +10,7 @@ import {
 import { type Wait, withRetry } from '../../../base/api/retry.ts';
 import { sendKeyed, type WriteKey, writeKey } from '../../../base/api/write-key.ts';
 
-export type VideoAsset = Omit<MediaGetResponse, 'previewUrl'>;
+export type VideoAsset = Omit<MediaGetResponse, 'previewUrl' | 'playUrl'>;
 export type RejectedReason = NonNullable<VideoAsset['rejectedReason']>;
 
 const POLL_MS = 3000;

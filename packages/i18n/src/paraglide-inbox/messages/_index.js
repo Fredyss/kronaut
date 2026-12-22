@@ -16,6 +16,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Inbox_Send_AgainInputs */
 /** @typedef {{}} Inbox_Sent_AgainInputs */
 /** @typedef {{ shown: NonNullable<unknown>, total: NonNullable<unknown> }} Inbox_TruncatedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Inbox_WaitingInputs */
+/** @typedef {{}} Inbox_Waiting_OpenInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
@@ -244,4 +246,35 @@ export const inbox_truncated = /** @type {((inputs: Inbox_TruncatedInputs, optio
 	if (locale === "sk") return __sk.inbox_truncated(inputs)
 	if (locale === "cs") return __cs.inbox_truncated(inputs)
 	return __en.inbox_truncated(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} post waits for your approval" |
+* | * | "{count} posts wait for your approval" |
+*
+* @param {Inbox_WaitingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const inbox_waiting = /** @type {((inputs: Inbox_WaitingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Inbox_WaitingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.inbox_waiting(inputs)
+	if (locale === "cs") return __cs.inbox_waiting(inputs)
+	return __en.inbox_waiting(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Review" |
+*
+* @param {Inbox_Waiting_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const inbox_waiting_open = /** @type {((inputs?: Inbox_Waiting_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Inbox_Waiting_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.inbox_waiting_open(inputs)
+	if (locale === "cs") return __cs.inbox_waiting_open(inputs)
+	return __en.inbox_waiting_open(inputs)
 });

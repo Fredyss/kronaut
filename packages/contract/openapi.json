@@ -10207,6 +10207,7 @@
         ]
       },
       "get": {
+        "description": "previewUrl is a signed URL of the image, or of a video's poster; playUrl is one of the video file. Both are valid for an hour.",
         "operationId": "media.get",
         "parameters": [
           {
@@ -10322,6 +10323,18 @@
                         "null"
                       ]
                     },
+                    "playUrl": {
+                      "anyOf": [
+                        {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "A video file the page can play, while its original is kept; null for an image."
+                    },
                     "previewUrl": {
                       "anyOf": [
                         {
@@ -10401,7 +10414,8 @@
                     "createdAt",
                     "rejectedReason",
                     "duplicateOf",
-                    "previewUrl"
+                    "previewUrl",
+                    "playUrl"
                   ],
                   "type": "object"
                 }

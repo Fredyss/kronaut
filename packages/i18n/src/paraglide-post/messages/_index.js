@@ -1,6 +1,15 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Changes_HintInputs */
+/** @typedef {{}} Changes_LabelInputs */
+/** @typedef {{}} Changes_Note_FailedInputs */
+/** @typedef {{}} Checks_ConnectedInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Checks_DisconnectedInputs */
+/** @typedef {{}} Checks_FailedInputs */
+/** @typedef {{ channel: NonNullable<unknown>, issue: NonNullable<unknown> }} Checks_IssueInputs */
+/** @typedef {{}} Checks_PassedInputs */
+/** @typedef {{}} Checks_TitleInputs */
 /** @typedef {{}} Comments_Author_KeyInputs */
 /** @typedef {{}} Comments_Author_MemberInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Comments_Author_ReviewerInputs */
@@ -21,11 +30,193 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Comments_SubmitInputs */
 /** @typedef {{}} Comments_TitleInputs */
 /** @typedef {{}} Comments_VerifiedInputs */
+/** @typedef {{ parts: NonNullable<unknown> }} Content_BelowInputs */
+/** @typedef {{}} Content_EmptyInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
+/** @typedef {{}} Decided_OpenInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Decided_RejectInputs */
+/** @typedef {{}} Decision_LabelInputs */
+/** @typedef {{}} Decision_RefreshingInputs */
+/** @typedef {{}} Fact_AudienceInputs */
+/** @typedef {{}} Fact_BoardInputs */
+/** @typedef {{}} Fact_Channel_DefaultInputs */
+/** @typedef {{ seconds: NonNullable<unknown> }} Fact_CoverInputs */
+/** @typedef {{}} Fact_KidsInputs */
+/** @typedef {{}} Fact_LinkInputs */
+/** @typedef {{}} Fact_MissingInputs */
+/** @typedef {{}} Fact_Not_KidsInputs */
+/** @typedef {{}} Fact_PingInputs */
+/** @typedef {{}} Fact_PrivateInputs */
+/** @typedef {{}} Fact_PublicInputs */
+/** @typedef {{}} Fact_SilentInputs */
+/** @typedef {{}} Fact_TitleInputs */
+/** @typedef {{}} Fact_UnlistedInputs */
+/** @typedef {{}} Fact_VisibilityInputs */
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Media_AltInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Media_FileInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Media_ImageInputs */
+/** @typedef {{}} Media_No_AltInputs */
+/** @typedef {{}} Media_UnavailableInputs */
+/** @typedef {{}} Media_UnplayableInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Media_VideoInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Media_VideosInputs */
+/** @typedef {{}} Networks_LabelInputs */
+/** @typedef {{}} Networks_OwnInputs */
+/** @typedef {{}} Note_From_KeyInputs */
+/** @typedef {{}} Note_From_MemberInputs */
+/** @typedef {{}} Note_From_YouInputs */
+/** @typedef {{}} Queue_All_DoneInputs */
+/** @typedef {{}} Queue_EmptyInputs */
+/** @typedef {{}} Queue_FailedInputs */
+/** @typedef {{}} Queue_TitleInputs */
+/** @typedef {{}} Queue_TruncatedInputs */
+/** @typedef {{}} Video_PauseInputs */
+/** @typedef {{}} Video_PlayInputs */
+/** @typedef {{}} Video_PositionInputs */
+/** @typedef {{}} Video_Sound_OffInputs */
+/** @typedef {{}} Video_Sound_OnInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | output |
+* | --- |
+* | "Your note is added to the comments under this post." |
+*
+* @param {Changes_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const changes_hint = /** @type {((inputs?: Changes_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Changes_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.changes_hint(inputs)
+	if (locale === "cs") return __cs.changes_hint(inputs)
+	return __en.changes_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "What should change? (optional)" |
+*
+* @param {Changes_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const changes_label = /** @type {((inputs?: Changes_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Changes_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.changes_label(inputs)
+	if (locale === "cs") return __cs.changes_label(inputs)
+	return __en.changes_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your note wasn't saved, so nothing was decided. Try again." |
+*
+* @param {Changes_Note_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const changes_note_failed = /** @type {((inputs?: Changes_Note_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Changes_Note_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.changes_note_failed(inputs)
+	if (locale === "cs") return __cs.changes_note_failed(inputs)
+	return __en.changes_note_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Channels are connected" |
+*
+* @param {Checks_ConnectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const checks_connected = /** @type {((inputs?: Checks_ConnectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Checks_ConnectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.checks_connected(inputs)
+	if (locale === "cs") return __cs.checks_connected(inputs)
+	return __en.checks_connected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{channel} has to be reconnected" |
+*
+* @param {Checks_DisconnectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const checks_disconnected = /** @type {((inputs: Checks_DisconnectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Checks_DisconnectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.checks_disconnected(inputs)
+	if (locale === "cs") return __cs.checks_disconnected(inputs)
+	return __en.checks_disconnected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The content couldn't be checked. Read it carefully." |
+*
+* @param {Checks_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const checks_failed = /** @type {((inputs?: Checks_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Checks_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.checks_failed(inputs)
+	if (locale === "cs") return __cs.checks_failed(inputs)
+	return __en.checks_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{channel}: {issue}" |
+*
+* @param {Checks_IssueInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const checks_issue = /** @type {((inputs: Checks_IssueInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Checks_IssueInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.checks_issue(inputs)
+	if (locale === "cs") return __cs.checks_issue(inputs)
+	return __en.checks_issue(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Text, media and settings fit every network" |
+*
+* @param {Checks_PassedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const checks_passed = /** @type {((inputs?: Checks_PassedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Checks_PassedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.checks_passed(inputs)
+	if (locale === "cs") return __cs.checks_passed(inputs)
+	return __en.checks_passed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Checked" |
+*
+* @param {Checks_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const checks_title = /** @type {((inputs?: Checks_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Checks_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.checks_title(inputs)
+	if (locale === "cs") return __cs.checks_title(inputs)
+	return __en.checks_title(inputs)
+});
 /**
 * | output |
 * | --- |
@@ -329,6 +520,366 @@ export const comments_verified = /** @type {((inputs?: Comments_VerifiedInputs, 
 /**
 * | output |
 * | --- |
+* | "Further down: {parts}" |
+*
+* @param {Content_BelowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const content_below = /** @type {((inputs: Content_BelowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Content_BelowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.content_below(inputs)
+	if (locale === "cs") return __cs.content_below(inputs)
+	return __en.content_below(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No text" |
+*
+* @param {Content_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const content_empty = /** @type {((inputs?: Content_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Content_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.content_empty(inputs)
+	if (locale === "cs") return __cs.content_empty(inputs)
+	return __en.content_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "What goes out on {channel}" |
+*
+* @param {Content_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const content_label = /** @type {((inputs: Content_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Content_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.content_label(inputs)
+	if (locale === "cs") return __cs.content_label(inputs)
+	return __en.content_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You approved “{text}”." |
+*
+* @param {Decided_ApproveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_approve = /** @type {((inputs: Decided_ApproveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_ApproveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_approve(inputs)
+	if (locale === "cs") return __cs.decided_approve(inputs)
+	return __en.decided_approve(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You asked for changes to “{text}”." |
+*
+* @param {Decided_ChangesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_changes = /** @type {((inputs: Decided_ChangesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_ChangesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_changes(inputs)
+	if (locale === "cs") return __cs.decided_changes(inputs)
+	return __en.decided_changes(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Show it" |
+*
+* @param {Decided_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_open = /** @type {((inputs?: Decided_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_open(inputs)
+	if (locale === "cs") return __cs.decided_open(inputs)
+	return __en.decided_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You rejected “{text}”." |
+*
+* @param {Decided_RejectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_reject = /** @type {((inputs: Decided_RejectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_RejectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_reject(inputs)
+	if (locale === "cs") return __cs.decided_reject(inputs)
+	return __en.decided_reject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your decision" |
+*
+* @param {Decision_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decision_label = /** @type {((inputs?: Decision_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decision_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decision_label(inputs)
+	if (locale === "cs") return __cs.decision_label(inputs)
+	return __en.decision_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This post has changed. Loading its latest version…" |
+*
+* @param {Decision_RefreshingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decision_refreshing = /** @type {((inputs?: Decision_RefreshingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decision_RefreshingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decision_refreshing(inputs)
+	if (locale === "cs") return __cs.decision_refreshing(inputs)
+	return __en.decision_refreshing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Audience" |
+*
+* @param {Fact_AudienceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_audience = /** @type {((inputs?: Fact_AudienceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_AudienceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_audience(inputs)
+	if (locale === "cs") return __cs.fact_audience(inputs)
+	return __en.fact_audience(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Board" |
+*
+* @param {Fact_BoardInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_board = /** @type {((inputs?: Fact_BoardInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_BoardInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_board(inputs)
+	if (locale === "cs") return __cs.fact_board(inputs)
+	return __en.fact_board(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Channel default" |
+*
+* @param {Fact_Channel_DefaultInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_channel_default = /** @type {((inputs?: Fact_Channel_DefaultInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_Channel_DefaultInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_channel_default(inputs)
+	if (locale === "cs") return __cs.fact_channel_default(inputs)
+	return __en.fact_channel_default(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cover taken at {seconds} s" |
+*
+* @param {Fact_CoverInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_cover = /** @type {((inputs: Fact_CoverInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_CoverInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_cover(inputs)
+	if (locale === "cs") return __cs.fact_cover(inputs)
+	return __en.fact_cover(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Made for kids" |
+*
+* @param {Fact_KidsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_kids = /** @type {((inputs?: Fact_KidsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_KidsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_kids(inputs)
+	if (locale === "cs") return __cs.fact_kids(inputs)
+	return __en.fact_kids(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Link" |
+*
+* @param {Fact_LinkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_link = /** @type {((inputs?: Fact_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_link(inputs)
+	if (locale === "cs") return __cs.fact_link(inputs)
+	return __en.fact_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not set" |
+*
+* @param {Fact_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_missing = /** @type {((inputs?: Fact_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_missing(inputs)
+	if (locale === "cs") return __cs.fact_missing(inputs)
+	return __en.fact_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not made for kids" |
+*
+* @param {Fact_Not_KidsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_not_kids = /** @type {((inputs?: Fact_Not_KidsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_Not_KidsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_not_kids(inputs)
+	if (locale === "cs") return __cs.fact_not_kids(inputs)
+	return __en.fact_not_kids(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "@everyone and @here notify people" |
+*
+* @param {Fact_PingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_ping = /** @type {((inputs?: Fact_PingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_PingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_ping(inputs)
+	if (locale === "cs") return __cs.fact_ping(inputs)
+	return __en.fact_ping(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Private" |
+*
+* @param {Fact_PrivateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_private = /** @type {((inputs?: Fact_PrivateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_PrivateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_private(inputs)
+	if (locale === "cs") return __cs.fact_private(inputs)
+	return __en.fact_private(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Public" |
+*
+* @param {Fact_PublicInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_public = /** @type {((inputs?: Fact_PublicInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_PublicInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_public(inputs)
+	if (locale === "cs") return __cs.fact_public(inputs)
+	return __en.fact_public(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sent without notifications" |
+*
+* @param {Fact_SilentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_silent = /** @type {((inputs?: Fact_SilentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_SilentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_silent(inputs)
+	if (locale === "cs") return __cs.fact_silent(inputs)
+	return __en.fact_silent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Title" |
+*
+* @param {Fact_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_title = /** @type {((inputs?: Fact_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_title(inputs)
+	if (locale === "cs") return __cs.fact_title(inputs)
+	return __en.fact_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Unlisted" |
+*
+* @param {Fact_UnlistedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_unlisted = /** @type {((inputs?: Fact_UnlistedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_UnlistedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_unlisted(inputs)
+	if (locale === "cs") return __cs.fact_unlisted(inputs)
+	return __en.fact_unlisted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Visibility" |
+*
+* @param {Fact_VisibilityInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const fact_visibility = /** @type {((inputs?: Fact_VisibilityInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fact_VisibilityInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.fact_visibility(inputs)
+	if (locale === "cs") return __cs.fact_visibility(inputs)
+	return __en.fact_visibility(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "First comment" |
 *
 * @param {Item_First_CommentInputs} inputs
@@ -355,4 +906,350 @@ export const item_reply = /** @type {((inputs: Item_ReplyInputs, options?: { loc
 	if (locale === "sk") return __sk.item_reply(inputs)
 	if (locale === "cs") return __cs.item_reply(inputs)
 	return __en.item_reply(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Alt text: {text}" |
+*
+* @param {Media_AltInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_alt = /** @type {((inputs: Media_AltInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_AltInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_alt(inputs)
+	if (locale === "cs") return __cs.media_alt(inputs)
+	return __en.media_alt(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "File {position}" |
+*
+* @param {Media_FileInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_file = /** @type {((inputs: Media_FileInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_FileInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_file(inputs)
+	if (locale === "cs") return __cs.media_file(inputs)
+	return __en.media_file(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Image {position}" |
+*
+* @param {Media_ImageInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_image = /** @type {((inputs: Media_ImageInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_ImageInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_image(inputs)
+	if (locale === "cs") return __cs.media_image(inputs)
+	return __en.media_image(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No alt text" |
+*
+* @param {Media_No_AltInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_no_alt = /** @type {((inputs?: Media_No_AltInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_No_AltInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_no_alt(inputs)
+	if (locale === "cs") return __cs.media_no_alt(inputs)
+	return __en.media_no_alt(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This file can't be shown. Don't rely on this preview." |
+*
+* @param {Media_UnavailableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_unavailable = /** @type {((inputs?: Media_UnavailableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_UnavailableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_unavailable(inputs)
+	if (locale === "cs") return __cs.media_unavailable(inputs)
+	return __en.media_unavailable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This video can't be played here. You see only its cover." |
+*
+* @param {Media_UnplayableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_unplayable = /** @type {((inputs?: Media_UnplayableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_UnplayableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_unplayable(inputs)
+	if (locale === "cs") return __cs.media_unplayable(inputs)
+	return __en.media_unplayable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Video {position}" |
+*
+* @param {Media_VideoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_video = /** @type {((inputs: Media_VideoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_VideoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_video(inputs)
+	if (locale === "cs") return __cs.media_video(inputs)
+	return __en.media_video(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} video" |
+* | * | "{count} videos" |
+*
+* @param {Media_VideosInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_videos = /** @type {((inputs: Media_VideosInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_VideosInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_videos(inputs)
+	if (locale === "cs") return __cs.media_videos(inputs)
+	return __en.media_videos(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Shown as on" |
+*
+* @param {Networks_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const networks_label = /** @type {((inputs?: Networks_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Networks_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.networks_label(inputs)
+	if (locale === "cs") return __cs.networks_label(inputs)
+	return __en.networks_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "own version" |
+*
+* @param {Networks_OwnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const networks_own = /** @type {((inputs?: Networks_OwnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Networks_OwnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.networks_own(inputs)
+	if (locale === "cs") return __cs.networks_own(inputs)
+	return __en.networks_own(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Note from the agent" |
+*
+* @param {Note_From_KeyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const note_from_key = /** @type {((inputs?: Note_From_KeyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Note_From_KeyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.note_from_key(inputs)
+	if (locale === "cs") return __cs.note_from_key(inputs)
+	return __en.note_from_key(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Note from the requester" |
+*
+* @param {Note_From_MemberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const note_from_member = /** @type {((inputs?: Note_From_MemberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Note_From_MemberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.note_from_member(inputs)
+	if (locale === "cs") return __cs.note_from_member(inputs)
+	return __en.note_from_member(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your note" |
+*
+* @param {Note_From_YouInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const note_from_you = /** @type {((inputs?: Note_From_YouInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Note_From_YouInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.note_from_you(inputs)
+	if (locale === "cs") return __cs.note_from_you(inputs)
+	return __en.note_from_you(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing else waits for approval." |
+*
+* @param {Queue_All_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const queue_all_done = /** @type {((inputs?: Queue_All_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Queue_All_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.queue_all_done(inputs)
+	if (locale === "cs") return __cs.queue_all_done(inputs)
+	return __en.queue_all_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing waits for approval here." |
+*
+* @param {Queue_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const queue_empty = /** @type {((inputs?: Queue_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Queue_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.queue_empty(inputs)
+	if (locale === "cs") return __cs.queue_empty(inputs)
+	return __en.queue_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The other requests couldn't be loaded." |
+*
+* @param {Queue_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const queue_failed = /** @type {((inputs?: Queue_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Queue_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.queue_failed(inputs)
+	if (locale === "cs") return __cs.queue_failed(inputs)
+	return __en.queue_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "To approve" |
+*
+* @param {Queue_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const queue_title = /** @type {((inputs?: Queue_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Queue_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.queue_title(inputs)
+	if (locale === "cs") return __cs.queue_title(inputs)
+	return __en.queue_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Older requests may be missing from this list." |
+*
+* @param {Queue_TruncatedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const queue_truncated = /** @type {((inputs?: Queue_TruncatedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Queue_TruncatedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.queue_truncated(inputs)
+	if (locale === "cs") return __cs.queue_truncated(inputs)
+	return __en.queue_truncated(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Pause video" |
+*
+* @param {Video_PauseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_pause = /** @type {((inputs?: Video_PauseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_PauseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_pause(inputs)
+	if (locale === "cs") return __cs.video_pause(inputs)
+	return __en.video_pause(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Play video" |
+*
+* @param {Video_PlayInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_play = /** @type {((inputs?: Video_PlayInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_PlayInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_play(inputs)
+	if (locale === "cs") return __cs.video_play(inputs)
+	return __en.video_play(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Position in the video" |
+*
+* @param {Video_PositionInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_position = /** @type {((inputs?: Video_PositionInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_PositionInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_position(inputs)
+	if (locale === "cs") return __cs.video_position(inputs)
+	return __en.video_position(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turn sound off" |
+*
+* @param {Video_Sound_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_sound_off = /** @type {((inputs?: Video_Sound_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_Sound_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_sound_off(inputs)
+	if (locale === "cs") return __cs.video_sound_off(inputs)
+	return __en.video_sound_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turn sound on" |
+*
+* @param {Video_Sound_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const video_sound_on = /** @type {((inputs?: Video_Sound_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Video_Sound_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.video_sound_on(inputs)
+	if (locale === "cs") return __cs.video_sound_on(inputs)
+	return __en.video_sound_on(inputs)
 });

@@ -1,7 +1,14 @@
+import { cn } from '@kronaut/ui';
 import { useFormat, useWallFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { m as postText } from '../../i18n/post.ts';
 import { stateLabel, voidReasonLabel } from './messages.ts';
 import type { ApprovalRequest } from './queries.ts';
+
+const DOT: Partial<Record<ApprovalRequest['state'], string>> = {
+  open: 'bg-waiting',
+  approved: 'bg-approved',
+};
 
 type Decision = ApprovalRequest['decisions'][number]['decision'];
 
@@ -36,37 +43,60 @@ function BoundLine({ request }: { readonly request: ApprovalRequest }) {
   );
 }
 
-export function RequestSummary({
-  request,
-  meId,
-}: {
-  readonly request: ApprovalRequest;
-  readonly meId: string;
-}) {
-  const format = useFormat(null);
+function noteHeading(request: ApprovalRequest, meId: string): string {
+  if (request.requestedBy.kind === 'grant') return postText.note_from_key();
+  return request.requestedBy.id === meId ? postText.note_from_you() : postText.note_from_member();
+}
+
+export function RequestNote({ request, meId }: SummaryProps) {
+  if (request.note === null) return null;
+  return (
+    <figure className="flex flex-col gap-2.5">
+      <figcaption className="font-medium text-[13px] text-muted-foreground">
+        {noteHeading(request, meId)}
+      </figcaption>
+      <blockquote className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">
+        {request.note}
+      </blockquote>
+    </figure>
+  );
+}
+
+function StateLine({ request }: { readonly request: ApprovalRequest }) {
   const approved = request.decisions.filter((d) => d.decision === 'approve').length;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-sm">
-          {stateLabel(request.state)}
-        </span>
-        <span className="text-muted-foreground text-sm">
-          {m.approval_progress({ approved, count: request.requiredApprovals })}
-        </span>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <span className="flex items-center gap-2 font-medium">
+        <span
+          aria-hidden="true"
+          className={cn('size-2 rounded-full', DOT[request.state] ?? 'bg-muted-foreground')}
+        />
+        <span>{stateLabel(request.state)}</span>
+      </span>
+      <span className="text-muted-foreground">
+        {m.approval_progress({ approved, count: request.requiredApprovals })}
+      </span>
+    </div>
+  );
+}
+
+interface SummaryProps {
+  readonly request: ApprovalRequest;
+  readonly meId: string;
+}
+
+export function RequestSummary({ request, meId }: SummaryProps) {
+  const format = useFormat(null);
+  return (
+    <div className="flex flex-col gap-3">
+      <StateLine request={request} />
       {request.voidReason === null ? null : (
         <p className="text-sm">{voidReasonLabel(request.voidReason)}</p>
       )}
+      <BoundLine request={request} />
       <p className="text-muted-foreground text-sm">
         {requesterLine(request, meId, format(request.createdAt))}
       </p>
-      {request.note === null ? null : (
-        <blockquote className="whitespace-pre-wrap break-words border-l-2 pl-3 text-sm">
-          {request.note}
-        </blockquote>
-      )}
-      <BoundLine request={request} />
       {request.decisions.length === 0 ? null : (
         <ul className="flex flex-col gap-1 text-muted-foreground text-sm">
           {request.decisions.map((d) => (
