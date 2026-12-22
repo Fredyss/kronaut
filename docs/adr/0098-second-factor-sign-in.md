@@ -11,7 +11,7 @@
   - [ADR-0095](0095-credential-broker.md) and [ADR-0096](0096-signed-publishing.md): "every passkey" enrolled on the broker means every sign-off passkey. A sign-in passkey is a different key and is enrolled in the app. Clearing a person's factors from the `cli` container is a third named exception to ADR-0095's rule for that container.
 - **Enforced by:** nothing yet. Planned:
   - database tests that a password alone opens no full session for a member who needs a second factor, and that a password reset removes no factor;
-  - a route test that lists every route needing recent authentication;
+  - a route test that fails for a route under a never-grantable action that neither asks for recent authentication nor is a named exemption;
   - TEN-04 to TEN-07 in `packages/db/test/privileges.sql` for the new tables and function.
 
 ## Decision
@@ -36,17 +36,17 @@
 **The sign-in passkey**
 
 - **Its RP ID is the exact host of `KRONAUT_PUBLIC_URL`,** not the registrable domain ADR-0096 uses. So on a host below the registrable domain, the browser never offers one key for the other's purpose.
-- **The two kinds stay apart on an apex host too,** where both RP IDs are the same: each has its own user handle, so neither overwrites the other, and a sign-off request lists only sign-off keys.
+- **The two kinds stay apart on an apex host too,** where both RP IDs are the same: each has its own user handle, so neither overwrites the other, and a sign-off request lists only sign-off keys. ADR-0096 makes an apex instance move to a first-level host first, which ends its sign-in passkeys, so the app warns on an apex host before one is enrolled.
 - **It never signs off a post,** and the broker never accepts it.
 - **Moving to another host ends it.** Each key is stored with its RP ID, and only a key for the current host counts as a factor. The person then signs in with a password and a TOTP or recovery code, and enrols a new one. An account whose only factors are for another host is never treated as one without a second factor: a password alone still opens nothing, and without a recovery code only the CLI helps.
 
 **Recent authentication**
 
-- **Needed within the last 10 minutes** (a tuning value) for a change that keeps acting, or keeps letting someone in, after the session ends:
-  - connecting a channel, creating an API key, consenting to an agent, webhooks, provider apps and members;
-  - approval policy, standing approvals and review links, comment-only ones included;
-  - feeds, evergreen pools, series and the link shortener;
+- **Needed within the last 10 minutes** (a tuning value) for every change a session makes under an action no API key can hold (ADR-0027's never-grantable list), and for:
+  - evergreen pools and series, which keep acting after the session ends;
   - the person's own password, address and factors.
+- **The rule is the default, not a list of features.** So it covers channels and their brand and signature, saved texts, feeds, the shortener, keys, agents, webhooks, provider apps, members, policy, standing approvals and every review link, and a new setting falls under it from the start. An exemption is named in one file with its reason, and a test fails for any other route without the check.
+- **Exempt from the start:** approving a post, which keeps its 12 hours, and taking access away, below.
 - **With what:** a passkey, or the password plus a TOTP code. Only a person without a second factor uses the password alone.
 - **A recovery code** with the password counts for one thing only: enrolling or replacing the person's own factor. A sign-in with one opens a full session but starts neither the 10-minute window nor the 12 hours for approving.
 - **Changing the address** needs a second factor to be set up already. Otherwise a password alone could move the enrolment link to another mailbox. The new address applies only once a one-time link sent to it is opened. That link lives for an hour at most (a tuning value). A password reset or change, a factor change, a CLI clear, a newer request or a cancel link in the notice to the old address voids it. Where mail isn't set up, only the CLI changes an address.
@@ -57,7 +57,7 @@
 - **A mailed password reset** is only for an account that has a second factor. Any other account gets its reset link from the CLI, because the mailbox would otherwise supply both the password and the enrolment link.
 - **A reset** sets a password and ends every session. It never removes a factor and never signs the person in. At the next sign-in the person is shown the API keys and agents they sponsor, to keep or revoke.
 - **Someone who lost every factor** goes to the operator. Only the break-glass CLI clears them, through an operator-only function that works with or without ADR-0095's broker. ADR-0096's 24-hour wait doesn't apply, because a sign-in factor gives no power to sign off. The command ends every session and prints a new one-time link. No owner or admin can do it for another member in the app.
-- **Removing or replacing a factor** ends the person's other sessions, so a stolen device is out at once.
+- **Enrolling the first factor, or removing or replacing one,** ends the person's other sessions, so a stolen device or a thief with the password is out at once. This holds from release 1.
 - **The last factor** of a person who must have one can be replaced, not removed.
 - **Every change** of password, address or factor is mailed to the person where mail is set up. An address change is mailed to the old address too.
 
@@ -66,6 +66,7 @@
 - **Wrong passwords count per account and client address together,** also for addresses no account has. A looser count per account catches guessing from many addresses. Where the client address is unknown, only the count per account applies.
 - **Wrong second factors count per account,** and only after a correct password, so an outsider can't run that count up. After 100 wrong codes in a row, TOTP is switched off for the account and the person is mailed. A passkey sign-in, a recovery code or the CLI switches it back on. Wrong recovery codes count the same way, and then only a passkey, TOTP or the CLI helps.
 - **The wait grows to a cap of about a minute** and, for a password, never becomes a permanent lock. It never holds up a passkey sign-in or a session that is already open, where the limit of five failures stays.
+- **A newly enrolled factor starts with a clean count.**
 - **A TOTP code works once.**
 
 **Database** (ADR-0056's lists)
@@ -82,7 +83,7 @@
 `kronaut_operator` gets `EXECUTE` on two new functions and no grant on the tables. Its `instance_mark_restored` also deletes every session. The new functions:
 
 - `second_factor_missing` takes the current RP ID and returns the id and address of each member who must have a second factor and has none that counts for the current host. The CLI adds instance admins from its config.
-- `second_factor_clear` deletes one person's passkeys, recovery codes, TOTP seed and sessions, and writes a `security_events` row.
+- `second_factor_clear` deletes one person's passkeys, recovery codes, TOTP seed, sessions, failure counts and switched-off marks, voids a pending address change, and writes a `security_events` row.
 
 The TOTP seed stays sealed (ADR-0021). The app checks codes until ADR-0095's broker exists; then the broker does.
 
