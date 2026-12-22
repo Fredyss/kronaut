@@ -23,6 +23,12 @@ describe('fork_pr_no_secrets (CI-01)', () => {
     ['pull_request', `    env: { T: "\${{ secrets['TOKEN'] }}" }`, 'reads a secret'],
     ['pull_request', '    secrets: inherit', 'reads a secret'],
     ['pull_request', '    permissions:\n      contents: write', 'grants a write permission'],
+    [
+      'pull_request',
+      '    permissions: { contents: read, packages: write }',
+      'grants a write permission',
+    ],
+    ['pull_request', `    env: { T: "\${{ toJSON(secrets) }}" }`, 'reads a secret'],
     ['pull_request', '    permissions: write-all', 'grants a write permission'],
     ['pull_request', '    environment: release', 'uses an environment'],
     ['pull_request', '    runs-on: [self-hosted]', 'runs on its own runner'],
@@ -42,6 +48,7 @@ describe('fork_pr_no_secrets (CI-01)', () => {
     const sources = new Map([
       ['a.yml', workflow('push', secret)],
       ['b.yml', workflow('pull_request', '    runs-on: x # never secrets.TOKEN')],
+      ['c.yml', workflow('pull_request', '    name: Scan for secrets\n    run: ./init-secrets.sh')],
     ]);
     expect(forkRisks(sources)).toEqual([]);
   });

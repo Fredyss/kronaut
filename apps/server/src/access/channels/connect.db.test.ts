@@ -222,6 +222,10 @@ describe('channel connect', () => {
       trx.selectFrom('webhook_events').select('type').where('subject_id', '=', id).execute(),
     );
     expect(events).toEqual([{ type: 'channel.reconnected' }]);
+    const audits = await asOwner((trx) =>
+      trx.selectFrom('audit_events').select('action').where('resource_id', '=', id).execute(),
+    );
+    expect(audits).toEqual([{ action: 'channel.reconnected' }]);
   });
 
   it('accepts a state only once', async () => {

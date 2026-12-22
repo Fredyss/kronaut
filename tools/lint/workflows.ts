@@ -6,8 +6,8 @@ const PRIVILEGED_TRIGGER =
   /\b(?:pull_request_target|workflow_run|issue_comment|pull_request_review(?:_comment)?|issues|discussion(?:_comment)?)\b/;
 const PULL_REQUEST_TRIGGER = /\bpull_request\b/;
 const RULES: readonly (readonly [string, RegExp])[] = [
-  ['reads a secret', /(?<![\w-])secrets(?![\w-])/],
-  ['grants a write permission', /^\s*(?:[\w-]+|"[\w-]+"): *["']?write(?:-all)?\b/m],
+  ['reads a secret', /\$\{\{[^}]*(?<![\w-])secrets(?![\w-])|^\s*secrets:/m],
+  ['grants a write permission', /(?:^|[{,])\s*(?:[\w-]+|"[\w-]+"): *["']?write(?:-all)?\b/m],
   ['uses an environment', /^\s*environment:/m],
   ['runs on its own runner', /self-hosted/],
 ];

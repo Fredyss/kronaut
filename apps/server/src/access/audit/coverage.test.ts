@@ -160,7 +160,7 @@ const NOT_RECORDED: Readonly<Record<string, string>> = {
   'agent_auth.register': 'registers a client that can do nothing until a person connects it',
   'auth.logout': "ends only the caller's own session",
   'auth.me_update': "changes only the caller's own name or language",
-  'channels.connect_start': 'changes nothing until the callback connects the channel',
+  'channels.connect_start': 'connects nothing; at most it registers the app of a new server',
   'channels.selection_cancel': 'drops a pending choice before any channel exists',
   'mcp.endpoint': 'runs other routes, which record their own writes',
   'media.import_create': 'adds a file, whose row keeps who added it',
@@ -170,9 +170,8 @@ const NOT_RECORDED: Readonly<Record<string, string>> = {
   'media.video_upload': 'starts a file that is not in the library yet',
   'notifications.mark_read': "changes only the caller's own inbox",
   'notifications.preferences_update': "changes only the caller's own mails",
-  'posts.create': 'writes a draft, whose row and revisions keep the author',
+  'posts.create': 'writes a draft, whose row keeps who made it',
   'posts.import_check': 'checks a file and saves no post',
-  'posts.update': 'writes a draft, whose row and revisions keep the author',
 };
 
 const GAPS: Readonly<Record<string, string>> = {
@@ -183,6 +182,7 @@ const GAPS: Readonly<Record<string, string>> = {
   'posts.reschedule': 'https://github.com/Fredyss/kronaut/issues/362',
   'posts.schedule': 'https://github.com/Fredyss/kronaut/issues/362',
   'posts.unschedule': 'https://github.com/Fredyss/kronaut/issues/362',
+  'posts.update': 'https://github.com/Fredyss/kronaut/issues/362',
 };
 
 const WRITING_GETS = ['channels.connect_callback'];
