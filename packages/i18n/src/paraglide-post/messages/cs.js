@@ -19,6 +19,8 @@
 /** @typedef {{}} Comments_SubmitInputs */
 /** @typedef {{}} Comments_TitleInputs */
 /** @typedef {{}} Comments_VerifiedInputs */
+/** @typedef {{}} Item_First_CommentInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
 
 
 export const comments_author_key = /** @type {(inputs: Comments_Author_KeyInputs) => LocalizedString} */ () => {
@@ -99,4 +101,12 @@ export const comments_title = /** @type {(inputs: Comments_TitleInputs) => Local
 
 export const comments_verified = /** @type {(inputs: Comments_VerifiedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`E-mail potvrzen`)
+};
+
+export const item_first_comment = /** @type {(inputs: Item_First_CommentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`První komentář`)
+};
+
+export const item_reply = /** @type {(inputs: Item_ReplyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odpověď ${i?.position}`)
 };

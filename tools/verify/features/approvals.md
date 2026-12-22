@@ -14,7 +14,8 @@
 ## Driving it
 
 - Turns the rule on with self-approval allowed.
-- Schedules a post through **Request approval** and sees the request open.
+- Schedules a post with a reply through **Request approval** and sees the request open.
+- Sees the reply on the post page before deciding.
 - Approves it on the post page and sees it approved.
 - Its teardown turns the rule off again. The teardown runs after a failed step too.
 

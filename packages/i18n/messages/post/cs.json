@@ -19,5 +19,7 @@
   "comments_author_member": "Člen týmu",
   "comments_author_key": "API klíč",
   "comments_author_reviewer": "{name} (recenzent)",
-  "comments_author_reviewer_unnamed": "Recenzent"
+  "comments_author_reviewer_unnamed": "Recenzent",
+  "item_reply": "Odpověď {position}",
+  "item_first_comment": "První komentář"
 }

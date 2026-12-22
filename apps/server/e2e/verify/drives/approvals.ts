@@ -1,9 +1,12 @@
+import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
+import * as postEn from '@kronaut/i18n/post/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { type Drive, type DriveContext, fillScheduledPost, url } from './support.ts';
 
 const text = (ctx: DriveContext) => `Verify approval ${ctx.run}`;
+const reply = (ctx: DriveContext) => `Verify reply ${ctx.run}`;
 
 async function setPolicy(page: Page, ctx: DriveContext, required: boolean): Promise<void> {
   await page.goto(url(ctx, '/settings/approvals'));
@@ -28,10 +31,22 @@ export const approvals: Drive = {
       name: 'Request approval for a scheduled post',
       run: async (page, ctx) => {
         await fillScheduledPost(page, ctx, text(ctx));
+        await page.getByRole('button', { name: composeEn.compose_add_reply({}) }).click();
+        await page
+          .getByRole('textbox', { name: composeEn.compose_reply_label({ position: 1 }) })
+          .fill(reply(ctx));
         await page.getByRole('button', { name: en.compose_request_approval({}) }).click();
         await expect(page).toHaveURL(/\/posts\/[^/]+$/);
         await expect(page.getByRole('heading', { name: en.approval_title({}) })).toBeVisible();
         await expect(page.getByRole('main')).toContainText(en.approval_state_open({}));
+      },
+    },
+    {
+      name: 'See the reply on the post page before deciding',
+      run: async (page, ctx) => {
+        const part = page.getByRole('region', { name: postEn.item_reply({ position: 1 }) });
+        await expect(part).toContainText(reply(ctx));
+        await part.scrollIntoViewIfNeeded();
       },
     },
     {

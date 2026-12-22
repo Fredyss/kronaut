@@ -19,5 +19,7 @@
   "comments_author_member": "Team member",
   "comments_author_key": "API key",
   "comments_author_reviewer": "{name} (reviewer)",
-  "comments_author_reviewer_unnamed": "Reviewer"
+  "comments_author_reviewer_unnamed": "Reviewer",
+  "item_reply": "Reply {position}",
+  "item_first_comment": "First comment"
 }
