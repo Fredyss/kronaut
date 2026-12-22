@@ -26,17 +26,24 @@ const LEGITIMATE = new RegExp(
   ].join('|'),
   'gu',
 );
-const RIGHT_TO_LEFT = /[\p{sc=Arab}\p{sc=Hebr}\p{sc=Syrc}\p{sc=Thaa}\p{sc=Nkoo}]/u;
-const DIRECTION_MARK = /[\u{200E}\u{200F}\u{061C}]/gu;
+const RTL_LETTER = String.raw`[\p{sc=Arab}\p{sc=Hebr}\p{sc=Syrc}\p{sc=Thaa}\p{sc=Nkoo}]`;
+const MARK = String.raw`[\u{200E}\u{200F}\u{061C}]`;
+const NEAR = String.raw`[^\p{L}\u{200E}\u{200F}\u{061C}]{0,8}`;
+const DIRECTION_MARK = new RegExp(
+  `(?<!${MARK})${MARK}(?!${MARK})(?:(?<=${RTL_LETTER}${NEAR}${MARK})|(?=${NEAR}${RTL_LETTER}))`,
+  'gu',
+);
 const DIRECTION_CONTROL = /[\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
 const HIDDEN =
   /(?![\n\t])[\p{Cc}\p{Default_Ignorable_Code_Point}\u{2028}\u{2029}\u{2800}\u{FFF9}-\u{FFFB}]/gu;
 const TAG_BASE = 0xe0000;
 
 function hiddenIn(text: string): string[] {
-  const rest = text.replace(LEGITIMATE, '').replace(DIRECTION_CONTROL, '');
-  const unmarked = RIGHT_TO_LEFT.test(rest) ? rest.replace(DIRECTION_MARK, '') : rest;
-  return unmarked.match(HIDDEN) ?? [];
+  const rest = text
+    .replace(LEGITIMATE, '')
+    .replace(DIRECTION_CONTROL, '')
+    .replace(DIRECTION_MARK, '');
+  return rest.match(HIDDEN) ?? [];
 }
 
 // Tag characters mirror ASCII, so an instruction written in them can be shown to the approver.

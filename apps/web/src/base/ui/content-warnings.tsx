@@ -3,20 +3,10 @@ import { m } from '../locale/i18n.ts';
 
 type RequestWarnings = NonNullable<PostsApprovalRequestsResponse['items'][number]['warnings']>;
 type Link = RequestWarnings['links'][number];
-type Reason = Link['reasons'][number];
 
 interface ContentWarningsProps {
   readonly warnings: RequestWarnings & { readonly settings?: boolean };
 }
-
-const REASON_TEXT: Readonly<Record<Reason, (input: { host: string }) => string>> = {
-  credentials: (input) => m.warning_link_credentials(input),
-  ip_address: (input) => m.warning_link_ip(input),
-  lookalike: (input) => m.warning_link_lookalike(input),
-  encoded: (input) => m.warning_link_encoded(input),
-  masked: (input) => m.warning_link_masked(input),
-  malformed: (input) => m.warning_link_malformed(input),
-};
 
 function hostLabel({ host, typed }: Link): string {
   return typed === null ? host : `${typed} (${host})`;
@@ -31,7 +21,7 @@ function problemsOf({ warnings }: ContentWarningsProps): string[] {
     ...(warnings.hiddenText === null ? [] : [m.warning_hidden_text({ text: warnings.hiddenText })]),
     ...(warnings.textDirection ? [m.warning_direction()] : []),
     ...warnings.links.flatMap((link) =>
-      link.reasons.map((reason) => REASON_TEXT[reason]({ host: hostLabel(link) })),
+      link.reasons.map((reason) => m[`warning_link_${reason}`]({ host: hostLabel(link) })),
     ),
     ...(warnings.settings === true ? [m.warning_settings()] : []),
   ];

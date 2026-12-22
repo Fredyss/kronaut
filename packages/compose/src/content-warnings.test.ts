@@ -39,6 +39,8 @@ describe('hidden characters', () => {
     ['selectors that carry data after digits', '1\u{E0101}2\u{E0102}', 2],
     ['selectors that carry data after an emoji', '😀\u{E0101}\u{E0102}', 2],
     ['an emoji selector after a digit', '1\uFE0F2\uFE0F', 2],
+    ['data in direction marks beside a Hebrew letter', `ש${'\u200E\u200F'.repeat(20)}abc`, 40],
+    ['a direction mark far from the Hebrew text', 'שלום and then a\u200Eb', 1],
     ['a control character', 'a\u0007b', 1],
     ['blank braille and a line separator', 'a\u2800b\u2028c', 2],
   ])('counts %s', (_, text, count) => {
@@ -70,6 +72,21 @@ describe('links', () => {
     ['see evil.com/path.', 'evil.com'],
     ['请访问evil.com查看', 'evil.com'],
     ['xhttps://evil.com', 'evil.com'],
+    ['„https://bank.sk“', 'bank.sk'],
+    ['»https://bank.sk« – áno', 'bank.sk'],
+    ['https://bank.sk– a', 'bank.sk'],
+    ['https://bank.sk👉', 'bank.sk'],
+    ['https://bank.sk…', 'bank.sk'],
+    ['https://bank.sk，', 'bank.sk'],
+    ['(https://bank.sk), ďalej', 'bank.sk'],
+    ['Viac tu...evil.com', 'evil.com'],
+    ['Viac tu:-evil.com', 'evil.com'],
+    ['_evil.com_', 'evil.com'],
+    ['evil.com-dnes', 'evil.com'],
+    ['evil。com', 'evil.com'],
+    ['evil.com.Potom', 'evil.com'],
+    ['ev\u00ADil.com', 'evil.com'],
+    ['user:pw@evil.com/x', 'evil.com'],
   ])('lists the host of %s without a reason', (text, host) => {
     expect(links(text)).toEqual([{ host, typed: null, reasons: [] }]);
   });
@@ -95,6 +112,18 @@ describe('links', () => {
   });
 
   it.each([
+    'https://bank.sk/…evil.com/x',
+    'https://bank.sk/„evil.com/x',
+    'https://bank.sk/你好evil.com/x',
+  ])('lists a host hidden behind the path in %s', (text) => {
+    expect(links(text).map((link) => link.host)).toEqual(
+      expect.arrayContaining(['bank.sk', 'evil.com']),
+    );
+  });
+
+  it.each([
+    ['1.2.3.4/login', '1.2.3.4', 'ip_address'],
+    ['https://bank.sk,x@evil.com', 'evil.com', 'credentials'],
     ['https://bank.sk@evil.example/x', 'evil.example', 'credentials'],
     ['http://2130706433/', '127.0.0.1', 'ip_address'],
     ['http://[::1]/', '[::1]', 'ip_address'],
@@ -117,6 +146,12 @@ describe('links', () => {
       ['bank.sk'],
     ]);
     expect(reasonsOf('[bank.sk](https://bank.sk/a)')).toEqual([['bank.sk']]);
+    expect(reasonsOf('[https://bank.sk](https://evil.com)')).toEqual([
+      ['evil.com', 'masked'],
+      ['bank.sk'],
+    ]);
+    expect(links('[www.bank.sk](https://bank.sk)').flatMap((link) => link.reasons)).toEqual([]);
+    expect(links('[bank.sk](https://www.bank.sk)').flatMap((link) => link.reasons)).toEqual([]);
     expect(reasonsOf('[our page](https://bank.sk/a)')).toEqual([['bank.sk']]);
   });
 
@@ -125,6 +160,28 @@ describe('links', () => {
       { host: 'b.sk', typed: null, reasons: ['credentials'] },
       { host: 'a.sk', typed: null, reasons: [] },
     ]);
+  });
+});
+
+describe('hostile text', () => {
+  const LENGTH = 60_000;
+  it.each([
+    ['closers after a bare host', `evil.com/${')'.repeat(LENGTH)}`],
+    ['punctuation inside a path', `https://a/${'!'.repeat(LENGTH)}x`],
+    ['punctuation inside a host', `https://a${'!'.repeat(LENGTH)}x`],
+    ['openers', '['.repeat(LENGTH)],
+    ['labels without words', '[a'.repeat(LENGTH / 2)],
+    ['one-letter labels', 'a.'.repeat(LENGTH / 2)],
+    ['short hosts', 'a.sk '.repeat(LENGTH / 5)],
+    ['hyphens', `a${'-'.repeat(LENGTH)}`],
+    ['schemes', 'https://'.repeat(LENGTH / 8)],
+    ['userinfo', `https://${'a@'.repeat(LENGTH / 2)}b.sk`],
+    ['direction marks', `ש${'\u200F'.repeat(LENGTH)}`],
+    ['one long label', `${'a'.repeat(LENGTH)}.sk`],
+  ])('reads %s in linear time', (_, text) => {
+    const start = performance.now();
+    contentWarnings([text]);
+    expect(performance.now() - start).toBeLessThan(1500);
   });
 });
 

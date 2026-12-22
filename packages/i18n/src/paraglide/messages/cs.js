@@ -507,7 +507,7 @@
 /** @typedef {{}} Warning_IncompleteInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_CredentialsInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_EncodedInputs */
-/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_IpInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_Ip_AddressInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_LookalikeInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MalformedInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MaskedInputs */
@@ -2664,7 +2664,7 @@ export const warning_link_encoded = /** @type {(inputs: Warning_Link_EncodedInpu
 	return /** @type {LocalizedString} */ (`${i?.host}: adresa je zapsaná v kódu a může se zobrazit jako jiný název.`)
 };
 
-export const warning_link_ip = /** @type {(inputs: Warning_Link_IpInputs) => LocalizedString} */ (i) => {
+export const warning_link_ip_address = /** @type {(inputs: Warning_Link_Ip_AddressInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.host}: odkaz vede na číselnou adresu místo názvu webu.`)
 };
 

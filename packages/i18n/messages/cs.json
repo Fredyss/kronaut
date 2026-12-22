@@ -806,7 +806,7 @@
   "warning_hidden_text": "Je v nich napsáno: {text}",
   "warning_direction": "Skryté značky mění pořadí, ve kterém se text zobrazuje. Může se číst jinak, než je napsaný.",
   "warning_link_credentials": "{host}: adresa začíná jiným názvem, ale vede sem.",
-  "warning_link_ip": "{host}: odkaz vede na číselnou adresu místo názvu webu.",
+  "warning_link_ip_address": "{host}: odkaz vede na číselnou adresu místo názvu webu.",
   "warning_link_lookalike": "{host}: adresa obsahuje znaky, které se podobají jiným písmenům.",
   "warning_link_encoded": "{host}: adresa je zapsaná v kódu a může se zobrazit jako jiný název.",
   "warning_link_masked": "{host}: text odkazu uvádí jiný web.",

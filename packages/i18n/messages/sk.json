@@ -806,7 +806,7 @@
   "warning_hidden_text": "Je v nich napísané: {text}",
   "warning_direction": "Skryté značky menia poradie, v akom sa text zobrazuje. Môže sa čítať inak, než je napísaný.",
   "warning_link_credentials": "{host}: adresa sa začína iným názvom, ale vedie sem.",
-  "warning_link_ip": "{host}: odkaz vedie na číselnú adresu namiesto názvu stránky.",
+  "warning_link_ip_address": "{host}: odkaz vedie na číselnú adresu namiesto názvu stránky.",
   "warning_link_lookalike": "{host}: adresa obsahuje znaky, ktoré sa podobajú na iné písmená.",
   "warning_link_encoded": "{host}: adresa je zapísaná v kóde a môže sa zobraziť ako iný názov.",
   "warning_link_masked": "{host}: text odkazu uvádza inú stránku.",

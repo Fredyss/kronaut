@@ -765,7 +765,7 @@
   "warning_hidden_text": "They spell out: {text}",
   "warning_direction": "Hidden marks change the order in which the text is shown. It may read differently from how it is written.",
   "warning_link_credentials": "{host}: the address starts with another name, but leads here.",
-  "warning_link_ip": "{host}: the link leads to a numeric address instead of a site name.",
+  "warning_link_ip_address": "{host}: the link leads to a numeric address instead of a site name.",
   "warning_link_lookalike": "{host}: the address uses characters that look like other letters.",
   "warning_link_encoded": "{host}: the address is written in code and may show as a different name.",
   "warning_link_masked": "{host}: the link text names a different site.",

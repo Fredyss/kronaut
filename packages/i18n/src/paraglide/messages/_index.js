@@ -509,7 +509,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Warning_IncompleteInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_CredentialsInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_EncodedInputs */
-/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_IpInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_Ip_AddressInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_LookalikeInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MalformedInputs */
 /** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MaskedInputs */
@@ -8196,15 +8196,15 @@ export const warning_link_encoded = /** @type {((inputs: Warning_Link_EncodedInp
 * | --- |
 * | "{host}: the link leads to a numeric address instead of a site name." |
 *
-* @param {Warning_Link_IpInputs} inputs
+* @param {Warning_Link_Ip_AddressInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const warning_link_ip = /** @type {((inputs: Warning_Link_IpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Link_IpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+export const warning_link_ip_address = /** @type {((inputs: Warning_Link_Ip_AddressInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Link_Ip_AddressInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.warning_link_ip(inputs)
-	if (locale === "cs") return __cs.warning_link_ip(inputs)
-	return __en.warning_link_ip(inputs)
+	if (locale === "sk") return __sk.warning_link_ip_address(inputs)
+	if (locale === "cs") return __cs.warning_link_ip_address(inputs)
+	return __en.warning_link_ip_address(inputs)
 });
 /**
 * | output |
