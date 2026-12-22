@@ -1,0 +1,12 @@
+name: docker-hub-mirror
+description: Pull Docker Hub images through mirror.gcr.io, so anonymous Docker Hub limits don't fail CI. Pinned digests still verify every image.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        config=/etc/docker/daemon.json
+        current=$(sudo cat "$config" 2>/dev/null || echo '{}')
+        jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' <<<"$current" | sudo tee "$config" >/dev/null
+        sudo systemctl restart docker
+        docker info --format '{{json .RegistryConfig.Mirrors}}'
