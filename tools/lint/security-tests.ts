@@ -7,6 +7,7 @@ const TEST_FILES = ['*.test.ts', '*.test.tsx', 'packages/db/test/*.sql'];
 const ID = /\b[A-Z]+-\d{2}\b/g;
 const TS_TITLE =
   /^\s*(?:it|test|describe)(?:\.(?!(?:skip|todo)\b)\w+)*(?:\((?!['"`])[^\n]*\)|\(\[[\s\S]*?^\s*\](?: as const)?\))?\(\s*(?:'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`)/gm;
+const COMMENTS = /^[ \t]*(?:\/\*[\s\S]*?\*\/|--.*$)/gm;
 const SQL_LABEL = /\bpg_temp\.must(?:_fail)?\(\s*'((?:[^']|'')*)'/g;
 
 const WAITING: ReadonlyMap<string, string> = new Map([
@@ -29,7 +30,9 @@ export function testSources(root: string): Map<string, string> {
 }
 
 export function namedIds(file: string, source: string): string[] {
-  const titles = [...source.matchAll(file.endsWith('.sql') ? SQL_LABEL : TS_TITLE)];
+  const titles = [
+    ...source.replace(COMMENTS, '').matchAll(file.endsWith('.sql') ? SQL_LABEL : TS_TITLE),
+  ];
   return titles.flatMap(([, ...title]) => title.join('').match(ID) ?? []);
 }
 

@@ -556,6 +556,11 @@ SELECT pg_temp.must('AUD-02 ' || r.role || ' may ' || p.privilege || ' on ' || c
         OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'audit_events'::regclass))
    AND (has_table_privilege(r.role, c.oid, p.privilege)
         OR (p.privilege = 'UPDATE' AND has_any_column_privilege(r.role, c.oid, 'UPDATE')));
+SELECT pg_temp.must('AUD-02 ' || r.role || ' may ' || p.privilege || ' on ' || i.inhrelid::regclass::text, false)
+  FROM pg_inherits i,
+       (VALUES ('kronaut_app'), ('kronaut_operator')) r (role),
+       (VALUES ('SELECT'), ('INSERT')) p (privilege)
+ WHERE i.inhparent = 'audit_events'::regclass AND has_table_privilege(r.role, i.inhrelid, p.privilege);
 SELECT pg_temp.must('AUD-02 ' || p.privilege || ' on audit_seals',
                     NOT has_table_privilege('kronaut_app', 'audit_seals', p.privilege))
   FROM (VALUES ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) p (privilege);
@@ -575,6 +580,8 @@ SELECT pg_temp.must_fail('AUD-02 app cannot delete an audit row',
   $$DELETE FROM audit_events WHERE action = 'audit.probe'$$, '42501');
 SELECT pg_temp.must_fail('AUD-02 app cannot write past the parent table',
   $$DELETE FROM audit_events_default$$, '42501');
+SELECT pg_temp.must_fail('AUD-02 app cannot add a row past the parent table',
+  $$INSERT INTO audit_events_default SELECT * FROM audit_events WHERE action = 'audit.probe'$$, '42501');
 RESET ROLE;
 
 -- TEN-04: a plain pg_dump restore grants TEMPORARY to PUBLIC again; temporary tables must still not stand in

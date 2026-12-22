@@ -48,6 +48,9 @@ describe('the catalogue rules', () => {
     ['// AA-01 is covered elsewhere', []],
     ["it('refuses it', () => { call('AA-01'); });", []],
     ["const note = 'AA-01';", []],
+    ["// it('AA-01', f);", []],
+    ["/*\nit('AA-01', f);\n*/\nit('BB-02', f);", ['BB-02']],
+    ["const glob = 'src/**/*.ts';\nit('AA-01', f);\nconst other = '*/';", ['AA-01']],
   ])('reads the ids in the title of %j', (source, expected) => {
     expect(namedIds('a.test.ts', source)).toEqual(expected);
   });
@@ -55,6 +58,8 @@ describe('the catalogue rules', () => {
   it('reads the labels of SQL checks, not their comments', () => {
     const sql = [
       '-- AA-01: a comment',
+      "-- SELECT pg_temp.must('EE-05 commented out', true);",
+      "/* SELECT pg_temp.must('FF-06 commented out', true); */",
       "SELECT pg_temp.must('BB-02 a member''s row', true);",
       "SELECT pg_temp.must_fail('CC-03 refused',",
       "  $$SELECT 'DD-04'$$, '42501');",

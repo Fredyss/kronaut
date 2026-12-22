@@ -36,6 +36,7 @@ describe('fork_pr_no_secrets (CI-01)', () => {
     [`    env: { T: "\${{ secrets['TOKEN'] }}" }`, 'reads a secret'],
     [`    env: { T: "\${{ toJSON(secrets) }}" }`, 'reads a secret'],
     [`    env: { T: "\${{ format('Bearer {0}', secrets.TOKEN) }}" }`, 'reads a secret'],
+    [`    env: { T: "\${{ format('{{{0}}}', secrets.TOKEN) }}" }`, 'reads a secret'],
     [`    steps:\n      - run: |\n          echo "x # \${{ secrets.TOKEN }}"`, 'reads a secret'],
     ['    secrets: inherit', 'passes secrets on'],
     ['    permissions:\n      contents: write', 'grants a write permission'],

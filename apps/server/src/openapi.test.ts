@@ -9,6 +9,7 @@ interface Operation {
   readonly 'x-kronaut-auth': readonly string[];
 }
 
+const RESTRICTING = ['type', 'enum', 'const', 'anyOf', 'allOf', 'oneOf', '$ref'];
 const BODILESS = ['204', '303'];
 const OPEN_BY_DESIGN = ['doc', 'settings', 'signature'];
 const OPEN_RESPONSES = ['mcp.endpoint', 'oauth.public_document'];
@@ -17,17 +18,20 @@ function openParts(schema: unknown, name: string): string[] {
   if (Array.isArray(schema)) return schema.flatMap((part) => openParts(part, name));
   if (typeof schema !== 'object' || schema === null) return [];
   const { properties = {}, additionalProperties, ...rest } = schema as Record<string, unknown>;
-  const open = Object.keys(schema).length === 0 || isEmpty(additionalProperties);
   return [
-    ...(open || additionalProperties === true ? [name] : []),
+    ...(isUnrestricted(schema) || additionalProperties === true ? [name] : []),
     ...Object.entries(properties as object).flatMap(([key, part]) => openParts(part, key)),
     ...openParts(additionalProperties, name),
     ...['items', 'anyOf', 'allOf', 'oneOf'].flatMap((key) => openParts(rest[key], name)),
   ];
 }
 
-function isEmpty(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && Object.keys(value).length === 0;
+function isUnrestricted(schema: unknown): boolean {
+  return (
+    typeof schema === 'object' &&
+    schema !== null &&
+    !RESTRICTING.some((keyword) => keyword in schema)
+  );
 }
 
 describe('contract_completeness (AUTH-02)', () => {
@@ -59,6 +63,20 @@ describe('contract_completeness (AUTH-02)', () => {
       }),
     );
     expect(open).toEqual([]);
+  });
+});
+
+describe('the closed response check', () => {
+  it.each([
+    [{}, ['x']],
+    [{ description: 'Anything' }, ['x']],
+    [{ type: 'object', additionalProperties: {} }, ['x']],
+    [{ type: 'object', additionalProperties: true }, ['x']],
+    [{ type: 'object', properties: { a: { description: 'Anything' } } }, ['a']],
+    [{ type: 'array', items: { type: 'string' } }, []],
+    [{ type: 'object', properties: { a: { const: 1 } }, additionalProperties: false }, []],
+  ])('reads %j', (schema, open) => {
+    expect(openParts(schema, 'x')).toEqual(open);
   });
 });
 

@@ -15,7 +15,7 @@ const TRIGGERS = [
 ];
 const HOSTED_RUNNERS: readonly unknown[] = ['ubuntu-latest'];
 const HARMLESS_ACCESS: readonly unknown[] = ['read', 'none', 'read-all'];
-const SECRETS_CONTEXT = /\$\{\{(?:(?!\}\})[\s\S])*?(?<![\w-])secrets(?![\w-])/i;
+const SECRETS_CONTEXT = /\$\{\{(?:'[^']*'|(?!\}\})[^'])*?(?<![\w-])secrets(?![\w-])/i;
 
 export function workflows(root: string): Map<string, string> {
   return new Map(
