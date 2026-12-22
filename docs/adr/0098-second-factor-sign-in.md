@@ -6,12 +6,14 @@
 - **Area:** Identity, agents & security
 - **Amends:**
   - [ADR-0028](0028-roles-and-the-approval-flag.md): re-authentication uses the second factor, and changes that give lasting access need it too. The 12 hours for approving a post stay.
-  - [ADR-0056](0056-least-privilege-global-tables-third-revision.md): two global tables and three entry points join the lists, two existing entry points change, and the app may update more columns on `sessions` and `users`.
+  - [ADR-0056](0056-least-privilege-global-tables-third-revision.md): two global tables and three entry points join the lists, three existing entry points change, and the app may update more columns on `sessions` and `users`.
   - [ADR-0084](0084-standing-approval-for-an-api-key.md) and [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): granting a standing approval and making any review link need the shorter window below; for the first and for a deciding link it replaces 12 hours.
   - [ADR-0095](0095-credential-broker.md) and [ADR-0096](0096-signed-publishing.md): "every passkey" enrolled on the broker means every sign-off passkey. A sign-in passkey is a different key and is enrolled in the app. Clearing a person's factors from the `cli` container is a third named exception to ADR-0095's rule for that container.
 - **Enforced by:** nothing yet. Planned:
   - database tests that a password alone opens no full session for a member who needs a second factor, and that a password reset removes no factor;
-  - a route test that fails for a route that changes something under an action outside the grantable scopes and neither asks for recent authentication nor is a named exemption, plus tests for evergreen pools, for scheduling with a repeat and for the person's own password, address and factors;
+  - a route test that fails for a route that changes something under an action outside the grantable scopes and neither asks for recent authentication nor is a named exemption, plus tests for evergreen pools, for scheduling with a repeat, for resuming a series and for the person's own password, address and factors;
+  - a test that a request which stops something and also edits or resumes it still needs recent authentication;
+  - a database test that both the import and `instance_mark_restored()` end every session;
   - TEN-04 to TEN-07 in `packages/db/test/privileges.sql` for the new tables and function.
 
 ## Decision
@@ -31,7 +33,7 @@
 
 - **A password alone never enrols it.** A new account enrols from its one-time setup link. An existing account needs its password and a one-time link, mailed to its address, or printed by the CLI. The CLI prints one for any account, so a dead mailbox locks nobody out. The link gives the right to enrol only to the browser that opens it, after the password is entered there, never to the session that asked for it.
 - **Further factors** need recent authentication with one the person already has, or the recovery path below.
-- **Recovery codes** are made with the first factor, shown once and stored only as HMACs. Removing or replacing a factor makes a new set and voids the old one.
+- **Recovery codes** are made with the first factor, shown once and stored only as HMACs. Removing or replacing a factor makes a new set and voids the old one. Removing the last factor deletes the codes and makes no new set: codes alone never count as a factor being set up.
 
 **The sign-in passkey**
 
@@ -43,19 +45,19 @@
 **Recent authentication**
 
 - **Needed within the last 10 minutes** (a tuning value) for every change a session makes under an action outside ADR-0027's 15 grantable scopes, and for:
-  - starting an evergreen pool or a series, which keep acting after the session ends;
+  - starting an evergreen pool, and starting or resuming a series, which keep acting after the session ends;
   - the person's own password, address and factors.
-- **The rule is the default, not a list of features.** So it covers channels and their brand and signature, saved texts, feeds, the shortener, keys, agents, webhooks, provider apps, members, policy, standing approvals and every review link, and a new setting falls under it from the start. An exemption is named in one file with its reason, and a test fails for any other route without the check.
+- **The rule is the default, not a list of features.** So it covers channels and their brand and signature, saved texts, feeds, the shortener, keys, agents, webhooks, provider apps, members, policy, standing approvals and every review link, and a new setting falls under it from the start. An exemption is named in one file with its reason, and a test fails for any other route without the check. The OAuth callback of a channel connect is one: the check at the start of the connect covers it for as long as its pending state lives.
 - **Exempt from the start:** approving a post, which keeps its 12 hours, taking access away and stopping something, both below.
 - **With what:** a passkey, or the password plus a TOTP code. Only a person without a second factor uses the password alone.
 - **A recovery code** with the password counts for one thing only: enrolling or replacing the person's own factor. A sign-in with one opens a full session but starts neither the 10-minute window nor the 12 hours for approving.
-- **Changing the address** needs a second factor to be set up already. Otherwise a password alone could move the enrolment link to another mailbox. The new address applies only once a one-time link sent to it is opened. That link lives for an hour at most (a tuning value). A password reset or change, a factor change, a CLI clear, a newer request or a cancel link in the notice to the old address voids it. Where mail isn't set up, only the CLI changes an address.
-- **Never needed to take access away:** revoking a key or agent, disconnecting a channel or signing out. **Nor to stop something:** ending a series, taking a post out of an evergreen pool, pausing or deleting a feed, disabling or deleting a webhook. Removing one's own factor does need it.
+- **Changing the address** needs a second factor to be set up already. Otherwise a password alone could move the enrolment link to another mailbox. The new address applies only once the person confirms it on the page that a one-time link sent to it opens. That link lives for an hour at most (a tuning value). A password reset or change, a factor change, a CLI clear, a newer request or a confirmed cancel from the link in the notice to the old address voids it. Opening either link changes nothing, so a mail scanner neither applies nor cancels a change. Where mail isn't set up, only the CLI changes an address.
+- **Never needed to take access away:** revoking a key or agent, disconnecting a channel or signing out. **Nor to stop something:** ending a series, taking a post out of an evergreen pool, pausing or deleting a feed, disabling or deleting a webhook. This covers only a request that does nothing else: one that also edits or resumes needs recent authentication, even on the same route. Removing one's own factor does need it.
 
 **Getting back in**
 
 - **A mailed password reset** is only for an account that has a second factor. Any other account gets its reset link from the CLI, because the mailbox would otherwise supply both the password and the enrolment link.
-- **A reset** sets a password and ends every session. It never removes a factor and never signs the person in. At the next sign-in the person is shown the API keys and agents they sponsor, to keep or revoke.
+- **A reset** sets a password and ends every session. It never removes a factor and never signs the person in. At the next sign-in the person is shown the API keys and agents they sponsor, to keep or revoke. Someone who may not revoke them (ADR-0070) is told to ask an owner or admin.
 - **Someone who lost every factor** goes to the operator. Only the break-glass CLI clears them, through an operator-only function that works with or without ADR-0095's broker. ADR-0096's 24-hour wait doesn't apply, because a sign-in factor gives no power to sign off. The command ends every session and prints a new one-time link. No owner or admin can do it for another member in the app.
 - **Enrolling the first factor, or removing or replacing one,** ends the person's other sessions, so a stolen device or a thief with the password is out at once. This holds from release 1.
 - **The last factor** of a person who must have one can be replaced, not removed.
@@ -79,6 +81,7 @@
 | `users` | as today, plus `UPDATE` of the failure counts, of when TOTP or recovery codes were switched off, and of a pending address change with its link's HMAC and expiry |
 | `auth_lookup_passkey` | `EXECUTE`: from a credential id to the user id and public key, before the actor is known |
 | `auth_login_lookup`, `auth_lookup_session` | the first also takes the current RP ID and returns whether the account has a second factor that counts, only factors that are switched off or for another host, or none; the second also returns how the session was opened |
+| `instance_mark_restored` | no grant, as today; it now also deletes every session |
 
 `kronaut_operator` gets `EXECUTE` on two new functions and no grant on the tables. The new functions:
 
@@ -91,8 +94,8 @@ The TOTP seed stays sealed (ADR-0021). The app checks codes until ADR-0095's bro
 
 **What it doesn't cover**
 
-- **A compromised app process or a stolen live session.** ADR-0096 bounds what the first may publish. Recent authentication keeps the second from gaining lasting access, but it can still do what needs none, such as scheduling a post under policy `none`. A session stolen within those 10 minutes can gain lasting access too.
-- **A restore** brings back factors, used recovery codes and TOTP seeds as the backup held them. It brings back old passwords too. The import itself ends every session, also for a backup older than this change, and the CLI tells the operator to have people check their factors and change a password that leaked since.
+- **A compromised app process or a stolen live session.** ADR-0096 bounds what the first may publish. Recent authentication keeps the second from gaining lasting access, but it can still do what needs none, such as scheduling a post under policy `none`. That includes editing the next post of a running series, whose text later posts copy. A session stolen within those 10 minutes can gain lasting access too.
+- **A restore** brings back factors, used recovery codes and TOTP seeds as the backup held them. It brings back old passwords too. Every restore ends every session: the import does it itself, also for a backup older than this change, and `instance_mark_restored()` does it for a point-in-time restore. The CLI tells the operator to have people check their factors and change a password that leaked since.
 - **A TOTP code can be phished** in real time. Only the passkey resists that, so the app offers it first.
 
 ## Why
