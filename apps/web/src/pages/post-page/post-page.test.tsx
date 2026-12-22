@@ -223,9 +223,13 @@ describe('post status page', () => {
     expect(screen.getByText('Main text').closest('section[aria-label]')).toBeNull();
   });
 
-  it("shows the replies and comment of a channel's customized version", async () => {
+  it.each([
+    ['in_review', true],
+    ['completed_partial', false],
+  ])("shows a channel's whole customized version, %s open: %s", async (publishSummary, open) => {
     openPost({
       ...POST,
+      publishSummary,
       items: [part(0, 'main', 'Main text')],
       variants: [
         {
@@ -240,6 +244,7 @@ describe('post status page', () => {
 
     const summary = await screen.findByText('Text customized for this channel');
     const custom = summary.closest('details');
+    expect(custom?.open).toBe(open);
     expect(custom?.textContent).toContain('Own text');
     expect(custom?.textContent).toContain('Reply 1Own reply');
     expect(custom?.textContent).toContain('First commentOwn comment');

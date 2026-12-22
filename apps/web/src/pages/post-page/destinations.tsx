@@ -67,6 +67,7 @@ function DestinationRow({
   channel,
   main,
   custom,
+  deciding,
   format,
   shortLinks,
 }: {
@@ -74,6 +75,7 @@ function DestinationRow({
   readonly channel: Channel | undefined;
   readonly main: Item | undefined;
   readonly custom: readonly Item[] | undefined;
+  readonly deciding: boolean;
   readonly format: (iso: string) => string;
   readonly shortLinks: ReactNode;
 }) {
@@ -126,7 +128,7 @@ function DestinationRow({
         )}
         {shortLinks}
         {custom === undefined ? null : (
-          <details className="text-sm">
+          <details className="text-sm" open={deciding}>
             <summary className="cursor-pointer text-muted-foreground">
               {m.post_customized()}
             </summary>
@@ -164,6 +166,7 @@ export function Destinations({ workspaceId, post, channels, format }: Destinatio
             custom={
               destination.variant === null ? undefined : post.variants[destination.variant]?.items
             }
+            deciding={post.publishSummary === 'in_review'}
             format={format}
             shortLinks={
               <ShortLinks
