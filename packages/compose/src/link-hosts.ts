@@ -26,15 +26,25 @@ const SCHEME_URL = /https?:\/\/(?:(?!https?:\/\/)[^\s<>"`])*/giu;
 const SCHEME = /^https?:\/\//i;
 const AUTHORITY = /^(?:\[[\da-f:.]*\](?::\d*)?|[^/?#[\]]*)/i;
 const AFTER_HOST = /[,;()'*!{}|$&+=]/;
-const TEXT_AGAIN =
-  /(?![\p{ASCII}])[\p{Ps}\p{Pe}\p{Pi}\p{Pf}\p{Pd}\u{2026}\u{3001}\u{3002}\u{FF01}\u{FF0C}\u{FF1A}\u{FF1B}\u{FF1F}\p{Extended_Pictographic}\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u;
+const TWIN_SCRIPTS = String.raw`\p{sc=Latn}\p{sc=Cyrl}\p{sc=Grek}\p{sc=Armn}\p{sc=Cher}`;
+const SLASH_TWINS = String.raw`\u{2044}\u{2215}\u{2571}\u{29F8}\u{FF0F}`;
+const TEXT_AGAIN = new RegExp(
+  String.raw`(?![\p{ASCII}${TWIN_SCRIPTS}${SLASH_TWINS}\p{M}\p{N}\p{Cc}\p{Default_Ignorable_Code_Point}])[^]`,
+  'u',
+);
+const PATH_END = /^[^/?#]|(?![\p{ASCII}\p{sc=Latn}\p{sc=Cyrl}\p{M}])[\s\S]/u;
+const OTHER_LETTER = `(?![${TWIN_SCRIPTS}])\\p{L}`;
+const SCRIPT_CHANGE = new RegExp(
+  `(?<=[A-Za-z0-9])(?=${OTHER_LETTER})|(?<=${OTHER_LETTER})(?=[A-Za-z0-9])`,
+  'gu',
+);
 const SENTENCE_END = '.,;:!?';
 const PORT = /:\d*$/;
 const HOST_RUN = /[\p{L}\p{M}\p{N}_.\u{3002}\u{FF0E}\u{FF61}-]+/gu;
 const DOT = /[.\u{3002}\u{FF0E}\u{FF61}]/u;
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 const MASKED = /\[([^[\]\n]{1,500})\]\(\s{0,5}<?(https?:\/\/[^\s)>]+)/giu;
-const IGNORED = /[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
+const IGNORED = /(?![\t-\r\u{85}])[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
 const IP_HOST = /^(?:\d+\.\d+\.\d+\.\d+|\[.*\])$/;
 const LABEL_MAX = 63;
 const TYPED_MAX = 253;
@@ -89,18 +99,21 @@ function cutAt(text: string, pattern: RegExp): number {
 }
 
 // A quote, dash or emoji after a finished host is the sentence going on; inside an unfinished one it belongs to the host.
+function hostEnd(rest: string): number {
+  const whole = AUTHORITY.exec(rest)?.[0] ?? '';
+  const head = whole.slice(0, cutAt(whole, TEXT_AGAIN));
+  if (head !== whole && endsInTld(trimSentence(head))) return head.length;
+  return cutAt(whole, AFTER_HOST);
+}
+
 function splitUrl(url: string): UrlParts {
   const body = url.replace(SCHEME, '');
-  const whole = AUTHORITY.exec(body)?.[0] ?? '';
-  const head = whole.slice(0, cutAt(whole, TEXT_AGAIN));
-  if (head !== whole && endsInTld(trimSentence(head))) {
-    return { authority: trimSentence(head), leftover: body.slice(head.length) };
-  }
-  const path = body.slice(whole.length);
-  const authority = whole.includes('@') ? whole : whole.slice(0, cutAt(whole, AFTER_HOST));
+  const from = body.slice(0, cutAt(body, /[/?#]/)).lastIndexOf('@') + 1;
+  const end = from + hostEnd(body.slice(from));
+  const tail = body.slice(end);
   return {
-    authority: trimSentence(authority),
-    leftover: `${whole.slice(authority.length)} ${path.slice(cutAt(path, TEXT_AGAIN))}`,
+    authority: trimSentence(body.slice(0, end)),
+    leftover: tail.slice(cutAt(tail, PATH_END)),
   };
 }
 
@@ -143,18 +156,32 @@ function hostsInRun(run: string): string[] {
   return groups.map(hostInLabels).filter((host) => host !== null);
 }
 
-function bareHosts(text: string): string[] {
-  const visible = text.replace(IGNORED, '');
-  const typed = [...visible.matchAll(HOST_RUN)].flatMap((match) => {
+function hostsInWords(words: string): string[] {
+  return [...words.matchAll(HOST_RUN)].flatMap((match) => {
     const [run] = match;
-    const before = visible[match.index - 1];
-    const after = visible[match.index + run.length];
+    const before = words[match.index - 1];
+    const after = words[match.index + run.length];
     if (after === '@' || (before === '@' && after !== '/')) return [];
     if (IPV4.test(run)) return after === '/' ? [run] : [];
     return hostsInRun(run);
   });
-  const linkedByX = extractXUrls(visible).map(({ url }) => url.slice(0, cutAt(url, /[/?#:]/)));
-  return [...new Set([...typed, ...linkedByX])];
+}
+
+// A name before an @ is not where the link leads.
+function hostsLinkedByX(text: string): string[] {
+  return extractXUrls(text)
+    .filter(({ end }) => text[end] !== '@')
+    .map(({ url }) => url.replace(SCHEME, ''))
+    .map((url) => url.slice(0, cutAt(url, /[/?#:]/)));
+}
+
+// Networks disagree on whether an invisible character ends a link, so hosts are read both ways.
+function bareHosts(text: string): string[] {
+  const readings = [text.replace(IGNORED, ''), text.replace(IGNORED, ' ')];
+  return [...new Set(readings)].flatMap((reading) => [
+    ...hostsInWords(reading.replace(SCRIPT_CHANGE, ' ')),
+    ...hostsLinkedByX(reading),
+  ]);
 }
 
 function withoutWww(host: string): string {
@@ -177,7 +204,9 @@ function plainHosts(text: string): LinkHost[] {
     if (authority !== '') found.push(authority);
     return ` ${leftover} `;
   });
-  return [...found, ...bareHosts(rest)].map(readAuthority);
+  const guessed = [...bareHosts(rest), ...hostsLinkedByX(text)];
+  const hosts = new Set([...found, ...guessed.filter((host) => resolve(host) !== null)]);
+  return [...hosts].map(readAuthority);
 }
 
 export function findHosts(texts: readonly string[]): LinkHost[] {

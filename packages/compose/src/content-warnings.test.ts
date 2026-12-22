@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contentWarnings, isSuspicious } from './content-warnings.ts';
+import { extractXUrls } from './count-x.ts';
 
 const NONE = { hiddenCharacters: 0, hiddenText: null, textDirection: false, links: [] };
 
@@ -85,7 +86,6 @@ describe('links', () => {
     ['evil.com-dnes', 'evil.com'],
     ['evil。com', 'evil.com'],
     ['evil.com.Potom', 'evil.com'],
-    ['ev\u00ADil.com', 'evil.com'],
     ['user:pw@evil.com/x', 'evil.com'],
   ])('lists the host of %s without a reason', (text, host) => {
     expect(links(text)).toEqual([{ host, typed: null, reasons: [] }]);
@@ -137,7 +137,7 @@ describe('links', () => {
     ['https://good.sk\\@evil.com', 'good.sk', 'credentials', 'malformed'],
     ['https://evil.com:99999/', 'evil.com', 'malformed'],
   ])('flags %s', (text, ...expected) => {
-    expect(reasonsOf(text)).toEqual([expected]);
+    expect(reasonsOf(text)[0]).toEqual(expected);
   });
 
   it('flags a link whose label names another host', () => {
@@ -163,6 +163,88 @@ describe('links', () => {
   });
 });
 
+describe('links beside other text', () => {
+  function hosts(text: string): string[] {
+    return links(text).map((link) => link.host);
+  }
+
+  it.each([
+    ['at the end of a line', 'Viac na evil.com\nĎakujeme', ['evil.com']],
+    ['at the start of a line', 'Ahoj\nevil.com', ['evil.com']],
+    ['on two lines', 'evil.com\nbank.sk', ['evil.com', 'bank.sk']],
+    ['after a sentence and a line break', 'Dobrý deň.\nevil.com', ['evil.com']],
+    ['after a tab', 'Ahoj\tevil.com', ['evil.com']],
+    ['in numbers after a line break', 'Ahoj\n1.2.3.4/login', ['1.2.3.4']],
+    ['in Chinese', '访问evil.sk查看', ['evil.sk']],
+    ['in Japanese', '詳細はbit.lyへ', ['bit.ly']],
+    ['after Chinese', '请访问evil.io', ['evil.io']],
+    ['after a Hebrew prefix', 'בevil.com', ['evil.com']],
+    ['before an arrow', 'https://bank.sk→', ['bank.sk']],
+  ])('lists exactly the host %s', (_, text, expected) => {
+    expect(links(text)).toEqual(
+      expected.map((host) => expect.objectContaining({ host, typed: null })),
+    );
+  });
+
+  it.each([
+    ['ev\u00ADil.com', 'evil.com'],
+    ['my\u200Bbank.sk/x', 'bank.sk'],
+    ['visit\u200Bevil.com', 'evil.com'],
+    ['evil.com\u200Bnow', 'evil.com'],
+    ['https://bank.sk/•evil.sk', 'evil.sk'],
+    ['https://bank.sk[evil.com', 'evil.com'],
+    ['https://bank.sk/ש,evil.com/x', 'evil.com'],
+  ])('lists the hidden host of %j', (text, host) => {
+    expect(hosts(text)).toContain(host);
+  });
+
+  it.each([
+    'https://bank.sk👉@evil.com',
+    'https://bank.sk👉@evil.com/',
+    'https://bank.sk[x]@evil.com/',
+    'https://[bank.sk]@evil.com/',
+    '„https://bank.sk@evil.com“',
+  ])('sees through the name before the host in %s', (text) => {
+    expect(reasonsOf(text)[0]).toEqual(['evil.com', 'credentials']);
+  });
+
+  const BETWEEN = [
+    ...' \n\t.,;:!?-_~*|/\\()[]{}<>"\'`^=+&%$#•→←·…–—„“”‘’«»›、。，：⁄∕／★™©€№½١שعกक한あ漢αбñ👉',
+  ].concat(
+    '\u00A0',
+    '\u00AD',
+    '\u0085',
+    '\u200B',
+    '\u200D',
+    '\u2028',
+    '\u202E',
+    '\u2060',
+    '\uFEFF',
+  );
+  const SHAPES = [
+    (c: string) => `evil.com${c}x`,
+    (c: string) => `x${c}evil.com`,
+    (c: string) => `evil.com${c}bank.com/a`,
+    (c: string) => `https://bank.com${c}evil.com/x`,
+    (c: string) => `https://bank.com/${c}evil.com/x`,
+    (c: string) => `https://bank.com/a${c}https://evil.com`,
+  ];
+
+  it.each(BETWEEN)('lists or flags every link X would make around %j', (char) => {
+    for (const shape of SHAPES) {
+      const text = shape(char);
+      const found = links(text);
+      const flagged = found.some((link) => link.reasons.length > 0);
+      for (const { url } of extractXUrls(text)) {
+        const address = url.replace(/^(?!https?:)/i, 'http://');
+        if (!URL.canParse(address)) continue;
+        const host = new URL(address).hostname;
+        expect(flagged || found.some((link) => link.host === host), `${text} → ${host}`).toBe(true);
+      }
+    }
+  });
+});
+
 describe('hostile text', () => {
   const LENGTH = 60_000;
   it.each([
@@ -175,6 +257,8 @@ describe('hostile text', () => {
     ['short hosts', 'a.sk '.repeat(LENGTH / 5)],
     ['hyphens', `a${'-'.repeat(LENGTH)}`],
     ['schemes', 'https://'.repeat(LENGTH / 8)],
+    ['invisible characters', `a${'\u200B'.repeat(LENGTH)}.sk`],
+    ['changing scripts', 'a漢'.repeat(LENGTH / 2)],
     ['userinfo', `https://${'a@'.repeat(LENGTH / 2)}b.sk`],
     ['direction marks', `ש${'\u200F'.repeat(LENGTH)}`],
     ['one long label', `${'a'.repeat(LENGTH)}.sk`],
