@@ -5,17 +5,17 @@
 - **Deciders:** Frederik Schlentc
 - **Area:** Content & approval
 - **Amends:** [ADR-0012](0012-agent-authorship-derived-in-the-database.md): the mark sits on the post, not on each destination, and a person's edit no longer ends it. It also closes the first known limit of [ADR-0099](0099-built-in-assistant-drafts-only.md).
-- **Enforced by:** nothing yet. Planned: db tests that a rejected agent post still needs an approval after a person changes its text, an image, a setting or the publish type, adds or swaps a channel, points a channel at another variant, or duplicates it. The test "clears when the owner edits the text" turns around.
+- **Enforced by:** nothing yet. Planned: db tests that a rejected agent post still needs an approval after a person changes its text, an image, a setting or the publish type, adds or swaps a channel, points a channel at another variant, or duplicates it; that a series repeat and an evergreen copy of it do too; that a post rejected before the migration is still marked after it; and that a key's request or schedule leaves a person's post unmarked. The test "clears when the owner edits the text" turns around.
 
 ## Decision
 
 Once an agent changes a post's content, the whole post is agent-written for good. Whatever a person changes afterwards, a full rewrite included, scheduling any of its channels needs a person's approval, or a standing approval where [ADR-0084](0084-standing-approval-for-an-api-key.md) lets the key schedule it.
 
-- **Content means what gets published:** texts, media, alt text, settings, and which channel gets which text. Every kind of grant counts as an agent.
+- **Content means what gets published:** texts, media, alt text, settings, the publish type, the signature opt-out, and which channel gets which text. Every change that marks a post today still does. Every kind of grant counts as an agent.
 - **Asking for an approval or scheduling isn't writing.** A key that only does that with a person's post doesn't mark it.
 - **The database sets the mark from the actor and never clears it,** like `other_key_edited` in migration 0047.
 - **Copies inherit it:** a duplicate, a repeat of a series and an evergreen copy, also when the source was rejected and never scheduled. The database can't see that a post is a copy, so here the server passes the mark on, as it does today.
-- **It starts with the migration.** Posts marked then stay marked. A mark lost earlier isn't restored, so series, evergreen posts and failed posts that run without an approval today keep working.
+- **It starts with the migration.** A post is marked then when any mark of today still holds: `agent_dirty`, `agent_content` on a destination, or `agent_authored` in a destination's newest revision. The last one keeps a post rejected before the migration marked. It also keeps a person's post marked that a key only submitted, because the two can't be told apart. A mark lost earlier isn't restored, so series, evergreen posts and failed posts that run without an approval today keep working.
 
 A person who wants a post that counts as their own writes a new one.
 
