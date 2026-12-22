@@ -30,6 +30,7 @@ import type { Summary } from './schema.ts';
 
 const JANUARY = 'from=2027-01-01&to=2027-01-31';
 const FEBRUARY = 'from=2027-02-01&to=2027-02-28';
+const APRIL = 'from=2027-04-01&to=2027-04-30';
 const FOLLOWERS = { followers: [{ day: '2027-01-04', value: 10 }], before: null };
 
 let test: TestDatabase;
@@ -218,9 +219,10 @@ describe('analytics summary', () => {
   it('gives a brand-restricted key only the channels of its brand', async () => {
     const brand = await newBrand('Scoped');
     const scoped = await publishOne('scoped');
+    await publishedAt(scoped, '2027-04-10T12:00:00Z');
     await assign(scoped.channel, brand);
     const key = await insertGrant({ scopes: ['analytics:read'], brands: [brand.id] });
-    const body = await summary(JANUARY, key);
+    const body = await summary(APRIL, key);
     expect(body.channels.map((channel) => channel.channelId)).toEqual([scoped.channel]);
     expect(body.totals.destinations).toBe(1);
   });

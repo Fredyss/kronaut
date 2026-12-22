@@ -134,13 +134,15 @@ describe('list_posts', () => {
   });
 
   it("TEN-01: never lists another workspace's post", async () => {
+    const own = await create(ownerAuth, draft());
     const { post } = await foreignPost();
     const result = await callTool(reader, 'list_posts', {
       query: { unscheduled: 'true', limit: '100' },
     });
     expect(result.isError).toBeUndefined();
     const items = result.structuredContent.items as { id: string }[];
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.map((item) => item.id)).not.toContain(post.id);
+    const ids = items.map((item) => item.id);
+    expect(ids).toContain(own.id);
+    expect(ids).not.toContain(post.id);
   });
 });

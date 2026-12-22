@@ -43,12 +43,18 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   chooseTheme('system');
   localStorage.clear();
   document.documentElement.className = '';
   if (original) Object.defineProperty(window, 'matchMedia', original);
   else Reflect.deleteProperty(window, 'matchMedia');
 });
+
+// happy-dom's localStorage keeps the first method it sees, so spies need a fresh Storage.
+function freshStorage(): void {
+  vi.stubGlobal('localStorage', new Storage());
+}
 
 function classes(): string[] {
   return [...document.documentElement.classList];
@@ -81,6 +87,7 @@ describe('theme toggle', () => {
     fakeMedia(true);
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     const removeItem = vi.spyOn(Storage.prototype, 'removeItem');
+    freshStorage();
     render(<ThemeToggle />);
     for (let click = 0; click < 4; click += 1) {
       fireEvent.click(screen.getByRole('button'));
@@ -118,6 +125,8 @@ describe('theme toggle', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
+    freshStorage();
+    expect(() => localStorage.getItem('kronaut.theme')).toThrow('blocked');
     applyTheme(storedTheme());
     render(<ThemeToggle />);
     fireEvent.click(screen.getByRole('button', { name: 'Theme: light' }));

@@ -7,7 +7,7 @@ import {
   type ProviderManifest,
 } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { requestAs } from '../../../base/http/testing.ts';
 import { loadCredential } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
@@ -35,6 +35,7 @@ const REFUSALS: Readonly<Record<string, string>> = {
 
 let test: TestDatabase;
 let title = 'Kronaut News';
+let withoutBot: Awaited<ReturnType<typeof connect>>;
 const seenTokens: (string | undefined)[] = [];
 
 const manifest: ProviderManifest = {
@@ -115,7 +116,10 @@ function appStatus(): Promise<string> {
 beforeAll(async () => {
   test = await startTestDatabase();
   await startConnect(test, { ...runtime, id: FAKE_PROVIDER }, [{ manifest, runtime }]);
+  withoutBot = await connect('@kronaut_news');
 });
+
+beforeEach(registerBot);
 
 afterAll(async () => {
   await stopConnect();
@@ -124,16 +128,14 @@ afterAll(async () => {
 
 describe('telegram channel connect', () => {
   it('needs the workspace bot, a session, and never takes the OAuth path', async () => {
-    const none = await connect('@kronaut_news');
-    expect(none.status).toBe(422);
-    expect(none.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
+    expect(withoutBot.status).toBe(422);
+    expect(withoutBot.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
     const keyed = await requestAs(
       app,
       { bearer: GRANT_TOKEN },
       { method: 'POST', url: PATH(), body: { chat: '@kronaut_news' } },
     );
     expect(keyed.status).toBe(401);
-    await registerBot();
     expect((await start({ cookie: owner }, undefined, TELEGRAM)).status).toBe(404);
   });
 
@@ -183,6 +185,7 @@ describe('telegram channel connect', () => {
   });
 
   it('keeps the bot token out of logs and audit rows', async () => {
+    expect((await connect('@kronaut_news')).status).toBe(200);
     const audits = await asOwner((trx) =>
       trx.selectFrom('audit_events').select(['action', 'args_summary']).execute(),
     );

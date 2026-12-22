@@ -6,7 +6,7 @@ import {
 } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { setReviewState } from '../../../actors/cli/provider-apps.ts';
 import { FAKE_PROVIDER } from '../../../steps/publish/testing.ts';
 import {
@@ -16,9 +16,11 @@ import {
   CREDENTIALS,
   callback,
   connectedId,
+  db,
   GRANT_TOKEN,
   keyDeps,
   owner,
+  SYSTEM,
   startConnect,
   stopConnect,
   workspaceId,
@@ -66,6 +68,15 @@ beforeAll(async () => {
   test = await startTestDatabase();
   await startConnect(test, runtime);
   channelId = encodePublicId('socialAccount', connectedId(await callback(await begin())));
+});
+
+beforeEach(async () => {
+  await db.withActor(SYSTEM, (trx) =>
+    trx
+      .updateTable('rate_buckets')
+      .set((eb) => ({ tokens: eb.ref('capacity') }))
+      .execute(),
+  );
 });
 
 afterAll(async () => {
@@ -120,7 +131,8 @@ describe('channels.live_options', () => {
 
   it('limits reads per account', async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < LIVE_OPTIONS_PER_MINUTE; i += 1) statuses.push((await read()).status);
+    for (let i = 0; i < LIVE_OPTIONS_PER_MINUTE * 2; i += 1) statuses.push((await read()).status);
+    expect(statuses.slice(0, LIVE_OPTIONS_PER_MINUTE)).not.toContain(429);
     expect(statuses).toContain(429);
   });
 });

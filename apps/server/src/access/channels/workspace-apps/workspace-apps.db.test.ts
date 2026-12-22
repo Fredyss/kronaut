@@ -8,7 +8,7 @@ import {
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { registerSecretApp } from '../../../actors/cli/provider-apps.ts';
 import { createTestUser, requestAs, type TestRequest } from '../../../base/http/testing.ts';
 import {
@@ -76,6 +76,35 @@ function register(body: Record<string, unknown>, cookie = owner) {
   return call(cookie, { method: 'POST', body: { provider: X, clientSecret: SECRET, ...body } });
 }
 
+function replaceSecret() {
+  return call(owner, {
+    method: 'PUT',
+    path: `/${X}/secret`,
+    body: { clientSecret: NEW_SECRET },
+  });
+}
+
+function disable() {
+  return call(owner, { method: 'POST', path: `/${X}/disable` });
+}
+
+async function registerThenDisable(clientId: string): Promise<void> {
+  expect((await register({ clientId })).status).toBe(201);
+  expect((await disable()).status).toBe(204);
+}
+
+function flagNewApp(provider: string): Promise<string> {
+  return db.withTenant(workspaceId, SYSTEM, async (trx) => {
+    const id = randomUUID();
+    await trx
+      .insertInto('provider_apps')
+      .values({ id, provider, client_id: `${provider}-workspace`, workspace_id: workspaceId })
+      .execute();
+    await flagApp(trx, workspaceId, id, 'invalid_client');
+    return id;
+  });
+}
+
 async function connectingAs(): Promise<string | undefined> {
   starts.length = 0;
   const response = await start({ cookie: owner }, undefined, X);
@@ -119,6 +148,12 @@ beforeAll(async () => {
   await startConnect(test, { ...runtime, id: FAKE_PROVIDER }, [{ manifest, runtime }]);
   root = createDatabase({ connectionString: test.ownerUrl });
   otherWorkspace = await provisionOther();
+});
+
+beforeEach(async () => {
+  await root.withActor({ kind: 'cli' }, (trx) =>
+    trx.deleteFrom('provider_apps').where('provider', '=', X).execute(),
+  );
 });
 
 afterAll(async () => {
@@ -179,20 +214,16 @@ describe('connect start', () => {
       { path: 'body.provider', code: 'workspace_app_exists' },
     ]);
 
-    const replaced = await call(owner, {
-      method: 'PUT',
-      path: `/${X}/secret`,
-      body: { clientSecret: NEW_SECRET },
-    });
-    expect(replaced.status).toBe(200);
+    expect((await replaceSecret()).status).toBe(200);
     expect(await connectingAs()).toBe(NEW_SECRET);
 
-    expect((await call(owner, { method: 'POST', path: `/${X}/disable` })).status).toBe(204);
+    expect((await disable()).status).toBe(204);
     expect(await connectingAs()).toBe(`${X}-client`);
-    expect((await call(owner, { method: 'POST', path: `/${X}/disable` })).status).toBe(404);
+    expect((await disable()).status).toBe(404);
   });
 
   it('fails a connect while the live workspace app is misconfigured, never using the instance app', async () => {
+    await registerApp(X);
     const created = await register({ clientId: 'own-client-3' });
     expect(created.status).toBe(201);
     await db.withTenant(workspaceId, SYSTEM, (trx) =>
@@ -210,10 +241,12 @@ describe('connect start', () => {
       { path: 'body.provider', code: 'app_config' },
     ]);
     expect(starts).toEqual([]);
-    expect((await call(owner, { method: 'POST', path: `/${X}/disable` })).status).toBe(204);
+    expect((await disable()).status).toBe(204);
   });
 
   it('reactivates a disabled app when the workspace registers its client id again', async () => {
+    await registerThenDisable('own-client');
+    await registerThenDisable('own-client-3');
     const revived = await register({ clientId: 'own-client', clientSecret: REVIVED_SECRET });
     expect(revived.status).toBe(201);
     expect(revived.json).toMatchObject({ clientId: 'own-client', status: 'active' });
@@ -222,10 +255,9 @@ describe('connect start', () => {
 
     const listed = await call(owner, { method: 'GET' });
     expect(
-      listed.json.items.map((item: { clientId: string; status: string }) => [
-        item.clientId,
-        item.status,
-      ]),
+      (listed.json.items as { provider: string; clientId: string; status: string }[])
+        .filter((item) => item.provider === X)
+        .map((item) => [item.clientId, item.status]),
     ).toEqual([
       ['own-client-3', 'disabled'],
       ['own-client', 'active'],
@@ -235,6 +267,11 @@ describe('connect start', () => {
   });
 
   it('audits register, replace and disable with the client id and never the secret', async () => {
+    const clientId = 'audited-client';
+    expect((await register({ clientId })).status).toBe(201);
+    expect((await replaceSecret()).status).toBe(200);
+    expect((await disable()).status).toBe(204);
+    expect((await register({ clientId, clientSecret: REVIVED_SECRET })).status).toBe(201);
     const rows = await asOwner((trx) =>
       trx
         .selectFrom('audit_events')
@@ -243,15 +280,14 @@ describe('connect start', () => {
         .orderBy('occurred_at')
         .execute(),
     );
-    expect(
-      rows.map((row) => [row.action, (row.args_summary as { client_id: string }).client_id]),
-    ).toEqual([
-      ['provider_app.registered', 'own-client'],
-      ['provider_app.secret_replaced', 'own-client'],
-      ['provider_app.disabled', 'own-client'],
-      ['provider_app.registered', 'own-client-3'],
-      ['provider_app.disabled', 'own-client-3'],
-      ['provider_app.registered', 'own-client'],
+    const audited = rows.filter(
+      (row) => (row.args_summary as { client_id: string }).client_id === clientId,
+    );
+    expect(audited.map((row) => row.action)).toEqual([
+      'provider_app.registered',
+      'provider_app.secret_replaced',
+      'provider_app.disabled',
+      'provider_app.registered',
     ]);
     expect(JSON.stringify(rows)).not.toContain('CANARY');
   });
@@ -280,20 +316,7 @@ describe('tenancy', () => {
   });
 
   it('flags a workspace app without an instance incident', async () => {
-    const created = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
-      const id = randomUUID();
-      await trx
-        .insertInto('provider_apps')
-        .values({
-          id,
-          provider: 'pinterest',
-          client_id: 'pin-workspace',
-          workspace_id: workspaceId,
-        })
-        .execute();
-      await flagApp(trx, workspaceId, id, 'invalid_client');
-      return id;
-    });
+    const created = await flagNewApp('pinterest');
     const state = await db.withTenant(workspaceId, SYSTEM, async (trx) => ({
       status: (
         await trx
@@ -340,11 +363,16 @@ describe('CLI register', () => {
 
 describe('SEC-01', () => {
   it('keeps every client secret out of logs and webhook events', async () => {
+    lines.length = 0;
+    expect((await register({ clientId: 'logged-client' })).status).toBe(201);
+    expect((await replaceSecret()).status).toBe(200);
+    expect((await disable()).status).toBe(204);
+    await flagNewApp('threads');
     const events = await root.withActor({ kind: 'cli' }, (trx) =>
       sql<{ row: unknown }>`select to_jsonb(e) as row from webhook_events e`.execute(trx),
     );
     const changes = lines.filter((line) => line.includes('workspace provider app changed'));
-    expect(changes.length).toBeGreaterThanOrEqual(6);
+    expect(changes).toHaveLength(3);
     expect(events.rows.length).toBeGreaterThan(0);
     expect(lines.join('\n')).not.toContain('CANARY');
     expect(JSON.stringify(events.rows)).not.toContain('CANARY');

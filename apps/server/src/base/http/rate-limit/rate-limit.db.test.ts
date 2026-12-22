@@ -3,7 +3,7 @@ import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   BASE,
   createTestInstance,
@@ -114,8 +114,11 @@ beforeAll(async () => {
   instanceGrantKey = instance.deps.keys.grant;
   ownerId = await createTestUser(db, 'owner');
   workspaceId = await provisionTestWorkspace(db, ownerId, 'ws-rate');
-  await root.withActor(CLI, (trx) => trx.deleteFrom('rate_buckets').execute());
   cookie = (await loginAs(app, 'owner')).cookie;
+});
+
+beforeEach(async () => {
+  await root.withActor(CLI, (trx) => trx.deleteFrom('rate_buckets').execute());
 });
 
 afterAll(async () => {

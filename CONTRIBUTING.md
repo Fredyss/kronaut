@@ -24,4 +24,6 @@ pnpm check      # Biome, duplication, types, unit tests, license gate
 pnpm test:db    # schema, trigger and database tests (testcontainers)
 ```
 
+Tests run in random order. Vitest prints the seed at the start; to replay a failure, pass it back: `pnpm test --sequence.seed=<seed>` (or `pnpm test:db`).
+
 Start with the [architecture docs](docs/architecture/README.md) and the [decision records](docs/adr/README.md). Accepted ADRs are never edited; a new ADR supersedes an old one.

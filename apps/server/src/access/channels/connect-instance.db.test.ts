@@ -8,7 +8,7 @@ import {
 } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
 import { registrationBucketKey } from './instance-apps.ts';
 import {
@@ -140,6 +140,8 @@ beforeAll(async () => {
   await startConnect(test, { ...instanceWide, id: FAKE_PROVIDER }, [{ manifest, runtime }]);
 });
 
+beforeEach(resetBucket);
+
 afterAll(async () => {
   await stopConnect();
   await test?.stop();
@@ -147,6 +149,7 @@ afterAll(async () => {
 
 describe('instance-scoped connect start', () => {
   it('requires an instance for an instance-scoped provider and refuses it for others', async () => {
+    const before = registrations.length;
     expect(await detail(await request({}))).toEqual({
       code: 'unprocessable',
       details: [{ path: 'body.instance', code: 'required' }],
@@ -160,36 +163,38 @@ describe('instance-scoped connect start', () => {
         { path: 'body.instance', code: 'invalid' },
       ]);
     }
-    expect(registrations).toHaveLength(0);
+    expect(registrations).toHaveLength(before);
   });
 
   it('registers a sealed app on the first connect and reuses it on the next', async () => {
-    await begin('Social.Example.ORG');
-    expect(registrations).toEqual([
+    const host = 'first.example.org';
+    const before = registrations.length;
+    const n = before + 1;
+    await begin('First.Example.ORG');
+    expect(registrations.slice(before)).toEqual([
       {
-        instanceHost: HOST,
+        instanceHost: host,
         redirectUri: `${BASE}/v1/oauth/${FAKE_INSTANCE}/callback`,
         clientName: 'Kronaut',
       },
     ]);
-    const [row] = await apps();
-    expect(row).toMatchObject({ client_id: 'client-1', status: 'active', instance_host: HOST });
+    const [row] = await apps(host);
+    expect(row).toMatchObject({ client_id: `client-${n}`, status: 'active', instance_host: host });
     expect(row?.sealed).not.toContain('CANARY_secret');
     expect(starts.at(-1)?.app).toMatchObject({
-      clientId: 'client-1',
-      clientSecret: 'CANARY_secret_1',
-      instanceHost: HOST,
+      clientId: `client-${n}`,
+      clientSecret: `CANARY_secret_${n}`,
+      instanceHost: host,
     });
 
-    await begin(`https://${HOST}/`);
-    expect(registrations).toHaveLength(1);
-    expect(await apps()).toHaveLength(1);
-    expect(starts.at(-1)?.app.clientId).toBe('client-1');
+    await begin(`https://${host}/`);
+    expect(registrations).toHaveLength(n);
+    expect(await apps(host)).toHaveLength(1);
+    expect(starts.at(-1)?.app.clientId).toBe(`client-${n}`);
   });
 
   it('does not reuse an app registered for another callback', async () => {
     const stale = 'stale.example.org';
-    await resetBucket();
     await db.withActor(SYSTEM, (trx) =>
       trx
         .insertInto('provider_apps')
@@ -235,6 +240,7 @@ describe('instance-scoped connect start', () => {
   });
 
   it('caps registrations at 10 per workspace per hour', async () => {
+    await begin(HOST);
     await resetBucket();
     const before = registrations.length;
     for (let i = 0; i < 10; i += 1) await begin(`s${i}.example.net`);
@@ -253,7 +259,7 @@ describe('instance-scoped connect start', () => {
 describe('instance-scoped connect callback', () => {
   it('stores the account with its capabilities and an id qualified by the host', async () => {
     const id = connectedId(await callback(await begin(HOST)));
-    const [instanceApp] = await apps();
+    const instanceApp = (await apps()).find((row) => row.status === 'active');
     const row = await asOwner((trx) =>
       trx
         .selectFrom('social_accounts')
@@ -270,7 +276,6 @@ describe('instance-scoped connect callback', () => {
   });
 
   it('marks the app misconfigured on invalid_client so the next start registers again', async () => {
-    await resetBucket();
     const state = await begin(HOST);
     finishFailure = new ProviderFailure({ kind: 'app_config', code: 'invalid_client' });
     try {
@@ -278,8 +283,7 @@ describe('instance-scoped connect callback', () => {
     } finally {
       finishFailure = null;
     }
-    const [old] = await apps();
-    expect(old?.status).toBe('misconfigured');
+    expect((await apps()).map((r) => r.status)).toEqual(['misconfigured']);
     const before = registrations.length;
     await begin(HOST);
     expect(registrations.length).toBe(before + 1);
@@ -288,7 +292,9 @@ describe('instance-scoped connect callback', () => {
     expect(starts.at(-1)?.app.clientId).toBe(rows[1]?.client_id);
   });
 
-  it('never logs the client secret or the access token', () => {
+  it('never logs the client secret or the access token', async () => {
+    connectedId(await callback(await begin(HOST)));
+    expect(lines.length).toBeGreaterThan(0);
     expect(lines.join('\n')).not.toContain('CANARY_');
   });
 });

@@ -1,4 +1,5 @@
 import { createApiClient } from '@kronaut/sdk';
+import { dismissToast, toast } from '@kronaut/ui';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll } from 'vitest';
@@ -30,6 +31,11 @@ export function pickFiles(files: readonly File[]): void {
   if (input === null) throw new Error('no file input');
   Object.defineProperty(input, 'files', { value: files, configurable: true });
   fireEvent.change(input);
+}
+
+export function clearToasts(): void {
+  const last = toast('');
+  for (let id = 1; id <= last; id++) dismissToast(id);
 }
 
 const ME = {

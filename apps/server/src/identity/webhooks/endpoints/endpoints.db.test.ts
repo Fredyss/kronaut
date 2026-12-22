@@ -84,6 +84,7 @@ describe('authorization', () => {
 
 describe('endpoint lifecycle', () => {
   it('returns the signing secret once, seals it with the workspace in the AAD, and never stores it plain (SEC-04)', async () => {
+    await fixture.root.withActor(SYSTEM, (trx) => trx.deleteFrom('idempotency_keys').execute());
     const created = await create({ events: ['post.completed', 'destination.failed'] });
     expect(created.status).toBe(201);
     const secret = String(created.json?.secret);

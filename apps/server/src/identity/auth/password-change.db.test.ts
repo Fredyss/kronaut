@@ -203,7 +203,10 @@ describe('POST /v1/auth/password/change', () => {
     expect(await meStatus(auth)).toBe(200);
   });
 
-  it('never logs a password', () => {
+  it('never logs a password', async () => {
+    const { auth } = await member('change-logs');
+    expect((await changePassword(auth, WRONG)).status).toBe(422);
+    expect((await changePassword(auth, PASSWORD)).status).toBe(204);
     const logged = lines.join('\n');
     expect(logged).not.toContain(PASSWORD);
     expect(logged).not.toContain(WRONG);
