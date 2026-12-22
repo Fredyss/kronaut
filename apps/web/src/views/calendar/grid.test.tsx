@@ -64,6 +64,7 @@ function post(
     excerpt: 'Hello grid',
     mediaCount: 0,
     thumbnail: null,
+    approvalRequest: null,
     destinations,
   };
 }

@@ -5,6 +5,7 @@ import { editableBy } from '../../records/posts/permissions.ts';
 import type { PostSummary } from '../../records/posts/queries.ts';
 import { postText } from './entry/entries.ts';
 import { Photo, StateDot, WAITING_TEXT } from './entry/parts.tsx';
+import { askLabel } from './entry/state.ts';
 import { PostCheck, useSelectable } from './selection.tsx';
 
 type Summary = PostSummary;
@@ -82,14 +83,14 @@ function DraftRow({
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2">
         <DraftLink post={post} role={role} />
         <span className="flex flex-wrap items-center gap-x-1.75 text-muted-foreground text-xs">
-          {post.publishSummary === 'in_review' ? (
+          {post.approvalRequest == null ? null : (
             <>
               <StateDot tone="waiting" />
               <span className={`font-medium ${WAITING_TEXT}`}>
-                {calendarText.calendar_waiting_approval()}
+                {askLabel(post.approvalRequest)}
               </span>
             </>
-          ) : null}
+          )}
           {calendarText.calendar_draft_updated({
             when: formats.stamp.format(new Date(post.updatedAt)),
           })}

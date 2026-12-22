@@ -284,6 +284,7 @@
   "calendar_more_channels": "+{count}",
   "calendar_waiting": "Waiting",
   "calendar_waiting_approval": "Waiting for approval",
+  "calendar_approved_unscheduled": "Approved, not scheduled",
   "calendar_channel_network": "{channel} on {network}",
   "calendar_channel_state": "{channel}: {state}",
   "calendar_chip_label_mixed": "{time}, {channels}: {text}",

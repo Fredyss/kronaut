@@ -67,23 +67,40 @@ function post(destinations: object[], overrides: object = {}) {
     excerpt: 'Hello cards',
     mediaCount: 0,
     thumbnail: null,
+    approvalRequest: null,
     destinations,
     ...overrides,
   };
 }
 
-const WAITING = post(
-  [destination('a', 'bluesky', 'draft', null), destination('b', 'threads', 'draft', null)],
-  { publishSummary: 'in_review' },
-);
+const ASKED = { scheduleLocal: '2026-10-13T09:30:00', scheduleTz: 'Europe/Bratislava' };
+const NO_TIME = { scheduleLocal: null, scheduleTz: null };
+
+function unscheduled(
+  publishSummary: string,
+  approvalRequest: object | null,
+  overrides: object = {},
+) {
+  return post(
+    [destination('a', 'bluesky', 'draft', null), destination('b', 'threads', 'draft', null)],
+    { publishSummary, approvalRequest, ...overrides },
+  );
+}
+
+const WAITING = unscheduled('in_review', { state: 'open', ...ASKED });
+const APPROVED = unscheduled('draft', { state: 'approved', ...ASKED });
 
 interface Served {
+  readonly date?: string;
   readonly ranged?: readonly object[];
   readonly drafts?: readonly object[];
   readonly channels?: readonly object[];
 }
 
-function mount(view: string, { ranged = [], drafts = [], channels = CHANNELS }: Served) {
+function mount(
+  view: string,
+  { ranged = [], drafts = [], channels = CHANNELS, date = '2026-10-14' }: Served,
+) {
   const queries: URLSearchParams[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -105,7 +122,7 @@ function mount(view: string, { ranged = [], drafts = [], channels = CHANNELS }: 
       return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
     },
   });
-  const history = createMemoryHistory({ initialEntries: [`/?view=${view}&date=2026-10-14`] });
+  const history = createMemoryHistory({ initialEntries: [`/?view=${view}&date=${date}`] });
   const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
   return { queries, router };
@@ -132,6 +149,39 @@ describe('the state on a card', () => {
         /^9:30\sAM GMT\+2, Ada on Bluesky on Bluesky and Ada on Threads on Threads, Waiting for approval: Hello cards/,
       ),
     );
+  });
+
+  it.each(['week', 'month', 'day'])(
+    'keeps an approved post that nobody scheduled at the time it was approved for: %s',
+    async (view) => {
+      const { queries } = mount(view, { ranged: [APPROVED], date: '2026-10-13' });
+      const kept = await card();
+      expect(queries.find((query) => query.has('from'))?.get('waiting')).toBe('true');
+      expect(kept.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-13T07:30:00Z');
+      expect(kept.getAttribute('aria-label')).toMatch(/9:30.*, Approved, not scheduled: Hello/);
+      expect(kept.querySelector('.bg-waiting')).not.toBeNull();
+      const words = within(kept).queryByText('Approved, not scheduled');
+      expect(words === null).toBe(view === 'month');
+    },
+  );
+
+  it('shows channels with a time of their own apart from those that still wait', async () => {
+    const early = '2026-10-12T07:30:00.000Z';
+    const split = post(
+      [destination('a', 'bluesky', 'scheduled', early), destination('b', 'threads', 'draft', null)],
+      { approvalRequest: { state: 'open', ...ASKED } },
+    );
+    mount('week', { ranged: [split] });
+    const cards = await screen.findAllByRole('link', { name: /Hello cards/ });
+    expect(
+      cards.map((link) => [
+        link.closest('[data-day]')?.getAttribute('data-day'),
+        /Scheduled|Waiting for approval/.exec(link.getAttribute('aria-label') ?? '')?.[0],
+      ]),
+    ).toEqual([
+      ['2026-10-12', 'Scheduled'],
+      ['2026-10-13', 'Waiting for approval'],
+    ]);
   });
 
   it('leaves the state to the green dot when a post is scheduled', async () => {
@@ -189,7 +239,53 @@ describe('the photo on a card', () => {
   });
 });
 
+describe('the mark in the month', () => {
+  const COLOUR = /^(bg|border)-(waiting|approved|destructive|muted-foreground)$/;
+
+  async function shapeOf(state: string, served: object | null = null): Promise<string> {
+    mount('month', { ranged: [served ?? post([destination('a', 'bluesky', state)])] });
+    const mark = (await card()).querySelector('time')?.previousElementSibling;
+    const classes = [...(mark?.classList ?? [])].filter((name) => !COLOUR.test(name));
+    cleanup();
+    return classes.sort().join(' ');
+  }
+
+  it('has a shape of its own for every state that is not fine', async () => {
+    const fine = await shapeOf('scheduled');
+    expect(await shapeOf('published')).toBe(fine);
+    const failed = await shapeOf('failed');
+    const waiting = await shapeOf('draft', WAITING);
+    const quiet = await shapeOf('publishing');
+    expect(new Set([fine, failed, waiting, quiet]).size).toBe(4);
+    expect(await shapeOf('draft', APPROVED)).toBe(waiting);
+    expect(await shapeOf('awaiting_manual')).toBe(waiting);
+    expect(await shapeOf('unconfirmed')).toBe(waiting);
+    expect(await shapeOf('blocked')).toBe(failed);
+  });
+});
+
 describe('the list view', () => {
+  it('marks what waits and what was approved but not scheduled among the drafts', async () => {
+    const loose = (id: string, excerpt: string, publishSummary: string, state: string | null) =>
+      unscheduled(publishSummary, state === null ? null : { state, ...NO_TIME }, {
+        id,
+        excerpt,
+        ...NO_TIME,
+      });
+    mount('list', {
+      drafts: [
+        loose('post_1', 'Asked idea', 'in_review', 'open'),
+        loose('post_2', 'Approved idea', 'draft', 'approved'),
+        loose('post_3', 'Loose idea', 'draft', null),
+      ],
+    });
+    const row = async (name: string) =>
+      (await screen.findByRole('link', { name })).closest('li')?.textContent;
+    expect(await row('Asked idea')).toContain('Waiting for approval');
+    expect(await row('Approved idea')).toContain('Approved, not scheduled');
+    expect(await row('Loose idea')).not.toMatch(/approv/i);
+  });
+
   it('lists a waiting post on its day and not again among the drafts', async () => {
     const draft = post([], { id: 'post_2', excerpt: 'Loose idea', scheduleLocal: null });
     mount('list', { ranged: [WAITING], drafts: [WAITING, draft] });

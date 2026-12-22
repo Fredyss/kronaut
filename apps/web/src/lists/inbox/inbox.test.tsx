@@ -55,15 +55,21 @@ function listOf(items: unknown[], total = items.length): List {
   return { items, total, truncated: total > items.length };
 }
 
-function waiting(id: string, scheduleLocal: string, publishSummary = 'in_review') {
-  return { id, publishSummary, scheduleLocal, destinations: [] };
+function waiting(id: string, scheduleLocal: string) {
+  const approvalRequest = { state: 'open', scheduleLocal, scheduleTz: 'UTC' };
+  return { id, publishSummary: 'in_review', approvalRequest, destinations: [] };
+}
+
+interface Waiting {
+  readonly items: readonly object[];
+  readonly truncated?: boolean;
 }
 
 function mount(
   list: List,
   reply: Reply = () => undefined,
   path = '/inbox',
-  posts: readonly object[] = [],
+  posts: Waiting = { items: [] },
 ) {
   const calls: Call[] = [];
   const lists = { count: 0 };
@@ -74,7 +80,7 @@ function mount(
       const url = new URL(request.url).pathname;
       if (url === '/v1/me') return Response.json(ME);
       if (url === '/v1/workspaces/ws_1/posts') {
-        return Response.json({ items: posts, truncated: false });
+        return Response.json({ truncated: false, ...posts });
       }
       if (url === '/v1/workspaces/ws_1/needs-action') {
         lists.count += 1;
@@ -124,17 +130,28 @@ warmUp(async () => {
 
 describe('posts that wait for approval', () => {
   it('links to the first of them', async () => {
-    mount(listOf([]), undefined, '/inbox', [
-      waiting('post_b', '2027-01-02T10:00:00'),
+    const items = [
       waiting('post_a', '2027-01-01T10:00:00'),
-      waiting('post_c', '2027-01-01T08:00:00', 'draft'),
-    ]);
+      waiting('post_b', '2027-01-02T10:00:00'),
+    ];
+    mount(listOf([]), undefined, '/inbox', { items });
     const link = await screen.findByRole('link', { name: /2 posts wait for your approval/ });
     expect(link.getAttribute('href')).toBe('/posts/post_a');
   });
 
+  it('says that there are more when the list is cut', async () => {
+    const items = Array.from({ length: 100 }, (_, n) =>
+      waiting(`post_${n}`, '2027-01-01T10:00:00'),
+    );
+    mount(listOf([]), undefined, '/inbox', { items, truncated: true });
+    const link = await screen.findByRole('link', {
+      name: /^More than 100 posts wait for your approval/,
+    });
+    expect(link.getAttribute('href')).toBe('/posts/post_0');
+  });
+
   it('says nothing when none waits', async () => {
-    mount(listOf([]), undefined, '/inbox', [waiting('post_c', '2027-01-01T08:00:00', 'draft')]);
+    mount(listOf([]));
     await screen.findByRole('heading', { level: 2 });
     expect(screen.queryByText(/your approval/)).toBeNull();
   });

@@ -25,6 +25,16 @@
   "inbox_canceled": "Canceled.",
   "inbox_changed": "This item changed in the meantime. The list now shows its latest state.",
   "inbox_waiting_open": "Review",
+  "inbox_waiting_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "More than {count} post waits for your approval",
+        "countPlural=*": "More than {count} posts wait for your approval"
+      }
+    }
+  ],
   "inbox_waiting": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

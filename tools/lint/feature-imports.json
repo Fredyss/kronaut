@@ -113,6 +113,7 @@
   "server/flow/posts -> records/frozen-content/snapshot.ts",
   "server/flow/posts -> records/notifications/write.ts",
   "server/flow/posts -> steps/approvals/binding.ts",
+  "server/flow/posts -> steps/approvals/decidable.ts",
   "server/flow/posts -> steps/approvals/locked.ts",
   "server/flow/posts -> steps/publish/live.ts",
   "server/flow/posts -> steps/publish/principal.ts",

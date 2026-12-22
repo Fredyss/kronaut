@@ -10,11 +10,12 @@ import type { PostSummary } from '../../../records/posts/queries.ts';
 import type { Entry } from './entries.ts';
 import type { DestinationState, EntryState, Tone } from './state.ts';
 
-const DOT: Record<Tone, string> = {
-  failed: 'bg-destructive',
-  waiting: 'bg-waiting',
-  approved: 'bg-approved',
-  quiet: 'bg-muted-foreground',
+// The month view has room for the mark alone, so each tone has a shape as well as a colour.
+const MARK: Record<Tone, string> = {
+  failed: 'size-2.5 bg-destructive [clip-path:polygon(50%_4%,100%_96%,0_96%)]',
+  waiting: 'mx-px size-2 rotate-45 rounded-[1px] bg-waiting',
+  approved: 'size-1.75 rounded-full bg-approved',
+  quiet: 'size-2 rounded-full border-2 border-muted-foreground',
 };
 
 export const WAITING_TEXT = 'text-[color-mix(in_oklab,var(--waiting)_70%,var(--foreground))]';
@@ -29,7 +30,7 @@ const WORD: Record<Tone, string> = {
 };
 
 export function StateDot({ tone }: { readonly tone: Tone }) {
-  return <span aria-hidden="true" className={cn('size-1.75 shrink-0 rounded-full', DOT[tone])} />;
+  return <span aria-hidden="true" className={cn('shrink-0', MARK[tone])} />;
 }
 
 export function StateWord({ state }: { readonly state: EntryState }) {

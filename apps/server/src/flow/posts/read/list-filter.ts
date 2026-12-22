@@ -3,7 +3,7 @@ import * as z from 'zod';
 import { issueDetails } from '../../../base/http/input.ts';
 import { invalid } from '../../../base/http/issues.ts';
 
-export const DRAFTS_DEFAULT_LIMIT = 50;
+export const LIST_DEFAULT_LIMIT = 50;
 // A six-week grid that crosses a DST change is one hour longer than 42 × 24 hours.
 const RANGE_MAX_MS = (42 * 24 + 1) * 60 * 60 * 1000;
 
@@ -29,14 +29,24 @@ const RangeQuery = z.strictObject({
   group: z.string().optional(),
 });
 
+const Limit = z
+  .string()
+  .regex(/^[0-9]{1,3}$/)
+  .transform(Number)
+  .pipe(z.number().int().min(1).max(100))
+  .optional();
+
 const UnscheduledQuery = z.strictObject({
   unscheduled: z.literal('true'),
-  limit: z
-    .string()
-    .regex(/^[0-9]{1,3}$/)
-    .transform(Number)
-    .pipe(z.number().int().min(1).max(100))
-    .optional(),
+  limit: Limit,
+  tag: z.string().optional(),
+  brand: z.string().optional(),
+  group: z.string().optional(),
+});
+
+const WaitingQuery = z.strictObject({
+  waiting: z.enum(['true', 'for_me']),
+  limit: Limit,
   tag: z.string().optional(),
   brand: z.string().optional(),
   group: z.string().optional(),
@@ -55,9 +65,22 @@ export interface RangeFilter {
   readonly waiting: boolean;
 }
 
+export interface WaitingFilter {
+  readonly kind: 'waiting';
+  readonly forMe: boolean;
+  readonly limit: number;
+}
+
 export type ListFilter =
   | (RangeFilter & Labels)
+  | (WaitingFilter & Labels)
   | ({ readonly kind: 'unscheduled'; readonly limit: number } & Labels);
+
+function parsedQuery<T extends z.ZodType>(schema: T, present: object): z.output<T> {
+  const parsed = schema.safeParse(present);
+  if (!parsed.success) throw invalid(issueDetails('query', parsed.error));
+  return parsed.data;
+}
 
 export function listFilter(query: z.output<typeof ListQuery>): ListFilter {
   const present = Object.fromEntries(Object.entries(query).filter(([, v]) => v !== undefined));
@@ -67,16 +90,18 @@ export function listFilter(query: z.output<typeof ListQuery>): ListFilter {
     ...(query.group === undefined ? {} : { group: query.group }),
   };
   if ('unscheduled' in present) {
-    const parsed = UnscheduledQuery.safeParse(present);
-    if (!parsed.success) throw invalid(issueDetails('query', parsed.error));
-    return { kind: 'unscheduled', limit: parsed.data.limit ?? DRAFTS_DEFAULT_LIMIT, ...tag };
+    const { limit = LIST_DEFAULT_LIMIT } = parsedQuery(UnscheduledQuery, present);
+    return { kind: 'unscheduled', limit, ...tag };
   }
-  const parsed = RangeQuery.safeParse(present);
-  if (!parsed.success) throw invalid(issueDetails('query', parsed.error));
-  const from = Temporal.Instant.from(parsed.data.from).epochMilliseconds;
-  const to = Temporal.Instant.from(parsed.data.to).epochMilliseconds;
+  if ('waiting' in present && !('from' in present || 'to' in present)) {
+    const { waiting, limit = LIST_DEFAULT_LIMIT } = parsedQuery(WaitingQuery, present);
+    return { kind: 'waiting', forMe: waiting === 'for_me', limit, ...tag };
+  }
+  const range = parsedQuery(RangeQuery, present);
+  const from = Temporal.Instant.from(range.from).epochMilliseconds;
+  const to = Temporal.Instant.from(range.to).epochMilliseconds;
   if (to <= from) throw invalid([{ path: 'query.to', code: 'range_invalid' }]);
   if (to - from > RANGE_MAX_MS) throw invalid([{ path: 'query.to', code: 'range_too_large' }]);
-  const waiting = parsed.data.waiting === 'true';
+  const waiting = range.waiting === 'true';
   return { kind: 'range', from: new Date(from), to: new Date(to), waiting, ...tag };
 }

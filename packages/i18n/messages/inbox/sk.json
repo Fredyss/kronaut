@@ -27,6 +27,18 @@
   "inbox_canceled": "Zrušené.",
   "inbox_changed": "Položka sa medzitým zmenila. Zoznam teraz ukazuje jej aktuálny stav.",
   "inbox_waiting_open": "Pozrieť",
+  "inbox_waiting_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Na vaše schválenie čaká viac ako {count} príspevok",
+        "countPlural=few": "Na vaše schválenie čakajú viac ako {count} príspevky",
+        "countPlural=many": "Na vaše schválenie čaká viac ako {count} príspevku",
+        "countPlural=*": "Na vaše schválenie čaká viac ako {count} príspevkov"
+      }
+    }
+  ],
   "inbox_waiting": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
