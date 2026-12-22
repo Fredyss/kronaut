@@ -186,6 +186,7 @@ describe('telegram channel connect', () => {
 
   it('keeps the bot token out of logs and audit rows', async () => {
     expect((await connect('@kronaut_news')).status).toBe(200);
+    await connect('@revoked');
     const audits = await asOwner((trx) =>
       trx.selectFrom('audit_events').select(['action', 'args_summary']).execute(),
     );

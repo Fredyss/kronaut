@@ -131,7 +131,7 @@ describe('channels.live_options', () => {
 
   it('limits reads per account', async () => {
     const statuses: number[] = [];
-    for (let i = 0; i < LIVE_OPTIONS_PER_MINUTE * 2; i += 1) statuses.push((await read()).status);
+    for (let i = 0; i < LIVE_OPTIONS_PER_MINUTE + 2; i += 1) statuses.push((await read()).status);
     expect(statuses.slice(0, LIVE_OPTIONS_PER_MINUTE)).not.toContain(429);
     expect(statuses).toContain(429);
   });

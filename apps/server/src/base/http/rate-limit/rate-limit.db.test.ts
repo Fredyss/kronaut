@@ -188,6 +188,7 @@ describe('per-IP limit on public routes (RL-02)', () => {
     await statuses(PUBLIC_LIMIT, () => login('2001:db8:1:2::1'));
     expect((await login('2001:db8:1:2:ffff::9')).status).toBe(429);
     expect((await login('2001:db8:1:3::1')).status).not.toBe(429);
+    await deletion('203.0.113.30');
     const keys = await root.withActor(CLI, (trx) =>
       trx.selectFrom('rate_buckets').select('key').where('key', 'like', 'endpoint:ip:%').execute(),
     );

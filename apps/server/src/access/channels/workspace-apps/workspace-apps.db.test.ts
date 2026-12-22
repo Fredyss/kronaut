@@ -363,7 +363,7 @@ describe('CLI register', () => {
 
 describe('SEC-01', () => {
   it('keeps every client secret out of logs and webhook events', async () => {
-    lines.length = 0;
+    const before = lines.length;
     expect((await register({ clientId: 'logged-client' })).status).toBe(201);
     expect((await replaceSecret()).status).toBe(200);
     expect((await disable()).status).toBe(204);
@@ -371,7 +371,9 @@ describe('SEC-01', () => {
     const events = await root.withActor({ kind: 'cli' }, (trx) =>
       sql<{ row: unknown }>`select to_jsonb(e) as row from webhook_events e`.execute(trx),
     );
-    const changes = lines.filter((line) => line.includes('workspace provider app changed'));
+    const changes = lines
+      .slice(before)
+      .filter((line) => line.includes('workspace provider app changed'));
     expect(changes).toHaveLength(3);
     expect(events.rows.length).toBeGreaterThan(0);
     expect(lines.join('\n')).not.toContain('CANARY');
