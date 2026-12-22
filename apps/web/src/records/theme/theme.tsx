@@ -1,4 +1,4 @@
-import { buttonVariants } from '@kronaut/ui';
+import { buttonVariants, cn } from '@kronaut/ui';
 import { useSyncExternalStore } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { Icon } from '../../base/ui/icon.tsx';
@@ -95,7 +95,7 @@ export function ThemeToggle() {
       type="button"
       aria-label={shown === 'dark' ? m.theme_dark() : m.theme_light()}
       onClick={() => chooseTheme(shown === 'dark' ? 'light' : 'dark')}
-      className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'size-9' })}
+      className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'size-9')}
     >
       <ThemeIcon theme={shown} />
     </button>

@@ -13,6 +13,8 @@
   }
 }
 
+@custom-variant hoverable (@media (width >= 48rem) and (hover: hover));
+
 :root {
   --radius: 0.75rem;
 }
@@ -33,12 +35,12 @@
   --muted-foreground: #66666b;
   --accent: #e8e8e6;
   --accent-foreground: #0c0c0d;
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.52 0.215 27.325);
   --waiting: #b87900;
   --approved: #16834f;
   --border: #e4e4e2;
   --input: #dadad7;
-  --ring: #8a8a8f;
+  --ring: #77777c;
   --tag-slate: oklch(0.5 0.03 257);
   --tag-red: oklch(0.55 0.22 27);
   --tag-orange: oklch(0.6 0.18 50);

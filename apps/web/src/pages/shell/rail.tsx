@@ -15,11 +15,11 @@ import {
 } from './icons.tsx';
 
 const ITEM =
-  'group/item relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-1 py-1 text-center font-medium text-[11px] text-muted-foreground leading-tight hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 aria-[current=page]:text-foreground md:flex-none md:p-0';
+  'group/item relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-center font-medium text-[11px] text-muted-foreground leading-tight hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 aria-[current=page]:text-foreground md:flex-none md:p-0';
 const TILE =
   'relative flex h-7 w-12 items-center justify-center rounded-lg group-hover/item:bg-accent group-aria-[current=page]/item:bg-primary group-aria-[current=page]/item:text-primary-foreground md:size-11';
 const LABEL =
-  'max-w-full break-words md:pointer-events-none md:absolute md:top-1/2 md:left-full md:z-40 md:ml-2 md:max-w-none md:-translate-y-1/2 md:whitespace-nowrap md:rounded-sm md:bg-primary md:px-2.5 md:py-1.5 md:text-primary-foreground md:text-xs md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-visible/item:opacity-100';
+  'max-w-full break-words hoverable:pointer-events-none hoverable:absolute hoverable:top-1/2 hoverable:left-full hoverable:z-40 hoverable:ml-2 hoverable:max-w-none hoverable:-translate-y-1/2 hoverable:whitespace-nowrap hoverable:rounded-sm hoverable:bg-primary hoverable:px-2.5 hoverable:py-1.5 hoverable:text-primary-foreground hoverable:text-xs hoverable:opacity-0 hoverable:group-hover/item:opacity-100 hoverable:group-focus-visible/item:opacity-100';
 
 interface RailLinkProps {
   readonly to: '/' | '/inbox' | '/media' | '/analytics' | '/channels' | '/settings';
@@ -31,7 +31,11 @@ interface RailLinkProps {
 
 function RailLink({ to, label, icon, badge, className }: RailLinkProps) {
   return (
-    <Link to={to} className={cn(ITEM, className)} activeOptions={{ exact: to === '/' }}>
+    <Link
+      to={to}
+      className={cn(ITEM, className)}
+      activeOptions={{ exact: to === '/', includeSearch: false }}
+    >
       <span className={TILE}>
         {icon}
         {badge}

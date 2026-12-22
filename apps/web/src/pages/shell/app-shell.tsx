@@ -1,29 +1,15 @@
 import { authLogout } from '@kronaut/sdk';
-import { Button, toast } from '@kronaut/ui';
+import { Button, buttonVariants, toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Outlet, useNavigate } from '@tanstack/react-router';
-import { useId } from 'react';
+import { Link, Outlet, useNavigate } from '@tanstack/react-router';
 import { NotificationsBell } from '../../actions/notifications/bell.tsx';
 import { useApiClient } from '../../base/api/client.ts';
 import { isUnauthenticated } from '../../base/api/errors.ts';
 import { meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { LocaleSelect } from '../../base/locale/select.tsx';
 import { useDisclosure } from '../../base/ui/disclosure.ts';
 import { ThemeToggle } from '../../records/theme/theme.tsx';
 import { Rail } from './rail.tsx';
-
-function LocaleSwitch() {
-  const id = useId();
-  return (
-    <div className="flex items-center justify-between gap-2 text-sm">
-      <label htmlFor={id} className="text-muted-foreground">
-        {m.locale_label()}
-      </label>
-      <LocaleSelect id={id} />
-    </div>
-  );
-}
 
 function AccountMenu({ name, email }: { readonly name: string; readonly email: string | null }) {
   const { open, toggle, root, button, panelId } = useDisclosure();
@@ -61,7 +47,13 @@ function AccountMenu({ name, email }: { readonly name: string; readonly email: s
             <span className="font-medium">{name}</span>
             {email === null ? null : <span className="text-muted-foreground">{email}</span>}
           </div>
-          <LocaleSwitch />
+          <Link
+            to="/settings/account"
+            onClick={toggle}
+            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+          >
+            {m.settings_title()}
+          </Link>
           <Button
             variant="outline"
             size="sm"
@@ -85,7 +77,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-svh">
       <Rail workspaceId={workspace?.id} role={workspace?.role} />
-      <div className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
         <header className="flex items-center min-h-14 gap-4 border-b px-4 py-2 md:px-6">
           {workspace === undefined ? null : (
             <span className="flex min-w-0 items-center gap-2 text-sm">

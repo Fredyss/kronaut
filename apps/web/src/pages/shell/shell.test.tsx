@@ -50,6 +50,7 @@ const ITEMS = ['Calendar', 'Needs action', 'Media', 'Analytics', 'Channels', 'Se
 
 describe('icon rail', () => {
   it.each([
+    ['/?view=month', 'Calendar'],
     ['/channels', 'Channels'],
     ['/settings/account', 'Settings'],
   ])('marks the active item on %s', async (path, active) => {
@@ -87,12 +88,13 @@ describe('icon rail', () => {
     expect(document.querySelector('header')?.querySelector('a')).toBeNull();
   });
 
-  it('offers the language in the account menu', async () => {
+  it('leads from the account menu to the account settings', async () => {
     mount('/channels');
-    const account = await screen.findByRole('button', { name: 'Ada' });
-    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull();
-    fireEvent.click(account);
-    expect(screen.getByRole('combobox', { name: 'Language' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ada' }));
+    const header = document.querySelector('header') as HTMLElement;
+    fireEvent.click(within(header).getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByRole('combobox', { name: 'Language' })).toBeTruthy();
+    expect(within(header).queryByRole('link', { name: 'Settings' })).toBeNull();
   });
 });
 
