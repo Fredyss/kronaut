@@ -40,16 +40,17 @@ This protects what the first release in [Goal](../GOAL.md) relies on: a human ke
 2. Both work the same for an email that no account has, so an answer alone never shows whether an account exists. [One known limit](#permissions-and-security) remains.
 3. An attempt is counted as wrong **before** the password is checked, in one short transaction that locks both rows, pair first. So parallel guesses can't outrun the count.
 4. If either counter is waiting, the attempt is refused with `429 rate_limited` and `Retry-After`. The password isn't checked and nothing is counted, so a refused attempt never makes the wait longer.
-5. An address can't make the account counter wait on its own. Only the first five counted attempts of a pair also raise the account counter, until that counter has reached 50. From then on every counted attempt raises it, so a guesser with many addresses stays slowed down.
+5. Every counted attempt raises both counters, always. They forget at different speeds:
+   - **Pair:** back to zero after 24 hours without a counted attempt.
+   - **Account:** back to zero one hour after the first attempt it counted. The pair's own wait lets one address make at most about 70 counted attempts an hour, so one address never reaches the account limit of 100, and old attempts don't add up over days.
 6. A successful sign-in sets both counters back to zero.
-7. A counter starts again from zero after 24 hours without a counted attempt.
 
-The wait after the n-th wrong password in a row:
+The wait after the n-th wrong password on a counter:
 
 | Counter | No wait | Then | Cap |
 | --- | --- | --- | --- |
 | Pair | n = 1 to 4 | 2, 4, 8, 16, 32 s for n = 5 to 9 | 60 s from n = 10 |
-| Account | n = 1 to 49 | 2, 4, 8, 16, 32 s for n = 50 to 54 | 60 s from n = 55 |
+| Account | n = 1 to 99 | 2, 4, 8, 16, 32 s for n = 100 to 104 | 60 s from n = 105 |
 
 When both wait, `Retry-After` is the longer one. All these numbers are tuning values.
 
@@ -60,11 +61,11 @@ The sign-in page needs no change. It already shows "Too many attempts. Wait a mo
 | Event | Counters | Answer |
 | --- | --- | --- |
 | Right password | both back to zero | 200, session cookie |
-| Wrong password | pair +1, account +1 by rule 5, wait as above | 401 `unauthenticated` |
+| Wrong password | both +1, wait as above | 401 `unauthenticated` |
 | Email that no account has | as for a wrong password | 401, same body as a wrong password |
 | Right password on an account with TOTP (refused today) | as for a wrong password | 401, as today |
 | Any attempt while a counter waits | unchanged | 429 `rate_limited`, `Retry-After` |
-| Client address unknown | account only, every attempt counts | as above |
+| Client address unknown | account only | as above |
 | Two attempts at once | one after the other through the row lock | each as above |
 | The process dies between the count and the answer | stays counted | none; the person tries again |
 | Request over 30 a minute from one address | unchanged | 429 from the existing limit, before this one |
@@ -87,20 +88,20 @@ The sign-in page needs no change. It already shows "Too many attempts. Wait a mo
 | Mail server refuses the recipient | warning in the log with the user id only, no retry |
 | Mail server unreachable or a temporary error | the queue tries again, up to 10 attempts over about 3.5 hours, then gives up with a warning |
 | Mail isn't set up | the job ends without sending; no warning |
-| The instance is paused, for example in quarantine after a restore | nothing is sent; the job runs again 15 minutes later with the same `queuedAt` and uses no attempt, until it is 24 hours old |
+| The instance is paused, for example in quarantine after a restore | nothing is sent; the job runs again 15 minutes later with the same `queuedAt` and uses no attempt, until it is 24 hours old. The deferred job has no job key, so it never replaces a newer notice |
 | The account was erased or has no address | the job ends without sending |
 | The job is older than 24 hours, for example from a restored backup | the job ends without sending |
 | The worker dies after the mail server accepted | the email may arrive twice; that is accepted |
-| Two password changes in a row for one person | one email if the first is still waiting to go out, else two |
+| Two password changes in a row for one person | one email if the first is still waiting to go out, else two. Two as well if the first was deferred by a pause |
 
 ## Data
 
 No migration.
 
-- **Counters** use `rate_buckets`, which `kronaut_app` may already read, insert and update, with `kind = 'window_quota'`: `capacity` holds the first count that waits, `tokens` the wrong passwords in a row, `window_start` the last counted attempt, `window_secs` 86,400, and `blocked_until` the end of the wait. The times come from the database clock.
+- **Counters** use `rate_buckets`, which `kronaut_app` may already read, insert and update, with `kind = 'window_quota'`: `capacity` holds the first count that waits, `tokens` the wrong passwords counted, `window_secs` 86,400 for a pair and 3,600 for an account, `window_start` the last counted attempt for a pair and the first one for an account, and `blocked_until` the end of the wait. The times come from the database clock.
 - **Keys:** `endpoint:login:pair:<hex>` and `endpoint:login:account:<hex>`, each with the first 32 hex characters of an HMAC under a new purpose key `login-attempt/v1`. No email or client address is stored. The `endpoint:` prefix satisfies the table's CHECK.
 - **Clean-up:** the existing purge deletes rows idle for 30 days.
-- **Notices** use the existing graphile-worker queue. The payload is `{userId, notice, queuedAt}`: no address, no text. The jobs have their own `queue_name`, `security-notice`, so at most one runs at a time and a hanging mail server never takes more than one of the worker's four slots from publishing. The job key `security-notice:<userId>` with mode `replace` keeps one waiting notice per person.
+- **Notices** use the existing graphile-worker queue. The payload is `{userId, notice, queuedAt}`: no address, no text. The jobs have their own `queue_name`, `security-notice`, so at most one runs at a time and a hanging mail server never takes more than one of the worker's four slots from publishing. The job key `security-notice:<userId>` with mode `replace` keeps one waiting notice per person; a deferred one is outside it.
 
 ## Interfaces
 
@@ -125,10 +126,11 @@ export interface SecurityNoticeJob {
   readonly notice: 'password_changed';
   readonly queuedAt: string;
 }
-export function enqueueSecurityNotice(
+export function enqueueSecurityNotice(trx: TenantDb, job: SecurityNoticeJob): Promise<void>;
+export function deferSecurityNotice(
   trx: TenantDb,
   job: SecurityNoticeJob,
-  runAt?: Date | null,
+  runAt: Temporal.Instant,
 ): Promise<void>;
 
 // apps/server/src/identity/auth/security-notice.ts
@@ -149,7 +151,7 @@ export function securityNoticeTask(deps: SecurityNoticeDeps): Task;
 
 - **A refused attempt tells nothing:** neither whether the account exists nor whether the password was right.
 - **The dummy hash stays,** so an unknown email still takes as long as a known one.
-- **Known limit, holding up an account:** it takes at least 10 addresses to make the account counter wait. After that one guess a minute, even from a single address, keeps it waiting, so the person may get 429 with the right password for as long as it goes on. Behind a proxy without Cloudflare Access, where no client address is known, one client is enough. Open sessions go on. ADR-0098 accepts this and lifts it for passkeys, and Cloudflare Access in front stops it.
+- **Known limit, holding up an account:** two addresses that guess without a break can pass 100 an hour and make the account counter wait for the rest of that hour, and again in the next. The person may then get 429 with the right password and has to try more than once. Behind a proxy without Cloudflare Access, where no client address is known, one client is enough. Open sessions go on. ADR-0098 accepts this and lifts it for passkeys, and Cloudflare Access in front stops it.
 - **Known limit, an account in use:** a guesser who keeps the account counter waiting can notice that it went back to zero, which only a real sign-in does. The other choice, not clearing it, would leave the person waiting after their own sign-in, so this is accepted.
 - **Never logged:** the email, the address or the counter key.
 
@@ -161,9 +163,11 @@ export function securityNoticeTask(deps: SecurityNoticeDeps): Task;
 
 1. After five wrong passwords for one email from one address, the next attempt answers 429 with `Retry-After` of at most 2, also with the right password.
 2. Once the wait is over, the right password signs in, and four wrong ones after that don't wait again.
-3. A client at another address isn't held up by any number of wrong passwords from one address, but five from each of 10 addresses hold up everyone.
+3. A client at another address isn't held up by any number of wrong passwords from one address, but 100 within an hour from several addresses hold up everyone.
 4. An unknown email gets the same status, body and wait at every step.
 5. Of 20 parallel wrong attempts, at most five reach the password check.
+6. After the person signs in, guesses from addresses that were already guessing count against the account again, from the first one.
+7. An hour after the account counter began, it starts again from zero.
 
 **Slice 2: password notices.** Done when:
 
@@ -182,7 +186,7 @@ No flag and no new setting. Each slice updates in its own PR: the [Security](../
 ## Testing
 
 - **Database tests** for each row of both outcome tables that the server can produce, through the routes and the worker task.
-- **Unit test** for the wait table: n = 4, 5, 9, 10 and 49, 50, 54, 55.
+- **Unit test** for the wait table: n = 4, 5, 9, 10 and 99, 100, 104, 105.
 - **SEC-01:** the canary password and email appear in no log line, job row or counter key.
 - `RL-02` and the existing sign-in tests stay green.
 
@@ -208,10 +212,10 @@ Each step is its own PRD, written when the one before it is on `main`. The last 
 | --- | --- |
 | Count before the check, clear on success | Checking first lets parallel guesses through before any is counted |
 | `rate_buckets`, not columns on `users` | It also holds unknown emails and needs no migration. The columns ADR-0098 plans on `users` are for second-factor counts and come with step 2 |
-| Five and 50 | Five matches the limit of an open session. 50 leaves room for a person behind a proxy, where only the account counter works |
+| Five, and 100 an hour | Five matches the limit of an open session. 100 is more than one address can reach at its own cap |
 | An own purpose key | The email's HMAC shouldn't share a key with the address buckets |
 | A queued job, not a send inside the request | The answer doesn't wait for the mail server, and a restart doesn't lose the email |
-| An address adds five at most to the account counter | Otherwise one script could make every other address wait after about 40 minutes |
+| The account counter is a plain hourly count | Rules about which address may still raise it leave gaps: addresses that used up their share would later guess unseen. The price is about 160 guesses an hour on one account from any number of addresses, against passwords of at least 12 characters |
 | A paused instance defers a notice | Dropping it would lose a real warning when an operator pauses publishing; sending it could mail people from a restored copy |
 | Always queue, and let the worker see that mail is off | The routes need no mail setting |
 | No TASK files | See Slices. Opening `identity/auth` to factory agents would weaken a protection for little gain |
