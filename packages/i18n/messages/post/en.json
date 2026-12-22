@@ -24,17 +24,30 @@
   "item_first_comment": "First comment",
   "queue_title": "To approve",
   "queue_failed": "The other requests couldn't be loaded.",
-  "queue_truncated": "Older requests may be missing from this list.",
+  "queue_truncated": "This list is full. More posts wait for approval than it shows.",
   "queue_empty": "Nothing waits for approval here.",
   "queue_all_done": "Nothing else waits for approval.",
   "decided_approve": "You approved “{text}”.",
   "decided_reject": "You rejected “{text}”.",
   "decided_changes": "You asked for changes to “{text}”.",
   "decided_open": "Show it",
+  "decided_unscheduled": "It isn't scheduled yet.",
+  "decided_waits": "It still needs another approval.",
+  "decided_pick_time": "Pick a time",
+  "decided_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} more approved post isn't scheduled yet",
+        "countPlural=*": "{count} more approved posts aren't scheduled yet"
+      }
+    }
+  ],
   "decision_label": "Your decision",
   "decision_refreshing": "This post has changed. Loading its latest version…",
   "changes_label": "What should change? (optional)",
-  "changes_hint": "Your note is added to the comments under this post.",
+  "changes_hint": "Your note is added to the comments under this post. People with a review link to the post can read it too.",
   "changes_note_failed": "Your note wasn't saved, so nothing was decided. Try again.",
   "note_from_key": "Note from the agent",
   "note_from_member": "Note from the requester",

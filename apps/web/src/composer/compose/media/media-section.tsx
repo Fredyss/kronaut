@@ -61,16 +61,23 @@ function AddTile({ fileId, media, pending }: MediaSectionProps) {
   );
 }
 
-function shownIndex(images: readonly PickedImage[], picked: string | null | undefined): number {
-  if (picked === null) return -1;
-  const index = images.findIndex((image) => image.id === picked);
+interface Picked {
+  readonly id: string | null;
+  readonly count: number;
+}
+
+function shownIndex(images: readonly PickedImage[], picked: Picked | undefined): number {
+  const added = picked !== undefined && images.length > picked.count;
+  if (picked?.id === null && !added) return -1;
+  const index = added ? -1 : images.findIndex((image) => image.id === picked?.id);
   return index === -1 ? images.length - 1 : index;
 }
 
 export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
   const { problems, video } = media;
   const { images, update, move, remove } = media.images;
-  const [picked, setPicked] = useState<string | null>();
+  const [picked, setPicked] = useState<Picked>();
+  const pick = (id: string | null) => setPicked({ id, count: images.length });
   const detailsId = `${fileId}-details`;
   const shown = shownIndex(images, picked);
   const image = images[shown];
@@ -95,7 +102,7 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
                   position={index + 1}
                   open={index === shown}
                   detailsId={detailsId}
-                  onToggle={() => setPicked(index === shown ? null : item.id)}
+                  onToggle={() => pick(index === shown ? null : item.id)}
                 />
               </li>
             ))}
@@ -129,7 +136,7 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
           onAlt={(altText) => update(image.id, { altText })}
           onAi={(aiGenerated) => update(image.id, { aiGenerated })}
           onMove={(offset) => {
-            setPicked(image.id);
+            pick(image.id);
             move(shown, offset);
           }}
           onRemove={() => removed(() => remove(image.id))}

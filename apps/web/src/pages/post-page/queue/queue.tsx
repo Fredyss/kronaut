@@ -1,6 +1,7 @@
 import { cn } from '@kronaut/ui';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef } from 'react';
+import { browserTimeZone } from '../../../base/locale/browser.ts';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { m as postText } from '../../../i18n/post.ts';
@@ -19,6 +20,11 @@ interface QueueProps {
   readonly channels: Channels;
 }
 
+interface Due {
+  readonly when: string;
+  readonly zone: string | null;
+}
+
 function useDue() {
   const { locale } = useLocale();
   return useMemo(() => {
@@ -30,8 +36,12 @@ function useDue() {
       minute: '2-digit',
       timeZone: 'UTC',
     });
-    return (local: string | null) =>
-      local === null ? m.post_schedule_none() : format.format(new Date(`${local}Z`));
+    const viewer = browserTimeZone();
+    return ({ scheduleLocal, scheduleTz }: PostSummary) => {
+      if (scheduleLocal === null) return { when: m.post_schedule_none(), zone: null };
+      const when = format.format(new Date(`${scheduleLocal}Z`));
+      return { when, zone: scheduleTz === viewer ? null : scheduleTz };
+    };
   }, [locale]);
 }
 
@@ -44,7 +54,7 @@ interface ItemProps {
   readonly item: PostSummary;
   readonly current: boolean;
   readonly channels: Channels;
-  due(local: string | null): string;
+  due(item: PostSummary): Due;
 }
 
 function QueueItem({ item, current, channels, due }: ItemProps) {
@@ -53,6 +63,7 @@ function QueueItem({ item, current, channels, due }: ItemProps) {
     if (current) ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [current]);
   const names = channelNames(item, channels);
+  const { when, zone } = due(item);
   return (
     <li ref={ref} className="shrink-0">
       <Link
@@ -72,8 +83,11 @@ function QueueItem({ item, current, channels, due }: ItemProps) {
           </span>
           <span className="mt-1 flex min-w-0 gap-1.5 text-[13px] text-muted-foreground">
             {names === '' ? null : <span className="truncate">{names}</span>}
-            <span className="shrink-0">{due(item.scheduleLocal)}</span>
+            <span className="shrink-0">{when}</span>
           </span>
+          {zone === null ? null : (
+            <span className="block truncate text-[13px] text-muted-foreground">{zone}</span>
+          )}
         </span>
       </Link>
     </li>
@@ -90,6 +104,7 @@ function Items({ postId, queue, channels }: QueueProps) {
       </p>
     );
   }
+  if (queue.items.length === 0 && queue.truncated) return null;
   if (queue.items.length === 0) return <p className={note}>{postText.queue_empty()}</p>;
   return (
     <ul className="flex min-h-0 gap-2 overflow-auto px-4 pb-3 xl:flex-col xl:gap-0.5 xl:px-2.5">
@@ -122,6 +137,7 @@ export function QueuePane(props: QueueProps) {
         </div>
         <span className="text-muted-foreground tabular-nums [:empty+&]:ml-auto xl:ml-auto">
           {queue.items?.length}
+          {queue.truncated ? '+' : null}
         </span>
       </header>
       <Items {...props} />

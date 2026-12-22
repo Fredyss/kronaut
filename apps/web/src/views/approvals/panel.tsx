@@ -4,6 +4,7 @@ import type { Post } from '../../records/posts/queries.ts';
 import type { Decision } from './actions.ts';
 import { RequestApproval, ScheduleApproved, ScheduleUnbound } from './follow-up.tsx';
 import { DecideActions, WithdrawAction } from './open-actions.tsx';
+import type { ApprovalRequest } from './queries.ts';
 import { boundSlot, RequestNote, RequestSummary } from './summary.tsx';
 import { type Approval, useApproval } from './use-approval.ts';
 
@@ -50,7 +51,7 @@ export function ApprovalSection({ workspaceId, post }: SectionProps) {
   return (
     <>
       <RequestNote request={request} meId={me.user.id} />
-      <section className="flex flex-col gap-3">
+      <section id="approval" className="flex scroll-mt-4 flex-col gap-3">
         <h2 className="font-medium text-[13px] text-muted-foreground">{m.approval_title()}</h2>
         <RequestSummary request={request} meId={me.user.id} />
         {actions}
@@ -61,7 +62,7 @@ export function ApprovalSection({ workspaceId, post }: SectionProps) {
 
 export interface DecisionBarProps extends SectionProps {
   readonly arrived: boolean;
-  onDecided(decision: Decision): void;
+  onDecided(decision: Decision, request: ApprovalRequest): void;
   saveNote?: ((note: string) => Promise<unknown>) | undefined;
 }
 

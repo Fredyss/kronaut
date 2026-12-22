@@ -1,19 +1,8 @@
-import type { Decision } from '../../../views/approvals/actions.ts';
-
-export interface Decided {
-  readonly postId: string;
-  readonly decision: Decision;
-  readonly text: string;
-}
-
-export interface DecidedTrail {
-  readonly last: Decided;
-  readonly done: readonly string[];
-}
+import '@tanstack/react-router';
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
-    approvals?: DecidedTrail;
+    approvals?: { readonly done: readonly string[] };
   }
 }
 

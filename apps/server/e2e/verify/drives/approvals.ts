@@ -3,10 +3,21 @@ import * as en from '@kronaut/i18n/messages/en';
 import * as postEn from '@kronaut/i18n/post/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page } from '@playwright/test';
-import { type Drive, type DriveContext, fillScheduledPost, url } from './support.ts';
+import {
+  type Drive,
+  type DriveContext,
+  fillScheduledPost,
+  scheduledInCalendar,
+  url,
+} from './support.ts';
 
 const text = (ctx: DriveContext) => `Verify approval ${ctx.run}`;
 const reply = (ctx: DriveContext) => `Verify reply ${ctx.run}`;
+
+function decided(page: Page, ctx: DriveContext) {
+  const said = postEn.decided_approve({ text: text(ctx) });
+  return page.getByRole('status').filter({ hasText: said });
+}
 
 async function setPolicy(page: Page, ctx: DriveContext, required: boolean): Promise<void> {
   await page.goto(url(ctx, '/settings/approvals'));
@@ -50,11 +61,25 @@ export const approvals: Drive = {
       },
     },
     {
-      name: 'Approve it on the post page',
-      run: async (page) => {
+      name: 'Approve it on the post page and read that it is not scheduled yet',
+      run: async (page, ctx) => {
         await page.getByRole('button', { name: en.approval_approve({}) }).click();
         await expect(page.getByRole('main')).toContainText(en.approval_state_approved({}));
+        await expect(decided(page, ctx)).toContainText(postEn.decided_unscheduled({}));
       },
+    },
+    {
+      name: 'Schedule it at the approved time from the notice',
+      run: async (page, ctx) => {
+        const notice = decided(page, ctx);
+        await notice.getByRole('button', { name: en.approval_schedule_approved({}) }).click();
+        await expect(notice).toContainText(/Scheduled for .+10:30/);
+        await expect(notice).not.toContainText(postEn.decided_unscheduled({}));
+      },
+    },
+    {
+      name: 'See it scheduled in the calendar',
+      run: (page, ctx) => scheduledInCalendar(page, ctx, text(ctx)),
     },
   ],
   teardown: (page, ctx) => setPolicy(page, ctx, false),

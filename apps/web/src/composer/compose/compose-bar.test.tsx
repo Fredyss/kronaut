@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mount, warmComposer } from './testing.tsx';
+import { mount, policy, warmComposer } from './testing.tsx';
 
 vi.mock('./content/editor.tsx', async () => ({
   default: (await import('./testing.tsx')).MockEditor,
@@ -12,7 +12,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const summary = () => screen.getByRole('button', { name: /^(Goes out|No time|Stays a draft)/ });
+const summary = () =>
+  screen.getByRole('button', { name: /^(Goes out|No time|Stays a draft|Asks for approval)/ });
 
 async function start() {
   mount();
@@ -29,7 +30,8 @@ describe('the bottom bar', () => {
     expect(summary().textContent).toBe('Stays a draft');
     fireEvent.click(screen.getByRole('radio', { name: 'Schedule' }));
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '' } });
-    expect(summary().textContent).toBe('No time picked yet');
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(summary().textContent).toBe(`No time picked yet ${zone}`);
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2031-01-13' } });
     fireEvent.change(screen.getByLabelText('Time'), { target: { value: '09:45' } });
     expect(summary().textContent).toMatch(/^Goes out Mon, Jan 13, 2031, 9:45\sAM /);
@@ -46,6 +48,35 @@ describe('the bottom bar', () => {
     expect(summary().getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
     expect(await screen.findByRole('alert')).toBeDefined();
+    expect(summary().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('promises no publishing while it asks for approval', async () => {
+    mount(({ path }) =>
+      path.endsWith('/approval-policy') ? Response.json(policy('required')) : undefined,
+    );
+    await screen.findByLabelText('Text');
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Ada on Bluesky/ }));
+    await waitFor(() => expect(summary().textContent).toBe('Asks for approval without a time'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Schedule' }));
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2031-01-13' } });
+    fireEvent.change(screen.getByLabelText('Time'), { target: { value: '09:45' } });
+    expect(summary().textContent).toMatch(/^Asks for approval for Mon, Jan 13, 2031, 9:45\sAM /);
+    expect(screen.queryByText(/Goes out/)).toBeNull();
+  });
+
+  it('opens the choices when the server refuses the time', async () => {
+    const details = [{ path: 'body.scheduleLocal', code: 'in_past' }];
+    mount(({ path }) =>
+      path.endsWith('/schedule')
+        ? Response.json({ error: { code: 'unprocessable', message: '', details } }, { status: 422 })
+        : undefined,
+    );
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Hello' } });
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Ada on Bluesky/ }));
+    expect(summary().getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
+    expect(await screen.findByText(/^That time has already passed/)).toBeDefined();
     expect(summary().getAttribute('aria-expanded')).toBe('true');
   });
 

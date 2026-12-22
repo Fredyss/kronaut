@@ -178,6 +178,8 @@
   "compose_image_details": "Podrobnosti obrázka {position}",
   "compose_image_no_alt": "bez alternatívneho textu",
   "compose_alt_badge": "ALT",
+  "compose_ai_badge": "AI",
+  "compose_image_ai": "vytvorený pomocou AI",
   "compose_video_alt_hint": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -194,7 +196,8 @@
   "compose_out_label": "Uverejní sa",
   "compose_out_now": "hneď",
   "compose_out_queue": "v najbližšom voľnom termíne",
-  "compose_out_approved": "po schválení",
+  "compose_out_request": "Požiada o schválenie na termín",
+  "compose_out_request_untimed": "Požiada o schválenie bez termínu",
   "compose_out_draft": "Zostane konceptom",
   "compose_out_unset": "Čas ešte nie je vybraný",
   "compose_consent_first": "Najprv dokončite nastavenia pre TikTok"

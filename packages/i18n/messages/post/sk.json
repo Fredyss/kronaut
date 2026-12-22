@@ -24,17 +24,32 @@
   "item_first_comment": "Prvý komentár",
   "queue_title": "Na schválenie",
   "queue_failed": "Ostatné žiadosti sa nepodarilo načítať.",
-  "queue_truncated": "Staršie žiadosti v tomto zozname môžu chýbať.",
+  "queue_truncated": "Zoznam je plný. Na schválenie čaká viac príspevkov, ako ukazuje.",
   "queue_empty": "Nič tu nečaká na schválenie.",
   "queue_all_done": "Nič ďalšie nečaká na schválenie.",
   "decided_approve": "Schválili ste „{text}“.",
   "decided_reject": "Zamietli ste „{text}“.",
   "decided_changes": "Vyžiadali ste úpravy príspevku „{text}“.",
   "decided_open": "Zobraziť",
+  "decided_unscheduled": "Príspevok zatiaľ nie je naplánovaný.",
+  "decided_waits": "Potrebuje ešte ďalšie schválenie.",
+  "decided_pick_time": "Vybrať čas",
+  "decided_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Ešte {count} schválený príspevok nie je naplánovaný",
+        "countPlural=few": "Ešte {count} schválené príspevky nie sú naplánované",
+        "countPlural=many": "Ešte {count} schváleného príspevku nie je naplánovaného",
+        "countPlural=*": "Ešte {count} schválených príspevkov nie je naplánovaných"
+      }
+    }
+  ],
   "decision_label": "Vaše rozhodnutie",
   "decision_refreshing": "Príspevok sa zmenil. Načítavame jeho aktuálnu verziu…",
   "changes_label": "Čo treba zmeniť? (nepovinné)",
-  "changes_hint": "Poznámka sa pridá medzi komentáre k tomuto príspevku.",
+  "changes_hint": "Poznámka sa pridá medzi komentáre k tomuto príspevku. Prečítajú si ju aj ľudia, ktorí majú odkaz na jeho posúdenie.",
   "changes_note_failed": "Poznámka sa neuložila, preto sa o ničom nerozhodlo. Skúste to znova.",
   "note_from_key": "Poznámka od agenta",
   "note_from_member": "Poznámka od žiadateľa",

@@ -8,7 +8,9 @@ import { docText } from '../../../records/posts/doc.ts';
 import type { Post, PostSummary } from '../../../records/posts/queries.ts';
 import { waitingPostsQuery } from '../../../records/posts/waiting.ts';
 import type { Decision } from '../../../views/approvals/actions.ts';
-import { decidedText } from './decided.tsx';
+import type { ApprovalRequest } from '../../../views/approvals/queries.ts';
+import { decidedText, statusText } from './decided.tsx';
+import { type Decided, decidedStatus } from './decisions.ts';
 import { nextWaiting } from './next.ts';
 
 const SHOWN_CHARS = 60;
@@ -43,26 +45,41 @@ function shortText(post: Post): string {
   return `${cut.join('').trimEnd()}…`;
 }
 
-export function useDecided(workspaceId: string, post: Post, { items = [], brand }: Queue) {
+interface DecidedInput {
+  readonly workspaceId: string;
+  readonly post: Post;
+  readonly queue: Queue;
+  add(decided: Decided): void;
+}
+
+export function useDecided({ workspaceId, post, queue, add }: DecidedInput) {
+  const { items = [], brand } = queue;
   const client = useApiClient();
   const queryClient = useQueryClient();
   const router = useRouter();
   const before = items.map((item) => item.id);
-  return (decision: Decision) => {
-    const last = { postId: post.id, decision, text: shortText(post) };
+  return (decision: Decision, request: ApprovalRequest) => {
+    const last = { postId: post.id, decision, text: shortText(post), request };
     const { pathname, state } = router.latestLocation;
     if (!pathname.endsWith(`/${post.id}`)) {
-      toast(decidedText(last));
+      add({ ...last, shownOn: null, allDone: false });
+      const status = statusText(decidedStatus(last, undefined));
+      toast([decidedText(last), status].filter((line) => line !== null).join(' '));
       return;
     }
     const { queryKey } = waitingPostsQuery(client, workspaceId, brand);
-    const after = (queryClient.getQueryData(queryKey)?.items ?? []).map((item) => item.id);
+    const list = queryClient.getQueryState(queryKey);
+    const after = (list?.data?.items ?? []).map((item) => item.id);
+    const whole = list?.status === 'success' && !list.isInvalidated && !list.data?.truncated;
+    const alone = after.every((id) => id === post.id);
     const done = [...new Set([...(state.approvals?.done ?? []), post.id])];
     const next = nextWaiting({ before, after, current: post.id, done });
+    const allDone = brand === undefined && whole && alone;
+    add({ ...last, shownOn: next ?? post.id, allDone });
     void router.navigate({
       to: '/posts/$postId',
       params: { postId: next ?? post.id },
-      state: { approvals: { last, done } },
+      state: { approvals: { done } },
       replace: next === null,
     });
   };

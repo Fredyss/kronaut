@@ -166,7 +166,8 @@ test('adds a channel signature to the preview and the scheduled post', async ({ 
   await page.getByLabel(en.compose_time({}), { exact: true }).fill('14:00');
   await page.getByRole('button', { name: en.compose_schedule({}) }).click();
   await expect(page).toHaveURL(/\/posts\/[^/]+$/);
-  await expect(page.getByText(SIGNED_TEXT)).toBeVisible();
+  await expect(page.getByRole('article')).toContainText(SIGNED_TEXT);
+  await expect(page.getByText(en.post_signature({ text: SIGNED_TEXT }))).toBeVisible();
 
   await page.goto(appUrl('/channels'));
   await signature.selectOption({ label: en.channels_signature_none({}) });

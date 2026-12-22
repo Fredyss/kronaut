@@ -2,7 +2,7 @@
 
 - **Create and edit flows open in a dialog over the current page,** so the user keeps their place.
   - The composer holds the form on the left and the live preview on the right, as a dialog and as a page. Below `lg` a Preview button in the bar swaps the form for the preview and back; the form stays mounted. The header (title, Close) and a bottom bar stay in place while the rest scrolls.
-  - The bar holds errors, the time and one main button, with "Request approval" beside it as a second choice when the role may do both. Channels, text, media, network settings, replies and tags scroll above it, in that order. On a phone the bar shows one line saying when the post goes out, which opens the time options; an error opens them too. They scroll inside the bar; errors and the main button don't.
+  - The bar holds errors, the time and one main button, with "Request approval" beside it as a second choice when the role may do both. Channels, text, media, network settings, replies and tags scroll above it, in that order. The bar says when the post goes out, with the time zone, also before a time is picked. While a post needs approval it says which time it asks approval for instead, because nothing goes out from an approval alone. On a phone that line opens the time options; an error in the form or a refusal from the server opens them too. They scroll inside the bar; errors and the main button don't.
   - TikTok's choices sit with the network settings in the form. The bar keeps TikTok's consent notice before the main button ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)) and, until the choices are made, a button that jumps to them.
   - A save in progress can't be left: Close, Escape and Back wait for it, because it can't be taken back once it's sent.
   - "New post" opens it over the calendar (`?compose=new`); Edit and Duplicate open it over the page they're on (`?compose=<id>` on the calendar or the post page).
@@ -33,7 +33,7 @@
 - **Per-media alt text + AI label:**
   - IG `is_ai_generated`, TikTok `is_aigc`, X `made_with_ai`, YouTube `containsSyntheticMedia`.
   - The flag is sticky for agent-generated media.
-  - In the composer each image is a tile marked "+ ALT" until it has alt text. Pressing a tile opens its alt text, AI label, order and Remove below the tiles; the last image added starts open.
+  - In the composer each image is a tile marked "+ ALT" until it has alt text, and "AI" once it carries the AI label. Pressing a tile opens its alt text, AI label, order and Remove below the tiles; pressing it again closes them. The last image added opens by itself.
   - Compose sets it per image as `aiGenerated` on the upload. The flag lives on the deduplicated `media_assets` row, so an upload can set it but never clear it; clearing belongs to the media library.
   - Of the shipped networks Instagram takes it (`is_ai_generated` on the single image, the carousel parent and the Reel), and so do Facebook Reels (`is_ai_generated` on `finish`). Threads, Facebook photo posts, Bluesky, Mastodon and LinkedIn have no such field (checked 2026-10-27; Threads re-checked 2026-10-28 against the `POST /{threads-user-id}/threads` reference). Telegram lists neither alt text nor an AI label ([provider facts](../reference/provider-facts.md), checked 2026-12-01).
 - **Media library** (`/media`):
@@ -60,10 +60,10 @@
     - a missing title blocks scheduling, not draft save (`requiredSettings`)
   - **X:** shows the cost per post (higher with a link) from the manifest `cost`: per X destination, the number of posts (the main post plus each reply in the chain) and their total, each post at the link price when its text holds a URL, plus a line with both prices. Up to 4 JPEG, PNG or WebP images of 5 MB each.
 - **Approval:**
-  - Draft → In review → Approved → Scheduled.
+  - Draft → In review → Approved → Scheduled. An approval doesn't schedule the post: a person does that next, or the series that made the post.
   - An edit after approval resets it and shows a visible diff per destination.
   - A single-member workspace has self-approval on (visible in settings).
-- **Needs action inbox:** unconfirmed / failed / blocked / awaiting_manual. "Send again" on unconfirmed requires ticking "this may post twice".
+- **Needs action inbox:** unconfirmed / failed / blocked / awaiting_manual. "Send again" on unconfirmed requires ticking "this may post twice". For a person who can approve, a banner above the list says how many posts wait for approval and opens the first one.
 - **Calendar:**
   - day/week/month/list views, one switch
   - **Entries:** one entry per post and time. Destinations that go out together share it; a post with two times has two. An entry shows the first photo or the video's poster (`thumbnail` on `GET /posts`), the time, the text, the channels, networks and tags, and one state: the one that most needs a person. Red is failed or blocked, amber waits for a person (approval, a manual step, a check, a channel to reconnect), green is scheduled or published. The accessible name lists every channel and its state.
@@ -125,7 +125,12 @@
     - The composer always shows the channel's current signature, because saving freezes again.
     - On the post page and in its preview, a draft shows the channel's current signature. A frozen post or a post under review shows the one it was frozen with, so an approver sees what will publish.
     - Deleting a saved text says how many channels lose it.
-- **Post page:** a post with a published destination shows its content read-only on the left and the network preview on the right, with the time, Stats, Duplicate and Delete below. A post that can still be edited shows an Edit button. In every state the page shows the whole thread, each reply and the first comment under its own label, also in a channel's customized version, because an approval covers all of it. A customized version starts open while an approval request is open.
+- **Post page:** the post as the network shows it, large, beside a column with everything about it; below `lg` the column comes under the post.
+  - **The post:** one channel at a time, with a switch between them. The whole thread, each reply and the first comment follow under their own labels, in a customized version too, because an approval covers all of it.
+  - **The column:** the time in large type, Edit while the post can be edited, Stats, Duplicate and Delete once a destination is published, the approval request, each destination with its state, settings, signature, short links and own version (which starts open while an approval request is open), then the series, counts, tags, the evergreen switch and the comments. While a request is open it also shows what the server's checks found.
+  - **Queue:** while a request is open, a person who can approve sees **To approve** beside the post (above it below `xl`): the posts that wait, each with the time it asks for, and the time zone when it isn't the reader's. The list says so when it is cut.
+  - **Deciding:** a bar at the bottom holds Approve, Ask for changes and Reject. A note with "Ask for changes" is saved as a comment first, which people on a review link can read. After a decision the next waiting post opens, and its buttons wait a second so a double click can't decide two posts.
+  - **Notice:** a line on top says what was decided. An approval only closes the request, so the notice says when the post isn't scheduled yet and offers "Schedule as approved" when the request asked for a time, or a link to the post to pick one; when more approvals are needed, it says that. It reads the post's state from the server. Approved posts without a schedule stay in the notice while the person works through the queue, if their role may schedule. The notice lives in memory: a reload or Back doesn't bring back an old decision. It says that nothing else waits only when the whole list was loaded without a brand filter.
 - **Editing a post:** the composer opens an existing post in the dialog, from the options menu, the calendar's draft list or the post page; `/compose?post=<id>` opens it from a direct link. Changing the content, the channels or the time counts as unsaved changes.
   - **What can be edited:** a post whose destinations are all `draft`, `canceled` or `scheduled`, unless a canceled one is already live in part (the server would answer `destination_live`). A scheduled one needs a role with `posts:schedule`; otherwise `posts:draft` is enough.
   - **Canceled channels:** on a post with other destinations, a canceled one opens unticked, with a line naming it, so a save can't publish to it by accident. It stays canceled while the content and channels are unchanged. Saving a change removes it from the post; ticking it publishes to it again. A post that is canceled everywhere opens with all of them ticked.

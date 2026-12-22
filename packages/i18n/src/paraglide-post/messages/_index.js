@@ -35,8 +35,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Decided_MoreInputs */
 /** @typedef {{}} Decided_OpenInputs */
+/** @typedef {{}} Decided_Pick_TimeInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_RejectInputs */
+/** @typedef {{}} Decided_UnscheduledInputs */
+/** @typedef {{}} Decided_WaitsInputs */
 /** @typedef {{}} Decision_LabelInputs */
 /** @typedef {{}} Decision_RefreshingInputs */
 /** @typedef {{}} Fact_AudienceInputs */
@@ -85,7 +89,7 @@ import * as __cs from "./cs.js"
 /**
 * | output |
 * | --- |
-* | "Your note is added to the comments under this post." |
+* | "Your note is added to the comments under this post. People with a review link to the post can read it too." |
 *
 * @param {Changes_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -593,6 +597,22 @@ export const decided_changes = /** @type {((inputs: Decided_ChangesInputs, optio
 	return __en.decided_changes(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} more approved post isn't scheduled yet" |
+* | * | "{count} more approved posts aren't scheduled yet" |
+*
+* @param {Decided_MoreInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_more = /** @type {((inputs: Decided_MoreInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_MoreInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_more(inputs)
+	if (locale === "cs") return __cs.decided_more(inputs)
+	return __en.decided_more(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "Show it" |
@@ -610,6 +630,21 @@ export const decided_open = /** @type {((inputs?: Decided_OpenInputs, options?: 
 /**
 * | output |
 * | --- |
+* | "Pick a time" |
+*
+* @param {Decided_Pick_TimeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_pick_time = /** @type {((inputs?: Decided_Pick_TimeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_Pick_TimeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_pick_time(inputs)
+	if (locale === "cs") return __cs.decided_pick_time(inputs)
+	return __en.decided_pick_time(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "You rejected “{text}”." |
 *
 * @param {Decided_RejectInputs} inputs
@@ -621,6 +656,36 @@ export const decided_reject = /** @type {((inputs: Decided_RejectInputs, options
 	if (locale === "sk") return __sk.decided_reject(inputs)
 	if (locale === "cs") return __cs.decided_reject(inputs)
 	return __en.decided_reject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It isn't scheduled yet." |
+*
+* @param {Decided_UnscheduledInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_unscheduled = /** @type {((inputs?: Decided_UnscheduledInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_UnscheduledInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_unscheduled(inputs)
+	if (locale === "cs") return __cs.decided_unscheduled(inputs)
+	return __en.decided_unscheduled(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "It still needs another approval." |
+*
+* @param {Decided_WaitsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_waits = /** @type {((inputs?: Decided_WaitsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_WaitsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_waits(inputs)
+	if (locale === "cs") return __cs.decided_waits(inputs)
+	return __en.decided_waits(inputs)
 });
 /**
 * | output |
@@ -1166,7 +1231,7 @@ export const queue_title = /** @type {((inputs?: Queue_TitleInputs, options?: { 
 /**
 * | output |
 * | --- |
-* | "Older requests may be missing from this list." |
+* | "This list is full. More posts wait for approval than it shows." |
 *
 * @param {Queue_TruncatedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

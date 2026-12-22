@@ -33,8 +33,12 @@
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Decided_MoreInputs */
 /** @typedef {{}} Decided_OpenInputs */
+/** @typedef {{}} Decided_Pick_TimeInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_RejectInputs */
+/** @typedef {{}} Decided_UnscheduledInputs */
+/** @typedef {{}} Decided_WaitsInputs */
 /** @typedef {{}} Decision_LabelInputs */
 /** @typedef {{}} Decision_RefreshingInputs */
 /** @typedef {{}} Fact_AudienceInputs */
@@ -81,7 +85,7 @@ import * as __paraglideRegistry from "../registry.js"
 
 
 export const changes_hint = /** @type {(inputs: Changes_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your note is added to the comments under this post.`)
+	return /** @type {LocalizedString} */ (`Your note is added to the comments under this post. People with a review link to the post can read it too.`)
 };
 
 export const changes_label = /** @type {(inputs: Changes_LabelInputs) => LocalizedString} */ () => {
@@ -216,12 +220,30 @@ export const decided_changes = /** @type {(inputs: Decided_ChangesInputs) => Loc
 	return /** @type {LocalizedString} */ (`You asked for changes to “${i?.text}”.`)
 };
 
+export const decided_more = /** @type {(inputs: Decided_MoreInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} more approved post isn't scheduled yet`);
+	return /** @type {LocalizedString} */ (`${i?.count} more approved posts aren't scheduled yet`)
+};
+
 export const decided_open = /** @type {(inputs: Decided_OpenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Show it`)
 };
 
+export const decided_pick_time = /** @type {(inputs: Decided_Pick_TimeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pick a time`)
+};
+
 export const decided_reject = /** @type {(inputs: Decided_RejectInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`You rejected “${i?.text}”.`)
+};
+
+export const decided_unscheduled = /** @type {(inputs: Decided_UnscheduledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It isn't scheduled yet.`)
+};
+
+export const decided_waits = /** @type {(inputs: Decided_WaitsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It still needs another approval.`)
 };
 
 export const decision_label = /** @type {(inputs: Decision_LabelInputs) => LocalizedString} */ () => {
@@ -371,7 +393,7 @@ export const queue_title = /** @type {(inputs: Queue_TitleInputs) => LocalizedSt
 };
 
 export const queue_truncated = /** @type {(inputs: Queue_TruncatedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Older requests may be missing from this list.`)
+	return /** @type {LocalizedString} */ (`This list is full. More posts wait for approval than it shows.`)
 };
 
 export const video_pause = /** @type {(inputs: Video_PauseInputs) => LocalizedString} */ () => {

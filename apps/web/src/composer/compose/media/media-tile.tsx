@@ -7,6 +7,8 @@ import { formatDuration } from './video-text.ts';
 
 export const TILE = 'relative block size-27 shrink-0 overflow-hidden rounded-xl sm:size-29';
 
+const BADGE = 'absolute left-1.5 rounded-sm px-1.5 py-0.5 font-semibold text-[11px] leading-tight';
+
 interface ImageTileProps {
   readonly image: PickedImage;
   readonly position: number;
@@ -35,9 +37,16 @@ export function ImageTile({ image, position, open, detailsId, onToggle }: ImageT
       ) : (
         <img src={image.thumb} alt="" className="size-full object-cover" />
       )}
+      {image.aiGenerated ? (
+        <span className={cn(BADGE, 'top-1.5 bg-white text-black')}>
+          <span aria-hidden="true">{composeText.compose_ai_badge()}</span>
+          <span className="sr-only">{composeText.compose_image_ai()}</span>
+        </span>
+      ) : null}
       <span
         className={cn(
-          'absolute bottom-1.5 left-1.5 rounded-sm px-1.5 py-0.5 font-semibold text-[11px] leading-tight',
+          BADGE,
+          'bottom-1.5',
           described ? 'bg-white text-black' : 'bg-black/70 text-white',
         )}
       >

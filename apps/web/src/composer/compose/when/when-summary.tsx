@@ -25,10 +25,9 @@ function wallTime({ date, time }: WhenState, locale: string): string | null {
   }).format(at);
 }
 
-function outText(when: WhenState, requesting: boolean, locale: string): string | null {
+function outText(when: WhenState, locale: string): string | null {
   if (when.mode === 'instant') return wallTime(when, locale);
-  if (when.mode === 'queue') return composeText.compose_out_queue();
-  return requesting ? composeText.compose_out_approved() : composeText.compose_out_now();
+  return when.mode === 'queue' ? composeText.compose_out_queue() : composeText.compose_out_now();
 }
 
 interface WhenSummaryProps {
@@ -41,13 +40,22 @@ interface WhenSummaryProps {
 export function WhenSummary({ when, requesting, freq, stacked = false }: WhenSummaryProps) {
   const { locale } = useLocale();
   if (when.mode === 'draft') return <>{composeText.compose_out_draft()}</>;
-  const text = outText(when, requesting, locale);
-  if (text === null) return <>{composeText.compose_out_unset()}</>;
   const instant = when.mode === 'instant';
+  if (requesting && !instant) return <>{composeText.compose_out_request_untimed()}</>;
+  const text = outText(when, locale);
   const more = [when.tz, ...(freq === 'none' ? [] : [REPEATS[freq]()])].join(' · ');
+  if (text === null) {
+    return (
+      <>
+        {composeText.compose_out_unset()}
+        <span className={stacked ? 'block text-xs' : undefined}> {more}</span>
+      </>
+    );
+  }
+  const label = requesting ? composeText.compose_out_request() : composeText.compose_out_label();
   return (
     <>
-      {composeText.compose_out_label()} <b className="font-semibold text-foreground">{text}</b>
+      {label} <b className="font-semibold text-foreground">{text}</b>
       {instant ? <span className={stacked ? 'block text-xs' : undefined}> {more}</span> : null}
     </>
   );

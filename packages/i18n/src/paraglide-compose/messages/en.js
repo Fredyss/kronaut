@@ -2,6 +2,7 @@
 /** @typedef {{}} Compose_Add_CommentInputs */
 /** @typedef {{}} Compose_Add_ReplyInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Add_SignatureInputs */
+/** @typedef {{}} Compose_Ai_BadgeInputs */
 /** @typedef {{}} Compose_Ai_Generated_HintInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Ai_Generated_LabelInputs */
 /** @typedef {{}} Compose_Alt_BadgeInputs */
@@ -52,6 +53,7 @@
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
@@ -71,11 +73,12 @@
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
-/** @typedef {{}} Compose_Out_ApprovedInputs */
 /** @typedef {{}} Compose_Out_DraftInputs */
 /** @typedef {{}} Compose_Out_LabelInputs */
 /** @typedef {{}} Compose_Out_NowInputs */
 /** @typedef {{}} Compose_Out_QueueInputs */
+/** @typedef {{}} Compose_Out_RequestInputs */
+/** @typedef {{}} Compose_Out_Request_UntimedInputs */
 /** @typedef {{}} Compose_Out_UnsetInputs */
 /** @typedef {{}} Compose_Pinterest_BoardInputs */
 /** @typedef {{}} Compose_Pinterest_Board_PickInputs */
@@ -155,6 +158,10 @@ export const compose_add_reply = /** @type {(inputs: Compose_Add_ReplyInputs) =>
 
 export const compose_add_signature = /** @type {(inputs: Compose_Add_SignatureInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Add signature “${i?.name}”`)
+};
+
+export const compose_ai_badge = /** @type {(inputs: Compose_Ai_BadgeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`AI`)
 };
 
 export const compose_ai_generated_hint = /** @type {(inputs: Compose_Ai_Generated_HintInputs) => LocalizedString} */ () => {
@@ -361,6 +368,10 @@ export const compose_groups = /** @type {(inputs: Compose_GroupsInputs) => Local
 	return /** @type {LocalizedString} */ (`Add a group`)
 };
 
+export const compose_image_ai = /** @type {(inputs: Compose_Image_AiInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`AI-generated`)
+};
+
 export const compose_image_bad_type = /** @type {(inputs: Compose_Image_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: only JPEG, PNG and WebP images can be added.`)
 };
@@ -441,10 +452,6 @@ export const compose_no_channels = /** @type {(inputs: Compose_No_ChannelsInputs
 	return /** @type {LocalizedString} */ (`No channels are connected yet.`)
 };
 
-export const compose_out_approved = /** @type {(inputs: Compose_Out_ApprovedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`once approved`)
-};
-
 export const compose_out_draft = /** @type {(inputs: Compose_Out_DraftInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Stays a draft`)
 };
@@ -459,6 +466,14 @@ export const compose_out_now = /** @type {(inputs: Compose_Out_NowInputs) => Loc
 
 export const compose_out_queue = /** @type {(inputs: Compose_Out_QueueInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`in the next free slot`)
+};
+
+export const compose_out_request = /** @type {(inputs: Compose_Out_RequestInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Asks for approval for`)
+};
+
+export const compose_out_request_untimed = /** @type {(inputs: Compose_Out_Request_UntimedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Asks for approval without a time`)
 };
 
 export const compose_out_unset = /** @type {(inputs: Compose_Out_UnsetInputs) => LocalizedString} */ () => {

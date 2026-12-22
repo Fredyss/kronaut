@@ -11,7 +11,7 @@ import {
 import { m } from '../../base/locale/i18n.ts';
 import type { TiktokConsent } from '../../base/providers/tiktok/consent.ts';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
-import { denyCode, refreshApproval } from './queries.ts';
+import { type ApprovalRequest, denyCode, refreshApproval } from './queries.ts';
 
 export interface PostScope {
   readonly workspaceId: string;
@@ -64,18 +64,24 @@ export function decisionBody(decision: Decision, consent: DecisionConsent): Deci
 export function useDecide(
   scope: PostScope,
   requestId: string,
-  onDecided: (decision: Decision) => void,
+  onDecided: (decision: Decision, request: ApprovalRequest) => void,
 ) {
   const client = useApiClient();
   const action = useApprovalCall(scope);
   const reauth = useReauthenticate();
   const [waiting, setWaiting] = useState<DecisionBody | null>(null);
-  const job = (body: DecisionBody): Job => ({
-    ...jobOf({ path: { workspaceId: scope.workspaceId, requestId }, body: { ...body } }, (keyed) =>
-      approvalsDecide({ client, ...keyed }),
-    ),
-    done: () => onDecided(body.decision),
-  });
+  const job = (body: DecisionBody): Job => {
+    let answer: ApprovalRequest | null = null;
+    const path = { workspaceId: scope.workspaceId, requestId };
+    return {
+      ...jobOf({ path, body: { ...body } }, async (keyed) => {
+        answer = (await approvalsDecide({ client, ...keyed })).data;
+      }),
+      done: () => {
+        if (answer !== null) onDecided(body.decision, answer);
+      },
+    };
+  };
   // A double click lands before the pending state renders, and its second answer would announce the decision again.
   const sending = useRef<Decision | null>(null);
   const decide = (body: DecisionBody) => {

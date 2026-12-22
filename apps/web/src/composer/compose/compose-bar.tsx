@@ -194,11 +194,11 @@ function PhoneWhen({
 
 export function ComposeBar(props: ComposeBarProps) {
   const { workspaceId, form, role, opened, limitsId, onReload, preview, onShowConsent } = props;
-  const { formError, when, pending, approval, blocked, requestInstead, consent } = form;
+  const { formError, failure, when, pending, approval, blocked, requestInstead, consent } = form;
   const [picking, setPicking] = useState(false);
   const fieldId = useId();
   const consentId = useId();
-  const open = picking || formError !== null;
+  const open = picking || formError !== null || failure !== null;
   const summary = { when, requesting: approval.requesting, freq: form.repeat.state.freq };
   const describedBy = blocked ? limitsId : consent.ready ? undefined : consentId;
   return (

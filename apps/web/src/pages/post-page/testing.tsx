@@ -132,7 +132,7 @@ export function openPage(path: string, answers: (call: PageCall) => Answers) {
           effective: { mode: 'required', requiredApprovals: 1, allowSelfApproval: false },
         },
       };
-      return answer({ ...base, ...answers(call) }[call.path]);
+      return answer(await { ...base, ...answers(call) }[call.path]);
     },
   });
   const { router, queryClient } = createApp(

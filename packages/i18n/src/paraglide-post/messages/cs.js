@@ -33,8 +33,12 @@
 /** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Decided_MoreInputs */
 /** @typedef {{}} Decided_OpenInputs */
+/** @typedef {{}} Decided_Pick_TimeInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_RejectInputs */
+/** @typedef {{}} Decided_UnscheduledInputs */
+/** @typedef {{}} Decided_WaitsInputs */
 /** @typedef {{}} Decision_LabelInputs */
 /** @typedef {{}} Decision_RefreshingInputs */
 /** @typedef {{}} Fact_AudienceInputs */
@@ -81,7 +85,7 @@ import * as __paraglideRegistry from "../registry.js"
 
 
 export const changes_hint = /** @type {(inputs: Changes_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Poznámka se přidá mezi komentáře k tomuto příspěvku.`)
+	return /** @type {LocalizedString} */ (`Poznámka se přidá mezi komentáře k tomuto příspěvku. Přečtou si ji i lidé, kteří mají odkaz k jeho posouzení.`)
 };
 
 export const changes_label = /** @type {(inputs: Changes_LabelInputs) => LocalizedString} */ () => {
@@ -216,12 +220,32 @@ export const decided_changes = /** @type {(inputs: Decided_ChangesInputs) => Loc
 	return /** @type {LocalizedString} */ (`Vyžádali jste úpravy příspěvku „${i?.text}“.`)
 };
 
+export const decided_more = /** @type {(inputs: Decided_MoreInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Ještě ${i?.count} schválený příspěvek není naplánovaný`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Ještě ${i?.count} schválené příspěvky nejsou naplánované`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Ještě ${i?.count} schváleného příspěvku není naplánovaného`);
+	return /** @type {LocalizedString} */ (`Ještě ${i?.count} schválených příspěvků není naplánovaných`)
+};
+
 export const decided_open = /** @type {(inputs: Decided_OpenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zobrazit`)
 };
 
+export const decided_pick_time = /** @type {(inputs: Decided_Pick_TimeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vybrat čas`)
+};
+
 export const decided_reject = /** @type {(inputs: Decided_RejectInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Zamítli jste „${i?.text}“.`)
+};
+
+export const decided_unscheduled = /** @type {(inputs: Decided_UnscheduledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvek zatím není naplánovaný.`)
+};
+
+export const decided_waits = /** @type {(inputs: Decided_WaitsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potřebuje ještě další schválení.`)
 };
 
 export const decision_label = /** @type {(inputs: Decision_LabelInputs) => LocalizedString} */ () => {
@@ -373,7 +397,7 @@ export const queue_title = /** @type {(inputs: Queue_TitleInputs) => LocalizedSt
 };
 
 export const queue_truncated = /** @type {(inputs: Queue_TruncatedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Starší žádosti mohou v tomto seznamu chybět.`)
+	return /** @type {LocalizedString} */ (`Seznam je plný. Na schválení čeká více příspěvků, než kolik ukazuje.`)
 };
 
 export const video_pause = /** @type {(inputs: Video_PauseInputs) => LocalizedString} */ () => {

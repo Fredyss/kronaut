@@ -1,21 +1,21 @@
 import { cn } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, useRouterState } from '@tanstack/react-router';
+import { getRouteApi } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { type Me, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { channelsQuery } from '../../records/channels/queries.ts';
 import { pollDelay } from '../../records/posts/destinations.ts';
-import { canComment } from '../../records/posts/permissions.ts';
+import { canComment, SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
 import { postMediaQuery } from '../../records/posts/post-media.ts';
 import { type Post, postQuery } from '../../records/posts/queries.ts';
 import { DecisionBar } from '../../views/approvals/panel.tsx';
 import { useAddComment } from '../../views/comments/comment-queries.ts';
 import { Info } from './info/info.tsx';
 import { PostCompose } from './post-compose.tsx';
-import { DecidedNotice } from './queue/decided.tsx';
-import type { DecidedTrail } from './queue/next.ts';
+import { DecidedNotices } from './queue/decided.tsx';
+import { type Decisions, useDecisions } from './queue/decisions.ts';
 import { type Channels, QueuePane } from './queue/queue.tsx';
 import { type Queue, useDecided, useQueue } from './queue/use-queue.ts';
 import { Stage } from './stage/stage.tsx';
@@ -30,7 +30,7 @@ interface PostViewProps {
   readonly post: Post;
   readonly channels: Channels;
   readonly queue: Queue;
-  readonly arrived: boolean;
+  readonly decisions: Decisions;
 }
 
 function useAssets(workspaceId: string, post: Post) {
@@ -40,10 +40,11 @@ function useAssets(workspaceId: string, post: Post) {
   return { assets, loading: isPending };
 }
 
-function PostView({ workspace, post, channels, queue, arrived }: PostViewProps) {
+function PostView({ workspace, post, channels, queue, decisions }: PostViewProps) {
   const { assets, loading } = useAssets(workspace.id, post);
   const versions = useMemo(() => versionsOf(post, channels), [post, channels]);
-  const onDecided = useDecided(workspace.id, post, queue);
+  const { add, landed } = decisions;
+  const onDecided = useDecided({ workspaceId: workspace.id, post, queue, add });
   const comment = useAddComment(workspace.id, post.id);
   const saveNote = (body: string) => comment.mutateAsync({ body });
   return (
@@ -68,7 +69,7 @@ function PostView({ workspace, post, channels, queue, arrived }: PostViewProps) 
         <DecisionBar
           workspaceId={workspace.id}
           post={post}
-          arrived={arrived}
+          arrived={landed !== undefined && landed.postId !== post.id}
           onDecided={onDecided}
           saveNote={canComment(workspace.role) ? saveNote : undefined}
         />
@@ -113,11 +114,11 @@ function Grid({ queued, children }: { readonly queued: boolean; readonly childre
 function PostStatus({
   workspace,
   postId,
-  trail,
+  decisions,
 }: {
   readonly workspace: Workspace;
   readonly postId: string;
-  readonly trail: DecidedTrail | undefined;
+  readonly decisions: Decisions;
 }) {
   const client = useApiClient();
   const post = usePost(workspace.id, postId);
@@ -147,7 +148,7 @@ function PostStatus({
           post={post.data}
           channels={channels}
           queue={queue}
-          arrived={trail !== undefined && trail.last.postId !== postId}
+          decisions={decisions}
         />
       )}
     </Grid>
@@ -158,21 +159,27 @@ export function PostPage() {
   const client = useApiClient();
   const { postId } = route.useParams();
   const workspace = useQuery(meQuery(client)).data?.workspaces[0];
-  const trail = useRouterState({ select: (state) => state.location.state.approvals });
+  const canSchedule = workspace !== undefined && SCHEDULE_ROLES.has(workspace.role);
+  const decisions = useDecisions(workspace?.id ?? '', postId, canSchedule);
   const title = useRef<HTMLHeadingElement>(null);
-  const decided = trail?.last.postId;
+  const { landed } = decisions;
   useEffect(() => {
-    if (decided !== undefined && postId !== '') title.current?.focus({ preventScroll: true });
-  }, [decided, postId]);
+    if (landed !== undefined) title.current?.focus({ preventScroll: true });
+  }, [landed]);
   return (
     <div className="relative flex min-w-0 flex-1 flex-col lg:h-[calc(100svh-3.5rem)] lg:flex-none">
       <h1 ref={title} tabIndex={-1} className="sr-only">
         {m.post_title()}
       </h1>
-      {trail === undefined ? null : <DecidedNotice decided={trail.last} postId={postId} />}
       {workspace === undefined ? null : (
         <>
-          <PostStatus workspace={workspace} postId={postId} trail={trail} />
+          <DecidedNotices
+            decisions={decisions}
+            workspaceId={workspace.id}
+            postId={postId}
+            canSchedule={canSchedule}
+          />
+          <PostStatus workspace={workspace} postId={postId} decisions={decisions} />
           <PostCompose workspaceId={workspace.id} postId={postId} role={workspace.role} />
         </>
       )}

@@ -308,6 +308,7 @@
   "web/pages/post-page -> records/posts/queries.ts",
   "web/pages/post-page -> records/posts/summary.ts",
   "web/pages/post-page -> records/posts/waiting.ts",
+  "web/pages/post-page -> views/approvals/follow-up.tsx",
   "web/pages/post-page -> views/approvals/panel.tsx",
   "web/pages/post-page -> views/approvals/summary.tsx",
   "web/pages/post-page -> views/approvals/use-approval.ts",

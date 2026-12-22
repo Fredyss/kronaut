@@ -4,6 +4,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Add_CommentInputs */
 /** @typedef {{}} Compose_Add_ReplyInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Add_SignatureInputs */
+/** @typedef {{}} Compose_Ai_BadgeInputs */
 /** @typedef {{}} Compose_Ai_Generated_HintInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Ai_Generated_LabelInputs */
 /** @typedef {{}} Compose_Alt_BadgeInputs */
@@ -54,6 +55,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
@@ -73,11 +75,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
-/** @typedef {{}} Compose_Out_ApprovedInputs */
 /** @typedef {{}} Compose_Out_DraftInputs */
 /** @typedef {{}} Compose_Out_LabelInputs */
 /** @typedef {{}} Compose_Out_NowInputs */
 /** @typedef {{}} Compose_Out_QueueInputs */
+/** @typedef {{}} Compose_Out_RequestInputs */
+/** @typedef {{}} Compose_Out_Request_UntimedInputs */
 /** @typedef {{}} Compose_Out_UnsetInputs */
 /** @typedef {{}} Compose_Pinterest_BoardInputs */
 /** @typedef {{}} Compose_Pinterest_Board_PickInputs */
@@ -191,6 +194,21 @@ export const compose_add_signature = /** @type {((inputs: Compose_Add_SignatureI
 	if (locale === "sk") return __sk.compose_add_signature(inputs)
 	if (locale === "cs") return __cs.compose_add_signature(inputs)
 	return __en.compose_add_signature(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "AI" |
+*
+* @param {Compose_Ai_BadgeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_ai_badge = /** @type {((inputs?: Compose_Ai_BadgeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Ai_BadgeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_ai_badge(inputs)
+	if (locale === "cs") return __cs.compose_ai_badge(inputs)
+	return __en.compose_ai_badge(inputs)
 });
 /**
 * | output |
@@ -947,6 +965,21 @@ export const compose_groups = /** @type {((inputs?: Compose_GroupsInputs, option
 /**
 * | output |
 * | --- |
+* | "AI-generated" |
+*
+* @param {Compose_Image_AiInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_image_ai = /** @type {((inputs?: Compose_Image_AiInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Image_AiInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_image_ai(inputs)
+	if (locale === "cs") return __cs.compose_image_ai(inputs)
+	return __en.compose_image_ai(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "{name}: only JPEG, PNG and WebP images can be added." |
 *
 * @param {Compose_Image_Bad_TypeInputs} inputs
@@ -1234,21 +1267,6 @@ export const compose_no_channels = /** @type {((inputs?: Compose_No_ChannelsInpu
 /**
 * | output |
 * | --- |
-* | "once approved" |
-*
-* @param {Compose_Out_ApprovedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const compose_out_approved = /** @type {((inputs?: Compose_Out_ApprovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_ApprovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.compose_out_approved(inputs)
-	if (locale === "cs") return __cs.compose_out_approved(inputs)
-	return __en.compose_out_approved(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Stays a draft" |
 *
 * @param {Compose_Out_DraftInputs} inputs
@@ -1305,6 +1323,36 @@ export const compose_out_queue = /** @type {((inputs?: Compose_Out_QueueInputs, 
 	if (locale === "sk") return __sk.compose_out_queue(inputs)
 	if (locale === "cs") return __cs.compose_out_queue(inputs)
 	return __en.compose_out_queue(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Asks for approval for" |
+*
+* @param {Compose_Out_RequestInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_out_request = /** @type {((inputs?: Compose_Out_RequestInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_RequestInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_out_request(inputs)
+	if (locale === "cs") return __cs.compose_out_request(inputs)
+	return __en.compose_out_request(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Asks for approval without a time" |
+*
+* @param {Compose_Out_Request_UntimedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_out_request_untimed = /** @type {((inputs?: Compose_Out_Request_UntimedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Out_Request_UntimedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_out_request_untimed(inputs)
+	if (locale === "cs") return __cs.compose_out_request_untimed(inputs)
+	return __en.compose_out_request_untimed(inputs)
 });
 /**
 * | output |
