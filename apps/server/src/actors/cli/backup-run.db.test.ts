@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { generateIdentity, identityToRecipient } from 'age-encryption';
 import { sql } from 'kysely';
 import { pino } from 'pino';
@@ -17,7 +17,6 @@ import { type PgLauncher, spawnPgTools } from './backup/pg-tools.ts';
 import { runBackup } from './backup/run.ts';
 import { release, restoreComplete } from './instance.ts';
 
-const IMAGE = 'postgres:17-alpine';
 const SYSTEM: Actor = { kind: 'system' };
 const NOW = Temporal.Instant.from('2026-10-23T09:30:00Z');
 
@@ -38,7 +37,7 @@ const dockerLauncher: PgLauncher = (tool, args, dbname) => [
     ...dockerArgs,
     '-e',
     'PGPASSWORD',
-    IMAGE,
+    POSTGRES_IMAGE,
     tool,
     ...args,
     ...(dbname === undefined ? [] : ['--dbname', dockerHost(dbname)]),
@@ -61,7 +60,7 @@ async function createEmptyDatabase(url: string, name: string): Promise<void> {
       ...dockerArgs,
       '-e',
       'PGPASSWORD',
-      IMAGE,
+      POSTGRES_IMAGE,
       'psql',
       dockerHost(target.toString()),
       '-c',
