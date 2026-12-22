@@ -1,6 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "calendar_time_zone": "Časy v časovém pásmu {tz}",
+  "calendar_time_zone": "Časové pásmo: {tz}",
   "calendar_navigation": "Pohyb v kalendáři",
   "calendar_previous_week": "Předchozí týden",
   "calendar_next_week": "Další týden",
@@ -60,10 +60,8 @@
   "calendar_next_day": "Následující den",
   "calendar_create_post": "Vytvořit příspěvek",
   "calendar_add_channel": "Přidat kanál",
-  "calendar_sidebar_collapse": "Sbalit postranní panel",
-  "calendar_sidebar_expand": "Rozbalit postranní panel",
-  "calendar_layout": "Rozložení",
-  "calendar_layout_grid": "Mřížka",
+  "calendar_sidebar_collapse": "Skrýt seznam kanálů",
+  "calendar_sidebar_expand": "Zobrazit seznam kanálů",
   "calendar_new_post_at": "Vytvořit příspěvek: {when}",
   "calendar_entry_options": "Možnosti příspěvku: {text}",
   "calendar_entry_open": "Otevřít",
@@ -310,5 +308,12 @@
     }
   ],
   "calendar_select_max": "V jednom odkazu může být nejvýše {max} příspěvků.",
+  "calendar_more_channels": "+{count}",
+  "calendar_waiting": "Čeká",
+  "calendar_waiting_approval": "Čeká na schválení",
+  "calendar_channel_network": "{channel} na síti {network}",
+  "calendar_channel_state": "{channel}: {state}",
+  "calendar_chip_label_mixed": "{time}, {channels}: {text}",
+  "onboarding_steps": "Všechny kroky",
   "calendar_select_clear": "Zrušit výběr"
 }

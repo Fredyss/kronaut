@@ -62,13 +62,18 @@
   - A single-member workspace has self-approval on (visible in settings).
 - **Needs action inbox:** unconfirmed / failed / blocked / awaiting_manual. "Send again" on unconfirmed requires ticking "this may post twice".
 - **Calendar:**
-  - week/month/list views
+  - day/week/month/list views, one switch
+  - **Entries:** one entry per post and time. Destinations that go out together share it; a post with two times has two. An entry shows the first photo or the video's poster (`thumbnail` on `GET /posts`), the time, the text, the channels, networks and tags, and one state: the one that most needs a person. Red is failed or blocked, amber waits for a person (approval, a manual step, a check, a channel to reconnect), green is scheduled or published. The accessible name lists every channel and its state.
+  - **Waiting for approval:** such a post isn't scheduled yet, so the calendar asks for it with `waiting=true` and shows it at the time it asks for. The list view's drafts leave out what is already on a day.
+  - **Week:** seven day columns without hours; on a phone, one list of days. A day's heading opens the day view. **Day:** the hour grid.
+  - **Moving:** a drop on a day (week, month) keeps the time of day; a drop on an hour (day view) keeps the minutes.
+  - **Channels:** the toolbar shows a few channels, those with a problem first; a button opens the whole list beside the calendar.
   - keyboard-first (j/k, n, e, d, ⇧-arrows, ⌘K)
   - the timezone shown on every time
   - optimistic drag-reschedule with an undo toast (re-approval warning when outside tolerance)
   - the calendar and the composer reschedule through one write, `records/posts/reschedule.ts`, and read the server's refusal through one table, `records/posts/refusal.ts` (also used by the approval views); each surface keeps only its own wording. The calendar retries an ambiguous failure once with the same idempotency key; the composer leaves the retry to the next Save, which reuses the key.
-  - **Empty slot:** in week and day view, clicking (or Enter on) a free future slot opens the composer in a dialog over the calendar, with that date and time filled in, in the shown time zone. The dialog's state is in the URL (`?compose=new&at=…&tz=…`), so Back closes it and a reload reopens it. Closing with unsaved changes asks first, by Back, Escape, the close button or leaving the page; after saving or scheduling, the dialog closes and the calendar refreshes. Past slots aren't actionable.
-  - **Post actions:** each calendar entry has an options button, shown on hover and focus and always on touch, with a menu (keyboard-operable, `menu` role):
+  - **Empty slot:** clicking (or Enter on) a free future hour in the day view, or the free part of today's or a later day in the week view, opens the composer in a dialog over the calendar, with that date and time filled in, in the shown time zone. A day in the week view starts at 9:00, today at the next full hour if that is later. The dialog's state is in the URL (`?compose=new&at=…&tz=…`), so Back closes it and a reload reopens it. Closing with unsaved changes asks first, by Back, Escape, the close button or leaving the page; after saving or scheduling, the dialog closes and the calendar refreshes. Past slots and days aren't actionable.
+  - **Post actions:** each calendar entry has an options button, shown on hover and focus and always on touch (not in the month view on a phone, where an entry is only its photo and state), with a menu (keyboard-operable, `menu` role):
     - **Open** → the post page;
     - **Stats** → the post page's analytics section (only when a destination is published);
     - **Edit** → the composer on this post (see "Editing a post"); only when it can be edited and the role allows it;

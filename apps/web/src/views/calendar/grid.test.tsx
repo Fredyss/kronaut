@@ -7,9 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import type { PostSummary } from '../../records/posts/queries.ts';
-import { byDay, byHour } from './entries.ts';
+import { byDay, byHour } from './entry/entries.ts';
 import { dayDelta, instantOf, type MovablePost, movedLocal, slotLocal } from './move.ts';
-import { visibleRange } from './time.ts';
+import { openingHour, visibleRange } from './time.ts';
 
 const clock = vi.hoisted(() => ({ now: '2026-10-01T10:00:00Z' }));
 
@@ -63,6 +63,7 @@ function post(
     updatedAt: '2026-09-30T08:00:00.000Z',
     excerpt: 'Hello grid',
     mediaCount: 0,
+    thumbnail: null,
     destinations,
   };
 }
@@ -99,6 +100,16 @@ function mount(url: string, items: unknown[]) {
 
 const ELSEWHERE = [post('2026-11-20T09:00:00', [destination('z', '2026-11-20T08:00:00.000Z')])];
 
+const NINE_THIRTY = post('2026-10-13T09:30:00', [destination('a', '2026-10-13T07:30:00.000Z')]);
+
+function drop(card: HTMLElement, target: Element | null): void {
+  if (target === null) throw new Error('no drop target');
+  const dataTransfer = { setData: vi.fn(), effectAllowed: 'all', dropEffect: 'none' };
+  fireEvent.dragStart(card, { dataTransfer });
+  fireEvent.dragOver(target, { dataTransfer });
+  fireEvent.drop(target, { dataTransfer });
+}
+
 function cell(label: RegExp): HTMLElement {
   const found = screen
     .getAllByRole('cell')
@@ -115,13 +126,13 @@ warmUp(async () => {
 });
 
 describe('calendar time grid', () => {
-  it('shows a week of day headers and 24 hour rows with the post in its hour', async () => {
+  it('shows a week of day columns with the post on its day', async () => {
     mount('/?view=week&date=2026-10-01', [
       post('2026-10-02T14:30:00', [destination('a', '2026-10-02T12:30:00.000Z')]),
     ]);
-    const chip = await screen.findByRole('link', { name: /Hello grid/ });
-    const headers = screen.getAllByRole('columnheader');
-    expect(headers.map((h) => h.getAttribute('aria-label'))).toEqual([
+    const card = await screen.findByRole('link', { name: /Hello grid/ });
+    const headings = screen.getAllByRole('heading', { level: 2 });
+    expect(headings.map((h) => within(h).getByRole('link').getAttribute('aria-label'))).toEqual([
       'Sunday, September 27',
       'Monday, September 28',
       'Tuesday, September 29',
@@ -130,9 +141,18 @@ describe('calendar time grid', () => {
       'Friday, October 2',
       'Saturday, October 3',
     ]);
-    expect(headers.filter((h) => h.getAttribute('aria-current') === 'date')).toEqual([headers[4]]);
+    const days = headings.map((h) => h.closest('li'));
+    expect(days.filter((d) => d?.getAttribute('aria-current') === 'date')).toEqual([days[4]]);
+    expect(card.closest('[data-day]')).toBe(days[5]);
+  });
+
+  it('shows 24 hour rows in the day view with the post in its hour', async () => {
+    mount('/?view=day&date=2026-10-02', [
+      post('2026-10-02T14:30:00', [destination('a', '2026-10-02T12:30:00.000Z')]),
+    ]);
+    const card = await screen.findByRole('link', { name: /Hello grid/ });
     expect(screen.getAllByRole('rowheader')).toHaveLength(24);
-    expect(chip.closest('td')?.getAttribute('aria-label')).toMatch(/^Friday, October 2 at 2:00/);
+    expect(card.closest('td')?.getAttribute('aria-label')).toMatch(/^Friday, October 2 at 2:00/);
   });
 
   it('shows one column in the day view and steps by a day', async () => {
@@ -164,41 +184,83 @@ describe('calendar time grid', () => {
     expect(await screen.findByRole('heading', { name: 'New post' })).toBeDefined();
   });
 
-  it('drops a post on another day and hour, keeping its minutes', async () => {
-    const { reschedules } = mount('/?view=week&date=2026-10-14', [
-      post('2026-10-13T09:30:00', [destination('a', '2026-10-13T07:30:00.000Z')]),
-    ]);
-    const chip = await screen.findByRole('link', { name: /Hello grid/ });
-    const dataTransfer = { setData: vi.fn(), effectAllowed: 'all', dropEffect: 'none' };
-    const target = cell(/^Thursday, October 15 at 3:00\sPM/).querySelector('[data-slot]');
-    if (target === null) throw new Error('no slot');
-    fireEvent.dragStart(chip, { dataTransfer });
-    fireEvent.dragOver(target, { dataTransfer });
-    fireEvent.drop(target, { dataTransfer });
+  it('drops a post on another hour in the day view, keeping its minutes', async () => {
+    const { reschedules } = mount('/?view=day&date=2026-10-13', [NINE_THIRTY]);
+    const card = await screen.findByRole('link', { name: /Hello grid/ });
+    drop(card, cell(/^Tuesday, October 13 at 3:00\sPM/).querySelector('[data-slot]'));
     await waitFor(() => expect(reschedules).toHaveLength(1));
     expect(reschedules[0]).toEqual({
       expectedVersion: 3,
-      scheduleLocal: '2026-10-15T15:30:00',
+      scheduleLocal: '2026-10-13T15:30:00',
       scheduleTz: 'Europe/Bratislava',
     });
   });
 
-  it('shows two chips and a +n link that opens the day view', async () => {
-    const { router } = mount('/?view=week&date=2026-10-14', [
-      post('2026-10-13T09:00:00', [
-        destination('a', '2026-10-13T07:00:00.000Z'),
-        destination('b', '2026-10-13T07:10:00.000Z'),
-        destination('c', '2026-10-13T07:20:00.000Z'),
-      ]),
+  it('drops a post on another day in the week view, keeping its time', async () => {
+    const { reschedules } = mount('/?view=week&date=2026-10-14', [NINE_THIRTY]);
+    const card = await screen.findByRole('link', { name: /Hello grid/ });
+    drop(card, document.querySelector('[data-day="2026-10-15"]'));
+    await waitFor(() => expect(reschedules).toHaveLength(1));
+    expect(reschedules[0]).toEqual({
+      expectedVersion: 3,
+      scheduleLocal: '2026-10-15T09:30:00',
+      scheduleTz: 'Europe/Bratislava',
+    });
+  });
+
+  it('starts a post on a day of the week view and leaves past days inert', async () => {
+    const { router } = mount('/?view=week&date=2026-10-01', ELSEWHERE);
+    await screen.findByRole('link', { name: 'Thursday, October 1' });
+    const create = screen.getAllByRole('link', { name: /^Create post: / });
+    expect(create.map((link) => link.closest('[data-day]')?.getAttribute('data-day'))).toEqual([
+      '2026-10-01',
+      '2026-10-02',
+      '2026-10-03',
     ]);
-    await screen.findAllByRole('link', { name: /Hello grid/ });
-    const busy = cell(/^Tuesday, October 13 at 9:00/);
-    expect(within(busy).getAllByRole('link', { name: /Hello grid/ })).toHaveLength(2);
-    fireEvent.click(within(busy).getByRole('link', { name: '+1 more' }));
+    const [, friday] = create;
+    if (friday === undefined) throw new Error('no link');
+    fireEvent.click(friday);
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({
+        view: 'week',
+        compose: 'new',
+        at: '2026-10-02T09:00',
+      }),
+    );
+  });
+
+  it('shows every card of a busy day and opens the day view from its heading', async () => {
+    const { router } = mount('/?view=week&date=2026-10-14', [
+      post(
+        '2026-10-13T09:00:00',
+        ['00', '10', '20', '30', '40'].map((minute) =>
+          destination(minute, `2026-10-13T07:${minute}:00.000Z`),
+        ),
+      ),
+    ]);
+    expect(await screen.findAllByRole('link', { name: /Hello grid/ })).toHaveLength(5);
+    fireEvent.click(screen.getByRole('link', { name: 'Tuesday, October 13' }));
     await waitFor(() =>
       expect(router.state.location.search).toEqual({ view: 'day', date: '2026-10-13' }),
     );
     expect(await screen.findAllByRole('columnheader')).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: /Hello grid/ })).toHaveLength(5);
+  });
+});
+
+describe('the time a new post starts with', () => {
+  const TZ = 'Europe/Bratislava';
+  const at = (day: string, now: string) =>
+    openingHour(Temporal.PlainDate.from(day), TZ, Temporal.Instant.from(now));
+
+  it.each([
+    ['a later day', '2026-10-02', '2026-10-01T16:20:00Z', 9],
+    ['today before nine', '2026-10-01', '2026-10-01T04:20:00Z', 9],
+    ['today in the evening', '2026-10-01', '2026-10-01T16:20:00Z', 19],
+    ['the last hour of today', '2026-10-01', '2026-10-01T21:20:00Z', null],
+    ['a past day', '2026-09-30', '2026-10-01T16:20:00Z', null],
+  ])('is right for %s', (_, day, now, hour) => {
+    expect(at(day, now)).toBe(hour);
   });
 });
 
@@ -213,7 +275,7 @@ describe('hour buckets', () => {
     ];
     const slots = byHour(byDay(items, 'Europe/Bratislava'));
     expect([...slots.keys()].sort()).toEqual(['2026-03-29T03', '2026-10-25T02']);
-    expect(slots.get('2026-10-25T02')?.map((e) => e.destination.id)).toEqual(['a', 'b']);
+    expect(slots.get('2026-10-25T02')?.map((e) => e.id)).toEqual(['a', 'b']);
   });
 });
 

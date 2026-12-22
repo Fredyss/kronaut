@@ -3358,6 +3358,9 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
               "unscheduled": {
                 "type": "string",
               },
+              "waiting": {
+                "type": "string",
+              },
             },
             "type": "object",
           },
@@ -3592,6 +3595,47 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                   },
                   "type": "array",
                 },
+                "thumbnail": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "durationMs": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "kind": {
+                          "enum": [
+                            "image",
+                            "video",
+                          ],
+                          "type": "string",
+                        },
+                        "url": {
+                          "format": "uri",
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "kind",
+                        "url",
+                        "durationMs",
+                      ],
+                      "type": "object",
+                    },
+                    {
+                      "type": "null",
+                    },
+                  ],
+                },
                 "title": {
                   "anyOf": [
                     {
@@ -3647,6 +3691,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                 "updatedAt",
                 "excerpt",
                 "mediaCount",
+                "thumbnail",
                 "destinations",
               ],
               "type": "object",

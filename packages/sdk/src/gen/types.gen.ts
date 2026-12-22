@@ -3730,6 +3730,7 @@ export type PostsListData = {
         from?: string;
         to?: string;
         unscheduled?: string;
+        waiting?: string;
         limit?: string;
         tag?: string;
         brand?: string;
@@ -3777,6 +3778,11 @@ export type PostsListResponses = {
                 id: string;
                 name: string;
             }>;
+            thumbnail: {
+                durationMs: number | null;
+                kind: 'image' | 'video';
+                url: string;
+            } | null;
             title: string | null;
             updatedAt: string;
             version: number;

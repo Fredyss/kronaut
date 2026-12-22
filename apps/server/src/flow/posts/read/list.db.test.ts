@@ -23,6 +23,7 @@ import {
   owner,
   ownerAuth,
   ownerId,
+  requested,
   SYSTEM,
   startPosts,
   stopPosts,
@@ -136,11 +137,12 @@ describe('posts.list', () => {
       'scheduleMode',
       'scheduleTz',
       'tags',
+      'thumbnail',
       'title',
       'updatedAt',
       'version',
     ]);
-    expect(item).toMatchObject({ excerpt: 'V kalendári', mediaCount: 0 });
+    expect(item).toMatchObject({ excerpt: 'V kalendári', mediaCount: 0, thumbnail: null });
     expect(new Map(item?.destinations.map((d) => [d.id, d.scheduledAt]))).toEqual(
       new Map([
         [inside?.id, '2031-03-03T09:00:00.000Z'],
@@ -176,6 +178,40 @@ describe('posts.list', () => {
     expect((await errorOf(tooLarge)).details).toEqual([
       { path: 'query.to', code: 'range_too_large' },
     ]);
+  });
+
+  it('adds the posts waiting for approval at a time in the range only when asked to', async () => {
+    const ask = async (scheduleLocal?: string) => {
+      const post = await create(ownerAuth, draft());
+      const schedule =
+        scheduleLocal === undefined ? {} : { schedule: { scheduleLocal, scheduleTz: TZ } };
+      return await requested(post, schedule);
+    };
+    const late = await create(ownerAuth, draft());
+    await placeAt(workspaceId, late.destinations[0]?.id ?? '', '2033-06-07T12:00:00Z');
+    const first = await ask('2033-06-06T00:00:00');
+    const outside = await ask('2033-06-13T00:00:00');
+    const noTime = await ask();
+    const range = 'from=2033-06-05T22:00:00Z&to=2033-06-12T22:00:00Z';
+    const listed = async (query: string) => {
+      const body = (await (await list(query)).json()) as ListResponse;
+      return body.items;
+    };
+
+    expect((await listed(range)).map((item) => item.id)).toEqual([late.id]);
+    const items = await listed(`${range}&waiting=true`);
+    expect(items.map((item) => item.id)).toEqual([first.id, late.id]);
+    expect(items[0]).toMatchObject({
+      publishSummary: 'in_review',
+      scheduleLocal: '2033-06-06T00:00:00',
+      scheduleTz: TZ,
+    });
+    expect(items[0]?.destinations[0]?.scheduledAt).toBeNull();
+    const drafts = (await listed('unscheduled=true')).map((item) => item.id);
+    expect(drafts).toEqual(expect.arrayContaining([first.id, outside.id, noTime.id]));
+
+    expect((await list('unscheduled=true&waiting=true')).status).toBe(422);
+    expect((await list(`${range}&waiting=yes`)).status).toBe(422);
   });
 
   it('cuts the excerpt at 140 graphemes and normalises it to NFC', async () => {
