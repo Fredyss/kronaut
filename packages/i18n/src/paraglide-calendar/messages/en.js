@@ -1,5 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Calendar_Add_ChannelInputs */
+/** @typedef {{}} Calendar_Approved_UnscheduledInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Calendar_Channel_NetworkInputs */
 /** @typedef {{ channel: NonNullable<unknown>, state: NonNullable<unknown> }} Calendar_Channel_StateInputs */
 /** @typedef {{ time: NonNullable<unknown>, channel: NonNullable<unknown>, state: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_LabelInputs */
@@ -158,6 +159,10 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const calendar_add_channel = /** @type {(inputs: Calendar_Add_ChannelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Add channel`)
+};
+
+export const calendar_approved_unscheduled = /** @type {(inputs: Calendar_Approved_UnscheduledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Approved, not scheduled`)
 };
 
 export const calendar_channel_network = /** @type {(inputs: Calendar_Channel_NetworkInputs) => LocalizedString} */ (i) => {

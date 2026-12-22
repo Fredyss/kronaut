@@ -17,6 +17,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Inbox_Sent_AgainInputs */
 /** @typedef {{ shown: NonNullable<unknown>, total: NonNullable<unknown> }} Inbox_TruncatedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Inbox_WaitingInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Inbox_Waiting_MoreInputs */
 /** @typedef {{}} Inbox_Waiting_OpenInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
@@ -262,6 +263,22 @@ export const inbox_waiting = /** @type {((inputs: Inbox_WaitingInputs, options?:
 	if (locale === "sk") return __sk.inbox_waiting(inputs)
 	if (locale === "cs") return __cs.inbox_waiting(inputs)
 	return __en.inbox_waiting(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "More than {count} post waits for your approval" |
+* | * | "More than {count} posts wait for your approval" |
+*
+* @param {Inbox_Waiting_MoreInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const inbox_waiting_more = /** @type {((inputs: Inbox_Waiting_MoreInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Inbox_Waiting_MoreInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.inbox_waiting_more(inputs)
+	if (locale === "cs") return __cs.inbox_waiting_more(inputs)
+	return __en.inbox_waiting_more(inputs)
 });
 /**
 * | output |

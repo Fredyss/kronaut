@@ -23,8 +23,8 @@ export function slotCompose(key: string, tz: string) {
 }
 
 function askedTime(post: PostSummary): string | null {
-  const { publishSummary, scheduleLocal, scheduleTz } = post;
-  if (publishSummary !== 'in_review' || scheduleLocal === null || scheduleTz === null) return null;
+  const { scheduleLocal, scheduleTz } = post.approvalRequest ?? {};
+  if (scheduleLocal == null || scheduleTz == null) return null;
   return instantOf({ scheduleLocal, scheduleTz });
 }
 
@@ -36,14 +36,11 @@ function add<T>(groups: Map<string, T[]>, key: string, value: T): void {
 
 function slotsOf(post: PostSummary): Map<string, EntryDestination[]> {
   const slots = new Map<string, EntryDestination[]>();
-  for (const destination of post.destinations) {
-    if (destination.scheduledAt !== null) add(slots, destination.scheduledAt, destination);
-  }
-  if (slots.size > 0) return slots;
   const asked = askedTime(post);
-  if (asked === null) return slots;
   for (const destination of post.destinations) {
-    if (destination.state === 'draft') add(slots, asked, destination);
+    const { scheduledAt, state } = destination;
+    const at = scheduledAt ?? (state === 'draft' ? asked : null);
+    if (at !== null) add(slots, at, destination);
   }
   return slots;
 }

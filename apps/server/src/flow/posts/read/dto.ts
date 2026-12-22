@@ -5,6 +5,7 @@ import { hidesGroups } from '../../../base/http/grant-scopes.ts';
 import { iso, plainLocal } from '../../../base/http/time.ts';
 import { loadPostTags, PostTagSchema, tagFields } from '../../../steps/tags/read.ts';
 import { loadApproval, PostApprovalSchema } from './approval-read.ts';
+import { PostAskSchema } from './asked.ts';
 import { loadDestinations } from './destinations-read.ts';
 
 const JsonObject = z.record(z.string(), z.unknown());
@@ -101,6 +102,7 @@ export const PostSummarySchema = PostSchema.pick({
   excerpt: z.string(),
   mediaCount: z.number().int().nonnegative(),
   thumbnail: ThumbnailSchema.nullable(),
+  approvalRequest: PostAskSchema,
   destinations: z.array(
     PostDestinationSchema.pick({
       id: true,

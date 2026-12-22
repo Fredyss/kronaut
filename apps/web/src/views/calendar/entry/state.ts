@@ -43,18 +43,21 @@ function said(tone: Tone, label: string, obvious = false): EntryState {
   return { tone, word: label, label, obvious };
 }
 
+export function askLabel({ state }: NonNullable<Entry['post']['approvalRequest']>): string {
+  return state === 'open'
+    ? calendarText.calendar_waiting_approval()
+    : calendarText.calendar_approved_unscheduled();
+}
+
 function stateOf(
   { state, accountId }: EntryDestination,
   post: Entry['post'],
   channels: Channels,
 ): EntryState {
-  if (state === 'draft' && post.publishSummary === 'in_review') {
-    return {
-      tone: 'waiting',
-      word: calendarText.calendar_waiting(),
-      label: calendarText.calendar_waiting_approval(),
-      obvious: false,
-    };
+  if (state === 'draft' && post.approvalRequest != null) {
+    const label = askLabel(post.approvalRequest);
+    const open = post.approvalRequest.state === 'open';
+    return { ...said('waiting', label), word: open ? calendarText.calendar_waiting() : label };
   }
   const channel = state === 'scheduled' ? channels.get(accountId) : undefined;
   if (channel !== undefined && channel.status !== 'active') {

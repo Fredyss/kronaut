@@ -311,6 +311,7 @@
   "calendar_more_channels": "+{count}",
   "calendar_waiting": "Čaká",
   "calendar_waiting_approval": "Čaká na schválenie",
+  "calendar_approved_unscheduled": "Schválený, nenaplánovaný",
   "calendar_channel_network": "{channel} na sieti {network}",
   "calendar_channel_state": "{channel}: {state}",
   "calendar_chip_label_mixed": "{time}, {channels}: {text}",

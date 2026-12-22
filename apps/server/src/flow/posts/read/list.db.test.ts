@@ -128,6 +128,7 @@ describe('posts.list', () => {
     expect(body.items.map((item) => item.id)).toEqual([shown.id]);
     const [item] = body.items;
     expect(Object.keys(item ?? {}).sort()).toEqual([
+      'approvalRequest',
       'destinations',
       'excerpt',
       'id',

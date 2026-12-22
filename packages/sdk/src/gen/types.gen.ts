@@ -3758,6 +3758,14 @@ export type PostsListResponses = {
      */
     200: {
         items: Array<{
+            /**
+             * The approval request the post still waits on: open, or approved while nothing of the post is scheduled yet and nothing changed since. scheduleLocal and scheduleTz are the time it asks for, null when it asks for none. null when the post has no such request.
+             */
+            approvalRequest: {
+                scheduleLocal: string | null;
+                scheduleTz: string | null;
+                state: 'open' | 'approved';
+            } | null;
             destinations: Array<{
                 accountId: string;
                 id: string;

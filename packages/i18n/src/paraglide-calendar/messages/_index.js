@@ -2,6 +2,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Calendar_Add_ChannelInputs */
+/** @typedef {{}} Calendar_Approved_UnscheduledInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Calendar_Channel_NetworkInputs */
 /** @typedef {{ channel: NonNullable<unknown>, state: NonNullable<unknown> }} Calendar_Channel_StateInputs */
 /** @typedef {{ time: NonNullable<unknown>, channel: NonNullable<unknown>, state: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_LabelInputs */
@@ -172,6 +173,21 @@ export const calendar_add_channel = /** @type {((inputs?: Calendar_Add_ChannelIn
 	if (locale === "sk") return __sk.calendar_add_channel(inputs)
 	if (locale === "cs") return __cs.calendar_add_channel(inputs)
 	return __en.calendar_add_channel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Approved, not scheduled" |
+*
+* @param {Calendar_Approved_UnscheduledInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_approved_unscheduled = /** @type {((inputs?: Calendar_Approved_UnscheduledInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Approved_UnscheduledInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_approved_unscheduled(inputs)
+	if (locale === "cs") return __cs.calendar_approved_unscheduled(inputs)
+	return __en.calendar_approved_unscheduled(inputs)
 });
 /**
 * | output |

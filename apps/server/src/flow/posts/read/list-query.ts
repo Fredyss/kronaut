@@ -2,7 +2,9 @@ import type { AccessScope } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { onBrand, onGroup, visibleIn } from '../../../access/post-access/reads.ts';
-import type { ListFilter, RangeFilter } from './list-filter.ts';
+import { decidableBy } from '../../../steps/approvals/decidable.ts';
+import { APPROVED_AS_IS } from './asked.ts';
+import type { ListFilter, RangeFilter, WaitingFilter } from './list-filter.ts';
 
 export const RANGE_MAX_POSTS = 500;
 
@@ -23,6 +25,7 @@ interface PostQuery {
   readonly tagId: string | undefined;
   readonly brand: { readonly brandId: string | null } | undefined;
   readonly group: { readonly groupId: string } | undefined;
+  readonly decider: string | null;
 }
 
 function matching(trx: TenantDb, { workspaceId, scope, tagId, brand, group }: PostQuery) {
@@ -67,25 +70,44 @@ async function scheduledIn(query: Matching, { from, to }: RangeFilter, limit: nu
     .execute();
 }
 
-async function waitingIn(query: Matching, { from, to }: RangeFilter, limit: number) {
-  const asked = sql<Date>`(rd.shown_local AT TIME ZONE rd.shown_tz)`;
+const ASKED_AT = sql<Date>`(rd.shown_local AT TIME ZONE rd.shown_tz)`;
+
+const FIRST_ASKED = sql<Date | null>`(SELECT min(${ASKED_AT}) FROM approval_request_destinations rd
+  WHERE rd.workspace_id = r.workspace_id AND rd.request_id = r.id)`;
+
+function requested(query: Matching) {
+  return query.innerJoin('approval_requests as r', (join) =>
+    join.onRef('r.workspace_id', '=', 'p.workspace_id').onRef('r.post_id', '=', 'p.id'),
+  );
+}
+
+type Requested = ReturnType<typeof requested>;
+
+async function askedIn(query: Requested, { from, to }: RangeFilter, limit: number) {
   return await query
-    .innerJoin('approval_requests as r', (join) =>
-      join.onRef('r.workspace_id', '=', 'p.workspace_id').onRef('r.post_id', '=', 'p.id'),
-    )
     .innerJoin('approval_request_destinations as rd', (join) =>
       join.onRef('rd.workspace_id', '=', 'r.workspace_id').onRef('rd.request_id', '=', 'r.id'),
     )
-    .select(sql<Date>`min${asked}`.as('first_at'))
-    .where('r.state', '=', 'open')
+    .select(sql<Date>`min(${ASKED_AT})`.as('first_at'))
     .where('rd.schedule_bound', '=', true)
-    .where(asked, '>=', from)
-    .where(asked, '<', to)
-    .where(NOTHING_SCHEDULED)
+    .where(ASKED_AT, '>=', from)
+    .where(ASKED_AT, '<', to)
     .groupBy(['p.workspace_id', 'p.id'])
     .orderBy('first_at')
     .orderBy('p.id')
     .limit(limit)
+    .execute();
+}
+
+async function waiting(query: Matching, { limit, forMe }: WaitingFilter, decider: string | null) {
+  if (forMe && decider === null) return [];
+  const open = requested(query).where('r.state', '=', 'open');
+  const listed = forMe && decider !== null ? open.where(decidableBy(decider)) : open;
+  return await listed
+    .orderBy(FIRST_ASKED, (ob) => ob.asc().nullsLast())
+    .orderBy('r.created_at')
+    .orderBy('p.id')
+    .limit(limit + 1)
     .execute();
 }
 
@@ -102,16 +124,28 @@ async function inRange(trx: TenantDb, posts: PostQuery, filter: RangeFilter) {
   const limit = RANGE_MAX_POSTS + 1;
   const scheduled = await scheduledIn(matching(trx, posts), filter, limit);
   if (!filter.waiting) return scheduled;
-  const waiting = await waitingIn(matching(trx, posts), filter, limit);
+  const asked = () => requested(matching(trx, posts));
+  const open = await askedIn(asked().where('r.state', '=', 'open'), filter, limit);
+  const approved = await askedIn(asked().where(APPROVED_AS_IS), filter, limit);
   const at = (row: { readonly first_at: Date | null }) => row.first_at?.getTime() ?? 0;
-  return [...scheduled, ...waiting].sort((a, b) => at(a) - at(b));
+  const seen = new Set<string>();
+  return [...scheduled, ...open, ...approved]
+    .sort((a, b) => at(a) - at(b))
+    .filter(({ id }) => !seen.has(id) && seen.add(id));
 }
 
 export async function loadPosts(trx: TenantDb, posts: PostQuery, filter: ListFilter) {
-  if (filter.kind === 'range') {
-    return { rows: await inRange(trx, posts, filter), max: RANGE_MAX_POSTS };
+  switch (filter.kind) {
+    case 'range':
+      return { rows: await inRange(trx, posts, filter), max: RANGE_MAX_POSTS };
+    case 'waiting':
+      return {
+        rows: await waiting(matching(trx, posts), filter, posts.decider),
+        max: filter.limit,
+      };
+    case 'unscheduled':
+      return { rows: await unscheduled(matching(trx, posts), filter.limit + 1), max: filter.limit };
   }
-  return { rows: await unscheduled(matching(trx, posts), filter.limit + 1), max: filter.limit };
 }
 
 export type PostRow = Awaited<ReturnType<typeof loadPosts>>['rows'][number];

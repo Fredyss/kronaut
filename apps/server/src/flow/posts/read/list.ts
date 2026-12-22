@@ -17,8 +17,9 @@ import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/h
 import { iso, plainLocal } from '../../../base/http/time.ts';
 import { loadPostTags, type PostTagRow, tagFields } from '../../../steps/tags/read.ts';
 import type { MediaPreviews } from '../deps.ts';
+import { loadAsks } from './asked.ts';
 import { type PostSummaryDto, PostSummarySchema } from './dto.ts';
-import { DRAFTS_DEFAULT_LIMIT, type ListFilter, ListQuery, listFilter } from './list-filter.ts';
+import { LIST_DEFAULT_LIMIT, type ListFilter, ListQuery, listFilter } from './list-filter.ts';
 import { loadPosts, type PostRow, RANGE_MAX_POSTS } from './list-query.ts';
 import { loadThumbnails, type Thumbnail } from './thumbnail.ts';
 
@@ -32,7 +33,7 @@ const postListRoute = defineRoute({
   query: ListQuery,
   response: z.object({ items: z.array(PostSummarySchema), truncated: z.boolean() }),
   summary: 'List posts',
-  description: `Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most ${RANGE_MAX_POSTS} posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default ${DRAFTS_DEFAULT_LIMIT}). With waiting=true, a range also holds the posts whose open approval request asks for a time in it: their destinations have no scheduledAt yet, scheduleLocal and scheduleTz are the time asked for. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes.`,
+  description: `Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most ${RANGE_MAX_POSTS} posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default ${LIST_DEFAULT_LIMIT}). With waiting=true and no range, the posts with an open approval request, soonest time asked for first and those that ask for none last (same limit); waiting=for_me keeps only those the signed-in member can still decide, so it is empty for a key. With waiting=true, a range also holds the posts whose approvalRequest, open or approved but not scheduled, asks for a time in it: their destinations have no scheduledAt yet. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes.`,
   tags: ['posts'],
 });
 
@@ -68,11 +69,12 @@ interface SummaryParts {
   readonly destinations: readonly DestinationRow[];
   readonly tags: readonly PostTagRow[];
   readonly thumbnail: Thumbnail | null;
+  readonly ask: PostSummaryDto['approvalRequest'];
 }
 
 function summaryOf(
   post: PostRow,
-  { main, destinations, tags, thumbnail }: SummaryParts,
+  { main, destinations, tags, thumbnail, ask }: SummaryParts,
 ): PostSummaryDto {
   return PostSummarySchema.parse({
     id: encodePublicId('post', post.id),
@@ -87,6 +89,7 @@ function summaryOf(
     excerpt: main === undefined ? '' : excerptOf(storedDoc(main.doc)),
     mediaCount: Number(main?.media_count ?? 0),
     thumbnail,
+    approvalRequest: ask,
     destinations: destinations.map((d) => ({
       id: encodePublicId('destination', d.id),
       accountId: encodePublicId('socialAccount', d.social_account_id),
@@ -110,11 +113,12 @@ interface Reader {
   readonly scope: AccessScope | null;
   readonly previews: MediaPreviews | null;
   readonly now: Temporal.Instant;
+  readonly decider: string | null;
 }
 
 async function listPosts(
   trx: TenantDb,
-  { workspaceId, scope, previews, now }: Reader,
+  { workspaceId, scope, previews, now, decider }: Reader,
   filter: ListFilter,
 ): Promise<{ items: PostSummaryDto[]; truncated: boolean }> {
   const tagId = filter.tag === undefined ? undefined : decodePublicId('tag', filter.tag);
@@ -123,7 +127,8 @@ async function listPosts(
   if (tagId === null || brand === 'unknown' || group === 'unknown') {
     return { items: [], truncated: false };
   }
-  const { rows, max } = await loadPosts(trx, { workspaceId, scope, tagId, brand, group }, filter);
+  const matching = { workspaceId, scope, tagId, brand, group, decider };
+  const { rows, max } = await loadPosts(trx, matching, filter);
   const posts = rows.slice(0, max);
   if (posts.length === 0) return { items: [], truncated: false };
   const ids = posts.map((post) => post.id);
@@ -131,6 +136,7 @@ async function listPosts(
   const items = await loadMains(trx, workspaceId, ids);
   const destinations = await loadDestinations(trx, workspaceId, ids);
   const tagsOf = await loadPostTags(trx, workspaceId, ids);
+  const askOf = await loadAsks(trx, workspaceId, ids);
   const thumbnailOf =
     previews === null
       ? new Map()
@@ -146,6 +152,7 @@ async function listPosts(
         destinations: destinationsOf.get(post.id) ?? [],
         tags: tagsOf.get(post.id) ?? [],
         thumbnail: thumbnailOf.get(post.id) ?? null,
+        ask: askOf.get(post.id) ?? null,
       }),
     ),
   };
@@ -155,6 +162,10 @@ async function listPosts(
 function seesMedia(ctx: RequestContext, workspaceId: string): boolean {
   if (ctx.principal?.kind !== 'user') return false;
   return ctx.readScope('media:read', workspaceId).filter() === null;
+}
+
+function deciderOf({ principal }: RequestContext): string | null {
+  return principal?.kind === 'user' && principal.canApprove ? principal.userId : null;
 }
 
 export function listRoutes(previews: MediaPreviews): BoundRoute[] {
@@ -170,6 +181,7 @@ export function listRoutes(previews: MediaPreviews): BoundRoute[] {
         scope,
         previews: seesMedia(ctx, workspaceId) ? previews : null,
         now: ctx.now,
+        decider: deciderOf(ctx),
       };
       const body = await ctx.tenant((trx) => listPosts(trx, reader, filter));
       return { body };
