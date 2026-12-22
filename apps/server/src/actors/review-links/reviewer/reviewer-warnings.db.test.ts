@@ -60,10 +60,13 @@ describe('warnings on a review link', () => {
     });
   });
 
-  it('say that the settings hold a link without showing it', async () => {
-    const settings = { link: 'https://secret-setting.example' };
-    const { warnings, body } = await warningsShown('Ahoj', settings, 'b@outside.test');
-    expect(warnings).toMatchObject({ links: [], settings: true });
-    expect(body).not.toContain('secret-setting');
-  });
+  it.each(['https://secret-setting.example', 'https:bank.sk@secret-setting.example'])(
+    'say that the settings hold a link without showing it: %s',
+    async (link) => {
+      const settings = { link };
+      const { warnings, body } = await warningsShown('Ahoj', settings, 'b@outside.test');
+      expect(warnings).toMatchObject({ links: [], settings: true });
+      expect(body).not.toContain('secret-setting');
+    },
+  );
 });

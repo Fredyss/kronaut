@@ -1,3 +1,4 @@
+import { domainToUnicode } from 'node:url';
 import {
   type ContentWarnings,
   canonicalizeDoc,
@@ -107,8 +108,16 @@ function requestedRevisions(trx: TenantDb, workspaceId: string, requestIds: read
 
 type DestinationRow = Awaited<ReturnType<typeof requestedDestinations>>[number];
 
+// A provider reads a settings link with the URL parser, which accepts forms that text never turns into a link.
+function asParsedUrl(value: string): string[] {
+  const url = URL.parse(value);
+  if (url?.protocol !== 'https:' && url?.protocol !== 'http:') return [];
+  const user = url.username === '' && url.password === '' ? '' : `${url.username}:${url.password}@`;
+  return [`${url.protocol}//${user}${domainToUnicode(url.hostname)}/`];
+}
+
 function stringsIn(value: unknown): string[] {
-  if (typeof value === 'string') return [value];
+  if (typeof value === 'string') return [value, ...asParsedUrl(value)];
   if (typeof value !== 'object' || value === null) return [];
   return Object.values(value).flatMap(stringsIn);
 }

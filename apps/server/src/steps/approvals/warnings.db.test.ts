@@ -102,12 +102,26 @@ describe('warnings on an approval request', () => {
     });
   });
 
-  it('cover the network settings', async () => {
-    const settings = { link: 'https://bank.sk@evil.example' };
-    expect(await warningsOf(withText('Ahoj', { settings }))).toEqual({
-      ...CLEAN,
-      links: [{ host: 'evil.example', typed: null, reasons: ['credentials'] }],
+  it.each([
+    'https://bank.sk@evil.example',
+    'https:bank.sk@evil.example',
+    'https://bank.sk\n@evil.example',
+    'https:bank.sk@evil.example/ evil.example',
+  ])('cover the network settings, read as the network reads them: %j', async (link) => {
+    const warnings = await warningsOf(withText('Ahoj', { settings: { link } }));
+    expect(warnings?.links[0]).toEqual({
+      host: 'evil.example',
+      typed: null,
+      reasons: ['credentials'],
     });
+  });
+
+  it('raise nothing about an ordinary settings link with accents in its host', async () => {
+    const settings = { link: 'https://čaj.example/ponuka' };
+    const warnings = await warningsOf(withText('Ahoj', { settings }));
+    expect(warnings?.links).toEqual([
+      { host: new URL(settings.link).host, typed: 'čaj.example', reasons: [] },
+    ]);
   });
 
   it('cover the channel signature the request froze', async () => {
