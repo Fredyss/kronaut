@@ -96,6 +96,11 @@
   @apply theme-dark;
 }
 
+@utility compose-frame {
+  --compose-head: 4rem;
+  --compose-pad: clamp(1.125rem, 4.5vw, 4.75rem);
+}
+
 @utility hatch-past {
   background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 7px);
 }

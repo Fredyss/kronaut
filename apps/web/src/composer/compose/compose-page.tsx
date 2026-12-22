@@ -1,15 +1,18 @@
-import { buttonVariants } from '@kronaut/ui';
+import { buttonVariants, cn } from '@kronaut/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useApiClient } from '../../base/api/client.ts';
 import { meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { Icon } from '../../base/ui/icon.tsx';
 import { m as composeText } from '../../i18n/compose.ts';
 import { DRAFT_ROLES, editableBy } from '../../records/posts/permissions.ts';
 import type { Post } from '../../records/posts/queries.ts';
+import { ChannelsFieldset } from './channels/channel-picker.tsx';
 import { ComposeBar } from './compose-bar.tsx';
-import { ChannelsFieldset } from './content/channel-picker.tsx';
+import { ConsentSection } from './consent/consent-section.tsx';
 import { ContentSection } from './content/content-section.tsx';
 import { PreviewPane } from './content/preview-pane.tsx';
 import { Discard, useLeaveGuard } from './leave-guard.tsx';
@@ -33,53 +36,98 @@ export interface ComposeFormProps extends ComposeStart {
   readonly onReload?: (() => void) | undefined;
 }
 
+type FormState = ReturnType<typeof useComposeForm>;
+
+interface WriteColumnProps {
+  readonly workspaceId: string;
+  readonly role: string;
+  readonly form: FormState;
+  readonly stored: ReadonlySet<string> | undefined;
+  readonly limitsId: string;
+  readonly consentId: string;
+}
+
+function WriteColumn(props: WriteColumnProps) {
+  const { workspaceId, role, form, stored, limitsId, consentId } = props;
+  const { channels, content, pending } = form;
+  return (
+    <div className="flex w-full max-w-4xl flex-col gap-7">
+      <ChannelsFieldset
+        workspaceId={workspaceId}
+        channels={channels.data}
+        failed={channels.isError}
+        mediaFor={content.mediaFor}
+        customized={(id) => content.contents.customized.has(id)}
+        stored={stored ?? NOT_STORED}
+        selected={form.selected}
+        setSelected={form.setSelected}
+        sources={form.picks.sources}
+        setSources={form.picks.setSources}
+        pending={pending}
+      />
+      <ContentSection
+        workspaceId={workspaceId}
+        state={content}
+        flagged={form.flagged}
+        pending={pending}
+        limitsId={limitsId}
+        onIssuesChange={form.setLimitFlags}
+      />
+      <ConsentSection id={consentId} consent={form.consent} pending={pending} />
+      <Suspense fallback={null}>
+        <TagPicker
+          inline
+          workspaceId={workspaceId}
+          value={form.tags.value}
+          onChange={form.tags.set}
+          onCreating={form.tags.setCreating}
+          editable={DRAFT_ROLES.has(role)}
+          disabled={pending}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
 export function ComposeForm(props: ComposeFormProps) {
   const { workspaceId, role, onDirtyChange, onPendingChange, onReload, ...start } = props;
   const form = useComposeForm(workspaceId, start);
-  const { channels, content, selected, setSelected, flagged, setLimitFlags, pending } = form;
-  const { dirty } = form;
+  const { dirty, pending } = form;
+  const [previewing, setPreviewing] = useState(false);
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   useEffect(() => onPendingChange?.(pending), [pending, onPendingChange]);
   const limitsId = useId();
+  const consentId = useId();
+  const showConsent = () => {
+    flushSync(() => setPreviewing(false));
+    document.getElementById(consentId)?.focus();
+  };
 
   return (
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.onSubmit} noValidate>
-      <div className="relative min-h-0 flex-1 overflow-y-auto p-5">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="flex min-w-0 flex-col gap-8">
-            <ChannelsFieldset
-              workspaceId={workspaceId}
-              channels={channels.data}
-              failed={channels.isError}
-              mediaFor={content.mediaFor}
-              customized={(id) => content.contents.customized.has(id)}
-              stored={start.opened?.form.stored ?? NOT_STORED}
-              selected={selected}
-              setSelected={setSelected}
-              sources={form.picks.sources}
-              setSources={form.picks.setSources}
-              pending={pending}
-            />
-            <ContentSection
-              workspaceId={workspaceId}
-              state={content}
-              flagged={flagged}
-              pending={pending}
-              limitsId={limitsId}
-              onIssuesChange={setLimitFlags}
-            />
-            <Suspense fallback={null}>
-              <TagPicker
-                workspaceId={workspaceId}
-                value={form.tags.value}
-                onChange={form.tags.set}
-                onCreating={form.tags.setCreating}
-                editable={DRAFT_ROLES.has(role)}
-                disabled={pending}
-              />
-            </Suspense>
-          </div>
-          <PreviewPane state={content} />
+      <div className="min-h-0 flex-1 overflow-y-auto max-lg:mt-(--compose-head) lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden xl:grid-cols-[minmax(0,1fr)_28.75rem]">
+        <div
+          className={cn(
+            'min-w-0 px-(--compose-pad) pt-2 pb-10 lg:mt-(--compose-head) lg:overflow-y-auto lg:pt-4',
+            previewing && 'max-lg:hidden',
+          )}
+        >
+          <WriteColumn
+            workspaceId={workspaceId}
+            role={role}
+            form={form}
+            stored={start.opened?.form.stored}
+            limitsId={limitsId}
+            consentId={consentId}
+          />
+        </div>
+        <div
+          className={cn(
+            'min-w-0 lg:overflow-y-auto lg:border-l lg:bg-card lg:pt-(--compose-side-head,0px)',
+            previewing || 'max-lg:hidden',
+          )}
+        >
+          <PreviewPane state={form.content} />
         </div>
       </div>
       <ComposeBar
@@ -89,6 +137,8 @@ export function ComposeForm(props: ComposeFormProps) {
         opened={start.opened}
         limitsId={limitsId}
         onReload={onReload}
+        preview={{ on: previewing, toggle: () => setPreviewing(!previewing) }}
+        onShowConsent={showConsent}
       />
     </form>
   );
@@ -120,7 +170,13 @@ export function EditForm({ postId, ...form }: EditFormProps) {
   useEffect(() => {
     if (refused) void navigate({ to: '/posts/$postId', params: { postId }, replace: true });
   }, [refused, navigate, postId]);
-  if (opened === null) return <p className="p-5 text-muted-foreground text-sm">{m.loading()}</p>;
+  if (opened === null) {
+    return (
+      <p className="mt-(--compose-head) px-(--compose-pad) pt-4 text-muted-foreground text-sm">
+        {m.loading()}
+      </p>
+    );
+  }
   return (
     <ComposeForm
       key={`${postId}:${loads}`}
@@ -171,14 +227,23 @@ function GuardedForm({ workspaceId, role, at, tz, post }: GuardedFormProps) {
 }
 
 function BackLink({ post }: { readonly post: string | undefined }) {
-  const className = buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-3 self-start' });
+  const props = {
+    'aria-label': composeText.compose_back(),
+    title: composeText.compose_back(),
+    className: buttonVariants({ variant: 'ghost', size: 'icon', className: '-ml-3' }),
+  };
+  const arrow = (
+    <Icon>
+      <path d="M19 12H5m6-6-6 6 6 6" />
+    </Icon>
+  );
   return post === undefined ? (
-    <Link to="/" className={className}>
-      {composeText.compose_back()}
+    <Link to="/" {...props}>
+      {arrow}
     </Link>
   ) : (
-    <Link to="/posts/$postId" params={{ postId: post }} className={className}>
-      {composeText.compose_back()}
+    <Link to="/posts/$postId" params={{ postId: post }} {...props}>
+      {arrow}
     </Link>
   );
 }
@@ -188,15 +253,12 @@ export function ComposePage() {
   const workspace = useQuery(meQuery(client)).data?.workspaces[0];
   const { at, tz, post } = route.useSearch();
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col">
-      <header className="flex flex-col gap-1 px-5 pt-6">
+    <section className="compose-frame relative flex w-full flex-1 flex-col [--compose-bar-bottom:calc(4rem+env(safe-area-inset-bottom))] md:[--compose-bar-bottom:0px] lg:h-[calc(100svh-3.5rem)] lg:flex-none">
+      <header className="absolute inset-x-0 top-0 flex h-(--compose-head) items-center gap-1 px-(--compose-pad)">
         <BackLink post={post} />
-        <h1 className="font-semibold text-2xl tracking-tight">
+        <h1 className="font-semibold text-xl tracking-tight">
           {post === undefined ? composeText.compose_title() : m.post_edit_title()}
         </h1>
-        {post === undefined ? (
-          <p className="text-muted-foreground text-sm">{composeText.compose_subtitle()}</p>
-        ) : null}
       </header>
       {workspace === undefined ? null : (
         <GuardedForm workspaceId={workspace.id} role={workspace.role} at={at} tz={tz} post={post} />
