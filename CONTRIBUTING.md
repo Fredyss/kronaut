@@ -16,7 +16,7 @@ Kronaut is built only from this repository's documentation and the official plat
 
 ## Working on the code
 
-Requires Node 24, pnpm (the version is pinned in `package.json`) and Docker for the database tests.
+Requires Node 24 (exact version in `.nvmrc`), pnpm (the version is pinned in `package.json`) and Docker for the database tests.
 
 ```bash
 pnpm install
