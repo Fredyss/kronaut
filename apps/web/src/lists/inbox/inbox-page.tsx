@@ -44,7 +44,7 @@ export function InboxPage() {
         )}
       </header>
       {workspace?.canApprove === true ? (
-        <WaitingPosts workspaceId={workspace.id} brand={search.brand} />
+        <WaitingPosts workspaceId={workspace.id} filter={search} />
       ) : null}
       {workspace === undefined ? null : <InboxList workspaceId={workspace.id} filter={search} />}
     </section>

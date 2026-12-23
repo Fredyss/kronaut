@@ -76,13 +76,15 @@ function mount(
 ) {
   const calls: Call[] = [];
   const lists = { count: 0 };
+  const asked: string[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const request = input as Request;
-      const url = new URL(request.url).pathname;
+      const { pathname: url, search } = new URL(request.url);
       if (url === '/v1/me') return Response.json(ME);
       if (url === '/v1/workspaces/ws_1/posts') {
+        asked.push(search);
         return Response.json({ truncated: false, ...posts });
       }
       if (url === '/v1/workspaces/ws_1/needs-action') {
@@ -106,7 +108,7 @@ function mount(
     createMemoryHistory({ initialEntries: [path] }),
   );
   render(<App router={router} queryClient={queryClient} client={client} />);
-  return { calls, lists };
+  return { calls, lists, asked };
 }
 
 async function row(name: string): Promise<HTMLElement> {
@@ -151,6 +153,13 @@ describe('posts that wait for approval', () => {
       name: /^More than 100 posts wait for your approval/,
     });
     expect(link.getAttribute('href')).toBe('/posts/post_0');
+  });
+
+  it('counts only the posts of the chosen brand and group', async () => {
+    const items = [waiting('post_a', '2027-01-01T10:00:00')];
+    const { asked } = mount(listOf([]), undefined, '/inbox?brand=brand_1&group=group_1', { items });
+    await screen.findByRole('link', { name: /waits for your approval/ });
+    expect(asked).toEqual(['?waiting=for_me&limit=100&brand=brand_1&group=group_1']);
   });
 
   it('says nothing when none waits', async () => {
