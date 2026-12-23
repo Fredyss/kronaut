@@ -2974,7 +2974,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "idempotentHint": false,
         "readOnlyHint": false,
       },
-      "description": "Cancel every destination of a post that has not published. body is { expectedVersion }.",
+      "description": "Cancel every destination of a post that has not published. One that stopped and may already be live can stay as it is, for a person to settle. body is { expectedVersion }.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
