@@ -68,6 +68,17 @@ export async function failLaterItem(
     .execute();
 }
 
+// Only for an item whose last send the network refused, or that was never sent.
+export async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promise<void> {
+  await trx
+    .updateTable('destination_items')
+    .set({ state: 'failed' })
+    .where('workspace_id', '=', job.workspaceId)
+    .where('destination_id', '=', job.id)
+    .where('state', '=', 'sending')
+    .execute();
+}
+
 export async function currentLaterItem(
   trx: TenantDb,
   job: DestinationJob,
@@ -139,7 +150,7 @@ export async function settleChainItems(
   if (plan.state === 'failed' && later !== undefined) {
     await failLaterItem(trx, job, later);
   } else if (plan.state === 'failed' || plan.state === 'blocked') {
-    await items.set({ state: 'failed' }).where('state', '=', 'sending').execute();
+    await failUnsentItem(trx, job);
   } else if (plan.state === 'unconfirmed') {
     await items.set({ state: 'unconfirmed' }).where('state', '=', 'sending').execute();
   } else if (plan.state === 'canceled') {
