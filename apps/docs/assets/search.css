@@ -1,0 +1,63 @@
+dialog {
+  width: min(680px, calc(100vw - 24px));
+  max-height: min(620px, calc(100dvh - 48px));
+  margin: 72px auto auto;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-y: auto;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+dialog form {
+  display: flex;
+  gap: 10px;
+}
+dialog input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--pale);
+}
+dialog button {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+dialog p {
+  margin: 0 8px;
+}
+dialog p:not(:empty) {
+  margin: 16px 8px 8px;
+}
+dialog ol {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+dialog li a {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+dialog li a:hover,
+dialog li a:focus {
+  background: var(--pale);
+}
+dialog li strong {
+  display: block;
+  font-weight: 600;
+}
+dialog li span {
+  color: var(--soft);
+  font-size: 15px;
+}
