@@ -6,7 +6,7 @@
 !packages/core/
 !packages/providers/
 !packages/i18n/messages/
-!packages/contract/openapi.json
+!packages/contract/
 !docs/guides/
 !site/
 **/node_modules

@@ -422,6 +422,10 @@ importers:
       marked:
         specifier: 'catalog:'
         version: 18.4.2
+    devDependencies:
+      '@kronaut/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
 
   apps/server:
     dependencies:

@@ -8,8 +8,11 @@ In the composer, choose **Schedule** and set the date and the time. The time zon
 
 In the **Calendar**, drag a post to another day to move it. With the keyboard, hold Shift and press the arrow keys. All channels of the post move together.
 
-- **Only posts with a fixed time can be dragged.** To move a queued post, select **Edit**, then **Schedule**, and pick a time.
+- **Only posts with a fixed time can be moved this way.** To move a queued post, select **Edit**, then **Schedule**, and pick a time.
+- **A published post** stays where it is. When you drag it or press the same keys, Kronaut offers a copy for that time instead. The copy is a draft that opens in the composer.
 - **An approved post** may move only as far as the approval rules allow. Further than that, Kronaut puts it back and it needs a new approval first.
+
+The calendar also marks a planned post that is less than half an hour from another post on the same channel, and a post with its own version for a channel. Both are hints and block nothing.
 
 ## Use a queue
 

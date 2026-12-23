@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { WEBHOOK_EVENT_TYPES } from '@kronaut/contract';
 import { encodePublicId } from '@kronaut/core';
 import { manifests } from '@kronaut/providers/manifests';
 import { expect, test } from 'vitest';
@@ -46,6 +47,13 @@ test('the tools page lists exactly the tools the MCP server offers', () => {
 
   expect(offered.length).toBeGreaterThan(0);
   expect(listed.toSorted()).toEqual(offered.toSorted());
+});
+
+test('the webhooks page lists exactly the events Kronaut sends', () => {
+  const rows = [...markdownOf('api/webhooks').matchAll(/^\| (`[a-z_.`, ]+`) \|/gm)];
+  const listed = rows.flatMap(([, names = '']) => names.replaceAll('`', '').split(', '));
+
+  expect(listed.toSorted()).toEqual([...WEBHOOK_EVENT_TYPES].toSorted());
 });
 
 test('every route an API key may use has its own section', () => {

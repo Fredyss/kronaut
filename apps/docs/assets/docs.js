@@ -121,8 +121,7 @@ query.closest('form').addEventListener('submit', (event) => {
   const first = results.querySelector('a');
   if (event.submitter?.matches('button') && document.activeElement !== query) return;
   event.preventDefault();
-  if (first === null) return;
-  location.href = first.href;
+  first?.click();
 });
 dialog.addEventListener('keydown', moveInResults);
 results.addEventListener('click', () => dialog.close());

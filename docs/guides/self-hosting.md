@@ -165,6 +165,8 @@ With the setting off, an instance behind Access keeps today's behaviour, and cha
 
 ## 4. Start
 
+In `infra/compose`:
+
 ```sh
 docker compose build
 docker compose up -d
@@ -303,7 +305,7 @@ Telegram has no server app. Each workspace brings its own bot: an owner or admin
 
 ## 6. Backups, upgrades and logs
 
-The `backup` service starts with the stack and makes an encrypted archive every night, once the [Backup key](#backup-key) is set.
+Run the commands in this section from `infra/compose`. The `backup` service starts with the stack and makes an encrypted archive every night, once the [Backup key](#backup-key) is set.
 
 - **Another backup directory:** `init-secrets.sh` prepares only the default, `data/backups`. If you point `KRONAUT_BACKUP_DIR` in `.env` elsewhere, create that directory and give it to the container user: `sudo chown 65532:65532 <directory>`. A path that doesn't exist yet would be created by Docker as root, and every backup would fail with `EACCES`.
 - **Nightly backup:** runs at `KRONAUT_BACKUP_TIME` (default `03:30`) in `KRONAUT_BACKUP_TIMEZONE` (default `UTC`), both set in `.env`. At startup it runs one at once if the newest archive is older than 24 h. It keeps one archive for each of the last 7 days plus one from each of the 4 weeks before them, about a month back, and deletes the rest. Work folders left by an interrupted backup (`.kronaut-export-*`) are removed too. Other files in `data/backups/` are left alone.
@@ -362,6 +364,8 @@ The `backup` service starts with the stack and makes an encrypted archive every 
   ```
 
 ## 7. Troubleshooting
+
+Run the commands in this section on the server, from `infra/compose`, unless it says otherwise.
 
 - **`dependency failed to start: container kronaut-app-1 is unhealthy`, or `app` keeps restarting:** run `docker compose logs app` and read the last line with `"level":60`. Fix the cause, then run `docker compose up -d`.
   - A message that starts with a variable name, such as `KRONAUT_PUBLIC_URL`: that value in `.env` is wrong.

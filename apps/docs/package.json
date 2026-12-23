@@ -11,5 +11,8 @@
     "@kronaut/core": "workspace:*",
     "@kronaut/providers": "workspace:*",
     "marked": "catalog:"
+  },
+  "devDependencies": {
+    "@kronaut/contract": "workspace:*"
   }
 }
