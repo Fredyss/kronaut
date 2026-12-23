@@ -70,9 +70,9 @@ function setPolicy(mode: 'none' | 'required', approvals = 1) {
   );
 }
 
-async function editor(): Promise<string> {
+async function editor(canApprove = false): Promise<string> {
   const id = await createUser(`editor-${users++}`);
-  await member(id, 'editor');
+  await member(id, 'editor', canApprove);
   return id;
 }
 
@@ -126,6 +126,24 @@ describe('a stop that comes while the part before is being sent', () => {
     expect(await row(seeded)).toMatchObject({ state: 'canceled', state_reason: 'user_canceled' });
     expect(await partStates(seeded)).toEqual(['confirmed', 'skipped']);
   });
+
+  it.each(['standing', 'key'] as const)(
+    'ends as canceled, not as a draft, when the %s was revoked as well',
+    async (what) => {
+      const seeded = await checking({});
+      const key = await scheduleByKey(seeded, { standing: true });
+      fake.scriptVerify({ kind: 'absent' });
+      await runVerify(deps, { workspaceId, id: seeded.destinationId });
+      expect((await row(seeded)).state).toBe('retry_wait');
+      await revoke(what, key);
+      await makeDue(seeded);
+      const start = fake.calls.length;
+      await publish(seeded);
+      expect(await row(seeded)).toMatchObject({ state: 'canceled', state_reason: 'user_canceled' });
+      expect(await partStates(seeded)).toEqual(['skipped']);
+      expect(fake.calls.length).toBe(start);
+    },
+  );
 
   it('drops a post that the check found missing', async () => {
     const seeded = await checking({});
@@ -221,6 +239,30 @@ describe('a change while a part waits is found when it is due', () => {
                 window_start = now() - interval '2 hours', window_end = now()
                 where id = ${standingId}`.execute(trx);
     });
+    expect(await whenDue(seeded)).toMatchObject({ state: 'published', sent: 1 });
+  });
+
+  it.each([
+    ['keeps the right to approve', true, { state: 'published', sent: 1 }],
+    ['may no longer approve', false, { ...BLOCKED, sent: 0 }],
+  ])('the granter of a standing approval %s', async (_, canApprove, outcome) => {
+    const granterId = await editor(true);
+    const seeded = await waiting();
+    await scheduleByKey(seeded, { standing: true, granterId });
+    await member(granterId, 'editor', canApprove);
+    expect(await whenDue(seeded)).toMatchObject(outcome);
+  });
+
+  it.each([
+    ['leaves', null],
+    ['loses the right', 'editor'],
+  ] as const)('goes out when the person who approved it %s', async (_, role) => {
+    await setPolicy('required');
+    const approverId = await editor(true);
+    const seeded = await seed({ items: [reply('later', 30)] });
+    await approveByPerson(seeded, approverId);
+    await publish(seeded);
+    await member(approverId, role);
     expect(await whenDue(seeded)).toMatchObject({ state: 'published', sent: 1 });
   });
 

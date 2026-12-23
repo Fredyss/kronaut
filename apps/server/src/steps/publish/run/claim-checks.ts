@@ -15,6 +15,7 @@ import { currentLaterItem, failedReason, failLaterItem } from '../chain-step.ts'
 import { prepareInput, type Ready } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
 import { endDestinationCover } from '../standing-cover.ts';
+import { CANCELED, skipOpenItems } from '../stop-waiting.ts';
 import { auditTransition, type DestinationUpdate, transition } from '../transition.ts';
 import type { ClaimResult, ClaimScope } from './claim.ts';
 
@@ -106,8 +107,15 @@ function pastRestWindow({ dest, deadlineAt }: ClaimScope): boolean {
   return !withinRestWindow(dueTimeOf(instant(deadlineAt)), instant(dest.published_at));
 }
 
+// The cancel comes first: any other end could be scheduled again, which drops the request.
+async function dropCanceled(scope: ClaimScope): Promise<ClaimResult> {
+  await skipOpenItems(scope.trx, scope.ref);
+  return await settle(scope, CANCELED.state, CANCELED.reason);
+}
+
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {
   const { trx, job, dest } = scope;
+  if (dest.cancel_requested_at !== null) return dropCanceled(scope);
   if (dest.delivery_mode === 'reminder') return settle(scope, 'awaiting_manual', null);
   if (dest.late && scope.lateLimit) return settle(scope, 'failed', 'late_window_exceeded');
   if (pastRestWindow(scope)) return settle(scope, 'blocked', 'policy_denied');

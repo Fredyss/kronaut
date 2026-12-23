@@ -70,6 +70,6 @@ export function refuseAskedCancel(
   if (principal?.kind === 'user' || rows.every((row) => row.cancel_requested_at === null)) return;
   throw new HttpError(
     'conflict',
-    'Someone asked to cancel this destination, so only a person can schedule it again.',
+    'Someone asked to cancel this, so only a person can send it again or take it back to draft.',
   );
 }

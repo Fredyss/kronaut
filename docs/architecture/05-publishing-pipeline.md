@@ -60,6 +60,7 @@
      | Check | Outcome |
      |---|---|
      | `instance_state.publishing_paused` | no-op: the job ends and the row stays put |
+     | a cancel was asked for (`cancel_requested_at` set) | `canceled/user_canceled`; open items become `skipped` |
      | `delivery_mode = 'reminder'` | `awaiting_manual` |
      | past the late limit (`deadline_at`), before the main item is live or once a delayed part is involved (see [Delays](#delays)) | `failed/late_window_exceeded`; `failed/thread_incomplete` once the main item is live |
      | bound to a request, live, and the part was due more than 7 days after `published_at` ([ADR-0104](../adr/0104-replies-and-comments-can-wait.md)) | `blocked/policy_denied` |

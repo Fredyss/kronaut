@@ -8,7 +8,7 @@ import {
   transition,
 } from './transition.ts';
 
-const CANCELED = { state: 'canceled', reason: 'user_canceled' } as const;
+export const CANCELED = { state: 'canceled', reason: 'user_canceled' } as const;
 const BLOCKED = { state: 'blocked', reason: 'policy_denied' } as const;
 
 function selectWaiting(trx: TenantDb, ref: DestinationRef) {
@@ -41,13 +41,13 @@ function selectWaiting(trx: TenantDb, ref: DestinationRef) {
     .executeTakeFirstOrThrow();
 }
 
-async function skipPending(trx: TenantDb, ref: DestinationRef): Promise<void> {
+export async function skipOpenItems(trx: TenantDb, ref: DestinationRef): Promise<void> {
   await trx
     .updateTable('destination_items')
     .set({ state: 'skipped' })
     .where('workspace_id', '=', ref.workspaceId)
     .where('destination_id', '=', ref.id)
-    .where('state', '=', 'pending')
+    .where('state', 'in', ['pending', 'sending'])
     .execute();
 }
 
@@ -64,7 +64,7 @@ export async function stopWaitingPart(
     return true;
   };
   if (waiting.cancel_requested_at !== null) {
-    await skipPending(trx, ref);
+    await skipOpenItems(trx, ref);
     return await stop(CANCELED);
   }
   const { standing_approval_id: standingId, provider } = waiting;

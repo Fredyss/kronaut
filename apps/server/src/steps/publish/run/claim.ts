@@ -68,6 +68,7 @@ function selectClaimable(trx: TenantDb, job: DestinationJob) {
       'frozen_post_version',
       'deadline_at',
       'published_at',
+      'cancel_requested_at',
       'scheduled_by_user_id',
       'scheduled_by_grant_id',
       'approval_request_id',

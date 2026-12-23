@@ -78,9 +78,15 @@ export interface Key {
   readonly standingId: string;
 }
 
+interface KeyOptions {
+  readonly standing: boolean;
+  readonly sponsorId?: string;
+  readonly granterId?: string;
+}
+
 export async function scheduleByKey(
   seeded: Seeded,
-  { standing, sponsorId }: { readonly standing: boolean; readonly sponsorId?: string },
+  { standing, sponsorId, granterId }: KeyOptions,
 ): Promise<Key> {
   return await owner.withActor(SYSTEM, async (trx) => {
     await sql`set local session_replication_role = replica`.execute(trx);
@@ -102,7 +108,7 @@ export async function scheduleByKey(
         workspace_id: workspaceId,
         grant_id: key.id,
         social_account_id: seeded.accountId,
-        granted_by_user_id: fixture.ownerUserId,
+        granted_by_user_id: granterId ?? fixture.ownerUserId,
         created_at: sql<Date>`now() - interval '1 hour'`,
         window_start: sql<Date>`now() - interval '1 hour'`,
         window_end: sql<Date>`now() + interval '1 day'`,
@@ -139,7 +145,11 @@ export async function revoke(what: 'standing' | 'key', key: Key): Promise<void> 
   });
 }
 
-export async function member(userId: string, role: 'editor' | 'viewer' | null): Promise<void> {
+export async function member(
+  userId: string,
+  role: 'editor' | 'viewer' | null,
+  canApprove = false,
+): Promise<void> {
   await owner.withActor(CLI, async (trx) => {
     await trx
       .deleteFrom('memberships')
@@ -149,12 +159,12 @@ export async function member(userId: string, role: 'editor' | 'viewer' | null): 
     if (role === null) return;
     await trx
       .insertInto('memberships')
-      .values({ workspace_id: workspaceId, user_id: userId, role })
+      .values({ workspace_id: workspaceId, user_id: userId, role, can_approve: canApprove })
       .execute();
   });
 }
 
-export async function approveByPerson(seeded: Seeded): Promise<void> {
+export async function approveByPerson(seeded: Seeded, approverId?: string): Promise<void> {
   await owner.withActor(SYSTEM, async (trx) => {
     await sql`set local session_replication_role = replica`.execute(trx);
     await sql`
@@ -175,6 +185,12 @@ export async function approveByPerson(seeded: Seeded): Promise<void> {
          set approval_request_id = r.id, approval_schedule_bound = false
         from approval_requests r
        where d.id = ${seeded.destinationId} and r.post_id = d.post_id
+    `.execute(trx);
+    await sql`
+      insert into approval_decisions
+        (workspace_id, request_id, decision, approver_kind, user_id, session_reauth_at)
+      select workspace_id, id, 'approve', 'user', ${approverId ?? fixture.ownerUserId}, now()
+        from approval_requests where post_id = ${seeded.postId}
     `.execute(trx);
   });
 }

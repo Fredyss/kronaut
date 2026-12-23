@@ -268,6 +268,14 @@ describe('sending the rest of a live post later', () => {
     await ok(await sendRest(target, 125, auth));
   });
 
+  it('is refused to a key after the seven days, also inside the approved slot', async () => {
+    const { auth } = await newKey();
+    const over = await live(await approvedPost(auth), 'blocked', WEEK + 1);
+    await refusedAs(await sendRest(over, 120, auth), 'rest_too_late');
+    const inside = await live(await approvedPost(auth), 'blocked', WEEK - DAY);
+    await ok(await sendRest(inside, 120, auth));
+  });
+
   it('is refused by the database itself after the seven days', async () => {
     const target = await live(await approvedPost(), 'blocked', WEEK + 1);
     const forced = owner.withActor(SYSTEM, (trx) =>
