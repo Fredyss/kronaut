@@ -1,11 +1,13 @@
 import { authPasswordChange } from '@kronaut/sdk';
 import { Button, Input, Label, SettingsCard, SettingsRow, toast } from '@kronaut/ui';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorDetails, errorStatus, isUnauthenticated } from '../../base/api/errors.ts';
+import { ME_KEY } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
+import { CodeField } from '../../records/auth/code-field.tsx';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -13,22 +15,23 @@ import {
   passwordProblem,
   policyMessage,
 } from '../../records/auth/password-policy.ts';
+import { useTotpState } from '../../records/auth/second-factor.ts';
 
 interface Problems {
   readonly current?: string;
   readonly next?: string;
   readonly repeat?: string;
-  readonly form?: string;
 }
 
-function serverProblems(error: unknown): Problems | null {
+function serverProblems(error: unknown, coded: boolean): Problems | null {
   if (errorStatus(error) !== 422) return null;
   for (const { path, code } of errorDetails(error)) {
     if (path === 'body.currentPassword' && code === 'incorrect') {
-      return { current: settingsText.settings_password_incorrect() };
-    }
-    if (path === 'body.currentPassword' && code === 'two_factor_unavailable') {
-      return { form: settingsText.settings_password_two_factor() };
+      return {
+        current: coded
+          ? settingsText.settings_password_or_code_incorrect()
+          : settingsText.settings_password_incorrect(),
+      };
     }
     const policy = path === 'body.newPassword' ? policyMessage(code) : null;
     if (policy !== null) return { next: policy };
@@ -82,62 +85,80 @@ function PasswordField({ label, value, current, error, hint, inputRef, onChange 
   );
 }
 
-function PasswordForm({ onDone }: { onDone(): void }) {
+interface Typed {
+  readonly current: string;
+  readonly code: string;
+  readonly next: string;
+}
+
+function useChangePassword(
+  coded: boolean,
+  onProblems: (problems: Problems) => void,
+  onDone: () => void,
+) {
   const client = useApiClient();
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [repeat, setRepeat] = useState('');
-  const [problems, setProblems] = useState<Problems>({});
-  const first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus(), []);
-  const change = useMutation({
+  const queryClient = useQueryClient();
+  return useMutation({
     gcTime: 0,
-    mutationFn: () =>
-      authPasswordChange({ client, body: { currentPassword: current, newPassword: next } }),
+    mutationFn: ({ current, code, next }: Typed) =>
+      authPasswordChange({
+        client,
+        body: { currentPassword: current, newPassword: next, ...(coded ? { code } : {}) },
+      }),
     onSuccess: () => {
       toast(settingsText.settings_password_changed());
       onDone();
     },
-    onError: (error) => {
+    onError: async (error) => {
       if (isUnauthenticated(error)) return;
-      const found = serverProblems(error);
+      const found = serverProblems(error, coded);
       if (found === null) toast(settingsText.settings_password_failed(), 'destructive');
-      else setProblems(found);
+      else onProblems(found);
+      if (coded) await queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
   });
+}
+
+function PasswordForm({ onDone }: { onDone(): void }) {
+  const totp = useTotpState();
+  const coded = totp !== 'none';
+  const [typed, setTyped] = useState<Typed>({ current: '', code: '', next: '' });
+  const [repeat, setRepeat] = useState('');
+  const [problems, setProblems] = useState<Problems>({});
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  const change = useChangePassword(coded, setProblems, onDone);
+  const type = (part: Partial<Typed>) => setTyped((now) => ({ ...now, ...part }));
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (change.isPending) return;
-    const policy = passwordProblem(next);
+    const policy = passwordProblem(typed.next);
     const found: Problems = {
       ...(policy === null ? {} : { next: policy }),
-      ...(next === repeat ? {} : { repeat: m.reset_mismatch() }),
+      ...(typed.next === repeat ? {} : { repeat: m.reset_mismatch() }),
     };
     setProblems(found);
-    if (Object.keys(found).length === 0) change.mutate();
+    if (Object.keys(found).length === 0) change.mutate(typed);
   };
-  const filled = current !== '' && next !== '' && repeat !== '';
+  const needed = [typed.current, typed.next, repeat, ...(coded ? [typed.code.trim()] : [])];
   return (
     <form noValidate className="flex max-w-sm flex-col gap-4 px-6 py-4" onSubmit={submit}>
-      {problems.form === undefined ? null : (
-        <p role="alert" className="text-destructive text-sm">
-          {problems.form}
-        </p>
-      )}
       <PasswordField
         label={settingsText.settings_password_current()}
-        value={current}
+        value={typed.current}
         current
         error={problems.current}
         inputRef={first}
-        onChange={setCurrent}
+        onChange={(current) => type({ current })}
       />
+      {coded ? <CodeField value={typed.code} onChange={(code) => type({ code })} /> : null}
+      {totp === 'off' ? <p className="text-sm">{m.login_code_app_off_session()}</p> : null}
       <PasswordField
         label={m.reset_password()}
-        value={next}
+        value={typed.next}
         error={problems.next}
         hint={passwordHint()}
-        onChange={setNext}
+        onChange={(next) => type({ next })}
       />
       <PasswordField
         label={settingsText.settings_password_repeat()}
@@ -146,7 +167,7 @@ function PasswordForm({ onDone }: { onDone(): void }) {
         onChange={setRepeat}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={!filled || change.isPending}>
+        <Button type="submit" size="sm" disabled={needed.includes('') || change.isPending}>
           {change.isPending ? settingsText.settings_saving() : m.settings_save()}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>

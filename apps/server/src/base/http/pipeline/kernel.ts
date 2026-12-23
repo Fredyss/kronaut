@@ -29,6 +29,8 @@ export interface HttpKeys {
   readonly metaSubject: Uint8Array;
   readonly rateIp: Uint8Array;
   readonly loginAttempt: Uint8Array;
+  readonly challenge: Uint8Array;
+  readonly recoveryCode: Uint8Array;
 }
 
 export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
@@ -41,6 +43,8 @@ export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
     metaSubject: purposeKey(secret, 'meta-subject/v1'),
     rateIp: purposeKey(secret, 'rate-ip/v1'),
     loginAttempt: purposeKey(secret, 'login-attempt/v1'),
+    challenge: purposeKey(secret, 'sign-in-challenge/v1'),
+    recoveryCode: purposeKey(secret, 'recovery-code/v1'),
   };
 }
 

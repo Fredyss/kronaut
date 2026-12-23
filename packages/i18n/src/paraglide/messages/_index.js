@@ -20,8 +20,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Approval_Outside_ScheduleInputs */
 /** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
 /** @typedef {{}} Approval_Reauth_BodyInputs */
+/** @typedef {{}} Approval_Reauth_Body_CodeInputs */
 /** @typedef {{}} Approval_Reauth_ConfirmInputs */
 /** @typedef {{}} Approval_Reauth_FailedInputs */
+/** @typedef {{}} Approval_Reauth_Failed_CodeInputs */
 /** @typedef {{}} Approval_Reauth_TitleInputs */
 /** @typedef {{}} Approval_RejectInputs */
 /** @typedef {{}} Approval_Request_AgainInputs */
@@ -281,6 +283,20 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Code_App_HintInputs */
+/** @typedef {{}} Login_Code_App_OffInputs */
+/** @typedef {{}} Login_Code_App_Off_SessionInputs */
+/** @typedef {{}} Login_Code_BackInputs */
+/** @typedef {{}} Login_Code_ExpiredInputs */
+/** @typedef {{}} Login_Code_IncorrectInputs */
+/** @typedef {{}} Login_Code_LabelInputs */
+/** @typedef {{}} Login_Code_NoneInputs */
+/** @typedef {{}} Login_Code_Recovery_HintInputs */
+/** @typedef {{}} Login_Code_Recovery_IncorrectInputs */
+/** @typedef {{}} Login_Code_Recovery_LabelInputs */
+/** @typedef {{}} Login_Code_TitleInputs */
+/** @typedef {{}} Login_Code_Use_AppInputs */
+/** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
@@ -289,10 +305,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Login_SubmittingInputs */
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
-/** @typedef {{}} Meta_Status_NoneInputs */
-/** @typedef {{}} Meta_Status_ReceivedInputs */
-/** @typedef {{}} Meta_Status_UnknownInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -817,6 +829,21 @@ export const approval_reauth_body = /** @type {((inputs?: Approval_Reauth_BodyIn
 /**
 * | output |
 * | --- |
+* | "Confirm with your password and a code from your authenticator app. A recovery code doesn't work here." |
+*
+* @param {Approval_Reauth_Body_CodeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_reauth_body_code = /** @type {((inputs?: Approval_Reauth_Body_CodeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Reauth_Body_CodeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_reauth_body_code(inputs)
+	if (locale === "cs") return __cs.approval_reauth_body_code(inputs)
+	return __en.approval_reauth_body_code(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Confirm" |
 *
 * @param {Approval_Reauth_ConfirmInputs} inputs
@@ -843,6 +870,21 @@ export const approval_reauth_failed = /** @type {((inputs?: Approval_Reauth_Fail
 	if (locale === "sk") return __sk.approval_reauth_failed(inputs)
 	if (locale === "cs") return __cs.approval_reauth_failed(inputs)
 	return __en.approval_reauth_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That didn't work. Check the password and the code: too many wrong tries sign you out." |
+*
+* @param {Approval_Reauth_Failed_CodeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const approval_reauth_failed_code = /** @type {((inputs?: Approval_Reauth_Failed_CodeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Approval_Reauth_Failed_CodeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.approval_reauth_failed_code(inputs)
+	if (locale === "cs") return __cs.approval_reauth_failed_code(inputs)
+	return __en.approval_reauth_failed_code(inputs)
 });
 /**
 * | output |
@@ -4741,6 +4783,216 @@ export const locale_sk = /** @type {((inputs?: Locale_SkInputs, options?: { loca
 /**
 * | output |
 * | --- |
+* | "Open your authenticator app and enter the 6-digit code for Kronaut." |
+*
+* @param {Login_Code_App_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_app_hint = /** @type {((inputs?: Login_Code_App_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_App_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_app_hint(inputs)
+	if (locale === "cs") return __cs.login_code_app_hint(inputs)
+	return __en.login_code_app_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Codes from your authenticator app are switched off after too many wrong ones. Signing in with a recovery code switches them back on." |
+*
+* @param {Login_Code_App_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_app_off = /** @type {((inputs?: Login_Code_App_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_App_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_app_off(inputs)
+	if (locale === "cs") return __cs.login_code_app_off(inputs)
+	return __en.login_code_app_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Codes from your authenticator app are switched off after too many wrong ones. Sign out, then sign in with a recovery code to switch them back on." |
+*
+* @param {Login_Code_App_Off_SessionInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_app_off_session = /** @type {((inputs?: Login_Code_App_Off_SessionInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_App_Off_SessionInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_app_off_session(inputs)
+	if (locale === "cs") return __cs.login_code_app_off_session(inputs)
+	return __en.login_code_app_off_session(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Back to the password" |
+*
+* @param {Login_Code_BackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_back = /** @type {((inputs?: Login_Code_BackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_BackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_back(inputs)
+	if (locale === "cs") return __cs.login_code_back(inputs)
+	return __en.login_code_back(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The sign-in has expired. Enter your password again." |
+*
+* @param {Login_Code_ExpiredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_expired = /** @type {((inputs?: Login_Code_ExpiredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_ExpiredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_expired(inputs)
+	if (locale === "cs") return __cs.login_code_expired(inputs)
+	return __en.login_code_expired(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That code didn't work. Enter the one your app shows now." |
+*
+* @param {Login_Code_IncorrectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_incorrect = /** @type {((inputs?: Login_Code_IncorrectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_IncorrectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_incorrect(inputs)
+	if (locale === "cs") return __cs.login_code_incorrect(inputs)
+	return __en.login_code_incorrect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Authenticator code" |
+*
+* @param {Login_Code_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_label = /** @type {((inputs?: Login_Code_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_label(inputs)
+	if (locale === "cs") return __cs.login_code_label(inputs)
+	return __en.login_code_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You can't sign in with a code right now. Ask the person who runs this Kronaut for help." |
+*
+* @param {Login_Code_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_none = /** @type {((inputs?: Login_Code_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_none(inputs)
+	if (locale === "cs") return __cs.login_code_none(inputs)
+	return __en.login_code_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter one of the recovery codes you saved. Each works once." |
+*
+* @param {Login_Code_Recovery_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_recovery_hint = /** @type {((inputs?: Login_Code_Recovery_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_Recovery_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_recovery_hint(inputs)
+	if (locale === "cs") return __cs.login_code_recovery_hint(inputs)
+	return __en.login_code_recovery_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That recovery code didn't work. Check it or use another one." |
+*
+* @param {Login_Code_Recovery_IncorrectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_recovery_incorrect = /** @type {((inputs?: Login_Code_Recovery_IncorrectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_Recovery_IncorrectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_recovery_incorrect(inputs)
+	if (locale === "cs") return __cs.login_code_recovery_incorrect(inputs)
+	return __en.login_code_recovery_incorrect(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Recovery code" |
+*
+* @param {Login_Code_Recovery_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_recovery_label = /** @type {((inputs?: Login_Code_Recovery_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_Recovery_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_recovery_label(inputs)
+	if (locale === "cs") return __cs.login_code_recovery_label(inputs)
+	return __en.login_code_recovery_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter your code" |
+*
+* @param {Login_Code_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_title = /** @type {((inputs?: Login_Code_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_title(inputs)
+	if (locale === "cs") return __cs.login_code_title(inputs)
+	return __en.login_code_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use the authenticator app instead" |
+*
+* @param {Login_Code_Use_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_use_app = /** @type {((inputs?: Login_Code_Use_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_Use_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_use_app(inputs)
+	if (locale === "cs") return __cs.login_code_use_app(inputs)
+	return __en.login_code_use_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use a recovery code instead" |
+*
+* @param {Login_Code_Use_RecoveryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const login_code_use_recovery = /** @type {((inputs?: Login_Code_Use_RecoveryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Login_Code_Use_RecoveryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.login_code_use_recovery(inputs)
+	if (locale === "cs") return __cs.login_code_use_recovery(inputs)
+	return __en.login_code_use_recovery(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Email" |
 *
 * @param {Login_EmailInputs} inputs
@@ -4857,67 +5109,6 @@ export const login_title = /** @type {((inputs?: Login_TitleInputs, options?: { 
 	if (locale === "sk") return __sk.login_title(inputs)
 	if (locale === "cs") return __cs.login_title(inputs)
 	return __en.login_title(inputs)
-});
-/**
-* | countPlural | output |
-* | --- | --- |
-* | "one" | "Done. Kronaut deleted the data of {count} channel." |
-* | * | "Done. Kronaut deleted the data of {count} channels." |
-*
-* @param {Meta_Status_CompletedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const meta_status_completed = /** @type {((inputs: Meta_Status_CompletedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_CompletedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.meta_status_completed(inputs)
-	if (locale === "cs") return __cs.meta_status_completed(inputs)
-	return __en.meta_status_completed(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Kronaut found no channel linked to this Meta account. A channel connected before this feature existed can't be matched: its workspace owner can disconnect it..." |
-*
-* @param {Meta_Status_NoneInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const meta_status_none = /** @type {((inputs?: Meta_Status_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.meta_status_none(inputs)
-	if (locale === "cs") return __cs.meta_status_none(inputs)
-	return __en.meta_status_none(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Kronaut received your request and is deleting your data." |
-*
-* @param {Meta_Status_ReceivedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const meta_status_received = /** @type {((inputs?: Meta_Status_ReceivedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_ReceivedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.meta_status_received(inputs)
-	if (locale === "cs") return __cs.meta_status_received(inputs)
-	return __en.meta_status_received(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Unknown confirmation code." |
-*
-* @param {Meta_Status_UnknownInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const meta_status_unknown = /** @type {((inputs?: Meta_Status_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.meta_status_unknown(inputs)
-	if (locale === "cs") return __cs.meta_status_unknown(inputs)
-	return __en.meta_status_unknown(inputs)
 });
 /**
 * | output |

@@ -990,9 +990,11 @@ export interface SecurityEvents {
 
 export interface Sessions {
   created_at: Generated<Timestamp>;
+  enrol_until: Timestamp | null;
   expires_at: Timestamp;
   id: Generated<string>;
   idle_expires_at: Timestamp;
+  opened_with: Generated<string>;
   reauthenticated_at: Timestamp;
   token_hash: Buffer;
   user_id: string;
@@ -1071,6 +1073,14 @@ export interface UsageCounters {
   period_start: string;
 }
 
+export interface UserRecoveryCodes {
+  code_hash: Buffer;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  used_at: Timestamp | null;
+  user_id: string;
+}
+
 export interface Users {
   created_at: Generated<Timestamp>;
   display_name: string | null;
@@ -1080,9 +1090,13 @@ export interface Users {
   erased_at: Timestamp | null;
   id: Generated<string>;
   password_hash: string | null;
+  recovery_failures: Generated<number>;
+  recovery_off_at: Timestamp | null;
+  totp_failures: Generated<number>;
   totp_kek_version: number | null;
   totp_last_step: Int8 | null;
   totp_nonce: Buffer | null;
+  totp_off_at: Timestamp | null;
   totp_secret_ciphertext: Buffer | null;
   totp_wrapped_dek: Buffer | null;
   ui_locale: Generated<string>;
@@ -1249,6 +1263,7 @@ export interface DB {
   standing_approvals: StandingApprovals;
   tags: Tags;
   usage_counters: UsageCounters;
+  user_recovery_codes: UserRecoveryCodes;
   users: Users;
   variant_items: VariantItems;
   webhook_deliveries: WebhookDeliveries;

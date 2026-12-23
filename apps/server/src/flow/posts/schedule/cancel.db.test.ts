@@ -172,6 +172,7 @@ describe('scheduling', () => {
         .selectFrom('audit_events')
         .select(['action', 'actor_kind', 'actor_id', 'surface', 'error_code'])
         .where('resource_id', '=', id)
+        .where('action', '<>', 'destination.scheduled')
         .execute(),
     );
     expect(audits).toEqual([

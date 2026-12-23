@@ -1,8 +1,16 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Codes_Off_Notice_BodyInputs */
+/** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
+/** @typedef {{}} Codes_Off_Notice_SubjectInputs */
+/** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
+/** @typedef {{}} Meta_Status_NoneInputs */
+/** @typedef {{}} Meta_Status_ReceivedInputs */
+/** @typedef {{}} Meta_Status_UnknownInputs */
 /** @typedef {{}} Password_Notice_BodyInputs */
 /** @typedef {{}} Password_Notice_ExpectedInputs */
 /** @typedef {{}} Password_Notice_SubjectInputs */
@@ -14,7 +22,28 @@
 /** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
 /** @typedef {{}} Review_Invite_PrivateInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
+/** @typedef {{}} Wrong_Codes_Notice_BodyInputs */
+/** @typedef {{}} Wrong_Codes_Notice_ExpectedInputs */
+/** @typedef {{}} Wrong_Codes_Notice_SubjectInputs */
+/** @typedef {{}} Wrong_Codes_Notice_UnexpectedInputs */
+import * as __paraglideRegistry from "../registry.js"
 
+
+export const codes_off_notice_body = /** @type {(inputs: Codes_Off_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`After 100 wrong codes in a row, Kronaut switched off that kind of sign-in code for your account.`)
+};
+
+export const codes_off_notice_expected = /** @type {(inputs: Codes_Off_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To switch it back on, sign in with the other kind: a code from your authenticator app or a recovery code. If neither works, ask the person who runs this Kronaut.`)
+};
+
+export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sign-in codes were switched off on your Kronaut account`)
+};
+
+export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away.`)
+};
 
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`You're getting this email because you belong to the ${i?.workspace} workspace in Kronaut.`)
@@ -30,6 +59,24 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Post: ${i?.excerpt}`)
+};
+
+export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Done. Kronaut deleted the data of ${i?.count} channel.`);
+	return /** @type {LocalizedString} */ (`Done. Kronaut deleted the data of ${i?.count} channels.`)
+};
+
+export const meta_status_none = /** @type {(inputs: Meta_Status_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut found no channel linked to this Meta account. A channel connected before this feature existed can't be matched: its workspace owner can disconnect it, or reconnect it once.`)
+};
+
+export const meta_status_received = /** @type {(inputs: Meta_Status_ReceivedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut received your request and is deleting your data.`)
+};
+
+export const meta_status_unknown = /** @type {(inputs: Meta_Status_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Unknown confirmation code.`)
 };
 
 export const password_notice_body = /** @type {(inputs: Password_Notice_BodyInputs) => LocalizedString} */ () => {
@@ -74,4 +121,20 @@ export const review_invite_private = /** @type {(inputs: Review_Invite_PrivateIn
 
 export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Posts from ${i?.workspace} are waiting for your review`)
+};
+
+export const wrong_codes_notice_body = /** @type {(inputs: Wrong_Codes_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Someone entered your Kronaut password correctly and then a wrong sign-in code five times in a row.`)
+};
+
+export const wrong_codes_notice_expected = /** @type {(inputs: Wrong_Codes_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If that was you, you don't need to do anything. Check that the clock on your phone is right.`)
+};
+
+export const wrong_codes_notice_subject = /** @type {(inputs: Wrong_Codes_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Wrong sign-in codes on your Kronaut account`)
+};
+
+export const wrong_codes_notice_unexpected = /** @type {(inputs: Wrong_Codes_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, someone knows your password. Change it in your account settings right away, or ask the person who runs this Kronaut for a password reset link.`)
 };

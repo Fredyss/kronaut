@@ -84,6 +84,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           locked,
           permission,
           via: ctx.via,
+          requestId: ctx.requestId,
           body,
           only: new Set([row.id]),
           from: RESENDABLE,

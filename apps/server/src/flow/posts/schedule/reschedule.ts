@@ -106,6 +106,8 @@ export function rescheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
           locked,
           permission,
           via: ctx.via,
+          requestId: ctx.requestId,
+          rescheduled: true,
           body: { ...body, mode: 'instant' },
           only: moved,
           kept: keptBindings(rows),

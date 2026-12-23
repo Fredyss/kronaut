@@ -53,7 +53,7 @@ function echo({ path, body }: Sent): Response | undefined {
   return undefined;
 }
 
-function mount(path: string, reply: Reply = echo) {
+function mount(path: string, reply: Reply = echo, me: object = ME) {
   const sent: Sent[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -65,7 +65,7 @@ function mount(path: string, reply: Reply = echo) {
         sent.push(call);
         return reply(call) ?? failure(500, 'internal');
       }
-      if (url === '/v1/me') return Response.json(ME);
+      if (url === '/v1/me') return Response.json(me);
       if (url === '/v1/workspaces/ws_1/notification-preferences') {
         return Response.json({ email: { failures: true, approvals: true, channels: true } });
       }
@@ -271,14 +271,26 @@ describe('password', () => {
     );
   });
 
-  it('explains that two-factor accounts cannot change it yet', async () => {
-    mount('/settings/account', () =>
-      failure(422, 'unprocessable', DETAIL('body.currentPassword', 'two_factor_unavailable')),
+  it('asks an account with an authenticator app for its code too', async () => {
+    const { sent } = mount(
+      '/settings/account',
+      () => failure(422, 'unprocessable', DETAIL('body.currentPassword', 'incorrect')),
+      { ...ME, secondFactor: { totp: 'on' } },
     );
     const card = await openPasswordForm();
+    const code = within(card).getByLabelText('Authenticator code');
+    expect(code.getAttribute('autocomplete')).toBe('one-time-code');
     fill(card, 'old password', 'a much longer secret');
-    expect((await within(card).findByRole('alert')).textContent).toBe(
-      "Changing the password isn't available yet for accounts with two-factor sign-in.",
+    expect(sent).toEqual([]);
+    fireEvent.change(code, { target: { value: '123456' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(problemOf(card, 'Current password')).toBe(
+        'The current password or the code is incorrect.',
+      ),
     );
+    expect(sent.map((call) => call.body)).toEqual([
+      { currentPassword: 'old password', newPassword: 'a much longer secret', code: '123456' },
+    ]);
   });
 });

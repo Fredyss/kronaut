@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { defineRoute } from '@kronaut/contract';
 import type { ScopeUnit } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { auditActor, writeDestinationAudit } from '../../../access/audit/write.ts';
 import {
   bumpPost,
   checkVersion,
@@ -9,6 +11,7 @@ import {
   type LockedDestination,
   lockCurrent,
   lockDestinations,
+  type PostRef,
 } from '../../../access/post-access/locks.ts';
 import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
@@ -16,6 +19,7 @@ import { ExpectedVersion, PostParams, pathId } from '../../../base/http/params.t
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import { postPolicy } from '../../../policy/approval-policy/policy.ts';
 import { transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, refuseLive } from '../draft/progress.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
@@ -87,6 +91,25 @@ export async function unscheduleLocked(
   return new Set(targets.map((row) => row.id));
 }
 
+async function auditUnscheduled(
+  trx: TenantDb,
+  ctx: RequestContext,
+  post: PostRef,
+  rows: readonly LockedDestination[],
+): Promise<void> {
+  const actor = await auditActor(trx, post.workspaceId, ctx);
+  const policy = await postPolicy(trx, post.workspaceId, post.postId);
+  const correlationId = randomUUID();
+  for (const row of rows) {
+    await writeDestinationAudit(trx, {
+      ...{ ctx, actor, post, row, policy, correlationId },
+      action: 'destination.unscheduled',
+      postVersion: row.frozen_post_version,
+      errorCode: null,
+    });
+  }
+}
+
 export function unscheduleRoutes(): BoundRoute[] {
   return [
     bindRoute(postUnscheduleRoute, async ({ params, body }, ctx) => {
@@ -102,7 +125,9 @@ export function unscheduleRoutes(): BoundRoute[] {
           ctx.principal,
           rows.filter((row) => UNSCHEDULABLE.has(row.state)),
         );
-        await unscheduleLocked(trx, workspaceId, postId, rows);
+        const moved = await unscheduleLocked(trx, workspaceId, postId, rows);
+        const changed = rows.filter((row) => moved.has(row.id));
+        await auditUnscheduled(trx, ctx, { workspaceId, postId }, changed);
         return await readPost(trx, workspaceId, postId, ctx.principal);
       });
       return { body: post };

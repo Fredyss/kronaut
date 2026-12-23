@@ -2,6 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
 import { MediaAssetSchema } from '../dto.ts';
+import { recorderOf } from '../media-audit.ts';
 import {
   FilenameSchema,
   internalId,
@@ -89,7 +90,9 @@ export function uploadRoutes({ staging }: UploadRouteDeps): BoundRoute[] {
     bindRoute(videoUploadRoute, async ({ params, body }, ctx) => {
       const workspaceId = internalId('workspace', params.workspaceId);
       ctx.authorize('media:write', { workspaceId });
-      const upload = await ctx.tenant((trx) => createVideoUpload(trx, workspaceId, body));
+      const upload = await ctx.tenant(async (trx) =>
+        createVideoUpload(trx, await recorderOf(trx, workspaceId, ctx), workspaceId, body),
+      );
       return { status: 201, body: upload };
     }),
     bindRoute(videoPartRoute, async ({ params, body }, ctx) => {

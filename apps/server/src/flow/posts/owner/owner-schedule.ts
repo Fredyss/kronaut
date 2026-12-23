@@ -2,6 +2,7 @@ import type { ScopeUnit } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
+import { WORKER } from '../../../access/audit/write.ts';
 import { type CurrentPost, lockDestinations } from '../../../access/post-access/locks.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
@@ -47,7 +48,7 @@ async function scheduleAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
   const permission = await authorizeSchedule(trx, acting, scope, ownerLost);
   const rows = await lockDestinations(trx, workspaceId, locked.id);
   const body = bodyOf(at, locked.version);
-  const run = { ...env, locked, permission, via: null, body, onDenied: ownerLost };
+  const run = { ...env, ...WORKER, locked, permission, body, onDenied: ownerLost };
   await scheduleLocked(trx, run, rows);
   return 'scheduled' as const;
 }
@@ -56,7 +57,8 @@ async function scheduleAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
 export async function requestAsOwner(trx: TenantDb, turn: OwnerTurn, at: OwnerAt) {
   const { env, locked, units, acting } = turn;
   acting.authorize('posts:submit', { workspaceId: env.workspaceId, postId: locked.id, units });
-  await openApprovalRequest(trx, acting, {
+  const requester = { ...WORKER, principal: acting.principal, now: acting.now };
+  await openApprovalRequest(trx, requester, {
     providers: env.providers,
     workspaceId: env.workspaceId,
     locked,
