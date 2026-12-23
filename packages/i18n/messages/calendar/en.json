@@ -289,5 +289,14 @@
   "calendar_channel_state": "{channel}: {state}",
   "calendar_chip_label_mixed": "{time}, {channels}: {text}",
   "onboarding_steps": "All steps",
-  "calendar_select_clear": "Clear"
+  "calendar_select_clear": "Clear",
+  "calendar_customized": "Customized",
+  "calendar_customized_for": "Customized for {channels}",
+  "calendar_close": "Close to another post",
+  "calendar_close_to": "Less than half an hour from another post on {channels}",
+  "calendar_chip_note": "{label}. {note}",
+  "calendar_copy_hint": "This post is already published. Shift and the arrow keys offer a copy for another day, from today on.",
+  "calendar_copy_title": "Duplicate this post?",
+  "calendar_copy_body": "A published post can't be moved. You can make a copy for {when} and change it before you schedule it.",
+  "calendar_copy_cancel": "Cancel"
 }

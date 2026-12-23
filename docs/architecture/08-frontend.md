@@ -5,7 +5,7 @@
   - The bar holds errors, the time and one main button, with "Request approval" beside it as a second choice when the role may do both. Channels, text, media, network settings, replies and tags scroll above it, in that order. The bar says when the post goes out, with the time zone, also before a time is picked. While a post needs approval it says which time it asks approval for instead, because nothing goes out from an approval alone. On a phone that line opens the time options; an error in the form or a refusal from the server opens them too. They scroll inside the bar; errors and the main button don't.
   - TikTok's choices sit with the network settings in the form. The bar keeps TikTok's consent notice before the main button ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)) and, until the choices are made, a button that jumps to them.
   - A save in progress can't be left: Close, Escape and Back wait for it, because it can't be taken back once it's sent.
-  - "New post" opens it over the calendar (`?compose=new`); Edit and Duplicate open it over the page they're on (`?compose=<id>` on the calendar or the post page).
+  - "New post" opens it over the calendar (`?compose=new`); Edit and Duplicate open it over the page they're on (`?compose=<id>` on the calendar or the post page; the calendar adds the time when a copy is made for a day).
   - A link that opens it marks its history entry, so Close goes back one step. A dialog reached by a direct link closes by replacing the URL, which leaves nothing to go back to.
   - Saving a copy from a post page goes to the copy's page. Everything else closes and stays.
   - `/compose` remains for direct links, with the same form and a Back link. Leaving it with unsaved changes asks first.
@@ -70,6 +70,9 @@
   - **Waiting for approval, or approved but not scheduled:** such a post has no schedule yet, so the calendar asks for it with `waiting=true` and shows it at the time asked for (`approvalRequest`), as "Waiting" or "Approved, not scheduled". An edit after the approval ends that. The list view's drafts say the same, and leave out what is already on a day.
   - **Week:** seven day columns without hours; on a phone, one list of days. A day's heading opens the day view. **Day:** the hour grid.
   - **Moving:** a drop on a day (week, month) keeps the time of day; a drop on an hour (day view) keeps the minutes. Only an entry with a scheduled destination moves, counted from the time it stands at; one that waits for approval stays.
+  - **Published posts:** a post whose channels are all published doesn't move. Dragging it, or Shift and the arrow keys, asks whether to duplicate it for that day or hour. Only a yes makes the copy, a draft that opens in the composer with that time filled in (`?compose=<id>&at=…&tz=…`). A copy keeps the shown time of day; on today, once that has passed, it takes the next full hour, 9:00 at the earliest. It needs a role that may duplicate.
+  - **Close together:** a planned post (scheduled, waiting, or approved but not scheduled) less than 30 minutes from another post on the same channel says so, and names the channel. A failed, blocked or canceled post doesn't count. It's a hint only and blocks nothing. The calendar compares only the posts it shows, so a filter or the edge of the range can hide the other post.
+  - **Customized:** an entry with a channel that has its own version of the post says so. The month view shows both notes as icons with a tooltip; every view puts them in the entry's accessible name.
   - **Channels:** the toolbar shows a few channels, those with a problem first; a button opens the whole list beside the calendar.
   - keyboard-first (j/k, n, e, d, ⇧-arrows, ⌘K)
   - the timezone shown on every time
