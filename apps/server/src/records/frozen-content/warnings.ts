@@ -64,14 +64,12 @@ type ReviewerWarnings = MemberWarnings & { readonly settings: boolean };
 interface Texts {
   readonly content: string[];
   readonly settings: string[];
-}
-
-interface DestinationTexts extends Texts {
   readonly hasSettings: boolean;
 }
 
-export interface RequestTexts extends DestinationTexts {
+export interface RequestTexts {
   readonly complete: boolean;
+  readonly channels: readonly Texts[];
 }
 
 function requestedDestinations(trx: TenantDb, workspaceId: string, requestIds: readonly string[]) {
@@ -134,7 +132,7 @@ function isSet(value: unknown): boolean {
   return Object.values(value).some(isSet);
 }
 
-function textsOf({ items, destination }: ResolvedDestination): DestinationTexts {
+function textsOf({ items, destination }: ResolvedDestination): Texts {
   return {
     content: items.flatMap((item) => [
       toPlainText(canonicalizeDoc(item.doc, item.docSchemaV)),
@@ -153,10 +151,7 @@ function snapshotOf(stored: unknown): RevisionSnapshot | null {
   }
 }
 
-function readTexts(
-  snapshot: RevisionSnapshot | null,
-  row: DestinationRow,
-): DestinationTexts | null {
+function readTexts(snapshot: RevisionSnapshot | null, row: DestinationRow): Texts | null {
   if (snapshot === null) return null;
   try {
     return textsOf(
@@ -170,25 +165,21 @@ function readTexts(
   }
 }
 
-function joined(read: readonly (DestinationTexts | null)[]): RequestTexts {
-  const texts = read.filter((entry) => entry !== null);
-  return {
-    complete: texts.length > 0 && texts.length === read.length,
-    content: texts.flatMap((entry) => entry.content),
-    settings: texts.flatMap((entry) => entry.settings),
-    hasSettings: texts.some((entry) => entry.hasSettings),
-  };
+function joined(read: readonly (Texts | null)[]): RequestTexts {
+  const channels = read.filter((entry) => entry !== null);
+  return { complete: channels.length > 0 && channels.length === read.length, channels };
 }
 
-export function memberWarnings({ complete, content, settings }: RequestTexts): MemberWarnings {
-  return { complete, ...contentWarnings([...content, ...settings]) };
+export function memberWarnings({ complete, channels }: RequestTexts): MemberWarnings {
+  const texts = channels.map(({ content, settings }) => [...content, ...settings]);
+  return { complete, ...contentWarnings(texts) };
 }
 
-export function reviewerWarnings({ complete, content, settings }: RequestTexts): ReviewerWarnings {
-  const unseen = contentWarnings(settings);
+export function reviewerWarnings({ complete, channels }: RequestTexts): ReviewerWarnings {
+  const unseen = contentWarnings(channels.map(({ settings }) => settings));
   return {
     complete,
-    ...contentWarnings(content),
+    ...contentWarnings(channels.map(({ content }) => content)),
     settings: isSuspicious(unseen) || unseen.links.length > 0,
   };
 }

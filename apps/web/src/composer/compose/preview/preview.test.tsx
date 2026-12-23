@@ -59,6 +59,20 @@ describe('network previews', () => {
     ]);
   });
 
+  it('lists what follows the post in order, without the empty ones', () => {
+    show('media-grid', {
+      replies: [
+        { label: 'Reply 1', text: 'More' },
+        { label: 'Reply 2', text: ' ' },
+        { label: 'First comment', text: 'Link' },
+      ],
+    });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Reply 1More'),
+      expect.stringContaining('First commentLink'),
+    ]);
+  });
+
   it('says there is nothing to show when the network has no card', () => {
     show('article');
     expect(screen.getByText('Nothing yet')).toBeDefined();

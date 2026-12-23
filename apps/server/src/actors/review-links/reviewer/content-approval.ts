@@ -162,7 +162,8 @@ function openRequest(request: RequestRow, known: Known): OpenRequest {
       toleranceMin: slot?.tolerance_min ?? null,
       creatorRequested:
         requestingUser(request) === voter.creatorId && !selfApprovalAllowed(policy, snapshot),
-      hasUnseenSettings: texts?.complete !== true || texts.hasSettings,
+      hasUnseenSettings:
+        texts?.complete !== true || texts.channels.some((channel) => channel.hasSettings),
       needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
       creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
       yourDecision: yourDecision(cast, voter),
