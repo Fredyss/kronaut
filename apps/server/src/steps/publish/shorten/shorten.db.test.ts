@@ -277,7 +277,7 @@ describe('the short links job', () => {
     await connectDub();
     const { id } = await destination(await scheduled(await draftWith(TEXT)));
     server.reply({ hang: true });
-    await expect(runJob(id, 50)).rejects.toThrow('2 short links are waiting for a retry');
+    await expect(runJob(id, 1000)).rejects.toThrow('2 short links are waiting for a retry');
     expect(server.calls).toHaveLength(1);
     const rows = await links(id);
     expect(rows.map((row) => row.state)).toEqual(['pending', 'pending']);
@@ -285,6 +285,9 @@ describe('the short links job', () => {
 
     server.reply({ body: dubLink('aaa', TARGET_A) }, { body: dubLink('bbb', TARGET_B) });
     await runJob(id);
+    const [cut, first, second] = server.calls.map((seen) => (seen.body as { url: string }).url);
+    expect(first).not.toBe(cut);
+    expect(second).toBe(cut);
     expect((await links(id)).map((row) => row.state)).toEqual(['ready', 'ready']);
   });
 });

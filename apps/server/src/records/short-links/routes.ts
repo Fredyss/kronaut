@@ -75,7 +75,7 @@ const shortenerUpdateRoute = defineRoute({
   response: ShortenerSchema,
   idempotency: true,
   summary: 'Change the link shortener',
-  description: `Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when the shortener changed during the key check. ${KEY_RULES}`,
+  description: `Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when, during the key check, it was replaced or its base URL changed and the request has no key. ${KEY_RULES}`,
   tags: ['short-links'],
 });
 
