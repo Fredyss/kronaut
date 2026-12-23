@@ -215,7 +215,7 @@ export const calendar_copy_cancel = /** @type {(inputs: Calendar_Copy_CancelInpu
 };
 
 export const calendar_copy_hint = /** @type {(inputs: Calendar_Copy_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This post is already published. Shift and the arrow keys offer a copy for another day, from today on.`)
+	return /** @type {LocalizedString} */ (`This post is already published. Shift and the arrow keys offer a copy for another day, today at the earliest.`)
 };
 
 export const calendar_copy_title = /** @type {(inputs: Calendar_Copy_TitleInputs) => LocalizedString} */ () => {

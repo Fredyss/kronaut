@@ -351,7 +351,7 @@ export const calendar_copy_cancel = /** @type {((inputs?: Calendar_Copy_CancelIn
 /**
 * | output |
 * | --- |
-* | "This post is already published. Shift and the arrow keys offer a copy for another day, from today on." |
+* | "This post is already published. Shift and the arrow keys offer a copy for another day, today at the earliest." |
 *
 * @param {Calendar_Copy_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

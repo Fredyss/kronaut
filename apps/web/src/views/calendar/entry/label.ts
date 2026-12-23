@@ -17,7 +17,8 @@ function channelOnNetwork(destination: EntryDestination, channels: Channels): st
 }
 
 function namesOf(list: readonly EntryDestination[], channels: Channels, locale: string): string {
-  return new Intl.ListFormat(locale).format(list.map((d) => channelOnNetwork(d, channels)));
+  const unique = [...new Map(list.map((d) => [d.accountId, d])).values()];
+  return new Intl.ListFormat(locale).format(unique.map((d) => channelOnNetwork(d, channels)));
 }
 
 export function customizedNote(entry: Entry, channels: Channels, locale: string): string | null {

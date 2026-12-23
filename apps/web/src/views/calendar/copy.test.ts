@@ -1,7 +1,7 @@
 import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it, vi } from 'vitest';
 import type { PostSummary } from '../../records/posts/queries.ts';
-import { copyable, copyOf, copyToDay, copyToSlot } from './copy.ts';
+import { copyable, copyByDays, copyOf, copyToDay, copyToSlot } from './copy.ts';
 import type { Entry } from './entry/entries.ts';
 
 const clock = vi.hoisted(() => ({ now: '2026-10-01T10:00:00Z' }));
@@ -61,6 +61,20 @@ describe('the time a copy gets', () => {
     const justOut = entry('2026-10-01T10:45:00Z', 'published');
     expect(copyToSlot(justOut, '2026-10-01T12', TZ)).toBeNull();
     expect(copyToSlot(justOut, '2026-10-01T11', TZ)).toBeNull();
+  });
+
+  it('steps from an old post to today, or tomorrow when today has no hour left', () => {
+    const old = entry('2026-09-14T17:30:00Z', 'published');
+    expect(copyByDays(old, 1, TZ)).toBe('2026-10-01T19:30:00');
+    expect(copyByDays(old, 7, TZ)).toBe('2026-10-01T19:30:00');
+    expect(copyByDays(old, -1, TZ)).toBeNull();
+    expect(copyByDays(MONDAY, 7, TZ)).toBe('2026-10-05T09:30:00');
+    clock.now = '2026-10-01T21:30:00Z';
+    try {
+      expect(copyByDays(old, 1, TZ)).toBe('2026-10-02T19:30:00');
+    } finally {
+      clock.now = '2026-10-01T10:00:00Z';
+    }
   });
 
   it('keeps the minutes in an hour slot', () => {

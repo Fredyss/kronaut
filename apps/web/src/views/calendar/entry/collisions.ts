@@ -23,9 +23,14 @@ function slotsByAccount<T extends Placed>(entries: readonly T[]): Iterable<Slot<
   return Map.groupBy(slots, ({ destination }) => destination.accountId).values();
 }
 
-function close<T extends Placed>(slot: Slot<T>, other: Slot<T> | undefined): boolean {
-  if (other === undefined || other.entry.post.id === slot.entry.post.id) return false;
-  return Math.abs(other.at - slot.at) < CLOSE_MS;
+// One post can use a channel twice with different publish types, so its own slots are skipped.
+function crowded<T extends Placed>(slots: readonly Slot<T>[], index: number, step: 1 | -1) {
+  const slot = slots[index];
+  if (slot === undefined) return false;
+  let at = index + step;
+  while (slots[at]?.entry.post.id === slot.entry.post.id) at += step;
+  const other = slots[at];
+  return other !== undefined && Math.abs(other.at - slot.at) < CLOSE_MS;
 }
 
 export function collisions<T extends Placed>(
@@ -36,7 +41,7 @@ export function collisions<T extends Placed>(
     slots.sort((a, b) => a.at - b.at);
     for (const [index, slot] of slots.entries()) {
       if (!PLANNED.has(slot.destination.state)) continue;
-      if (!close(slot, slots[index - 1]) && !close(slot, slots[index + 1])) continue;
+      if (!crowded(slots, index, -1) && !crowded(slots, index, 1)) continue;
       found.set(slot.entry, [...(found.get(slot.entry) ?? []), slot.destination]);
     }
   }

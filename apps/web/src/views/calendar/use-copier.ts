@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Temporal } from 'temporal-polyfill';
-import { type Copy, copyable, copyOf, copyToDay, copyToSlot } from './copy.ts';
+import { type Copy, copyable, copyByDays, copyOf, copyToDay, copyToSlot } from './copy.ts';
 import { type DragSource, isSlot } from './drag.ts';
 import type { Entry } from './entry/entries.ts';
 
@@ -12,8 +11,7 @@ export function useCopier(role: string, timeZone: string) {
     close: () => setCopy(null),
     allows: (entry: Entry) => copyable(role, entry),
     offerDays(entry: Entry, days: number): void {
-      const day = Temporal.PlainDate.from(entry.day).add({ days }).toString();
-      const local = copyToDay(entry, day, timeZone);
+      const local = copyByDays(entry, days, timeZone);
       if (local !== null) offer(entry, local);
     },
     source(entry: Entry): DragSource | null {

@@ -295,7 +295,7 @@
   "calendar_close": "Close to another post",
   "calendar_close_to": "Less than half an hour from another post on {channels}",
   "calendar_chip_note": "{label}. {note}",
-  "calendar_copy_hint": "This post is already published. Shift and the arrow keys offer a copy for another day, from today on.",
+  "calendar_copy_hint": "This post is already published. Shift and the arrow keys offer a copy for another day, today at the earliest.",
   "calendar_copy_title": "Duplicate this post?",
   "calendar_copy_body": "A published post can't be moved. You can make a copy for {when} and change it before you schedule it.",
   "calendar_copy_cancel": "Cancel"

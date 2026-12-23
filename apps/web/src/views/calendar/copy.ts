@@ -35,6 +35,19 @@ export function copyToDay(entry: Entry, key: string, timeZone: string): string |
   return hour === null ? null : day.toPlainDateTime({ hour }).toString();
 }
 
+// Most published posts are further back than one step, so a step forward lands on today at the earliest.
+export function copyByDays(entry: Entry, days: number, timeZone: string): string | null {
+  const day = Temporal.PlainDate.from(entry.day).add({ days });
+  const now = currentInstant().toZonedDateTimeISO(timeZone).toPlainDate();
+  if (days < 0 || Temporal.PlainDate.compare(day, now) > 0) {
+    return copyToDay(entry, day.toString(), timeZone);
+  }
+  return (
+    copyToDay(entry, now.toString(), timeZone) ??
+    copyToDay(entry, now.add({ days: 1 }).toString(), timeZone)
+  );
+}
+
 export function copyToSlot(entry: Entry, key: string, timeZone: string): string | null {
   if (key === slotKey(entry.day, entry.hour)) return null;
   const shown = { scheduleLocal: shownAt(entry, timeZone).toString(), scheduleTz: timeZone };

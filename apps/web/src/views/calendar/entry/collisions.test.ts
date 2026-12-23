@@ -46,6 +46,12 @@ describe('posts close together on one channel', () => {
     expect(closeOf([on('a', '09:00')], [on('b', '09:00')])).toEqual([]);
   });
 
+  it('looks past a second publish type of the same post', () => {
+    const twice = [on('a', '09:00'), on('a', '09:00', 'published')];
+    expect(closeOf(twice, [on('a', '09:10')])).toEqual(['a@09:00', 'a@09:10']);
+    expect(closeOf([...twice].reverse(), [on('a', '09:10')])).toEqual(['a@09:00', 'a@09:10']);
+  });
+
   it('marks a planned post after a published one, never the published one', () => {
     expect(closeOf([on('a', '09:00', 'published')], [on('a', '09:10')])).toEqual(['a@09:10']);
     const past = [on('a', '09:00', 'published')];
