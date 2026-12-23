@@ -222,6 +222,7 @@ INSERT INTO expected_definer VALUES
   ('auth_login_lookup(text)', true, false),
   ('auth_create_user(text,text,text,text,text)', true, false),
   ('auth_user_workspaces(uuid)', true, false),
+  ('auth_sponsored_grants(uuid)', true, false),
   ('workspace_member_profiles()', true, false),
   ('workspace_member_email(text)', true, false),
   ('provision_organization(text,text,text,text)', true, false),
@@ -524,6 +525,10 @@ SELECT pg_temp.must_fail('auth: workspace picker refuses another user',
   $$SELECT * FROM auth_user_workspaces('00000000-0000-7000-8000-000000000003')$$, 'KR006');
 SELECT pg_temp.must_fail('auth: workspace picker refuses a null user',
   $$SELECT * FROM auth_user_workspaces(NULL)$$, 'KR006');
+SELECT pg_temp.must_fail('auth: sponsored grants refuse another user',
+  $$SELECT * FROM auth_sponsored_grants('00000000-0000-7000-8000-000000000003')$$, 'KR006');
+SELECT pg_temp.must_fail('auth: sponsored grants refuse a null user',
+  $$SELECT * FROM auth_sponsored_grants(NULL)$$, 'KR006');
 SELECT pg_temp.must('auth: login lookup', (SELECT user_id FROM auth_login_lookup('b@x')) = :U2);
 SELECT pg_temp.must('auth: valid session', (SELECT user_id FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = :U2);
 SELECT pg_temp.must('auth: session tells how it was opened', (SELECT opened_with FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = 'password');

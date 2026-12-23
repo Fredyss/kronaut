@@ -30,6 +30,7 @@ import { systemRoutes } from './base/http/system-routes.ts';
 import type { ProviderRegistry } from './base/providers/providers.ts';
 import { postRoutes } from './flow/posts/routes.ts';
 import { endCover } from './flow/posts/schedule/standing-end.ts';
+import { accessReviewRoutes } from './identity/auth/access-review/review-routes.ts';
 import { authenticate } from './identity/auth/authenticate.ts';
 import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
 import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
@@ -107,6 +108,7 @@ function accountRoutes(deps: AuthDeps) {
     ...setupLinkRoutes(deps),
     ...setupRoutes(deps),
     ...secondFactorChangeRoutes(deps),
+    ...accessReviewRoutes(deps),
   ];
 }
 

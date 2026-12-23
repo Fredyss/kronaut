@@ -6,6 +6,7 @@ import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../../base/http/errors.ts';
 import { pathId } from '../../../base/http/params.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
+import { lockSponsor } from '../access-review/lock.ts';
 import { GRANT_HASH_KEY_VERSION, hashGrantToken, mintGrantToken } from '../grant.ts';
 import { type AccessIds, refused } from './input.ts';
 import { API_KEY, GRANT_COLUMNS, type ListedGrant } from './store.ts';
@@ -139,6 +140,7 @@ export async function createGrant(actor: GrantActor, input: NewGrant): Promise<C
   const { workspaceId } = actor;
   const minted = mintGrantToken();
   const row = await actor.ctx.tenant(async (trx) => {
+    await lockSponsor(trx, actor.userId);
     const created = await trx
       .insertInto('access_grants')
       .values({

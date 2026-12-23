@@ -1,0 +1,57 @@
+import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
+
+export const ACCESS_REVIEWED = 'user.access_reviewed';
+const CALLS_FOR_REVIEW = [
+  'user.password_changed',
+  'user.password_reset',
+  'user.second_factor_added',
+  'user.second_factor_replaced',
+  'user.second_factor_removed',
+  'cli.second_factor_cleared',
+] as const;
+
+// Access a thief had already begun can arrive this long after the change that locked them out.
+const LATE_MS = 2 * 60 * 1000;
+
+export interface SponsoredGrant {
+  readonly workspace_id: string;
+  readonly workspace_name: string;
+  readonly can_revoke: boolean;
+  readonly id: string;
+  readonly kind: 'api_key' | 'oauth';
+  readonly name: string;
+  readonly created_at: Date;
+}
+
+export async function sponsoredGrants(trx: TenantDb, userId: string): Promise<SponsoredGrant[]> {
+  const result = await sql<SponsoredGrant>`
+    select * from auth_sponsored_grants(${userId})`.execute(trx);
+  return result.rows;
+}
+
+function newest(trx: TenantDb, userId: string, kinds: readonly string[]) {
+  return trx
+    .selectFrom('security_events')
+    .select(['id', 'occurred_at'])
+    .where('user_id', '=', userId)
+    .where('kind', 'in', [...kinds])
+    .where(sql<boolean>`detail->>'first' is distinct from 'true'`)
+    .orderBy('id', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+}
+
+// Ids order an event and a grant by when they were written; a grant's created_at is when its transaction began.
+export async function accessReviewDue(trx: TenantDb, userId: string): Promise<boolean> {
+  const event = await newest(trx, userId, CALLS_FOR_REVIEW);
+  if (event === undefined) return false;
+  const until = event.occurred_at.getTime() + LATE_MS;
+  const reviewed = await newest(trx, userId, [ACCESS_REVIEWED]);
+  const since = reviewed !== undefined && reviewed.id > event.id ? reviewed : null;
+  if (since !== null && since.occurred_at.getTime() >= until) return false;
+  const grants = await sponsoredGrants(trx, userId);
+  return grants.some(
+    (grant) => grant.created_at.getTime() <= until && (since === null || grant.id > since.id),
+  );
+}
