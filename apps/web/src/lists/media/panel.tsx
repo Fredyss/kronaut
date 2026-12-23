@@ -1,4 +1,5 @@
 import { Button, trapTab } from '@kronaut/ui';
+import { Link } from '@tanstack/react-router';
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { Icon } from '../../base/ui/icon.tsx';
@@ -12,6 +13,7 @@ import { type AssetActions, useAssetActions } from './use-asset-actions.ts';
 interface PanelProps {
   readonly workspaceId: string;
   readonly asset: LibraryAsset;
+  readonly canDraft: boolean;
   readonly onMakeAgain: (() => void) | null;
   onClose(): void;
 }
@@ -77,7 +79,28 @@ function useDialogFocus(panel: RefObject<HTMLDivElement | null>, onClose: () => 
   }, [onClose]);
 }
 
-export function AssetPanel({ workspaceId, asset, onMakeAgain, onClose }: PanelProps) {
+function UseImage({ asset, canDraft, onMakeAgain }: Omit<PanelProps, 'workspaceId' | 'onClose'>) {
+  const usable = canDraft && asset.kind === 'image' && asset.state === 'ready';
+  if (!usable && onMakeAgain === null) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {usable ? (
+        <Button asChild size="sm">
+          <Link to="/compose" search={{ image: asset.id }}>
+            {mediaText.media_create_post()}
+          </Link>
+        </Button>
+      ) : null}
+      {onMakeAgain === null ? null : (
+        <Button size="sm" variant="outline" onClick={onMakeAgain}>
+          {mediaText.media_brand_again()}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function AssetPanel({ workspaceId, asset, canDraft, onMakeAgain, onClose }: PanelProps) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const actions = useAssetActions(workspaceId, asset.id, onClose);
@@ -106,11 +129,7 @@ export function AssetPanel({ workspaceId, asset, onMakeAgain, onClose }: PanelPr
         <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
           <Preview asset={asset} iconClassName="size-12" alt={asset.altText ?? ''} whole />
         </div>
-        {onMakeAgain === null ? null : (
-          <Button size="sm" variant="outline" className="self-start" onClick={onMakeAgain}>
-            {mediaText.media_brand_again()}
-          </Button>
-        )}
+        <UseImage asset={asset} canDraft={canDraft} onMakeAgain={onMakeAgain} />
         <Details asset={asset} />
         <AltTextForm key={asset.altText ?? ''} asset={asset} actions={actions} />
         <AiLabel asset={asset} actions={actions} />

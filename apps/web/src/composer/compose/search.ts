@@ -5,6 +5,7 @@ export interface SlotSearch {
 
 export interface ComposeSearch extends SlotSearch {
   readonly post?: string;
+  readonly image?: string;
 }
 
 export interface PostSearch {
@@ -19,6 +20,7 @@ declare module '@tanstack/react-router' {
 }
 
 const POST_ID = /^post_[0-9a-hjkmnp-tv-z]{26}$/;
+const MEDIA_ID = /^media_[0-9a-hjkmnp-tv-z]{26}$/;
 const LOCAL_MINUTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const ZONE_MAX = 64;
 
@@ -45,8 +47,10 @@ export function slotSearch(search: Record<string, unknown>): SlotSearch {
 }
 
 export function composeSearch(search: Record<string, unknown>): ComposeSearch {
-  const { post } = search;
-  return { ...slotSearch(search), ...(isPostId(post) ? { post } : {}) };
+  const { post, image } = search;
+  const slot = slotSearch(search);
+  if (isPostId(post)) return { ...slot, post };
+  return typeof image === 'string' && MEDIA_ID.test(image) ? { ...slot, image } : slot;
 }
 
 export function postSearch({ compose }: Record<string, unknown>): PostSearch {

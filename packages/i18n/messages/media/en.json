@@ -122,5 +122,6 @@
   "media_brand_made": "The image is in the media library.",
   "media_brand_text_missing": "Write something here.",
   "media_brand_pick": "Choose a brand",
-  "media_brand_gone": "The brand of this image is archived or has no style any more. Choose the brand the new image is for."
+  "media_brand_gone": "The brand of this image is archived or has no style any more. Choose the brand the new image is for.",
+  "media_create_post": "Create post with this image"
 }

@@ -4,6 +4,7 @@
 
 - The style of a brand: logo for light and dark backgrounds, four colors, two fonts, the layouts it uses, the tone, and an example image that follows every change.
 - Making an image in the media library from a layout, with a live preview, and making one again with a change.
+- Starting a post with an image from the library.
 
 ## How a user gets there
 
@@ -15,6 +16,7 @@
 - Adds a brand, uploads a logo drawn in the browser, checks the example image and saves the style.
 - Makes a headline image from it and checks that its panel opens with the texts as alt text.
 - Makes it again with another headline.
+- Starts a new post with that image from its panel.
 
 ## Gotchas
 

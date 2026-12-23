@@ -1,5 +1,5 @@
+import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as mediaEn from '@kronaut/i18n/media/messages/en';
-import * as en from '@kronaut/i18n/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { type Drive, type DriveContext, url } from './support.ts';
@@ -97,9 +97,21 @@ export const brandImages: Drive = {
           }),
         ).toHaveValue(headline(ctx));
         await makeImage(page, changed(ctx));
+      },
+    },
+    {
+      name: 'Start a post with it',
+      run: async (page, ctx) => {
         await panel(page)
-          .getByRole('button', { name: en.dialog_close({}) })
+          .getByRole('link', { name: mediaEn.media_create_post({}) })
           .click();
+        await expect(page).toHaveURL(/\/compose\?image=media_/);
+        await expect(
+          page.getByRole('textbox', { name: composeEn.compose_alt_text_label({ position: 1 }) }),
+        ).toHaveValue(`${changed(ctx)}.`);
+        await expect(
+          page.getByRole('textbox', { name: composeEn.compose_text_label({}), exact: true }),
+        ).toBeVisible();
       },
     },
   ],

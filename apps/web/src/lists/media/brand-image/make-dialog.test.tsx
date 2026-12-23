@@ -111,6 +111,20 @@ describe('making a brand image', () => {
     });
   });
 
+  it('starts a post with a library image, for roles that draft', async () => {
+    mountMedia();
+    const [tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
+    fireEvent.click(tile as HTMLElement);
+    const link = await screen.findByRole('link', { name: 'Create post with this image' });
+    expect(link.getAttribute('href')).toBe('/compose?image=media_photo');
+    cleanup();
+    mountMedia({ role: 'viewer' });
+    const [seen] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
+    fireEvent.click(seen as HTMLElement);
+    await screen.findByRole('dialog', { name: 'Image' });
+    expect(screen.queryByRole('link', { name: 'Create post with this image' })).toBeNull();
+  });
+
   it('offers no second make for an image that wasn’t made from a layout', async () => {
     mountMedia();
     const [tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });

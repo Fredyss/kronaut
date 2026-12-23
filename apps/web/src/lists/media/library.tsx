@@ -103,6 +103,7 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
         <AssetPanel
           workspaceId={workspaceId}
           asset={open}
+          canDraft={canMake}
           onClose={() => setOpenId(null)}
           onMakeAgain={
             canMake && open.brandImage

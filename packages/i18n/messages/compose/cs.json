@@ -202,5 +202,6 @@
   "compose_out_unset": "Čas zatím není vybraný",
   "compose_consent_first": "Nejdřív dokončete nastavení pro TikTok",
   "compose_copy_unchanged": "Tato změna se netýká: {channels}. Přizpůsobený obsah zůstává, jak je.",
-  "compose_copy_behind": "Obsah v záložce Všechny kanály se od poslední úpravy této verze změnil. Zkontrolujte, jestli je tato verze pořád aktuální."
+  "compose_copy_behind": "Obsah v záložce Všechny kanály se od poslední úpravy této verze změnil. Zkontrolujte, jestli je tato verze pořád aktuální.",
+  "compose_start_image_failed": "Obrázek se nepodařilo přidat. Možná byl smazán."
 }
