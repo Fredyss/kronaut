@@ -6,6 +6,7 @@ import { dequeuePublish } from '../../infrastructure/jobs/jobs.ts';
 import { APPROVAL_UNBOUND } from '../../policy/approval-policy/scheduling-permission/bindings.ts';
 import { standingParties } from '../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../records/notifications/write.ts';
+import { failRefusedItem } from './chain-step.ts';
 import { liveDestinations } from './live.ts';
 import { auditTransition, type DestinationRef, transition } from './transition.ts';
 import { UNFROZEN } from './unfrozen.ts';
@@ -14,6 +15,7 @@ export interface CoverDestination {
   readonly ref: DestinationRef;
   readonly provider: string;
   readonly standingId: string;
+  readonly waited: string | null;
 }
 
 export type CoverCause =
@@ -72,6 +74,7 @@ export async function endDestinationCover(
   const live = await isLive(trx, ref, cause);
   const change = live ? BLOCKED : VOIDED;
   await transition(trx, ref, { ...change, set: live ? {} : VOIDED_RESET[cause.kind] });
+  if (live) await failRefusedItem(trx, ref, destination.waited);
   await recordEnd(trx, destination, change, cause);
   await notifyStanding(trx, {
     workspaceId: ref.workspaceId,

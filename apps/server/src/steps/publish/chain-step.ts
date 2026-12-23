@@ -91,6 +91,15 @@ export async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promis
     .execute();
 }
 
+// Every other wait leaves the item in flight, so sending it again needs a person's acknowledgement.
+export async function failRefusedItem(
+  trx: TenantDb,
+  job: DestinationJob,
+  waited: string | null,
+): Promise<void> {
+  if (waited === 'rate_limited') await failUnsentItem(trx, job);
+}
+
 export async function currentLaterItem(
   trx: TenantDb,
   job: DestinationJob,

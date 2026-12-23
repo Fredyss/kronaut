@@ -58,7 +58,7 @@ export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void
     const ref = destinationRef(workspaceId, postId, row, row.frozen_post_version);
     const state = await endDestinationCover(
       trx,
-      { ref, provider: row.provider, standingId },
+      { ref, provider: row.provider, standingId, waited: row.state_reason },
       cause,
     );
     if (state === 'draft') voided.push(row.id);

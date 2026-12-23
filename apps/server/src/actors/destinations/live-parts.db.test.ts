@@ -234,15 +234,16 @@ describe('sending the rest of a live post later', () => {
       await settle(target, `state = 'unconfirmed', state_reason = 'verify_inconclusive'`);
       const { version } = await destination(target.post);
       const at = { mode: 'instant', scheduleLocal: inMinutes(120), scheduleTz: TZ };
-      const body = { ...at, acknowledgeDuplicate: true };
-      return (by: Auth) => act({ ...target, version }, 'send-again', body, by);
+      return (by: Auth, more = {}) =>
+        act({ ...target, version }, 'send-again', { ...at, ...more }, by);
     };
-    await ok(await (await again(false))(auth));
+    const unasked = await (await again(false))(auth);
+    expect(unasked.status).toBe(422);
     const send = await again(true);
     const refused = await send(auth);
     expect(refused.status).toBe(409);
     expect((await errorOf(refused)).code).toBe('conflict');
-    await ok(await send(ownerAuth));
+    await ok(await send(ownerAuth, { acknowledgeDuplicate: true }));
   });
 
   it('keeps the post from being deleted until the rest is canceled', async () => {
@@ -286,19 +287,19 @@ describe('sending the rest of a live post later', () => {
   });
 });
 
-describe('canceling the rest', () => {
-  async function partsOf(target: InState) {
-    const rows = await owner.withActor(SYSTEM, (trx) =>
-      trx
-        .selectFrom('destination_items')
-        .select('state')
-        .where('destination_id', '=', target.destinationId)
-        .orderBy('position')
-        .execute(),
-    );
-    return rows.map((row) => row.state);
-  }
+async function partsOf(target: InState) {
+  const rows = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('destination_items')
+      .select('state')
+      .where('destination_id', '=', target.destinationId)
+      .orderBy('position')
+      .execute(),
+  );
+  return rows.map((row) => row.state);
+}
 
+describe('canceling the rest', () => {
   it('drops a waiting part at once', async () => {
     const target = await live(await scheduledPost(), 'waiting');
     const post = await ok(await act(target, 'cancel'));
@@ -353,22 +354,76 @@ describe('canceling the rest', () => {
 });
 
 describe('a revoke while a part waits', () => {
-  it.each(['standing approval', 'key'])('stops it at once when the %s is revoked', async (what) => {
-    const key = await newKey();
+  async function grantStanding(grantId: string) {
     const granted = await call('POST', 'standing-approvals', ownerAuth, {
-      grantId: key.id,
+      grantId,
       channelId: accountA,
       windowEnd: Temporal.Now.instant().add({ hours: 72 }).toString(),
     });
     expect(granted.status).toBe(201);
-    const standing = (await granted.json()) as { id: string };
+    return (await granted.json()) as { id: string };
+  }
+
+  async function covered() {
+    const key = await newKey();
+    const standing = await grantStanding(key.id);
     const target = await live(await scheduledPost(key.auth), 'waiting');
-    const path = what === 'key' ? `grants/${key.id}` : `standing-approvals/${standing.id}`;
-    expect((await call('POST', `${path}/revoke`, ownerAuth)).status).toBe(204);
-    expect(await destination(target.post)).toMatchObject({
-      state: 'blocked',
-      state_reason: 'policy_denied',
-    });
+    const revoke = async (what: string) => {
+      const path = what === 'key' ? `grants/${key.id}` : `standing-approvals/${standing.id}`;
+      expect((await call('POST', `${path}/revoke`, ownerAuth)).status).toBe(204);
+      expect(await destination(target.post)).toMatchObject({
+        state: 'blocked',
+        state_reason: 'policy_denied',
+      });
+    };
+    return { key, target, revoke };
+  }
+
+  function sending(target: InState) {
+    return owner.withActor(SYSTEM, (trx) =>
+      sql`update destination_items set state = 'sending', send_started_at = now()
+           where destination_id = ${target.destinationId} and position = 1`.execute(trx),
+    );
+  }
+
+  it.each(['standing approval', 'key'])('stops it at once when the %s is revoked', async (what) => {
+    const { target, revoke } = await covered();
+    await revoke(what);
     expect(await jobRunAt(target.destinationId)).toBeUndefined();
+  });
+
+  it.each(['standing approval', 'key'])(
+    'fails a part the rate limit refused when the %s is revoked',
+    async (what) => {
+      const { target, revoke } = await covered();
+      await settle(target, `state_reason = 'rate_limited'`);
+      await sending(target);
+      await revoke(what);
+      expect(await partsOf(target)).toEqual(['confirmed', 'failed']);
+    },
+  );
+
+  it('lets the key send a refused part again under a new standing approval', async () => {
+    const { key, target, revoke } = await covered();
+    await settle(target, `state_reason = 'rate_limited'`);
+    await sending(target);
+    await revoke('standing approval');
+    await grantStanding(key.id);
+    const { version } = await destination(target.post);
+    await ok(await sendRest({ ...target, version }, 120, key.auth));
+  });
+
+  it('keeps a part in flight that may be live', async () => {
+    const { target, revoke } = await covered();
+    await settle(target, `state_reason = 'transient_error'`);
+    await sending(target);
+    await revoke('key');
+    expect(await partsOf(target)).toEqual(['confirmed', 'sending']);
+    const { version } = await destination(target.post);
+    const refused = await sendRest({ ...target, version }, null);
+    expect(refused.status).toBe(422);
+    expect((await errorOf(refused)).details).toContainEqual(
+      expect.objectContaining({ code: 'duplicate_risk' }),
+    );
   });
 });

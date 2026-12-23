@@ -70,7 +70,7 @@ export async function stopWaitingPart(
   const { standing_approval_id: standingId, provider } = waiting;
   if (standingId !== null && (waiting.cover_revoked || waiting.scheduler_gone)) {
     const cause = { kind: 'claim', mainConfirmed: true } as const;
-    await endDestinationCover(trx, { ref, provider, standingId }, cause);
+    await endDestinationCover(trx, { ref, provider, standingId, waited: null }, cause);
     return true;
   }
   return waiting.scheduler_gone ? await stop(BLOCKED) : false;
