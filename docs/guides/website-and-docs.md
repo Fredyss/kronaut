@@ -24,8 +24,9 @@ Keep the app's host from Self-hosting. On a new install, any name directly under
 
 ## What the container does
 
-- It serves files and nothing else: no secrets, no database, no way out to the internet. It shares a network only with `cloudflared`.
-- The folders are mounted read-only, so changed files are live as soon as they are in the folder, for example after a `git pull`. After a change to `infra/compose/sites/nginx.conf`, run `docker compose restart sites`.
+- It serves files and nothing else: no secrets, no database, no way out to the internet. It shares a network only with `cloudflared`. The [firewall step](self-hosting.md#firewall-recommended) keeps it away from the server's own services too.
+- The folders are mounted read-only, so changed files are live as soon as they are in the folder, for example after a `git pull`. Change the files inside the folder; if you delete or replace the folder itself, run `docker compose restart sites`, or that site answers 404. After a change to `infra/compose/sites/nginx.conf`, run `docker compose restart sites`.
 - `/guide` answers with `guide.html` or the `guide/` folder. An unknown address gets the folder's `404.html`. The top-level `README.md` and files whose name starts with a dot are never served.
+- Files leave the container uncompressed. Cloudflare compresses text for visitors.
 - Browsers keep `/img/` and `/vid/` for a week and `.woff2` fonts for a year, so give a changed one a new name. Everything else is checked again on each visit.
 - The security policy allows scripts, styles, images, media, fonts and requests from the same host only: no inline scripts or styles, no third-party assets and no forms. A site that needs more changes `Content-Security-Policy` in `nginx.conf`.
