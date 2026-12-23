@@ -142,6 +142,12 @@ async function storeVerified(
   }
 }
 
+// Two videos can open on the same picture, and a rendition's storage key is unique.
+function ownPosterKey(job: MediaJob, posterSha256: Buffer): string {
+  const digest = createHash('sha256').update(job.id).update(posterSha256).digest();
+  return storageKey(job.workspaceId, digest);
+}
+
 async function convert(deps: MediaProcessDeps, job: MediaJob, key: string, final: boolean) {
   const dir = deps.staging.directory(key);
   const source = join(dir, 'source');
@@ -161,7 +167,7 @@ async function convert(deps: MediaProcessDeps, job: MediaJob, key: string, final
     sha256: createHash('sha256').update(poster).digest(),
     bytes: poster.byteLength,
   };
-  const posterKey = storageKey(job.workspaceId, posterHash.sha256);
+  const posterKey = ownPosterKey(job, posterHash.sha256);
   await storeVerified(deps.store, posterKey, poster, posterHash);
   return {
     key: masterKey,

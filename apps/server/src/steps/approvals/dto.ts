@@ -5,7 +5,8 @@ import { iso, plainLocal } from '../../base/http/time.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { consentSchemaOf } from '../../policy/approval-policy/consent/consent-settings.ts';
 import {
-  loadRequestWarnings,
+  loadRequestTexts,
+  memberWarnings,
   RequestWarningsSchema,
 } from '../../records/frozen-content/warnings.ts';
 import { isOwnRequest, requesterSponsor } from './requester.ts';
@@ -155,9 +156,10 @@ export async function readRequests(
     rows.map((row) => row.id),
   );
   const open = rows.filter((row) => row.state === 'open').map((row) => row.id);
-  const warnings = await loadRequestWarnings(trx, workspaceId, open);
-  return rows.map((row) =>
-    ApprovalRequestSchema.parse({
+  const texts = await loadRequestTexts(trx, workspaceId, open);
+  return rows.map((row) => {
+    const read = texts.get(row.id);
+    return ApprovalRequestSchema.parse({
       id: encodePublicId('approvalRequest', row.id),
       state: row.state,
       voidReason: row.void_reason,
@@ -185,9 +187,9 @@ export async function readRequests(
           userId: d.user_id === null ? null : encodePublicId('user', d.user_id),
           createdAt: iso(d.created_at),
         })),
-      warnings: warnings.get(row.id)?.member ?? null,
-    }),
-  );
+      warnings: read === undefined ? null : memberWarnings(read),
+    });
+  });
 }
 
 export async function readRequest(

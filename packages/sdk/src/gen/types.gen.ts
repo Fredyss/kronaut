@@ -7361,7 +7361,6 @@ export type WebhooksUpdateResponses = {
         id: string;
         previousSecretExpiresAt: string | null;
         updatedAt: string;
-        url: string;
     };
 };
 
