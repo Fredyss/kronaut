@@ -53,6 +53,7 @@ const LAZY = {
   'workspace app settings route JS': ['settings-workspace-apps', '40 KB'],
   'webhook settings route JS': ['integrations-webhooks', '40 KB'],
   'API key settings route JS': ['integrations-api-keys', '40 KB'],
+  'assistant settings route JS': ['settings-assistant', '40 KB'],
   'system settings route JS': ['system', '40 KB'],
   'analytics route JS': ['analytics', '40 KB'],
   'review route JS': ['review', '40 KB'],
