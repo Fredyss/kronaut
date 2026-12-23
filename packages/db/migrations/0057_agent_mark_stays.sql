@@ -35,6 +35,11 @@ BEGIN
   RETURN NEW;
 END $$;
 
+-- trg_dest_guard marks a grant's other changes to a channel, but not whether the post goes out by itself.
+CREATE TRIGGER trg_agent_dirty AFTER UPDATE OF delivery_mode ON post_destinations
+  FOR EACH ROW WHEN (NEW.delivery_mode IS DISTINCT FROM OLD.delivery_mode)
+  EXECUTE FUNCTION trg_mark_agent_dirty();
+
 ALTER TABLE post_destinations ADD COLUMN agent_mark_exempt boolean NOT NULL DEFAULT false;
 
 UPDATE posts p SET agent_dirty = true

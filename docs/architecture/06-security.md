@@ -108,7 +108,7 @@
 
 - **Agent taint:** `app.actor` → trigger → `posts.agent_dirty`.
   - The mark is for good and covers the whole post (ADR-0100): `trg_agent_dirty_guard` refuses any clear, and `clone.ts` passes it to duplicates, repeats and evergreen copies. A grant that only asks for an approval or schedules doesn't set it.
-  - Every revision of a marked post is tainted, and each of its destinations is `agent_authored`, so `agent_content` when scheduled. One exception: a destination that had left draft when migration 0057 ran (`agent_mark_exempt`) keeps its unmarked content until it goes back to draft or changes.
+  - Every revision of a marked post is tainted, and each of its destinations is `agent_authored`, so `agent_content` when scheduled. One exception: a destination that had left draft when migration 0057 ran (`agent_mark_exempt`) keeps its unmarked content until it goes back to draft or changes. A reschedule goes through draft, so it ends the exemption too.
   - `CHECK agent_content → approval_required`.
   - No change by a person launders agent content, a full rewrite included.
 - **MCP tools (ADR-0072, ADR-0086):** `get_brand_context`, `list_channels`, `list_account_groups`, `draft_campaign`, `update_draft`, `add_media_from_url`, `validate_draft`, `preview_post`, `request_approval`, `schedule_approved_post`, `get_publish_status`, `cancel_scheduled_post`, `get_post_metrics`, `list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`.

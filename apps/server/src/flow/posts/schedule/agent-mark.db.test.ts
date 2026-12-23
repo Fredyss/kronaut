@@ -108,6 +108,15 @@ function toAccount(accountId: string, more: object = {}) {
   return { accountId, publishType: 'post', ...more };
 }
 
+async function markedByTheMigration(post: PostDto, exempt: boolean): Promise<void> {
+  await owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await sql`update posts set agent_dirty = true where id = ${internal(post.id)}`.execute(trx);
+    await sql`update post_destinations set agent_mark_exempt = ${exempt}
+      where post_id = ${internal(post.id)}`.execute(trx);
+  });
+}
+
 const PERSONS_CHANGES: readonly (readonly [string, () => object])[] = [
   ['rewrites the text', () => ({ items: [{ doc: doc('Prepísané') }] })],
   [
@@ -142,7 +151,23 @@ describe('a rejected agent post still needs an approval (ADR-0100)', () => {
   });
 });
 
+it('marks a person’s post when a key makes it publish by itself', async () => {
+  const destinations = [toAccount(accountA, { deliveryMode: 'reminder' })];
+  const post = await create(ownerAuth, { ...draft(), destinations });
+  const changed = await patched(post, { destinations: [toAccount(accountA)] }, key);
+  expect(await marked(changed)).toBe(true);
+  await expectApprovalNeeded(await rejected(changed, key));
+});
+
 describe('a key that writes nothing', () => {
+  it('leaves a person’s post unmarked when it removes a channel', async () => {
+    const destinations = [toAccount(accountA), toAccount(accountB)];
+    const post = await create(ownerAuth, { ...draft(), destinations });
+    expect(await marked(await patched(post, { destinations: [toAccount(accountA)] }, key))).toBe(
+      false,
+    );
+  });
+
   it('leaves a person’s post unmarked when it asks for an approval', async () => {
     const post = await rejected(await create(ownerAuth, draft()), key);
     expect(await marked(post)).toBe(false);
@@ -180,17 +205,27 @@ describe('an agent post approved for a fixed time', () => {
   );
 });
 
+it('needs an approval when a channel scheduled before the mark became lasting is moved', async () => {
+  const slot = { scheduleLocal: inTwoDays(), scheduleTz: TZ };
+  const created = await create(ownerAuth, draft());
+  const response = await scheduleCall(created, { mode: 'instant', ...slot });
+  const post = (await response.json()) as PostDto;
+  await markedByTheMigration(post, true);
+  const move = { ...slot, scheduleLocal: slot.scheduleLocal.replace('T09', 'T10') };
+  const moved = await call('POST', `posts/${post.id}/reschedule`, ownerAuth, {
+    expectedVersion: (await fetched(post)).version,
+    ...move,
+  });
+  expect(moved.status).toBe(403);
+  expect(await errorOf(moved)).toMatchObject({ code: 'approval_required' });
+});
+
 describe('a channel that had failed before the mark became lasting', () => {
   async function failedBeforeTheMigration(exempt: boolean) {
     const post = await scheduled(await create(ownerAuth, draft()));
     const destinationId = await internalDestination(post);
     await moveTo(destinationId, 'failed');
-    await owner.withActor(SYSTEM, async (trx) => {
-      await sql`set local session_replication_role = replica`.execute(trx);
-      await sql`update posts set agent_dirty = true where id = ${internal(post.id)}`.execute(trx);
-      await sql`update post_destinations set agent_mark_exempt = ${exempt}
-        where id = ${destinationId}`.execute(trx);
-    });
+    await markedByTheMigration(post, exempt);
     const { version } = await destinationRow(destinationId);
     const publicId = post.destinations[0]?.id ?? '';
     return { post, destinationId, publicId, version };
