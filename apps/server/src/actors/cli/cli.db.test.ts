@@ -10,6 +10,7 @@ import { createHttpApp, deriveHttpKeys } from '../../base/http/pipeline/kernel.t
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { authRoutes } from '../../identity/auth/routes.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
+import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { release, restoreComplete } from './instance.ts';
 import { createOwner, resetPassword, type UserCommandDeps } from './users.ts';
 
@@ -29,6 +30,7 @@ const logLines: string[] = [];
 beforeAll(async () => {
   test = await startTestDatabase();
   owner = createDatabase({ connectionString: test.ownerUrl });
+  await installJobQueue(test.ownerUrl, owner);
   db = createDatabase({ connectionString: test.appUrl });
   operator = createDatabase({ connectionString: test.operatorUrl });
   const keys = deriveHttpKeys(randomBytes(32));

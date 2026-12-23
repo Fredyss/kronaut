@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { keyringFromEnv } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient } from '@kronaut/egress';
-import { createMailer, type Mailer } from '@kronaut/egress/smtp';
+import type { Mailer } from '@kronaut/egress/smtp';
 import { createLocalStore, deriveMediaSigningKey } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
@@ -29,11 +29,12 @@ import { createHttpApp, deriveHttpKeys, type HttpDeps } from './base/http/pipeli
 import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
 import { cronItems, cronTaskList, cronTasks } from './cron.ts';
+import { securityNoticeTask } from './identity/auth/security-notice.ts';
 import { type Heartbeat, startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
 import { type LockSweep, openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
-import { emailDeps } from './records/notifications/email.ts';
+import { emailDeps, mailerFor } from './records/notifications/email.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
 import { flagAccount } from './steps/publish/incidents.ts';
 import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
@@ -193,6 +194,7 @@ async function startWorker(boot: Boot): Promise<void> {
       [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http: importHttp, logger }),
       [JOBS.metaLifecycle]: metaLifecycleTask({ db, logger }),
       [JOBS.shortLinks]: shortLinksTask(publishing),
+      [JOBS.securityNotice]: securityNoticeTask({ db, mailer: state.mailer, logger }),
     },
     parsedCronItems: cronItems(email !== null),
   });
@@ -240,12 +242,7 @@ async function startApi(boot: Boot): Promise<void> {
     ...(config.webDir === null ? {} : { web: loadWebApp(config.webDir, config.mediaUrl) }),
   };
   // Review link invites and codes go out while the request waits, so the API process has a mailer of its own.
-  state.apiMailer =
-    config.smtp === null
-      ? null
-      : createMailer(config.smtp, {
-          onFailure: (failure) => logger.warn({ smtp: failure }, 'smtp send failed'),
-        });
+  state.apiMailer = mailerFor(config.smtp, logger);
   const store = createLocalStore(join(config.dataDir, 'media'));
   const staging = stagingIn(config.dataDir);
   const signer = createMediaSigner({

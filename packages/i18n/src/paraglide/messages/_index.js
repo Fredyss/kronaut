@@ -322,6 +322,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
+/** @typedef {{}} Password_Notice_BodyInputs */
+/** @typedef {{}} Password_Notice_ExpectedInputs */
+/** @typedef {{}} Password_Notice_SubjectInputs */
+/** @typedef {{}} Password_Notice_UnexpectedInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
@@ -5348,6 +5352,66 @@ export const password_min_length = /** @type {((inputs: Password_Min_LengthInput
 	if (locale === "sk") return __sk.password_min_length(inputs)
 	if (locale === "cs") return __cs.password_min_length(inputs)
 	return __en.password_min_length(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The password for your Kronaut account was changed, and your other sessions were signed out." |
+*
+* @param {Password_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const password_notice_body = /** @type {((inputs?: Password_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.password_notice_body(inputs)
+	if (locale === "cs") return __cs.password_notice_body(inputs)
+	return __en.password_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, you don't need to do anything." |
+*
+* @param {Password_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const password_notice_expected = /** @type {((inputs?: Password_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.password_notice_expected(inputs)
+	if (locale === "cs") return __cs.password_notice_expected(inputs)
+	return __en.password_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your Kronaut password was changed" |
+*
+* @param {Password_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const password_notice_subject = /** @type {((inputs?: Password_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.password_notice_subject(inputs)
+	if (locale === "cs") return __cs.password_notice_subject(inputs)
+	return __en.password_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, ask the person who runs this Kronaut for a password reset link right away." |
+*
+* @param {Password_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const password_notice_unexpected = /** @type {((inputs?: Password_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.password_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.password_notice_unexpected(inputs)
+	return __en.password_notice_unexpected(inputs)
 });
 /**
 * | output |
