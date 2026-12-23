@@ -332,6 +332,7 @@
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
+/** @typedef {{}} Password_UnchangedInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
 /** @typedef {{}} Post_Action_EditInputs */
@@ -1911,6 +1912,10 @@ export const password_min_length = /** @type {(inputs: Password_Min_LengthInputs
 
 export const password_too_long = /** @type {(inputs: Password_Too_LongInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Heslo je příliš dlouhé.`)
+};
+
+export const password_unchanged = /** @type {(inputs: Password_UnchangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tohle je vaše současné heslo. Zvolte si jiné.`)
 };
 
 export const post_action_delete = /** @type {(inputs: Post_Action_DeleteInputs) => LocalizedString} */ () => {

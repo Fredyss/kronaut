@@ -9,7 +9,7 @@ import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
 import { recordEvent, requireSession } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
-import { checkPassword, hashPassword } from './password.ts';
+import { hashPassword, replacementProblem } from './password.ts';
 import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
 import { passwordBinding, RESET_TOKEN_MAX_LENGTH, verifyResetToken } from './reset-token.ts';
 import { readTotpState } from './second-factor/account.ts';
@@ -95,7 +95,7 @@ function bindPasswordReset(deps: AuthDeps) {
       if (user === undefined || !passwordBinding(user.password_hash).equals(verified.binding)) {
         throw new HttpError('invalid_request', INVALID_RESET_LINK);
       }
-      const problem = checkPassword(body.password);
+      const problem = await replacementProblem(user.password_hash, body.password);
       if (problem !== null) {
         throw new HttpError('unprocessable', 'The password does not meet the policy.', {
           details: [{ path: 'password', code: problem }],

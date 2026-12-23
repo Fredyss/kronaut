@@ -22,13 +22,15 @@ RETURNS TABLE (user_id uuid, email text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT u.id, u.email FROM users u
    WHERE u.erased_at IS NULL AND u.totp_secret_ciphertext IS NULL
-     AND EXISTS (SELECT 1 FROM memberships m
-                  WHERE m.user_id = u.id AND (m.role IN ('owner','admin','editor') OR m.can_approve))
+     AND EXISTS (SELECT 1 FROM memberships m JOIN workspaces w ON w.id = m.workspace_id
+                  WHERE m.user_id = u.id AND w.deletion_requested_at IS NULL
+                    AND (m.role IN ('owner','admin','editor') OR m.can_approve))
    ORDER BY u.email_normalized
 $$;
 
 -- False means refused, with nothing changed: someone who knows the password was guessing codes, and a clear would
--- leave the account on that password alone. Ids order the events, because each is written under this same row lock.
+-- leave the account on that password alone. Ids order the events: each is written under this same row lock, and
+-- uuidv7() reads the clock then, so only a clock set back could turn two of them round.
 CREATE FUNCTION second_factor_clear(p_user uuid)
 RETURNS boolean
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$

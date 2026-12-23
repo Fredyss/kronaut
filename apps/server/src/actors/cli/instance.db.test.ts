@@ -1,4 +1,6 @@
+import { execFile } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { type RawBuilder, sql } from 'kysely';
@@ -15,6 +17,7 @@ import { restoreComplete } from './instance.ts';
 import { migrationSql, olderMarkRestored } from './testing.ts';
 
 const CLI = { kind: 'cli' } as const;
+const CLI_PATH = join(import.meta.dirname, '../../cli.ts');
 
 let test: TestDatabase;
 let owner: Database;
@@ -82,5 +85,41 @@ describe('kronaut restore-complete', () => {
     await rows(sql.raw(await migrationSql('second_factor_recovery')));
     await restoreComplete({ db: operator, logger });
     expect(await anySession()).toBe(0);
+  });
+});
+
+describe('what the second-factor commands print (AUTH-06)', () => {
+  function run(...args: string[]): Promise<{ code: number; out: string; err: string }> {
+    const env = {
+      PATH: process.env.PATH ?? '',
+      LANG: 'C',
+      KRONAUT_DATABASE_URL: test.appUrl,
+      KRONAUT_OPERATOR_DATABASE_URL: test.operatorUrl,
+      KRONAUT_PUBLIC_URL: 'https://kronaut.example.test',
+      KRONAUT_INSTANCE_ADMINS: 'Printed@example.test, ghost@example.test',
+    };
+    return new Promise((resolve) => {
+      execFile(process.execPath, [CLI_PATH, 'user', ...args], { env }, (failure, out, err) => {
+        resolve({ code: failure === null ? 0 : 1, out, err });
+      });
+    });
+  }
+
+  it('lists addresses on stdout and an admin without an account on stderr', async () => {
+    await createTestUser(db, 'printed');
+    expect(await run('second-factor-missing')).toEqual({
+      code: 0,
+      out: 'printed@example.test\n',
+      err: 'no account: ghost@example.test\n',
+    });
+  });
+
+  it('prints the clear, and warns when no mail could be queued', async () => {
+    await createTestUser(db, 'unqueued');
+    const { code, out, err } = await run('clear-second-factor', 'unqueued@example.test');
+    expect(code).toBe(0);
+    expect(out).toMatch(/^the second factor is cleared/);
+    expect(err).toContain('no email could be queued');
+    expect(err).not.toContain('unqueued@');
   });
 });

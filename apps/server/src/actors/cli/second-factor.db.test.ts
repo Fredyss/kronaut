@@ -86,14 +86,14 @@ async function guess(label: string, times: number, password = PASSWORD): Promise
   }
 }
 
-async function resetPassword(id: string): Promise<void> {
+async function resetPassword(id: string, password = NEW_PASSWORD, status = 204): Promise<void> {
   const user = await db.withActor({ kind: 'user', id }, (trx) => readPasswordHash(trx, id));
   const token = issueResetToken(instance.deps.keys.reset, {
     userId: id,
     passwordHash: user?.password_hash ?? null,
     now: Temporal.Now.instant(),
   });
-  expect((await post('password', { token, password: NEW_PASSWORD })).status).toBe(204);
+  expect((await post('password', { token, password })).status).toBe(status);
 }
 
 async function factorOf(id: string) {
@@ -151,6 +151,8 @@ describe('kronaut user clear-second-factor (AUTH-06)', () => {
     expect(await factorOf(id)).toEqual({ seed: true, step: null, codes: 1 });
     expect(await sessionsOf(id)).toBe(1);
     expect(await clearsOf(id)).toBe(0);
+    await resetPassword(id, PASSWORD, 422);
+    await expect(clear('guessed')).rejects.toThrow('nothing was changed');
     await resetPassword(id);
     await clear('guessed');
     expect(await factorOf(id)).toEqual({ seed: false, step: null, codes: 0 });
@@ -211,18 +213,26 @@ describe('kronaut user clear-second-factor (AUTH-06)', () => {
   });
 });
 
+async function workspaceNamed(name: string): Promise<string> {
+  const [workspace] = await rows(sql<{ id: string }>`
+    with org as (insert into organizations (name) values (${name}) returning id)
+    insert into workspaces (organization_id, name, slug, timezone)
+    select id, ${name}, ${name}, 'Europe/Bratislava' from org returning id`);
+  return workspace?.id ?? '';
+}
+
 describe('kronaut user second-factor-missing (AUTH-06)', () => {
   it('lists exactly the people who must have a second factor and have none', async () => {
-    const [workspace] = await rows(sql<{ id: string }>`
-      with org as (insert into organizations (name) values ('Agency') returning id)
-      insert into workspaces (organization_id, name, slug, timezone)
-      select id, 'Agency', 'agency', 'Europe/Bratislava' from org returning id`);
-    const member = async (label: string, role: string, approves = false) => {
+    const agency = await workspaceNamed('agency');
+    const member = async (label: string, role: string, approves = false, workspace = agency) => {
       const id = await createTestUser(db, label);
       await rows(sql`insert into memberships (workspace_id, user_id, role, can_approve)
-                     values (${workspace?.id}, ${id}, ${role}, ${approves})`);
+                     values (${workspace}, ${id}, ${role}, ${approves})`);
       return id;
     };
+    const leaving = await workspaceNamed('leaving');
+    await member('list-leaving', 'owner', true, leaving);
+    await rows(sql`update workspaces set deletion_requested_at = now() where id = ${leaving}`);
     for (const role of ['owner', 'admin', 'editor', 'contributor', 'viewer', 'client']) {
       await member(`list-${role}`, role);
     }
