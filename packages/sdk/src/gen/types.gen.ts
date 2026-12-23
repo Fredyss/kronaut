@@ -395,7 +395,9 @@ export type AuthPasswordResetResponses = {
     /**
      * OK
      */
-    204: void;
+    200: {
+        setup: boolean;
+    };
 };
 
 export type AuthPasswordResetResponse = AuthPasswordResetResponses[keyof AuthPasswordResetResponses];
@@ -459,6 +461,181 @@ export type AuthReauthenticateResponses = {
 
 export type AuthReauthenticateResponse = AuthReauthenticateResponses[keyof AuthReauthenticateResponses];
 
+export type AuthRecoveryCodesData = {
+    body: {
+        code: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/recovery-codes';
+};
+
+export type AuthRecoveryCodesErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthRecoveryCodesError = AuthRecoveryCodesErrors[keyof AuthRecoveryCodesErrors];
+
+export type AuthRecoveryCodesResponses = {
+    /**
+     * OK
+     */
+    200: {
+        recoveryCodes: Array<string>;
+    };
+};
+
+export type AuthRecoveryCodesResponse = AuthRecoveryCodesResponses[keyof AuthRecoveryCodesResponses];
+
+export type AuthSetupLinkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/auth/setup-link';
+};
+
+export type AuthSetupLinkErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthSetupLinkError = AuthSetupLinkErrors[keyof AuthSetupLinkErrors];
+
+export type AuthSetupLinkResponses = {
+    /**
+     * OK
+     */
+    200: {
+        mailed: boolean;
+    };
+};
+
+export type AuthSetupLinkResponse = AuthSetupLinkResponses[keyof AuthSetupLinkResponses];
+
+export type AuthSetupLinkOpenData = {
+    body: {
+        password: string;
+        token: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/setup-link/open';
+};
+
+export type AuthSetupLinkOpenErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthSetupLinkOpenError = AuthSetupLinkOpenErrors[keyof AuthSetupLinkOpenErrors];
+
+export type AuthSetupLinkOpenResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AuthSetupLinkOpenResponse = AuthSetupLinkOpenResponses[keyof AuthSetupLinkOpenResponses];
+
+export type AuthTotpConfirmData = {
+    body: {
+        code: string;
+        setup: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/totp/confirm';
+};
+
+export type AuthTotpConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthTotpConfirmError = AuthTotpConfirmErrors[keyof AuthTotpConfirmErrors];
+
+export type AuthTotpConfirmResponses = {
+    /**
+     * OK
+     */
+    200: {
+        recoveryCodes: Array<string>;
+    };
+};
+
+export type AuthTotpConfirmResponse = AuthTotpConfirmResponses[keyof AuthTotpConfirmResponses];
+
+export type AuthTotpRemoveData = {
+    body: {
+        code: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/totp/remove';
+};
+
+export type AuthTotpRemoveErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthTotpRemoveError = AuthTotpRemoveErrors[keyof AuthTotpRemoveErrors];
+
+export type AuthTotpRemoveResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AuthTotpRemoveResponse = AuthTotpRemoveResponses[keyof AuthTotpRemoveResponses];
+
+export type AuthTotpStartData = {
+    body: {
+        code?: string;
+        password?: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/totp/start';
+};
+
+export type AuthTotpStartErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthTotpStartError = AuthTotpStartErrors[keyof AuthTotpStartErrors];
+
+export type AuthTotpStartResponses = {
+    /**
+     * OK
+     */
+    200: {
+        secret: string;
+        setup: string;
+        uri: string;
+    };
+};
+
+export type AuthTotpStartResponse = AuthTotpStartResponses[keyof AuthTotpStartResponses];
+
 export type AuthMeData = {
     body?: never;
     path?: never;
@@ -483,6 +660,9 @@ export type AuthMeResponses = {
         instanceAdmin: boolean;
         instanceAdminsConfigured: boolean;
         secondFactor: {
+            needed: boolean;
+            recoveryCodesLeft: number;
+            setupUntil: string | null;
             totp: 'on' | 'off' | 'none';
         };
         sourceUrl: string;

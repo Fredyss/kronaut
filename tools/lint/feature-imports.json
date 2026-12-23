@@ -8,6 +8,7 @@
   "server/actors/cli -> access/channels/connect.ts",
   "server/actors/cli -> identity/auth/email.ts",
   "server/actors/cli -> identity/auth/reset-token.ts",
+  "server/actors/cli -> identity/auth/second-factor/setup-link.ts",
   "server/actors/cli -> identity/auth/session.ts",
   "server/actors/cli -> infrastructure/credentials/credential-store.ts",
   "server/actors/cli -> infrastructure/credentials/signing-keys.ts",

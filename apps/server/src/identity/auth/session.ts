@@ -135,6 +135,14 @@ export async function slideSession(
   );
 }
 
+export function readSetupRight(db: TenantDb, sessionId: string) {
+  return db
+    .selectFrom('sessions')
+    .select(['enrol_until', 'opened_with'])
+    .where('id', '=', sessionId)
+    .executeTakeFirst();
+}
+
 export async function revokeSession(db: TenantDb, sessionId: string): Promise<void> {
   await db.deleteFrom('sessions').where('id', '=', sessionId).execute();
 }

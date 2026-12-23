@@ -38,7 +38,10 @@ import { consentRoutes } from './identity/auth/oauth/consent/consent-routes.ts';
 import { passwordChangeRoutes } from './identity/auth/password-change.ts';
 import { profileRoutes } from './identity/auth/profile-routes.ts';
 import { reauthRoutes } from './identity/auth/reauth.ts';
-import { authRoutes } from './identity/auth/routes.ts';
+import { type AuthDeps, authRoutes } from './identity/auth/routes.ts';
+import { secondFactorChangeRoutes } from './identity/auth/second-factor/change-routes.ts';
+import { setupLinkRoutes } from './identity/auth/second-factor/setup-link-routes.ts';
+import { setupRoutes } from './identity/auth/second-factor/setup-routes.ts';
 import { guardSession } from './identity/auth/session-guard.ts';
 import { signInRoutes } from './identity/auth/sign-in.ts';
 import { webhookRoutes } from './identity/webhooks/endpoints/endpoint-routes.ts';
@@ -94,6 +97,19 @@ function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
   ];
 }
 
+function accountRoutes(deps: AuthDeps) {
+  return [
+    ...authRoutes(deps),
+    ...signInRoutes(deps),
+    ...reauthRoutes(deps),
+    ...profileRoutes(deps),
+    ...passwordChangeRoutes(deps),
+    ...setupLinkRoutes(deps),
+    ...setupRoutes(deps),
+    ...secondFactorChangeRoutes(deps),
+  ];
+}
+
 export function apiRoutes({
   http,
   store,
@@ -110,14 +126,9 @@ export function apiRoutes({
   const origin = new URL(http.publicBaseUrl).origin;
   const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
     endCover(trx, ctx, workspaceId, { kind: 'grant', grantId });
-  const auth = { ...http, keyring };
   const routes = [
     ...systemRoutes(http),
-    ...authRoutes(auth),
-    ...signInRoutes(auth),
-    ...reauthRoutes(auth),
-    ...profileRoutes(auth),
-    ...passwordChangeRoutes(auth),
+    ...accountRoutes({ ...http, keyring, mailer }),
     ...mediaRoutes({ store, signer, clock: http.clock }),
     ...libraryRoutes({ signer }),
     ...uploadRoutes({ staging }),
