@@ -50,7 +50,7 @@ async function coveredKey() {
   );
   const granted = await call('POST', 'standing-approvals', ownerAuth, {
     grantId: encodePublicId('grant', row.id),
-    channelId: accountA,
+    channelIds: [accountA],
     windowEnd: Temporal.Now.instant()
       .add({ hours: 7 * 24 })
       .toString(),

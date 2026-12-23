@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { enqueueConnectionEnded } from '../../../infrastructure/jobs/jobs.ts';
 
 export type OAuthActor =
   | { readonly kind: 'user'; readonly id: string }
@@ -57,6 +58,8 @@ export async function auditGrant(
     .execute();
 }
 
+// Every reason here ends the connection without a person disconnecting it, so revoked_by stays empty; the audit
+// event names the actor. The sweep reads revoked_by to tell the two apart.
 export async function revokeOAuthGrant(
   trx: TenantDb,
   event: GrantEvent,
@@ -66,7 +69,7 @@ export async function revokeOAuthGrant(
     .updateTable('access_grants')
     .set({
       revoked_at: sql`now()`,
-      revoked_by: event.actor.kind === 'user' ? event.actor.id : null,
+      revoked_by: null,
       updated_at: sql`now()`,
     })
     .where('workspace_id', '=', event.workspaceId)
@@ -84,5 +87,8 @@ export async function revokeOAuthGrant(
     .where('revoked_at', 'is', null)
     .execute();
   await auditGrant(trx, event, 'grant.revoked', { reason });
+  // The connection ends here whatever its posts do; their standing cover is taken afterwards and retried (ADR-0101).
+  const { workspaceId, grantId } = event;
+  await enqueueConnectionEnded(trx, { workspaceId, grantId, endedBy: null });
   return true;
 }
