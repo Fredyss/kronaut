@@ -59,9 +59,10 @@ interface ChecksProps {
 export function Checks({ workspaceId, post, channels }: ChecksProps) {
   const client = useApiClient();
   const { data, isError } = useQuery(preflightQuery(client, workspaceId, post));
-  const used = post.destinations.flatMap((d) => channels.get(d.accountId) ?? []);
+  const live = post.destinations.filter(({ state }) => state !== 'canceled');
+  const used = live.flatMap((d) => channels.get(d.accountId) ?? []);
   const offline = used.filter((channel) => channel.status !== 'active');
-  const known = used.length > 0 && used.length === post.destinations.length;
+  const known = used.length > 0 && used.length === live.length;
   if (data === undefined && !isError) return null;
   const total = post.destinations.length;
   const lines = data === undefined ? [m.checks_failed()] : issueLines(data, channels, total);

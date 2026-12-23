@@ -237,6 +237,21 @@ describe('checks', () => {
     expect(within(checked).queryByText('Channels are connected')).toBeNull();
   });
 
+  it('leaves out a canceled channel that lost its connection', async () => {
+    mount(
+      {
+        destinations: [
+          destinationOf('dest_1', 'mastodon', { state: 'canceled' }),
+          destinationOf('dest_2', 'bluesky'),
+        ],
+      },
+      CHANNELS(channelOf('bluesky'), channelOf('mastodon', { status: 'needs_reauth' })),
+    );
+    const checked = (await screen.findByText('Checked')).closest('section') as HTMLElement;
+    expect(await within(checked).findByText('Channels are connected')).toBeDefined();
+    expect(within(checked).queryByText(/Ada mastodon/)).toBeNull();
+  });
+
   it('does not call a post fine when the check itself failed', async () => {
     mount({}, { [`${WS}/posts/post_1/preflight`]: undefined });
     const checked = await screen.findByText('Checked', {}, COLD);

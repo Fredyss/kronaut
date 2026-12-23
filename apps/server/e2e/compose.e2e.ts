@@ -13,6 +13,7 @@ const TAGGED = 'Príspevok so štítkom';
 const TAG = 'Kampaň';
 const SAVED_NAME = 'Podpis';
 const SAVED_TEXT = ' S pozdravom, tím';
+const SECOND = { id: '01900000-0000-7000-8000-000000000002', name: 'Second Bluesky' };
 const SIGNED_NAME = 'Pätička';
 const SIGNED_TEXT = 'Váš tím Kronaut';
 // A string because this project has no DOM lib; it runs in the page.
@@ -77,6 +78,22 @@ test('goes back to the calendar with the arrow on the page', async ({ page }) =>
   await page.getByRole('link', { name: composeEn.compose_back({}) }).click();
   await expect(page.getByRole('link', { name: calendarEn.calendar_create_post({}) })).toBeVisible();
   await expect(page).not.toHaveURL(/compose/);
+});
+
+test('switches the preview to another channel on the page', async ({ page }) => {
+  await page.route('**/v1/workspaces/*/channels', async (route) => {
+    const response = await route.fetch();
+    const { items, ...rest } = await response.json();
+    const second = { ...items[0], id: SECOND.id, displayName: SECOND.name };
+    await route.fulfill({ response, json: { ...rest, items: [...items, second] } });
+  });
+  await page.goto(appUrl('/compose'));
+  await page.getByRole('checkbox', { name: CHANNEL.displayName }).check();
+  await page.getByRole('checkbox', { name: SECOND.name }).check();
+  const preview = page.getByRole('group', { name: composeEn.compose_preview_channel({}) });
+  const other = preview.getByRole('button', { name: SECOND.name });
+  await other.click();
+  await expect(other).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('keeps a draft, then edits it from the calendar draft list', async ({ page }) => {

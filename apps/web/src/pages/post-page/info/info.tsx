@@ -9,6 +9,7 @@ import { canceledLive, DRAFT_ROLES, editableBy } from '../../../records/posts/pe
 import type { Post } from '../../../records/posts/queries.ts';
 import { summaryLabel } from '../../../records/posts/summary.ts';
 import { ApprovalSection } from '../../../views/approvals/panel.tsx';
+import type { ApprovalRequest } from '../../../views/approvals/queries.ts';
 import { boundSlot } from '../../../views/approvals/summary.tsx';
 import { useApproval } from '../../../views/approvals/use-approval.ts';
 import { EVERGREEN_ROLES, EvergreenSection } from '../../../views/evergreen/section.tsx';
@@ -43,14 +44,18 @@ interface InfoProps {
   readonly loading: boolean;
 }
 
-const WAITING: ReadonlySet<string> = new Set(['open', 'approved']);
+function askedSlot(post: Post, request: ApprovalRequest | undefined) {
+  const pending = post.publishSummary === 'draft' || post.publishSummary === 'in_review';
+  if (request === undefined || !pending) return null;
+  const holds =
+    request.state === 'open' ||
+    (request.state === 'approved' && request.postVersion === post.version);
+  return holds ? boundSlot(request) : null;
+}
 
 function Head({ workspaceId, post, role }: Pick<InfoProps, 'workspaceId' | 'post' | 'role'>) {
   const request = useApproval(workspaceId, post)?.request;
   const settled = isSettled(post);
-  const pending = post.publishSummary === 'draft' || post.publishSummary === 'in_review';
-  const slot =
-    request !== undefined && pending && WAITING.has(request.state) ? boundSlot(request) : null;
   return (
     <div className="flex flex-col items-start gap-4">
       {post.approval?.state === 'open' ? null : (
@@ -58,7 +63,7 @@ function Head({ workspaceId, post, role }: Pick<InfoProps, 'workspaceId' | 'post
           {summaryLabel(post.publishSummary)}
         </span>
       )}
-      <When post={post} settled={settled} slot={slot} />
+      <When post={post} settled={settled} slot={askedSlot(post, request)} />
       {editableBy(role, post) || canceledLive(post) ? (
         <Suspense fallback={null}>
           <PostEdit workspaceId={workspaceId} post={post} />
