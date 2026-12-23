@@ -97,6 +97,7 @@
 - **Consent (TikTok):** the privacy, interaction and disclosure choices are a person's consent, stored in the insert-only `destination_consents` per destination and content hash, never in `settings` ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)).
   - Only a person writes it: with an approve decision (`approvals:decide`, 12 h recent auth, the self-approval rules below) or with a schedule from a session (`posts:schedule`). No content write path or MCP tool takes it; a key that sends `consent` to a schedule route gets `403 forbidden`, and the table's insert trigger refuses any actor but `user:`. A reviewer can't consent, so a reviewer can't approve a request holding such a destination.
   - It counts only while its hash equals the destination's frozen hash, and, for a destination bound to an approval, only when it came from that request. Scheduling without one is `preflight_failed` (`setting_required`); at the claim the destination goes to `draft`/`approval_voided`.
+- **Sending again what may be live:** only a person acknowledges that a post may go out twice. A key that sends `acknowledgeDuplicate` to `destinations.send_again` gets `403 forbidden`, whatever approval it holds, and no MCP tool takes the field. A person's own send-again still needs what any schedule needs. Where that is an approval a destination already out of draft can't get, an `unconfirmed` one is marked published and a `blocked` or `failed` one is canceled; a duplicate of the post is a new post with its own approval, and sends the live parts again too. A key can still send again a destination with no part that may be live, under the approval rules of any schedule.
 - **Who can decide:**
   - The requester's own decision is refused, and their approval never counts, unless both the live policy and the request's snapshot allow self-approval (`authorize()` and trigger). On a request an API key opened, the key's sponsor is the requester ([ADR-0077](../adr/0077-key-sponsor-is-the-requester-for-self-approval.md)).
   - User approvals need a session authenticated in the last 12 h. `POST /v1/auth/reauthenticate` refreshes it with the password; 5 failures revoke the session.
@@ -172,6 +173,10 @@
 - **Audit (ADR-0015):**
   - insert-only (`REVOKE UPDATE, DELETE`), `occurred_at` = transaction time, monthly partitions
   - ids and codes only, no content or tokens
+  - a row about editing, scheduling or approving a post fills `decision` and `policy_version`. A post whose channels fall under several approval policies has no single version, so `policy_version` is null and `args_summary` lists up to 40 of them
+  - work a job finishes for a member or a key (a series step, an evergreen copy, a feed item, an import, a video conversion) names that member or key as the actor with `surface = 'worker'`
+  - an approval request that ends because its time passed writes `post.approval_voided`. Nobody decided it, so the actor is the system and `decision` and `policy_version` stay null
+  - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`
   - `maintain_audit_partitions` runs daily from the app cron: it creates partitions two months ahead, drops those past 400 days, nulls `ip_prefix`/`ua_hash` after 90 days and reports the default partition's row count, which must be 0 (ADR-0045)
   - `audit_seals` is filled by a Phase 2 job; `ip_prefix`/`ua_hash` sit outside the seal hash
 - **Credentials (ADR-0021):**

@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "outDir": "dist/tsc"
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../../packages/contract"
+    },
+    {
+      "path": "../../packages/core"
+    },
+    {
+      "path": "../../packages/providers"
+    }
+  ]
+}

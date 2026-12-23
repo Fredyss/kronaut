@@ -16,7 +16,7 @@ export function TopPosts({ posts, names }: TopPostsProps) {
   return (
     <section className="flex flex-col gap-2 rounded-xl border bg-card p-4">
       <h2 className="font-medium">{text.stats_top_title()}</h2>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-muted-foreground">

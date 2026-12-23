@@ -10,7 +10,7 @@ import {
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
 import { readFrozen } from '../../../records/frozen-content/read.ts';
 import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
-import { currentLaterItem, failedReason, failLaterItem } from '../chain-step.ts';
+import { currentLaterItem, failedReason, failLaterItem, failUnsentItem } from '../chain-step.ts';
 import { prepareInput, type Ready } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
 import { endDestinationCover } from '../standing-cover.ts';
@@ -56,6 +56,11 @@ export interface Inputs {
   readonly consent: unknown;
 }
 
+// Every other wait leaves the item in flight, so sending it again needs a person's acknowledgement.
+async function failRefusedItem({ trx, job, dest }: ClaimScope): Promise<void> {
+  if (dest.state_reason === 'rate_limited') await failUnsentItem(trx, job);
+}
+
 async function settle(
   scope: ClaimScope,
   state: DestinationState,
@@ -68,6 +73,7 @@ async function settle(
   const reason = failedReason(planned, later);
   await transition(trx, scope.ref, { state, reason, set });
   if (later !== undefined) await failLaterItem(trx, job, later);
+  else if (state === 'failed' || state === 'blocked') await failRefusedItem(scope);
   await auditTransition(trx, scope.ref, { state, reason }, null);
   return { kind: 'settled', state };
 }
@@ -93,7 +99,9 @@ async function voidStanding(scope: ClaimScope, standingId: string): Promise<Clai
   const { trx, dest } = scope;
   const destination = { ref: scope.ref, provider: dest.provider, standingId };
   const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed } as const;
-  return { kind: 'settled', state: await endDestinationCover(trx, destination, cause) };
+  const state = await endDestinationCover(trx, destination, cause);
+  if (state === 'blocked') await failRefusedItem(scope);
+  return { kind: 'settled', state };
 }
 
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {

@@ -1,6 +1,7 @@
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
+import { workerRecorder } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
 import type { Staging } from '../staging.ts';
 import { completeUpload, createVideoUpload } from '../video/upload.ts';
@@ -28,7 +29,8 @@ interface OpenedUpload {
 }
 
 async function openUpload(trx: TenantDb, job: MediaJob, video: ImportedVideo) {
-  const { media } = await createVideoUpload(trx, job.workspaceId, {
+  const recorder = await workerRecorder(trx, job.workspaceId, video.actor);
+  const { media } = await createVideoUpload(trx, recorder, job.workspaceId, {
     bytes: video.headBytes,
     mime: video.mime,
     aiGenerated: video.aiGenerated,

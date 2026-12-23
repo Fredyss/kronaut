@@ -2,6 +2,8 @@
 
 From a running server to a post your own agent wrote, you approved and Kronaut published. It takes a server set up as in the [Self-hosting guide](self-hosting.md) and about fifteen minutes.
 
+The public pages for customers are in `apps/docs/content/agents/`. When a fact here changes, change it there too.
+
 **What an agent can and can't do:** with an API key it reads your channels and brands, writes drafts, adds media, asks for approval, schedules approved posts and reads the results. It never approves, connects a channel or changes a setting. Those stay with a signed-in person.
 
 ## 1. Connect a first channel
@@ -162,7 +164,7 @@ The agent can't see your click directly. It reads the post again with `get_publi
 The MCP tools cover the main path. An agent that can make HTTP requests reaches the rest with the same key, as described in the OpenAPI document (`packages/contract/openapi.json`):
 
 - uploading an image or a video file it holds itself, without a public link
-- tags, moving a scheduled post to another time, and unscheduling
+- tags
 - the history of a post's approval requests
 
 ## When something fails
