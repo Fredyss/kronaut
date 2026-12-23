@@ -3,7 +3,7 @@ import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   BASE,
   createTestInstance,
@@ -114,8 +114,11 @@ beforeAll(async () => {
   instanceGrantKey = instance.deps.keys.grant;
   ownerId = await createTestUser(db, 'owner');
   workspaceId = await provisionTestWorkspace(db, ownerId, 'ws-rate');
-  await root.withActor(CLI, (trx) => trx.deleteFrom('rate_buckets').execute());
   cookie = (await loginAs(app, 'owner')).cookie;
+});
+
+beforeEach(async () => {
+  await root.withActor(CLI, (trx) => trx.deleteFrom('rate_buckets').execute());
 });
 
 afterAll(async () => {
@@ -185,6 +188,7 @@ describe('per-IP limit on public routes (RL-02)', () => {
     await statuses(PUBLIC_LIMIT, () => login('2001:db8:1:2::1'));
     expect((await login('2001:db8:1:2:ffff::9')).status).toBe(429);
     expect((await login('2001:db8:1:3::1')).status).not.toBe(429);
+    await deletion('203.0.113.30');
     const keys = await root.withActor(CLI, (trx) =>
       trx.selectFrom('rate_buckets').select('key').where('key', 'like', 'endpoint:ip:%').execute(),
     );

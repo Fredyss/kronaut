@@ -20,6 +20,7 @@ import {
   fake,
   grantAuth,
   inMinutes,
+  insertAccount,
   internal,
   jobRunAt,
   keyring,
@@ -343,12 +344,12 @@ async function stateOf(post: PostDto) {
   });
 }
 
-function twoChannels() {
+function twoChannels(first = accountA, second = accountB) {
   return {
     items: [{ doc: doc('Presunúť') }],
     destinations: [
-      { accountId: accountA, publishType: 'post' },
-      { accountId: accountB, publishType: 'post' },
+      { accountId: first, publishType: 'post' },
+      { accountId: second, publishType: 'post' },
     ],
   };
 }
@@ -417,7 +418,8 @@ describe('rescheduling', () => {
   });
 
   it('refuses a post with a destination that is publishing and changes nothing', async () => {
-    const post = await scheduled(await create(ownerAuth, twoChannels()));
+    const channels = twoChannels(await insertAccount('idle'), await insertAccount('busy'));
+    const post = await scheduled(await create(ownerAuth, channels));
     const [, busy] = (await stateOf(post)).destinations;
     await owner.withActor(SYSTEM, (trx) =>
       sql`update post_destinations

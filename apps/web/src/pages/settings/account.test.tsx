@@ -16,6 +16,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import { useLocaleChoice } from '../../base/api/locale-choice.ts';
+import { loadLocale } from '../../base/locale/i18n.ts';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { chooseTheme } from '../../records/theme/theme.tsx';
 
@@ -90,6 +91,7 @@ warmUp(
   () => warmSection('/settings/account', 'Account'),
   () => warmSection('/settings/notifications', 'Notifications'),
   () => warmSection('/settings/approvals', 'Approvals'),
+  () => loadLocale('sk'),
 );
 
 describe('settings', () => {

@@ -3,7 +3,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { grantKeyId, provisionTestWorkspace, requestAs } from '../../base/http/testing.ts';
 import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
@@ -59,6 +59,7 @@ let test: TestDatabase;
 let approver: Member;
 let agent: Auth;
 let fresh: string;
+let assistant: string;
 
 beforeAll(async () => {
   test = await startTestDatabase();
@@ -69,6 +70,19 @@ beforeAll(async () => {
     scopes: ['posts:read', 'posts:draft', 'posts:submit', 'posts:schedule'],
   });
   fresh = await provisionTestWorkspace(db, ownerId, 'ws-onboarding-fresh');
+  assistant = await insertAssistant();
+});
+
+beforeEach(async () => {
+  await setKeys({ revoked_at: null, expires_at: null });
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('posts')
+      .set({ created_by_grant_id: assistant })
+      .where('workspace_id', '=', workspaceId)
+      .where('created_by_grant_id', 'is not', null)
+      .execute(),
+  );
 });
 
 afterAll(async () => {
@@ -124,9 +138,8 @@ async function published(post: PostDto, auth: Auth, remoteId: string): Promise<v
   expect((await destinationsOf(post))[0]?.state).toBe('published');
 }
 
-async function internalAiPost(): Promise<void> {
-  const post = await create(ownerAuth, draft());
-  await owner.withActor(CLI, async (trx) => {
+async function insertAssistant(): Promise<string> {
+  return await owner.withActor(CLI, async (trx) => {
     const grant = await trx
       .insertInto('access_grants')
       .values({
@@ -139,12 +152,19 @@ async function internalAiPost(): Promise<void> {
       })
       .returning('id')
       .executeTakeFirstOrThrow();
-    await trx
-      .updateTable('posts')
-      .set({ created_by_grant_id: grant.id })
-      .where('id', '=', internal(post.id))
-      .execute();
+    return grant.id;
   });
+}
+
+async function internalAiPost(): Promise<void> {
+  const post = await create(ownerAuth, draft());
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('posts')
+      .set({ created_by_grant_id: assistant })
+      .where('id', '=', internal(post.id))
+      .execute(),
+  );
 }
 
 async function agentGrantId(): Promise<string> {
@@ -277,7 +297,6 @@ describe('GET /onboarding', () => {
   });
 
   it('counts a live OAuth grant as the key step, and posts it created as agent posts', async () => {
-    await setKeys({ revoked_at: null, expires_at: null });
     await published(
       await approved(await create(agent, draft()), agent),
       agent,

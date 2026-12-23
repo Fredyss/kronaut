@@ -279,9 +279,12 @@ describe('provider app keys CLI', () => {
   it("sets the review state of a provider's active app, and refuses a provider without one", async () => {
     expect((await cli('provider-app', 'review', 'tiktok', 'approved')).code).not.toBe(0);
     expect(output.at(-1)).toContain('no active tiktok app is registered on this server');
-    expect((await cli('provider-app', 'review', 'bluesky', 'audited')).code).not.toBe(0);
+    const reviewed = 'fake_review';
+    const registered = await fixture.createApp('fake-review-client', reviewed);
+    expect((await cli('provider-app', 'review', reviewed, 'audited')).code).not.toBe(0);
     expect(output.at(-1)).toContain('the review state must be');
-    const appId = await ok('provider-app', 'review', 'bluesky', 'approved');
+    const appId = await ok('provider-app', 'review', reviewed, 'approved');
+    expect(appId).toBe(registered);
     const row = await fixture.owner.withActor(SYSTEM, (trx) =>
       trx
         .selectFrom('provider_apps')
@@ -289,6 +292,6 @@ describe('provider app keys CLI', () => {
         .where('id', '=', appId)
         .executeTakeFirstOrThrow(),
     );
-    expect(row).toEqual({ provider: 'bluesky', review_state: 'approved' });
+    expect(row).toEqual({ provider: reviewed, review_state: 'approved' });
   });
 });
