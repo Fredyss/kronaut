@@ -8,7 +8,7 @@
 | DB | Postgres 17 only | — | SQLite lacks SKIP LOCKED / NOTIFY / advisory locks; two dialects doubles tests |
 | Query | Kysely + plain SQL migrations + kysely-codegen | Drizzle core | explicit selects by construction; SQL-shaped for locks/CTEs; real migrations, never schema push on boot |
 | Jobs | graphile-worker | pg-boss v12 | `add_job()` in the same txn as the post (no outbox); `job_key` replace for reschedule; per-queue serial; built-in cron |
-| Auth | Hand-rolled opaque DB sessions (Copenhagen-book style), `@node-rs/argon2`, `@oslojs/otp`, `arctic` (OAuth+PKCE), `jose` (CF Access JWT) | better-auth (only for SaaS orgs/invites) | ~400 LOC for owner mode; better-auth has had several 2025–26 advisories in the plugins you'd use |
+| Auth | Hand-rolled opaque DB sessions (Copenhagen-book style), `@node-rs/argon2`, `@oslojs/otp`, `arctic` (OAuth+PKCE), `jose` (CF Access JWT) | better-auth (only for SaaS orgs) | ~400 LOC for owner mode; better-auth has had several 2025–26 advisories in the plugins you'd use |
 | Crypto | `node:crypto` AES-256-GCM, per-row DEK wrapped by versioned `KRONAUT_KEK_<v>`, AAD = `aad_v\|credential_id\|workspace_id\|provider` (ADR-0021) | single key | zero deps; ciphertext can't be swapped between rows; KEK rotation re-wraps DEKs only |
 | Egress | `packages/egress`: undici Agent, every A/AAAA validated + pinned, manual redirect re-check, size/time caps, `setGlobalDispatcher` at boot | separate fetcher container (SaaS) | one choke point for all outbound HTTP; no global off-switch |
 | Media | sharp in a worker_thread + ffprobe/ffmpeg subprocess; local FS + HMAC-signed URLs served by `--role=media` on its own hostname | R2 + Cloudflare Worker (same HMAC scheme) | portable single compose; no path-based CF Access bypass |
