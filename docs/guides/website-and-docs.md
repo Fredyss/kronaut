@@ -22,6 +22,16 @@ Keep the app's host from Self-hosting. On a new install, any name directly under
 4. **Routes:** in the tunnel's **Routes** tab, select **Add route > Published application** for each `sites` address in the table. For the bare domain, leave the subdomain empty. If Cloudflare reports that a DNS record already exists, delete the old record for that name first, once you are sure nothing else uses it. Then turn on **SSL/TLS > Edge Certificates > Always Use HTTPS** for the domain ([Cloudflare's page](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/)), so that no visit stays on plain HTTP.
 5. **Check:** open each address in a private window. Only the app's address asks for the Access login.
 
+### Kronaut's own website and docs
+
+The Kronaut project serves its own two sites from a clone of this repository, so there `KRONAUT_SITE_DIR=../../site` and `KRONAUT_DOCS_DIR=../../apps/docs/dist/site`. The website needs no build. Build the docs at the repository root before the first start, and again after each `git pull` that changes them:
+
+```sh
+docker build -f apps/docs/Dockerfile -o apps/docs/dist/site .
+```
+
+A page that was removed or renamed stays in the folder. To clear it, run `find apps/docs/dist/site -mindepth 1 -delete` after a build that worked, then the same build again, which takes only seconds. More in the [docs app's README](../../apps/docs/README.md).
+
 ## What the container does
 
 - It serves files and nothing else: no secrets, no database, no way out to the internet. It shares a network only with `cloudflared`. The [firewall step](self-hosting.md#firewall-recommended) keeps it away from the server's own services too.
