@@ -77,6 +77,22 @@ describe('the time a copy gets', () => {
     }
   });
 
+  it('counts a minute that has begun as past', () => {
+    const seconds = entry('2026-09-28T10:00:45Z', 'published');
+    clock.now = '2026-10-01T10:00:20Z';
+    try {
+      expect(copyToDay(seconds, '2026-10-01', TZ)).toBe('2026-10-01T13:00:00');
+      expect(copyToSlot(seconds, '2026-10-01T12', TZ)).toBeNull();
+    } finally {
+      clock.now = '2026-10-01T10:00:00Z';
+    }
+  });
+
+  it('names the time that exists when the clock skips the shown one', () => {
+    const night = entry('2026-09-28T00:30:00Z', 'published');
+    expect(copyToDay(night, '2027-03-28', TZ)).toBe('2027-03-28T03:30:00');
+  });
+
   it('keeps the minutes in an hour slot', () => {
     expect(copyToSlot(MONDAY, '2026-10-01T15', TZ)).toBe('2026-10-01T15:30:00');
   });

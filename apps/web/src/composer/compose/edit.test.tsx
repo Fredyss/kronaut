@@ -420,6 +420,13 @@ describe('composer edit mode', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
+  it('opens a copy made for a day of the calendar on that time', async () => {
+    start(draft(), undefined, `/?compose=${POST_ID}&at=2999-03-01T09:30&tz=Europe/Vienna`);
+    expect(await screen.findByLabelText('Date')).toHaveProperty('value', '2999-03-01');
+    expect(screen.getByLabelText('Time')).toHaveProperty('value', '09:30');
+    expect(screen.getByRole('button', { name: 'Schedule' })).toBeDefined();
+  });
+
   it('saves the post without a tag call when the tags are unchanged', async () => {
     const { router, mutations } = start(draft({ tags: [TAG_FIELDS] }), tagged);
     await screen.findByRole('button', { name: 'Remove tag Launch' });

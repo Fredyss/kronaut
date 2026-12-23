@@ -91,9 +91,9 @@ function mount(items: readonly object[], { view = 'week', role = 'owner' } = {})
 
 const card = (name: RegExp) => screen.findByRole('link', { name }, COLD);
 
-function drag(from: HTMLElement, day: string) {
-  const target = document.querySelector(`[data-day="${day}"]`);
-  if (target === null) throw new Error(`no day ${day}`);
+function drag(from: HTMLElement, day: string, kind: 'day' | 'slot' = 'day') {
+  const target = document.querySelector(`[data-${kind}="${day}"]`);
+  if (target === null) throw new Error(`no ${kind} ${day}`);
   const dataTransfer = { setData: vi.fn(), effectAllowed: 'all', dropEffect: 'none' };
   fireEvent.dragStart(from, { dataTransfer });
   fireEvent.dragOver(target, { dataTransfer });
@@ -156,6 +156,15 @@ describe('dragging a published post', () => {
       }),
     );
     expect(writes).toEqual(['POST /v1/workspaces/ws_1/posts/post_1/duplicate']);
+  });
+
+  it('offers the hour it is dropped on in the day view', async () => {
+    mount([post('post_1', 'Already out', '2026-10-01T07:30:00.000Z', { state: 'published' })], {
+      view: 'day',
+    });
+    drag(await card(/Already out/), '2026-10-01T15', 'slot');
+    const offer = await screen.findByRole('dialog', { name: 'Duplicate this post?' });
+    expect(offer.textContent).toMatch(/Oct 1.*3:30/);
   });
 
   it('makes no copy when the person cancels', async () => {

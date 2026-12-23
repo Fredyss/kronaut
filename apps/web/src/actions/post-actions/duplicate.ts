@@ -23,14 +23,26 @@ function keyOf(workspaceId: string, postId: string): WriteKey {
   return known;
 }
 
-const running = new Map<string, Promise<void>>();
+interface Running {
+  open: DuplicateRun['open'];
+  readonly done: Promise<void>;
+}
+
+const running = new Map<string, Running>();
 
 // A click while the copy is in flight joins it; a second request under the same key would be refused.
+// The copy then opens the way the last click asked, which can name another time.
 export function duplicatePost(run: DuplicateRun): Promise<void> {
   const id = `${run.workspaceId}:${run.postId}`;
-  const pending = running.get(id) ?? copy(run).finally(() => running.delete(id));
-  running.set(id, pending);
-  return pending;
+  const pending = running.get(id);
+  if (pending !== undefined) {
+    pending.open = run.open;
+    return pending.done;
+  }
+  const open = (postId: string) => (running.get(id)?.open ?? run.open)(postId);
+  const done = copy({ ...run, open }).finally(() => running.delete(id));
+  running.set(id, { open: run.open, done });
+  return done;
 }
 
 async function copy(run: DuplicateRun): Promise<void> {

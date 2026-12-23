@@ -19,17 +19,19 @@ export function copyable(role: string, { destinations }: Entry): boolean {
   );
 }
 
-function shownAt({ at }: Entry, timeZone: string): Temporal.PlainDateTime {
-  return Temporal.Instant.from(at).toZonedDateTimeISO(timeZone).toPlainDateTime();
+// The composer's time field has no seconds, so they are cut before the time is compared with now.
+function minuteOf({ at }: Entry): Temporal.Instant {
+  return Temporal.Instant.from(at).round({ smallestUnit: 'minute', roundingMode: 'trunc' });
 }
 
 export function copyToDay(entry: Entry, key: string, timeZone: string): string | null {
   if (key === entry.day) return null;
   const day = Temporal.PlainDate.from(key);
-  const same = day.toPlainDateTime(shownAt(entry, timeZone).toPlainTime());
+  const time = minuteOf(entry).toZonedDateTimeISO(timeZone).toPlainTime();
+  const same = day.toZonedDateTime({ timeZone, plainTime: time });
   const now = currentInstant();
-  if (Temporal.Instant.compare(same.toZonedDateTime(timeZone).toInstant(), now) > 0) {
-    return same.toString();
+  if (Temporal.Instant.compare(same.toInstant(), now) > 0) {
+    return same.toPlainDateTime().toString();
   }
   const hour = openingHour(day, timeZone, now);
   return hour === null ? null : day.toPlainDateTime({ hour }).toString();
@@ -50,8 +52,9 @@ export function copyByDays(entry: Entry, days: number, timeZone: string): string
 
 export function copyToSlot(entry: Entry, key: string, timeZone: string): string | null {
   if (key === slotKey(entry.day, entry.hour)) return null;
-  const shown = { scheduleLocal: shownAt(entry, timeZone).toString(), scheduleTz: timeZone };
-  return slotLocal(shown, entry.at, key, timeZone);
+  const at = minuteOf(entry);
+  const local = at.toZonedDateTimeISO(timeZone).toPlainDateTime().toString();
+  return slotLocal({ scheduleLocal: local, scheduleTz: timeZone }, at.toString(), key, timeZone);
 }
 
 export function copyOf(post: PostSummary, local: string, tz: string): Copy {

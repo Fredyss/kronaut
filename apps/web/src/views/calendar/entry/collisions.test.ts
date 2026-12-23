@@ -46,6 +46,21 @@ describe('posts close together on one channel', () => {
     expect(closeOf([on('a', '09:00')], [on('b', '09:00')])).toEqual([]);
   });
 
+  it('counts a post that waits for approval at the time it asks for', () => {
+    const waiting = {
+      id: 'post_waiting',
+      approvalRequest: { state: 'open', scheduleLocal: '2026-10-13T09:10:00', scheduleTz: 'UTC' },
+      destinations: [{ ...on('a', '09:10', 'draft'), scheduledAt: null }],
+    } as unknown as PostSummary;
+    const planned = {
+      id: 'post_planned',
+      approvalRequest: null,
+      destinations: [on('a', '09:00')],
+    } as unknown as PostSummary;
+    const entries = [...byDay([waiting, planned], 'UTC').values()].flat();
+    expect(entries.map((entry) => entry.close.length)).toEqual([1, 1]);
+  });
+
   it('looks past a second publish type of the same post', () => {
     const twice = [on('a', '09:00'), on('a', '09:00', 'published')];
     expect(closeOf(twice, [on('a', '09:10')])).toEqual(['a@09:00', 'a@09:10']);
