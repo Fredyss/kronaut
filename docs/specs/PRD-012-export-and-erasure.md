@@ -40,10 +40,14 @@ It matters before Kronaut hosts anyone else's data. The first self-hosted releas
 
 The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 
-- **Workspace export:** a zip with one workspace's data and media, made for an owner and kept for 3 days.
-- **Grace period:** the 7 days after an owner asks to delete a workspace. Nothing in it works, and an owner can still take the deletion back.
-- **Deletion receipt:** the lasting record that a workspace, an organization or a person was removed: an id, two times and counts, never a name.
-- **Erased person:** someone whose personal data was removed. What they made stays, without their name.
+- **Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days. Avoid: backup, which is a copy of the whole server.
+- **Closed workspace:** a workspace that is going to be deleted. Nobody gets in and nothing in it is sent.
+- **Grace period:** the 7 days in which an owner can undo the deletion of a closed workspace.
+- **Deletion receipt:** the lasting record that a workspace, an organization or an account holder was removed, with an id, two times and counts, never a name.
+- **Deletion log:** the list of every deletion and erasure that survives a restore, so an operator can repeat them.
+- **Erase:** remove what identifies an account holder or a reviewer for good, while what they made or decided stays. A workspace is deleted, not erased.
+
+"Erasing a person" below means an account holder. A [reviewer](../../GLOSSARY.md) has no account and is erased separately.
 
 ## Who may do what
 
@@ -54,7 +58,7 @@ The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 | Undo a deletion | any owner of it | confirming within the last 10 minutes, because keys, agents and series start working again (ADR-0098) |
 | Erase oneself | the person | confirming within 10 minutes, and typing their address |
 | Erase a reviewer | owner or admin | confirming within 10 minutes |
-| Delete or keep a workspace, erase a person, from the command line | the operator | `--yes`; without it the command only says what it would do |
+| Delete a workspace or undo that, erase a person, from the command line | the operator | `--yes`; without it the command only says what it would do |
 
 - **Two new actions**, `workspace:export` and `workspace:delete`, join `NEVER_GRANTABLE_ACTIONS`. The admin role loses them the way it loses `billing:manage`. No API key, agent or reviewer can have them, and all routes are `session` only.
 - **Confirming** uses `POST /v1/auth/reauthenticate`, so it follows PRD-009 to the authenticator code without a change here. The check compares the session's `reauthenticatedAt` with 10 minutes and answers 403 `forbidden` with the detail `reauth_required`, as approving does with 12 hours. It is one helper, which step 4 of [ADR-0098](../adr/0098-second-factor-sign-in.md) takes over.
@@ -144,7 +148,7 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 1. The owner presses "Delete workspace" in Settings → Workspace data. The dialog says what happens, offers an export first, and asks for the workspace's name.
 2. The request sets `deletion_requested_at`, writes `workspace.deletion_requested`, and queues the job that stops the posts. From that commit on the workspace is closed.
 3. Every owner gets an email with the workspace's name, the date it will be removed and how to undo it. It is the last email about it, because afterwards the addresses are no longer linked to the workspace.
-4. For 7 days, an owner who signs in sees the workspace as "Will be deleted on …" with "Keep it". Members don't see it at all.
+4. For 7 days, an owner who signs in sees the workspace as "Will be deleted on …" with "Undo deletion". Members don't see it at all.
 5. After 7 days it is removed, and a receipt is written.
 
 A person left without any workspace sees a page that says so, with sign-out and their account settings. Today the web app reads `workspaces[0]` in 28 places and has no such page.
@@ -153,18 +157,18 @@ A person left without any workspace sees a page that says so, with sign-out and 
 
 | Part | During the grace period |
 | --- | --- |
-| Members, API keys, agents | refused as if they weren't members: `bindUserIn` and `bindGrantIn` return nothing |
+| Members, API keys, agents | refused as if they weren't members: `bindUserIn` and `bindGrantIn` ask `isOpen` and return nothing |
 | Review links | refused the same way in `bindReviewer`; making a review session is refused too |
 | `scheduled` and `retry_wait` destinations | go to `canceled/workspace_deleted` |
 | `publishing` destinations | `cancel_requested_at` is set, so they stop after the current step, as with a normal cancel. Every place that ends such a cancel, the lease reaper included, writes `workspace_deleted` instead of `user_canceled` when the workspace is closed |
 | `verifying` destinations | checked to the end, because that sends nothing |
 | Drafts, and what is blocked, failed, unconfirmed or waiting for a person | stay as they are; none of them goes out by itself |
 | The claim | checks the workspace first and cancels with `workspace_deleted`, so nothing slips out before the job reaches it. The write-ahead before a public send also reads, without a lock, that the workspace is open. If it is closed, the run ends like a requested cancel, with `workspace_deleted`, so a run that is still uploading stops there |
-| Feeds that are active | paused with the reason `manual` in the transaction of the request |
+| Feeds that are active | paused with the reason `manual` in the transaction of the request. `close` writes that itself, since the feeds' own code lies above it |
 | Series, evergreen, time zone recompute, metrics, emails, webhooks | skipped |
 | Token refresh, network data rules (ADR-0057, ADR-0060), retention, media cleanup | go on, so an undo finds working channels and no deadline is missed |
 
-`sweepCron` and each direct loop over `sweeps.workspaces` must say whether they `skip` or `visit` a closed workspace. The parameter has no default, so a new cron task has to choose. The webhook sweep joins `workspaces` instead.
+Every cron task or job that goes through all workspaces must say whether it `skip`s or `visit`s a closed one. There is no default, so a new task has to choose ([Modules](#modules)). The webhook sweep joins `workspaces` instead.
 
 A run that began before the request must not take the closed workspace for a lost owner, because `schedulerPrincipal` now returns nothing. So series, evergreen and feed runs check inside their transaction that the workspace is open, and otherwise end without changing anything. That check is the first lock in the run's transaction and takes the workspace row `FOR SHARE`; the request, the undo and the stop job take the same row first, `FOR NO KEY UPDATE`, before posts and feeds. So neither waits for the other in a circle.
 
@@ -200,17 +204,17 @@ An hourly job, `workspace_deletion`, takes each workspace whose grace period is 
 | A file can't be deleted | that workspace waits for the next hour, `cron_runs` shows the failure, others go on |
 | `delete_workspace` is called too early | it raises an error and changes nothing |
 | Publishing is paused for the server | no final delete. It waits for the operator |
-| The server is restored from a backup made during a grace period | the 7 days start again at `restore-complete`, since the backup can't know about a later undo |
+| The server is restored from a backup made during a grace period | the 7 days start again at `restore-complete`, since the backup can't know about a later undo. `deletions list` names a workspace whose undo is in the log |
 | The server is restored from a backup made before the request | the workspace is back. See [Backups](#backups-and-restores) |
 | The only owner is erased during the grace period | the deletion goes on; nobody can undo it but the operator |
 
-**Operator commands:** `kronaut workspace delete <workspace id>` starts the same 7 days, for a workspace whose owner is gone and after a restore. `kronaut workspace keep <workspace id>` undoes it.
+**Operator commands:** `kronaut workspace delete <workspace id>` starts the same 7 days, for a workspace whose owner is gone and after a restore. `kronaut workspace undo-deletion <workspace id>` undoes it.
 
 ## Erasing a person
 
 In Settings → Account, "Erase my account" shows what will happen: which workspaces the person leaves, and how many scheduled posts, series and feeds of theirs will stop. The operator does the same with `kronaut user erase <email or user id>`.
 
-**Refused while the person is the only owner of a workspace that isn't being deleted:** 409 `conflict`, naming those workspaces. They make someone else owner or delete the workspace first. Until ADR-0106's work makes the first possible, the page offers only the second.
+**Refused while the person is the only owner of an open workspace:** 409 `conflict`, naming those workspaces. They make someone else owner or delete the workspace first. Until ADR-0106's work makes the first possible, the page offers only the second.
 
 It happens at once and can't be undone. One function, `erase_person`, does all of it in one transaction:
 
@@ -264,9 +268,12 @@ An export made before still holds the address, for 3 days at most. Running it ag
 ## Backups and restores
 
 - **A backup still holds what was erased** until it rotates out: up to 4 weeks with the default 7 daily and 4 weekly archives. The dialogs and Operations say so.
-- **A restore can bring erased data back,** and container logs don't outlive an upgrade. So every deletion request, undo, final deletion and erasure appends one line to `<data dir>/deletions.jsonl`: kind, ids and time, never a name or address. The line is written and synced before the commit, and a second one confirms it after the commit. So a crash can leave a line without its confirmation, but never miss a deletion. If the first line can't be written, the action fails.
+- **A restore can bring erased data back,** and container logs don't outlive an upgrade. So every deletion request, undo, final deletion and erasure appends one line to the deletion log, `<data dir>/deletions.jsonl`: kind, ids and time, never a name or address. The line is written and synced as the last step before the commit, once every check has passed, and a second one confirms it after the commit. A refused action therefore leaves no line. When the transaction surely rolled back after the line, an "aborted" line follows; when the answer to the commit is lost, none does. So a crash can leave a line without its confirmation, but never miss a deletion. If the first line can't be written, the action fails.
 - **The nightly backup adds the file's new lines to a copy** next to the archives, where rotation leaves it alone. It only ever adds lines, so an empty file on a new data volume can't wipe the copy. The copy is for the loss of the data volume. Deletions since the last nightly run are then not recorded anywhere, and Operations says so.
-- **`kronaut deletions list [--since <date>] [--file <path>]`** prints the receipts and the workspaces still in their grace period. It also reads the file and prints what the file says was deleted and the database still has. A line without its confirmation is shown as "unconfirmed, check first", and an unconfirmed undo never hides a request. By default it reads the live file, because after a restore only that one knows the deletions made since the archive. `--file` is for the copy, when the data volume is lost. After a restore the operator runs it, then `workspace delete` and `user erase` for each id. `restore-complete` prints this as a reminder.
+- **`kronaut deletions list [--since <date>] [--file <path>]`** prints the receipts and the closed workspaces. It also reads the file and prints what the file says was deleted and the database still has. A closed workspace whose latest confirmed line is an undo, with no later request line, confirmed or not, is marked "undone", because a restore closed it again and it would be deleted after 7 days. A line without its confirmation is shown as "unconfirmed, check first", and an unconfirmed undo never hides a request. By default it reads the live file, because after a restore only that one knows the deletions made since the archive. `--file` adds the copy, for when the data volume is lost: the command then reads both. An unreadable `--file` is an error.
+- **A new log never looks complete.** The server creates the file at start when it is missing, and `logged` does so too. Its first line holds a random log id, and `instance_state.deletion_log_id` keeps the id of the first log. The server fills that column only while it is empty. `deletions list` compares the two. If they differ or the live file is missing, it says that earlier deletions may stand only in the copy and names `--file`, until it is given a file with that id. So the operator is warned also after a new deletion has filled the new file, and an intact server never shows the note. A backup from before slice 2 has no id to compare. So when `import` finds no live file, it creates and syncs one, marked "after import" in its first line, before the restore commits. The server never stores the id of a marked log, and `deletions list` shows the note for one until `--file` is given, or the file with the stored id if there is one.
+- **Unfinished lines:** `logged` first ends a last line that a crash cut off, so the next line stays readable. `readLog` reports a line it can't read instead of skipping it.
+- **After a restore** the operator runs it, then `workspace delete` and `user erase` for each id, and `workspace undo-deletion` for each workspace marked "undone". `import` and `restore-complete` both print this as a reminder, with the need for `--file` on a new data volume.
 - **Reviewers have no receipt.** Their line in the file holds the workspace and link ids, and an owner or admin repeats it in the app.
 
 ## Data
@@ -275,18 +282,31 @@ Each slice adds one migration with the next free number.
 
 **Slice 1:** `workspace_exports (workspace_id, id, requested_by_user_id, state, run_id, error_code, bytes, created_at, started_at, finished_at, expires_at)`, with the usual tenant key, RLS and grants, CHECKs on `state` and `error_code`, and a unique index on `workspace_id` where the state is `queued` or `running`. `ID_PREFIXES` gains `workspaceExport: 'wexp'`.
 
-**Slices 2 to 4** need functions that [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) doesn't list. **ADR-0107 has to be accepted first**, in its own PR. It amends ADR-0056 and [ADR-0015](../adr/0015-insert-only-audit-log.md) with this list:
+**Slices 2 to 4** need functions that [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) doesn't list. **ADR-0107 has to be accepted first**, in its own PR. It amends ADR-0056 and [ADR-0015](../adr/0015-insert-only-audit-log.md) with this list, and ADR-0040 in one point below:
 
 | Function | Role | Does | Guards itself with |
 | --- | --- | --- | --- |
-| `auth_user_deleting_workspaces(p_user)` | app | id, name and date of closed workspaces the person owns | returns rows only for the acting user |
+| `auth_user_closed_workspaces(p_user)` | app | id, name and date of closed workspaces the person owns | returns rows only for the acting user |
 | `sweep_deletable_workspaces(p_limit)` | app | ids whose grace period is over | the sweep rules; empty while paused |
 | `list_pending_deletions()` | operator | id and request date of closed workspaces, for `deletions list` | ids and dates only |
+| `instance_set_deletion_log(p_id)` | app | stores the id of the first deletion log | only while the column is null |
 | `purge_workspace_audit(p_workspace, p_limit)` | app | deletes up to 10,000 audit rows of one workspace | grace period over, not paused |
 | `delete_workspace(p_workspace)` | app | step 5 of the final delete, counts included | the same, and no channel still connected |
 | `erase_person(p_user, p_surface)` | app | the table under [Erasing a person](#erasing-a-person); `p_surface` is `ui` or `cli`, for the audit rows | the acting user is that person; the command acts as them, as `reset-password` does today |
 | `workspace_erased_people()` | app | ids of erased people that rows of the current workspace point to | the current workspace only, ids only |
 | `erase_reviewer(p_email_normalized)` | app | step 2 of [Erasing a reviewer](#erasing-a-reviewer) | the current workspace only, every link to the address revoked |
+
+**What ADR-0107 decides.** Each of these is hard to undo, would surprise a later reader, and had a real alternative:
+
+1. The database, not the app, keeps the 7 days: the app loses `DELETE` on `workspaces`, and one guarded function removes a workspace. The alternative is a check in the app, which one injected statement gets around.
+2. Audit rows go with their workspace, an exception to the insert-only log of ADR-0015. The alternative is to keep them for a time; the legal check may still ask for that.
+3. An erased person stays as an empty row. The alternative is to delete the row and everything that points to it, but that belongs to the workspace. The risk that an injection calls `erase_person` is recorded here.
+4. A reviewer's decision stays as proof, with the address replaced by a placeholder. The alternative is to delete the decision, and then nothing shows who approved a published post. The guard on decisions allows nothing else new.
+5. A deletion log outside the database. The alternative is receipts alone, but a restore brings back a database that doesn't know about the deletion.
+
+It also names one small exception to ADR-0040: erasing a reviewer takes no idempotency key.
+
+Not in the ADR, because they are easy to change: the zip layout and library, the 3 days, the queue, the [modules](#modules).
 
 Further changes in slice 2:
 
@@ -294,6 +314,7 @@ Further changes in slice 2:
 - **A trigger on `workspaces`** lets `deletion_requested_at` change only from null to `now()`, or back to null within 7 days by `clock_timestamp()`. Without it the app could date a request back. A caller other than the app role may also move a set date to `now()`; the next point needs that.
 - **`instance_mark_restored()`** sets `deletion_requested_at` to `now()` where it is set. `import` runs it in the same transaction as the restore, so a refusal here would undo the whole restore. PRD-009 changes the same function, so the later migration keeps both.
 - **`workspaces.deletion_audit_rows`** (`bigint NOT NULL DEFAULT 0`) is that counter. Only the function may write it, and the receipt adds it to the rows `delete_workspace` still removes.
+- **`instance_state.deletion_log_id`** (`uuid`, null at first). The app can only read it and fills it through the function above; see [Backups](#backups-and-restores).
 - **`sweep_due_webhook_deliveries`** leaves out closed workspaces.
 - **`auth_lookup_grant_token` and `auth_lookup_review_link` stay as they are**; the binding refuses.
 
@@ -310,21 +331,39 @@ The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change 
 | `GET /v1/workspaces/:workspaceId/exports/:exportId/file` | `workspace:export` | the zip; 404 unless `ready` |
 | `DELETE /v1/workspaces/:workspaceId/exports/:exportId` | `workspace:export` | 204; 409 while it is being made |
 | `POST /v1/workspaces/:workspaceId/deletion` | `workspace:delete` | `{name}` → `{deleteAfter}`; 422 for a wrong name; 409 while an export is being made |
-| `GET /v1/me` | `self` | plus `deletingWorkspaces: [{id, name, deleteAfter}]`, for owners |
-| `POST /v1/me/deleting-workspaces/:deletingWorkspaceId/keep` | `self` | 204; 404 unless they own it; 409 after 7 days |
+| `GET /v1/me` | `self` | plus `closedWorkspaces: [{id, name, deleteAfter}]`, for owners |
+| `POST /v1/me/closed-workspaces/:closedWorkspaceId/undo-deletion` | `self` | 204; 404 unless they own it; 409 after 7 days |
 | `GET /v1/me/erasure` | `self` | what erasing would do, and which workspaces block it |
 | `POST /v1/me/erasure` | `self` | `{email}` → 204 and the session cookie cleared; 422 for a wrong address; 409 as the only owner |
 | `GET /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | the links to that address and the scheduled posts that rest on an approval through them |
 | `POST /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | 204 |
 
-- **Keeping a workspace is a `self` route** because the caller is no longer bound to the closed workspace, and `registry.ts` allows no `:workspaceId` on such a route. The handler checks that they own it.
+- **Undoing a deletion is a `self` route** because the caller is no longer bound to the closed workspace, and `registry.ts` allows no `:workspaceId` on such a route. The handler checks that they own it.
 - **The zip needs a new response encoding.** `ResponseEncoding` in `packages/contract` knows `json` and `text`. Slice 1 adds `zip`: a stream with its length, `Content-Type: application/zip`, `Content-Disposition: attachment` and `Cache-Control: no-store`. A download writes `workspace.export_downloaded` before the first byte.
 - **The page builds the link through the SDK and lets the browser open it,** so a large file never sits in memory. The download dialog always asks for the password first, so the link doesn't end in an error page.
-- **Idempotency keys** ([ADR-0040](../adr/0040-idempotency-keys-for-every-write.md)) apply to making and deleting an export and to erasing a reviewer. The `self` routes can't take one, because keys belong to a workspace, and the deletion can't replay one, because the closed workspace no longer lets the caller in. A repeat of those is refused or changes nothing, as the tables say.
+- **Idempotency keys** ([ADR-0040](../adr/0040-idempotency-keys-for-every-write.md)) apply to making and deleting an export. Erasing a reviewer takes none, because a kept key puts the handler inside a larger transaction, and the deletion log needs its own commit; repeating it changes nothing. ADR-0107 records that exception to ADR-0040. The `self` routes can't take one, because keys belong to a workspace, and the deletion can't replay one, because the closed workspace no longer lets the caller in. A repeat of those is refused or changes nothing, as the tables say.
 - **Every writing route** gets its entry in `apps/server/src/access/audit/coverage.test.ts`.
 - **Mail:** a new job `workspace_notice` with ids only (`workspaceId`, `userId`, `notice`) for `export_ready` and `deletion_requested`. The texts live in `packages/i18n/messages/mail/`, the commands' texts in `messages/cli/`, each in en, sk and cs.
 
-**Where the code goes:** `actors/workspace-export/`, `actors/workspace-deletion/` and `actors/erasure/`, all tier 1, because they read or stop everything below. [Scheduling flow](../architecture/14-scheduling-flow.md) lists the new folders. The check that a workspace is open belongs in the binding in `base/http/caller/principal.ts`.
+## Modules
+
+Folders of one tier may not import each other ([Scheduling flow](../architecture/14-scheduling-flow.md#direction)), and the commands in `actors/cli` need the same logic as the routes. So what both use lies below tier 1.
+
+| Module | Its interface | What it hides |
+| --- | --- | --- |
+| `base/workspaces/open.ts` | `isOpen(trx, id)` reads. `lockOpen(trx, id)` holds the row for a run, `lockToChange(trx, id)` for `close`, `undo`, `stopPosts` and `finish`. Both come first in their transaction | the column and the lock modes. Binding, claim, write-ahead, finalize, the lease reaper and the runs all ask here |
+| `infrastructure/jobs/workspace-sweep.ts` (exists) | one `visitWorkspaces(deps, {closed: 'skip' \| 'visit'}, visit)`. It returns how many workspaces failed, and `visit` can end the walk | paging and the closed ones. `sweepCron` uses it, and so do the seven loops that page by hand today |
+| `infrastructure/deletion-log/` | `logged(action)`, where `action` opens and commits its own transaction and gets `record(entry)` to call last before the commit; `readLog(files)` | the order of line, sync, commit and confirmation, and the first line of a new file |
+| `flow/workspace-deletion/` | `close(id, by)`, `undo(id, by)`, `stopPosts(id)`, `finish(id, files)`; `by` is the owner or the operator, for the audit row | everything under [Deleting a workspace](#deleting-a-workspace). Routes, jobs and commands are thin callers |
+| `identity/erasure/` | `previewErasure(userId)`, `erasePerson(userId, surface)` | the checks and the call of `erase_person` |
+| `actors/review-links/` (exists) | gains `previewReviewerErasure` and `eraseReviewer`, each for one link of a workspace and the member who acts | it owns links and their revoking, so the erasure of a reviewer belongs there |
+| `actors/workspace-export/` | `request` and `list` for a workspace; `run`, `open` and `remove` for an export; `cleanUp` for the hourly task | the table list, the zip, run ids and paths |
+
+- **A failed workspace must stay visible.** Meta's data deletion marks a request complete only after every workspace went well, and the cleanup tasks report a failure to `cron_runs`. So each caller of `visitWorkspaces` throws when the count isn't 0, before it records anything as done. Slice 2 tests that for Meta's job with one failing workspace.
+- **Files are the one real seam.** The final delete must remove media and exports, and both live in tier 1, above it. So `flow/workspace-deletion/` takes a list of `WorkspaceFiles` with one method, `removeAll(workspaceId)`. Media and exports each supply one, and the wiring in `cron.ts` passes them in. Scheduling flow rejects callbacks passed between folders in general, so slice 2 adds this exception and its reason there. Nothing else gets an interface of its own, because it would have a single implementation.
+- **Canceling moves down one tier.** `cancelLocked` in `flow/posts/schedule/cancel-locked.ts` takes a request and only knows `user_canceled` and `skipped_manual`. It imports nothing above `steps/`, so it moves to `steps/publish/cancel.ts`, and takes who acts and why, as `endDestinationCover` does. The stop job, the undo and today's routes then share it.
+- **Tests go through these interfaces.** The outcome tables are tested on `close`, `undo`, `finish`, `erasePerson` and `run`. The routes and commands get one test each for rights and wiring.
+- `tools/lint/folders.ts`, `tools/lint/feature-imports.json` and the tier table in Scheduling flow change with each slice.
 
 ## Permissions and security
 
@@ -362,7 +401,7 @@ The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change 
 5. The app role can neither delete a workspace directly, nor date a request back, nor undo after 7 days.
 6. Every row of the deletion table behaves as written, with the job killed after each step. That includes importing a backup made during a grace period.
 7. A person without a workspace gets a page, not an error.
-8. The three commands work: `workspace delete`, `workspace keep`, `deletions list`. After a restore the last one names a workspace that is back, also when it was deleted after the last archive was made. A nightly run with an empty live file leaves the copy as it was.
+8. The three commands work: `workspace delete`, `workspace undo-deletion`, `deletions list`. After a restore the last one names a workspace that is back, also when it was deleted after the last archive was made. A nightly run with an empty live file leaves the copy as it was. On a new data volume without the live file, `deletions list` names `--file`, also after a new deletion, and with it reads the copy too. An intact server shows no such note, and a refused deletion leaves no line. The same note appears after importing a backup from before slice 2 on a new data volume. A workspace whose undo is newer than the backup is listed as "undone". A line cut off by a crash is reported, and the next one stays readable.
 
 **Slice 3: erasing a person.** Done when:
 
