@@ -61,12 +61,12 @@ Without a key or a model, the settings page says that the operator has to set it
 ### Asking for proposals
 
 1. A member opens "Write with the assistant", next to "New post" in the calendar.
-2. They write the brief, pick 1 to 10 channels, up to 4 images, and how many posts they want, 1 to 7.
-3. The page groups the channels by brand and sends one request per brand, plus one for the channels without a brand. So "3 posts" for two brands gives three for each. The page says so before sending.
+2. They write the brief, pick 1 to 10 channels, up to 4 images, and how many posts they want, 1 to 7. In one request, posts times channels is at most 20, so that the answer fits: 7 posts for 2 channels, or 2 posts for 10. The page offers only numbers of posts that fit the brand with the most channels, and says why.
+3. The page groups the channels by brand and sends one request per brand, plus one for the channels without a brand. So "3 posts" for two brands gives three for each. The page says so before sending. It keeps at most 3 requests open and starts the next one when one ends; the brands still waiting are shown as waiting.
 4. Proposals appear per brand as each answer arrives. One failed brand doesn't hide the others, and can be tried again alone.
 5. A proposal shows its text, the texts that differ per channel, the alt texts, the suggested time, and its [warnings](#checks-on-the-answer).
 6. "Open in composer" fills the composer with it. The proposals stay on the page behind, so the person can open the next one after saving.
-7. Leaving the page loses proposals that weren't saved. The page says so before it closes.
+7. Leaving the page loses proposals that weren't saved, and brands still waiting aren't asked. The page says so before it closes.
 
 The suggested time is filled in as a time the person could schedule for. It reserves nothing, and saving as a draft doesn't store it.
 
@@ -137,6 +137,7 @@ Everything passes the asking member's read rights first: a restricted member's r
 - Channels, images and times are numbered lists, and the model answers with numbers. An id or a link to the image is never sent.
 - The answer's JSON schema holds no data from the workspace, because the AI company caches schemas longer than prompts.
 - No tools, no web search, no fallback to another model, no user id.
+- The rules tell the model how much text the whole answer may hold, and to write a channel its own text only where the shared one doesn't fit that network.
 - The prompt is at most 60,000 bytes of UTF-8. When it is longer, recent posts are left out, oldest first. When it is still longer, the answer is 422 `too_long`.
 
 ### Checks on the answer
@@ -165,7 +166,7 @@ The operator pays, so the cap is in US dollars, per calendar month in UTC, for t
 - the prompt's bytes, counted as one token each, which is more than any text really needs;
 - plus 4,000 tokens for the schema and the AI company's own additions;
 - plus 1,369 tokens per image, the AI company's formula for 1,024 × 1,024 px;
-- plus the full `max_tokens` of 12,000, which includes the model's thinking.
+- plus the full `max_tokens` of 12,000, which includes the model's thinking. It is the same for every request. The largest one allowed, 20 posts times channels, has at most 25 texts, plus the alt texts. The comparison tests that size.
 
 In one transaction it then:
 
@@ -183,7 +184,7 @@ At the prices of 2026-12-23 the largest possible call reserves about $0.52 on Op
 
 Prices stand in the code per allowed model, each with its source and date. A model without a price can't be configured. When the AI company raises a price, the sum is wrong until an update. That, and a restored backup that forgets later spending, is why the guide tells the operator to set a limit in the AI company's own console too.
 
-**Limits slow down how fast one person or workspace can spend.** All four limits are counted from `assistant_runs` and answer 429 `rate_limited`.
+**Limits slow down how fast one person or workspace can spend.** All four limits are counted from `assistant_runs` and answer 429 `rate_limited` with `Retry-After`: 5 seconds when 3 calls are running, otherwise the time until enough runs are old enough.
 
 | Who | Limit |
 | --- | --- |
@@ -209,14 +210,14 @@ An **assistant run**, here just run, is one call to the model for one brand. It 
 
 | Event | Run | Month's sum | Answer |
 | --- | --- | --- | --- |
-| The body doesn't fit its schema | none | unchanged | 400 `invalid_request` |
+| The body doesn't fit its schema, or posts times channels is over 20 | none | unchanged | 400 `invalid_request` |
 | Not turned on, no key, or a stale opt-in | none | unchanged | 422 `assistant_off` at `workspace` |
 | `brands_mixed`, `other_brand`, `too_long`, unknown channel or image | none | unchanged | 422 at that field; 403 for a channel out of scope, or images from a restricted member |
 | No room under the cap | none | unchanged | 422 `cap_reached` at `workspace` |
 | Over one of the four limits | none | unchanged | 429 `rate_limited` |
 | A usable answer | `done`, holds the answer | real cost | 200 `proposed` |
 | The model declines (`refusal`) | `failed` | real cost | 200 `failed`, `declined` |
-| Cut off (`max_tokens`) | `failed` | real cost | 200 `failed`, `unusable` |
+| Cut off (`max_tokens`) | `failed` | real cost | 200 `failed`, `too_much`: the page asks for fewer posts or channels, or a shorter text, and doesn't offer the same request again |
 | The AI company couldn't hold the schema (`schema_enforcement_failed`), an unknown stop reason, or our check fails | `failed` | real cost | 200 `failed`, `unusable` |
 | The AI company answers 401 or 403 | `failed` | back to before | 200 `failed`, `not_working`; an error log for the operator |
 | The AI company answers 429, or 529 for overload | `failed` | back to before | 200 `failed`, `busy` |
@@ -229,6 +230,8 @@ An **assistant run**, here just run, is one call to the model for one brand. It 
 | The assistant was turned off, or the member lost a right, during the call | as the AI company answered | as above | the error of that check |
 | The person closes the page | goes on and ends as above | as above | nobody reads it |
 | The server stops during the call | stays `running`; counts as `failed` after 10 minutes | full amount stays | none |
+
+**When the page gets a 429** with a `Retry-After` of at most 5 seconds, another tab holds the places. The brand goes back to waiting and is asked again with the same key after that time, for at most 2 minutes; no run was made, so it costs nothing. After that it says to try again later. With a longer `Retry-After` it says when that is. In both cases it starts none of the brands still waiting.
 
 The server never calls the model a second time by itself. A refused or unusable answer costs money each time, so trying again is the person's click.
 
@@ -253,12 +256,12 @@ A save uses the existing keyed save of the composer. `assistant` is part of the 
 
 ## Data
 
-One migration in slice 1, with the next free number. Merging this PRD approves it.
+Two migrations in slice 1, with the next free numbers. Merging this PRD approves both. The first holds everything below except the index on `access_grants`. The second holds only that index, because it is made `CONCURRENTLY` and the migrator takes such a statement only alone in its file.
 
 - **`assistant_settings`**, one row per workspace: `company`, `data_version`, `enabled_by_user_id`, `enabled_at`. Turning it off deletes the row; the audit log keeps the history.
 - **`assistant_runs`**: `user_id`, `idempotency_key`, `request_hash`, `state` (`running`, `done`, `failed`), `answer jsonb`, `month`, `reserved_micro_usd` and `cost_micro_usd` (`bigint`), `model`, `created_at`, `ended_at`. Unique on `(workspace_id, user_id, idempotency_key)`. It never holds the prompt or the brief.
 - Both have `tenant_isolation` like every tenant table. The app gets `SELECT`, `INSERT`, `UPDATE` and `DELETE`.
-- **`access_grants`:** a CHECK that an `internal_ai` grant has exactly the scope `posts:draft`, added `NOT VALID` and then validated. No code makes such grants yet; two db tests insert one with `posts:read` (`grants.db.test.ts`, `onboarding.db.test.ts`) and change with it. A partial unique index on `(workspace_id, sponsor_user_id)` for `internal_ai` grants that aren't revoked.
+- **`access_grants`:** a CHECK that an `internal_ai` grant has exactly the scope `posts:draft`, added `NOT VALID` and then validated. No code makes such grants yet; two db tests insert one with `posts:read` (`grants.db.test.ts`, `onboarding.db.test.ts`) and change with it. A partial unique index, the second migration, on `(workspace_id, sponsor_user_id)` for `internal_ai` grants that aren't revoked.
 - **`grant_tokens`:** a trigger refuses a token for an `internal_ai` grant. `standing_approvals` already refuses every grant that isn't an API key (migration 0047).
 - **The month's sum** is a row in `rate_buckets` with the key `app:assistant:<year>-<month>`: `tokens` is the sum in millionths of a dollar and `capacity` the cap when last used, or 0 without one. `blocked_until` is set to the end of the month, only so that the purge of idle rows can't drop it before. This needs no new global table, so ADR-0056 stays as it is.
 
@@ -281,7 +284,7 @@ All under `/v1/workspaces/:workspaceId`, session only.
 An answer is one of:
 
 - `{status: 'proposed', proposals: [{text, channelTexts: [{channelId, text}], altTexts: [{mediaId, altText}], suggestedAt, warnings}]}`. A rewrite has one proposal with a text only.
-- `{status: 'failed', reason}` with `declined`, `unusable`, `image`, `busy` or `not_working`.
+- `{status: 'failed', reason}` with `declined`, `unusable`, `too_much`, `image`, `busy` or `not_working`.
 
 Notes for the build:
 
@@ -292,7 +295,7 @@ Notes for the build:
 - MCP tools hide session-only fields already (`SESSION_ONLY_FIELD` in `actors/mcp/tool.ts`). That becomes a list with `consent` and `assistant`.
 - `DraftSpec` in `flow/posts/draft/create.ts` already separates authorizing from the columns it writes. `writeAsAssistant` sets the actor with `actAs` around the content writes only, and back to the member before anything else.
 - `origin` stays `ui`.
-- Imports between features are declared in `tools/lint/feature-imports.json`; the assistant needs `steps/queue/slots.ts`, `access/post-access/reads.ts`, `access/audit/write.ts`, `records/frozen-content` and `infrastructure/jobs`, and `flow/posts` needs the new file in `identity/auth/grants/`.
+- Imports between features are declared in `tools/lint/feature-imports.json`; the assistant needs at least `steps/queue/slots.ts`, `access/channels/signature-read.ts`, the session and membership reads of `identity/auth`, `access/post-access/reads.ts`, `access/audit/write.ts`, `records/frozen-content` and `infrastructure/jobs`, and `flow/posts` needs the new file in `identity/auth/grants/`.
 
 **Configuration**, read like the SMTP settings:
 
@@ -302,7 +305,9 @@ Notes for the build:
 | `KRONAUT_AI_MODEL` | one of the models with a price in the code. The default comes from the [comparison](#the-model-comparison) |
 | `KRONAUT_AI_MONTHLY_CAP_USD` | whole dollars; unset means no cap; 0 stops every call |
 
-A wrong model or cap stops the start with a clear message. A key without any model starts, logs a warning, and counts as not configured; that can happen only until the comparison sets a default. The compose file gets an `ai_api_key` secret, created empty by `init-secrets.sh`. Settings → System shows instance admins the model, the month's sum and the cap.
+A wrong model or cap stops the start with a clear message. A key without any model starts, logs a warning, and counts as not configured; that can happen only until the comparison sets a default. Settings → System shows instance admins the model, the month's sum and the cap.
+
+**In Docker,** `compose.yaml` doesn't change. A missing secret file stops the container that names it, and an upgrade doesn't run `init-secrets.sh`, so a new secret there would stop instances that don't even want the assistant. Instead a second file, `compose.assistant.yaml`, adds the `ai_api_key` secret and the three settings to `app`, as `compose.sites.yaml` does for the websites. An operator who wants the assistant writes the key to `secrets/ai_api_key`, reruns `init-secrets.sh` for its owner and mode, and adds the file to `COMPOSE_FILE` in `.env`. CI checks the two files together.
 
 ## Modules
 
@@ -319,7 +324,7 @@ Each module below hides one hard thing behind a small interface. The names are t
 
 - **The order of calls** is `find`, `gather`, `most`, `begin`, then the images and the model, then `end`. `find` comes first, so a resend gets its answer even if an image was deleted since. `begin` looks the key up again under the lock. Only `ask` knows this order.
 - **`context` is the only door for data.** No other file of the feature reads workspace data for the model. Image bytes are opened later, but only through the references it returned. It keeps the member's request and the untrusted material in separate parts, as [the request is built](#how-the-request-is-built).
-- **One list of kinds.** One server file holds the kinds of data, the version number and the type of the context, keyed by kind. `GET /assistant` returns the kinds, and the settings page has a label for each, typed so that a missing one fails the type check. So a new kind can't be sent without standing on the screen.
+- **One list of kinds.** One server file holds the kinds of data, the version number and the type of the context, keyed by kind. `GET /assistant` returns the kinds, and the settings page has a label for each, typed so that a missing one fails the type check. A page left open during an upgrade can still get a kind it has no label for. It then doesn't offer to turn the assistant on, and asks for a reload. So a new kind can't be sent without standing on the screen.
 - **`model` is the one real seam,** with two adapters: the AI company's and a fake. The rows of the outcome table about what the AI company answers belong to the first and are tested on it with a fake `fetch` and recorded answers. Everything else is tested through the routes with the fake model, which records the prompt it got. One test runs both together. A second AI company would be a third adapter.
 - **No other new seams.** The database is the real one in tests, as everywhere here.
 
@@ -366,10 +371,10 @@ What stays: planted text can still make a proposal say something false in plain 
 
 This needs an Anthropic API key and real briefs from Frederik. It blocks no slice: the build uses a fake model in tests, and slice 2 can merge with no default model set.
 
-1. About 20 real briefs over at least three networks, in Slovak, Czech and English, with and without images.
+1. About 20 real briefs over at least three networks, in Slovak, Czech and English, with and without images. At least four ask for the most a request allows, two with 5 posts for 4 channels and 4 images, and two with 2 posts for 10 channels.
 2. Each runs through the real prompt on Opus 5.6, Sonnet 5.6 and Haiku 5.5, at effort `medium` and `low`: 120 calls, at most about $32 and likely under $5.
 3. Frederik reads the proposals without seeing which model wrote them, and marks each: use as is, use after small edits, or no.
-4. We compare that mark, the share of unusable answers, the cost per brief, and the time. A model whose slowest calls come near 90 seconds with 7 posts is out, or the number of posts goes down.
+4. We compare that mark, the share of unusable and of cut-off answers, the cost per brief, and the time. A model that gets cut off or comes near 90 seconds on the largest requests is out, or the limit of 20 goes down.
 
 The result, with no client text in it, goes into the PR that sets the default. Briefs and answers stay out of the repo.
 
@@ -379,12 +384,13 @@ Opus 5.6 needs 30 days of retention at the AI company (checked 2026-12-23). That
 
 Migrations, secrets, a new package and the Security chapter are closed to factory agents. So there are no TASK files: an interactive session builds each slice as its own PR into `main`, in this order. Before slice 4 no page offers the assistant, except the settings page, which slice 4 links.
 
-**Slice 1: turning it on.** Migration, configuration, `GET` and `PUT /assistant`, the settings page. Done when:
+**Slice 1: turning it on.** Both migrations, configuration, `GET` and `PUT /assistant`, the settings page. Done when:
 
 1. Without a key, without a model, or without an opt-in, `on` is false. A restricted editor sees the same `on` as others, and a viewer gets `mayAsk: false`. Only an owner or admin can opt in, and never an API key.
 2. After a change of the company or the data version in a test, a workspace with an old opt-in is off until someone confirms again. A change of the model keeps it on.
 3. The database refuses a token, a standing approval and any scope beyond `posts:draft` for an `internal_ai` grant.
-4. The page lists exactly the kinds in the code's data list, in all three languages.
+4. The page lists exactly the kinds in the code's data list, in all three languages. With a kind it doesn't know, it offers no opt-in and asks for a reload.
+5. An instance whose `secrets/` has no `ai_api_key` upgrades with the three commands of the self-hosting guide and starts.
 
 **Slice 2: asking.** The two asking routes, the prompt, the model client, the cap, runs and their clean-up. Done when:
 
@@ -398,6 +404,7 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 8. A member removed during a call gets no answer.
 9. A request refused by a limit or the cap opens no image.
 10. A member over the daily limit is refused while others go on, and so is a workspace.
+11. 7 posts for 3 channels answer 400, and make no run. A cut-off answer says `too_much`.
 
 **Slice 3: saving.** The `assistant` flag, the grant, and who hears about a failure. Done when:
 
@@ -411,7 +418,7 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 **Slice 4: brief and proposals in the app.** Done when:
 
 1. A person goes from a brief to a saved draft and an approval request without leaving the app.
-2. With channels of two brands, one failed answer leaves the other usable, and "Try again" asks only for the failed one.
+2. With channels of two brands, one failed answer leaves the other usable, and "Try again" asks only for the failed one. With channels of five brands, all five get an answer, never more than 3 at once, also while another tab holds a place for a while.
 3. A lost answer is picked up again without a second cost.
 4. Every reason has its own words in en, sk and cs, and says what to do next.
 5. It works with the keyboard, in light and dark, and at phone width, shown with `pnpm verify`.
@@ -424,7 +431,7 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 ## Rollout
 
 - **Order:** the roadmap put the assistant after the live proof (#348). On 2026-12-23 Frederik asked for all goals to be built now, so the slices don't wait for it.
-- Off by default, so an upgrade changes nothing until the operator sets a key and an owner or admin opts in.
+- Off by default, so an upgrade changes nothing until the operator adds the compose file with a key and an owner or admin opts in.
 - **Docs, with the slice that makes them true:** [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Frontend](../architecture/08-frontend.md), [Operations](../architecture/11-operations.md), [Self-hosting](../guides/self-hosting.md) with how to get a key and set a limit at the AI company, [Security tests](../reference/security-tests.md), the tier tables of [Scheduling flow](../architecture/14-scheduling-flow.md) and [Web structure](../architecture/15-web-structure.md), and the AI company's facts with source and date in [Provider facts](../reference/provider-facts.md).
 - **Going back to an older version** is safe: it ignores the new tables. Saved posts stay agent-written.
 
@@ -469,6 +476,8 @@ A prompt here stays under 100,000 tokens, so Haiku's higher price for longer pro
 | Only `posts:draft` on the grant, held by a CHECK | ADR-0099 forbids the rest, and code alone could change that by accident |
 | The page sets the `assistant` flag | The server can't recognise edited text. Someone who avoids the flag could also copy by hand, which ADR-0099 accepts |
 | Daily limits per member and workspace, not a budget per workspace | With a cap well above one member's day, a stolen account drains the month slowly enough for the operator to notice and act. A budget per workspace needs its own settings, and nobody has asked |
+| Posts times channels is at most 20 | The answer has a fixed room, and 90 seconds don't allow a much larger one. A brief that can't fit would cost money at every try |
+| The key comes with its own compose file | An upgrade can't break an instance that doesn't use the assistant |
 | A 90-second limit | Common proxies cut a request at about 100 seconds |
 | The month's sum sits in `rate_buckets` | Its columns mean something else there: elsewhere `tokens` is what is left, here it is what was spent. A table of its own reads better but needs a change to ADR-0056. One module hides it, so moving it later changes one file and a migration |
 | No new ADR | Each choice here that is hard to undo and had a real alternative is already in ADR-0099: no tools, the grant, the opt-in, one call per brand, one key and cap. The rest can be changed later without breaking anyone |
