@@ -88,30 +88,46 @@ setTimeout(lightUp, 900);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stopped = new WeakSet();
 
+const switches = new Map();
+
+function mark(video) {
+  const off = stopped.has(video);
+  const button = switches.get(video);
+  button.classList.toggle('on', !off);
+  button.setAttribute(
+    'aria-label',
+    `${off ? 'Play' : 'Pause'} ${video.getAttribute('aria-label')}`,
+  );
+}
+
+function stop(video) {
+  stopped.add(video);
+  video.pause();
+  mark(video);
+}
+
 function play(video) {
   if (!video.src) video.src = video.dataset.src;
-  video.play().catch(() => {});
+  video.play().catch(({ name }) => {
+    if (name === 'NotAllowedError') stop(video);
+  });
 }
 
 function addSwitch(video) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'play';
-  const show = () => {
-    button.classList.toggle('on', !stopped.has(video));
-    const verb = stopped.has(video) ? 'Play' : 'Pause';
-    button.setAttribute('aria-label', `${verb} ${video.getAttribute('aria-label')}`);
-  };
   button.addEventListener('click', () => {
-    if (stopped.delete(video)) play(video);
-    else {
-      stopped.add(video);
-      video.pause();
+    if (!stopped.delete(video)) {
+      stop(video);
+      return;
     }
-    show();
+    mark(video);
+    play(video);
   });
+  switches.set(video, button);
   if (still) stopped.add(video);
-  show();
+  mark(video);
   video.after(button);
 }
 
@@ -131,7 +147,7 @@ addEventListener('load', () => {
 });
 
 const CAPTIONS = [
-  'Posts, reels and every brand share one calendar. Drag a scheduled post to another day to move it.',
+  'Posts, reels and every brand share one calendar. Drag a scheduled post to another day to move it. An approved one needs a new yes for its new time.',
   'The post sits next to the decision, so you always see what you are approving.',
   'Write once, then adjust the text for each network and check the preview.',
 ];
@@ -160,7 +176,7 @@ tabs.forEach((tab, n) => {
   tab.addEventListener('click', () => showTab(n));
   tab.addEventListener('keydown', (event) => {
     const next = TARGETS[event.key]?.(n);
-    if (next === undefined) return;
+    if (next === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     showTab(next);
     tabs[next].focus();
