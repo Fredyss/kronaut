@@ -34,7 +34,7 @@ describe('redirects', () => {
     await expectEgress(clientWith().request(`${ORIGIN}/a`), 'blocked_host');
   });
 
-  it('blocks a redirect to an ip literal', async () => {
+  it('blocks a redirect to an ip literal (NET-01)', async () => {
     agent
       .get(ORIGIN)
       .intercept({ path: '/a', method: 'GET' })

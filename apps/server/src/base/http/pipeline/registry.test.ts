@@ -6,7 +6,7 @@ import { bindRoute } from '../request.ts';
 import { routeRegistry } from './registry.ts';
 
 describe('startup checks', () => {
-  it('rejects an authorized session route without :workspaceId', () => {
+  it('rejects an authorized session route without :workspaceId (AUTH-02)', () => {
     const route = defineRoute({
       id: 'probe.unscoped',
       method: 'GET',

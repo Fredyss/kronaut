@@ -163,7 +163,7 @@ describe('deciding', () => {
     expect((await errorOf(response)).message).toBe('You cannot decide your own approval request.');
   });
 
-  it('refuses a member who cannot approve and a stale session', async () => {
+  it('refuses a member who cannot approve and a stale session (APR-06)', async () => {
     const [post, request] = await opened();
     const response = await decideCall(request, 'approve', editor.auth);
     expect(response.status).toBe(403);

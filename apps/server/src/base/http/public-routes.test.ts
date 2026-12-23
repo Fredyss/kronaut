@@ -76,11 +76,11 @@ const snapshot = JSON.parse(
 ) as string[];
 
 describe('public route snapshot', () => {
-  it('matches the registry exactly', () => {
+  it('matches the registry exactly (AUTH-01)', () => {
     expect([...routeRegistry(routes).publicRoutes()]).toEqual(snapshot);
   });
 
-  it('answers 401 without credentials on every other route', async () => {
+  it('answers 401 without credentials on every other route (AUTH-01)', async () => {
     const app = createHttpApp(deps, routes);
     const guarded = routeRegistry(routes)
       .all()

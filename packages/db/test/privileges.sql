@@ -1,4 +1,4 @@
--- Privilege and cross-tenant entry point tests (ADR-0056; TEN-04..07). Run as a superuser against a database
+-- Privilege and cross-tenant entry point tests (ADR-0056; TEN-04..07 and AUD-02). Run as a superuser against a database
 -- loaded from schema/v1.sql. Everything happens in one transaction that is rolled back; any failure raises.
 \set ON_ERROR_STOP 1
 \o /dev/null
@@ -544,6 +544,44 @@ SELECT pg_temp.must('retention: Meta lifecycle requests purged 180 days after co
 SELECT pg_temp.must('audit: partitions exist two months ahead and the default partition is empty',
   (SELECT count(*) FROM pg_inherits WHERE inhparent = 'audit_events'::regclass) >= 4
   AND (SELECT affected FROM maintain_audit_partitions(100) WHERE relation = 'audit_events_default') = 0);
+RESET ROLE;
+
+-- AUD-02: audit rows are insert-only for both roles, in the parent and in every partition, and carry the
+-- database's time. The seal half waits for the seal job.
+SELECT pg_temp.must('AUD-02 ' || r.role || ' may ' || p.privilege || ' on ' || c.oid::regclass::text, false)
+  FROM pg_class c,
+       (VALUES ('kronaut_app'), ('kronaut_operator')) r (role),
+       (VALUES ('UPDATE'), ('DELETE'), ('TRUNCATE')) p (privilege)
+ WHERE (c.oid = 'audit_events'::regclass
+        OR c.oid IN (SELECT inhrelid FROM pg_inherits WHERE inhparent = 'audit_events'::regclass))
+   AND (has_table_privilege(r.role, c.oid, p.privilege)
+        OR (p.privilege = 'UPDATE' AND has_any_column_privilege(r.role, c.oid, 'UPDATE')));
+SELECT pg_temp.must('AUD-02 ' || r.role || ' may ' || p.privilege || ' on ' || i.inhrelid::regclass::text, false)
+  FROM pg_inherits i,
+       (VALUES ('kronaut_app'), ('kronaut_operator')) r (role),
+       (VALUES ('SELECT'), ('INSERT')) p (privilege)
+ WHERE i.inhparent = 'audit_events'::regclass AND has_table_privilege(r.role, i.inhrelid, p.privilege);
+SELECT pg_temp.must('AUD-02 ' || p.privilege || ' on audit_seals',
+                    NOT has_table_privilege('kronaut_app', 'audit_seals', p.privilege))
+  FROM (VALUES ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) p (privilege);
+SET ROLE kronaut_app;
+SELECT set_config('app.actor', 'user:' || :U1, false);
+SELECT set_config('app.workspace_id', :B1, false);
+INSERT INTO audit_events (workspace_id, actor_kind, actor_id, surface, action, outcome, correlation_id)
+VALUES (:B1, 'user', :U1, 'ui', 'audit.probe', 'ok', gen_random_uuid());
+SELECT pg_temp.must('AUD-02 an audit row carries the transaction time',
+  (SELECT occurred_at = now() FROM audit_events WHERE action = 'audit.probe'));
+SELECT pg_temp.must_fail('AUD-02 app cannot backdate an audit row',
+  $$INSERT INTO audit_events (workspace_id, occurred_at, actor_kind, surface, action, outcome, correlation_id)
+    VALUES (app_workspace_id(), now() - interval '1 year', 'system', 'worker', 'audit.backdated', 'ok', gen_random_uuid())$$, 'KR005');
+SELECT pg_temp.must_fail('AUD-02 app cannot rewrite an audit row',
+  $$UPDATE audit_events SET outcome = 'denied' WHERE action = 'audit.probe'$$, '42501');
+SELECT pg_temp.must_fail('AUD-02 app cannot delete an audit row',
+  $$DELETE FROM audit_events WHERE action = 'audit.probe'$$, '42501');
+SELECT pg_temp.must_fail('AUD-02 app cannot write past the parent table',
+  $$DELETE FROM audit_events_default$$, '42501');
+SELECT pg_temp.must_fail('AUD-02 app cannot add a row past the parent table',
+  $$INSERT INTO audit_events_default SELECT * FROM audit_events WHERE action = 'audit.probe'$$, '42501');
 RESET ROLE;
 
 -- TEN-04: a plain pg_dump restore grants TEMPORARY to PUBLIC again; temporary tables must still not stand in

@@ -79,7 +79,7 @@ describe('sniffImage', () => {
     expect(sniffed(animated)).toMatchObject({ width: 640, height: 360 });
   });
 
-  it('ignores the declared type and rejects everything outside the allowlist', () => {
+  it('ignores the declared type and rejects everything outside the allowlist (FILE-01)', () => {
     const svg = bytes('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>');
     const html = bytes('<!doctype html><script>alert(1)</script>');
     const gif = bytes('GIF89a', [1, 0, 1, 0, 0, 0, 0], '<script>alert(1)</script>');

@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from './actor.ts';
-import { createDatabase, type Database } from './database.ts';
+import { createDatabase, type Database, type TenantDb } from './database.ts';
 import { startTestDatabase, type TestDatabase } from './testing.ts';
 
 interface Tenant {
@@ -17,6 +17,7 @@ let single: Database;
 let a: Tenant;
 let b: Tenant;
 let brandA: string;
+let appId: string;
 
 const SYSTEM: Actor = { kind: 'system' };
 
@@ -39,12 +40,98 @@ async function provision(label: string): Promise<Tenant> {
   });
 }
 
+// provider_apps carries workspace_id for workspace apps but stays a global table (ADR-0067).
+const TENANT_REFERENCES = `
+  select c.conrelid::regclass || ' ' || c.conname as reference,
+         exists (select 1 from unnest(c.conkey, c.confkey) k (source, target)
+                   join pg_attribute s on s.attrelid = c.conrelid and s.attnum = k.source
+                   join pg_attribute t on t.attrelid = c.confrelid and t.attnum = k.target
+                  where s.attname = 'workspace_id' and t.attname = 'workspace_id') as scoped
+    from pg_constraint c
+   where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+     and c.conrelid <> 'provider_apps'::regclass and c.confrelid <> 'provider_apps'::regclass
+     and (select count(*) from pg_attribute w
+           where w.attrelid in (c.conrelid, c.confrelid) and w.attname = 'workspace_id')
+         = case when c.conrelid = c.confrelid then 1 else 2 end`;
+
+function asUser<T>(tenant: Tenant, run: (trx: TenantDb) => Promise<T>): Promise<T> {
+  return db.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, run);
+}
+
+async function insertAccount(tenant: Tenant): Promise<string> {
+  const { id } = await asUser(tenant, (trx) =>
+    trx
+      .insertInto('social_accounts')
+      .values({
+        workspace_id: tenant.workspaceId,
+        provider: 'mastodon',
+        provider_app_id: appId,
+        provider_account_id: `account-${tenant.workspaceId}`,
+        account_kind: 'profile',
+        display_name: 'Account',
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow(),
+  );
+  return id;
+}
+
+async function insertGroup(tenant: Tenant): Promise<string> {
+  const { id } = await asUser(tenant, (trx) =>
+    trx
+      .insertInto('account_groups')
+      .values({ workspace_id: tenant.workspaceId, name: 'Group' })
+      .returning('id')
+      .executeTakeFirstOrThrow(),
+  );
+  return id;
+}
+
+interface InsertedPost {
+  readonly id: string;
+  readonly variantId: string;
+}
+
+async function insertPost(tenant: Tenant): Promise<InsertedPost> {
+  return await asUser(tenant, async (trx) => {
+    const { id } = await trx
+      .insertInto('posts')
+      .values({
+        workspace_id: tenant.workspaceId,
+        origin: 'ui',
+        created_by_user_id: tenant.userId,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    const variant = await trx
+      .insertInto('post_variants')
+      .values({ workspace_id: tenant.workspaceId, post_id: id, is_default: true })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return { id, variantId: variant.id };
+  });
+}
+
+async function insertProviderApp(): Promise<string> {
+  const client = new pg.Client({ connectionString: test.ownerUrl });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ id: string }>(
+      "insert into provider_apps (provider, client_id) values ('mastodon', 'client') returning id",
+    );
+    return rows[0]?.id ?? '';
+  } finally {
+    await client.end();
+  }
+}
+
 beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl, applicationName: 'kronaut-db-test' });
   single = createDatabase({ connectionString: test.appUrl, maxConnections: 1 });
   a = await provision('a');
   b = await provision('b');
+  appId = await insertProviderApp();
   brandA = await db.withTenant(a.workspaceId, { kind: 'user', id: a.userId }, async (trx) => {
     const row = await trx
       .insertInto('brands')
@@ -138,7 +225,7 @@ describe('tenant scoping', () => {
     expect(seenByB).toEqual([]);
   });
 
-  it('rejects a cross-tenant reference with a foreign key violation', async () => {
+  it('rejects a cross-tenant reference with a foreign key violation (TEN-02)', async () => {
     await expect(
       db.withTenant(b.workspaceId, { kind: 'user', id: b.userId }, (trx) =>
         trx
@@ -147,6 +234,56 @@ describe('tenant scoping', () => {
           .execute(),
       ),
     ).rejects.toMatchObject({ code: '23503' });
+  });
+
+  it('rejects a group member, post or destination that points into another workspace (TEN-02)', async () => {
+    const [accountA, accountB] = [await insertAccount(a), await insertAccount(b)];
+    const [groupB, postA, postB] = [await insertGroup(b), await insertPost(a), await insertPost(b)];
+    const member = (accountId: string) =>
+      asUser(b, (trx) =>
+        trx
+          .insertInto('account_group_members')
+          .values({ workspace_id: b.workspaceId, group_id: groupB, social_account_id: accountId })
+          .execute(),
+      );
+    const destination = (post: InsertedPost, accountId: string) =>
+      asUser(b, (trx) =>
+        trx
+          .insertInto('post_destinations')
+          .values({
+            workspace_id: b.workspaceId,
+            post_id: post.id,
+            variant_id: post.variantId,
+            social_account_id: accountId,
+            provider: 'mastodon',
+            publish_type: 'post',
+            selection_source: 'manual',
+            account_label: 'Label',
+          })
+          .execute(),
+      );
+
+    await expect(member(accountA)).rejects.toMatchObject({ code: '23503' });
+    await expect(destination(postB, accountA)).rejects.toMatchObject({
+      constraint: 'post_destinations_workspace_id_social_account_id_fkey',
+    });
+    await expect(destination(postA, accountB)).rejects.toMatchObject({ code: '23503' });
+    await member(accountB);
+    await destination(postB, accountB);
+  });
+
+  it('keys every reference between tenant tables by workspace (TEN-02)', async () => {
+    const client = new pg.Client({ connectionString: test.ownerUrl });
+    await client.connect();
+    try {
+      const { rows } = await client.query<{ reference: string; scoped: boolean }>(
+        TENANT_REFERENCES,
+      );
+      expect(rows.length).toBeGreaterThan(50);
+      expect(rows.filter((row) => !row.scoped).map((row) => row.reference)).toEqual([]);
+    } finally {
+      await client.end();
+    }
   });
 
   it('rejects writing a row into another workspace', async () => {
