@@ -1,8 +1,8 @@
 import type { Database, TenantDb } from '@kronaut/db';
 import type { Mailer, MailMessage } from '@kronaut/egress/smtp';
-import * as cs from '@kronaut/i18n/messages/cs';
-import * as en from '@kronaut/i18n/messages/en';
-import * as sk from '@kronaut/i18n/messages/sk';
+import * as cs from '@kronaut/i18n/mail/messages/cs';
+import * as en from '@kronaut/i18n/mail/messages/en';
+import * as sk from '@kronaut/i18n/mail/messages/sk';
 import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';

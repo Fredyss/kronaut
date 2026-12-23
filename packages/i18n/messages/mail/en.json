@@ -1,0 +1,18 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "email_post": "Post: {excerpt}",
+  "email_open": "Open it in Kronaut: {url}",
+  "email_footer": "You're getting this email because you belong to the {workspace} workspace in Kronaut.",
+  "email_manage": "Choose which emails you get: {url}",
+  "review_invite_subject": "Posts from {workspace} are waiting for your review",
+  "review_invite_body": "The {workspace} workspace asks you to review posts in Kronaut. You don't need an account.",
+  "review_invite_open": "Open the review: {url}",
+  "review_invite_private": "Don't forward this email: anyone with the link can read these posts.",
+  "review_code_subject": "Your code for the {workspace} review",
+  "review_code_body": "Enter this code to approve or reject posts: {code}",
+  "review_code_expiry": "The code works for 10 minutes. If you didn't ask for it, ignore this email.",
+  "password_notice_subject": "Your Kronaut password was changed",
+  "password_notice_body": "The password for your Kronaut account was changed, and your other sessions were signed out.",
+  "password_notice_expected": "If you did this, you don't need to do anything.",
+  "password_notice_unexpected": "If it wasn't you, ask the person who runs this Kronaut for a password reset link right away."
+}

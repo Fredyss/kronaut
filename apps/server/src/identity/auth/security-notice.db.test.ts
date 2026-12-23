@@ -1,9 +1,9 @@
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Mailer, MailMessage, SendResult } from '@kronaut/egress/smtp';
-import * as cs from '@kronaut/i18n/messages/cs';
-import * as en from '@kronaut/i18n/messages/en';
-import * as sk from '@kronaut/i18n/messages/sk';
+import * as cs from '@kronaut/i18n/mail/messages/cs';
+import * as en from '@kronaut/i18n/mail/messages/en';
+import * as sk from '@kronaut/i18n/mail/messages/sk';
 import { runOnce } from 'graphile-worker';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
