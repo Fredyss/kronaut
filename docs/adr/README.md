@@ -46,6 +46,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0090](0090-what-a-reviewer-sees-and-decides.md) | What a reviewer sees and decides: deciding links only from members who may approve, only where the policy allows them, one email code per 12-hour session, the creator's self-approval rule and one vote per creator, live checks at each decision, never edits or consent (extends 0016, 0028); amended by 0096 (passkey sign-offs); amended by 0098 (second-factor sign-in) |
 | [0096](0096-signed-publishing.md) | Nothing publishes without a person's passkey sign-off, checked by the broker of 0095: destination-bound, broker-issued nonces, policy `none` included, standing sign-offs (standing approval, feed, evergreen, series), owner-rooted signer chain, power-granting changes wait 24 h behind broker-sent notices with a withdraw link, report mode first (amends 0010, 0011, 0016, 0027, 0028, 0042, 0058, 0059, 0077, 0084, 0085, 0087, 0090, 0095); amended by 0098 (sign-in passkeys are separate) |
 | [0100](0100-agent-content-stays-agent-content.md) | A post an agent wrote in stays agent-written for good, whatever a person edits later, copies included (amends 0012); proposed |
+| [0101](0101-standing-approval-for-a-sign-in-agent.md) | A connected agent (OAuth) can hold a standing approval on the same terms as an API key, granted after the sign-in and ending with the connection; several channels can be granted in one step (amends 0084, 0088); proposed |
 
 ## Publishing pipeline
 
