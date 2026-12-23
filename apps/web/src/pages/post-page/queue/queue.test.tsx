@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { listed, WS } from '../testing.tsx';
@@ -157,6 +157,42 @@ describe('asking for changes', () => {
     expect(await screen.findByRole('alert')).toBeDefined();
     expect(page.writes().map(({ path }) => path)).toEqual([`${WS}/posts/post_1/comments`]);
     expect(pathOf(page)).toBe('/posts/post_1');
+  });
+
+  it('cannot go back while the note is being saved', async () => {
+    let save: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => {
+      save = resolve;
+    });
+    const page = mount({
+      answer: ({ method, path }) =>
+        method === 'POST' && path.endsWith('/comments')
+          ? held.then(() => ({ id: 'comment_1' }))
+          : undefined,
+    });
+    fireEvent.click(await pressable('Ask for changes'));
+    fireEvent.change(await screen.findByLabelText(NOTE), { target: { value: 'Wide cut' } });
+    fireEvent.click(await pressable('Ask for changes'));
+    await waitFor(() => expect(page.writes()).toHaveLength(1));
+    const back = await button('Not now');
+    expect(back.disabled).toBe(true);
+    fireEvent.click(back);
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    save?.();
+    await waitFor(() => expect(page.writes()).toHaveLength(2));
+    expect(page.writes()[1]?.body).toEqual({ decision: 'request_changes' });
+  });
+
+  it('sends one decision when two buttons are pressed at once', async () => {
+    const page = mount();
+    const approve = await pressable('Approve');
+    const reject = await pressable('Reject');
+    act(() => {
+      approve.click();
+      reject.click();
+    });
+    await waitFor(() => expect(pathOf(page)).toBe('/posts/post_2'));
+    expect(page.writes().map(({ body }) => body)).toEqual([{ decision: 'approve' }]);
   });
 
   it('asks without a note, and goes back without deciding', async () => {

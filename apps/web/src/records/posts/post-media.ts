@@ -1,5 +1,5 @@
 import { type Client, type MediaGetResponse, mediaGet } from '@kronaut/sdk';
-import { queryOptions } from '@tanstack/react-query';
+import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { errorStatus } from '../../base/api/errors.ts';
 import type { Post } from './queries.ts';
 
@@ -30,5 +30,12 @@ export function postMediaQuery(client: Client, workspaceId: string, post: WithMe
       return assets.filter((asset) => asset !== null);
     },
     staleTime: 30 * 60_000,
+  });
+}
+
+export function refreshPostMedia(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({
+    queryKey: ['media'],
+    predicate: ({ queryKey }) => queryKey[2] === 'previews',
   });
 }

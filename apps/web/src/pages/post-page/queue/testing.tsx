@@ -51,7 +51,12 @@ export function mountQueue(scenario: Scenario = {}) {
       ...post,
       publishSummary: state === 'open' ? 'in_review' : 'draft',
       approval: { ...post.approval, state },
-      ...(scheduled.has(post.id) ? SCHEDULED : {}),
+      ...(scheduled.has(post.id)
+        ? {
+            ...SCHEDULED,
+            destinations: post.destinations.map((d) => ({ ...d, state: 'scheduled' })),
+          }
+        : {}),
     };
   };
   return openPage('/posts/post_1', (call) => {

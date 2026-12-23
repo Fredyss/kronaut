@@ -59,7 +59,8 @@ export function useDecided({ workspaceId, post, queue, add }: DecidedInput) {
   const router = useRouter();
   const before = items.map((item) => item.id);
   return (decision: Decision, request: ApprovalRequest) => {
-    const last = { postId: post.id, decision, text: shortText(post), request };
+    const { id: postId, seriesId } = post;
+    const last = { postId, decision, text: shortText(post), seriesId, request };
     const { pathname, state } = router.latestLocation;
     if (!pathname.endsWith(`/${post.id}`)) {
       add({ ...last, shownOn: null, allDone: false });

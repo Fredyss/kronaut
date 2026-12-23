@@ -71,6 +71,27 @@ describe('post stage', () => {
     expect(screen.getByRole('slider')).toBeDefined();
   });
 
+  it('asks for a new address when the one it plays has expired', async () => {
+    let reads = 0;
+    const path = `${WS}/media/vid_1`;
+    const file = asset('vid_1', 'video')[path];
+    const page = mount(withMedia(['vid_1', 'A skater']), {
+      get [path]() {
+        reads += 1;
+        return { ...file, playUrl: `https://media.test/vid_1.mp4?read=${reads}` };
+      },
+    });
+    const video = await screen.findByLabelText('A skater');
+    const first = video.getAttribute('src');
+    const asked = () => page.calls.filter((call) => call.path === path).length;
+    const before = asked();
+    fireEvent.error(video);
+    await waitFor(() => expect(asked()).toBe(before + 1));
+    await waitFor(() =>
+      expect(screen.getByLabelText('A skater').getAttribute('src')).not.toBe(first),
+    );
+  });
+
   it('says so when the video can no longer play', async () => {
     mount(withMedia(['vid_1', null]), asset('vid_1', 'video', { playUrl: null }));
     expect(await screen.findByText('1 video')).toBeDefined();

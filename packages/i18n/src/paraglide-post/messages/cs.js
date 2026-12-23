@@ -37,6 +37,7 @@
 /** @typedef {{}} Decided_OpenInputs */
 /** @typedef {{}} Decided_Pick_TimeInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_RejectInputs */
+/** @typedef {{}} Decided_SeriesInputs */
 /** @typedef {{}} Decided_UnscheduledInputs */
 /** @typedef {{}} Decided_WaitsInputs */
 /** @typedef {{}} Decision_LabelInputs */
@@ -238,6 +239,10 @@ export const decided_pick_time = /** @type {(inputs: Decided_Pick_TimeInputs) =>
 
 export const decided_reject = /** @type {(inputs: Decided_RejectInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Zamítli jste „${i?.text}“.`)
+};
+
+export const decided_series = /** @type {(inputs: Decided_SeriesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Série ho naplánuje během několika minut, pokud není pozastavená nebo zastavená.`)
 };
 
 export const decided_unscheduled = /** @type {(inputs: Decided_UnscheduledInputs) => LocalizedString} */ () => {

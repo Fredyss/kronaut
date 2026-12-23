@@ -4,33 +4,44 @@ import { useApiClient } from '../../../base/api/client.ts';
 import { type Post, postQuery } from '../../../records/posts/queries.ts';
 import type { Decision } from '../../../views/approvals/actions.ts';
 import type { ApprovalRequest } from '../../../views/approvals/queries.ts';
+import { coveredStates } from '../../../views/approvals/summary.tsx';
+
+const REFRESH_MS = 60_000;
 
 export interface Decided {
   readonly postId: string;
   readonly decision: Decision;
   readonly text: string;
+  readonly seriesId: string | null;
   readonly request: ApprovalRequest;
   readonly shownOn: string | null;
   readonly allDone: boolean;
   readonly scheduledHere?: boolean;
 }
 
-export type DecidedStatus = 'unscheduled' | 'waits' | 'scheduled' | null;
+export type DecidedStatus = 'unscheduled' | 'series' | 'waits' | 'scheduled' | null;
 
 // The post can still be the copy from before the decision when its refresh failed; the answer to the decision wins.
 export function decidedStatus(
-  { decision, request }: Pick<Decided, 'decision' | 'request'>,
+  { decision, request, seriesId }: Pick<Decided, 'decision' | 'request' | 'seriesId'>,
   post: Post | undefined,
 ): DecidedStatus {
   if (decision !== 'approve') return null;
+  const ready = seriesId === null ? 'unscheduled' : 'series';
   const approval = post?.approval ?? null;
   const old = approval?.requestId === request.id && approval.state === 'open';
   if (post === undefined || (old && request.state !== 'open')) {
-    return request.state === 'open' ? 'waits' : 'unscheduled';
+    return request.state === 'open' ? 'waits' : ready;
   }
-  if (post.publishSummary === 'in_review') return 'waits';
-  if (post.publishSummary === 'scheduled') return 'scheduled';
-  return post.publishSummary === 'draft' && approval?.state !== 'rejected' ? 'unscheduled' : null;
+  if (approval?.state === 'open') return 'waits';
+  const states = coveredStates(post, request);
+  if (states.includes('draft')) return approval?.state === 'rejected' ? null : ready;
+  return states.length > 0 && states.every((state) => state === 'scheduled') ? 'scheduled' : null;
+}
+
+// A series, a feed or another person can schedule the post meanwhile.
+function goesOn(status: DecidedStatus): boolean {
+  return status === 'series' || status === 'unscheduled';
 }
 
 export interface DecidedRow {
@@ -53,7 +64,11 @@ export function useDecisions(workspaceId: string, postId: string, canSchedule: b
   const [all, setAll] = useState<readonly Decided[]>([]);
   const [page, setPage] = useState(postId);
   const posts = useQueries({
-    queries: all.map((decided) => postQuery(client, workspaceId, decided.postId)),
+    queries: all.map((decided) => ({
+      ...postQuery(client, workspaceId, decided.postId),
+      refetchInterval: ({ state }: { state: { data?: Post | undefined } }) =>
+        goesOn(decidedStatus(decided, state.data)) ? REFRESH_MS : false,
+    })),
   });
   const rows = all
     .map((decided, index) => {

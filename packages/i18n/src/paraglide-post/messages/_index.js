@@ -39,6 +39,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Decided_OpenInputs */
 /** @typedef {{}} Decided_Pick_TimeInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Decided_RejectInputs */
+/** @typedef {{}} Decided_SeriesInputs */
 /** @typedef {{}} Decided_UnscheduledInputs */
 /** @typedef {{}} Decided_WaitsInputs */
 /** @typedef {{}} Decision_LabelInputs */
@@ -656,6 +657,21 @@ export const decided_reject = /** @type {((inputs: Decided_RejectInputs, options
 	if (locale === "sk") return __sk.decided_reject(inputs)
 	if (locale === "cs") return __cs.decided_reject(inputs)
 	return __en.decided_reject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Its series schedules it within a few minutes, unless the series is paused or stopped." |
+*
+* @param {Decided_SeriesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const decided_series = /** @type {((inputs?: Decided_SeriesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Decided_SeriesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.decided_series(inputs)
+	if (locale === "cs") return __cs.decided_series(inputs)
+	return __en.decided_series(inputs)
 });
 /**
 * | output |

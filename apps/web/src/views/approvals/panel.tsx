@@ -6,7 +6,7 @@ import type { Decision } from './actions.ts';
 import { RequestApproval, ScheduleApproved, ScheduleUnbound } from './follow-up.tsx';
 import { DecideActions, WithdrawAction } from './open-actions.tsx';
 import type { ApprovalRequest } from './queries.ts';
-import { boundSlot, RequestNote, RequestSummary } from './summary.tsx';
+import { boundSlot, coveredStates, RequestNote, RequestSummary } from './summary.tsx';
 import { type Approval, useApproval } from './use-approval.ts';
 
 function RequestWarnings({ request }: { readonly request: ApprovalRequest }) {
@@ -33,7 +33,8 @@ function RequestActions({
       </>
     );
   }
-  if (post.publishSummary !== 'draft') return null;
+  const left = request?.state === 'approved' && coveredStates(post, request).includes('draft');
+  if (post.publishSummary !== 'draft' && !left) return null;
   if (request?.state !== 'approved') {
     return <RequestApproval scope={scope} version={post.version} again={request !== undefined} />;
   }

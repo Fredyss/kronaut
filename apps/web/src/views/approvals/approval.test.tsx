@@ -48,6 +48,31 @@ function post(summary: string, destinations: unknown[] = []) {
   };
 }
 
+function destination(id: string, provider: string, state: string) {
+  return {
+    id,
+    accountId: 'acct_tt',
+    provider,
+    publishType: 'video',
+    deliveryMode: 'auto',
+    variant: null,
+    settings: {},
+    signature: null,
+    signatureHeld: false,
+    skipSignature: false,
+    sourceGroupId: null,
+    standingApprovalId: null,
+    state,
+    stateReason: null,
+    version: 1,
+    frozenAt: null,
+    scheduledAt: null,
+    remoteUrl: null,
+    publishedAt: null,
+    lastErrorCode: null,
+  };
+}
+
 type Decision = { decision: string; userId: string; createdAt: string };
 
 function request(state: string, by: string, decisions: Decision[] = [], bound = false) {
@@ -241,6 +266,19 @@ describe('approval panel', () => {
     expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull();
   });
 
+  it('offers to schedule the approved channel while another one is already scheduled', async () => {
+    mount({
+      canApprove: true,
+      summary: 'scheduled',
+      destinations: [
+        destination('destination_1', 'bluesky', 'draft'),
+        destination('destination_2', 'mastodon', 'scheduled'),
+      ],
+      requests: () => [request('approved', 'usr_2', [APPROVED], true)],
+    });
+    expect(await screen.findByRole('button', { name: 'Schedule as approved' })).toBeDefined();
+  });
+
   it('schedules an approved, time-bound post at the approved time', async () => {
     const { writes } = mount({
       canApprove: false,
@@ -285,28 +323,7 @@ describe('approval panel', () => {
   });
 
   it('takes the TikTok choices with the approve, offering only "Only me" before the audit', async () => {
-    const tiktok = {
-      id: 'destination_1',
-      accountId: 'acct_tt',
-      provider: 'tiktok',
-      publishType: 'video',
-      deliveryMode: 'auto',
-      variant: null,
-      settings: {},
-      signature: null,
-      signatureHeld: false,
-      skipSignature: false,
-      sourceGroupId: null,
-      standingApprovalId: null,
-      state: 'draft',
-      stateReason: null,
-      version: 1,
-      frozenAt: null,
-      scheduledAt: null,
-      remoteUrl: null,
-      publishedAt: null,
-      lastErrorCode: null,
-    };
+    const tiktok = destination('destination_1', 'tiktok', 'draft');
     const live = {
       nickname: 'ada.makes',
       avatarUrl: null,
@@ -345,6 +362,8 @@ describe('approval panel', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Only me' }));
     expect(approve.disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    await waitFor(() => expect(approve.disabled).toBe(false));
     fireEvent.click(approve);
 
     await waitFor(() => expect(writes()).toHaveLength(2));

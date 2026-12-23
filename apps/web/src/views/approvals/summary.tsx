@@ -2,6 +2,7 @@ import { cn } from '@kronaut/ui';
 import { useFormat, useWallFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as postText } from '../../i18n/post.ts';
+import type { Post } from '../../records/posts/queries.ts';
 import { stateLabel, voidReasonLabel } from './messages.ts';
 import type { ApprovalRequest } from './queries.ts';
 
@@ -23,6 +24,14 @@ function requesterLine(request: ApprovalRequest, meId: string, when: string): st
   return request.requestedBy.id === meId
     ? m.approval_requested_by_you({ when })
     : m.approval_requested_by_member({ when });
+}
+
+// A request can cover some of the channels only, so the post's own state doesn't tell whether these went on.
+export function coveredStates(post: Post, request: ApprovalRequest) {
+  const ids = new Set(request.destinations.map(({ destinationId }) => destinationId));
+  const live = post.destinations.filter(({ state }) => state !== 'canceled');
+  const covered = live.filter(({ id }) => ids.has(id));
+  return (covered.length === 0 ? live : covered).map(({ state }) => state);
 }
 
 export function boundSlot(request: ApprovalRequest) {

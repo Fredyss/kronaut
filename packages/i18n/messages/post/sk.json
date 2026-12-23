@@ -28,6 +28,7 @@
   "queue_empty": "Nič tu nečaká na schválenie.",
   "queue_all_done": "Nič ďalšie nečaká na schválenie.",
   "decided_approve": "Schválili ste „{text}“.",
+  "decided_series": "Séria ho naplánuje do niekoľkých minút, ak nie je pozastavená ani zastavená.",
   "decided_reject": "Zamietli ste „{text}“.",
   "decided_changes": "Vyžiadali ste úpravy príspevku „{text}“.",
   "decided_open": "Zobraziť",

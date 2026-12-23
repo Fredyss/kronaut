@@ -28,6 +28,7 @@
   "queue_empty": "Nothing waits for approval here.",
   "queue_all_done": "Nothing else waits for approval.",
   "decided_approve": "You approved “{text}”.",
+  "decided_series": "Its series schedules it within a few minutes, unless the series is paused or stopped.",
   "decided_reject": "You rejected “{text}”.",
   "decided_changes": "You asked for changes to “{text}”.",
   "decided_open": "Show it",

@@ -83,13 +83,13 @@ export function useDecide(
     };
   };
   // A double click lands before the pending state renders, and its second answer would announce the decision again.
-  const sending = useRef<Decision | null>(null);
+  const sending = useRef(false);
   const decide = (body: DecisionBody) => {
-    if (sending.current === body.decision) return;
-    sending.current = body.decision;
+    if (sending.current) return;
+    sending.current = true;
     action.mutate(job(body), {
       onSettled: () => {
-        sending.current = null;
+        sending.current = false;
       },
       onError: (error) => {
         if (denyCode(error) === 'reauth_required') setWaiting(body);

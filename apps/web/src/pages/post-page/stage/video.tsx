@@ -1,6 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { m } from '../../../i18n/post.ts';
-import type { MediaAsset } from '../../../records/posts/post-media.ts';
+import { type MediaAsset, refreshPostMedia } from '../../../records/posts/post-media.ts';
 
 const SWAP_LIMIT = 2;
 
@@ -10,12 +11,15 @@ function reducedMotion(): boolean {
 
 // Each read signs a fresh URL that ends after an hour. Swapping it restarts the video, so the first one stays until it fails.
 function useStableUrl(asset: MediaAsset) {
-  const [state, setState] = useState({ url: asset.playUrl, swaps: 0 });
-  const url = state.url ?? asset.playUrl;
+  const queryClient = useQueryClient();
+  const [state, setState] = useState({ url: asset.playUrl, swaps: 0, failed: false });
+  const swap = asset.playUrl !== state.url && (state.failed || state.url === null);
+  if (swap) setState({ ...state, url: asset.playUrl, failed: false });
+  const url = swap ? asset.playUrl : state.url;
   const onError = () => {
-    if (state.swaps < SWAP_LIMIT && url !== asset.playUrl) {
-      setState({ url: asset.playUrl, swaps: state.swaps + 1 });
-    }
+    if (state.swaps >= SWAP_LIMIT) return;
+    setState({ url, swaps: state.swaps + 1, failed: true });
+    if (url === asset.playUrl) void refreshPostMedia(queryClient);
   };
   return { url, onError };
 }

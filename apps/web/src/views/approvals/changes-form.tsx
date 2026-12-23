@@ -59,7 +59,7 @@ export function ChangesForm({ busy, saveNote, onSend, onClose }: ChangesFormProp
         </p>
       ) : null}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose}>
+        <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
           {m.inbox_confirm_back()}
         </Button>
         <Button type="submit" disabled={pending}>

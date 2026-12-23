@@ -161,6 +161,16 @@ describe('what the notice claims', () => {
     expect(said.queryByRole('button')).toBeNull();
   });
 
+  it('says that a series schedules its post, without a button', async () => {
+    const page = mount({ posts: [{ ...FIRST, seriesId: 'series_1' }, SECOND], request: BOUND });
+    await approve(page, 'post_2');
+    const said = await notice('You approved “Doors at ten”.');
+    expect(said.getByText(/^Its series schedules it within a few minutes/)).toBeDefined();
+    expect(said.queryByText(UNSCHEDULED)).toBeNull();
+    expect(said.queryByRole('button')).toBeNull();
+    expect(said.getByRole('link', { name: 'Show it' })).toBeDefined();
+  });
+
   it('says nothing about a schedule after a rejection', async () => {
     const page = mount({ posts: [FIRST] });
     fireEvent.click(await pressable('Reject'));

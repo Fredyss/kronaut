@@ -19,6 +19,7 @@ export function decidedText({ decision, text }: Pick<Decided, 'decision' | 'text
 
 export function statusText(status: DecidedStatus): string | null {
   if (status === 'unscheduled') return postText.decided_unscheduled();
+  if (status === 'series') return postText.decided_series();
   return status === 'waits' ? postText.decided_waits() : null;
 }
 
@@ -32,7 +33,7 @@ function useScheduledText() {
 
 function Mark({ decision, status }: { decision: Decided['decision']; status: DecidedStatus }) {
   const look = 'mt-0.5 size-4';
-  if (status === 'unscheduled' || status === 'waits') {
+  if (status !== null && status !== 'scheduled') {
     return (
       <Icon className={cn(look, 'text-waiting')}>
         <circle cx="12" cy="12" r="9" />

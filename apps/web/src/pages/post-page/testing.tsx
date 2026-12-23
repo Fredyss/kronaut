@@ -62,7 +62,7 @@ export function waitingPost(id: string, text: string, extra: object = {}) {
     scheduleLocal: null,
     scheduleTz: null,
     publishSummary: 'in_review',
-    seriesId: null,
+    seriesId: null as string | null,
     tags: [],
     items: [{ position: 0, role: 'main', doc: docOf(text), media: [] }],
     variants: [],
