@@ -25,7 +25,7 @@ The same order as in [`CLAUDE.md`](../../CLAUDE.md), highest first:
 4. [Reference](../reference/): provider facts and the security and reliability test catalogues.
 5. [Specs](../specs/README.md): open PRDs and their factory tasks, deleted once merged. They work inside 1–3, never against them.
 
-Domain terms are defined in the [Glossary](../../GLOSSARY.md); use them as written.
+Domain terms are defined in the [Glossary](../../GLOSSARY.md), and the words for how the project is built in the [Process glossary](../process/GLOSSARY.md); use them as written.
 
 ## Chapters
 
