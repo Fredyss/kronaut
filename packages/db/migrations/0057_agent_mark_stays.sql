@@ -2,7 +2,10 @@ SET LOCAL lock_timeout = '5s';
 SET LOCAL app.actor = 'system';
 
 -- The app locks a post before its destinations; the same order here can't deadlock with it.
-LOCK TABLE posts, post_destinations IN ACCESS EXCLUSIVE MODE;
+-- In a DO block, because the CI schema job runs migrations outside a transaction, where a plain LOCK TABLE fails.
+DO $$ BEGIN
+  LOCK TABLE posts, post_destinations IN ACCESS EXCLUSIVE MODE;
+END $$;
 
 -- ADR-0100: once a grant changes a post's content, the post stays agent-written, so nothing clears agent_dirty.
 CREATE OR REPLACE FUNCTION trg_agent_dirty_guard() RETURNS trigger LANGUAGE plpgsql AS $$
