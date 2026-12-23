@@ -54,6 +54,7 @@ export interface RequestContext {
   readonly now: Temporal.Instant;
   readonly logger: Logger;
   readonly ipPrefix: string | null;
+  readonly clientIp: string | null;
   readonly acceptLanguage: string | null;
   readonly via: Via | null;
   tenant<T>(fn: (db: TenantDb) => Promise<T>): Promise<T>;

@@ -8,6 +8,7 @@ import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from './email.ts';
 import { recordEvent, requireSession } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
+import { clearAttempts, countAttempt, type LoginAttempt } from './login-attempts.ts';
 import { checkPassword, hashPassword, verifyPassword } from './password.ts';
 import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
 import { passwordBinding, RESET_TOKEN_MAX_LENGTH, verifyResetToken } from './reset-token.ts';
@@ -37,6 +38,8 @@ const loginRoute = defineRoute({
   }),
   response: z.object({ userId: z.string() }),
   summary: 'Sign in with email and password',
+  description:
+    'Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same.',
   tags: ['auth'],
 });
 
@@ -90,9 +93,22 @@ const meRoute = defineRoute({
 
 export type AuthDeps = Pick<HttpDeps, 'db' | 'keys' | 'instanceAdmins' | 'sourceUrl'>;
 
+// Counted as wrong before the password is checked, so parallel guesses can't outrun the count.
+async function takeAttempt(deps: AuthDeps, attempt: LoginAttempt): Promise<void> {
+  const counted = await deps.db.withActor({ kind: 'system' }, (trx) =>
+    countAttempt(trx, deps.keys.loginAttempt, attempt),
+  );
+  if (counted.allowed) return;
+  throw new HttpError('rate_limited', 'Too many attempts. Try again later.', {
+    retryAfterSeconds: counted.retryAfterSeconds,
+  });
+}
+
 function bindLogin(deps: AuthDeps) {
   return bindRoute(loginRoute, async ({ body }, ctx) => {
     const email = normalizeEmail(body.email);
+    const attempt: LoginAttempt = { email, clientIp: ctx.clientIp };
+    await takeAttempt(deps, attempt);
     const account = await deps.db.withActor({ kind: 'system' }, (trx) => lookupLogin(trx, email));
     const verified = await verifyPassword(account?.password_hash ?? null, body.password);
     if (account === undefined || !verified || account.totp_enabled) {
@@ -108,6 +124,7 @@ function bindLogin(deps: AuthDeps) {
     }
     const userId = account.user_id;
     const created = await deps.db.withActor({ kind: 'user', id: userId }, async (trx) => {
+      await clearAttempts(trx, deps.keys.loginAttempt, attempt);
       const session = await createSession(trx, deps.keys.session, userId, ctx.now);
       await recordEvent(trx, ctx, {
         kind: 'auth.login_succeeded',
