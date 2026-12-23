@@ -750,5 +750,27 @@
   "tiktok_branded_link": "Branded Content Policy",
   "tiktok_processing": "After it's sent, it may take a few minutes for the video to process and show on the TikTok profile.",
   "tiktok_approver_picks": "The approver picks TikTok's settings when approving.",
-  "tiktok_approver_chose": "TikTok's settings come from the approval."
+  "tiktok_approver_chose": "TikTok's settings come from the approval.",
+  "warning_title": "Check this before you decide",
+  "warning_hidden": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "The text has {count} character you can't see.",
+        "countPlural=other": "The text has {count} characters you can't see."
+      }
+    }
+  ],
+  "warning_hidden_text": "They spell out: {text}",
+  "warning_direction": "Hidden marks change the order in which the text is shown. It may read differently from how it is written.",
+  "warning_link_credentials": "{host}: the address starts with another name, but leads here.",
+  "warning_link_ip_address": "{host}: the link leads to a numeric address instead of a site name.",
+  "warning_link_lookalike": "{host}: the address uses characters that look like other letters.",
+  "warning_link_encoded": "{host}: the address is written in code and may show as a different name.",
+  "warning_link_masked": "{host}: the link text names a different site.",
+  "warning_link_malformed": "{host}: the address is written incorrectly and may lead somewhere else.",
+  "warning_incomplete": "Part of the content couldn't be checked. Read it carefully.",
+  "warning_settings": "The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.",
+  "warning_links": "Links lead to:"
 }

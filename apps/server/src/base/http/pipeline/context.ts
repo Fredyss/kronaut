@@ -38,6 +38,7 @@ export interface ContextInput {
   readonly state: RequestState;
   readonly acceptLanguage: string | null;
   readonly headers: Headers;
+  readonly clientIp: string | null;
   readonly via: Via | null;
   readonly dispatch: (call: RouteCall) => Promise<RouteReply>;
 }
@@ -118,6 +119,7 @@ export function createContext(input: ContextInput): RequestContext {
     now,
     logger: input.logger,
     ipPrefix: null,
+    clientIp: input.clientIp,
     acceptLanguage: input.acceptLanguage,
     via: input.via,
     async tenant(fn) {

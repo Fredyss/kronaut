@@ -73,6 +73,7 @@ function request(state: string, by: string, decisions: Decision[] = [], bound = 
       },
     ],
     decisions,
+    warnings: null as object | null,
   };
 }
 
@@ -362,5 +363,69 @@ describe('approval panel', () => {
         },
       },
     ]);
+  });
+
+  it('shows an approver what is odd in the content before the decision buttons', async () => {
+    const warnings = {
+      complete: false,
+      hiddenCharacters: 2,
+      hiddenText: 'ok',
+      textDirection: true,
+      links: [
+        { host: 'xn--pypal-4ve.com', typed: 'pаypal.com', reasons: ['lookalike'] },
+        { host: 'bank.sk', typed: null, reasons: [] },
+      ],
+    };
+    mount({
+      canApprove: true,
+      summary: 'in_review',
+      requests: () => [{ ...request('open', 'usr_2'), warnings }],
+    });
+    const note = await screen.findByRole('note');
+    expect([...note.querySelectorAll('li')].map((line) => line.textContent)).toEqual([
+      "Part of the content couldn't be checked. Read it carefully.",
+      "The text has 2 characters you can't see.",
+      'They spell out: ok',
+      'Hidden marks change the order in which the text is shown. It may read differently from how it is written.',
+      'pаypal.com (xn--pypal-4ve.com): the address uses characters that look like other letters.',
+    ]);
+    expect(screen.getByText('pаypal.com (xn--pypal-4ve.com), bank.sk')).toBeDefined();
+    const approve = screen.getByRole<HTMLButtonElement>('button', { name: 'Approve' });
+    expect(approve.disabled).toBe(false);
+    expect(note.compareDocumentPosition(approve)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows the same warnings once to someone who cannot decide', async () => {
+    const warnings = {
+      complete: true,
+      hiddenCharacters: 2,
+      hiddenText: null,
+      textDirection: false,
+      links: [],
+    };
+    mount({
+      canApprove: false,
+      summary: 'in_review',
+      requests: () => [{ ...request('open', 'usr_2'), warnings }],
+    });
+    expect((await screen.findAllByRole('note')).length).toBe(1);
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+
+  it('only lists the links when nothing is odd', async () => {
+    const warnings = {
+      complete: true,
+      hiddenCharacters: 0,
+      hiddenText: null,
+      textDirection: false,
+      links: [{ host: 'bank.sk', typed: null, reasons: [] }],
+    };
+    mount({
+      canApprove: true,
+      summary: 'in_review',
+      requests: () => [{ ...request('open', 'usr_2'), warnings }],
+    });
+    expect(await screen.findByText('bank.sk')).toBeDefined();
+    expect(screen.queryByRole('note')).toBeNull();
   });
 });

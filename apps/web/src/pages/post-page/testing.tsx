@@ -88,6 +88,7 @@ export function requestOf(id: string, extra: object = {}) {
     resolvedAt: null,
     destinations: [],
     decisions: [],
+    warnings: null,
     ...extra,
   };
 }

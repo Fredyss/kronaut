@@ -8,6 +8,10 @@ import {
   isCreatorVote,
   linkVoteCounts,
 } from '../../../policy/approval-policy/reviewer-vote/reviewer-vote.ts';
+import {
+  loadRequestWarnings,
+  ReviewerWarningsSchema,
+} from '../../../records/frozen-content/warnings.ts';
 import type { ReviewerDecideDeps } from './decide.ts';
 import { actingReviewer } from './session.ts';
 
@@ -26,6 +30,9 @@ export const ReviewRequestSchema = z.object({
       "The link's creator already approved, in the app or through another of their links, so an approval here adds no vote (ADR-0090).",
     ),
   yourDecision: z.enum(['approve', 'reject', 'request_changes']).nullable(),
+  warnings: ReviewerWarningsSchema.nullable().describe(
+    'What to look at in the frozen content before deciding. A warning never blocks an approval.',
+  ),
 });
 
 type ReviewRequest = z.input<typeof ReviewRequestSchema>;
@@ -106,6 +113,7 @@ export async function loadOpenRequests(
   const ids = requests.map((request) => request.id);
   const destinations = await requestDestinations(trx, voter.workspaceId, ids);
   const votes = await decisions(trx, voter, ids);
+  const warnings = await loadRequestWarnings(trx, voter.workspaceId, ids);
   return new Map(
     requests.map((request) => {
       const own = destinations.filter((d) => d.request_id === request.id);
@@ -119,6 +127,7 @@ export async function loadOpenRequests(
           needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
           creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
           yourDecision: yourDecision(cast, voter),
+          warnings: warnings.get(request.id)?.reviewer ?? null,
         },
       ];
     }),

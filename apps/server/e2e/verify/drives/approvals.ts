@@ -11,7 +11,9 @@ import {
   url,
 } from './support.ts';
 
-const text = (ctx: DriveContext) => `Verify approval ${ctx.run}`;
+const HOST = 'evil.example';
+const text = (ctx: DriveContext) =>
+  `Verify approval ${ctx.run} he\u200Bllo https://bank.example@${HOST}/login`;
 const reply = (ctx: DriveContext) => `Verify reply ${ctx.run}`;
 
 function decided(page: Page, ctx: DriveContext) {
@@ -50,6 +52,15 @@ export const approvals: Drive = {
         await expect(page).toHaveURL(/\/posts\/[^/]+$/);
         await expect(page.getByRole('heading', { name: en.approval_title({}) })).toBeVisible();
         await expect(page.getByRole('main')).toContainText(en.approval_state_open({}));
+      },
+    },
+    {
+      name: 'See the warnings before deciding',
+      run: async (page) => {
+        const note = page.getByRole('note').filter({ hasText: en.warning_title({}) });
+        await expect(note).toContainText(en.warning_hidden({ count: 1 }));
+        await expect(note).toContainText(en.warning_link_credentials({ host: HOST }));
+        await note.scrollIntoViewIfNeeded();
       },
     },
     {

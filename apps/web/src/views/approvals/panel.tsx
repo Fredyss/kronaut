@@ -1,4 +1,5 @@
 import { m } from '../../base/locale/i18n.ts';
+import { ContentWarnings } from '../../base/ui/content-warnings.tsx';
 import { m as postText } from '../../i18n/post.ts';
 import type { Post } from '../../records/posts/queries.ts';
 import type { Decision } from './actions.ts';
@@ -7,6 +8,10 @@ import { DecideActions, WithdrawAction } from './open-actions.tsx';
 import type { ApprovalRequest } from './queries.ts';
 import { boundSlot, RequestNote, RequestSummary } from './summary.tsx';
 import { type Approval, useApproval } from './use-approval.ts';
+
+function RequestWarnings({ request }: { readonly request: ApprovalRequest }) {
+  return request.warnings === null ? null : <ContentWarnings warnings={request.warnings} />;
+}
 
 interface SectionProps {
   readonly workspaceId: string;
@@ -43,7 +48,7 @@ function RequestActions({
 export function ApprovalSection({ workspaceId, post }: SectionProps) {
   const approval = useApproval(workspaceId, post);
   if (approval === null) return null;
-  const { request, me, required } = approval;
+  const { request, me, required, canDecide } = approval;
   const actions = <RequestActions workspaceId={workspaceId} post={post} approval={approval} />;
   if (request === undefined) {
     return post.publishSummary === 'draft' && required ? actions : null;
@@ -54,6 +59,7 @@ export function ApprovalSection({ workspaceId, post }: SectionProps) {
       <section id="approval" className="flex scroll-mt-4 flex-col gap-3">
         <h2 className="font-medium text-[13px] text-muted-foreground">{m.approval_title()}</h2>
         <RequestSummary request={request} meId={me.user.id} />
+        {canDecide ? null : <RequestWarnings request={request} />}
         {actions}
       </section>
     </>
@@ -75,6 +81,7 @@ export function DecisionBar({ workspaceId, post, arrived, onDecided, saveNote }:
       aria-label={postText.decision_label()}
       className="mx-auto flex max-h-[45svh] w-full max-w-xl flex-col gap-3 overflow-y-auto px-4 pt-3 lg:pt-3.5"
     >
+      <RequestWarnings request={request} />
       <DecideActions
         key={request.id}
         scope={{ workspaceId, postId: post.id }}

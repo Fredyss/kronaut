@@ -1,0 +1,78 @@
+import { findHosts, type LinkHost } from './link-hosts.ts';
+
+export { LINK_REASONS } from './link-hosts.ts';
+
+export interface ContentWarnings {
+  readonly hiddenCharacters: number;
+  readonly hiddenText: string | null;
+  readonly textDirection: boolean;
+  readonly links: LinkHost[];
+}
+
+const PICTOGRAPH = String.raw`\p{Extended_Pictographic}`;
+const JOINING = ['Arab', 'Syrc', 'Deva', 'Beng', 'Guru', 'Gujr', 'Orya', 'Taml', 'Telu', 'Knda']
+  .concat(['Mlym', 'Sinh', 'Mong', 'Khmr', 'Mymr'])
+  .map((script) => String.raw`\p{scx=${script}}`)
+  .join('');
+
+const LEGITIMATE = new RegExp(
+  [
+    String.raw`[0-9#*]\u{FE0F}?\u{20E3}`,
+    String.raw`(?<=(?![0-9#*])\p{Emoji})[\u{FE0E}\u{FE0F}]`,
+    String.raw`(?<=${PICTOGRAPH}(?:\u{FE0F}|\p{Emoji_Modifier})?)\u{200D}(?=${PICTOGRAPH})`,
+    String.raw`(?<=\u{1F3F4})\u{E0067}\u{E0062}(?:\u{E0065}\u{E006E}\u{E0067}|\u{E0073}\u{E0063}\u{E0074}|\u{E0077}\u{E006C}\u{E0073})\u{E007F}`,
+    String.raw`(?<=[${JOINING}])[\u{200C}\u{200D}]`,
+    String.raw`(?<=\p{sc=Mong})[\u{180B}-\u{180F}]`,
+  ].join('|'),
+  'gu',
+);
+const RTL_LETTER = String.raw`[\p{sc=Arab}\p{sc=Hebr}\p{sc=Syrc}\p{sc=Thaa}\p{sc=Nkoo}]`;
+const MARK = String.raw`[\u{200E}\u{200F}\u{061C}]`;
+const NEAR = String.raw`[^\p{L}\u{200E}\u{200F}\u{061C}]{0,8}`;
+const DIRECTION_MARK = new RegExp(
+  `(?<!${MARK})${MARK}(?!${MARK})(?:(?<=${RTL_LETTER}${NEAR}${MARK})|(?=${NEAR}${RTL_LETTER}))`,
+  'gu',
+);
+const DIRECTION_CONTROL = /[\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
+const HIDDEN =
+  /(?![\n\t])[\p{Cc}\p{Default_Ignorable_Code_Point}\u{2028}\u{2029}\u{2800}\u{FFF9}-\u{FFFB}]/gu;
+const TAG_BASE = 0xe0000;
+
+function hiddenIn(text: string): string[] {
+  const rest = text
+    .replace(LEGITIMATE, '')
+    .replace(DIRECTION_CONTROL, '')
+    .replace(DIRECTION_MARK, '');
+  return rest.match(HIDDEN) ?? [];
+}
+
+// Tag characters mirror ASCII, so an instruction written in them can be shown to the approver.
+function decodeTags(hidden: readonly string[]): string | null {
+  const decoded = hidden
+    .map((char) => (char.codePointAt(0) ?? 0) - TAG_BASE)
+    .filter((code) => code >= 0x20 && code <= 0x7e)
+    .map((code) => String.fromCodePoint(code))
+    .join('');
+  return decoded.trim() === '' ? null : decoded;
+}
+
+export function contentWarnings(texts: readonly string[]): ContentWarnings {
+  const distinct = [
+    ...new Set(texts.map((text) => text.replaceAll(/\r\n?/g, '\n').normalize('NFC'))),
+  ];
+  const hidden = distinct.flatMap(hiddenIn);
+  return {
+    hiddenCharacters: hidden.length,
+    hiddenText: decodeTags(hidden),
+    textDirection: distinct.some((text) => text.search(DIRECTION_CONTROL) !== -1),
+    links: findHosts(distinct),
+  };
+}
+
+export function isSuspicious(warnings: ContentWarnings): boolean {
+  return (
+    warnings.hiddenCharacters > 0 ||
+    warnings.textDirection ||
+    warnings.links.some((link) => link.reasons.length > 0)
+  );
+}

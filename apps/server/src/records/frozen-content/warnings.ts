@@ -1,0 +1,189 @@
+import { domainToUnicode } from 'node:url';
+import {
+  type ContentWarnings,
+  canonicalizeDoc,
+  contentWarnings,
+  isSuspicious,
+  LINK_REASONS,
+  toPlainText,
+} from '@kronaut/compose';
+import type { TenantDb } from '@kronaut/db';
+import * as z from 'zod';
+import {
+  parseSnapshot,
+  type ResolvedDestination,
+  type RevisionSnapshot,
+  resolveDestination,
+} from './snapshot.ts';
+
+export const RequestWarningsSchema = z.object({
+  complete: z
+    .boolean()
+    .describe(
+      'False when the frozen content of a destination could not be read, so these warnings miss it.',
+    ),
+  hiddenCharacters: z
+    .number()
+    .int()
+    .nonnegative()
+    .describe('How many characters of the text a reader cannot see.'),
+  hiddenText: z
+    .string()
+    .nullable()
+    .describe('The text spelled in invisible tag characters, when there is any.'),
+  textDirection: z
+    .boolean()
+    .describe('Whether control characters can show the text in another order than it is written.'),
+  links: z
+    .array(
+      z.object({
+        host: z.string().describe('The host the link leads to, in its ASCII form.'),
+        typed: z
+          .string()
+          .nullable()
+          .describe('The host as written in the text, when it differs from host.'),
+        reasons: z
+          .array(z.enum(LINK_REASONS))
+          .describe('Why the link looks suspicious; empty when nothing about it does.'),
+      }),
+    )
+    .describe('Every host the content links to, the suspicious ones first.'),
+});
+
+export const ReviewerWarningsSchema = RequestWarningsSchema.extend({
+  settings: z
+    .boolean()
+    .describe(
+      'Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls.',
+    ),
+});
+
+export interface RequestWarnings {
+  readonly member: ContentWarnings & { readonly complete: boolean };
+  readonly reviewer: RequestWarnings['member'] & { readonly settings: boolean };
+}
+
+interface Texts {
+  readonly content: string[];
+  readonly settings: string[];
+}
+
+function requestedDestinations(trx: TenantDb, workspaceId: string, requestIds: readonly string[]) {
+  return trx
+    .selectFrom('approval_requests as r')
+    .innerJoin('approval_request_destinations as ard', (join) =>
+      join.onRef('ard.workspace_id', '=', 'r.workspace_id').onRef('ard.request_id', '=', 'r.id'),
+    )
+    .innerJoin('post_destinations as d', (join) =>
+      join
+        .onRef('d.workspace_id', '=', 'ard.workspace_id')
+        .onRef('d.id', '=', 'ard.destination_id'),
+    )
+    .innerJoin('social_accounts as a', (join) =>
+      join.onRef('a.workspace_id', '=', 'd.workspace_id').onRef('a.id', '=', 'd.social_account_id'),
+    )
+    .select(['r.id', 'd.social_account_id', 'd.publish_type'])
+    .where('r.workspace_id', '=', workspaceId)
+    .where('r.id', 'in', requestIds)
+    .orderBy('a.created_at')
+    .orderBy('a.id')
+    .orderBy('d.publish_type')
+    .execute();
+}
+
+function requestedRevisions(trx: TenantDb, workspaceId: string, requestIds: readonly string[]) {
+  return trx
+    .selectFrom('approval_requests as r')
+    .innerJoin('post_revisions as v', (join) =>
+      join
+        .onRef('v.workspace_id', '=', 'r.workspace_id')
+        .onRef('v.post_id', '=', 'r.post_id')
+        .onRef('v.post_version', '=', 'r.post_version'),
+    )
+    .select(['r.id', 'v.snapshot'])
+    .where('r.workspace_id', '=', workspaceId)
+    .where('r.id', 'in', requestIds)
+    .execute();
+}
+
+type DestinationRow = Awaited<ReturnType<typeof requestedDestinations>>[number];
+
+// A provider reads a settings link with the URL parser, which accepts forms that text never turns into a link.
+function asParsedUrl(value: string): string[] {
+  const url = URL.parse(value);
+  if (url?.protocol !== 'https:' && url?.protocol !== 'http:') return [];
+  const user = url.username === '' && url.password === '' ? '' : `${url.username}:${url.password}@`;
+  return [`${url.protocol}//${user}${domainToUnicode(url.hostname)}/`];
+}
+
+function stringsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value, ...asParsedUrl(value)];
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.values(value).flatMap(stringsIn);
+}
+
+function textsOf({ items, destination }: ResolvedDestination): Texts {
+  return {
+    content: items.flatMap((item) => [
+      toPlainText(canonicalizeDoc(item.doc, item.docSchemaV)),
+      ...item.media.flatMap((media) => (media.altText === null ? [] : [media.altText])),
+    ]),
+    settings: stringsIn(destination.settings),
+  };
+}
+
+function snapshotOf(stored: unknown): RevisionSnapshot | null {
+  try {
+    return parseSnapshot(stored);
+  } catch {
+    return null;
+  }
+}
+
+function readTexts(snapshot: RevisionSnapshot | null, row: DestinationRow): Texts | null {
+  if (snapshot === null) return null;
+  try {
+    return textsOf(
+      resolveDestination(snapshot, {
+        socialAccountId: row.social_account_id,
+        publishType: row.publish_type,
+      }),
+    );
+  } catch {
+    return null;
+  }
+}
+
+function warningsOf(read: readonly (Texts | null)[]): RequestWarnings {
+  const texts = read.filter((entry) => entry !== null);
+  const complete = texts.length > 0 && texts.length === read.length;
+  const content = texts.flatMap((entry) => entry.content);
+  const settings = texts.flatMap((entry) => entry.settings);
+  const unseen = contentWarnings(settings);
+  return {
+    member: { complete, ...contentWarnings([...content, ...settings]) },
+    reviewer: {
+      complete,
+      ...contentWarnings(content),
+      settings: isSuspicious(unseen) || unseen.links.length > 0,
+    },
+  };
+}
+
+// Reads the revision each request was opened on, because that is the content its approval binds (ADR-0010).
+export async function loadRequestWarnings(
+  trx: TenantDb,
+  workspaceId: string,
+  requestIds: readonly string[],
+): Promise<Map<string, RequestWarnings>> {
+  if (requestIds.length === 0) return new Map();
+  const destinations = await requestedDestinations(trx, workspaceId, requestIds);
+  const revisions = await requestedRevisions(trx, workspaceId, requestIds);
+  return new Map(
+    requestIds.map((id) => {
+      const snapshot = snapshotOf(revisions.find((row) => row.id === id)?.snapshot);
+      const own = destinations.filter((row) => row.id === id);
+      return [id, warningsOf(own.map((row) => readTexts(snapshot, row)))];
+    }),
+  );
+}

@@ -503,6 +503,19 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Tiktok_UnreachableInputs */
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
+/** @typedef {{}} Warning_DirectionInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
+/** @typedef {{}} Warning_IncompleteInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_CredentialsInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_EncodedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_Ip_AddressInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_LookalikeInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MalformedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MaskedInputs */
+/** @typedef {{}} Warning_LinksInputs */
+/** @typedef {{}} Warning_SettingsInputs */
+/** @typedef {{}} Warning_TitleInputs */
 /** @typedef {{}} Workspace_LabelInputs */
 /** @typedef {{}} Write_RetryInputs */
 /** @typedef {{}} Write_Retry_SafeInputs */
@@ -8086,6 +8099,202 @@ export const tiktok_your_brand_hint = /** @type {((inputs?: Tiktok_Your_Brand_Hi
 	if (locale === "sk") return __sk.tiktok_your_brand_hint(inputs)
 	if (locale === "cs") return __cs.tiktok_your_brand_hint(inputs)
 	return __en.tiktok_your_brand_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Hidden marks change the order in which the text is shown. It may read differently from how it is written." |
+*
+* @param {Warning_DirectionInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_direction = /** @type {((inputs?: Warning_DirectionInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_DirectionInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_direction(inputs)
+	if (locale === "cs") return __cs.warning_direction(inputs)
+	return __en.warning_direction(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "The text has {count} character you can't see." |
+* | "other" | "The text has {count} characters you can't see." |
+*
+* @param {Warning_HiddenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_hidden = /** @type {((inputs: Warning_HiddenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_HiddenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_hidden(inputs)
+	if (locale === "cs") return __cs.warning_hidden(inputs)
+	return __en.warning_hidden(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "They spell out: {text}" |
+*
+* @param {Warning_Hidden_TextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_hidden_text = /** @type {((inputs: Warning_Hidden_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Hidden_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_hidden_text(inputs)
+	if (locale === "cs") return __cs.warning_hidden_text(inputs)
+	return __en.warning_hidden_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Part of the content couldn't be checked. Read it carefully." |
+*
+* @param {Warning_IncompleteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_incomplete = /** @type {((inputs?: Warning_IncompleteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_IncompleteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_incomplete(inputs)
+	if (locale === "cs") return __cs.warning_incomplete(inputs)
+	return __en.warning_incomplete(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{host}: the address starts with another name, but leads here." |
+*
+* @param {Warning_Link_CredentialsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_link_credentials = /** @type {((inputs: Warning_Link_CredentialsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Link_CredentialsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_link_credentials(inputs)
+	if (locale === "cs") return __cs.warning_link_credentials(inputs)
+	return __en.warning_link_credentials(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{host}: the address is written in code and may show as a different name." |
+*
+* @param {Warning_Link_EncodedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_link_encoded = /** @type {((inputs: Warning_Link_EncodedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Link_EncodedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_link_encoded(inputs)
+	if (locale === "cs") return __cs.warning_link_encoded(inputs)
+	return __en.warning_link_encoded(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{host}: the link leads to a numeric address instead of a site name." |
+*
+* @param {Warning_Link_Ip_AddressInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_link_ip_address = /** @type {((inputs: Warning_Link_Ip_AddressInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Link_Ip_AddressInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_link_ip_address(inputs)
+	if (locale === "cs") return __cs.warning_link_ip_address(inputs)
+	return __en.warning_link_ip_address(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{host}: the address uses characters that look like other letters." |
+*
+* @param {Warning_Link_LookalikeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_link_lookalike = /** @type {((inputs: Warning_Link_LookalikeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Link_LookalikeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_link_lookalike(inputs)
+	if (locale === "cs") return __cs.warning_link_lookalike(inputs)
+	return __en.warning_link_lookalike(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{host}: the address is written incorrectly and may lead somewhere else." |
+*
+* @param {Warning_Link_MalformedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_link_malformed = /** @type {((inputs: Warning_Link_MalformedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Link_MalformedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_link_malformed(inputs)
+	if (locale === "cs") return __cs.warning_link_malformed(inputs)
+	return __en.warning_link_malformed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{host}: the link text names a different site." |
+*
+* @param {Warning_Link_MaskedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_link_masked = /** @type {((inputs: Warning_Link_MaskedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_Link_MaskedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_link_masked(inputs)
+	if (locale === "cs") return __cs.warning_link_masked(inputs)
+	return __en.warning_link_masked(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Links lead to:" |
+*
+* @param {Warning_LinksInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_links = /** @type {((inputs?: Warning_LinksInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_LinksInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_links(inputs)
+	if (locale === "cs") return __cs.warning_links(inputs)
+	return __en.warning_links(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them." |
+*
+* @param {Warning_SettingsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_settings = /** @type {((inputs?: Warning_SettingsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_SettingsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_settings(inputs)
+	if (locale === "cs") return __cs.warning_settings(inputs)
+	return __en.warning_settings(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Check this before you decide" |
+*
+* @param {Warning_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const warning_title = /** @type {((inputs?: Warning_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Warning_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.warning_title(inputs)
+	if (locale === "cs") return __cs.warning_title(inputs)
+	return __en.warning_title(inputs)
 });
 /**
 * | output |

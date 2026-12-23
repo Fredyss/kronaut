@@ -8,7 +8,8 @@ export type KeyPurpose =
   | 'oauth-state/v1'
   | 'oauth-pending/v1'
   | 'meta-subject/v1'
-  | 'rate-ip/v1';
+  | 'rate-ip/v1'
+  | 'login-attempt/v1';
 
 export const TOKEN_PREFIX = {
   session: 'kro_sess_',
