@@ -26,6 +26,7 @@ packages/
                           exports: @kronaut/providers/manifests (browser-safe)
                                    @kronaut/providers/runtime  (server only)
   ui/                     styled UI primitives with no translated text (13-code-structure.md); network previews live in apps/web
+site/                     the public website, kronautai.com: static files with no build step, outside the workspace and the image
 infra/
   compose/                compose.yaml for self-host and local dev
   docker/                 image build

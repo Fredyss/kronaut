@@ -1,0 +1,254 @@
+@font-face {
+  font-family: Geist;
+  src: url("/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --night: #0a0a0b;
+  --bone: #fff;
+  --ink: #0a0a0b;
+  --pale: #f3f3f2;
+  --soft: #5d5d62;
+  --line: #dededc;
+  --mist: #a5a5ab;
+  --wait: #f0b849;
+  --ok: #4fce92;
+  --face: Geist, system-ui, sans-serif;
+  --gut: clamp(18px, 2.9vw, 44px);
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 84px;
+}
+body {
+  margin: 0;
+  background: var(--bone);
+  color: var(--ink);
+  font: 400 18px / 1.5 var(--face);
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+}
+img {
+  display: block;
+  max-width: 100%;
+}
+:focus-visible {
+  outline: 3px solid #7c7c84;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(38px, 5.4vw, 84px);
+  line-height: 1;
+}
+h3 {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font: 550 17px / 1 var(--face);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: #2b2b2f;
+}
+.inv {
+  background: #fff;
+  color: var(--ink);
+}
+.inv:hover {
+  background: #dededc;
+}
+.btn.line,
+.btn.line:hover {
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+footer {
+  background: var(--night);
+  border-top: 1px solid #242428;
+  color: var(--mist);
+  padding: 44px var(--gut);
+  display: grid;
+  gap: 26px;
+  font-size: 16px;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+}
+footer nav a {
+  text-decoration: none;
+}
+footer details {
+  font-size: 14px;
+}
+footer summary {
+  cursor: pointer;
+}
+footer details p {
+  margin-top: 10px;
+  max-width: 100ch;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 68px;
+  padding: 0 var(--gut);
+  background: var(--night);
+  color: #fff;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-weight: 700;
+  font-size: 21px;
+  text-decoration: none;
+  margin-right: auto;
+}
+.logo svg {
+  width: 36px;
+}
+.top nav {
+  display: flex;
+  gap: 26px;
+}
+.top nav a {
+  text-decoration: none;
+  font-size: 16px;
+  color: var(--mist);
+}
+.top nav a:hover {
+  color: #fff;
+}
+.top .btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+.menu {
+  display: none;
+}
+@media (max-width: 1240px) {
+  .top nav {
+    display: none;
+  }
+  .top {
+    gap: 14px;
+  }
+  .menu {
+    display: block;
+  }
+  .menu summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu div {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 68px;
+    background: var(--night);
+    padding: 6px var(--gut) 22px;
+    display: grid;
+  }
+  .menu a {
+    padding: 12px 0;
+    text-decoration: none;
+    font-size: 20px;
+    border-top: 1px solid #2a2a2e;
+  }
+}
+
+.end {
+  background: var(--night);
+  color: #fff;
+  display: grid;
+  gap: 28px;
+  justify-items: start;
+}
+.lost {
+  background: var(--night);
+}
+.lost .end {
+  min-height: 100vh;
+  align-content: center;
+  padding: var(--gut);
+}
+.end h1,
+.end h2 {
+  font-size: clamp(44px, 7.4vw, 124px);
+  line-height: 0.96;
+  max-width: 14ch;
+}
+.end p {
+  max-width: 46ch;
+  font-size: 21px;
+  line-height: 1.45;
+  color: var(--mist);
+}
+@media (max-width: 360px) {
+  .top {
+    gap: 8px;
+  }
+  .logo {
+    font-size: 18px;
+    gap: 8px;
+  }
+  .logo svg {
+    width: 30px;
+  }
+  .top .btn {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+}
