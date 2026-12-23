@@ -32,7 +32,7 @@ export function ContentWarnings({ warnings }: ContentWarningsProps) {
   return (
     <>
       {problems.length === 0 ? null : (
-        <div role="note" className="rounded-md border border-amber-500 px-3 py-2 text-sm">
+        <div role="note" className="rounded-md border border-waiting px-3 py-2 text-sm">
           <p className="font-medium">{m.warning_title()}</p>
           <ul className="list-disc break-words pl-5">
             {problems.map((problem) => (

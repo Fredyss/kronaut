@@ -1,5 +1,5 @@
 import type { BoundRoute } from '../../base/http/request.ts';
-import type { PostRouteDeps } from './deps.ts';
+import type { MediaPreviews, PostRouteDeps } from './deps.ts';
 import { createRoutes } from './draft/create.ts';
 import { deleteRoutes } from './draft/delete.ts';
 import { duplicateRoutes } from './draft/duplicate.ts';
@@ -13,11 +13,13 @@ import { rescheduleRoutes } from './schedule/reschedule.ts';
 import { scheduleRoutes } from './schedule/schedule-routes.ts';
 import { unscheduleRoutes } from './schedule/unschedule.ts';
 
-export function postRoutes(deps: PostRouteDeps): BoundRoute[] {
+export function postRoutes(
+  deps: PostRouteDeps & { readonly previews: MediaPreviews },
+): BoundRoute[] {
   return [
     ...createRoutes(deps),
     ...getRoutes(),
-    ...listRoutes(),
+    ...listRoutes(deps.previews),
     ...updateRoutes(deps),
     ...scheduleRoutes(deps),
     ...unscheduleRoutes(),

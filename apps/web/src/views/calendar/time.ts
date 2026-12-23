@@ -79,3 +79,18 @@ export function hourEnded(
 export function wallClock(day: Temporal.PlainDate, hour: number): Date {
   return new Date(day.toPlainDateTime({ hour }).toZonedDateTime('UTC').epochMilliseconds);
 }
+
+const MORNING = 9;
+const LAST_HOUR = 23;
+
+export function openingHour(
+  day: Temporal.PlainDate,
+  timeZone: string,
+  now: Temporal.Instant,
+): number | null {
+  const local = now.toZonedDateTimeISO(timeZone);
+  const order = Temporal.PlainDate.compare(day, local.toPlainDate());
+  if (order > 0) return MORNING;
+  if (order < 0 || local.hour === LAST_HOUR) return null;
+  return Math.max(MORNING, local.hour + 1);
+}

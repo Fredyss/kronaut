@@ -7,6 +7,7 @@ import { BrandFilter } from '../../records/brands/brand-filter.tsx';
 import { GroupFilter } from '../../records/groups/group-filter.tsx';
 import { InboxList } from './list.tsx';
 import type { InboxSearch } from './search.ts';
+import { WaitingPosts } from './waiting.tsx';
 
 const route = getRouteApi('/app/inbox');
 
@@ -24,7 +25,7 @@ export function InboxPage() {
       },
     });
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-5 py-6 lg:px-8 lg:py-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-semibold text-2xl tracking-tight">{m.nav_inbox()}</h1>
         {workspace === undefined ? null : (
@@ -42,6 +43,9 @@ export function InboxPage() {
           </div>
         )}
       </header>
+      {workspace?.canApprove === true ? (
+        <WaitingPosts workspaceId={workspace.id} brand={search.brand} />
+      ) : null}
       {workspace === undefined ? null : <InboxList workspaceId={workspace.id} filter={search} />}
     </section>
   );

@@ -2,8 +2,10 @@
 /** @typedef {{}} Compose_Add_CommentInputs */
 /** @typedef {{}} Compose_Add_ReplyInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Add_SignatureInputs */
+/** @typedef {{}} Compose_Ai_BadgeInputs */
 /** @typedef {{}} Compose_Ai_Generated_HintInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Ai_Generated_LabelInputs */
+/** @typedef {{}} Compose_Alt_BadgeInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Compose_Alt_Text_HintInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Alt_Text_LabelInputs */
 /** @typedef {{}} Compose_BackInputs */
@@ -23,6 +25,7 @@
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Check_ContentInputs */
 /** @typedef {{}} Compose_Comment_LabelInputs */
 /** @typedef {{}} Compose_Connect_ChannelInputs */
+/** @typedef {{}} Compose_Consent_FirstInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
 /** @typedef {{}} Compose_Discord_Ping_EveryoneInputs */
@@ -50,9 +53,12 @@
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown> }} Compose_Error_Upload_ChannelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Group_Add_OfInputs */
 /** @typedef {{}} Compose_GroupsInputs */
+/** @typedef {{}} Compose_Image_AiInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Image_Bad_TypeInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Compose_Image_DetailsInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_DownInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_Move_UpInputs */
+/** @typedef {{}} Compose_Image_No_AltInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Image_PositionInputs */
 /** @typedef {{ name: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Image_Too_BigInputs */
 /** @typedef {{}} Compose_Images_AddInputs */
@@ -67,6 +73,13 @@
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Main_OnlyInputs */
 /** @typedef {{}} Compose_Media_ExclusiveInputs */
 /** @typedef {{}} Compose_No_ChannelsInputs */
+/** @typedef {{}} Compose_Out_DraftInputs */
+/** @typedef {{}} Compose_Out_LabelInputs */
+/** @typedef {{}} Compose_Out_NowInputs */
+/** @typedef {{}} Compose_Out_QueueInputs */
+/** @typedef {{}} Compose_Out_RequestInputs */
+/** @typedef {{}} Compose_Out_Request_UntimedInputs */
+/** @typedef {{}} Compose_Out_UnsetInputs */
 /** @typedef {{}} Compose_Pinterest_BoardInputs */
 /** @typedef {{}} Compose_Pinterest_Board_PickInputs */
 /** @typedef {{}} Compose_Pinterest_LinkInputs */
@@ -78,6 +91,7 @@
 /** @typedef {{}} Compose_Pinterest_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Pinterest_Title_CountInputs */
 /** @typedef {{}} Compose_Pinterest_Title_Too_LongInputs */
+/** @typedef {{}} Compose_Preview_ChannelInputs */
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
@@ -94,15 +108,16 @@
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
-/** @typedef {{}} Compose_SubtitleInputs */
 /** @typedef {{}} Compose_Tab_AllInputs */
 /** @typedef {{}} Compose_Tab_ProblemsInputs */
 /** @typedef {{}} Compose_Tabs_LabelInputs */
 /** @typedef {{}} Compose_Text_LabelInputs */
+/** @typedef {{}} Compose_Text_PlaceholderInputs */
 /** @typedef {{}} Compose_TitleInputs */
 /** @typedef {{}} Compose_Use_DefaultInputs */
 /** @typedef {{}} Compose_Video_Ai_LabelInputs */
 /** @typedef {{}} Compose_Video_Ai_MarkedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Compose_Video_Alt_HintInputs */
 /** @typedef {{}} Compose_Video_Alt_LabelInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Video_Bad_TypeInputs */
 /** @typedef {{}} Compose_Video_ExistingInputs */
@@ -145,12 +160,20 @@ export const compose_add_signature = /** @type {(inputs: Compose_Add_SignatureIn
 	return /** @type {LocalizedString} */ (`Přidat podpis „${i?.name}“`)
 };
 
+export const compose_ai_badge = /** @type {(inputs: Compose_Ai_BadgeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`AI`)
+};
+
 export const compose_ai_generated_hint = /** @type {(inputs: Compose_Ai_Generated_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Instagram ho označí jako vytvořený pomocí AI. Ostatní sítě takové označení nemají.`)
 };
 
 export const compose_ai_generated_label = /** @type {(inputs: Compose_Ai_Generated_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Obrázek ${i?.position} je vytvořený pomocí AI`)
+};
+
+export const compose_alt_badge = /** @type {(inputs: Compose_Alt_BadgeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`ALT`)
 };
 
 export const compose_alt_text_hint = /** @type {(inputs: Compose_Alt_Text_HintInputs) => LocalizedString} */ (i) => {
@@ -237,6 +260,10 @@ export const compose_connect_channel = /** @type {(inputs: Compose_Connect_Chann
 	return /** @type {LocalizedString} */ (`Připojit kanál`)
 };
 
+export const compose_consent_first = /** @type {(inputs: Compose_Consent_FirstInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejdřív dokončete nastavení pro TikTok`)
+};
+
 export const compose_customize = /** @type {(inputs: Compose_CustomizeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Přizpůsobit pro ${i?.channel}`)
 };
@@ -290,11 +317,11 @@ export const compose_error_channel_gone = /** @type {(inputs: Compose_Error_Chan
 };
 
 export const compose_error_empty = /** @type {(inputs: Compose_Error_EmptyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Napište text, nebo přidejte obrázek.`)
+	return /** @type {LocalizedString} */ (`Napište text, nebo přidejte obrázek či video.`)
 };
 
 export const compose_error_empty_channel = /** @type {(inputs: Compose_Error_Empty_ChannelInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Pro ${i?.channel} napište text, nebo přidejte obrázek.`)
+	return /** @type {LocalizedString} */ (`Pro ${i?.channel} napište text, nebo přidejte obrázek či video.`)
 };
 
 export const compose_error_fix = /** @type {(inputs: Compose_Error_FixInputs) => LocalizedString} */ () => {
@@ -345,16 +372,28 @@ export const compose_groups = /** @type {(inputs: Compose_GroupsInputs) => Local
 	return /** @type {LocalizedString} */ (`Přidat skupinu`)
 };
 
+export const compose_image_ai = /** @type {(inputs: Compose_Image_AiInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`vytvořený pomocí AI`)
+};
+
 export const compose_image_bad_type = /** @type {(inputs: Compose_Image_Bad_TypeInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name}: přidat lze jen obrázky JPEG, PNG a WebP.`)
 };
 
+export const compose_image_details = /** @type {(inputs: Compose_Image_DetailsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Podrobnosti obrázku ${i?.position}`)
+};
+
 export const compose_image_move_down = /** @type {(inputs: Compose_Image_Move_DownInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Posunout obrázek ${i?.position} níž`)
+	return /** @type {LocalizedString} */ (`Posunout obrázek ${i?.position} dozadu`)
 };
 
 export const compose_image_move_up = /** @type {(inputs: Compose_Image_Move_UpInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Posunout obrázek ${i?.position} výš`)
+	return /** @type {LocalizedString} */ (`Posunout obrázek ${i?.position} dopředu`)
+};
+
+export const compose_image_no_alt = /** @type {(inputs: Compose_Image_No_AltInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`bez alternativního textu`)
 };
 
 export const compose_image_position = /** @type {(inputs: Compose_Image_PositionInputs) => LocalizedString} */ (i) => {
@@ -366,7 +405,7 @@ export const compose_image_too_big = /** @type {(inputs: Compose_Image_Too_BigIn
 };
 
 export const compose_images_add = /** @type {(inputs: Compose_Images_AddInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Přidat obrázky`)
+	return /** @type {LocalizedString} */ (`Přidat obrázky nebo video`)
 };
 
 export const compose_images_hint = /** @type {(inputs: Compose_Images_HintInputs) => LocalizedString} */ (i) => {
@@ -386,7 +425,7 @@ export const compose_images_limit = /** @type {(inputs: Compose_Images_LimitInpu
 };
 
 export const compose_images_title = /** @type {(inputs: Compose_Images_TitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Obrázky`)
+	return /** @type {LocalizedString} */ (`Obrázky a video`)
 };
 
 export const compose_inherits = /** @type {(inputs: Compose_InheritsInputs) => LocalizedString} */ () => {
@@ -419,6 +458,34 @@ export const compose_media_exclusive = /** @type {(inputs: Compose_Media_Exclusi
 
 export const compose_no_channels = /** @type {(inputs: Compose_No_ChannelsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zatím nemáte připojený žádný kanál.`)
+};
+
+export const compose_out_draft = /** @type {(inputs: Compose_Out_DraftInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zůstane konceptem`)
+};
+
+export const compose_out_label = /** @type {(inputs: Compose_Out_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zveřejní se`)
+};
+
+export const compose_out_now = /** @type {(inputs: Compose_Out_NowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`hned`)
+};
+
+export const compose_out_queue = /** @type {(inputs: Compose_Out_QueueInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`v nejbližším volném termínu`)
+};
+
+export const compose_out_request = /** @type {(inputs: Compose_Out_RequestInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Požádá o schválení na termín`)
+};
+
+export const compose_out_request_untimed = /** @type {(inputs: Compose_Out_Request_UntimedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Požádá o schválení bez termínu`)
+};
+
+export const compose_out_unset = /** @type {(inputs: Compose_Out_UnsetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čas zatím není vybraný`)
 };
 
 export const compose_pinterest_board = /** @type {(inputs: Compose_Pinterest_BoardInputs) => LocalizedString} */ () => {
@@ -463,6 +530,10 @@ export const compose_pinterest_title_count = /** @type {(inputs: Compose_Pintere
 
 export const compose_pinterest_title_too_long = /** @type {(inputs: Compose_Pinterest_Title_Too_LongInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Název je příliš dlouhý.`)
+};
+
+export const compose_preview_channel = /** @type {(inputs: Compose_Preview_ChannelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanál v náhledu`)
 };
 
 export const compose_preview_empty = /** @type {(inputs: Compose_Preview_EmptyInputs) => LocalizedString} */ () => {
@@ -529,10 +600,6 @@ export const compose_reply_label = /** @type {(inputs: Compose_Reply_LabelInputs
 	return /** @type {LocalizedString} */ (`Odpověď ${i?.position}`)
 };
 
-export const compose_subtitle = /** @type {(inputs: Compose_SubtitleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Napište ho jednou, vyberte kanály a pak ho zveřejněte hned, nebo naplánujte.`)
-};
-
 export const compose_tab_all = /** @type {(inputs: Compose_Tab_AllInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Všechny kanály`)
 };
@@ -549,6 +616,10 @@ export const compose_text_label = /** @type {(inputs: Compose_Text_LabelInputs) 
 	return /** @type {LocalizedString} */ (`Text`)
 };
 
+export const compose_text_placeholder = /** @type {(inputs: Compose_Text_PlaceholderInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Co chcete říct?`)
+};
+
 export const compose_title = /** @type {(inputs: Compose_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nový příspěvek`)
 };
@@ -563,6 +634,14 @@ export const compose_video_ai_label = /** @type {(inputs: Compose_Video_Ai_Label
 
 export const compose_video_ai_marked = /** @type {(inputs: Compose_Video_Ai_MarkedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Video je v tomto pracovním prostoru označené jako vytvořené pomocí AI a toto označení nejde odstranit.`)
+};
+
+export const compose_video_alt_hint = /** @type {(inputs: Compose_Video_Alt_HintInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Popište video pro lidi, kteří ho nevidí. Nejvýš ${i?.count} znak.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Popište video pro lidi, kteří ho nevidí. Nejvýš ${i?.count} znaky.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Popište video pro lidi, kteří ho nevidí. Nejvýš ${i?.count} znaku.`);
+	return /** @type {LocalizedString} */ (`Popište video pro lidi, kteří ho nevidí. Nejvýš ${i?.count} znaků.`)
 };
 
 export const compose_video_alt_label = /** @type {(inputs: Compose_Video_Alt_LabelInputs) => LocalizedString} */ () => {

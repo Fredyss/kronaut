@@ -122,7 +122,7 @@ export function apiRoutes({
     ...libraryRoutes({ signer }),
     ...uploadRoutes({ staging }),
     ...importRoutes(),
-    ...postRoutes({ providers }),
+    ...postRoutes({ providers, previews: assetPreviews(signer) }),
     ...postImportRoutes({ providers }),
     ...destinationRoutes({ providers }),
     ...approvalRoutes({ providers }),

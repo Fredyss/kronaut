@@ -89,6 +89,7 @@ async function select(...names: string[]) {
 }
 
 const card = (name: string) => screen.findByRole('article', { name });
+const switchTo = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const textOf = (article: HTMLElement) => article.querySelector('p')?.textContent;
 
 warmComposer();
@@ -100,11 +101,15 @@ describe('composer previews', () => {
     pickFiles([jpeg('cat.jpg')]);
     await select('Ada on Bluesky', 'Ada on LinkedIn', 'Ada on Instagram');
     write(DOC);
-    const bluesky = await card('Ada on Bluesky');
+    const bluesky = textOf(await card('Ada on Bluesky'));
+    switchTo('Ada on LinkedIn (LinkedIn)');
     const linkedin = await card('Ada on LinkedIn');
+    expect(within(linkedin).getByText('LinkedIn')).toBeDefined();
+    const linkedinText = textOf(linkedin);
+    switchTo('Ada on Instagram (Instagram)');
     const instagram = await card('Ada on Instagram');
     expect(within(instagram).getByText('@ada')).toBeDefined();
-    expect(within(linkedin).getByText('LinkedIn')).toBeDefined();
+    const instagramText = textOf(instagram);
     expect(screen.getByRole('heading', { name: 'Preview' })).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'Publish now' }));
@@ -116,9 +121,38 @@ describe('composer previews', () => {
     if (item === undefined) throw new Error('no item');
     const published = toPlainText(item.doc);
     expect(published).toBe('Café opens 🎉\nat nine\nSee you');
-    expect(textOf(bluesky)).toBe(published);
-    expect(textOf(linkedin)).toBe(published);
-    expect(textOf(instagram)).toBe(`Ada on Instagram ${published}`);
+    expect(bluesky).toBe(published);
+    expect(linkedinText).toBe(published);
+    expect(instagramText).toBe(`Ada on Instagram ${published}`);
+  });
+
+  it('shows one channel at a time and offers the switch only when there is a choice', async () => {
+    start();
+    await select('Ada on Bluesky');
+    await card('Ada on Bluesky');
+    expect(screen.queryByRole('group', { name: 'Channel in the preview' })).toBeNull();
+    await select('Ada on LinkedIn');
+    const switcher = screen.getByRole('group', { name: 'Channel in the preview' });
+    const pressed = () =>
+      within(switcher)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-pressed'));
+    expect(pressed()).toEqual(['true', 'false']);
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    switchTo('Ada on LinkedIn (LinkedIn)');
+    expect(await card('Ada on LinkedIn')).toBeDefined();
+    expect(pressed()).toEqual(['false', 'true']);
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('falls back to a channel that is still picked when the shown one is unpicked', async () => {
+    start();
+    await select('Ada on Bluesky', 'Ada on LinkedIn');
+    switchTo('Ada on LinkedIn (LinkedIn)');
+    await card('Ada on LinkedIn');
+    await select('Ada on LinkedIn');
+    expect(await card('Ada on Bluesky')).toBeDefined();
+    expect(screen.queryByRole('article', { name: 'Ada on LinkedIn' })).toBeNull();
   });
 
   it('shows four tiles and the hidden count in a short feed', async () => {

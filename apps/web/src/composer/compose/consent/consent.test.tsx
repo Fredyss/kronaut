@@ -105,6 +105,13 @@ describe('TikTok consent in the composer', () => {
     expect(await screen.findByText('Posting as ada.makes')).toBeDefined();
     const publish = screen.getByRole('button', { name: 'Publish now' }) as HTMLButtonElement;
     expect(publish.disabled).toBe(true);
+    const first = screen.getByRole('button', { name: 'Finish the TikTok settings first' });
+    expect(publish.getAttribute('aria-describedby')).toBe(first.id);
+    fireEvent.click(first);
+    await waitFor(() =>
+      expect(document.activeElement?.contains(screen.getByText('Posting as ada.makes'))).toBe(true),
+    );
+    expect(document.activeElement).not.toBe(document.body);
     expect((screen.getByRole('checkbox', { name: /Duet/ }) as HTMLInputElement).disabled).toBe(
       true,
     );
@@ -114,6 +121,7 @@ describe('TikTok consent in the composer', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Everyone' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Comment' }));
     expect(publish.disabled).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Finish the TikTok settings first' })).toBeNull();
     fireEvent.click(publish);
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/posts/post_1'));

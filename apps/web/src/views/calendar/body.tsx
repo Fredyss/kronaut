@@ -5,6 +5,7 @@ import { useApiClient } from '../../base/api/client.ts';
 import type { Formats } from '../../base/locale/formats.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
+import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
 import { pollDelay } from '../../records/posts/destinations.ts';
 import { canShareForReview } from '../../records/posts/permissions.ts';
 import {
@@ -14,28 +15,37 @@ import {
   type PostSummary,
   postsRangeQuery,
 } from '../../records/posts/queries.ts';
-import { MOVE_HINT_ID } from './chip.tsx';
+import { DayView } from './day-view.tsx';
 import { Drafts } from './drafts.tsx';
 import { EmptyState } from './empty-state.tsx';
-import { byDay } from './entries.ts';
-import { CalendarCompose, EntryActionsProvider } from './entry-actions.tsx';
+import { CalendarCompose, EntryActionsProvider } from './entry/actions.tsx';
+import { byDay } from './entry/entries.ts';
+import { MOVE_HINT_ID } from './entry/frame.tsx';
+import type { GridProps } from './grid.ts';
 import { ListView } from './list-view.tsx';
 import { MonthGrid } from './month-view.tsx';
 import type { CalendarView } from './search.ts';
 import { PruneSelection, SelectionProvider } from './selection.tsx';
 import type { VisibleRange } from './time.ts';
-import { TimeGrid } from './time-grid.tsx';
 import { UndoNotice } from './undo.tsx';
 import { type Mover, useMover } from './use-mover.ts';
+import { WeekView } from './week-view.tsx';
 
 const CALENDAR_POLL_MS = 30_000;
+const THUMBNAIL_POLL_MS = 20 * 60_000;
 
 type Summary = PostSummary;
+
+const channelsById = (channels: readonly Channel[]) => new Map(channels.map((c) => [c.id, c]));
+
+const NO_CHANNELS: ReadonlyMap<string, Channel> = new Map();
 
 const idOf = (post: Summary) => post.id;
 
 function calendarPollDelay(items: readonly Summary[] | undefined, now: number): number | false {
-  let soonest: number | false = false;
+  // Thumbnail URLs expire after half an hour at the earliest.
+  const pictured = items?.some((item) => item.thumbnail != null) === true;
+  let soonest: number | false = pictured ? THUMBNAIL_POLL_MS : false;
   for (const item of items ?? []) {
     const delay = pollDelay(item, now);
     if (delay !== false && (soonest === false || delay < soonest)) soonest = delay;
@@ -108,6 +118,7 @@ function CalendarContent({
     refetchInterval: (query) => calendarPollDelay(query.state.data?.items, Date.now()),
   });
   const drafts = useQuery(draftsQuery(client, workspaceId, filter));
+  const channels = useQuery({ ...channelsQuery(client, workspaceId), select: channelsById });
   const items = posts.data?.items;
   const entries = useMemo(() => byDay(items ?? [], formats.timeZone), [items, formats.timeZone]);
   const draftItems = drafts.data?.items;
@@ -117,11 +128,9 @@ function CalendarContent({
   );
   if (posts.data === undefined) {
     return posts.isError ? (
-      <p role="alert" className="text-destructive text-sm">
-        {calendarText.calendar_load_failed()}
-      </p>
+      <LoadFailed />
     ) : (
-      <p className="text-muted-foreground text-sm">{m.loading()}</p>
+      <p className="px-4 text-muted-foreground text-sm md:px-6">{m.loading()}</p>
     );
   }
   const nothing = posts.data.items.length === 0 && drafts.data?.items.length === 0;
@@ -129,42 +138,71 @@ function CalendarContent({
   if (view === 'list' && !filtered && nothing) {
     return <EmptyState />;
   }
-  const grid = { days: range.days, entries, formats, current, now, clock, mover };
+  const grid = {
+    days: range.days,
+    entries,
+    formats,
+    channels: channels.data ?? NO_CHANNELS,
+    current,
+    now,
+    clock,
+    mover,
+  };
   return (
     <>
       {posts.data.truncated ? (
-        <p role="status" className="rounded-md border bg-card px-3 py-2 text-sm">
+        <p role="status" className="mx-4 mb-4 rounded-lg bg-secondary px-4 py-3 text-sm md:mx-6">
           {calendarText.calendar_truncated()}
         </p>
       ) : null}
-      {view === 'month' ? (
-        <MonthGrid {...grid} />
-      ) : view === 'list' ? (
-        <ListView {...grid} />
-      ) : (
-        <TimeGrid {...grid} />
-      )}
+      <Grid view={view} {...grid} />
       {view === 'list' ? <PruneSelection listed={listed} /> : null}
-      {view === 'list' ? <DraftsSection drafts={drafts} formats={formats} role={role} /> : null}
+      {view === 'list' ? (
+        <DraftsSection drafts={drafts} dated={entries} formats={formats} role={role} />
+      ) : null}
     </>
   );
 }
 
+function LoadFailed() {
+  return (
+    <p role="alert" className="px-4 text-destructive text-sm md:px-6">
+      {calendarText.calendar_load_failed()}
+    </p>
+  );
+}
+
+function Grid({ view, ...grid }: GridProps & { readonly view: CalendarView }) {
+  switch (view) {
+    case 'day':
+      return <DayView {...grid} />;
+    case 'week':
+      return <WeekView {...grid} />;
+    case 'month':
+      return <MonthGrid {...grid} />;
+    case 'list':
+      return <ListView {...grid} />;
+  }
+}
+
 function DraftsSection({
   drafts,
+  dated,
   formats,
   role,
 }: {
   readonly drafts: UseQueryResult<PostList>;
+  readonly dated: GridProps['entries'];
   readonly formats: Formats;
   readonly role: string;
 }) {
+  const shown = useMemo(
+    () => new Set([...dated.values()].flat().map((entry) => entry.post.id)),
+    [dated],
+  );
   if (drafts.data !== undefined) {
-    return <Drafts items={drafts.data.items} formats={formats} role={role} />;
+    const items = drafts.data.items.filter((post) => !shown.has(post.id));
+    return <Drafts items={items} formats={formats} role={role} />;
   }
-  return drafts.isError ? (
-    <p role="alert" className="text-destructive text-sm">
-      {calendarText.calendar_load_failed()}
-    </p>
-  ) : null;
+  return drafts.isError ? <LoadFailed /> : null;
 }

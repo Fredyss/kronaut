@@ -1202,6 +1202,8 @@ export const mediaDelete = <ThrowOnError extends boolean = true>(options: Option
 
 /**
  * Get a media asset
+ *
+ * previewUrl is a signed URL of the image, or of a video's poster; playUrl is one of the video file. Both are valid for an hour.
  */
 export const mediaGet = <ThrowOnError extends boolean = true>(options: Options<MediaGetData, ThrowOnError>): RequestResult<MediaGetResponses, MediaGetErrors, ThrowOnError> => (options.client ?? client).get<MediaGetResponses, MediaGetErrors, ThrowOnError>({
     security: [{
@@ -1451,7 +1453,7 @@ export const postsImportCheck = <ThrowOnError extends boolean = true>(options: O
 /**
  * List posts
  *
- * Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most 500 posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default 50). With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine.
+ * Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most 500 posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default 50). With waiting=true and no range, the posts with an open approval request, soonest time asked for first and those that ask for none last (same limit); waiting=for_me keeps only those the signed-in member can still decide, so it is empty for a key. With waiting=true, a range also holds the posts whose approvalRequest, open or approved but not scheduled, asks for a time in it: their destinations have no scheduledAt yet. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes.
  */
 export const postsList = <ThrowOnError extends boolean = true>(options: Options<PostsListData, ThrowOnError>): RequestResult<PostsListResponses, PostsListErrors, ThrowOnError> => (options.client ?? client).get<PostsListResponses, PostsListErrors, ThrowOnError>({
     security: [{
@@ -2029,7 +2031,7 @@ export const rssFeedsList = <ThrowOnError extends boolean = true>(options: Optio
 /**
  * Add an RSS feed
  *
- * Each new item of an RSS 2.0 or Atom feed becomes a post on the feed's channels: the next free queue slot in queue mode, a draft in draft mode. The caller becomes the owner, re-authorized on every item. The URL is an `https` link of up to 2048 characters without credentials (422 url_invalid); the name has 1–100 characters (422 name_invalid); the template is plain text of up to 1000 characters with {title}, {link} and {summary} (422 template_invalid). Every channel must be able to post text alone or text with one image (422 channel_unsupported) and, in queue mode, have queue slots (422 queue_empty). A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. The template defaults to "{title} {link}". At most 20 feeds per workspace (409 rss_feed_limit). Owners and admins only.
+ * Each new item of an RSS 2.0 or Atom feed becomes a post on the feed's channels: the next free queue slot in queue mode, a draft in draft mode. The caller becomes the owner, re-authorized on every item. The URL is an `https` link of up to 2048 characters without credentials (422 url_invalid); the name has 1–100 characters (422 name_invalid); the template is plain text of up to 1000 characters with {title}, {link} and {summary} (422 template_invalid). Every channel must be able to post text alone or text with one image (422 channel_unsupported) and, in queue mode, have queue slots (422 queue_empty). A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. The response leaves out the URL, which can hold a token, because it is kept for replays; `rss_feeds.list` returns it. The template defaults to "{title} {link}". At most 20 feeds per workspace (409 rss_feed_limit). Owners and admins only.
  */
 export const rssFeedsCreate = <ThrowOnError extends boolean = true>(options: Options<RssFeedsCreateData, ThrowOnError>): RequestResult<RssFeedsCreateResponses, RssFeedsCreateErrors, ThrowOnError> => (options.client ?? client).post<RssFeedsCreateResponses, RssFeedsCreateErrors, ThrowOnError>({
     security: [{
@@ -2063,7 +2065,7 @@ export const rssFeedsDelete = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Change, pause or resume an RSS feed
  *
- * The fields follow the same rules as when adding a feed; the caller becomes the owner. A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. `paused` pauses or resumes the feed; a resumed feed posts what it missed, at most 5 items per check. Owners and admins only.
+ * The fields follow the same rules as when adding a feed; the caller becomes the owner. A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. `paused` pauses or resumes the feed; a resumed feed posts what it missed, at most 5 items per check. The response leaves out the URL, which can hold a token, because it is kept for replays; `rss_feeds.list` returns it. Owners and admins only.
  */
 export const rssFeedsUpdate = <ThrowOnError extends boolean = true>(options: Options<RssFeedsUpdateData, ThrowOnError>): RequestResult<RssFeedsUpdateResponses, RssFeedsUpdateErrors, ThrowOnError> => (options.client ?? client).patch<RssFeedsUpdateResponses, RssFeedsUpdateErrors, ThrowOnError>({
     security: [{

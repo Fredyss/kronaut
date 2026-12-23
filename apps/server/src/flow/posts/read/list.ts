@@ -2,26 +2,26 @@ import { storedDoc } from '@kronaut/compose';
 import { defineRoute } from '@kronaut/contract';
 import { type AccessScope, decodePublicId, encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import {
   brandFilter,
   excerptOf,
   groupFilter,
   loadMains,
-  onBrand,
-  onGroup,
-  visibleIn,
 } from '../../../access/post-access/reads.ts';
 import { denyError } from '../../../base/http/errors.ts';
 import { hidesGroups } from '../../../base/http/grant-scopes.ts';
 import { pathId } from '../../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import { iso, plainLocal } from '../../../base/http/time.ts';
 import { loadPostTags, type PostTagRow, tagFields } from '../../../steps/tags/read.ts';
+import type { MediaPreviews } from '../deps.ts';
+import { loadAsks } from './asked.ts';
 import { type PostSummaryDto, PostSummarySchema } from './dto.ts';
-import { DRAFTS_DEFAULT_LIMIT, type ListFilter, ListQuery, listFilter } from './list-filter.ts';
-
-const RANGE_MAX_POSTS = 500;
+import { LIST_DEFAULT_LIMIT, type ListFilter, ListQuery, listFilter } from './list-filter.ts';
+import { loadPosts, type PostRow, RANGE_MAX_POSTS } from './list-query.ts';
+import { loadThumbnails, type Thumbnail } from './thumbnail.ts';
 
 const postListRoute = defineRoute({
   id: 'posts.list',
@@ -33,90 +33,9 @@ const postListRoute = defineRoute({
   query: ListQuery,
   response: z.object({ items: z.array(PostSummarySchema), truncated: z.boolean() }),
   summary: 'List posts',
-  description: `Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most ${RANGE_MAX_POSTS} posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default ${DRAFTS_DEFAULT_LIMIT}). With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine.`,
+  description: `Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most ${RANGE_MAX_POSTS} posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default ${LIST_DEFAULT_LIMIT}). With waiting=true and no range, the posts with an open approval request, soonest time asked for first and those that ask for none last (same limit); waiting=for_me keeps only those the signed-in member can still decide, so it is empty for a key. With waiting=true, a range also holds the posts whose approvalRequest, open or approved but not scheduled, asks for a time in it: their destinations have no scheduledAt yet. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes.`,
   tags: ['posts'],
 });
-
-const POST_COLUMNS = [
-  'p.id',
-  'p.version',
-  'p.title',
-  'p.schedule_mode',
-  'p.schedule_local',
-  'p.schedule_tz',
-  'p.publish_summary',
-  'p.updated_at',
-] as const;
-
-interface PostQuery {
-  readonly workspaceId: string;
-  readonly scope: AccessScope | null;
-  readonly tagId: string | undefined;
-  readonly brand: { readonly brandId: string | null } | undefined;
-  readonly group: { readonly groupId: string } | undefined;
-}
-
-async function loadPosts(
-  trx: TenantDb,
-  { workspaceId, scope, tagId, brand, group }: PostQuery,
-  filter: ListFilter,
-) {
-  let query = trx
-    .selectFrom('posts as p')
-    .select(POST_COLUMNS)
-    .where('p.workspace_id', '=', workspaceId)
-    .where('p.deleted_at', 'is', null);
-  if (scope !== null) query = query.where(visibleIn(scope));
-  if (brand !== undefined) query = query.where(onBrand(brand.brandId));
-  if (group !== undefined) query = query.where(onGroup(group.groupId));
-  if (tagId !== undefined) {
-    query = query.where((eb) =>
-      eb.exists(
-        eb
-          .selectFrom('post_tags as t')
-          .select('t.tag_id')
-          .whereRef('t.workspace_id', '=', 'p.workspace_id')
-          .whereRef('t.post_id', '=', 'p.id')
-          .where('t.tag_id', '=', tagId),
-      ),
-    );
-  }
-  const max = filter.kind === 'range' ? RANGE_MAX_POSTS : filter.limit;
-  const rows =
-    filter.kind === 'range'
-      ? await query
-          .innerJoin('post_destinations as d', (join) =>
-            join.onRef('d.workspace_id', '=', 'p.workspace_id').onRef('d.post_id', '=', 'p.id'),
-          )
-          .select((eb) => eb.fn.min('d.scheduled_at').as('first_at'))
-          .where('d.scheduled_at', '>=', filter.from)
-          .where('d.scheduled_at', '<', filter.to)
-          .groupBy(['p.workspace_id', 'p.id'])
-          .orderBy('first_at')
-          .orderBy('p.id')
-          .limit(max + 1)
-          .execute()
-      : await query
-          .where((eb) =>
-            eb.not(
-              eb.exists(
-                eb
-                  .selectFrom('post_destinations as d')
-                  .select('d.id')
-                  .whereRef('d.workspace_id', '=', 'p.workspace_id')
-                  .whereRef('d.post_id', '=', 'p.id')
-                  .where('d.scheduled_at', 'is not', null),
-              ),
-            ),
-          )
-          .orderBy('p.updated_at', 'desc')
-          .orderBy('p.id', 'desc')
-          .limit(max + 1)
-          .execute();
-  return { rows, max };
-}
-
-type PostRow = Awaited<ReturnType<typeof loadPosts>>['rows'][number];
 
 type MainRow = Awaited<ReturnType<typeof loadMains>>[number];
 
@@ -149,9 +68,14 @@ interface SummaryParts {
   readonly main: MainRow | undefined;
   readonly destinations: readonly DestinationRow[];
   readonly tags: readonly PostTagRow[];
+  readonly thumbnail: Thumbnail | null;
+  readonly ask: PostSummaryDto['approvalRequest'];
 }
 
-function summaryOf(post: PostRow, { main, destinations, tags }: SummaryParts): PostSummaryDto {
+function summaryOf(
+  post: PostRow,
+  { main, destinations, tags, thumbnail, ask }: SummaryParts,
+): PostSummaryDto {
   return PostSummarySchema.parse({
     id: encodePublicId('post', post.id),
     version: post.version,
@@ -164,6 +88,8 @@ function summaryOf(post: PostRow, { main, destinations, tags }: SummaryParts): P
     updatedAt: iso(post.updated_at),
     excerpt: main === undefined ? '' : excerptOf(storedDoc(main.doc)),
     mediaCount: Number(main?.media_count ?? 0),
+    thumbnail,
+    approvalRequest: ask,
     destinations: destinations.map((d) => ({
       id: encodePublicId('destination', d.id),
       accountId: encodePublicId('socialAccount', d.social_account_id),
@@ -182,10 +108,17 @@ function summaryOf(post: PostRow, { main, destinations, tags }: SummaryParts): P
   });
 }
 
+interface Reader {
+  readonly workspaceId: string;
+  readonly scope: AccessScope | null;
+  readonly previews: MediaPreviews | null;
+  readonly now: Temporal.Instant;
+  readonly decider: string | null;
+}
+
 async function listPosts(
   trx: TenantDb,
-  workspaceId: string,
-  scope: AccessScope | null,
+  { workspaceId, scope, previews, now, decider }: Reader,
   filter: ListFilter,
 ): Promise<{ items: PostSummaryDto[]; truncated: boolean }> {
   const tagId = filter.tag === undefined ? undefined : decodePublicId('tag', filter.tag);
@@ -194,7 +127,8 @@ async function listPosts(
   if (tagId === null || brand === 'unknown' || group === 'unknown') {
     return { items: [], truncated: false };
   }
-  const { rows, max } = await loadPosts(trx, { workspaceId, scope, tagId, brand, group }, filter);
+  const matching = { workspaceId, scope, tagId, brand, group, decider };
+  const { rows, max } = await loadPosts(trx, matching, filter);
   const posts = rows.slice(0, max);
   if (posts.length === 0) return { items: [], truncated: false };
   const ids = posts.map((post) => post.id);
@@ -202,6 +136,11 @@ async function listPosts(
   const items = await loadMains(trx, workspaceId, ids);
   const destinations = await loadDestinations(trx, workspaceId, ids);
   const tagsOf = await loadPostTags(trx, workspaceId, ids);
+  const askOf = await loadAsks(trx, workspaceId, ids);
+  const thumbnailOf =
+    previews === null
+      ? new Map()
+      : await loadThumbnails(trx, previews, { workspaceId, items, now });
 
   const mainOf = new Map(items.map((item) => [item.post_id, item]));
   const destinationsOf = Map.groupBy(destinations, (d) => d.post_id);
@@ -212,12 +151,24 @@ async function listPosts(
         main: mainOf.get(post.id),
         destinations: destinationsOf.get(post.id) ?? [],
         tags: tagsOf.get(post.id) ?? [],
+        thumbnail: thumbnailOf.get(post.id) ?? null,
+        ask: askOf.get(post.id) ?? null,
       }),
     ),
   };
 }
 
-export function listRoutes(): BoundRoute[] {
+// Media carries no brand or account, so a restricted member may not read it; a key asks for it through media.list.
+function seesMedia(ctx: RequestContext, workspaceId: string): boolean {
+  if (ctx.principal?.kind !== 'user') return false;
+  return ctx.readScope('media:read', workspaceId).filter() === null;
+}
+
+function deciderOf({ principal }: RequestContext): string | null {
+  return principal?.kind === 'user' && principal.canApprove ? principal.userId : null;
+}
+
+export function listRoutes(previews: MediaPreviews): BoundRoute[] {
   return [
     bindRoute(postListRoute, async ({ params, query }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
@@ -225,7 +176,14 @@ export function listRoutes(): BoundRoute[] {
       const filter = listFilter(query);
       if (filter.group !== undefined && hidesGroups(ctx.principal))
         throw denyError('scope_missing');
-      const body = await ctx.tenant((trx) => listPosts(trx, workspaceId, scope, filter));
+      const reader = {
+        workspaceId,
+        scope,
+        previews: seesMedia(ctx, workspaceId) ? previews : null,
+        now: ctx.now,
+        decider: deciderOf(ctx),
+      };
+      const body = await ctx.tenant((trx) => listPosts(trx, reader, filter));
       return { body };
     }),
   ];

@@ -39,8 +39,37 @@ function post(summary: string, destinations: unknown[] = []) {
     items: [{ position: 0, role: 'main', doc: {}, media: [] }],
     variants: [],
     destinations,
+    approval:
+      summary === 'in_review'
+        ? { requestId: 'req_1', state: 'open', postVersion: 4, resolvedAt: null }
+        : null,
     createdAt: '2026-10-24T07:00:00.000Z',
     updatedAt: '2026-10-24T07:00:00.000Z',
+  };
+}
+
+function destination(id: string, provider: string, state: string) {
+  return {
+    id,
+    accountId: 'acct_tt',
+    provider,
+    publishType: 'video',
+    deliveryMode: 'auto',
+    variant: null,
+    settings: {},
+    signature: null,
+    signatureHeld: false,
+    skipSignature: false,
+    sourceGroupId: null,
+    standingApprovalId: null,
+    state,
+    stateReason: null,
+    version: 1,
+    frozenAt: null,
+    scheduledAt: null,
+    remoteUrl: null,
+    publishedAt: null,
+    lastErrorCode: null,
   };
 }
 
@@ -164,7 +193,7 @@ describe('approval panel', () => {
     expect(screen.getByText('Waiting for approval')).toBeDefined();
     expect(screen.getByText('Please check the link')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Request changes' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Ask for changes' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
 
@@ -237,6 +266,19 @@ describe('approval panel', () => {
     expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull();
   });
 
+  it('offers to schedule the approved channel while another one is already scheduled', async () => {
+    mount({
+      canApprove: true,
+      summary: 'scheduled',
+      destinations: [
+        destination('destination_1', 'bluesky', 'draft'),
+        destination('destination_2', 'mastodon', 'scheduled'),
+      ],
+      requests: () => [request('approved', 'usr_2', [APPROVED], true)],
+    });
+    expect(await screen.findByRole('button', { name: 'Schedule as approved' })).toBeDefined();
+  });
+
   it('schedules an approved, time-bound post at the approved time', async () => {
     const { writes } = mount({
       canApprove: false,
@@ -281,28 +323,7 @@ describe('approval panel', () => {
   });
 
   it('takes the TikTok choices with the approve, offering only "Only me" before the audit', async () => {
-    const tiktok = {
-      id: 'destination_1',
-      accountId: 'acct_tt',
-      provider: 'tiktok',
-      publishType: 'video',
-      deliveryMode: 'auto',
-      variant: null,
-      settings: {},
-      signature: null,
-      signatureHeld: false,
-      skipSignature: false,
-      sourceGroupId: null,
-      standingApprovalId: null,
-      state: 'draft',
-      stateReason: null,
-      version: 1,
-      frozenAt: null,
-      scheduledAt: null,
-      remoteUrl: null,
-      publishedAt: null,
-      lastErrorCode: null,
-    };
+    const tiktok = destination('destination_1', 'tiktok', 'draft');
     const live = {
       nickname: 'ada.makes',
       avatarUrl: null,
@@ -341,6 +362,8 @@ describe('approval panel', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Only me' }));
     expect(approve.disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    await waitFor(() => expect(approve.disabled).toBe(false));
     fireEvent.click(approve);
 
     await waitFor(() => expect(writes()).toHaveLength(2));
@@ -389,6 +412,23 @@ describe('approval panel', () => {
     const approve = screen.getByRole<HTMLButtonElement>('button', { name: 'Approve' });
     expect(approve.disabled).toBe(false);
     expect(note.compareDocumentPosition(approve)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows the same warnings once to someone who cannot decide', async () => {
+    const warnings = {
+      complete: true,
+      hiddenCharacters: 2,
+      hiddenText: null,
+      textDirection: false,
+      links: [],
+    };
+    mount({
+      canApprove: false,
+      summary: 'in_review',
+      requests: () => [{ ...request('open', 'usr_2'), warnings }],
+    });
+    expect((await screen.findAllByRole('note')).length).toBe(1);
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
   });
 
   it('only lists the links when nothing is odd', async () => {

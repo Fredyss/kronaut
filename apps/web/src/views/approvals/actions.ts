@@ -1,6 +1,6 @@
 import { approvalsDecide } from '@kronaut/sdk';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import {
   type KeyedRequest,
@@ -11,7 +11,7 @@ import {
 import type { TiktokConsent } from '../../base/providers/tiktok/consent.ts';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
 import type { Proof } from '../../records/auth/second-factor.ts';
-import { denyCode, refreshApproval } from './queries.ts';
+import { type ApprovalRequest, denyCode, refreshApproval } from './queries.ts';
 
 export interface PostScope {
   readonly workspaceId: string;
@@ -20,6 +20,7 @@ export interface PostScope {
 
 export interface Job {
   send(key: WriteKey): Promise<unknown>;
+  done?(): void;
 }
 
 export function jobOf<R extends WriteRequest>(
@@ -36,7 +37,10 @@ export function useApprovalCall({ workspaceId, postId }: PostScope) {
     mutationFn: (job: Job) => job.send(key),
     onSuccess: () => key.done(),
     onError: (error) => key.failed(error),
-    onSettled: () => refreshApproval(queryClient, workspaceId, postId),
+    onSettled: async (_, error, job) => {
+      await refreshApproval(queryClient, workspaceId, postId);
+      if (error === null) job.done?.();
+    },
   });
 }
 
@@ -56,17 +60,37 @@ export function decisionBody(decision: Decision, consent: DecisionConsent): Deci
     : { decision };
 }
 
-export function useDecide(scope: PostScope, requestId: string) {
+// The decision closes the request and unmounts its buttons, so the callback goes with the job, not with mutate().
+export function useDecide(
+  scope: PostScope,
+  requestId: string,
+  onDecided: (decision: Decision, request: ApprovalRequest) => void,
+) {
   const client = useApiClient();
   const action = useApprovalCall(scope);
   const reauth = useReauthenticate();
   const [waiting, setWaiting] = useState<DecisionBody | null>(null);
-  const job = (body: DecisionBody): Job =>
-    jobOf({ path: { workspaceId: scope.workspaceId, requestId }, body: { ...body } }, (keyed) =>
-      approvalsDecide({ client, ...keyed }),
-    );
+  const job = (body: DecisionBody): Job => {
+    let answer: ApprovalRequest | null = null;
+    const path = { workspaceId: scope.workspaceId, requestId };
+    return {
+      ...jobOf({ path, body: { ...body } }, async (keyed) => {
+        answer = (await approvalsDecide({ client, ...keyed })).data;
+      }),
+      done: () => {
+        if (answer !== null) onDecided(body.decision, answer);
+      },
+    };
+  };
+  // A double click lands before the pending state renders, and its second answer would announce the decision again.
+  const sending = useRef(false);
   const decide = (body: DecisionBody) => {
+    if (sending.current) return;
+    sending.current = true;
     action.mutate(job(body), {
+      onSettled: () => {
+        sending.current = false;
+      },
       onError: (error) => {
         if (denyCode(error) === 'reauth_required') setWaiting(body);
       },

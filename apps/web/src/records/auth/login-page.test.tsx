@@ -68,7 +68,7 @@ describe('login', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    await screen.findByRole('table');
+    await screen.findByRole('list', { name: 'Calendar' });
     expect(router.state.location.href).toBe('/?view=week');
     expect(screen.getByText('Studio')).toBeDefined();
     expect(calls).toContain('POST /v1/auth/login');
