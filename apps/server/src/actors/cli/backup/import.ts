@@ -226,6 +226,9 @@ async function createRoles(migrationUrl: string): Promise<void> {
           IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kronaut_operator') THEN
             CREATE ROLE kronaut_operator NOLOGIN;
           END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kronaut_broker') THEN
+            CREATE ROLE kronaut_broker NOLOGIN;
+          END IF;
         END $$`.execute(trx),
     ),
   );

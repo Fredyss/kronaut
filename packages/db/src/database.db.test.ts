@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from './actor.ts';
-import { createDatabase, type Database, type TenantDb } from './database.ts';
+import { createDatabase, type Database, inTransaction, type TenantDb } from './database.ts';
 import { startTestDatabase, type TestDatabase } from './testing.ts';
 
 interface Tenant {
@@ -416,5 +416,18 @@ describe('sweeps', () => {
     expect(await db.sweeps.verifyingDestinations()).toEqual([]);
     expect(await db.sweeps.quarantineDestinations()).toEqual([]);
     expect(await db.sweeps.expiringCredentials(86_400)).toEqual([]);
+  });
+});
+
+describe('inTransaction', () => {
+  it('is true inside withActor and withTenant, also after an await, and false outside', async () => {
+    const seen = async (): Promise<boolean> => {
+      await Promise.resolve();
+      return inTransaction();
+    };
+    expect(await seen()).toBe(false);
+    expect(await db.withActor(SYSTEM, seen)).toBe(true);
+    expect(await asUser(a, seen)).toBe(true);
+    expect(await seen()).toBe(false);
   });
 });

@@ -66,6 +66,7 @@ const routes: BoundRoute[] = [
     staging: createStaging('/nonexistent'),
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
     providers: createProviderRegistry([], []),
+    broker: { call: () => Promise.reject(new Error('no broker')) },
   }),
   bindRoute(workspaceProbe, async () => ({ body: {} })),
   bindRoute(grantProbe, async () => ({ body: {} })),

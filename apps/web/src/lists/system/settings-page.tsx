@@ -5,6 +5,7 @@ import { meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as systemText } from '../../i18n/system.ts';
 import { ApiVersionsCard } from './api-versions-card.tsx';
+import { BrokerCard } from './broker-card.tsx';
 import { CronCard } from './cron-card.tsx';
 import { IncidentsCard } from './incidents-card.tsx';
 import { ProviderAppsCard } from './provider-apps/card.tsx';
@@ -23,10 +24,11 @@ function SystemStatusCards({ workspaceId }: { readonly workspaceId: string }) {
       <p className="text-muted-foreground text-sm">{m.loading()}</p>
     );
   }
-  const { slo, cron, incidents, apiVersions } = status.data;
+  const { broker, slo, cron, incidents, apiVersions } = status.data;
   return (
     <>
       <SloCard slo={slo} />
+      <BrokerCard broker={broker} />
       <CronCard cron={cron} />
       <IncidentsCard incidents={incidents} />
       <ApiVersionsCard versions={apiVersions} />

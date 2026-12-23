@@ -1,6 +1,11 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "system_title": "System",
+  "system_broker_title": "Broker",
+  "system_broker_about": "The separate part of Kronaut that will handle stored passwords and keys.",
+  "system_broker_unreachable": "Not reachable",
+  "system_broker_not_answering": "Not answering",
+  "system_broker_fix": "Kronaut can't reach the broker. Check on the server that its container is running and read its log: {command}",
   "system_slo_title": "Publishing goals",
   "system_slo_day": "Last 24 hours",
   "system_slo_week": "Last 7 days",

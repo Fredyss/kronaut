@@ -117,7 +117,7 @@ COPY apps/server apps/server
 COPY packages packages
 RUN find apps packages -name '*.test.ts' -delete \
  && rm -rf apps/web apps/server/e2e packages/sdk packages/ui packages/db/test packages/db/scripts \
- && mkdir -p /skel/data
+ && mkdir -p /skel/data /skel/kronaut-broker
 
 FROM node-build AS web
 ARG PNPM_VERSION=12.14.0
@@ -170,6 +170,7 @@ COPY --from=web /app/apps/web/dist/web /app/web
 COPY --from=notices /app/THIRD_PARTY_NOTICES /app/THIRD_PARTY_NOTICES
 COPY LICENSE.md NOTICE /app/
 COPY --from=deps --chown=65532:65532 /skel/data /data
+COPY --from=deps --chown=65532:65532 /skel/kronaut-broker /run/kronaut-broker
 COPY --chmod=0755 infra/docker/kronaut /usr/local/bin/kronaut
 ENV PATH=/opt/ffmpeg/bin:/opt/pg/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     KRONAUT_DATA_DIR=/data \

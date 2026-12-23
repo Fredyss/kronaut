@@ -1,0 +1,91 @@
+import type { Logger } from 'pino';
+import * as z from 'zod';
+import {
+  BROKER_ACTIONS,
+  type BrokerActionName,
+  type BrokerAnswer,
+  type BrokerInput,
+  type BrokerOutcome,
+  type BrokerRefusal,
+  isBrokerAction,
+} from './actions.ts';
+import { fitsLine } from './wire.ts';
+
+type Outcome = BrokerOutcome<unknown>;
+
+export type BrokerHandlers = {
+  readonly [N in BrokerActionName]: (
+    input: BrokerInput<N>,
+    signal: AbortSignal,
+  ) => Promise<BrokerAnswer<N>>;
+};
+
+export type Dispatch = (line: string, gone: AbortSignal) => Promise<string>;
+
+const RequestSchema = z.strictObject({ action: z.string(), input: z.unknown() });
+
+export function replyLine(outcome: Outcome): string {
+  return JSON.stringify(outcome);
+}
+
+function readRequest(line: string): z.infer<typeof RequestSchema> | null {
+  try {
+    return RequestSchema.parse(JSON.parse(line));
+  } catch {
+    return null;
+  }
+}
+
+function ended(signal: AbortSignal): Promise<Outcome> {
+  return new Promise((resolve) => {
+    if (signal.aborted) resolve({ kind: 'unknown' });
+    signal.addEventListener('abort', () => resolve({ kind: 'unknown' }), { once: true });
+  });
+}
+
+// An error's message can quote a secret or a person's text, so only its class and code are logged.
+function errorKind(err: unknown): { error: string; code?: string } {
+  if (!(err instanceof Error)) return { error: typeof err };
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'string' ? { error: err.name, code } : { error: err.name };
+}
+
+export function createDispatch(handlers: BrokerHandlers, logger: Logger): Dispatch {
+  function refused(reason: BrokerRefusal): string {
+    logger.warn({ reason }, 'broker refused a request');
+    return replyLine({ kind: 'refused', reason });
+  }
+
+  async function run(name: BrokerActionName, input: unknown, signal: AbortSignal) {
+    const spec = BROKER_ACTIONS[name];
+    const parsed = spec.input.safeParse(input);
+    if (!parsed.success) return { kind: 'refused', reason: 'invalid_request' } as const;
+    try {
+      const answer = spec.answer.parse(await handlers[name](parsed.data, signal));
+      return { kind: 'answer', answer } as const;
+    } catch (err) {
+      logger.error({ action: name, ...errorKind(err) }, 'broker action failed');
+      return { kind: 'unknown' } as const;
+    }
+  }
+
+  return async (line, gone) => {
+    const request = readRequest(line);
+    if (request === null) return refused('invalid_request');
+    const { action } = request;
+    if (!isBrokerAction(action)) return refused('unknown_action');
+    const startedAt = performance.now();
+    const deadline = AbortSignal.timeout(BROKER_ACTIONS[action].deadlineMs);
+    const signal = AbortSignal.any([gone, deadline]);
+    const outcome = await Promise.race([run(action, request.input, signal), ended(signal)]);
+    const reply = replyLine(outcome);
+    const fits = fitsLine(reply);
+    const ms = Math.round(performance.now() - startedAt);
+    const quiet = action === 'ping' && outcome.kind === 'answer';
+    logger[quiet ? 'debug' : 'info'](
+      { action, outcome: fits ? outcome.kind : 'unknown', ms },
+      'broker action',
+    );
+    return fits ? reply : replyLine({ kind: 'unknown' });
+  };
+}

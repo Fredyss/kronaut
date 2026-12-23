@@ -16,6 +16,8 @@ import { hashGrantToken } from '../../identity/auth/grant.ts';
 import { hashPassword } from '../../identity/auth/password.ts';
 import { SESSION_COOKIE } from '../../identity/auth/session.ts';
 import type { CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
+import { type BrokerClient, createBrokerClient, inProcess } from '../broker/client.ts';
+import { createDispatch } from '../broker/dispatch.ts';
 import { createProviderRegistry, type ProviderRegistry } from '../providers/providers.ts';
 import type { AccessGate } from './caller/access.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps, type HttpKeys } from './pipeline/kernel.ts';
@@ -58,6 +60,7 @@ export interface TestInstanceOptions {
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
   readonly mailer?: Mailer | null;
+  readonly broker?: BrokerClient;
 }
 
 export interface TestInstance {
@@ -90,6 +93,9 @@ export function createTestInstance({
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
   mailer = null,
+  broker = createBrokerClient(
+    inProcess(createDispatch({ ping: async () => ({ version: 'test' }) }, logger)),
+  ),
 }: TestInstanceOptions): TestInstance {
   const deps: HttpDeps = {
     db,
@@ -111,6 +117,7 @@ export function createTestInstance({
     ...{ store, signer, staging, keyring, providers, cronTasks, feedHttp, shortenerHttp },
     metadataHttp,
     mailer,
+    broker,
   });
   return { app: createHttpApp(deps, routes), deps, routes };
 }

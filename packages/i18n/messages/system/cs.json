@@ -1,6 +1,11 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "system_title": "Systém",
+  "system_broker_title": "Broker",
+  "system_broker_about": "Samostatná část Kronautu, která bude pracovat s uloženými hesly a klíči.",
+  "system_broker_unreachable": "Nedostupný",
+  "system_broker_not_answering": "Neodpovídá",
+  "system_broker_fix": "Kronaut se s brokerem nedokáže spojit. Zkontrolujte na serveru, zda jeho kontejner běží, a podívejte se do jeho záznamu: {command}",
   "system_slo_title": "Cíle zveřejňování",
   "system_slo_day": "Posledních 24 hodin",
   "system_slo_week": "Posledních 7 dní",

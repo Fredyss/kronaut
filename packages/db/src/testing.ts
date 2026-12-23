@@ -11,6 +11,7 @@ export interface TestDatabase {
   ownerUrl: string;
   appUrl: string;
   operatorUrl: string;
+  brokerUrl: string;
   stop(): Promise<void>;
 }
 
@@ -46,6 +47,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
 
     const appPassword = randomBytes(16).toString('hex');
     const operatorPassword = randomBytes(16).toString('hex');
+    const brokerPassword = randomBytes(16).toString('hex');
     const client = new pg.Client({ connectionString: ownerUrl });
     await client.connect();
     try {
@@ -55,6 +57,9 @@ export async function startTestDatabase(): Promise<TestDatabase> {
       await client.query(
         `create role kronaut_operator_login login password ${client.escapeLiteral(operatorPassword)} in role kronaut_operator`,
       );
+      await client.query(
+        `create role kronaut_broker_login login password ${client.escapeLiteral(brokerPassword)} in role kronaut_broker`,
+      );
     } finally {
       await client.end();
     }
@@ -63,6 +68,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
       ownerUrl,
       appUrl: loginUrl(ownerUrl, 'kronaut_app_login', appPassword),
       operatorUrl: loginUrl(ownerUrl, 'kronaut_operator_login', operatorPassword),
+      brokerUrl: loginUrl(ownerUrl, 'kronaut_broker_login', brokerPassword),
       stop: () => stopContainer(container),
     };
   } catch (error) {
