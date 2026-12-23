@@ -76,6 +76,28 @@ describe('what an approval through the link covers', () => {
     await screen.findByText(/also covers network settings/);
   });
 
+  it('gives the more precise settings warning alone when there is one', async () => {
+    const { state } = start('/review#good-token');
+    state.hasUnseenSettings = true;
+    state.oddSettings = true;
+    await screen.findByText(/contain a link or hidden characters/);
+    expect(screen.queryByText(/also covers network settings/)).toBeNull();
+  });
+
+  it('says when an attached image cannot be shown', async () => {
+    const { state } = start('/review#good-token');
+    state.lostImage = true;
+    await screen.findByText("This image can't be shown here.");
+  });
+
+  it('does not speak of an approval on a link that only comments', async () => {
+    const { state } = start('/review#good-token');
+    state.canDecide = false;
+    state.covers = ['dst_2'];
+    await screen.findByText('Spring sale');
+    expect(screen.queryByText(/isn't part of this approval/)).toBeNull();
+  });
+
   it('marks a channel the approval does not cover', async () => {
     const { state } = start('/review#good-token');
     state.covers = ['dst_2'];

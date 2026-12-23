@@ -754,7 +754,7 @@ export type ReviewPostsResponses = {
                 creatorVoted: boolean;
                 destinationIds: Array<string>;
                 /**
-                 * The approval also covers network settings with text, such as a title, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.
+                 * The approval also covers network settings, such as a title or a switch turned on, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.
                  */
                 hasUnseenSettings: boolean;
                 /**

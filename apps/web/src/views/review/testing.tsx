@@ -28,13 +28,16 @@ interface State {
   another: boolean;
   hasUnseenSettings: boolean;
   covers: string[];
+  oddSettings: boolean;
+  lostImage: boolean;
+  canDecide: boolean;
 }
 
 function session(state: State) {
   return {
     inviteeName: 'Clara',
     canComment: true,
-    canDecide: true,
+    canDecide: state.canDecide,
     language: null,
     expiresAt: '2027-01-30T10:00:00Z',
     locked: state.locked,
@@ -55,6 +58,11 @@ function video(reads: number, assetId: string) {
   };
 }
 
+function shownMedia(state: State) {
+  const shown = video(state.reads, state.assetId);
+  return state.lostImage ? { ...shown, kind: 'image', playUrl: null } : shown;
+}
+
 function posts(state: State) {
   state.reads += 1;
   return {
@@ -71,7 +79,7 @@ function posts(state: State) {
             publishType: 'post',
             state: 'draft',
             scheduledAt: null,
-            items: [{ role: 'main', doc: DOC, media: [video(state.reads, state.assetId)] }],
+            items: [{ role: 'main', doc: DOC, media: [shownMedia(state)] }],
           },
         ],
         approval: state.closed
@@ -93,7 +101,7 @@ function posts(state: State) {
                 hiddenText: null,
                 textDirection: false,
                 links: [{ host: 'evil.example', typed: null, reasons: ['credentials'] }],
-                settings: false,
+                settings: state.oddSettings,
               },
             },
       },
@@ -219,6 +227,9 @@ export function start(entry: string) {
     another: false,
     hasUnseenSettings: false,
     covers: ['dst_1'],
+    oddSettings: false,
+    lostImage: false,
+    canDecide: true,
   };
   const calls: string[] = [];
   const client = createApiClient({

@@ -68,6 +68,14 @@ describe('warnings on a review link', () => {
     expect(plain.approval?.hasUnseenSettings).toBe(false);
   });
 
+  it.each([true, false])(
+    'count a switch among the unseen settings only when it is %s',
+    async (loud) => {
+      const { approval } = await warningsShown('@everyone', { loud }, 'e@outside.test');
+      expect(approval?.hasUnseenSettings).toBe(loud);
+    },
+  );
+
   it.each(['https://secret-setting.example', 'https:bank.sk@secret-setting.example'])(
     'say that the settings hold a link without showing it: %s',
     async (link) => {

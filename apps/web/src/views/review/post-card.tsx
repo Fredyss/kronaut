@@ -73,7 +73,7 @@ interface PostCardProps {
 export function PostCard({ post, canComment, canDecide, verified, locked }: PostCardProps) {
   const wall = useWallFormat();
   const [outcome, setOutcome] = useOutcome(post.id);
-  const covered = post.approval?.destinationIds;
+  const covered = canDecide ? post.approval?.destinationIds : undefined;
   const openId = post.approval?.requestId ?? null;
   const stale = outcome !== null && openId !== null && outcome.requestId !== openId;
   useEffect(() => {

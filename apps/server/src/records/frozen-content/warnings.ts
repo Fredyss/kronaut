@@ -66,7 +66,11 @@ interface Texts {
   readonly settings: string[];
 }
 
-export interface RequestTexts extends Texts {
+interface DestinationTexts extends Texts {
+  readonly hasSettings: boolean;
+}
+
+export interface RequestTexts extends DestinationTexts {
   readonly complete: boolean;
 }
 
@@ -124,13 +128,20 @@ function stringsIn(value: unknown): string[] {
   return Object.values(value).flatMap(stringsIn);
 }
 
-function textsOf({ items, destination }: ResolvedDestination): Texts {
+// A switch left off or an empty field changes nothing about what goes out.
+function isSet(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return Boolean(value);
+  return Object.values(value).some(isSet);
+}
+
+function textsOf({ items, destination }: ResolvedDestination): DestinationTexts {
   return {
     content: items.flatMap((item) => [
       toPlainText(canonicalizeDoc(item.doc, item.docSchemaV)),
       ...item.media.flatMap((media) => (media.altText === null ? [] : [media.altText])),
     ]),
     settings: stringsIn(destination.settings),
+    hasSettings: isSet(destination.settings),
   };
 }
 
@@ -142,7 +153,10 @@ function snapshotOf(stored: unknown): RevisionSnapshot | null {
   }
 }
 
-function readTexts(snapshot: RevisionSnapshot | null, row: DestinationRow): Texts | null {
+function readTexts(
+  snapshot: RevisionSnapshot | null,
+  row: DestinationRow,
+): DestinationTexts | null {
   if (snapshot === null) return null;
   try {
     return textsOf(
@@ -156,12 +170,13 @@ function readTexts(snapshot: RevisionSnapshot | null, row: DestinationRow): Text
   }
 }
 
-function joined(read: readonly (Texts | null)[]): RequestTexts {
+function joined(read: readonly (DestinationTexts | null)[]): RequestTexts {
   const texts = read.filter((entry) => entry !== null);
   return {
     complete: texts.length > 0 && texts.length === read.length,
     content: texts.flatMap((entry) => entry.content),
     settings: texts.flatMap((entry) => entry.settings),
+    hasSettings: texts.some((entry) => entry.hasSettings),
   };
 }
 

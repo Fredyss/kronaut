@@ -51,7 +51,7 @@ export const ReviewRequestSchema = z.object({
   hasUnseenSettings: z
     .boolean()
     .describe(
-      'The approval also covers network settings with text, such as a title, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.',
+      'The approval also covers network settings, such as a title or a switch turned on, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.',
     ),
   needsConsent: z
     .boolean()
@@ -162,7 +162,7 @@ function openRequest(request: RequestRow, known: Known): OpenRequest {
       toleranceMin: slot?.tolerance_min ?? null,
       creatorRequested:
         requestingUser(request) === voter.creatorId && !selfApprovalAllowed(policy, snapshot),
-      hasUnseenSettings: texts?.complete !== true || texts.settings.some((text) => text !== ''),
+      hasUnseenSettings: texts?.complete !== true || texts.hasSettings,
       needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
       creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
       yourDecision: yourDecision(cast, voter),
