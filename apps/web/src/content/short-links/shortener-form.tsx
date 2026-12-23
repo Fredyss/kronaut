@@ -51,6 +51,12 @@ function initialDraft(shortener: Shortener | null): ShortenerDraft {
   };
 }
 
+function keepKeyHint(provider: ShortenerProvider): string {
+  return provider === 'kutt'
+    ? settingsText.settings_short_links_api_key_keep_base_url()
+    : settingsText.settings_short_links_api_key_keep();
+}
+
 export interface ShortenerFormProps {
   readonly workspaceId: string;
   readonly shortener: Shortener | null;
@@ -106,7 +112,7 @@ export function ShortenerForm({ workspaceId, shortener, onDone }: ShortenerFormP
         />
         <TextField
           label={settingsText.settings_short_links_api_key()}
-          hint={connected ? settingsText.settings_short_links_api_key_keep() : undefined}
+          hint={connected ? keepKeyHint(draft.provider) : undefined}
           type="password"
           autoComplete="off"
           value={draft.apiKey}

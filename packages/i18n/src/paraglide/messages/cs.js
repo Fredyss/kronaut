@@ -139,6 +139,7 @@
 /** @typedef {{}} Channels_Youtube_TermsInputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} Compose_Add_To_QueueInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
@@ -151,6 +152,7 @@
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Issue_Reply_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Limit_ChannelInputs */
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
@@ -159,6 +161,7 @@
 /** @typedef {{}} Compose_PublishingInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Queue_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown>, tz: NonNullable<unknown> }} Compose_Queue_NextInputs */
+/** @typedef {{ position: NonNullable<unknown>, channels: NonNullable<unknown> }} Compose_Reply_NearInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_LongInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_Many_LinksInputs */
 /** @typedef {{}} Compose_Request_ApprovalInputs */
@@ -1117,6 +1120,10 @@ export const compose_add_to_queue = /** @type {(inputs: Compose_Add_To_QueueInpu
 	return /** @type {LocalizedString} */ (`Přidat do fronty`)
 };
 
+export const compose_comment_near = /** @type {(inputs: Compose_Comment_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`První komentář se blíží limitu pro ${i?.channels}.`)
+};
+
 export const compose_comment_too_long = /** @type {(inputs: Compose_Comment_Too_LongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`První komentář je pro ${i?.channel} příliš dlouhý (${i?.count}/${i?.max})`)
 };
@@ -1165,6 +1172,10 @@ export const compose_limit_forbidden = /** @type {(inputs: Compose_Limit_Forbidd
 	return /** @type {LocalizedString} */ (`Pro ${i?.channel} text nesmí obsahovat ${i?.chars}`)
 };
 
+export const compose_limit_near = /** @type {(inputs: Compose_Limit_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Text se blíží limitu pro ${i?.channels}.`)
+};
+
 export const compose_limit_too_long = /** @type {(inputs: Compose_Limit_Too_LongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Pro ${i?.channel} je text příliš dlouhý (${i?.count}/${i?.max})`)
 };
@@ -1199,6 +1210,10 @@ export const compose_queue_empty = /** @type {(inputs: Compose_Queue_EmptyInputs
 
 export const compose_queue_next = /** @type {(inputs: Compose_Queue_NextInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.channel}: ${i?.when} (${i?.tz})`)
+};
+
+export const compose_reply_near = /** @type {(inputs: Compose_Reply_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odpověď ${i?.position} se blíží limitu pro ${i?.channels}.`)
 };
 
 export const compose_reply_too_long = /** @type {(inputs: Compose_Reply_Too_LongInputs) => LocalizedString} */ (i) => {

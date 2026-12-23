@@ -221,7 +221,9 @@
 /** @typedef {{}} Settings_Short_Links_Api_KeyInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_InvalidInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_KeepInputs */
+/** @typedef {{}} Settings_Short_Links_Api_Key_Keep_Base_UrlInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_MissingInputs */
+/** @typedef {{}} Settings_Short_Links_Api_Key_RequiredInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_SetInputs */
 /** @typedef {{}} Settings_Short_Links_Base_UrlInputs */
 /** @typedef {{}} Settings_Short_Links_Base_Url_HintInputs */
@@ -1238,8 +1240,16 @@ export const settings_short_links_api_key_keep = /** @type {(inputs: Settings_Sh
 	return /** @type {LocalizedString} */ (`Když pole necháte prázdné, zůstane současný klíč.`)
 };
 
+export const settings_short_links_api_key_keep_base_url = /** @type {(inputs: Settings_Short_Links_Api_Key_Keep_Base_UrlInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Když pole necháte prázdné, zůstane současný klíč. Pokud změníte základní adresu URL, zadejte klíč znovu.`)
+};
+
 export const settings_short_links_api_key_missing = /** @type {(inputs: Settings_Short_Links_Api_Key_MissingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Klíč API chybí`)
+};
+
+export const settings_short_links_api_key_required = /** @type {(inputs: Settings_Short_Links_Api_Key_RequiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pro novou základní adresu URL zadejte klíč API znovu.`)
 };
 
 export const settings_short_links_api_key_set = /** @type {(inputs: Settings_Short_Links_Api_Key_SetInputs) => LocalizedString} */ () => {

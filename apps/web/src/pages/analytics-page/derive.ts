@@ -46,19 +46,62 @@ export interface DayCount {
   readonly destinations: number;
 }
 
-export function dailyCounts(summary: Pick<Summary, 'from' | 'to' | 'days'>): DayCount[] {
-  const counts = new Map(summary.days.map((day) => [day.day, day.destinations]));
-  const end = Temporal.PlainDate.from(summary.to);
-  const result: DayCount[] = [];
+type Days = Pick<Summary, 'from' | 'to' | 'days'>;
+
+function eachDay({ from, to }: Days): string[] {
+  const end = Temporal.PlainDate.from(to);
+  const result: string[] = [];
   for (
-    let day = Temporal.PlainDate.from(summary.from);
+    let day = Temporal.PlainDate.from(from);
     Temporal.PlainDate.compare(day, end) <= 0;
     day = day.add({ days: 1 })
   ) {
-    const key = day.toString();
-    result.push({ day: key, destinations: counts.get(key) ?? 0 });
+    result.push(day.toString());
   }
   return result;
+}
+
+export function dailyCounts(summary: Days): DayCount[] {
+  const counts = new Map(summary.days.map((day) => [day.day, day.destinations]));
+  return eachDay(summary).map((day) => ({ day, destinations: counts.get(day) ?? 0 }));
+}
+
+export interface TrendPoint {
+  readonly from: string;
+  readonly to: string;
+  readonly destinations: number;
+  readonly views: number | null;
+  readonly engagements: number | null;
+}
+
+const WEEK = 7;
+const MOST_DAILY_POINTS = 31;
+
+function sumReported(values: readonly (number | null)[]): number | null {
+  const reported = values.filter((value) => value !== null);
+  return reported.length === 0 ? null : reported.reduce((sum, value) => sum + value, 0);
+}
+
+export function trendOf(summary: Days): {
+  readonly unit: 'day' | 'week';
+  readonly points: readonly TrendPoint[];
+} {
+  const known = new Map(summary.days.map((day) => [day.day, day]));
+  const days = eachDay(summary);
+  const size = days.length > MOST_DAILY_POINTS ? WEEK : 1;
+  const points: TrendPoint[] = [];
+  for (let end = days.length; end > 0; end -= size) {
+    const span = days.slice(Math.max(0, end - size), end);
+    const rows = span.flatMap((day) => known.get(day) ?? []);
+    points.unshift({
+      from: span[0] ?? summary.from,
+      to: span.at(-1) ?? summary.to,
+      destinations: rows.reduce((sum, row) => sum + row.destinations, 0),
+      views: sumReported(rows.map((row) => row.views)),
+      engagements: sumReported(rows.map((row) => row.engagements)),
+    });
+  }
+  return { unit: size === 1 ? 'day' : 'week', points };
 }
 
 export function byEngagements(channels: readonly ChannelSummary[]): ChannelSummary[] {

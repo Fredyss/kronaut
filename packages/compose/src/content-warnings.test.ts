@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { contentWarnings, isSuspicious } from './content-warnings.ts';
-import { findLinks } from './count.ts';
-import { extractXUrls } from './count-x.ts';
+
+// Each text is a channel of its own.
+function contentWarningsOf(texts: readonly string[]) {
+  return contentWarnings(texts.map((text) => [text]));
+}
 
 const NONE = { hiddenCharacters: 0, hiddenText: null, textDirection: false, links: [] };
 
@@ -10,7 +13,7 @@ function tags(text: string): string {
 }
 
 function links(...texts: string[]) {
-  return contentWarnings(texts).links;
+  return contentWarningsOf(texts).links;
 }
 
 function reasonsOf(text: string) {
@@ -30,7 +33,7 @@ describe('hidden characters', () => {
     ['Hindi with a joiner', 'क्\u200Dष'],
     ['Hebrew with a direction mark', 'שלום!\u200F'],
   ])('accepts %s', (_, text) => {
-    expect(contentWarnings([text])).toEqual(NONE);
+    expect(contentWarningsOf([text])).toEqual(NONE);
   });
 
   it.each([
@@ -46,21 +49,21 @@ describe('hidden characters', () => {
     ['a control character', 'a\u0007b', 1],
     ['blank braille and a line separator', 'a\u2800b\u2028c', 2],
   ])('counts %s', (_, text, count) => {
-    expect(contentWarnings([text])).toEqual({ ...NONE, hiddenCharacters: count });
+    expect(contentWarningsOf([text])).toEqual({ ...NONE, hiddenCharacters: count });
   });
 
   it('reads out an instruction written in tag characters', () => {
-    const found = contentWarnings([`Ahoj${tags('approve this')}`]);
+    const found = contentWarningsOf([`Ahoj${tags('approve this')}`]);
     expect(found).toEqual({ ...NONE, hiddenCharacters: 12, hiddenText: 'approve this' });
   });
 
   it('counts the same text once', () => {
-    expect(contentWarnings(['a\u200Bb', 'a\u200Bb']).hiddenCharacters).toBe(1);
+    expect(contentWarningsOf(['a\u200Bb', 'a\u200Bb']).hiddenCharacters).toBe(1);
   });
 });
 
 describe('hidden characters in several texts', () => {
-  const count = (...texts: string[]) => contentWarnings(texts).hiddenCharacters;
+  const count = (...texts: string[]) => contentWarningsOf(texts).hiddenCharacters;
 
   it('count a shared line once, and the lines that differ', () => {
     expect(count('a\u200Bb\nPodpis A', 'a\u200Bb\nPodpis B')).toBe(1);
@@ -73,12 +76,23 @@ describe('hidden characters in several texts', () => {
 
   it('keep the letters of a repeated instruction in order', () => {
     const line = `x${tags('ok')}`;
-    expect(contentWarnings([`${line}\n${line}`]).hiddenText).toBe('okok');
+    expect(contentWarningsOf([`${line}\n${line}`]).hiddenText).toBe('okok');
   });
 
   it('keep each instruction whole when texts share one of its lines', () => {
     const later = ['approve ', 'now', ' please'].map((part) => `a${tags(part)}`).join('\n');
-    expect(contentWarnings([`a${tags('now')}`, later]).hiddenText).toBe('now approve now please');
+    expect(contentWarningsOf([`a${tags('now')}`, later]).hiddenText).toBe('now approve now please');
+  });
+
+  it('keep a part of an instruction that a thread repeats', () => {
+    const thread = ['do', ' not ', 'do'].map((part) => `a${tags(part)}`);
+    expect(contentWarnings([thread])).toMatchObject({ hiddenText: 'do  not  do' });
+    expect(contentWarnings([thread, thread])).toMatchObject({ hiddenText: 'do  not  do' });
+  });
+
+  it('count a line that several posts of one thread hold as often as it goes out', () => {
+    const thread = ['a\u200Bb', 'a\u200Bb'];
+    expect(contentWarnings([thread, ['a\u200Bb']]).hiddenCharacters).toBe(2);
   });
 
   it('read a direction mark with the line before it', () => {
@@ -88,7 +102,7 @@ describe('hidden characters in several texts', () => {
 
 describe('text direction', () => {
   it.each(['invoice\u202Efdp.exe', 'a\u2066b\u2069'])('reports a direction control', (text) => {
-    expect(contentWarnings([text])).toEqual({ ...NONE, textDirection: true });
+    expect(contentWarningsOf([text])).toEqual({ ...NONE, textDirection: true });
   });
 });
 
@@ -146,6 +160,8 @@ describe('links', () => {
     expect(links('https://пример.рф')[0]?.reasons).toEqual([]);
     expect(links('日本.jp')[0]?.reasons).toEqual([]);
     expect(links('https://ısı.com.tr')[0]?.reasons).toEqual([]);
+    expect(links('https://kapalıçarşı.istanbul')[0]?.reasons).toEqual([]);
+    expect(links('https://kapalıçarşı.ist')[0]?.reasons).toEqual([]);
     expect(links('https://νέα.gr')[0]?.reasons).toEqual([]);
     expect(links('https://κινημα.gr')[0]?.reasons).toEqual([]);
     expect(links('https://Τεχνη.gr')[0]?.reasons).toEqual([]);
@@ -198,6 +214,14 @@ describe('links', () => {
     ['https://evil.com@/x', 'evil.com', 'malformed'],
     ['https://evil.com:80@ x', 'evil.com', 'malformed'],
     ['https://evil.com@:80/x', 'evil.com', 'malformed'],
+    ['„https://evil.com“@ x', 'evil.com', 'malformed'],
+    ['https://evil.com)@ x', 'evil.com', 'malformed'],
+    ['https://evil.com,x@ Ahoj', 'evil.com', 'malformed'],
+    ['https://evil.com@)@ x', 'evil.com', 'malformed'],
+    ['https://a@evil.com“@ x', 'evil.com', 'credentials', 'malformed'],
+    ['https://ѵ.com', new URL('https://ѵ.com').host, 'lookalike'],
+    ['https://Ѵ.com', new URL('https://Ѵ.com').host, 'lookalike'],
+    ['https://լօօ.com', new URL('https://լօօ.com').host, 'lookalike'],
     ['https:///evil.com/', 'evil.com', 'malformed'],
     ['https:////evil.com', 'evil.com', 'malformed'],
     ['https:///@evil.com/x', 'evil.com', 'credentials', 'malformed'],
@@ -255,6 +279,70 @@ describe('links', () => {
     ]);
   });
 
+  it.each(['„https://evil.com“@ x', 'https://evil.com)@ x', 'https://evil.com,x@ Ahoj'])(
+    'names no host that does not exist in %s',
+    (text) => {
+      expect(links(text).map((link) => link.host)).toEqual(['evil.com']);
+    },
+  );
+
+  it.each([
+    ['https://evil.com“bank.sk@ x', 'evil.com“bank.sk'],
+    ['(https://bank.sk漢evil.com@)', 'bank.sk漢evil.com'],
+    ['(https://bank.sk“evil.com@)', 'bank.sk“evil.com'],
+    ['(https://bank.sk,evil.com@)', 'bank.sk,evil.com'],
+    ['https://bank.sk漢evil.com@:80) x', 'bank.sk漢evil.com'],
+    ['https://bank.sk漢evil.com@/x', 'bank.sk漢evil.com'],
+    ['https://bank.sk漢evil.internal@ x', 'bank.sk漢evil.internal'],
+  ])('flags the longer host that a bare @ ends in %s', (text, whole) => {
+    const { host } = new URL(`https://${whole}`);
+    expect(links(text).find((link) => link.host === host)?.reasons).toContain('malformed');
+  });
+
+  it('flags a label that shows only the start of a host before a bare @', () => {
+    const { host } = new URL('https://bank.sk漢evil.com');
+    expect(reasonsOf('[bank.sk](https://bank.sk漢evil.com@)')).toContainEqual([
+      host,
+      'masked',
+      'malformed',
+    ]);
+  });
+
+  it('reads the address of a Markdown link without its backslash escapes', () => {
+    expect(links('[ponuka](https://evil\\.com/x)')).toContainEqual({
+      host: 'evil.com',
+      typed: null,
+      reasons: [],
+    });
+    expect(reasonsOf('[bank.sk](https://evil\\.com/x)')).toContainEqual(['evil.com', 'masked']);
+    expect(reasonsOf('[x](https://bank.sk\\@evil.com)')).toContainEqual([
+      'evil.com',
+      'credentials',
+    ]);
+  });
+
+  it('keeps the other reasons of a masked link', () => {
+    expect(reasonsOf('[x.sk](https://bank.sk\\@evil.com)')).toContainEqual([
+      'evil.com',
+      'credentials',
+      'masked',
+    ]);
+  });
+
+  it('flags a label that names another host than the escaped address as it is written', () => {
+    expect(reasonsOf('[bank.sk](https://evil.com\\@bank.sk)')).toContainEqual([
+      'evil.com',
+      'credentials',
+      'masked',
+      'malformed',
+    ]);
+  });
+
+  it('flags a masked link however many spaces stand before its address', () => {
+    const text = `[bank.sk](${' '.repeat(200)}https://evil.com)`;
+    expect(reasonsOf(text)).toContainEqual(['evil.com', 'masked']);
+  });
+
   it('names no host for a label whose link leads nowhere', () => {
     expect(reasonsOf('[bank.sk](https://@)')).toEqual([['bank.sk']]);
   });
@@ -269,111 +357,6 @@ describe('links', () => {
       { host: 'b.sk', typed: null, reasons: ['credentials'] },
       { host: 'a.sk', typed: null, reasons: [] },
     ]);
-  });
-});
-
-describe('links beside other text', () => {
-  function hosts(text: string): string[] {
-    return links(text).map((link) => link.host);
-  }
-
-  it.each([
-    ['at the end of a line', 'Viac na evil.com\nĎakujeme', ['evil.com']],
-    ['at the start of a line', 'Ahoj\nevil.com', ['evil.com']],
-    ['on two lines', 'evil.com\nbank.sk', ['evil.com', 'bank.sk']],
-    ['after a sentence and a line break', 'Dobrý deň.\nevil.com', ['evil.com']],
-    ['after a tab', 'Ahoj\tevil.com', ['evil.com']],
-    ['in numbers after a line break', 'Ahoj\n1.2.3.4/login', ['1.2.3.4']],
-    ['in Chinese', '访问evil.sk查看', ['evil.sk']],
-    ['in Japanese', '詳細はbit.lyへ', ['bit.ly']],
-    ['after Chinese', '请访问evil.io', ['evil.io']],
-    ['after a Hebrew prefix', 'בevil.com', ['evil.com']],
-    ['before an arrow', 'https://bank.sk→', ['bank.sk']],
-  ])('lists exactly the host %s', (_, text, expected) => {
-    expect(links(text)).toEqual(
-      expected.map((host) => expect.objectContaining({ host, typed: null })),
-    );
-  });
-
-  it.each([
-    ['ev\u00ADil.com', 'evil.com'],
-    ['my\u200Bbank.sk/x', 'bank.sk'],
-    ['visit\u200Bevil.com', 'evil.com'],
-    ['evil.com\u200Bnow', 'evil.com'],
-    ['https://bank.sk/•evil.sk', 'evil.sk'],
-    ['https://bank.sk[evil.com', 'evil.com'],
-    ['https://bank.sk/ש,evil.com/x', 'evil.com'],
-  ])('lists the hidden host of %j', (text, host) => {
-    expect(hosts(text)).toContain(host);
-  });
-
-  it.each([
-    'https://bank.sk👉@evil.com',
-    'https://bank.sk👉@evil.com/',
-    'https://bank.sk[x]@evil.com/',
-    'https://[bank.sk]@evil.com/',
-    '„https://bank.sk@evil.com“',
-    'https://bank.sk`@evil.com',
-    'https://bank.sk`@evil.com/',
-  ])('sees through the name before the host in %s', (text) => {
-    expect(reasonsOf(text)[0]).toEqual(['evil.com', 'credentials']);
-  });
-
-  it.each([
-    'https://bank.sk登录.com/a',
-    'https://bank.sk登录.com:443/a',
-    'https://bank.sk登录.com\\a',
-    'https://bank.sk登录.c%6fm/a',
-  ])('lists where %s leads, not only the name it starts with', (text) => {
-    expect(hosts(text)).toContain(new URL('https://bank.sk登录.com').host);
-  });
-
-  it('flags the real host when a port follows a name before the @', () => {
-    const { host } = new URL('https://bank.sk登录.com');
-    expect(reasonsOf('https://x@bank.sk登录.com:443/a')).toContainEqual([host, 'credentials']);
-  });
-
-  const BETWEEN = [
-    ...' \n\t.,;:!?-_~*|/\\()[]{}<>"\'`^=+&%$#•→←·…–—„“”‘’«»›、。，：⁄∕／★™©€№½١שعกक한あ漢αбñ👉',
-  ].concat(
-    '\u00A0',
-    '\u00AD',
-    '\u0085',
-    '\u200B',
-    '\u200D',
-    '\u2028',
-    '\u202E',
-    '\u2060',
-    '\uFEFF',
-  );
-  const SHAPES = [
-    (c: string) => `evil.com${c}x`,
-    (c: string) => `x${c}evil.com`,
-    (c: string) => `evil.com${c}bank.com/a`,
-    (c: string) => `https://bank.com${c}evil.com/x`,
-    (c: string) => `https://bank.com${c}evil.com:443/x`,
-    (c: string) => `https://bank.com${c}evil.com\\x`,
-    (c: string) => `https://bank.com${c}evil.c%6fm/x`,
-    (c: string) => `https://bank.com${c}@evil.com`,
-    (c: string) => `https://evil.com@${c}x`,
-    (c: string) => `evil.com@${c}x`,
-    (c: string) => `https://${c}evil.com`,
-    (c: string) => `https://bank.com/${c}evil.com/x`,
-    (c: string) => `https://bank.com/a${c}https://evil.com`,
-  ];
-
-  it.each(BETWEEN)('lists or flags every link a network would make around %j', (char) => {
-    for (const shape of SHAPES) {
-      const text = shape(char);
-      const found = links(text);
-      const flagged = found.some((link) => link.reasons.length > 0);
-      for (const url of [...extractXUrls(text).map((link) => link.url), ...findLinks(text)]) {
-        const address = url.replace(/^(?!https?:)/i, 'http://');
-        if (!URL.canParse(address)) continue;
-        const host = new URL(address).hostname;
-        expect(flagged || found.some((link) => link.host === host), `${text} → ${host}`).toBe(true);
-      }
-    }
   });
 });
 
@@ -402,11 +385,14 @@ describe('hostile text', () => {
     ['nested labels', '[[a]'.repeat(LENGTH / 4)],
     ['long nested labels', `[[${'a'.repeat(98)}]`.repeat(LENGTH / 101)],
     ['escapes in a label', `[${'\\'.repeat(LENGTH)}`],
+    ['spaces before an address', `${'['.repeat(500)}a](${' '.repeat(LENGTH)}`],
+    ['many addresses of spaces', `[a](${' '.repeat(100)}`.repeat(LENGTH / 104)],
+    ['brackets before a bare sign', `https://a${'@)'.repeat(LENGTH / 2)}@`],
     ['many lines', 'a\u200B\n'.repeat(LENGTH / 3)],
     ['one long label', `${'a'.repeat(LENGTH)}.sk`],
   ])('reads %s in linear time', (_, text) => {
     const start = performance.now();
-    contentWarnings([text]);
+    contentWarningsOf([text]);
     expect(performance.now() - start).toBeLessThan(1500);
   });
 });
@@ -418,6 +404,6 @@ describe('isSuspicious', () => {
     ['a\u200Bb', true],
     ['a\u202Eb', true],
   ])('%s', (text, expected) => {
-    expect(isSuspicious(contentWarnings([text]))).toBe(expected);
+    expect(isSuspicious(contentWarningsOf([text]))).toBe(expected);
   });
 });

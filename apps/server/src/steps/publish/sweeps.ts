@@ -9,7 +9,7 @@ import {
   ensurePublishJob,
   ensureVerifyJob,
 } from '../../infrastructure/jobs/jobs.ts';
-import { currentLaterItem, failedReason, failLaterItem } from './chain-step.ts';
+import { currentLaterItem, failedReason, failLaterItem, failUnsentItem } from './chain-step.ts';
 import { firstCheckAt, retry } from './plan.ts';
 import type { PublishDeps } from './task.ts';
 import { auditTransition, type DestinationRef, transition } from './transition.ts';
@@ -220,13 +220,7 @@ async function reapUnsent(
     return 'retry';
   }
   if (later === undefined) {
-    await trx
-      .updateTable('destination_items')
-      .set({ state: 'failed' })
-      .where('workspace_id', '=', workspaceId)
-      .where('destination_id', '=', id)
-      .where('state', '=', 'sending')
-      .execute();
+    await failUnsentItem(trx, { workspaceId, id });
   } else {
     await failLaterItem(trx, { workspaceId, id }, later);
   }

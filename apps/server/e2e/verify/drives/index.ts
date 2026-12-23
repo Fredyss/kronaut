@@ -1,4 +1,5 @@
 import { agentConsent } from './agent-consent.ts';
+import { analytics } from './analytics.ts';
 import { apiKeys } from './api-keys.ts';
 import { approvals } from './approvals.ts';
 import { assistantSettings } from './assistant-settings.ts';
@@ -18,6 +19,7 @@ export const drives: Readonly<Record<string, Drive>> = {
   'channel-connect': channelConnect,
   approvals,
   'assistant-settings': assistantSettings,
+  analytics,
   'source-code-link': sourceCodeLink,
   'review-page': reviewPage,
   'write-outcome': writeOutcome,

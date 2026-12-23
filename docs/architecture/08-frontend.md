@@ -12,7 +12,9 @@
 - **Post editor with variants (ADR-0033):**
   - The default variant applies to all destinations.
   - "Customize for <network/account>" forks a full variant, with its own item list, which shows an "inherited / customized" badge and can be reset.
+  - A customized copy never follows the shared content. When the shared text, media, replies or first comment change while a picked channel has its own copy, the shared tab names the channels the change doesn't reach, and the copy's tab says the shared content has moved on. Editing or resetting the copy clears both. A change to replies or the first comment doesn't count for a channel that takes none. For a saved post the comparison starts from the content it was opened with.
 - **Live validation strip** from the shared manifest ("X 291/280", "IG Reel needs 9:16, 3–90 s", Bluesky graphemes + bytes):
+  - From 90% of a limit up to the limit itself, the counter turns amber and a line under it names the channels that are close, for the main text and for each reply and first comment, which it names too. It never blocks.
   - Media is checked in a Web Worker (`createImageBitmap`, mediabunny) *before* upload.
   - Schedule stays disabled until everything is valid, and each error comes with a fix action.
   - "Add to queue" sits next to ASAP and a fixed time. It shows each selected channel's next free slot, and is disabled with the reason when a channel has no slots. Each channel's queue is edited from the channel list.
@@ -20,14 +22,16 @@
   - The post page has an "Evergreen" switch (add to or remove from the pool) and lists its recent copies. The queue editor says that free slots are filled from the pool 24 h ahead.
   - The post page shows each published destination's latest counts and when they were read; a missing value shows as a dash, never 0. The channel page shows the follower count and its change over 30 days, and for a Meta channel connected without its insight scope, a line that reconnecting adds insights.
 - **Analytics page** (`/analytics`, every role with `analytics:read`): one screen over `analytics.summary`, by UTC publish date.
-  - A period select (last 7, 30 or 90 days, both ends included, today counting; 30 by default and left out of the URL) and the brand and group filters, kept in the URL (`?days=7&brand=…&group=…`).
+  - A period select (last 7, 30 or 90 days, both ends included, today counting; 30 by default and left out of the URL) and filters by brand, group, channel and post type, kept in the URL (`?days=7&brand=…&group=…&channel=…&type=…`). A filter hides while it has nothing to choose between. The post types are those the workspace's channels, or the selected channel, can publish now. With nothing published in the period, or nothing that matches, the page says which, and keeps the tiles and the channel table when a channel has follower counts.
   - Tiles: published destinations (a post on three channels counts three), views, engagements, the engagement rate from `viewed` (engagements per view of the posts that report both) and the follower change, the sum over the channels whose change is known: the last count in the period minus the count in effect at its start, or the first count in the period when there was none before. A value no network reported shows as a dash with "not reported" for screen readers, never 0.
+  - A trend: views and engagements side by side, each on its own scale, summed by publish day, or by seven days ending today once the period is longer than 31 days (the first column can cover fewer). A grey mark means that something was published but its number isn't there, because it wasn't read yet or the network doesn't report it; a day without posts stays empty. A note says that newer posts are still growing, and "Show as a table" lists the same numbers.
   - A column chart of destinations published per day, one hue, every day of the period with 0 where nothing was published; hovering a column names its day and count, and a "Show as a table" disclosure lists the same numbers.
-  - A channel table ranked by engagements (unreported last), with a bar of each channel's share of the top value, its destinations, views, latest follower count and change; then the top posts, each linking to its post page.
+  - A channel table ranked by engagements (unreported last), with a bar of each channel's share of the top value, its destinations, views, latest follower count and change; then the top posts, each linking to its post page. Channels with the same name on the same network also show their handle, here and in the channel filter; one whose profile was erased (by the retention purge or a data-deletion request) shows its network's name.
   - Charts are hand-drawn SVG in the route chunk; no chart library.
 - **Previews** are React components per archetype (short-feed, pro-feed, media-grid, vertical-video, chat, article):
   - They use real truncation cutoffs and crop overlays.
   - The composer shows one channel at a time, with a switch when several are picked. A publish type of `reel` uses the vertical-video card on every network.
+  - Under the card, the composer lists the replies and the first comment the shown channel will publish, in order. Empty ones, and ones the network doesn't take, are left out.
   - Golden tests per network keep preview == published.
   - MVP: line clamps approximate the in-feed cutoff (pro-feed 3 lines, media-grid 2 lines); exact per-network cutoffs come later.
 - **Per-media alt text + AI label:**
@@ -114,7 +118,7 @@
 - **Feeds:** Settings → Feeds, for roles with `settings:write`, lists each feed with its name, host, channels, mode, last check and status: active, or paused with the reason and a Resume button.
   - Adding or editing opens a dialog: URL, name, channels (those that can post text alone or text with one image; a hint below the list says that channels needing an image, such as Instagram, get only the items that have one), mode ("Add to queue" or "Save as draft") and the template, with the three placeholders listed below it. Saving runs the first check, and its error shows in the dialog.
   - Deleting asks first and says the posts stay.
-- **Short links:** Settings → Short links, for roles with `settings:write`, connects one shortener: Dub or Kutt, for Kutt its base URL (hint: `https://kutt.to` or your own instance), an optional custom domain and the API key. The key is write-only: the page shows only that one is set. Saving checks the key, and its error shows in the form. Removing asks first.
+- **Short links:** Settings → Short links, for roles with `settings:write`, connects one shortener: Dub or Kutt, for Kutt its base URL (hint: `https://kutt.to` or your own instance), an optional custom domain and the API key. The key is write-only: the page shows only that one is set. Saving checks the key, and its error shows in the form. For Kutt, a changed base URL needs the key again, and the hint at the key says so. Removing asks first.
   - Each channel's page has a "Shorten links" switch, shown when the workspace has a shortener.
   - The post page and the approval view list, per channel, each long link with its short link, "will be shortened when published" while it's pending, or why it wasn't shortened.
 - **Assistant:** `/settings/assistant` shows whether the assistant is on, the AI company, every kind of data that is sent, and what to know first. Owners and admins turn it on and off there; others read it. No menu links it until the assistant can be asked ([PRD-011](../specs/PRD-011-built-in-assistant.md), slice 4).

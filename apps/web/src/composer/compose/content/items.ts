@@ -29,6 +29,11 @@ export function itemDocs({ replies, comment }: Content): ItemDoc[] {
   return comment === null ? threads : [...threads, { item: { kind: 'comment' }, doc: comment.doc }];
 }
 
+export function takesItem({ thread, comment }: PostTypeRules, item: LimitItem): boolean {
+  if (item.kind === 'comment') return Boolean(comment);
+  return Boolean(thread && item.position <= thread.maxItems);
+}
+
 export interface ItemSupport {
   readonly maxReplies: number;
   readonly comment: boolean;
