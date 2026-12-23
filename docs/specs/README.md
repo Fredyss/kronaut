@@ -46,7 +46,8 @@ Every user-visible string goes through Paraglide in en, sk and cs (`packages/i18
 
 | Catalogue | Paraglide project | Used for |
 |---|---|---|
-| `messages/{en,sk,cs}.json` | `project.inlang` → `src/paraglide` | The shell and shared web UI, and what the server sends: emails, notifications, provider error reasons |
+| `messages/{en,sk,cs}.json` | `project.inlang` → `src/paraglide` | The shell and shared web UI, and what the server shares with it: notification lines, provider error reasons |
+| `messages/mail/{en,sk,cs}.json` | `mail.inlang` → `src/paraglide-mail` | Text that only an email holds; never in the browser |
 | `messages/<group>/{en,sk,cs}.json` | `<group>.inlang` → `src/paraglide-<group>` | One web route group each: `compose`, `calendar`, `media`, `inbox`, `settings`, `integrations`, `system` |
 | `messages/cli/{en,sk,cs}.json` | `cli.inlang` → `src/paraglide-cli` | The owner CLI |
 

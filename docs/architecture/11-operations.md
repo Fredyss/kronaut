@@ -6,7 +6,7 @@
   - It picks the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set and non-empty, and uses its language part (`sk_SK.UTF-8` → `sk`). Anything else, `C` or `POSIX` included, gives English. The compose `cli` service passes the host's `LC_ALL`, `LC_MESSAGES` and `LANG` through.
   - Translated: the usage text, errors, prompts and confirmations. Never translated: command and flag names, ids, key ids, file paths, machine-readable output and the pino logs.
   - A `ConfigError` gets a translated prefix, while its detail stays English, because the server logs share it.
-  - Strings live in `packages/i18n/messages/cli/{en,sk,cs}.json`, a second Paraglide project, so they never reach the web bundle.
+  - Strings live in `packages/i18n/messages/cli/{en,sk,cs}.json`, a Paraglide project of its own, so they never reach the web bundle.
 - **Backups**
   - **Self-host:** `kronaut export` runs nightly. It produces a `pg_dump` plus media, age-encrypted, kept as 7 daily + 4 weekly copies (RPO 24 h). The KEK is exported separately. Import is CLI-only and has a zip-slip test.
     - **Manual:** `kronaut export --out <file>` and `kronaut import <file> --identity <file>`. `kronaut backup run --dir <dir>` makes one archive in `<dir>`, rotates, and prints its path.

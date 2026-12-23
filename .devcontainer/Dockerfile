@@ -1,4 +1,4 @@
-FROM node:24-bookworm
+FROM node:24.24.0-bookworm
 
 ARG CLAUDE_CODE_VERSION=latest
 ARG PLAYWRIGHT_VERSION=1.65.1

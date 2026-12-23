@@ -25,6 +25,8 @@ export const PARAGLIDE = project('project', 'paraglide');
 
 export const PARAGLIDE_CLI = project('cli', 'paraglide-cli');
 
+export const PARAGLIDE_MAIL = project('mail', 'paraglide-mail');
+
 export const ROUTE_GROUPS = [
   'compose',
   'calendar',

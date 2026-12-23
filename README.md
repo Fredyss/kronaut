@@ -14,7 +14,7 @@ Self-hostable social media scheduler. Plan, approve and publish posts to many ne
 
 ## Development
 
-Requires Node 24 and pnpm (version pinned in `package.json`).
+Requires Node 24 (exact version in `.nvmrc`) and pnpm (version pinned in `package.json`).
 
 ```bash
 pnpm install
