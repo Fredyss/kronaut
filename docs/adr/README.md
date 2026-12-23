@@ -62,6 +62,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0034](0034-delivery-mode-and-manual-reminders.md) | Delivery mode and manual reminders |
 | [0058](0058-short-links-swapped-in-at-the-first-claim.md) | Short links swapped in at the first claim; amended by 0095 (the credential broker) and 0096 (passkey sign-offs) |
 | [0069](0069-outgoing-webhook-delivery.md) | Outgoing webhook delivery: claim lease, retries, auto-disable, session-only management (extends 0031; supersedes in part 0056 and 0040) |
+| [0104](0104-replies-and-comments-can-wait.md) | A reply or first comment can wait up to 24 hours after the part before it; the delay is approved with the text, and what stops a scheduled post stops a waiting part (amends 0011, 0055, 0085, 0096); proposed |
 
 ## Identity, agents & security
 
