@@ -5,6 +5,7 @@ import { migrate } from './migrate.ts';
 import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
 import { POSTGRES_IMAGE } from './testing.ts';
 
+const LOCK_KEY = 0x6b726f6e617574n.toString();
 const INDEX = 'ix_notifications_unemailed';
 const BUILD = `create index concurrently ${INDEX} on notifications (workspace_id, created_at)
   where emailed_at is null`;
@@ -41,7 +42,7 @@ afterAll(async () => {
   await container?.stop();
 });
 
-describe('migrate with an index built concurrently', () => {
+describe('what migrate waits for', () => {
   it('waits for an older transaction longer than the 3s lock_timeout', async () => {
     const url = await beforeTheIndex('index_waits');
     const backup = await openSnapshot(url);
@@ -112,5 +113,22 @@ describe('migrate with an index built concurrently', () => {
       'select max(version) as last from kronaut_meta.migrations',
     );
     expect(rows[0]?.last).toBe(4);
+  });
+
+  it('does not apply the lock_timeout to waiting for the advisory lock', async () => {
+    const url = await createDatabaseIn(container, 'advisory_wait');
+    const holder = new pg.Client({ connectionString: url });
+    await holder.connect();
+    try {
+      await holder.query('select pg_advisory_lock($1::bigint)', [LOCK_KEY]);
+      const lines: string[] = [];
+      const pending = migrate({ connectionString: url, log: (line) => lines.push(line) });
+      await new Promise((resolve) => setTimeout(resolve, 4_000));
+      expect(lines).toEqual([expect.stringMatching(/another migrate run/)]);
+      await holder.query('select pg_advisory_unlock($1::bigint)', [LOCK_KEY]);
+      expect((await pending).applied[0]).toBe('0001_v1');
+    } finally {
+      await holder.end();
+    }
   });
 });

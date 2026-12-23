@@ -5,17 +5,19 @@
 - **Deciders:** Frederik Schlentc
 - **Area:** Tenancy & data
 - **Amends:** [ADR-0024](0024-expand-deploy-contract-migrations.md): its `lock_timeout=3s` no longer covers a migration that runs `CONCURRENTLY`.
-- **Enforced by:** `packages/db/src/migrate-index.db.test.ts` (waits for an older transaction, replaces a leftover index) and `migrate.db.test.ts` (every other step still gives up after 3 s)
+- **Enforced by:** `packages/db/src/migrate-waits.db.test.ts` (waits for an older transaction, replaces a leftover index, keeps the limit afterwards), `migrate.db.test.ts` (other steps give up after 3 s) and `migrate.test.ts` (index names)
 
 ## Decision
 
-A migration that builds or drops an index with `CONCURRENTLY` waits without a time limit until the transactions that were open before it have ended. Every other migration step keeps the 3 s limit.
+A migration that builds or drops an index with `CONCURRENTLY` waits without a time limit until the transactions that were open before it have ended. Every other migration keeps its limit: 3 s, unless the migration sets its own.
 
-An index migration that was cut short repairs itself: the next run removes what is left of that index and builds it again. Nobody edits the schema by hand.
+An index migration that was cut short repairs itself: the next run removes what is left of that index and builds it again. Nobody edits the schema by hand. For that, each such migration names its index, with a name no earlier migration used.
 
 ## Why
 
 The 3 s limit is there so that a migration waiting for a lock doesn't hold up the app's own reads and writes. A concurrent index build doesn't hold those up while it waits, so the limit protects nothing there. It only made every upgrade fail that ran into a backup, and left an invalid index that blocked the next run as well.
+
+The price is downtime on a self-hosted stack: its app starts only after `migrate` has finished, so an upgrade during a backup keeps the app down until the backup ends. The guide says so.
 
 ## Rejected
 

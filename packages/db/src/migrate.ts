@@ -15,8 +15,8 @@ const NON_CODE =
   /--[^\n]*|\/\*[\s\S]*?\*\/|\b[eE]'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"|\$([A-Za-z_][A-Za-z0-9_]*)?\$[\s\S]*?\$\1\$/g;
 const CONCURRENTLY = /\bconcurrently\b/i;
 const CREATE_INDEX = /^create\s+(?:unique\s+)?index\b/i;
-const BUILT_INDEX =
-  /^create\s+(?:unique\s+)?index\s+concurrently\s+(?:if\s+not\s+exists\s+)?(?!(?:on|if)\b)([a-z_][a-z0-9_]*)\s+on\b/i;
+const INDEX_NAME =
+  /^create\s+(?:unique\s+)?index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?(?!(?:concurrently|on|if)\b)([a-z_][a-z0-9_]*)\s+on\b/i;
 const TRANSACTION_CONTROL = /^(begin|start\s+transaction|commit|rollback|abort)\b/i;
 
 const BOOKKEEPING_DDL = `
@@ -56,9 +56,13 @@ function statementsOf(sql: string): string[] {
     .filter((statement) => statement !== '');
 }
 
+function indexName(statement: string): string | undefined {
+  return INDEX_NAME.exec(statement)?.[1]?.toLowerCase();
+}
+
 function builtIndexOf(label: string, statement: string): string | null {
   if (!CREATE_INDEX.test(statement)) return null;
-  const name = BUILT_INDEX.exec(statement)?.[1];
+  const name = indexName(statement);
   if (name === undefined) {
     throw new Error(
       `migration ${label}: CREATE INDEX CONCURRENTLY needs a plain, unquoted index name`,
@@ -125,7 +129,22 @@ export async function loadMigrations(
     migrations.push(await readMigration(version, name, file));
     previous = version;
   }
+  assertNewIndexNames(migrations);
   return migrations;
+}
+
+// The runner clears a leftover index by name before a build, so that name must never have been used.
+function assertNewIndexNames(migrations: readonly Migration[]): void {
+  const used = new Set<string>();
+  for (const { label, sql, builtIndex } of migrations) {
+    if (builtIndex !== null && used.has(builtIndex)) {
+      throw new Error(`migration ${label}: index ${builtIndex} exists already; use a new name`);
+    }
+    for (const statement of statementsOf(sql)) {
+      const name = indexName(statement);
+      if (name !== undefined) used.add(name);
+    }
+  }
 }
 
 type Recorded = ReadonlyMap<number, string>;
@@ -154,13 +173,14 @@ async function assertBaselineRecorded(client: pg.Client, recorded: Recorded): Pr
 
 // A runner blocked inside pg_advisory_lock holds a snapshot, and CREATE INDEX CONCURRENTLY in the
 // lock holder waits for every older snapshot: the two would deadlock. Polling holds none between tries.
-async function acquireLock(client: pg.Client): Promise<void> {
-  for (;;) {
+async function acquireLock(client: pg.Client, log: (msg: string) => void): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
     const result = await client.query<{ locked: boolean }>(
       'select pg_try_advisory_lock($1::bigint) as locked',
       [LOCK_KEY],
     );
     if (result.rows[0]?.locked === true) return;
+    if (attempt === 0) log('another migrate run is still working in the database; waiting for it');
     await sleep(LOCK_POLL_MS);
   }
 }
@@ -220,7 +240,7 @@ export async function migrate(options: MigrateOptions): Promise<MigrateResult> {
   });
   await client.connect();
   try {
-    await acquireLock(client);
+    await acquireLock(client, log);
     await client.query(`set lock_timeout = '${LOCK_TIMEOUT}'`);
     await client.query(BOOKKEEPING_DDL);
 

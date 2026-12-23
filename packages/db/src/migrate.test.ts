@@ -108,6 +108,17 @@ describe('loadMigrations concurrently rule', () => {
   });
 
   it.each([
+    ['plain', 'create index i on t (c);\nselect 2;'],
+    ['concurrent', 'CREATE UNIQUE INDEX CONCURRENTLY I ON t (c);'],
+  ])('rejects a concurrent index that reuses the name of an earlier %s one', async (_kind, sql) => {
+    await add('0002_a.sql', sql);
+    await add('0003_b.sql', 'create index concurrently i on other (c);');
+    await expect(loadMigrations(baseline, migrations)).rejects.toThrow(
+      /migration 0003_b: index i exists already; use a new name/,
+    );
+  });
+
+  it.each([
     ['create index concurrently i on t (c);', 'i'],
     ['CREATE UNIQUE INDEX CONCURRENTLY u_2 ON t (c);', 'u_2'],
     ['create index concurrently if not exists i on t (c);', 'i'],
