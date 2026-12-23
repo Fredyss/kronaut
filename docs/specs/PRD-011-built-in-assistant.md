@@ -54,7 +54,7 @@ The assistant works in a workspace when all of these hold:
 
 The screen names the company (Anthropic), lists every kind of data under [What is sent](#what-is-sent), and says three things in plain words:
 
-- Text and images are sent as they are. If a brief, a draft or a picture shows a person's name or face, the company gets it.
+- Names and faces aren't taken out of texts and images. If a brief, a draft or a picture shows a person's name or face, the company gets it.
 - The company may keep what it gets for a while, with a link to its own retention page. Kronaut states no number of days, because it differs per model and changes.
 - The operator of this Kronaut pays, and every proposal needs an approval.
 
@@ -106,13 +106,13 @@ This is the data list that the settings screen shows. A change to it is a new ve
 
 | Kind | What exactly | Limit |
 | --- | --- | --- |
-| The brief | as typed | 4,000 characters |
-| The text to rewrite | as it stands in the composer, unpublished drafts included | 10,000 characters |
+| The brief | as typed, without invisible characters | 4,000 characters |
+| The text to rewrite | as it stands in the composer, unpublished drafts included, without invisible characters | 10,000 characters |
 | The brand | name, language, website, approved domains | one brand |
 | Channels | display name, network, text limits, signature | the chosen ones |
 | Free times | the next free queue times of the chosen channels | 30 |
 | Recent posts | published text, as [below](#which-recent-posts) | the newest 10, from the last 90 days, each cut at 1,500 characters |
-| Images | the picked ones, made smaller, without metadata | 4, longest side 1,024 px |
+| Images | the picked ones, made smaller, without metadata | 4, longest side 1,024 px, only the first frame of an animated one |
 
 A rewrite sends only the text, the brand and the target channel.
 
@@ -123,7 +123,7 @@ A channel can move to another brand, and one post can go to channels of several 
 - **Writing for a brand:** only destinations published with exactly that brand at freeze.
 - **Writing for channels without a brand:** only destinations on the chosen channels with no brand at freeze, and only when the post has a single destination, or the workspace has no brand at all, archived ones included. Otherwise an empty value could also mean "several brands".
 
-In both cases a post counts only when the asking member could open it today, by the same rule as the posts list: every destination in their scope, and not deleted (`visibleIn` in `access/post-access/reads.ts`). So a post that also went to a channel they can't see stays out, and so does one that was deleted here but is still on the network.
+In both cases a post counts only when the asking member could open it today, by the same rule as the posts list: every destination in their scope (`visibleIn` in `access/post-access/reads.ts`), and for everyone `deleted_at` empty, which `flow/posts/read/list-query.ts` checks separately. So a post that also went to a channel they can't see stays out, and so does one that was deleted here but is still on the network.
 
 The text is the one that was frozen for that destination, not the post's shared text or a later edit.
 
@@ -153,8 +153,8 @@ The server checks the answer with its own Zod schema and drops nothing silently:
 An answer that fails the shape is `unusable`. One that passes gets warnings, which the person sees on the proposal. They cover every text in it, those per channel and the alt texts too:
 
 - Everything `contentWarnings` finds today: hidden characters, hidden text, text direction and disguised links.
-- **Unknown links:** a link is known in only two cases. Its whole address stands in the brief or in the text to rewrite. Or its host equals or lies under an approved domain, or the brand's website host without `www.`. When the website is a page on a shared host, such as a social network or a link shortener, its host counts for nothing and the whole address must match; the code holds the list of such hosts. A link that only a recent post or a signature holds is flagged too: imported posts are where a planted link would hide.
-- **Unknown contacts:** each email address, phone number and @mention that stands neither in the brief nor in the text to rewrite.
+- **Unknown links:** addresses are parsed and compared whole, never as a part of a longer one. A link is known in only two cases. Its whole address stands in the brief or in the text to rewrite. Or its host equals or lies under an approved domain, or the brand's website host without `www.`. A shared host, such as a social network or a link shortener, never counts by its host alone, neither as an approved domain nor as the website: there the whole address must match; the code holds the list of such hosts. A link that only a recent post or a signature holds is flagged too: imported posts are where a planted link would hide.
+- **Unknown contacts:** compared whole in the same way, each email address, phone number and @mention that stands neither in the brief nor in the text to rewrite.
 
 The composer keeps showing a proposal's warnings until its form closes. They aren't stored with the post. Approvers keep the warnings they have today, which name every linked host.
 
@@ -175,8 +175,8 @@ In one transaction it then:
 
 1. makes the month's row with a sum of 0 if it doesn't exist (`ON CONFLICT DO NOTHING`), so the first call of a month meets the cap too;
 2. locks that row and looks the key up again, so of two requests with one new key the second gets its 409 `conflict` and not a limit;
-3. adds the amount in one conditional `UPDATE`, only if the result stays within the cap. Calls side by side wait on that row, so together they can't pass it;
-4. counts the runs of the member and the workspace, now that the row is locked, and gives up if either is over a limit;
+3. counts the runs of the member and the workspace, and gives up if either is over a limit;
+4. adds the amount in one conditional `UPDATE`, only if the result stays within the cap. Calls side by side wait on the locked row, so together they can't pass the limits or the cap;
 5. inserts the run, with the month it was reserved in.
 
 When any step fails, all of it is rolled back and no call is made.
@@ -187,14 +187,14 @@ At the prices of 2026-12-23 the largest possible call reserves about $0.52 on Op
 
 Prices stand in the code per allowed model, each with its source and date. A model without a price can't be configured. When the vendor raises a price, the sum is wrong until an update. That, and a restored backup that forgets later spending, is why the guide tells the operator to set a limit in the vendor's own console too.
 
-**One person or one workspace can't use up the month:** all four limits are counted from `assistant_runs` and answer 429 `rate_limited`.
+**No one can use up the month within minutes:** all four limits are counted from `assistant_runs` and answer 429 `rate_limited`.
 
 | Who | Limit |
 | --- | --- |
 | One member in one workspace | 3 calls at once, 30 started within an hour, 60 within 24 hours |
 | One workspace | 200 started within 24 hours |
 
-When the month's sum passes 80% of the cap, and again when a call is refused for it, the server logs a warning for the operator, once each per month and process. Settings → System shows the same. These limits slow a stolen account down; the cap is what bounds the bill.
+When the month's sum passes 80% of the cap, and again when a call is refused for it, the server logs a warning for the operator, once each per month and process. Settings → System shows the same. These limits slow a stolen account down, but with a small cap it can still empty the month in a few days. The cap is what bounds the bill.
 
 ## Every outcome of a call
 
@@ -207,7 +207,7 @@ The asking routes check in this order. Each step ends the request when it fails:
 5. brands, length, and that each image exists, is ready and may be read. No image is opened here;
 6. the limits and the cap.
 
-Only then are the images made smaller, within the 90 seconds. Decoding shares its two places with every upload on the instance, so a refused request must not reach it.
+Only then are the images made smaller, within the 90 seconds. Decoding shares its two places with every upload on the instance, so a refused request must not reach it, and the images of a run that has ended leave the waiting line undecoded.
 
 A **run** is one call for one brand. It has the member's `Idempotency-Key`, and starts in the same transaction that reserves the money. The model is called outside any transaction.
 
@@ -445,7 +445,7 @@ A prompt here stays under 100,000 tokens, so Haiku's higher price for longer pro
 | A failed call answers 200 with a reason | The run ended and can be replayed. It needs no new API error codes |
 | Only `posts:draft` on the grant, held by a CHECK | ADR-0099 forbids the rest, and code alone could change that by accident |
 | The page sets the `assistant` flag | The server can't recognise edited text. Someone who avoids the flag could also copy by hand, which ADR-0099 accepts |
-| Daily limits per member and workspace, not a budget per workspace | One stolen account must not empty the month for everyone. A budget per workspace needs its own settings, and nobody has asked |
+| Daily limits per member and workspace, not a budget per workspace | A stolen account then drains the month slowly enough for the operator to notice and act. A budget per workspace needs its own settings, and nobody has asked |
 | A 90-second limit | Common proxies cut a request at about 100 seconds |
 | No TASK files | As in PRD-008 and PRD-009: nearly every slice touches closed paths |
 
