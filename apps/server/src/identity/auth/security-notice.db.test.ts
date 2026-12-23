@@ -266,6 +266,9 @@ describe('what a notice about codes says (AUTH-06)', () => {
       ].sort(),
     );
     for (const { text } of sent) expect(text).not.toMatch(/https?:|@|#/);
+    const off = sent.find(({ subject }) => subject === messages.codes_off_notice_subject({}));
+    expect(off?.text).toContain(messages.codes_off_notice_unexpected({}));
+    expect(off?.text).not.toContain(messages.wrong_codes_notice_unexpected({}));
   });
 });
 

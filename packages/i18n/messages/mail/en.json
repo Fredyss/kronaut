@@ -34,5 +34,6 @@
   "wrong_codes_notice_unexpected": "If it wasn't you, someone knows your password. Change it in your account settings right away, or ask the person who runs this Kronaut for a password reset link.",
   "codes_off_notice_subject": "Sign-in codes were switched off on your Kronaut account",
   "codes_off_notice_body": "After 100 wrong codes in a row, Kronaut switched off that kind of sign-in code for your account.",
-  "codes_off_notice_expected": "To switch it back on, sign in with the other kind: a code from your authenticator app or a recovery code. If neither works, ask the person who runs this Kronaut."
+  "codes_off_notice_expected": "To switch it back on, sign in with the other kind: a code from your authenticator app or a recovery code. If neither works, ask the person who runs this Kronaut.",
+  "codes_off_notice_unexpected": "If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away."
 }

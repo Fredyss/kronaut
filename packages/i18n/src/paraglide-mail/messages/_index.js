@@ -4,6 +4,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Codes_Off_Notice_BodyInputs */
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
+/** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
@@ -74,6 +75,21 @@ export const codes_off_notice_subject = /** @type {((inputs?: Codes_Off_Notice_S
 	if (locale === "sk") return __sk.codes_off_notice_subject(inputs)
 	if (locale === "cs") return __cs.codes_off_notice_subject(inputs)
 	return __en.codes_off_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't si..." |
+*
+* @param {Codes_Off_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_off_notice_unexpected = /** @type {((inputs?: Codes_Off_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Off_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_off_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.codes_off_notice_unexpected(inputs)
+	return __en.codes_off_notice_unexpected(inputs)
 });
 /**
 * | output |

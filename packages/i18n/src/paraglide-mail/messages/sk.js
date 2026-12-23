@@ -2,6 +2,7 @@
 /** @typedef {{}} Codes_Off_Notice_BodyInputs */
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
+/** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
@@ -38,6 +39,10 @@ export const codes_off_notice_expected = /** @type {(inputs: Codes_Off_Notice_Ex
 
 export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_SubjectInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Prihlasovacie kódy k vášmu účtu Kronaut sú vypnuté`)
+};
+
+export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, niekto pozná vaše heslo. Najprv sa prihláste druhým druhom kódu a potom si v nastaveniach účtu zmeňte heslo. Ak sa prihlásiť nedá, hneď požiadajte o pomoc správcu tohto Kronautu.`)
 };
 
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {

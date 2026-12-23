@@ -69,7 +69,7 @@ const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>>
     paragraphs: [
       messages.codes_off_notice_body({}),
       messages.codes_off_notice_expected({}),
-      messages.wrong_codes_notice_unexpected({}),
+      messages.codes_off_notice_unexpected({}),
     ],
   }),
 };

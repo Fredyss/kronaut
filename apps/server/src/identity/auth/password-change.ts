@@ -11,7 +11,7 @@ import {
   type SessionInfo,
 } from '../../base/http/request.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
-import { recordEvent, requireSession } from './events.ts';
+import { recordEvent, requireSession, underLock } from './events.ts';
 import { checkPassword, hashPassword } from './password.ts';
 import {
   actorOf,
@@ -92,12 +92,13 @@ async function setPassword(
 
 async function change(
   deps: AuthDeps,
-  ctx: RequestContext,
+  arrived: RequestContext,
   session: SessionInfo,
   { proof, newPassword }: Change,
 ): Promise<Outcome> {
   return await deps.db.withActor(actorOf(session), async (trx) => {
     const account = await lockForSession(trx, session);
+    const ctx = underLock(deps, arrived);
     const failure = await verifyProof(trx, ctx, deps, { account, proof });
     const stored = account.passwordHash;
     if (failure !== null || stored === null) {

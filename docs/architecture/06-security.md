@@ -65,7 +65,7 @@
   - **Every session stores how it was opened** (`password`, `totp` or `recovery_code`). One opened with a recovery code counts as not recently authenticated, so it can't approve until the person confirms with password and authenticator code.
   - **Wrong codes** count on the account, apart for each kind, and only after a right password. From the 5th in a row the next one waits 2, 4, 8, 16, 32 and then 60 s; the 5th also emails the person. The 100th switches that kind off, with an email, until a sign-in with the other kind. A switched-off kind still counts as set up, so the account never falls back to the password alone. Each counted wrong code writes `auth.code_failed`.
   - **In an open session** `reauthenticate` and `password/change` take the authenticator code besides the password, never a recovery code. A wrong password and a wrong code get the same answer and share the 5 failures. A wrong code also counts on the account, but there is no wait.
-  - **Races:** each of these locks the user's row before any session row and judges what it reads there, so a sign-in that runs beside a password or factor change opens no session on the old state.
+  - **Races:** each of these locks the user's row before any session row and judges what it reads there, so a sign-in that runs beside a password or factor change opens no session on the old state. The time a code is judged at is read under that lock too, and a request's time in general only once its body has arrived.
 
 ## Approval (ADR-0010, ADR-0011, ADR-0016, ADR-0042, ADR-0084, ADR-0090)
 

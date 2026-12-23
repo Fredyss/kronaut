@@ -7,7 +7,7 @@ import { constantTimeEqual } from '../../base/crypto/crypto.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from './email.ts';
-import { recordEvent } from './events.ts';
+import { recordEvent, underLock } from './events.ts';
 import { clearAttempts, countAttempt, type LoginAttempt } from './login-attempts.ts';
 import { verifyPassword } from './password.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
@@ -127,12 +127,13 @@ async function openSession(
 async function afterPassword(
   trx: TenantDb,
   deps: AuthDeps,
-  ctx: RequestContext,
+  arrived: RequestContext,
   checked: { readonly userId: string; readonly hash: string; readonly attempt: LoginAttempt },
 ): Promise<SignInResult> {
   const { userId } = checked;
   const account = await lockAccount(trx, userId);
   if (account === null || account.passwordHash !== checked.hash) return { kind: 'refused' };
+  const ctx = underLock(deps, arrived);
   await clearAttempts(trx, deps.keys.loginAttempt, checked.attempt);
   if (account.seed === null) {
     return {
@@ -228,7 +229,7 @@ function bindLoginCode(deps: AuthDeps) {
         if (!constantTimeEqual(await accountBinding(trx, account), binding)) {
           return { kind: 'stale' };
         }
-        return await judgeCode(trx, deps, ctx, { account, typed });
+        return await judgeCode(trx, deps, underLock(deps, ctx), { account, typed });
       },
     );
     if (result.kind !== 'signed_in') throw codeRefusal(result);

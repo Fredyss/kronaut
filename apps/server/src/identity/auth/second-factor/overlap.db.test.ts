@@ -4,7 +4,7 @@ import { createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   BASE,
   createTestInstance,
@@ -20,6 +20,7 @@ import { addTestFactor } from './testing.ts';
 
 const CLI = { kind: 'cli' } as const;
 const NOW = Temporal.Now.instant();
+let now = NOW;
 const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
 const lines: string[] = [];
 
@@ -82,7 +83,11 @@ beforeAll(async () => {
   root = createDatabase({ connectionString: test.ownerUrl });
   db = createDatabase({ connectionString: test.appUrl });
   const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
-  instance = createTestInstance({ db, keyring, logger, clock: () => NOW });
+  instance = createTestInstance({ db, keyring, logger, clock: () => now });
+});
+
+beforeEach(() => {
+  now = NOW;
 });
 
 afterAll(async () => {
@@ -120,6 +125,50 @@ describe('a sign-in beside a change (AUTH-06)', () => {
       () => post('login/code', { challenge, method: 'totp', code: factor.codeAt(NOW) }),
     );
     expect(response.status).toBe(401);
+    await expectNoSession(id, response);
+  });
+});
+
+describe('the time a code is judged at (AUTH-06)', () => {
+  it('is when the whole request has arrived', async () => {
+    const id = await createTestUser(db, 'slow-body');
+    const factor = await addTestFactor(root, keyring, id);
+    const challenge = await challengeOf('slow-body');
+    const body = JSON.stringify({ challenge, method: 'totp', code: factor.codeAt(NOW) });
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+    const pending = instance.app.request(`${BASE}/v1/auth/login/code`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: readable,
+      duplex: 'half',
+    } as RequestInit);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    now = NOW.add({ minutes: 4 });
+    const writer = writable.getWriter();
+    await writer.write(new TextEncoder().encode(body));
+    await writer.close();
+    const response = await pending;
+    expect(response.status).toBe(422);
+    await expectNoSession(id, response);
+  });
+
+  it('is when the account is free, not when the request began to wait', async () => {
+    const id = await createTestUser(db, 'slow-lock');
+    const factor = await addTestFactor(root, keyring, id);
+    const challenge = await challengeOf('slow-lock');
+    const body = { challenge, method: 'totp', code: factor.codeAt(NOW) };
+    const response = await whileHeld(
+      root,
+      (trx) => trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute(),
+      () => {
+        const sent = post('login/code', body);
+        setTimeout(() => {
+          now = NOW.add({ minutes: 4 });
+        }, 10);
+        return sent;
+      },
+    );
+    expect(response.status).toBe(422);
     await expectNoSession(id, response);
   });
 });

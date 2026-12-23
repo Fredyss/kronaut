@@ -11,7 +11,7 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../base/http/request.ts';
-import { recordEvent, requireSession } from './events.ts';
+import { recordEvent, requireSession, underLock } from './events.ts';
 import { verifyPassword } from './password.ts';
 import { SESSION_INVALID } from './profile.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
@@ -160,12 +160,13 @@ export function wrongProof(account: LockedAccount): string {
 
 async function attempt(
   deps: AuthDeps,
-  ctx: RequestContext,
+  arrived: RequestContext,
   session: SessionInfo,
   proof: Proof,
 ): Promise<Outcome> {
   return await deps.db.withActor(actorOf(session), async (trx) => {
     const account = await lockForSession(trx, session);
+    const ctx = underLock(deps, arrived);
     const failure = await verifyProof(trx, ctx, deps, { account, proof });
     if (failure === null) {
       const method = account.seed === null ? 'password' : 'totp';

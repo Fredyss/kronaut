@@ -69,7 +69,8 @@ const meRoute = defineRoute({
   tags: ['auth'],
 });
 
-export interface AuthDeps extends Pick<HttpDeps, 'db' | 'keys' | 'instanceAdmins' | 'sourceUrl'> {
+export interface AuthDeps
+  extends Pick<HttpDeps, 'db' | 'keys' | 'clock' | 'instanceAdmins' | 'sourceUrl'> {
   readonly keyring: Keyring;
 }
 
