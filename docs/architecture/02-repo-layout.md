@@ -8,6 +8,8 @@ apps/
                           src/<tier>/<feature>/: one folder per product concept, inside its tier folder;
                           src/base/<folder>/ for shared layers (13-code-structure.md)
                           src/entitlements/ (planned): the only place MODE is compared with 'saas' (ADR-0019)
+  docs/                   the docs site, docs.kronautai.com: content/*.md plus pages made from the manifests, openapi.json and the
+                          self-hosting guide; built to static files, never deployed with the app's image
   web/                    Vite SPA; src/<tier>/<feature>/ and src/base/ as on the server, src/routes/ for pages
 packages/
   core/                   domain types, state machine, errors

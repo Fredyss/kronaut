@@ -2,6 +2,8 @@
 
 From a running server to a post your own agent wrote, you approved and Kronaut published. It takes a server set up as in the [Self-hosting guide](self-hosting.md) and about fifteen minutes.
 
+The public pages at `apps/docs/content/agents/` say the same for customers; change both together.
+
 **What an agent can and can't do:** with an API key it reads your channels and brands, writes drafts, adds media, asks for approval, schedules approved posts and reads the results. It never approves, connects a channel or changes a setting. Those stay with a signed-in person.
 
 ## 1. Connect a first channel

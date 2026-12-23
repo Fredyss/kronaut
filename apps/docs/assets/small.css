@@ -1,0 +1,79 @@
+.turn {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.turn a {
+  font-weight: 550;
+  text-decoration: none;
+}
+.turn a:hover {
+  text-decoration: underline;
+}
+.turn small {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+.turn [rel="next"] {
+  text-align: right;
+}
+@media (max-width: 1180px) {
+  .frame {
+    grid-template-columns: 236px minmax(0, 1fr);
+  }
+  .toc {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .frame {
+    display: block;
+  }
+  .side,
+  kbd,
+  .top nav a {
+    display: none;
+  }
+  .top {
+    gap: 12px;
+  }
+  .find {
+    margin-right: 0;
+    width: auto;
+    flex: 1;
+  }
+  .find span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pocket {
+    display: block;
+    padding: 0 var(--gut);
+    border-bottom: 1px solid var(--line);
+  }
+  .pocket summary {
+    padding: 13px 0;
+    font-weight: 550;
+  }
+  .pocket nav {
+    padding-bottom: 20px;
+  }
+  .pocket li {
+    margin-left: -12px;
+  }
+  main {
+    max-width: none;
+    padding-top: 30px;
+  }
+}
+@media (max-width: 420px) {
+  .logo b {
+    display: none;
+  }
+}

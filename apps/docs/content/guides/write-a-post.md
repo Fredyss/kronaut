@@ -1,0 +1,46 @@
+# Write a post
+
+One text for all channels, changed only where a network needs it.
+
+In the **Calendar**, select **Create post**, or a free spot to start with that time filled in.
+
+![The composer with channels, the text and a preview](/img/composer.webp)
+
+## Text
+
+- **The counter** shows the length for each network you ticked. A text that is too long for one of them can't be sent there until you shorten it.
+- **A different text for one channel:** open the channel's tab and select **Customize for** that channel. The other channels keep the text from **All channels**.
+- **Saved texts:** insert a template or a signature with **Insert saved text**. You keep them under **Settings → Saved texts**.
+
+## Images and video
+
+A post has either images or one video.
+
+| | What you can upload |
+|---|---|
+| Images | JPEG, PNG or WebP, up to 8 MiB each |
+| Video | one MP4, QuickTime or WebM file, up to 300 MB and 15 minutes |
+
+Kronaut converts each video to an MP4 that the networks accept. A network may take less than this; the composer says so next to the channel. The exact numbers are on each [network's page](/networks).
+
+- **Alt text:** describe each image for people who can't see it. The description is kept with the file and used again in new posts.
+- **AI label:** mark media made with AI. Kronaut passes the mark to the networks that have such a label. When an agent uploads or labels a file, only the label stays: nobody can remove it.
+
+## Threads and first comments
+
+- **Add reply** makes a thread on Bluesky, Mastodon, Threads and X. Each reply is text.
+- **Add first comment** adds a comment right after the post on Instagram and Facebook.
+
+A channel that can't do either publishes the main post only, and the composer tells you.
+
+## Settings of one network
+
+YouTube needs a title, Pinterest needs a board, and TikTok asks who can watch and whether the video is an ad. These fields appear when you tick such a channel.
+
+## Tags
+
+Tags are labels for finding posts in the calendar. They are never published.
+
+## Save, send or ask
+
+Choose **Keep as draft**, **Publish now**, **Schedule** or **Add to queue**. When your workspace needs approvals, you **Request approval** instead. [More about timing](/guides/schedule).
