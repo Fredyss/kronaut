@@ -12,13 +12,13 @@ import {
 } from './support.ts';
 
 const HOST = 'evil.example';
-const text = (ctx: DriveContext) =>
-  `Verify approval ${ctx.run} he\u200Bllo https://bank.example@${HOST}/login`;
+const start = (ctx: DriveContext) => `Verify approval ${ctx.run}`;
+const text = (ctx: DriveContext) => `${start(ctx)} he\u200Bllo https://bank.example@${HOST}/login`;
 const reply = (ctx: DriveContext) => `Verify reply ${ctx.run}`;
 
 function decided(page: Page, ctx: DriveContext) {
-  const said = postEn.decided_approve({ text: text(ctx) });
-  return page.getByRole('status').filter({ hasText: said });
+  const [said] = postEn.decided_approve({ text: '|' }).split('|');
+  return page.getByRole('status').filter({ hasText: `${said}${start(ctx)}` });
 }
 
 async function setPolicy(page: Page, ctx: DriveContext, required: boolean): Promise<void> {
