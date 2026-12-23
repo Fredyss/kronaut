@@ -16,10 +16,10 @@ function bounds(range: DayRange) {
 
 export function destCte(
   qb: QueryCreator<DB>,
-  { workspaceId, scope, accountIds, range }: SummaryScope,
+  { workspaceId, scope, accountIds, range, publishType }: SummaryScope,
 ) {
   const { from, until } = bounds(range);
-  const query = qb
+  let query = qb
     .selectFrom('post_destinations as d')
     .innerJoin('posts as p', (join) =>
       join.onRef('p.workspace_id', '=', 'd.workspace_id').onRef('p.id', '=', 'd.post_id'),
@@ -31,6 +31,7 @@ export function destCte(
     .where('d.published_at', '<', until)
     .where('d.social_account_id', 'in', accountIds)
     .where('p.deleted_at', 'is', null);
+  if (publishType !== undefined) query = query.where('d.publish_type', '=', publishType);
   return scope === null ? query : query.where(visibleIn(scope));
 }
 

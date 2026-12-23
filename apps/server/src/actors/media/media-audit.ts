@@ -13,7 +13,7 @@ export interface AssetTarget {
 }
 
 export interface MediaRecorder {
-  readonly actor: AuditActor | Awaited<ReturnType<typeof workerActor>>;
+  readonly actor: AuditActor;
   readonly requestId: string | null;
 }
 
