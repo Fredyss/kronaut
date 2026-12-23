@@ -192,9 +192,13 @@ export async function enqueueShortLinks(trx: TenantDb, destination: DestinationJ
   `.execute(trx);
 }
 
+export const SECURITY_NOTICES = ['password_changed', 'wrong_codes', 'codes_switched_off'] as const;
+
+export type SecurityNotice = (typeof SECURITY_NOTICES)[number];
+
 export interface SecurityNoticeJob {
   readonly userId: string;
-  readonly notice: 'password_changed';
+  readonly notice: SecurityNotice;
   readonly queuedAt: string;
 }
 
@@ -210,7 +214,7 @@ export async function enqueueSecurityNotice(trx: TenantDb, job: SecurityNoticeJo
     select graphile_worker.add_job(${JOBS.securityNotice}, ${securityNoticePayload(job)}::json,
       queue_name := ${SECURITY_NOTICE_QUEUE},
       max_attempts := ${SECURITY_NOTICE_ATTEMPTS},
-      job_key := ${`security-notice:${job.userId}`},
+      job_key := ${`security-notice:${job.userId}:${job.notice}`},
       job_key_mode := 'replace')
   `.execute(trx);
 }

@@ -16,10 +16,13 @@ import { checkPassword, hashPassword } from './password.ts';
 import {
   actorOf,
   LOCKED_OUT,
-  lockSession,
+  lockForSession,
   markReauthenticated,
+  type Proof,
   recordFailure,
-  verifyCurrentPassword,
+  SessionCode,
+  verifyProof,
+  wrongProof,
 } from './reauth.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
 import { revokeOtherSessions } from './session.ts';
@@ -33,25 +36,25 @@ const passwordChangeRoute = defineRoute({
   body: z.object({
     currentPassword: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
     newPassword: z.string().max(LOGIN_PASSWORD_MAX_LENGTH),
+    code: SessionCode,
   }),
   response: z.undefined(),
   status: 204,
   idempotency: false,
   summary: 'Change my password',
   description:
-    'Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. Accounts with two-factor sign-in are refused (422 `two_factor_unavailable`) until a second-factor check exists. A wrong current password is 422 and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).',
+    'Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).',
   tags: ['auth'],
 });
 
-const TWO_FACTOR =
-  'Changing the password is not available yet for accounts with two-factor sign-in.';
-
-interface Passwords {
-  readonly currentPassword: string;
+interface Change {
+  readonly proof: Proof;
   readonly newPassword: string;
 }
 
-type Outcome = 'changed' | 'incorrect' | 'two_factor_unavailable' | 'revoked';
+type Outcome =
+  | { readonly kind: 'changed' | 'revoked' }
+  | { readonly kind: 'incorrect'; readonly message: string };
 
 function unprocessable(path: string, code: string, message: string): HttpError {
   return new HttpError('unprocessable', message, { details: [{ path, code }] });
@@ -91,19 +94,19 @@ async function change(
   deps: AuthDeps,
   ctx: RequestContext,
   session: SessionInfo,
-  body: Passwords,
+  { proof, newPassword }: Change,
 ): Promise<Outcome> {
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    await lockSession(trx, session);
-    const { failure, stored } = await verifyCurrentPassword(trx, session, body.currentPassword);
+    const account = await lockForSession(trx, session);
+    const failure = await verifyProof(trx, ctx, deps, { account, proof });
+    const stored = account.passwordHash;
     if (failure !== null || stored === null) {
-      const twoFactor = failure === 'two_factor_unavailable';
-      const reason = twoFactor ? failure : 'password_change';
-      if (await recordFailure(trx, ctx, session, reason)) return 'revoked';
-      return twoFactor ? failure : 'incorrect';
+      const reason = failure === 'code' ? 'invalid_code' : 'password_change';
+      if (await recordFailure(trx, ctx, session, reason)) return { kind: 'revoked' };
+      return { kind: 'incorrect', message: wrongProof(account) };
     }
-    await setPassword(trx, ctx, session, { stored, password: body.newPassword });
-    return 'changed';
+    await setPassword(trx, ctx, session, { stored, password: newPassword });
+    return { kind: 'changed' };
   });
 }
 
@@ -114,13 +117,14 @@ export function passwordChangeRoutes(deps: AuthDeps): BoundRoute[] {
       if (problem !== null) {
         throw unprocessable('body.newPassword', problem, 'The password does not meet the policy.');
       }
-      const outcome = await change(deps, ctx, requireSession(ctx), body);
-      if (outcome === 'revoked') throw new HttpError('unauthenticated', LOCKED_OUT);
-      if (outcome === 'two_factor_unavailable') {
-        throw unprocessable('body.currentPassword', outcome, TWO_FACTOR);
-      }
-      if (outcome === 'incorrect') {
-        throw unprocessable('body.currentPassword', 'incorrect', 'The password is incorrect.');
+      const { currentPassword: password, newPassword, code } = body;
+      const outcome = await change(deps, ctx, requireSession(ctx), {
+        proof: { password, code },
+        newPassword,
+      });
+      if (outcome.kind === 'revoked') throw new HttpError('unauthenticated', LOCKED_OUT);
+      if (outcome.kind === 'incorrect') {
+        throw unprocessable('body.currentPassword', 'incorrect', outcome.message);
       }
       return { body: undefined };
     }),

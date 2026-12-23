@@ -39,6 +39,7 @@ const CREDENTIAL_READERS = new Set([
   'server/records/analytics',
   'server/records/short-links',
   'server/identity/webhooks',
+  'server/identity/auth',
   'server/actors/meta',
   'server/actors/cli',
 ]);

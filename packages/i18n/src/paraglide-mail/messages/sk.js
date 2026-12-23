@@ -1,8 +1,15 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Codes_Off_Notice_BodyInputs */
+/** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
+/** @typedef {{}} Codes_Off_Notice_SubjectInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
+/** @typedef {{}} Meta_Status_NoneInputs */
+/** @typedef {{}} Meta_Status_ReceivedInputs */
+/** @typedef {{}} Meta_Status_UnknownInputs */
 /** @typedef {{}} Password_Notice_BodyInputs */
 /** @typedef {{}} Password_Notice_ExpectedInputs */
 /** @typedef {{}} Password_Notice_SubjectInputs */
@@ -14,7 +21,24 @@
 /** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
 /** @typedef {{}} Review_Invite_PrivateInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
+/** @typedef {{}} Wrong_Codes_Notice_BodyInputs */
+/** @typedef {{}} Wrong_Codes_Notice_ExpectedInputs */
+/** @typedef {{}} Wrong_Codes_Notice_SubjectInputs */
+/** @typedef {{}} Wrong_Codes_Notice_UnexpectedInputs */
+import * as __paraglideRegistry from "../registry.js"
 
+
+export const codes_off_notice_body = /** @type {(inputs: Codes_Off_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Po 100 nesprávnych kódoch za sebou Kronaut tento druh prihlasovacieho kódu pre váš účet vypol.`)
+};
+
+export const codes_off_notice_expected = /** @type {(inputs: Codes_Off_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Znova ho zapnete, keď sa prihlásite druhým spôsobom: kódom z overovacej aplikácie alebo záložným kódom. Ak nefunguje ani jeden, obráťte sa na správcu tohto Kronautu.`)
+};
+
+export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prihlasovacie kódy k vášmu účtu Kronaut sú vypnuté`)
+};
 
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Tento e-mail vám posielame, lebo patríte do pracovného priestoru ${i?.workspace} v Kronaute.`)
@@ -30,6 +54,26 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Príspevok: ${i?.excerpt}`)
+};
+
+export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Hotovo. Kronaut vymazal údaje z ${i?.count} kanála.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Hotovo. Kronaut vymazal údaje z ${i?.count} kanálov.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Hotovo. Kronaut vymazal údaje z ${i?.count} kanála.`);
+	return /** @type {LocalizedString} */ (`Hotovo. Kronaut vymazal údaje z ${i?.count} kanálov.`)
+};
+
+export const meta_status_none = /** @type {(inputs: Meta_Status_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut nenašiel žiadny kanál prepojený s týmto účtom Meta. Kanál pripojený pred zavedením tejto funkcie sa nedá priradiť: vlastník pracovného priestoru ho môže odpojiť alebo raz znova pripojiť.`)
+};
+
+export const meta_status_received = /** @type {(inputs: Meta_Status_ReceivedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut prijal vašu žiadosť a maže vaše údaje.`)
+};
+
+export const meta_status_unknown = /** @type {(inputs: Meta_Status_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Neznámy potvrdzovací kód.`)
 };
 
 export const password_notice_body = /** @type {(inputs: Password_Notice_BodyInputs) => LocalizedString} */ () => {
@@ -74,4 +118,20 @@ export const review_invite_private = /** @type {(inputs: Review_Invite_PrivateIn
 
 export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Príspevky z ${i?.workspace} čakajú na vašu kontrolu`)
+};
+
+export const wrong_codes_notice_body = /** @type {(inputs: Wrong_Codes_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Niekto zadal správne heslo k vášmu účtu Kronaut a potom päťkrát za sebou nesprávny prihlasovací kód.`)
+};
+
+export const wrong_codes_notice_expected = /** @type {(inputs: Wrong_Codes_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to boli vy, nemusíte robiť nič. Skontrolujte, či má váš telefón správny čas.`)
+};
+
+export const wrong_codes_notice_subject = /** @type {(inputs: Wrong_Codes_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nesprávne prihlasovacie kódy k vášmu účtu Kronaut`)
+};
+
+export const wrong_codes_notice_unexpected = /** @type {(inputs: Wrong_Codes_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, niekto pozná vaše heslo. Hneď si ho zmeňte v nastaveniach účtu alebo požiadajte správcu tohto Kronautu o odkaz na nové heslo.`)
 };

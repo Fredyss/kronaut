@@ -40,6 +40,7 @@ import { profileRoutes } from './identity/auth/profile-routes.ts';
 import { reauthRoutes } from './identity/auth/reauth.ts';
 import { authRoutes } from './identity/auth/routes.ts';
 import { guardSession } from './identity/auth/session-guard.ts';
+import { signInRoutes } from './identity/auth/sign-in.ts';
 import { webhookRoutes } from './identity/webhooks/endpoints/endpoint-routes.ts';
 import type { CronTask } from './infrastructure/jobs/cron-tasks.ts';
 import { policyRoutes } from './policy/approval-policy/policy-routes.ts';
@@ -109,12 +110,14 @@ export function apiRoutes({
   const origin = new URL(http.publicBaseUrl).origin;
   const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
     endCover(trx, ctx, workspaceId, { kind: 'grant', grantId });
+  const auth = { ...http, keyring };
   const routes = [
     ...systemRoutes(http),
-    ...authRoutes(http),
-    ...reauthRoutes(http),
-    ...profileRoutes(http),
-    ...passwordChangeRoutes(http),
+    ...authRoutes(auth),
+    ...signInRoutes(auth),
+    ...reauthRoutes(auth),
+    ...profileRoutes(auth),
+    ...passwordChangeRoutes(auth),
     ...mediaRoutes({ store, signer, clock: http.clock }),
     ...libraryRoutes({ signer }),
     ...uploadRoutes({ staging }),

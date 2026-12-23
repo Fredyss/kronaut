@@ -8,9 +8,9 @@ import {
   type WriteKey,
   type WriteRequest,
 } from '../../base/api/write-key.ts';
-import { m } from '../../base/locale/i18n.ts';
 import type { TiktokConsent } from '../../base/providers/tiktok/consent.ts';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
+import type { Proof } from '../../records/auth/second-factor.ts';
 import { denyCode, refreshApproval } from './queries.ts';
 
 export interface PostScope {
@@ -72,9 +72,9 @@ export function useDecide(scope: PostScope, requestId: string) {
       },
     });
   };
-  const confirm = (password: string) => {
+  const confirm = (proof: Proof) => {
     if (waiting === null) return;
-    reauth.mutate(password, {
+    reauth.mutate(proof, {
       onSuccess: () => {
         setWaiting(null);
         reauth.reset();
@@ -91,7 +91,7 @@ export function useDecide(scope: PostScope, requestId: string) {
       ? null
       : {
           pending: reauth.isPending,
-          error: reauth.error === null ? null : m.approval_reauth_failed(),
+          failed: reauth.error !== null,
           confirm,
           close,
         };

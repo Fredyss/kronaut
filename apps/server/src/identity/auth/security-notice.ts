@@ -8,15 +8,22 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { deferSecurityNotice, type SecurityNoticeJob } from '../../infrastructure/jobs/jobs.ts';
+import {
+  deferSecurityNotice,
+  SECURITY_NOTICES,
+  type SecurityNotice,
+  type SecurityNoticeJob,
+} from '../../infrastructure/jobs/jobs.ts';
 
 const CATALOGS = { en, sk, cs } as const;
+type Catalog = (typeof CATALOGS)[keyof typeof CATALOGS];
+
 const MAX_AGE = { hours: 24 } as const;
 const PAUSE_DELAY = { minutes: 15 } as const;
 
 const PayloadSchema = z.object({
   userId: z.uuid(),
-  notice: z.literal('password_changed'),
+  notice: z.enum(SECURITY_NOTICES),
   queuedAt: z.iso.datetime({ offset: true }),
 });
 
@@ -31,22 +38,45 @@ interface Recipient {
   readonly locale: string;
 }
 
-function catalogFor(locale: string) {
+function catalogFor(locale: string): Catalog {
   return Object.hasOwn(CATALOGS, locale) ? CATALOGS[locale as keyof typeof CATALOGS] : en;
 }
 
-function passwordChangedMessage({ email, locale }: Recipient): MailMessage {
-  const messages = catalogFor(locale);
-  const paragraphs = [
-    messages.password_notice_body({}),
-    messages.password_notice_expected({}),
-    messages.password_notice_unexpected({}),
-  ];
-  return {
-    to: email,
+interface NoticeText {
+  readonly subject: string;
+  readonly paragraphs: readonly string[];
+}
+
+const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>> = {
+  password_changed: (messages) => ({
     subject: messages.password_notice_subject({}),
-    text: `${paragraphs.join('\n\n')}\n`,
-  };
+    paragraphs: [
+      messages.password_notice_body({}),
+      messages.password_notice_expected({}),
+      messages.password_notice_unexpected({}),
+    ],
+  }),
+  wrong_codes: (messages) => ({
+    subject: messages.wrong_codes_notice_subject({}),
+    paragraphs: [
+      messages.wrong_codes_notice_body({}),
+      messages.wrong_codes_notice_expected({}),
+      messages.wrong_codes_notice_unexpected({}),
+    ],
+  }),
+  codes_switched_off: (messages) => ({
+    subject: messages.codes_off_notice_subject({}),
+    paragraphs: [
+      messages.codes_off_notice_body({}),
+      messages.codes_off_notice_expected({}),
+      messages.wrong_codes_notice_unexpected({}),
+    ],
+  }),
+};
+
+function noticeMessage(notice: SecurityNotice, { email, locale }: Recipient): MailMessage {
+  const { subject, paragraphs } = TEXTS[notice](catalogFor(locale));
+  return { to: email, subject, text: `${paragraphs.join('\n\n')}\n` };
 }
 
 function isExpired(job: SecurityNoticeJob, now: Temporal.Instant): boolean {
@@ -89,7 +119,7 @@ async function send(deps: SecurityNoticeDeps, mailer: Mailer, job: SecurityNotic
   }
   const to = await recipient(deps.db, job.userId);
   if (to === null) return 'skipped';
-  const result = await mailer.send(passwordChangedMessage(to));
+  const result = await mailer.send(noticeMessage(job.notice, to));
   if (result === 'rejected') deps.logger.warn(ids, 'security notice rejected');
   return result;
 }

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createKeyring, type Keyring } from '@kronaut/credentials';
 import type { Database } from '@kronaut/db';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -30,7 +31,7 @@ const unusedDb: Database = {
 const MEDIA = new URL('https://media.example.test');
 
 function app(web: boolean) {
-  const deps: HttpDeps = {
+  const deps: HttpDeps & { readonly keyring: Keyring } = {
     db: unusedDb,
     keys: deriveHttpKeys(randomBytes(32)),
     logger: pino({ level: 'silent' }),
@@ -39,6 +40,7 @@ function app(web: boolean) {
     readiness: async () => true,
     authenticate,
     guardSession,
+    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
     ...(web ? { web: loadWebApp(root, MEDIA) } : {}),
   };
   return createHttpApp(deps, [...systemRoutes(deps), ...authRoutes(deps)]);

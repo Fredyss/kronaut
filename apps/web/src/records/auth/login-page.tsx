@@ -11,13 +11,14 @@ import {
 } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import type { FormEvent } from 'react';
+import { type FormEvent, lazy, Suspense, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode } from '../../base/api/errors.ts';
 import { ME_KEY } from '../../base/api/me.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { AuthLayout } from './auth-layout.tsx';
+import type { CodeRequest } from './code-step.tsx';
 import { safeNext } from './next.ts';
 
 export interface LoginSearch {
@@ -26,6 +27,9 @@ export interface LoginSearch {
 }
 
 const route = getRouteApi('/login');
+const CodeStep = lazy(() =>
+  import('./code-step.tsx').then((module) => ({ default: module.CodeStep })),
+);
 
 function notice(reason: LoginSearch['reason']): string | null {
   if (reason === 'expired') return m.login_session_expired();
@@ -33,17 +37,22 @@ function notice(reason: LoginSearch['reason']): string | null {
   return null;
 }
 
-export function LoginPage() {
-  const { next, reason } = route.useSearch();
+interface PasswordStepProps {
+  readonly info: string | null;
+  onSignedIn(): Promise<void>;
+  onCodeRequired(request: CodeRequest): void;
+}
+
+function PasswordStep({ info, onSignedIn, onCodeRequired }: PasswordStepProps) {
   const client = useApiClient();
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const login = useMutation({
-    mutationFn: (body: { email: string; password: string }) => authLogin({ client, body }),
+    gcTime: 0,
+    mutationFn: async (body: { email: string; password: string }) =>
+      (await authLogin({ client, body })).data,
     meta: { authAttempt: true },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ME_KEY });
-      await navigate({ href: safeNext(next), replace: true });
+    onSuccess: async (answer) => {
+      if (answer.status === 'code_required') onCodeRequired(answer);
+      else await onSignedIn();
     },
   });
 
@@ -56,46 +65,75 @@ export function LoginPage() {
     });
   };
 
-  const info = notice(reason);
+  return (
+    <form className="flex flex-col gap-5" onSubmit={submit}>
+      {info === null ? null : (
+        <p role="status" className="rounded-md bg-secondary px-3 py-2 text-sm">
+          {info}
+        </p>
+      )}
+      {login.error === null ? null : (
+        <p role="alert" className="text-destructive text-sm">
+          {apiErrorMessage(errorCode(login.error))}
+        </p>
+      )}
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="login-email">{m.login_email()}</Label>
+        <Input id="login-email" name="email" type="email" autoComplete="username" required />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="login-password">{m.login_password()}</Label>
+        <Input
+          id="login-password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+      </div>
+      <Button type="submit" disabled={login.isPending}>
+        {login.isPending ? m.login_submitting() : m.login_submit()}
+      </Button>
+    </form>
+  );
+}
+
+export function LoginPage() {
+  const { next, reason } = route.useSearch();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [request, setRequest] = useState<CodeRequest | null>(null);
+  const [info, setInfo] = useState(() => notice(reason));
+  const signedIn = async () => {
+    await queryClient.invalidateQueries({ queryKey: ME_KEY });
+    await navigate({ href: safeNext(next), replace: true });
+  };
+  const toPassword = (text: string | null) => {
+    setInfo(text);
+    setRequest(null);
+  };
   return (
     <AuthLayout>
       <Card>
         <CardHeader>
           <CardTitle>
-            <h1>{m.login_title()}</h1>
+            <h1>{request === null ? m.login_title() : m.login_code_title()}</h1>
           </CardTitle>
-          <CardDescription>{m.login_subtitle()}</CardDescription>
+          {request === null ? <CardDescription>{m.login_subtitle()}</CardDescription> : null}
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-5" onSubmit={submit}>
-            {info === null ? null : (
-              <p role="status" className="rounded-md bg-secondary px-3 py-2 text-sm">
-                {info}
-              </p>
-            )}
-            {login.error === null ? null : (
-              <p role="alert" className="text-destructive text-sm">
-                {apiErrorMessage(errorCode(login.error))}
-              </p>
-            )}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="login-email">{m.login_email()}</Label>
-              <Input id="login-email" name="email" type="email" autoComplete="username" required />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="login-password">{m.login_password()}</Label>
-              <Input
-                id="login-password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
+          {request === null ? (
+            <PasswordStep info={info} onSignedIn={signedIn} onCodeRequired={setRequest} />
+          ) : (
+            <Suspense fallback={<p className="text-muted-foreground text-sm">{m.loading()}</p>}>
+              <CodeStep
+                request={request}
+                onSignedIn={signedIn}
+                onExpired={() => toPassword(m.login_code_expired())}
+                onBack={() => toPassword(null)}
               />
-            </div>
-            <Button type="submit" disabled={login.isPending}>
-              {login.isPending ? m.login_submitting() : m.login_submit()}
-            </Button>
-          </form>
+            </Suspense>
+          )}
         </CardContent>
       </Card>
     </AuthLayout>

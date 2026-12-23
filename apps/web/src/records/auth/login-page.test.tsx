@@ -43,7 +43,7 @@ describe('login', () => {
         calls.push(`${request.method} ${path}`);
         if (path === '/v1/auth/login') {
           signedIn = true;
-          return Response.json({ userId: 'usr_1' });
+          return Response.json({ status: 'signed_in', userId: 'usr_1' });
         }
         const body = signedIn ? SIGNED_IN[path] : undefined;
         if (body !== undefined) return Response.json(body);

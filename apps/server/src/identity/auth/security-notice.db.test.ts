@@ -245,6 +245,30 @@ describe('what sends a password notice (AUTH-05)', () => {
   });
 });
 
+describe('what a notice about codes says (AUTH-06)', () => {
+  it.each([
+    ['en', en],
+    ['sk', sk],
+    ['cs', cs],
+  ])('mails wrong and switched-off codes apart, in %s', async (locale, messages) => {
+    const who = await person(locale);
+    await enqueue({ ...notice(who), notice: 'wrong_codes' });
+    await enqueue({ ...notice(who), notice: 'codes_switched_off' });
+    await enqueue(notice(who));
+    expect(await queued()).toHaveLength(3);
+    await work();
+    expect(sent.map(({ to }) => to)).toEqual([who.email, who.email, who.email]);
+    expect(sent.map(({ subject }) => subject).sort()).toEqual(
+      [
+        messages.wrong_codes_notice_subject({}),
+        messages.codes_off_notice_subject({}),
+        messages.password_notice_subject({}),
+      ].sort(),
+    );
+    for (const { text } of sent) expect(text).not.toMatch(/https?:|@|#/);
+  });
+});
+
 describe('what becomes of a notice (AUTH-05)', () => {
   it('ends quietly when mail is not set up, and both changes still work', async () => {
     const who = await person();
