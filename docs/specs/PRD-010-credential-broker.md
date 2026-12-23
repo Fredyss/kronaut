@@ -204,7 +204,7 @@ The worker renews the lease while it waits, at most until the action's deadline.
 
 `destination_sends` is a tenant table with one row for each part of a destination, the main post and every thread item or comment:
 
-`workspace_id, destination_id, position` (key), `social_account_id`, `provider`, `publish_type`, `settings`, `media` (ids and SHA-256), `content_hash`, `frozen_at`, `rendered_text`, `rendered_sha256`, `provider_state`, `state`, `basis`, `refusal`, `run_id`, `send_id`, `attempt_id`, `opened_at`, `settled_at`, `remote_id`, `remote_url`, `anchor`.
+`workspace_id, destination_id, position` (key), `social_account_id`, `provider`, `publish_type`, `settings`, `media` (ids and SHA-256), `content_hash`, `frozen_at`, `rendered_text`, `rendered_sha256`, `provider_state`, `state`, `basis`, `refusal`, `repeated`, `run_id`, `send_id`, `attempt_id`, `opened_at`, `settled_at`, `remote_id`, `remote_url`, `anchor`.
 
 | State | Meaning | May a `public` step start? |
 | --- | --- | --- |
@@ -214,10 +214,11 @@ The worker renews the lease while it waits, at most until the action's deadline.
 
 - `basis` says why a row is `ready`: `new`, `refused` or `absent`. `refusal` keeps the error's kind, code, message and retry time, so a retry can be planned from the record alone.
 - **One run at a time writes:** a run puts its `run_id` on a `ready` row when it starts, and on an `open` one only when it repeats that send. Each later write of that run, working state included, needs the same `run_id`, and after a send the same `send_id`. The app picks the attempt id, so that never serves as proof. Only one run per destination is alive at a time.
-- **A repeat waits outside the record.** Until its write-ahead commits, the broker keeps its new text, hash, settings, media and working state apart from those of the open send, in `destination_send_repeats`, with the same key and the run's `run_id`. The write-ahead swaps them in together with the new `send_id`. If the repeat ends before that, they are dropped, so a check still asks about the send that happened.
+- **A repeat waits outside the record.** Until its write-ahead commits, the broker keeps its new text, hash, settings, media and working state apart from those of the open send, in `destination_send_repeats`, bound to the confirmed `send_id` and the new content hash. The write-ahead swaps them in together with the new `send_id`. A run that stops before it because the network is still processing leaves them, and the next run with the same `send_id` and hash takes them over. When either differs, or the repeat is withdrawn or given up, they are dropped. So a check still asks about the send that happened.
+- **A repeated part never becomes `ready` again.** The write-ahead of a repeat sets `repeated` for good, because the send before it may be live whatever happens to this one. When the repeat is refused or found absent, the record stays `open` with a new `send_id`, and `refusal` says why. Another send needs a person's new confirmation.
 - **It has no foreign key to the destination,** only to the workspace. Deleting a post and making it again under the same id doesn't make its record forget.
 - **It belongs to one channel.** When the destination names another channel, provider or type than the record, an `open` or `confirmed` record, or a `ready` one with the basis `absent`, refuses every send and every check, and stays as it is. A `ready` one with `new` or `refused` takes over the new channel, with new text and empty working state, in one write.
-- **Only the broker's own evidence makes an `open` row `ready` again:** a clear refusal (`permanent`, or `transient` and `rate_limited` for an answer on the call's refusal list), or a check that found the post absent under the manifest's `verify` rules. The app's `Witnessed` types stay, and the broker's answer becomes one of their sources.
+- **Only the broker's own evidence makes an `open` row `ready` again:** a clear refusal (`permanent`, or `transient` and `rate_limited` for an answer on the call's refusal list), or a check that found the post absent under the manifest's `verify` rules. The app's `Witnessed` types stay, and the broker's answer becomes one of their sources. A record with `repeated` is the exception above.
 - **The network's working state** (upload sessions, container ids, record keys) moves here from `post_destinations.provider_state`. It is cleared when a part is confirmed, when the content changes, and, on a `ready` row, when the destination is scheduled anew.
 - **A chain** sends a part only when the record of the part before it is `confirmed`, and replies to the id in that record.
 
@@ -257,7 +258,7 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | The network accepts | `confirmed` with id and link | published, or on to the next part |
 | It names an existing post as the duplicate | `confirmed` with that id | published |
 | It reports a duplicate without an id | stays `open` | `verifying` |
-| It clearly refuses, as defined above | `ready`, `refused` | retry or failed, as today |
+| It clearly refuses, as defined above, and the part was never repeated | `ready`, `refused` | retry or failed, as today |
 | It refuses for the token or the app after the `public` step | stays `open`; the channel or app is flagged | `unconfirmed`, as today |
 | Timeout, cut connection, unreadable answer, a server error off the list | stays `open` | `verifying` |
 | It is still processing, before a `public` step | stays `ready`, working state kept | `retry_wait/provider_processing`, not counted, with the give-up time as today |
@@ -280,6 +281,8 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | The content changed, record `open` | unchanged | `unknown`, unless the confirmed `send_id` is passed; then it sends the new content |
 | A repeat with the right `send_id` | `open` with a new `send_id` | sends once |
 | A repeat with an old or foreign `send_id` | unchanged | `unknown` |
+| A repeat is refused after its write-ahead, or a check finds it absent | `open` with a new `send_id`, never `ready` | `unconfirmed`, with the refusal shown; never retried by itself |
+| A repeat is still processing before its `public` step | stays `open` with the old `send_id`; the prepared content is kept | `retry_wait/provider_processing` with the same confirmation, not `verifying` |
 | A repeat fails before its `public` step | stays `open` with the old `send_id` | retried with the same confirmation; scheduling it by hand asks again |
 | A person marks it published by hand | stays `open` | published by hand; nothing is ever sent for it |
 | The post is deleted during a send | the result is recorded | nothing left to update |
@@ -293,7 +296,8 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | --- | --- | --- |
 | Found, and the destination still has the content that was sent | `confirmed` | published |
 | Found, but the destination has other content by now | stays `open` | `unconfirmed`, never published: the older version is live, and sending the new one needs the confirmation |
-| Absent, where the manifest's rules allow that conclusion | `ready`, `absent` | retry |
+| Absent, where the manifest's rules allow that conclusion, and the part was never repeated | `ready`, `absent` | retry |
+| The same, but the part was repeated | `open` with a new `send_id` | `unconfirmed` |
 | The destination names another channel, provider or type than the record | unchanged, nothing is asked | `unconfirmed` |
 | A repeat started or finished while the check was asking | unchanged by the check | its result is dropped; asked again later |
 | The record's text or working state is missing | stays `open` | counts as not clear, never as absent |
@@ -317,8 +321,8 @@ The first matching line counts for each part. An attempt without an `item_positi
 | Any other attempt with a `public_send_at` | `open` |
 | No attempt with a `public_send_at` | `ready`, `new` |
 
-- The working state goes to the current part's record if that is `open`. A `ready` part starts fresh, so no upload link from before the upgrade is used for a send. The final text and its hash are copied from `destination_items`, so nothing is rendered a second time.
-- Every `open` record gets a new `send_id`, so a person can confirm a repeat. Its hash, settings and media come from the revision named by the attempt's `post_version`, not from the destination's present content. What can't be found stays empty, and a check then counts as not clear.
+- The working state goes to the current part's record if that is `open`. A `ready` part starts fresh, so no upload link from before the upgrade is used for a send. The final text and its hash are copied from `destination_items`, so nothing is rendered a second time. For an `open` part that happens only when the destination's `frozen_post_version` equals the attempt's `post_version`; otherwise the text stays empty.
+- Every `open` record gets a new `send_id`, so a person can confirm a repeat. Its hash, settings and media come from the revision named by the attempt's `post_version`, not from the destination's present content. What can't be found stays empty, and a check then counts as not clear. If the part has more than one attempt that may have been sent, `repeated` is set.
 - A destination that was sent again and not yet published when the app stopped comes out as `open` without a confirmation. It is checked, never sent, and the person is asked once more.
 - An attempt's `verify_absent` proves nothing by itself, because some networks' checks can't rule a post out.
 
@@ -451,7 +455,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 
 - Before slice 1 and after slice 6, on the same machine: start the stack, connect one channel, leave it alone for 10 minutes, then read `docker stats --no-stream` five times a minute apart. The result is the sum of the medians.
 - Both numbers go into the PR, with the machine and image named. The `< 250 MB` in the [architecture README](../architecture/README.md), the "about 350 MB" in the [self-hosting guide](../guides/self-hosting.md) and the container count (5 → 6) are set to what was measured, rounded up to the next 10 MB. The two documents must then say the same.
-- `mem_limit` of the broker starts at the app's 1 GB, because uploads read whole videos. Slice 4 measures the largest allowed video on a network that takes uploads, and sets both limits from it.
+- `mem_limit` of the broker starts at the app's 1 GB, because uploads read whole videos. Slice 4 measures the largest allowed video on a network that takes uploads, and sets both limits from it. The broker caps the media bytes it holds in memory over all runs; a run that finds no room waits before it starts a `public` step, and at its deadline ends as `retry_wait`. The limit is measured at that cap, so parallel videos can't get the broker killed in the middle of other sends.
 - An action without a network call should add at most 10 ms at the 95th percentile. Slice 1 measures it with `ping`, slice 4 with a refused `publish.run`.
 
 ## Permissions and security
@@ -501,7 +505,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 2. The whole [reliability matrix](../reference/reliability-tests.md) passes against the broker, with a kill of the worker and of the broker before and after the write-ahead commit. No case sends twice.
 3. The migration is tested with a part that was checked at least once, and with an old worker still running. A check of an `open` part finds its working state again afterwards, and a person can confirm and repeat it once.
 4. Scheduling a part that may be live asks for the confirmation on every route that schedules. For each such route and MCP tool, a test shows that a key and a connected agent can't give it.
-5. Tests as a misbehaving app: a destination deleted and made again on another channel, one that names another provider, two runs at once with one attempt id, a media file changed before and between two reads, an old confirmation after a restore, a slow check that ends after a repeat, and a repeat that dies before its write-ahead. None sends a second time or opens a secret for another network.
+5. Tests as a misbehaving app: a destination deleted and made again on another channel, one that names another provider, two runs at once with one attempt id, a media file changed before and between two reads, an old confirmation after a restore, a slow check that ends after a repeat, a repeat that dies before its write-ahead, a repeat that is still processing over two runs, and a refused repeat, after which a key's schedule sends nothing. Several videos at once stay under the memory cap. None sends a second time or opens a secret for another network.
 6. If the live proof is already done, it is repeated.
 
 **Slice 5: authenticator codes.** Done when:
