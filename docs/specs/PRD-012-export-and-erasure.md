@@ -155,16 +155,16 @@ A person left without any workspace sees a page that says so, with sign-out and 
 | `publishing` destinations | `cancel_requested_at` is set, so they stop after the current step, as with a normal cancel. Every place that ends such a cancel, the lease reaper included, writes `workspace_deleted` instead of `user_canceled` when the workspace is closed |
 | `verifying` destinations | checked to the end, because that sends nothing |
 | Drafts, and what is blocked, failed, unconfirmed or waiting for a person | stay as they are; none of them goes out by itself |
-| The claim | checks the workspace first and cancels with `workspace_deleted`, so nothing slips out before the job reaches it |
+| The claim | checks the workspace first and cancels with `workspace_deleted`, so nothing slips out before the job reaches it. The write-ahead before a public send also reads, without a lock, that the workspace is open. If it is closed, the run ends like a requested cancel, with `workspace_deleted`, so a run that is still uploading stops there |
 | Feeds that are active | paused with the reason `manual` in the transaction of the request |
 | Series, evergreen, time zone recompute, metrics, emails, webhooks | skipped |
 | Token refresh, network data rules (ADR-0057, ADR-0060), retention, media cleanup | go on, so an undo finds working channels and no deadline is missed |
 
 `sweepCron` and each direct loop over `sweeps.workspaces` must say whether they `skip` or `visit` a closed workspace. The parameter has no default, so a new cron task has to choose. The webhook sweep joins `workspaces` instead.
 
-A run that began before the request must not take the closed workspace for a lost owner, because `schedulerPrincipal` now returns nothing. So series, evergreen and feed runs check inside their transaction that the workspace is open, and otherwise end without changing anything. That check and the request lock the workspace row, the run in shared mode.
+A run that began before the request must not take the closed workspace for a lost owner, because `schedulerPrincipal` now returns nothing. So series, evergreen and feed runs check inside their transaction that the workspace is open, and otherwise end without changing anything. That check is the first lock in the run's transaction and takes the workspace row `FOR SHARE`; the request, the undo and the stop job take the same row first, `FOR NO KEY UPDATE`, before posts and feeds. So neither waits for the other in a circle.
 
-**Undo** clears the date, writes `workspace.deletion_undone` and opens the workspace. Keys, agents and links work again. Canceled posts stay canceled and can go back to draft; the page says how many. Series and evergreen posts go on from their next time. Feeds stay paused until someone resumes them, because a resumed feed posts what it missed, up to 5 items per check. So nothing is published late because of an undo.
+**Undo** clears the date, writes `workspace.deletion_undone` and opens the workspace. Keys, agents and links work again. Canceled posts stay canceled and can go back to draft; the page says how many. Series and evergreen posts go on from their next time. An evergreen post whose own destination was canceled fills no slot on that channel until that destination is back in draft; the page counts these too. Feeds stay paused until someone resumes them, because a resumed feed posts what it missed, up to 5 items per check. So nothing is published late because of an undo.
 
 ### The final delete
 
@@ -217,6 +217,7 @@ It happens at once and can't be undone. One function, `erase_person`, does all o
 | API keys and agents they sponsor, and standing approvals they gave or that belong to those keys | revoked |
 | `security_events` | deleted; one `user.erased` without details is added |
 | `comments.author_name` on their comments | set to null. It holds a copy of the name |
+| `organizations.name` | replaced by the name of its oldest workspace when it equals the person's name. `kronaut user create --owner` puts the owner's name there today; slice 3 makes it use the workspace's name |
 | Audit rows | kept with the bare id, as the issue asks; `ip_prefix` and `ua_hash` of theirs are set to null now instead of after 90 days. Seals don't cover those two. Each workspace they leave gets one `member.erased` |
 | Posts, comments, decisions, approvals, review links they made | stay, with the bare id. They belong to the workspace |
 | `deletion_receipts` | one row of kind `user` |
@@ -344,7 +345,7 @@ The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change 
 **Slice 2: deleting a workspace.** Done when:
 
 1. From the request on, no member, key, agent or reviewer gets in, and no destination is sent, also when the stop job never runs.
-2. An undo on day 6 opens the workspace with working channels, series and evergreen posts still active and feeds paused. Nothing that was missed goes out.
+2. An undo on day 6 opens the workspace with working channels, series still active, evergreen posts still in the pool on every channel where their own destination wasn't canceled, with the usual 30 days between uses, and feeds paused. Nothing that was missed goes out.
 3. After 7 days no table with a `workspace_id` holds a row of it, its files are gone from the disk, another workspace of the same organization is unchanged, and the receipt has the right counts. The test fills every tenant table and fails for one it doesn't know.
 4. The last workspace takes its organization with it, with a second receipt.
 5. The app role can neither delete a workspace directly, nor date a request back, nor undo after 7 days.
