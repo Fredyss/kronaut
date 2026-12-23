@@ -8,8 +8,9 @@
   - [ADR-0028](0028-roles-and-the-approval-flag.md): who may give and take which role, and only an owner gives the right to approve.
   - [ADR-0056](0056-least-privilege-global-tables-third-revision.md): one more lookup function, from an invite link to its invite.
   - [ADR-0084](0084-standing-approval-for-an-api-key.md) and, once accepted, [ADR-0101](0101-standing-approval-for-a-sign-in-agent.md): removing a person ends their keys, connected agents and standing approvals at once, not at each post's claim. Losing only a right is still caught at the claim.
+  - [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): removing a person revokes the review links they made, reading and commenting included. A member who only loses a right keeps that ADR's rule.
   - [ADR-0098](0098-second-factor-sign-in.md): removing a member or taking a right from one needs recent authentication, so it isn't part of that ADR's exemption for taking access away. An invite link is a setup link for a new account that lives longer, and an invited person who must have a second factor sets it up before they join, without waiting for release 2.
-- **Enforced by:** nothing yet. Planned: route tests that an API key, an agent and a restricted admin can't invite or change members, and that an admin can't give or touch owner, admin or approval rights; db tests that a link works once, only for its address and only while its inviter may still give those rights, that joining without a needed second factor fails, that a vote on an open request stops counting when its voter may no longer approve, that a removed person's keys, agents, standing approvals and review links end and don't come back when they are added again, and that a workspace never loses its last owner; TEN-04 to TEN-07 for the new function; the secret canary over the invite link.
+- **Enforced by:** nothing yet. Planned: route tests that an API key, an agent and a restricted admin can't invite or change members, and that an admin can't give or touch owner, admin or approval rights; db tests that a link works once, only for its address and only while its inviter may still give those rights, that joining without a needed second factor fails, that a vote on an open request stops counting when its voter may no longer approve, that a removed person's keys, agents, standing approvals and review links end, that their posts, series, feeds and evergreen posts stop at the removal, that none of it comes back when they are added again, that an admin can't replace or take back an invite they couldn't give, and that a workspace never loses its last owner; TEN-04 to TEN-07 for the new function; the secret canary over the invite link.
 
 ## Decision
 
@@ -25,14 +26,14 @@ An owner or admin invites a person by email. The person opens the link, signs in
 | Invite, change or remove owners, admins and anyone who may approve; give or take the right to approve | yes | no |
 
 - **In a session only,** never by an API key, an agent or an MCP tool (`members:manage` stays never grantable, [ADR-0027](0027-frozen-scope-vocabulary.md)). An admin restricted to some brands or channels manages nobody.
-- **Every change to members needs recent authentication** (the 10 minutes of ADR-0098), removals and withdrawn rights included. Otherwise a stolen session could throw the owners out. Taking back an open invite doesn't need it.
+- **Every change to members needs recent authentication** (the 10 minutes of ADR-0098), removals and withdrawn rights included. Otherwise a stolen session could throw the owners out. Taking back an open invite doesn't need it, but only someone who may give everything the invite holds can do it.
 - **Nobody raises their own rights,** except that an owner may give themselves the right to approve.
 - **A workspace always has an owner.** The last one can't leave, be removed or get a lower role.
 
 **The link**
 
 - **It goes only to the invited address, by mail.** Kronaut never shows it to the person who invites, because they could then make the account themselves and hold two members' votes. Where mail isn't set up, only the operator's command line prints it.
-- **It works for 72 hours** (a tuning value) **and is used up when the person joins.** Only its HMAC is stored. Inviting the same address again ends the older link.
+- **It works for 72 hours** (a tuning value) **and is used up when the person joins.** Only its HMAC is stored. Inviting the same address again ends the older link, and needs the right to give everything the older invite holds too. So an admin can't replace an owner's invite for an approver.
 - **It is checked again when the person joins.** It is dead if it was taken back, or if whoever sent it has left or may no longer give those rights.
 - **Opening it changes nothing,** so a mail scanner can't use it up.
 
@@ -50,10 +51,11 @@ An owner or admin invites a person by email. The person opens the link, signs in
 
 - **Their access ends at once.** Their account stays, with its other workspaces. What they wrote, approved and did stays under their name.
 - **What acts in their name ends for good:** the API keys and agents they sponsor, the standing approvals they gave and the review links they made are revoked. Adding the person again brings none of it back.
-- **Their votes on open approval requests are void,** also if they are added again.
+- **Their votes on open approval requests are void,** also if they are added again. They can't vote on the same request twice, so if it then lacks a vote, someone asks for the approval again.
 - **Posts under a standing approval that ends** go back to draft at once, or are blocked if part of one is live (ADR-0085).
-- **Posts they scheduled themselves stay on the calendar but are blocked at their time,** as today.
-- **The screen says it first.** It shows how many posts, series, feeds, keys and agents will stop, and links to them, so another member can take them over first. Nothing moves to someone else by itself.
+- **Everything else that they, their keys or their agents scheduled stops at once:** scheduled posts, and later parts still waiting, are blocked and show up under what needs attention. Series, feeds and evergreen posts pause. Each stays stopped until a member schedules or resumes it; adding the person again restarts nothing.
+- **Webhooks they set up keep running,** because they belong to the workspace. The screen lists them, so whoever removes the person can turn one off or replace its secret.
+- **The screen says it first.** It shows how many posts, series, feeds, evergreen posts, keys, agents and review links will stop, and links to them, so another member can take them over first. Nothing moves to someone else by itself.
 - **Leaving** by oneself does the same.
 
 **Limits and data:** open invites per workspace and invites per day are capped, so an account can't be used to send spam. The mail has a fixed text; only the names of the workspace and of the person who invites vary, as plain text. An invite's address is deleted 30 days after the invite ends. A hosted plan's member limit is checked when inviting and again when joining ([ADR-0019](0019-entitlements-boundary.md)).

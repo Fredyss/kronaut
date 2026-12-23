@@ -31,7 +31,8 @@ Each part after the main post, a reply in a thread or the first comment, can hav
 | The key expires, or the person who granted the standing approval may no longer approve | is stopped when due (`blocked`) |
 | The standing approval's window ends | still goes out: the window is about the post's planned time (ADR-0084) |
 | The person who approved it leaves or loses the right | still goes out: a given approval stands, as for any scheduled post |
-| The person who scheduled it leaves or loses the right | is stopped when due (`blocked`) |
+| The person who scheduled it, or the sponsor of the key or agent that did, is removed or leaves | is stopped at once (`blocked`, [ADR-0106](0106-team-members-join-by-invite.md)) |
+| The person who scheduled it loses the right, or the key or agent that scheduled a post a person approved is revoked or expires | is stopped when due (`blocked`) |
 | The approval rules get stricter | still goes out if a person approved it; without an approval, or under a standing approval the new rules rule out, it is stopped when due (`blocked`) |
 | The channel is disconnected or needs a new sign-in | is stopped when due (`blocked`). If the channel is connected again before that, it goes out |
 | The main post was deleted on the network | fails when the network refuses it (`failed`) |
@@ -41,7 +42,7 @@ Each part after the main post, a reply in a thread or the first comment, can hav
 
 A stopped or failed part tells the same people as a failed thread does today.
 
-**Sending the rest later.** A member who may schedule can send the remaining parts of a live post, at once or at a set time. If a person approved the post, that approval still covers parts due within 7 days after the main post went live, because the text is unchanged and the main post went out in its approved slot. After that the rest can only be canceled, and the comment written by hand. The remaining delays between the parts stay. A key or agent can send the rest where it can today: in the slot a person approved, or under a standing approval that still holds (ADR-0085). Another time is for people only. If a part may already be live, the person confirms the risk of a duplicate first, as today.
+**Sending the rest later.** A member who may schedule can send the remaining parts of a live post, at once or at a set time. If a person approved the post, that approval still covers parts due within 7 days after the main post went live, because the text is unchanged and the main post went out in its approved slot. After that the rest can only be canceled, and the comment written by hand. The remaining delays between the parts stay. A key or agent can send the rest where it can today: in the slot a person approved, or under a standing approval that still holds (ADR-0085). Another time is for people only. If the post went out under a standing approval alone, a member can't send the rest, because no person approved the text (ADR-0085): the key sends it under a standing approval that still holds, or the rest is canceled and a person writes the comment by hand. If a part may already be live, the person confirms the risk of a duplicate first, as today.
 
 **Editing.** The text and delay of a waiting part can't change once the main post is live, as for every part today. Cancel the rest and write the comment by hand.
 
