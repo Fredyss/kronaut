@@ -11,7 +11,7 @@ import type { HttpClient } from '@kronaut/egress';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import { pino } from 'pino';
-import { expect } from 'vitest';
+import { afterEach, expect } from 'vitest';
 import { activateKey, createKey } from '../../actors/cli/provider-apps.ts';
 import type { AccessGate } from '../../base/http/caller/access.ts';
 import { BASE, createTestInstance, createTestUser, loginAs } from '../../base/http/testing.ts';
@@ -43,6 +43,11 @@ export let admin: string;
 export let editor: string;
 export let viewer: string;
 export const lines: string[] = [];
+
+afterEach(() => {
+  const logged = lines.splice(0).join('\n');
+  for (const secret of ['CANARY_', CODE]) expect(logged).not.toContain(secret);
+});
 
 function createUser(label: string): Promise<string> {
   return createTestUser(db, label);

@@ -14,7 +14,7 @@ import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import tar from 'tar-stream';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   loadCredential,
   saveCredential,
@@ -172,6 +172,13 @@ const logLines: string[] = [];
 const logger = pino({ base: null }, { write: (line: string) => logLines.push(line) });
 const pg = spawnPgTools(dockerLauncher);
 
+function expectNoSecret(haystack: string): void {
+  const encoded = (['latin1', 'base64', 'base64url', 'hex'] as const).map((as) => kek.toString(as));
+  for (const needle of [...encoded, kronautSecret, identity, canary]) {
+    expect(haystack.includes(needle)).toBe(false);
+  }
+}
+
 function importDeps(dbname: string, overrides: Partial<ImportDeps> = {}): ImportDeps {
   return {
     migrationUrl: withDb(test.ownerUrl, dbname),
@@ -300,6 +307,10 @@ beforeAll(async () => {
   }
 });
 
+afterEach(() => {
+  expectNoSecret(logLines.splice(0).join('\n'));
+});
+
 afterAll(async () => {
   await owner?.destroy();
   await app?.destroy();
@@ -328,6 +339,7 @@ describe('kronaut export / import', () => {
 
     const deps = importDeps('restored');
     const result = await importArchive(deps, exported.path, identityFile);
+    expect(logLines.join('\n')).toContain('import complete');
     expect(result.epoch).toBe(sourceEpoch + 1);
 
     const restoredOwner = createDatabase({ connectionString: deps.migrationUrl });
@@ -503,7 +515,7 @@ describe('kronaut export / import', () => {
     expect(await publicTables(deps.migrationUrl)).toBe(0);
   });
 
-  it('keeps keys, secrets, the identity and credential plaintext out of the archive and logs', async () => {
+  it('keeps keys, secrets, the identity and credential plaintext out of the archive', async () => {
     const plain = await decryptAll(exported.path, identity);
     const entries = await untar(plain);
     expect([...entries.keys()]).toEqual([
@@ -514,19 +526,6 @@ describe('kronaut export / import', () => {
     const script = await dumpToSql(entries.get('db.dump') ?? Buffer.alloc(0));
     expect(script).toContain('Survives a restore');
     expect(script).toContain('did:plc:backup');
-    const haystacks = [plain.toString('latin1'), script, logLines.join('\n')];
-    const needles = [
-      kek.toString('latin1'),
-      kek.toString('base64'),
-      kek.toString('base64url'),
-      kek.toString('hex'),
-      kronautSecret,
-      identity,
-      canary,
-    ];
-    expect(logLines.length).toBeGreaterThan(0);
-    for (const haystack of haystacks) {
-      for (const needle of needles) expect(haystack.includes(needle)).toBe(false);
-    }
+    for (const haystack of [plain.toString('latin1'), script]) expectNoSecret(haystack);
   });
 });
