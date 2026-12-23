@@ -25,7 +25,7 @@ export interface Setup {
   readonly setup: string;
 }
 
-export interface Finished {
+interface Finished {
   readonly cookie: string;
   readonly secret: string;
   readonly codes: string[];
