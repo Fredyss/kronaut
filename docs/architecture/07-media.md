@@ -26,6 +26,7 @@
 - **Masters and renditions:**
   - Masters are immutable once ready and identified by sha256, which approval hashes reference.
   - Per-provider renditions (resize, transcode, crop in per-mille) are derived and cached.
+  - A video's poster is stored per video, so two videos that open on the same picture each keep their own.
 - **GC:**
   - originals 30 d after their last reference
   - renditions 7 d after last use

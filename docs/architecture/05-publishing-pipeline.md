@@ -270,6 +270,7 @@ The approval events are written in the transaction that opens or decides the req
 - **Endpoints:** `GET|POST /v1/workspaces/:workspaceId/webhooks`, `PATCH|DELETE …/webhooks/:webhookId`, `POST …/:webhookId/rotate-secret`, `POST …/:webhookId/test` and `GET …/:webhookId/deliveries` (cursor-paged, newest first; no URL, payload or secret). Session only, `webhooks:manage` (owner, admin), never an API key. At most 20 per workspace. An endpoint subscribes to one or more of the 13 events above; `webhook.test` and `post.approval_voided` aren't subscribable.
   - The URL is `https` on port 443 with a host name and no credentials, at most 2048 characters; anything else is 422 `url_invalid`.
   - Create and rotate return the signing secret (`whsec_` + 32 random bytes, base64) once and run without an idempotency key, so the secret never sits in `idempotency_keys`. It is sealed with AAD `endpoint id | workspace id | webhook_endpoint`.
+  - Update keeps its idempotency key, so its response leaves out the URL, which can carry a token; only create, rotate and the list return it.
   - Rotation keeps the replaced secret as `previous_secret` for 24 h; deliveries in that window carry two signatures.
   - `webhook.test` writes one event with empty `data` and one delivery for that endpoint only, at most 10 per endpoint per hour; 409 `endpoint_disabled` on a disabled endpoint.
 - **Sender:** the `webhook_delivery` cron task runs every minute, takes up to 200 rows from `sweep_due_webhook_deliveries` and sends 8 at a time. It sends nothing while publishing is paused.

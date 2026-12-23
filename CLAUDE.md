@@ -96,7 +96,7 @@ Read [Fixing review findings](docs/guides/fixing-review-findings.md) once per se
 - `pnpm verify:launch|doctor|drive <feature>|cleanup`: drive the real app and keep screenshots as proof that a UI change works. Read [Verify the UI](tools/verify/README.md) before claiming one does.
 - Self-hosted stack: [Self-hosting guide](docs/guides/self-hosting.md). Local Postgres only: run `infra/compose/init-secrets.sh`, copy `infra/compose/.env.example` to `.env`, then `docker compose -f infra/compose/compose.yaml up -d postgres`; a host port needs the guide's `compose.override.yaml`.
 - `pnpm licenses:check`: the dependency-license gate. Policy in `tools/licenses/policy.ts`, mirroring [Licensing](docs/architecture/12-licensing.md). `pnpm licenses:notices <file>` writes `THIRD_PARTY_NOTICES`; the Docker build generates it, and it's never committed.
-- `gh` and `git push`: run each as a single command, with no `cd`, `&&` or redirect; anything else stays in the sandbox and fails. Use `--head <branch>` and absolute paths, for example `gh pr create --base main --head <branch> --title "..." --body-file /abs/path.md`.
+- `gh` and `git push`: run each as a single command, with no `cd`, `&&` or redirect; anything else stays in the sandbox and fails. Use `--head <branch>` and give the text inline in single quotes, for example `gh pr create --base main --head <branch> --title '...' --body '...'`. Reading the text from a file (`--body-file`, `--template`, `gh api --input`, `=@file`) is denied, because `gh` runs outside the sandbox and could post any file to this public repo. The rules match the whole command, so a text that names one of these flags is denied too; reword it.
 
 ## Licence
 
