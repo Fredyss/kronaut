@@ -10,6 +10,7 @@ import {
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import {
+  type ItemSnapshot,
   parseSnapshot,
   type ResolvedDestination,
   type RevisionSnapshot,
@@ -58,14 +59,16 @@ export const ReviewerWarningsSchema = RequestWarningsSchema.extend({
     ),
 });
 
-export interface RequestWarnings {
-  readonly member: ContentWarnings & { readonly complete: boolean };
-  readonly reviewer: RequestWarnings['member'] & { readonly settings: boolean };
-}
+type MemberWarnings = ContentWarnings & { readonly complete: boolean };
+type ReviewerWarnings = MemberWarnings & { readonly settings: boolean };
 
 interface Texts {
   readonly content: string[];
   readonly settings: string[];
+}
+
+export interface RequestTexts extends Texts {
+  readonly complete: boolean;
 }
 
 function requestedDestinations(trx: TenantDb, workspaceId: string, requestIds: readonly string[]) {
@@ -122,12 +125,26 @@ function stringsIn(value: unknown): string[] {
   return Object.values(value).flatMap(stringsIn);
 }
 
-function textsOf({ items, destination }: ResolvedDestination): Texts {
+function plainText(doc: unknown, docSchemaV: number): string {
+  return toPlainText(canonicalizeDoc(doc, docSchemaV));
+}
+
+// The signature is read apart from the text, so channels that differ only in it share one text to scan.
+function itemTexts(item: ItemSnapshot, signature: unknown): string[] {
+  const text = plainText(item.doc, item.docSchemaV);
+  const signed = signature !== undefined && item.role === 'main' && text.trim() !== '';
+  return [
+    text,
+    ...(signed ? [plainText(signature, item.docSchemaV)] : []),
+    ...item.media.flatMap((media) => (media.altText === null ? [] : [media.altText])),
+  ];
+}
+
+function textsOf({ variant, destination }: ResolvedDestination): Texts {
   return {
-    content: items.flatMap((item) => [
-      toPlainText(canonicalizeDoc(item.doc, item.docSchemaV)),
-      ...item.media.flatMap((media) => (media.altText === null ? [] : [media.altText])),
-    ]),
+    content: [...variant.items]
+      .sort((a, b) => a.position - b.position)
+      .flatMap((item) => itemTexts(item, destination.signature)),
     settings: stringsIn(destination.settings),
   };
 }
@@ -154,28 +171,34 @@ function readTexts(snapshot: RevisionSnapshot | null, row: DestinationRow): Text
   }
 }
 
-function warningsOf(read: readonly (Texts | null)[]): RequestWarnings {
+function joined(read: readonly (Texts | null)[]): RequestTexts {
   const texts = read.filter((entry) => entry !== null);
-  const complete = texts.length > 0 && texts.length === read.length;
-  const content = texts.flatMap((entry) => entry.content);
-  const settings = texts.flatMap((entry) => entry.settings);
+  return {
+    complete: texts.length > 0 && texts.length === read.length,
+    content: texts.flatMap((entry) => entry.content),
+    settings: texts.flatMap((entry) => entry.settings),
+  };
+}
+
+export function memberWarnings({ complete, content, settings }: RequestTexts): MemberWarnings {
+  return { complete, ...contentWarnings([...content, ...settings]) };
+}
+
+export function reviewerWarnings({ complete, content, settings }: RequestTexts): ReviewerWarnings {
   const unseen = contentWarnings(settings);
   return {
-    member: { complete, ...contentWarnings([...content, ...settings]) },
-    reviewer: {
-      complete,
-      ...contentWarnings(content),
-      settings: isSuspicious(unseen) || unseen.links.length > 0,
-    },
+    complete,
+    ...contentWarnings(content),
+    settings: isSuspicious(unseen) || unseen.links.length > 0,
   };
 }
 
 // Reads the revision each request was opened on, because that is the content its approval binds (ADR-0010).
-export async function loadRequestWarnings(
+export async function loadRequestTexts(
   trx: TenantDb,
   workspaceId: string,
   requestIds: readonly string[],
-): Promise<Map<string, RequestWarnings>> {
+): Promise<Map<string, RequestTexts>> {
   if (requestIds.length === 0) return new Map();
   const destinations = await requestedDestinations(trx, workspaceId, requestIds);
   const revisions = await requestedRevisions(trx, workspaceId, requestIds);
@@ -183,7 +206,7 @@ export async function loadRequestWarnings(
     requestIds.map((id) => {
       const snapshot = snapshotOf(revisions.find((row) => row.id === id)?.snapshot);
       const own = destinations.filter((row) => row.id === id);
-      return [id, warningsOf(own.map((row) => readTexts(snapshot, row)))];
+      return [id, joined(own.map((row) => readTexts(snapshot, row)))];
     }),
   );
 }

@@ -27,7 +27,7 @@ const SCHEME = /^https?:\/\//i;
 const EXTRA_SLASHES = /^[/\\]+/;
 const AUTHORITY = /^(?:\[[\da-f:.]*\](?::\d*)?|[^/?#[\]]*)/i;
 const AFTER_HOST = /[,;()'*!{}|$&+=`]/;
-const TWIN_SCRIPTS = String.raw`\p{sc=Latn}\p{sc=Cyrl}\p{sc=Grek}\p{sc=Armn}\p{sc=Cher}`;
+const TWIN_SCRIPTS = String.raw`\p{sc=Latn}\p{sc=Cyrl}\p{sc=Grek}\p{sc=Armn}\p{sc=Cher}\p{sc=Copt}\p{sc=Lisu}`;
 const SLASH_TWINS = String.raw`\u{2044}\u{2215}\u{2571}\u{29F8}\u{FF0F}`;
 const TEXT_AGAIN = new RegExp(
   String.raw`(?![\p{ASCII}${TWIN_SCRIPTS}${SLASH_TWINS}\p{M}\p{N}\p{Cc}\p{Default_Ignorable_Code_Point}])[^]`,
@@ -39,34 +39,46 @@ const SCRIPT_CHANGE = new RegExp(
   `(?<=[A-Za-z0-9])(?=${OTHER_LETTER})|(?<=${OTHER_LETTER})(?=[A-Za-z0-9])`,
   'gu',
 );
-const SENTENCE_END = '.,;:!?';
+const SENTENCE_END = '.,;:!?\u{3002}\u{FF0E}\u{FF61}';
+const NO_HOST = /(?<!@)@+(?::\d*)?$/;
+const HOST_NEXT = /^@[\p{L}\p{N}[]/u;
+const PATH_NEXT = /^(?:\/|:\d|[?#][\p{L}\p{N}])/u;
 const PORT = /:\d*$/;
 const HOST_RUN = /[\p{L}\p{M}\p{N}_.\u{3002}\u{FF0E}\u{FF61}-]+/gu;
+const STARTS_LATIN = /^[A-Za-z0-9]/;
 const DOT = /[.\u{3002}\u{FF0E}\u{FF61}]/u;
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
-const MASKED = /\[([^[\]\n]{1,500})\]\(\s{0,5}<?(https?:\/\/[^\s)>]+)/giu;
+const MASKED =
+  /\[((?:\\[\s\S]|[^[\]\\]|\[(?:\\[\s\S]|[^[\]\\]){0,100}\]){1,500})\]\(\s{0,5}<?(https?:\/\/[^\s)>]+)/giu;
+const ESCAPED = /\\([!-/:-@[-`{-~])/g;
 const IGNORED = /(?![\t-\r\u{85}])[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
 const IP_HOST = /^(?:\d+\.\d+\.\d+\.\d+|\[.*\])$/;
 const LABEL_MAX = 63;
 const TYPED_MAX = 253;
 
-const FOREIGN_LETTER = /[\p{sc=Cyrl}\p{sc=Grek}\p{sc=Armn}\p{sc=Cher}]/u;
+const TWIN_LETTERS = ['Latn', 'Cyrl', 'Grek', 'Armn', 'Cher', 'Copt', 'Lisu'].map(
+  (script) => new RegExp(String.raw`\p{sc=${script}}`, 'u'),
+);
+const RARE_LETTER = /[\p{sc=Cher}\p{sc=Copt}\p{sc=Lisu}]/u;
 const PHONETIC = /[\u{0250}-\u{02AF}\u{1D00}-\u{1DBF}\u{A720}-\u{A7FF}\u{AB30}-\u{AB6F}]/u;
 const NOT_IN_LABEL = /[^\p{L}\p{M}\p{N}_-]/u;
-const LATIN_TWINS = /^[аеорсухіјѕԁһӏԛԝгпкмтвнοανρτικυε\d-]+$/u;
+const LATIN_TWINS = /^[аеорсухіјѕԁһӏԛԝгпкмтвнοανρτικυεβζημχօոսհյցքզ\d-]+$/u;
+const DOTLESS_I_TLDS = new Set(['tr', 'az']);
 
-function isLookalike(label: string, asciiTld: boolean): boolean {
+function isLookalike(label: string, tld: string): boolean {
   if (NOT_IN_LABEL.test(label) || PHONETIC.test(label)) return true;
   if (label.normalize('NFKC') !== label) return true;
-  if (!FOREIGN_LETTER.test(label)) return false;
-  return /\p{sc=Latn}/u.test(label) || (asciiTld && LATIN_TWINS.test(label));
+  if (label.includes('ı') && !DOTLESS_I_TLDS.has(tld)) return true;
+  if (TWIN_LETTERS.filter((letter) => letter.test(label)).length > 1) return true;
+  if (!/^[a-z0-9-]+$/.test(tld) || /^[\d-]+$/.test(label)) return false;
+  return RARE_LETTER.test(label) || LATIN_TWINS.test(label);
 }
 
 function hostReasons(typed: string): LinkReason[] {
   const labels = typed.split('.').filter((label) => label !== '');
-  const asciiTld = /^[a-z0-9-]+$/.test(labels.at(-1) ?? '');
+  const tld = labels.at(-1) ?? '';
   const reasons: LinkReason[] = [];
-  if (labels.some((label) => isLookalike(label, asciiTld))) reasons.push('lookalike');
+  if (labels.some((label) => isLookalike(label, tld))) reasons.push('lookalike');
   if (labels.some((label) => label.startsWith('xn--'))) reasons.push('encoded');
   return reasons;
 }
@@ -108,7 +120,8 @@ function cutAt(text: string, pattern: RegExp): number {
 function hostEnd(rest: string): number {
   const whole = AUTHORITY.exec(rest)?.[0] ?? '';
   const head = whole.slice(0, cutAt(whole, TEXT_AGAIN));
-  if (head !== whole && endsInTld(trimSentence(head))) return head.length;
+  const host = trimSentence(head).replace(PORT, '');
+  if (head !== whole && (IPV4.test(host) || endsInTld(host))) return head.length;
   return cutAt(whole, AFTER_HOST);
 }
 
@@ -123,10 +136,12 @@ function splitUrl(url: string): UrlParts {
   };
 }
 
-// Browsers skip extra slashes after the scheme, so the link works although it is written wrong.
+// Browsers skip extra slashes after the scheme, and networks end a link before an @ that no host follows, so both work although they are written wrong.
 function readUrl(url: string): LinkHost {
-  const link = readAuthority(splitUrl(url).authority);
-  if (!EXTRA_SLASHES.test(url.replace(SCHEME, ''))) return link;
+  const { authority } = splitUrl(url);
+  const named = authority.replace(NO_HOST, '');
+  const link = readAuthority(named);
+  if (named === authority && !EXTRA_SLASHES.test(url.replace(SCHEME, ''))) return link;
   return { ...link, reasons: [...new Set([...link.reasons, 'malformed' as const])] };
 }
 
@@ -179,10 +194,11 @@ function hostsInRun(run: string): string[] {
 function hostsInWords(words: string): string[] {
   return [...words.matchAll(HOST_RUN)].flatMap((match) => {
     const [run] = match;
-    const before = words[match.index - 1];
-    const after = words[match.index + run.length];
-    if (after === '@' || (before === '@' && after !== '/')) return [];
-    if (IPV4.test(run)) return after === '/' ? [run] : [];
+    const end = match.index + run.length;
+    const after = words.slice(end, end + 3);
+    const opensPath = PATH_NEXT.test(after);
+    if (HOST_NEXT.test(after) || (words[match.index - 1] === '@' && !opensPath)) return [];
+    if (IPV4.test(run)) return opensPath ? [run] : [];
     return hostsInRun(run);
   });
 }
@@ -190,16 +206,17 @@ function hostsInWords(words: string): string[] {
 // A name before an @ is not where the link leads.
 function hostsLinkedByX(text: string): string[] {
   return extractXUrls(text)
-    .filter(({ end }) => text[end] !== '@')
+    .filter(({ end }) => !HOST_NEXT.test(text.slice(end, end + 3)))
     .map(({ url }) => url.replace(SCHEME, ''))
     .map((url) => url.slice(0, cutAt(url, /[/?#:]/)));
 }
 
-// Networks disagree on whether an invisible character ends a link, so hosts are read both ways.
+// Networks disagree on whether an invisible character or a change of script ends a link, so hosts are read both ways.
 function bareHosts(text: string): string[] {
   const readings = [text.replace(IGNORED, ''), text.replace(IGNORED, ' ')];
   return [...new Set(readings)].flatMap((reading) => [
     ...hostsInWords(reading.replace(SCRIPT_CHANGE, ' ')),
+    ...hostsInWords(reading).filter((host) => STARTS_LATIN.test(host)),
     ...hostsLinkedByX(reading),
   ]);
 }
@@ -211,7 +228,7 @@ function withoutWww(host: string): string {
 function maskedHosts(text: string): LinkHost[] {
   return [...text.matchAll(MASKED)].flatMap(([, label = '', url = '']) => {
     const target = readUrl(url);
-    const shown = plainHosts(label).map(({ host }) => withoutWww(host));
+    const shown = plainHosts(label.replace(ESCAPED, '$1')).map(({ host }) => withoutWww(host));
     const differs = shown.some((host) => host !== withoutWww(target.host));
     return differs ? [{ ...target, reasons: ['masked' as const] }] : [];
   });
@@ -222,7 +239,7 @@ function plainHosts(text: string): LinkHost[] {
   const wide: string[] = [];
   const rest = text.replace(SCHEME_URL, (url) => {
     const { authority, leftover } = splitUrl(url);
-    if (authority !== '') found.push(readUrl(url));
+    if (authority.replace(NO_HOST, '') !== '') found.push(readUrl(url));
     wide.push(...widestHost(url));
     return ` ${leftover} `;
   });

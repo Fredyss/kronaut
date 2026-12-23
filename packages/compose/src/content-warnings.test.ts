@@ -88,16 +88,27 @@ describe('links', () => {
     ['evil。com', 'evil.com'],
     ['evil.com.Potom', 'evil.com'],
     ['user:pw@evil.com/x', 'evil.com'],
+    ['user@evil.com:8080/x', 'evil.com'],
+    ['evil.com@ Ahoj', 'evil.com'],
+    ['https://bank.sk。', 'bank.sk'],
+    ['https://bank.sk｡', 'bank.sk'],
+    ['„https://bank.sk:8443“', 'bank.sk'],
   ])('lists the host of %s without a reason', (text, host) => {
     expect(links(text)).toEqual([{ host, typed: null, reasons: [] }]);
   });
 
-  it.each(['pošlite na info@bank.sk', 'verzia 1.2.3', 's.r.o. a a.s.', 'https://'])(
-    'finds no link in %s',
-    (text) => {
-      expect(links(text)).toEqual([]);
-    },
-  );
+  it.each([
+    'pošlite na info@bank.sk',
+    'info@bank.sk: ozvite sa',
+    'verzia 1.2.3',
+    'verzia 1.2.3.4: opravy',
+    'je to 1.2.3.4?',
+    's.r.o. a a.s.',
+    'https://',
+    'https://@',
+  ])('finds no link in %s', (text) => {
+    expect(links(text)).toEqual([]);
+  });
 
   it('shows a clean international host with its ASCII form', () => {
     expect(links('https://kaviareň.sk')).toEqual([
@@ -105,6 +116,8 @@ describe('links', () => {
     ]);
     expect(links('https://пример.рф')[0]?.reasons).toEqual([]);
     expect(links('日本.jp')[0]?.reasons).toEqual([]);
+    expect(links('https://ısı.com.tr')[0]?.reasons).toEqual([]);
+    expect(links('https://νέα.gr')[0]?.reasons).toEqual([]);
   });
 
   it('splits addresses that run together, and one inside another', () => {
@@ -126,6 +139,9 @@ describe('links', () => {
     ['1.2.3.4/login', '1.2.3.4', 'ip_address'],
     ['https://bank.sk,x@evil.com', 'evil.com', 'credentials'],
     ['https://bank.sk@evil.example/x', 'evil.example', 'credentials'],
+    ['1.2.3.4:8080/login', '1.2.3.4', 'ip_address'],
+    ['1.2.3.4?a=b', '1.2.3.4', 'ip_address'],
+    ['„https://1.2.3.4“', '1.2.3.4', 'ip_address'],
     ['http://2130706433/', '127.0.0.1', 'ip_address'],
     ['http://[::1]/', '[::1]', 'ip_address'],
     ['https://pаypal.com', 'xn--pypal-4ve.com', 'lookalike'],
@@ -134,9 +150,22 @@ describe('links', () => {
     ['https://pɑypal.com', 'xn--pypal-0jc.com', 'lookalike'],
     ['https://𝐩aypal.com', 'paypal.com', 'lookalike'],
     ['https://bank.sk⁄login.evil.com', 'bank.xn--sklogin-2d7c.evil.com', 'lookalike'],
+    ['https://ΑΒΒ.com', 'xn--mxaca.com', 'lookalike'],
+    ['https://օոս.com', 'xn--mbbkw.com', 'lookalike'],
+    ['https://οո.com', 'xn--0xa69f.com', 'lookalike'],
+    ['https://ⲁpple.com', 'xn--pple-k89b.com', 'lookalike'],
+    ['https://ꓮpple.com', 'xn--pple-p25o.com', 'lookalike'],
+    ['https://Ꭺpple.com', 'xn--pple-49t.com', 'lookalike'],
+    ['https://ꭺꮲ.com', 'xn--g9d6i.com', 'lookalike'],
+    ['https://paypaı.com', 'xn--paypa-r4a.com', 'lookalike'],
     ['https://xn--pypal-4ve.com', 'xn--pypal-4ve.com', 'encoded'],
     ['https://good.sk\\@evil.com', 'good.sk', 'credentials', 'malformed'],
     ['https://evil.com:99999/', 'evil.com', 'malformed'],
+    ['https://evil.com@', 'evil.com', 'malformed'],
+    ['https://evil.com@ Ahoj', 'evil.com', 'malformed'],
+    ['https://evil.com@/x', 'evil.com', 'malformed'],
+    ['https://evil.com:80@ x', 'evil.com', 'malformed'],
+    ['https://evil.com@:80/x', 'evil.com', 'malformed'],
     ['https:///evil.com/', 'evil.com', 'malformed'],
     ['https:////evil.com', 'evil.com', 'malformed'],
     ['https:///@evil.com/x', 'evil.com', 'credentials', 'malformed'],
@@ -157,6 +186,14 @@ describe('links', () => {
     expect(links('[www.bank.sk](https://bank.sk)').flatMap((link) => link.reasons)).toEqual([]);
     expect(links('[bank.sk](https://www.bank.sk)').flatMap((link) => link.reasons)).toEqual([]);
     expect(reasonsOf('[our page](https://bank.sk/a)')).toEqual([['bank.sk']]);
+  });
+
+  it.each([
+    '[bank\\.sk](https://evil.com)',
+    '[Pozri [bank.sk]](https://evil.com)',
+    '[Pozri\nbank.sk](https://evil.com)',
+  ])('flags a label that names another host in %j', (text) => {
+    expect(reasonsOf(text)).toContainEqual(['evil.com', 'masked']);
   });
 
   it('merges one host from several texts and puts the suspicious first', () => {
@@ -197,6 +234,7 @@ describe('links beside other text', () => {
     ['evil.com\u200Bnow', 'evil.com'],
     ['https://bank.sk/•evil.sk', 'evil.sk'],
     ['https://bank.sk[evil.com', 'evil.com'],
+    ['see evil漢.com/x', new URL('https://evil漢.com').host],
     ['https://bank.sk/ש,evil.com/x', 'evil.com'],
   ])('lists the hidden host of %j', (text, host) => {
     expect(hosts(text)).toContain(host);
@@ -250,6 +288,8 @@ describe('links beside other text', () => {
     (c: string) => `https://bank.com${c}evil.com\\x`,
     (c: string) => `https://bank.com${c}evil.c%6fm/x`,
     (c: string) => `https://bank.com${c}@evil.com`,
+    (c: string) => `https://evil.com@${c}x`,
+    (c: string) => `evil.com@${c}x`,
     (c: string) => `https://${c}evil.com`,
     (c: string) => `https://bank.com/${c}evil.com/x`,
     (c: string) => `https://bank.com/a${c}https://evil.com`,
@@ -291,6 +331,10 @@ describe('hostile text', () => {
     ['changing scripts', 'a漢'.repeat(LENGTH / 2)],
     ['userinfo', `https://${'a@'.repeat(LENGTH / 2)}b.sk`],
     ['direction marks', `ש${'\u200F'.repeat(LENGTH)}`],
+    ['signs without a host', `https://a${'@'.repeat(LENGTH)}x.`],
+    ['nested labels', '[[a]'.repeat(LENGTH / 4)],
+    ['long nested labels', `[[${'a'.repeat(98)}]`.repeat(LENGTH / 101)],
+    ['escapes in a label', `[${'\\'.repeat(LENGTH)}`],
     ['one long label', `${'a'.repeat(LENGTH)}.sk`],
   ])('reads %s in linear time', (_, text) => {
     const start = performance.now();
