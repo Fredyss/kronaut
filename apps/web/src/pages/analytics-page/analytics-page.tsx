@@ -121,7 +121,7 @@ export function AnalyticsPage() {
           </p>
         </div>
         {workspace === undefined || !allowed ? null : (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Filters workspaceId={workspace.id} search={search} onChange={choose} />
             <span
               aria-hidden="true"

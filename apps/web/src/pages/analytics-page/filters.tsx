@@ -25,10 +25,11 @@ function typeOptions(channels: readonly Channel[]) {
 
 function channelOptions(channels: readonly Channel[]) {
   const names = channelNames(channels);
-  return channels.map(({ id, displayName, provider }) => ({
-    id,
-    name: `${names.get(id) ?? displayName} · ${providerUi(provider).name()}`,
-  }));
+  return channels.map(({ id, displayName, provider }) => {
+    const network = providerUi(provider).name();
+    const name = displayName === '' ? network : `${names.get(id) ?? displayName} · ${network}`;
+    return { id, name };
+  });
 }
 
 export function Filters({ workspaceId, search, onChange }: FiltersProps) {

@@ -206,6 +206,21 @@ it('adds the handle to channels that share a name and a network', async () => {
   expect(await screen.findByRole('cell', { name: 'Studio (studio)' })).toBeTruthy();
 });
 
+it('names a channel whose profile was purged after its network', async () => {
+  const [bluesky, instagram] = CHANNELS;
+  const purged = { ...bluesky, displayName: '', handle: null };
+  mount('/analytics', () => ({ ...SUMMARY, topPosts: [{ ...TOP_POST, channelId: BLUESKY }] }), [
+    purged as unknown as (typeof CHANNELS)[number],
+    instagram as (typeof CHANNELS)[number],
+  ]);
+  const channel = await screen.findByRole('combobox', { name: 'Filter by channel' });
+  const names = within(channel)
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+  expect(names).toEqual(['All channels', 'Bluesky', 'Studio · Instagram']);
+  expect(await screen.findByRole('cell', { name: 'Bluesky' })).toBeTruthy();
+});
+
 it('reads out the hovered day beside views and engagements', async () => {
   mount('/analytics');
   const plot = await screen.findByRole('img', { name: 'Views' });
@@ -241,4 +256,11 @@ it('keeps hidden text inside both scrolling tables, so the page fits a phone', a
     const [hidden] = table.getAllByText('not reported');
     expect(hidden?.closest('.overflow-x-auto')?.classList.contains('relative')).toBe(true);
   }
+});
+
+it('lets a filter with a long channel name shrink to the phone width', async () => {
+  mount('/analytics');
+  const channel = await screen.findByRole('combobox', { name: 'Filter by channel' });
+  expect(channel.classList.contains('max-w-full')).toBe(true);
+  expect(channel.parentElement?.classList.contains('min-w-0')).toBe(true);
 });
