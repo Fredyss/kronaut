@@ -7,8 +7,10 @@ import type { PostDto } from '../../flow/posts/read/dto.ts';
 import {
   accountA,
   accountB,
+  CLI,
   call,
   errorOf,
+  insertAccount,
   owner,
   ownerAuth,
   ownerId,
@@ -17,7 +19,7 @@ import {
   stopPosts,
   workspaceId,
 } from '../../flow/posts/testing.ts';
-import { setPolicy } from '../../steps/approvals/testing.ts';
+import { addMember, reauthenticatedHoursAgo, setPolicy } from '../../steps/approvals/testing.ts';
 import { codeOf } from '../mcp/testing.ts';
 
 import {
@@ -170,6 +172,87 @@ describe('several channels in one step', () => {
       { path: 'body.channelIds.0', code: 'self_approval' },
     ]);
     expect(await listed(agent)).toEqual([]);
+  });
+
+  it('names a channel outside the scope of the person who grants, and grants none', async () => {
+    const member = await addMember('grants-one-channel', true);
+    await owner.withActor(CLI, async (trx) => {
+      await trx
+        .updateTable('memberships')
+        .set({ resource_scope: 'restricted' })
+        .where('user_id', '=', member.id)
+        .execute();
+      await trx
+        .insertInto('access_scopes')
+        .values({
+          workspace_id: workspaceId,
+          user_id: member.id,
+          social_account_id: decodePublicId('socialAccount', accountA) ?? '',
+        })
+        .execute();
+    });
+    const agent = await connect();
+    const both = await grantCall(agent, { channelIds: [accountA, accountB] }, member.auth);
+    expect(both.status).toBe(403);
+    expect((await errorOf(both)).details).toEqual([
+      { path: 'body.channelIds.1', code: 'out_of_scope' },
+    ]);
+    expect(await listed(agent)).toEqual([]);
+    expect((await grantCall(agent, {}, member.auth)).status).toBe(201);
+  });
+
+  it('names the channel whose policy asks for more approvals, and grants none', async () => {
+    const strict = await insertAccount('standing-strict');
+    await owner.withActor(CLI, async (trx) => {
+      const { id } = await trx
+        .insertInto('brands')
+        .values({ workspace_id: workspaceId, name: 'Strict', slug: 'strict' })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await trx
+        .insertInto('approval_policies')
+        .values({
+          workspace_id: workspaceId,
+          brand_id: id,
+          mode: 'required',
+          required_approvals: 2,
+          allow_self_approval: true,
+        })
+        .execute();
+      await trx
+        .updateTable('social_accounts')
+        .set({ brand_id: id })
+        .where('id', '=', decodePublicId('socialAccount', strict) ?? '')
+        .execute();
+    });
+    const agent = await connect();
+    const response = await grantCall(agent, { channelIds: [accountA, strict] });
+    expect(response.status).toBe(422);
+    expect((await errorOf(response)).details).toEqual([
+      { path: 'body.channelIds.1', code: 'policy_needs_more_approvals' },
+    ]);
+    expect(await listed(agent)).toEqual([]);
+  });
+
+  it('asks for a recent sign-in', async () => {
+    const agent = await connect();
+    await reauthenticatedHoursAgo(ownerId, 13);
+    const response = await grantCall(agent);
+    await reauthenticatedHoursAgo(ownerId, 0);
+    expect(response.status).toBe(403);
+    expect((await errorOf(response)).details).toMatchObject([{ code: 'reauth_required' }]);
+    expect(await listed(agent)).toEqual([]);
+  });
+
+  it('lists every live one, however many there are', async () => {
+    const agent = await connect();
+    const accounts: string[] = [];
+    for (let n = 0; n < 201; n++) accounts.push(await insertAccount(`standing-many-${n}`));
+    for (let from = 0; from < accounts.length; from += 50) {
+      await granted(agent, { channelIds: accounts.slice(from, from + 50) });
+    }
+    const channels = (await listed(agent)).map((item) => item.channelId);
+    expect(channels.sort()).toEqual(accounts.sort());
   });
 
   it('answers two grants at the same moment with one conflict', async () => {

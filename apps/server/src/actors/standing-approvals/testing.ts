@@ -72,8 +72,12 @@ export async function connect(
   };
 }
 
-export function grantCall(agent: Pick<Agent, 'publicId'>, body: object = {}) {
-  return call('POST', 'standing-approvals', ownerAuth, {
+export function grantCall(
+  agent: Pick<Agent, 'publicId'>,
+  body: object = {},
+  auth: Auth = ownerAuth,
+) {
+  return call('POST', 'standing-approvals', auth, {
     grantId: agent.publicId,
     channelIds: [accountA],
     windowEnd: Temporal.Now.instant()

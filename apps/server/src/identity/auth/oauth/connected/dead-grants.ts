@@ -71,11 +71,15 @@ export async function revokeDeadGrants(deps: {
   const counts = { workspaces: 0, revoked: 0, repeated: 0, failed: 0 };
   return await sweepCron(deps, CRON_TASKS.oauthGrantSweep, counts, async (workspaceId) => {
     counts.workspaces++;
-    counts.repeated += await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
-      repeatLeftovers(trx, workspaceId),
-    );
-    counts.revoked += await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
-      revokeDeadIn(trx, workspaceId),
-    );
+    // Ending never waits for the repeat: a failure there must not keep an expired connection (ADR-0101).
+    try {
+      counts.repeated += await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
+        repeatLeftovers(trx, workspaceId),
+      );
+    } finally {
+      counts.revoked += await deps.db.withTenant(workspaceId, SYSTEM, (trx) =>
+        revokeDeadIn(trx, workspaceId),
+      );
+    }
   });
 }

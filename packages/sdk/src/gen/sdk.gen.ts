@@ -2183,7 +2183,7 @@ export const seriesStop = <ThrowOnError extends boolean = true>(options: Options
 /**
  * List standing approvals
  *
- * Newest first, at most 200. Filter by channel or by agent (an API key or a connected agent); live=true leaves out revoked ones, and those whose agent has ended (`agent.ended`: revoked, expired or disconnected) once no waiting post uses them. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).
+ * Newest first, at most 200, or all with live=true (one for each agent and channel). Filter by channel or by agent (an API key or a connected agent); live=true leaves out revoked ones, and those whose agent has ended (`agent.ended`: revoked, expired or disconnected) once no waiting post uses them. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).
  */
 export const standingApprovalsList = <ThrowOnError extends boolean = true>(options: Options<StandingApprovalsListData, ThrowOnError>): RequestResult<StandingApprovalsListResponses, StandingApprovalsListErrors, ThrowOnError> => (options.client ?? client).get<StandingApprovalsListResponses, StandingApprovalsListErrors, ThrowOnError>({
     security: [{

@@ -65,6 +65,18 @@ beforeEach(async () => {
   await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: true });
 });
 
+function failingCall(broken: number): typeof db {
+  let calls = 0;
+  return {
+    ...db,
+    withTenant: ((...args: Parameters<typeof db.withTenant>) => {
+      calls += 1;
+      if (calls === broken) return Promise.reject(new Error('broken'));
+      return db.withTenant(...args);
+    }) as typeof db.withTenant,
+  };
+}
+
 describe('when a connection ends', () => {
   it('ends at once on a disconnect, then its posts lose their cover and name who did it', async () => {
     const agent = await connect();
@@ -126,6 +138,17 @@ describe('when a connection ends', () => {
     expect(await endedNotices(standings)).toHaveLength(1);
   });
 
+  it('ends an expired connection even when the sweep fails to repeat what was left over', async () => {
+    const agent = await connect();
+    await granted(agent);
+    await expireRefresh(agent);
+    const sweep = revokeDeadGrants({ db: failingCall(1), logger: silent });
+    await expect(sweep).rejects.toThrow(/"failed":1/);
+    expect((await endedJobs(agent)).map((job) => job.key)).toEqual([
+      `connection-ended:${agent.id}`,
+    ]);
+  });
+
   it.each([
     ['the notice', 1, 'draft'],
     ['taking the cover', 2, 'scheduled'],
@@ -135,17 +158,11 @@ describe('when a connection ends', () => {
     const post = await scheduledPost(agent);
     await giveUpToken(agent);
     const [job] = await endedJobs(agent);
-    let calls = 0;
-    const failing = {
-      ...db,
-      withTenant: ((...args: Parameters<typeof db.withTenant>) => {
-        calls += 1;
-        if (calls === broken) return Promise.reject(new Error('broken'));
-        return db.withTenant(...args);
-      }) as typeof db.withTenant,
-    };
     const attempt = { job: { attempts: 1, max_attempts: 10 } } as JobHelpers;
-    const failed = connectionEndedTask({ db: failing, logger: silent })(job?.payload, attempt);
+    const failed = connectionEndedTask({ db: failingCall(broken), logger: silent })(
+      job?.payload,
+      attempt,
+    );
     await expect(failed).rejects.toThrow('broken');
     expect((await grantCall(agent)).status).toBe(422);
     expect(await destinationOf(post)).toMatchObject({ state });

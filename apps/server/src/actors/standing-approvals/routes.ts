@@ -12,6 +12,7 @@ import {
   CHANNELS_MAX,
   DAILY_CAP_DEFAULT,
   DAILY_CAP_MAX,
+  HISTORY_MAX,
   listStanding,
   readStandings,
   StandingApprovalSchema,
@@ -38,7 +39,7 @@ const listRoute = defineRoute({
   }),
   response: z.object({ items: z.array(StandingApprovalSchema) }),
   summary: 'List standing approvals',
-  description: `Newest first, at most 200. Filter by channel or by agent (an API key or a connected agent); live=true leaves out revoked ones, and those whose agent has ended (\`agent.ended\`: revoked, expired or disconnected) once no waiting post uses them. \`used\` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. ${RULES}`,
+  description: `Newest first, at most ${HISTORY_MAX}, or all with live=true (one for each agent and channel). Filter by channel or by agent (an API key or a connected agent); live=true leaves out revoked ones, and those whose agent has ended (\`agent.ended\`: revoked, expired or disconnected) once no waiting post uses them. \`used\` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. ${RULES}`,
   tags: ['standing-approvals'],
 });
 

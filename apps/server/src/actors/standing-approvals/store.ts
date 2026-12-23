@@ -8,6 +8,7 @@ export const DAILY_CAP_DEFAULT = 3;
 export const DAILY_CAP_MAX = 20;
 export const WINDOW_MAX_DAYS = 90;
 export const CHANNELS_MAX = 50;
+export const HISTORY_MAX = 200;
 
 export const StandingApprovalSchema = z.object({
   id: z.string(),
@@ -126,7 +127,10 @@ export async function listStanding(
   trx: TenantDb,
   filter: StandingFilter,
 ): Promise<StandingApprovalDto[]> {
-  return (await listQuery(trx, filter).limit(200).execute()).map(standingDto);
+  const query = listQuery(trx, filter);
+  // Live ones are never cut short: one left out would keep covering posts with no way to revoke it (ADR-0101).
+  const rows = await (filter.liveOnly === true ? query : query.limit(HISTORY_MAX)).execute();
+  return rows.map(standingDto);
 }
 
 export async function readStandings(
