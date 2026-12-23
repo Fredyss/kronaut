@@ -102,6 +102,28 @@ describe('consent at the claim', () => {
     expect(fake.calls.length).toBe(calls);
   });
 
+  it('audits a destination it returns to draft for missing consent', async () => {
+    fake.requireConsent(ConsentTestSettings);
+    const seeded = await seed();
+    await publish(seeded);
+    const rows = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('audit_events')
+        .select(['action', 'actor_kind', 'surface', 'approval_request_id', 'args_summary'])
+        .where('resource_id', '=', seeded.destinationId)
+        .execute(),
+    );
+    expect(rows).toEqual([
+      {
+        action: 'destination.approval_voided',
+        actor_kind: 'system',
+        surface: 'worker',
+        approval_request_id: null,
+        args_summary: { approval_source: 'exempt' },
+      },
+    ]);
+  });
+
   it('does not count consent given before a permanent failure', async () => {
     fake.requireConsent(ConsentTestSettings);
     const seeded = await seed();

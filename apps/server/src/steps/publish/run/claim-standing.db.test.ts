@@ -351,14 +351,22 @@ describe('what the claim writes when the cover ends', () => {
     expect(await itemStates(cover)).toEqual(['confirmed', 'failed']);
   });
 
-  it('unbinds a voided destination but keeps its freeze, with no audit row or event', async () => {
+  it('unbinds a voided destination but keeps its freeze, audited as the worker without an event', async () => {
     const cover = await covered();
     await revokeStanding(cover);
     const version = await versionOf(cover);
     await publish(cover.seeded);
     expect(await written(cover)).toEqual({
       row: { frozen: true, timed: true },
-      audits: [],
+      audits: [
+        {
+          action: 'destination.approval_voided',
+          actor_kind: 'system',
+          surface: 'worker',
+          error_code: 'approval_voided',
+          args_summary: { approval_source: 'standing', standing_approval_id: cover.standingId },
+        },
+      ],
       events: [],
       items: 0,
       notices: [`standing_voided:${cover.seeded.destinationId}:${version}`],
@@ -379,7 +387,7 @@ describe('what the claim writes when the cover ends', () => {
           actor_kind: 'system',
           surface: 'worker',
           error_code: 'policy_denied',
-          args_summary: null,
+          args_summary: { approval_source: 'standing', standing_approval_id: cover.standingId },
         },
       ],
       events: ['destination.blocked'],

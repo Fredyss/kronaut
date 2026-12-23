@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { resolveLocal, toDate } from '@kronaut/core';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
+import { WORKER, workerActor, writeDestinationAudit } from '../../../access/audit/write.ts';
 import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
 
 const TASK = 'tz_recompute';
@@ -31,6 +33,7 @@ function lockStale(trx: TenantDb, workspaceId: string, tzdb: string, after: stri
   return trx
     .selectFrom('post_destinations')
     .select(['id', 'version', 'scheduled_local', 'scheduled_tz', 'scheduled_at', 'deadline_at'])
+    .select(['post_id', 'social_account_id', 'frozen_post_version'])
     .where('workspace_id', '=', workspaceId)
     .where('state', '=', 'scheduled')
     .where('published_at', 'is', null)
@@ -59,6 +62,25 @@ function lockStale(trx: TenantDb, workspaceId: string, tzdb: string, after: stri
 }
 
 type StaleRow = Awaited<ReturnType<typeof lockStale>>[number];
+
+async function auditMove(
+  trx: TenantDb,
+  workspaceId: string,
+  row: StaleRow,
+  args: { readonly from: string; readonly to: string; readonly tzdb_version: string },
+): Promise<void> {
+  await writeDestinationAudit(trx, {
+    ctx: WORKER,
+    actor: await workerActor(trx, workspaceId, SYSTEM),
+    post: { workspaceId, postId: row.post_id },
+    row,
+    action: 'destination.time_recomputed',
+    postVersion: row.frozen_post_version,
+    errorCode: null,
+    correlationId: randomUUID(),
+    args,
+  });
+}
 
 async function recomputeRow(
   trx: TenantDb,
@@ -91,6 +113,11 @@ async function recomputeRow(
       tzdb_version: tzdb,
     })
     .execute();
+  await auditMove(trx, workspaceId, row, {
+    from: old.toString(),
+    to: schedule.at.toString(),
+    tzdb_version: tzdb,
+  });
   await enqueuePublish(trx, { workspaceId, id: row.id }, schedule.at);
   return true;
 }

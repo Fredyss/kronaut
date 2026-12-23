@@ -35,9 +35,15 @@ export interface StateChange {
   readonly reason: StateReason | null;
 }
 
+export type LostCover = { readonly requestId: string | null } | { readonly standingId: string };
+
 // `told` holds the people who get another notice about the same stop.
 interface ToldChange extends StateChange {
   readonly told?: readonly string[];
+}
+
+export interface AuditedChange extends ToldChange {
+  readonly lost?: LostCover;
 }
 
 export interface TransitionTo extends StateChange {
@@ -132,21 +138,40 @@ export async function announceTransition(
   if (state === 'blocked') await tellRestStopped(trx, ref, reason, told);
 }
 
+function auditedAs({ state, reason }: StateChange): string | null {
+  if (AUDITED.has(state)) return `destination.${state}`;
+  return state === 'draft' && reason === 'approval_voided' ? 'destination.approval_voided' : null;
+}
+
+function lostColumns(lost: LostCover | undefined) {
+  if (lost === undefined) return {};
+  if ('standingId' in lost) {
+    const args = { approval_source: 'standing', standing_approval_id: lost.standingId };
+    return { args_summary: JSON.stringify(args) };
+  }
+  const approval_source = lost.requestId === null ? 'exempt' : 'request';
+  return {
+    approval_request_id: lost.requestId,
+    args_summary: JSON.stringify({ approval_source }),
+  };
+}
+
 export async function auditTransition(
   trx: TenantDb,
   ref: DestinationRef,
-  change: ToldChange,
+  change: AuditedChange,
   attemptId: string | null,
 ): Promise<void> {
   const { state, reason } = change;
-  if (!AUDITED.has(state)) return;
+  const action = auditedAs(change);
+  if (action === null) return;
   await trx
     .insertInto('audit_events')
     .values({
       workspace_id: ref.workspaceId,
       actor_kind: 'system',
       surface: 'worker',
-      action: `destination.${state}`,
+      action,
       resource_kind: 'destination',
       resource_id: ref.id,
       post_id: ref.postId,
@@ -154,6 +179,7 @@ export async function auditTransition(
       social_account_ids: [ref.socialAccountId],
       outcome: 'ok',
       error_code: reason,
+      ...lostColumns(change.lost),
       correlation_id: attemptId ?? randomUUID(),
     })
     .execute();

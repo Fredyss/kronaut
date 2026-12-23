@@ -187,15 +187,13 @@
   - a row about editing, scheduling or approving a post fills `decision` and `policy_version`. A post whose channels fall under several approval policies has no single version, so `policy_version` is null and `args_summary` lists up to 40 of them
   - work a job finishes for a member or a key (a series step, an evergreen copy, a feed item, an import, a video conversion) names that member or key as the actor with `surface = 'worker'`
   - an approval request that ends because its time passed writes `post.approval_voided`. Nobody decided it, so the actor is the system and `decision` and `policy_version` stay null
+  - a row the worker writes for its own step (a publish result, an approval lost at the claim, a time moved by new tzdata) has the system as the actor, and `decision` and `policy_version` stay null
   - a series writes `series.started` (with the post and the rule), `.stopped` and `.resumed` for the member or key that asked, and `.paused` and `.ended` (with the reason) for the system. None names a policy version: the row that schedules or submits each occurrence does
   - credentials deleted without another row about the same channel write `channel.credentials_deleted`, with the reason: `retention` 30 days after a disconnect, or `deauthorized` when Meta deauthorizes a channel without flagging it for a new sign-in, such as one already disconnected
   - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`. When a photo is marked, the brand images made from it are marked too; the photo's row covers them, and `brand_images.photo_id` says which they are
   - a channel that needs a new sign-in writes `channel.needs_reauth`, or `channel.deauthorized` when Meta reported it; a provider app that stops working writes `provider_app.misconfigured`, in the workspace whose job or connect attempt found out. The system is the actor and `error_code` says why
   - known gaps, to be closed to match ADR-0103. A change found without its row and without a reason is one too:
-    - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, or when it moves scheduled times after a time zone rule changes
-    - a cancel asked for while a destination is publishing or verifying doesn't record who asked
     - setting up a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited
-    - `destination.approval_voided` names no policy version
   - a new upload or import writes no row of its own: the media keeps who added it
   - the clean-up of a brand logo that no style uses writes no row: nothing the brand shows changes
   - `maintain_audit_partitions` runs daily from the app cron: it creates partitions two months ahead, drops those past 400 days, nulls `ip_prefix`/`ua_hash` after 90 days and reports the default partition's row count, which must be 0 (ADR-0045)

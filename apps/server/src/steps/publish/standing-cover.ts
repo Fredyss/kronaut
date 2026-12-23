@@ -55,7 +55,7 @@ async function recordEnd(
 ): Promise<void> {
   const { ref, standingId } = destination;
   if (cause.kind === 'claim') {
-    await auditTransition(trx, ref, change, cause.attemptId);
+    await auditTransition(trx, ref, { ...change, lost: { standingId } }, cause.attemptId);
     return;
   }
   await dequeuePublish(trx, ref.id);

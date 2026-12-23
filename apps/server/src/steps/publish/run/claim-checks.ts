@@ -166,10 +166,23 @@ async function checkCover(scope: ClaimScope, parts: CoverParts): Promise<ClaimCo
 
 type Uncovered = Exclude<ClaimCover, { kind: 'covered' | 'unproven' }>;
 
+async function voidApproval(scope: ClaimScope): Promise<ClaimResult> {
+  const { trx, ref, dest } = scope;
+  const change = { state: 'draft', reason: 'approval_voided' } as const;
+  await transition(trx, ref, { ...change, set: APPROVAL_UNBOUND });
+  await auditTransition(
+    trx,
+    ref,
+    { ...change, lost: { requestId: dest.approval_request_id } },
+    null,
+  );
+  return { kind: 'settled', state: change.state };
+}
+
 function settleUncovered(scope: ClaimScope, cover: Uncovered) {
   if (cover.kind === 'standing_voided') return voidStanding(scope, cover.standingId);
   if (cover.kind === 'policy_denied') return settle(scope, 'blocked', 'policy_denied');
-  return settle(scope, 'draft', 'approval_voided', APPROVAL_UNBOUND);
+  return voidApproval(scope);
 }
 
 export async function checkContent(
