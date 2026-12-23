@@ -53,7 +53,7 @@ The [Glossary](../../GLOSSARY.md) gains these in slice 1:
 4. A right password on an account with one answers `code_required` with a **challenge**: a signed text, good for 5 minutes, that only says "this person's password was right". No session exists yet. The password counters go back to zero, since the password was right.
 5. The page asks for the 6-digit code, with a way to use a recovery code instead. The page keeps the challenge in memory only.
 6. A right code opens a full session. A recovery code works once.
-7. A challenge stops working when the password or the authenticator app changes.
+7. A challenge stops working when the password changes, or when the authenticator app is set up, replaced, removed or cleared.
 
 ### How a session was opened
 
@@ -81,14 +81,14 @@ An existing account gets the link in two ways:
 - **By mail:** a button in Settings → Account mails it to the account's own address, at most once a minute. Without mail set up, the page says to ask the operator.
 - **From the CLI:** `kronaut user second-factor-link <email>` prints it.
 
-The session that asked for the link gets no right. The link lives 15 minutes, works once, and stops working when the password changes or a factor is set up. An account that already has a factor can't get one.
+The session that asked for the link gets no right. The link lives 15 minutes, works once, and stops working for good when the password changes or a factor is set up, replaced, removed or cleared. So a second link that nobody opened is dead too, even after a clear. An account that already has a factor can't get one.
 
 The setup itself:
 
 1. The page shows a QR code and the same secret as text.
 2. The person enters the code that their app shows. Only then is anything stored.
 3. The page shows ten recovery codes once, with buttons to copy and download, and a checkbox "I saved them" before it goes on.
-4. Every other session of the person ends. This one continues, counts as opened with `totp` and as just authenticated.
+4. Every other session of the person ends. This one continues, counts as opened with `totp` and as just authenticated. Its right to set up ends in the same transaction, so a further change needs password and code.
 5. The person gets an email, if mail is set up.
 
 If the answer of step 2 gets lost on the way, the factor is set up but the codes were never seen. The person then makes new ones.
@@ -97,9 +97,11 @@ If the answer of step 2 gets lost on the way, the factor is set up but the codes
 
 | Change | Needs | Effect |
 | --- | --- | --- |
-| Replace the authenticator app | password and a current code; or a session opened with a recovery code within the last 15 minutes | new secret, ten new recovery codes, other sessions end, email |
-| New recovery codes | password and a current code | the old set stops working, email |
-| Remove the authenticator app | password and a current code | recovery codes are deleted too, other sessions end, email. Refused for a person who must have a second factor |
+| Replace the authenticator app | password and a current code; or a session opened with a recovery code within the last 15 minutes | new secret, ten new recovery codes, both kinds start with a clean count, other sessions end and this one loses its right, email |
+| New recovery codes | password and a current code | the old set stops working, recovery codes start with a clean count, email |
+| Remove the authenticator app | password and a current code | recovery codes and both counts are deleted too, other sessions end, email. Refused for a person who must have a second factor |
+
+A **clean count** is zero wrong codes, not switched off, and no wait. The first setup starts both kinds with one too.
 
 **Who must have one:** owners, admins, editors, everyone who may approve, and instance admins, read live over all of a person's workspaces (ADR-0098).
 
@@ -115,13 +117,26 @@ After one of the events below, the next page the person opens shows the API keys
 - the first factor, or a replaced or removed one;
 - a clear by the operator.
 
-A person who sponsors nothing never sees it. Someone who may not revoke (ADR-0070) is told to ask an owner or admin.
+It asks only while a key or agent from before the event is still active: one made after it can't be a leftover. So choosing the first password asks nothing, and neither does the first key made later. The page then lists all of them, also newer ones. A person who sponsors nothing never sees it. Password changes from before the upgrade count too, on purpose: nobody was asked to check then, and one confirmation settles it.
+
+Someone who may not revoke (ADR-0070) is told to ask an owner or admin.
 
 ### When everything is lost
 
-`kronaut user clear-second-factor <email>` deletes the person's authenticator app and recovery codes, ends every session, and prints a new setup link. The person signs in through that link with their password. If they lost the password too, the operator first runs `kronaut user reset-password`, waits until the person has set a new one, and clears then: a new password voids a setup link printed earlier. No owner or admin can clear it for someone in the app.
+`kronaut user clear-second-factor <email>` deletes the person's authenticator app and recovery codes, ends every session, mails the person, and prints a new setup link. The person signs in through that link with their password. If they lost the password too, the operator first runs `kronaut user reset-password`, waits until the person has set a new one, and clears then: a new password voids a setup link printed earlier. No owner or admin can clear it for someone in the app.
 
-`kronaut user second-factor-missing` lists the address of everyone who must have a second factor and has none.
+The command works in this order, because no single database role may do all of it:
+
+1. As the app: find the person by address. An unknown address ends the command with nothing changed.
+2. As the operator: `second_factor_clear`, in its own transaction.
+3. As the app: queue the mail `second_factor_cleared`, then make the link.
+
+If the mail can't be queued, the clear stands: the command still prints the link, and says on stderr that no mail went out and the operator should tell the person. If making the link fails, the operator runs `second-factor-link`. Running the clear again is safe.
+
+`kronaut user second-factor-missing` lists the address of everyone who must have a second factor and has none. It joins two sources and names each address once:
+
+- members, from `second_factor_missing`;
+- each address in `KRONAUT_INSTANCE_ADMINS`, looked up as the app with `auth_login_lookup`, and listed when `totp_enabled` is false. An address without an account goes to stderr as "no account", not into the list.
 
 ## Wrong codes
 
@@ -135,7 +150,7 @@ Wrong codes are counted per account, separately for the authenticator app and fo
 | 10 to 99 | the next one waits 60 s |
 | 100 | that kind is switched off, email |
 
-A switched-off kind still counts as set up: the account never becomes one with a password alone. A sign-in with the other kind switches it back on, and so does the CLI clear. With both switched off, or with the app switched off and no recovery code left, only the CLI helps, and the page says so.
+A switched-off kind still counts as set up: the account never becomes one with a password alone. A sign-in with the other kind switches it back on, and so do the CLI clear and a new factor of that kind ([Changing it later](#changing-it-later)). With both switched off, or with the app switched off and no recovery code left, only the CLI helps, and the page says so.
 
 ### Every outcome of a code at sign-in
 
@@ -165,13 +180,27 @@ A switched-off kind still counts as set up: the account never becomes one with a
 | The account counter waits | no wait here (ADR-0098) | as above |
 | A code sent for an account without a second factor | ignored | as today |
 
+### Every outcome of the code that confirms a setup
+
+It checks a secret the person has just been shown, so there is nothing to guess and a wrong code counts nowhere.
+
+| Event | Effect | Answer |
+| --- | --- | --- |
+| Right code | factor stored, `totp_last_step` set to this code's step, clean counts, new recovery codes, the session's right ends | 200 with the recovery codes |
+| Wrong code | nothing stored; the same setup can be tried again until it expires | 422, `body.code` `incorrect` |
+| Setup expired, forged, from another session, or older than a password or factor change | nothing stored; the page starts again | 422, `body.code` `setup_expired` |
+| The same setup confirmed twice at once | one after the other through the row lock | one 200, one 422 `setup_expired` |
+| Request over 30 a minute from one address | unchanged | 429 from the existing limit |
+
+The code isn't compared with the old app's `totp_last_step`: that step belongs to the old secret, and both apps show codes for the same 30 seconds.
+
 ## Data
 
 Slice 1 and slice 2 each add a migration, with the next free number.
 
 **Slice 1:**
 
-- `sessions.opened_with text NOT NULL DEFAULT 'password'`, CHECK in `password`, `totp`, `recovery_code`, `passkey`; `sessions.enrol_until timestamptz`. The app may `UPDATE` both.
+- `sessions.opened_with text NOT NULL DEFAULT 'password'`, CHECK in `password`, `totp`, `recovery_code`, `passkey`; `sessions.enrol_until timestamptz`, which holds the right to set up or, in a session opened with a recovery code, to replace. The app may `UPDATE` both.
 - `users.totp_failures`, `users.recovery_failures` (`integer NOT NULL DEFAULT 0`), `users.totp_off_at`, `users.recovery_off_at` (`timestamptz`). The app may `UPDATE` them. The TOTP seed columns and `totp_last_step` exist since `v1.sql`.
 - `user_recovery_codes (id, user_id → users ON DELETE CASCADE, code_hash hash32, created_at, used_at)`, unique on `(user_id, code_hash)`, RLS `self_only`. The app gets `SELECT`, `INSERT`, `DELETE` and `UPDATE (used_at)`.
 - `auth_lookup_session` also returns `opened_with`. Its return type changes, so it is dropped and created again in one transaction, with its grants.
@@ -179,7 +208,7 @@ Slice 1 and slice 2 each add a migration, with the next free number.
 **Slice 2:**
 
 - `second_factor_missing(p_rp_id text)`: id and address of each member who must have a second factor and has none. Operator only. `p_rp_id` is unused until step 3, when passkeys count.
-- `second_factor_clear(p_user uuid)`: deletes recovery codes, TOTP seed, counters, switched-off marks and sessions of one person, and writes `cli.second_factor_cleared`. Operator only.
+- `second_factor_clear(p_user uuid)`: locks the user's row, deletes recovery codes, TOTP seed, counters, switched-off marks and sessions of one person, and writes `cli.second_factor_cleared`. Operator only.
 - `instance_mark_restored()` also deletes every row of `sessions`.
 
 `auth_login_lookup` stays as it is: the app reads the rest as the user once the password was right. ADR-0098's change to it comes with step 3. The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change with each migration.
@@ -188,10 +217,10 @@ Slice 1 and slice 2 each add a migration, with the next free number.
 
 - **The TOTP seed** is sealed like every credential (ADR-0021), with the user id in both id places of the AAD and `totp` as the provider. `packages/credentials` doesn't change.
 - **A recovery code** is 80 random bits, shown as four groups of four characters without the letters I, L, O and U. Only an HMAC over the user id and the code is stored, under the new purpose key `recovery-code/v1`.
-- **Tokens without a table:** the challenge, the setup link and the unconfirmed secret are HMAC-signed like the reset link, each under its own purpose key (`sign-in-challenge/v1`, `setup-link/v1`, `totp-setup/v1`). Each is bound to the user, an expiry, the password hash and the current TOTP nonce, or its absence. The unconfirmed secret lives 10 minutes and is also bound to the session.
+- **Tokens without a table:** the challenge, the setup link and the unconfirmed secret are HMAC-signed like the reset link, each under its own purpose key (`sign-in-challenge/v1`, `setup-link/v1`, `totp-setup/v1`). Each is bound to the user, an expiry, the password hash and the id of the person's newest **factor event** in `security_events`, or its absence. Factor events are `user.second_factor_added`, `user.second_factor_replaced`, `user.second_factor_removed` and `cli.second_factor_cleared`. Every one moves the binding forward, while the TOTP nonce would return to "absent" after a removal or a clear and wake old links. The newest is the highest id: `uuidv7()` reads the clock when the row is written, and each writer holds the lock on the user's row by then. A clear writes its event even when there was nothing to clear. The unconfirmed secret lives 10 minutes and is also bound to the session.
 - **"Works once" for a setup link:** opening it writes `user.setup_link_opened` with the first 128 bits of the link's SHA-256, under a lock on the user's row. A second opening finds that row.
 - **The wait after a wrong code** uses `rate_buckets` like step 1: `endpoint:login:code:<kind>:<hex>`. The count itself lives on `users`, because it must outlast the purge of idle buckets.
-- **Whether keys and agents still need a check** is derived: the newest `security_events` row that calls for one is newer than the newest `user.access_reviewed`. No new column.
+- **Whether keys and agents still need a check** is derived: the newest `security_events` row that calls for one is newer than the newest `user.access_reviewed`, and an active key or grant they sponsor was created before it. Keys and grants are read only when the first half holds. No new column.
 
 ## Interfaces
 
@@ -219,7 +248,7 @@ All under `/v1/auth`, except the last two.
 - `SessionInfo` gains `openedWith`. `AuthDeps` gains the keyring, the mailer and the new keys.
 - `SecurityNoticeJob.notice` gains `second_factor_added`, `second_factor_replaced`, `second_factor_removed`, `second_factor_cleared`, `recovery_codes_renewed`, `wrong_codes` and `codes_switched_off`. The job key becomes `security-notice:<userId>:<notice>`, so one kind never replaces another. The setup link is sent while the request waits, like a review link's code, because a queued job must hold no token.
 
-**TOTP:** RFC 6238 with SHA-1, 6 digits, 30 seconds and a 160-bit secret, since common apps ignore other settings. The current step and one on either side are accepted, and only a step later than `totp_last_step`. It is about 20 lines over `node:crypto`, checked against the RFC's test vectors. The issuer shown in the app is `Kronaut (<host>)`, so two instances can be told apart.
+**TOTP:** RFC 6238 with SHA-1, 6 digits, 30 seconds and a 160-bit secret, since common apps ignore other settings. The current step and one on either side are accepted, and only a step later than `totp_last_step`, except when [confirming a setup](#every-outcome-of-the-code-that-confirms-a-setup). It is about 20 lines over `node:crypto`, checked against the RFC's test vectors. The issuer shown in the app is `Kronaut (<host>)`, so two instances can be told apart.
 
 ## Permissions and security
 
@@ -248,8 +277,10 @@ All under `/v1/auth`, except the last two.
 
 1. Clearing removes the factor and every session of that person only, and writes the event.
 2. The list holds exactly the people who must have a factor and have none, instance admins included.
-3. After an import, also of a backup made before this change, and after `restore-complete`, no session works. For the import, the restore script itself deletes the rows of `sessions` in its transaction, because an older backup brings the older function.
-4. The app role can call neither new function.
+3. The clear queues its mail, and still prints its result and a warning when that fails.
+4. An instance admin with a factor isn't listed, one without is, whatever their role, and one without an account is named on stderr.
+5. After an import, also of a backup made before this change, and after `restore-complete`, no session works. For the import, the restore script itself deletes the rows of `sessions` in its transaction, because an older backup brings the older function.
+6. The app role can call neither new function.
 
 **Slice 3: setting it up.** Setup links by mail and CLI, setup, replace, remove, new codes, the account page, the bar, the mails, and the link that `clear-second-factor` prints. Done when:
 
@@ -258,12 +289,17 @@ All under `/v1/auth`, except the last two.
 3. A new account can go from its first link to a finished setup without signing in again.
 4. Setting up, replacing and removing end the person's other sessions and send one email each.
 5. A person who must have a factor can replace it, not remove it.
-6. The flow works in the real app with `pnpm verify`, in light and dark and at phone width.
+6. After a finished setup or replacement, the same session can't start another without password and code.
+7. A second link, challenge or unconfirmed secret made before a setup, replacement, removal or clear stays dead afterwards. Tested with: two links, setup through one, clear, then the other link.
+8. New recovery codes work after 100 wrong ones. A first, replaced and re-added app each start with a clean count of both kinds.
+9. Every row of the table for confirming a setup behaves as written, also a replacement started and confirmed within the same 30 seconds.
+10. The flow works in the real app with `pnpm verify`, in light and dark and at phone width.
 
 **Slice 4: checking keys and agents.** Done when:
 
 1. After each listed event the person sees their keys and agents of every workspace, and not again after confirming.
-2. Someone else's keys never appear. A person who may not revoke is told whom to ask.
+2. Nobody is asked about keys made after the event only: choosing a first password and then making the first key asks nothing.
+3. Someone else's keys never appear. A person who may not revoke is told whom to ask.
 
 ## Rollout
 
