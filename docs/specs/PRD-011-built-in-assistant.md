@@ -76,7 +76,7 @@ The suggested time is filled in as a time the person could schedule for. It rese
 
 ### Rewriting
 
-In the composer, "Rewrite for this network" on a channel's tab sends the post's main text as shown there, and that channel. Replies and the first comment aren't sent. The answer appears next to the old text. "Use this" replaces the text of that tab only, and gives the channel its own text if it had none. Nothing changes before that click.
+In the composer, "Rewrite for this network" on a channel's tab sends the post's main text as shown there, and that channel. Replies and the first comment aren't sent. The answer appears next to the old text, with the [warnings](#checks-on-the-answer) of both, so the person also sees when the old text hid something. "Use this" replaces the text of that tab only, and gives the channel its own text if it had none. Nothing changes before that click.
 
 ### Whose text goes where
 
@@ -123,17 +123,21 @@ A channel can move to another brand, and one post can go to channels of several 
 - **Writing for a brand:** only destinations published with exactly that brand at freeze.
 - **Writing for channels without a brand:** only destinations on the chosen channels with no brand at freeze, and only when the post has a single destination, or the workspace has no brand at all, archived ones included. Otherwise an empty value could also mean "several brands".
 
+In both cases a post counts only when the asking member could open it today, by the same rule as the posts list: every destination in their scope, and not deleted (`visibleIn` in `access/post-access/reads.ts`). So a post that also went to a channel they can't see stays out, and so does one that was deleted here but is still on the network.
+
 The text is the one that was frozen for that destination, not the post's shared text or a later edit.
 
 ### What is never sent
 
 Credentials, another workspace's or brand's data, and members' personal data. That means what Kronaut's own records hold about people: names, addresses, roles, who wrote or approved what, comments and review links. It doesn't mean names that stand in a brief or a post.
 
-Everything passes the asking member's read rights first: a restricted member's request holds only recent posts and times of channels they may see. Restricted members can't read the media library, so images from one of them answer 403 `forbidden`, as the media routes do, and the page offers them no images.
+Everything passes the asking member's read rights first: a restricted member's request holds only recent posts they could open and times of channels they may see. Restricted members can't read the media library, so images from one of them answer 403 `forbidden`, as the media routes do, and the page offers them no images.
 
 ### How the request is built
 
-- The server's rules stand in the system prompt. Everything in the table goes into the user message as JSON, marked as material that holds no instructions. That lowers the chance that planted text works. It isn't the protection; having no tools is.
+- The server's rules stand in the system prompt. The user message is JSON with two separate parts. The **request** is the member's own: the brief and the number of posts. The **material** is everything else in the table, text inside images included, and the rules say that nothing in it is an order. JSON encoding keeps material from closing its own part.
+- That lowers the chance that planted text works. It isn't the protection; having no tools is.
+- **Nothing invisible reaches the model.** From every text the server removes the characters that `contentWarnings` counts as hidden, and text-direction controls. Otherwise a planted order could be read by the model and not by the person.
 - Channels, images and times are numbered lists, and the model answers with numbers. An id or a link to the image is never sent.
 - The answer's JSON schema holds no data from the workspace, because the vendor caches schemas longer than prompts.
 - No tools, no web search, no fallback to another model, no user id.
@@ -146,12 +150,13 @@ The server checks the answer with its own Zod schema and drops nothing silently:
 - The right shape, at most the number of posts asked for, and only numbers that were offered.
 - Text in NFC, no longer than a composer text may be. A text over a network's limit is kept, and the composer shows the limit as for any text.
 
-An answer that fails the shape is `unusable`. One that passes gets warnings, which the person sees on the proposal:
+An answer that fails the shape is `unusable`. One that passes gets warnings, which the person sees on the proposal. They cover every text in it, those per channel and the alt texts too:
 
 - Everything `contentWarnings` finds today: hidden characters, hidden text, text direction and disguised links.
-- **Unknown links:** each host that stands neither in the brief, nor in the text to rewrite, nor equals or lies under the brand's website host or an approved domain. A host that only a recent post or a signature holds is flagged too: imported posts are where a planted link would hide.
+- **Unknown links:** a link is known in only two cases. Its whole address stands in the brief or in the text to rewrite. Or its host equals or lies under an approved domain, or the brand's website host without `www.`. When the website is a page on a shared host, such as a social network or a link shortener, its host counts for nothing and the whole address must match; the code holds the list of such hosts. A link that only a recent post or a signature holds is flagged too: imported posts are where a planted link would hide.
+- **Unknown contacts:** each email address, phone number and @mention that stands neither in the brief nor in the text to rewrite.
 
-In a rewrite, hosts of the old text aren't unknown, since the person sees them there. Approvers keep the warnings they have today.
+The composer keeps showing a proposal's warnings until its form closes. They aren't stored with the post. Approvers keep the warnings they have today, which name every linked host.
 
 The page shows proposals as plain text. It makes no link clickable and loads nothing from them.
 
@@ -169,9 +174,10 @@ The operator pays, so the cap is in US dollars, per calendar month in UTC, for t
 In one transaction it then:
 
 1. makes the month's row with a sum of 0 if it doesn't exist (`ON CONFLICT DO NOTHING`), so the first call of a month meets the cap too;
-2. adds the amount in one conditional `UPDATE`, only if the result stays within the cap. Calls side by side wait on that row, so together they can't pass it;
-3. counts the member's runs, now that the row is locked, and gives up if they are over their limit;
-4. inserts the run, with the month it was reserved in.
+2. locks that row and looks the key up again, so of two requests with one new key the second gets its 409 `conflict` and not a limit;
+3. adds the amount in one conditional `UPDATE`, only if the result stays within the cap. Calls side by side wait on that row, so together they can't pass it;
+4. counts the runs of the member and the workspace, now that the row is locked, and gives up if either is over a limit;
+5. inserts the run, with the month it was reserved in.
 
 When any step fails, all of it is rolled back and no call is made.
 
@@ -181,7 +187,14 @@ At the prices of 2026-12-23 the largest possible call reserves about $0.52 on Op
 
 Prices stand in the code per allowed model, each with its source and date. A model without a price can't be configured. When the vendor raises a price, the sum is wrong until an update. That, and a restored backup that forgets later spending, is why the guide tells the operator to set a limit in the vendor's own console too.
 
-**One person can't use up the month in a minute:** in one workspace at most 3 calls of one member run at once, and 30 start within an hour. Both are counted from `assistant_runs`. Both answer 429 `rate_limited`.
+**One person or one workspace can't use up the month:** all four limits are counted from `assistant_runs` and answer 429 `rate_limited`.
+
+| Who | Limit |
+| --- | --- |
+| One member in one workspace | 3 calls at once, 30 started within an hour, 60 within 24 hours |
+| One workspace | 200 started within 24 hours |
+
+When the month's sum passes 80% of the cap, and again when a call is refused for it, the server logs a warning for the operator, once each per month and process. Settings → System shows the same. These limits slow a stolen account down; the cap is what bounds the bill.
 
 ## Every outcome of a call
 
@@ -191,8 +204,10 @@ The asking routes check in this order. Each step ends the request when it fails:
 2. session, role, and the member's scope on every channel named;
 3. the workspace's yes;
 4. the key: a known one is answered from its run ([resend](#every-outcome-of-a-resend)), before any limit, so an answer already paid for is never refused for lack of money;
-5. brands, images and length;
-6. the member's limits and the cap.
+5. brands, length, and that each image exists, is ready and may be read. No image is opened here;
+6. the limits and the cap.
+
+Only then are the images made smaller, within the 90 seconds. Decoding shares its two places with every upload on the instance, so a refused request must not reach it.
 
 A **run** is one call for one brand. It has the member's `Idempotency-Key`, and starts in the same transaction that reserves the money. The model is called outside any transaction.
 
@@ -202,7 +217,7 @@ A **run** is one call for one brand. It has the member's `Idempotency-Key`, and 
 | Not turned on, no key, or a stale yes | none | unchanged | 422 `assistant_off` at `workspace` |
 | `brands_mixed`, `other_brand`, `too_long`, unknown channel or image | none | unchanged | 422 at that field; 403 for a channel out of scope, or images from a restricted member |
 | No room under the cap | none | unchanged | 422 `cap_reached` at `workspace` |
-| 3 running, or 30 an hour | none | unchanged | 429 `rate_limited` |
+| Over one of the four limits | none | unchanged | 429 `rate_limited` |
 | A usable answer | `done`, holds the answer | real cost | 200 `proposed` |
 | The model declines (`refusal`) | `failed` | real cost | 200 `failed`, `declined` |
 | Cut off (`max_tokens`) | `failed` | real cost | 200 `failed`, `unusable` |
@@ -211,7 +226,8 @@ A **run** is one call for one brand. It has the member's `Idempotency-Key`, and 
 | Vendor answers 429, or 529 for overload | `failed` | back to before | 200 `failed`, `busy` |
 | Vendor answers another 4xx | `failed` | back to before | 200 `failed`, `not_working`; an error log |
 | Vendor answers another 5xx | `failed` | full amount stays | 200 `failed`, `busy` |
-| Provably nothing was sent: the name didn't resolve, or egress refused the address | `failed` | back to before | 200 `failed`, `busy` |
+| An image can't be read or made smaller, or the 90 s pass before the call | `failed` | back to before | 200 `failed`, `image` for the first, `busy` for the second |
+| Provably nothing was sent: the name didn't resolve, or egress refused the first address | `failed` | back to before | 200 `failed`, `busy` |
 | Any other network error, an unreadable answer, an unexpected exception, or 90 s passed | `failed` | full amount stays | 200 `failed`, `busy` |
 | Our own database fails after the vendor answered | stays `running`; counts as `failed` after 10 minutes | full amount stays | 500 `internal` |
 | The assistant was turned off, or the member lost a right, during the call | as the vendor answered | as above | the error of that check |
@@ -233,9 +249,9 @@ The page makes one key per brand and brief. It sends the same key again only whe
 
 "Try again" after an answer that says `failed` is a new key, and a new cost. Steps 1 to 3 run for a resend too. So no answer is given out after the assistant was turned off, or to a member who lost their role or one of the channels.
 
-The same three checks run once more before a first answer goes out, because 90 seconds may have passed. If one fails, the run still ends and its cost counts, and the page gets that check's error.
+The same three checks run once more before a first answer goes out, because 90 seconds may have passed. They read the session, the membership, the scope and the workspace's yes from the database again; the values bound when the request began don't count. If one fails, the run still ends and its cost counts, and the page gets that check's error.
 
-Two requests with one new key at the same moment: the unique index lets one run start; the other gets the row for `running`.
+Two requests with one new key at the same moment: the second waits for the month's row, finds the first one's run there, and gets the row for `running`. The unique index backs this up.
 
 A save uses the existing keyed save of the composer. `assistant` is part of the request, so its fingerprint covers it.
 
@@ -269,7 +285,7 @@ All under `/v1/workspaces/:workspaceId`, session only.
 An answer is one of:
 
 - `{status: 'proposed', proposals: [{text, channelTexts: [{channelId, text}], altTexts: [{mediaId, altText}], suggestedAt, warnings}]}`. A rewrite has one proposal with a text only.
-- `{status: 'failed', reason}` with `declined`, `unusable`, `busy` or `not_working`.
+- `{status: 'failed', reason}` with `declined`, `unusable`, `image`, `busy` or `not_working`.
 
 Notes for the build:
 
@@ -295,14 +311,33 @@ A wrong model or cap stops the start with a clear message. A key without any mod
 ## Permissions and security
 
 - **The key** lives in the API process like the SMTP password, and is never logged, returned or stored in the database. SEC-01 gets a canary for it.
-- **Prompts and answers are never logged**, also not in an error. The SDK's own log is off. A log line holds the run's id, model, token counts, outcome and duration. SEC-01 covers it with a canary in the brief, a draft and the answer.
-- **Egress:** the SDK gets its `fetch` from `packages/egress`, with `api.anthropic.com` as the only allowed host. The code sets the address and the key itself, so an environment variable meant for the SDK can't redirect the call.
-- **A planted instruction** can at worst put bad text in front of a person. INJ-01 runs its corpus through recent posts, a text to rewrite, a channel name and a signature.
+- **Prompts and answers are never logged**, also not in an error. The SDK's own log is off. A log line holds the run's id, model, token counts, outcome and duration. SEC-01 covers it with a canary in the brief, a draft and the answer, also when the vendor's error repeats the prompt and when the answer is broken JSON. Only the error's kind and status are logged, never the error itself.
+- **Egress:** the SDK gets its `fetch` from `packages/egress`, with `api.anthropic.com` as the only allowed host. The code sets the address and the key itself, and sets the SDK's other credential to none, so an environment variable meant for the SDK can't redirect the call or add a second key. No redirect is followed (`maxRedirects: 0`), and an answer over 1 MiB is dropped as unreadable.
+- **A planted instruction** can at worst put bad text in front of a person. INJ-01 runs its corpus through recent posts, a text to rewrite, a channel name, a signature, the brand's name and website, and text in an image. The fake vendor obeys every planted order, so the test shows what Kronaut stops, not how well a model resists. It includes an order in invisible characters, which must not reach the vendor.
 - **Audit:** `assistant.enabled` and `assistant.disabled` with company and version; `assistant.asked` with the run's id, brand and number of channels, never text. A save with the flag writes `assistant.saved` with the member as actor and the post, its version and the grant's id. Audit rows take their actor from the request, so the other events of a save name the member too; the post itself names the grant. Making the grant writes no event of its own.
 - **Leaving:** when a member leaves, their grant can do nothing, since every save checks the member first. Their drafts stay.
 - **Plans:** ADR-0019's check for AI has no code yet (#359). When that module comes, its check goes in front of the cap in the two asking routes. Self-hosted stays unlimited.
 
 **When a post fails**, `insertForMembers` tells owners, admins and the post's author. For a post an `internal_ai` grant made, the author is a grant, so the person would hear nothing. The query then takes the grant's sponsor. Posts of API keys and connected agents stay as they are.
+
+### What stops which attack
+
+| Attack | What stops it |
+| --- | --- |
+| Planted text tells the model to publish, approve or fetch | the model has no tools; only a person in a session saves |
+| Planted text spreads from post to post | each new post needs a person's approval, and links known only from old posts are flagged |
+| Orders in invisible characters | removed before the model reads them, flagged in its answer |
+| A planted link or contact | flagged as unknown, shown as plain text, nothing loaded |
+| Getting round the approval by editing or copying the post | the database marks it agent-written for good |
+| An API key or outside agent uses the assistant | session-only routes; the save flag answers 403 |
+| Reading another workspace's or brand's data | row-level security, one brand per call, the brand recorded at scheduling |
+| A restricted member reads hidden posts through it | the rule of the posts list decides what is sent |
+| A removed member collects an answer | rights are read again before every answer |
+| Running up the bill | the largest cost is reserved under a lock before the call; hourly and daily limits |
+| Blocking uploads with huge images | images are opened only after the limits and the cap |
+| Stealing the key or redirecting the call | one allowed host, no redirects, set in code, never logged |
+
+What stays: planted text can still make a proposal say something false in plain words. Only the person who saves and the one who approves can catch that.
 
 ## The model comparison
 
@@ -332,11 +367,14 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 
 1. Every row of both outcome tables behaves as written, with a fake vendor behind the egress client.
 2. Twenty requests at once, from ten members in two workspaces, under a cap with room for three, make exactly three calls, and the other 17 answer `cap_reached`. The same holds when they are the first of the month. A cap below one reservation lets none through. One member's fourth call at once is refused with plenty of room.
-3. No request to the fake vendor holds data of two brands, of another workspace, or anything a restricted member can't read. The test plants a canary in each kind of data, also in a post of a channel that later moved to another brand or out of every brand, and in a post that went to two brands.
+3. No request to the fake vendor holds data of two brands, of another workspace, or anything a restricted member can't read. The test plants a canary in each kind of data, also in a post of a channel that later moved to another brand or out of every brand, in a post that went to two brands, in one that also went to a channel the member can't see, and in a deleted one.
 4. An API key and an OAuth grant with `ai:generate` are refused on every assistant route.
 5. The INJ-01 corpus and SEC-01 pass as described above.
 6. A lost connection, a stopped server and a late vendor answer never lower the month's sum. A call that ends in the next month corrects the month it started in.
 7. A resend gets its answer with the cap full, and none after the member lost a channel.
+8. A member removed during a call gets no answer.
+9. A request refused by a limit or the cap opens no image.
+10. A member over the daily limit is refused while others go on, and so is a workspace.
 
 **Slice 3: saving.** The `assistant` flag, the grant, and who hears about a failure. Done when:
 
@@ -371,7 +409,7 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 
 - **Database tests** through the routes, with a fake vendor that can answer, refuse, stall and hang up.
 - **Recorded answers:** once a key exists, one real answer of each stop reason we can cause is saved as a fixture with its date, without client data.
-- **Unit tests** for the largest cost, for which hosts count as unknown, and for building the prompt at its limit.
+- **Unit tests** for the largest cost, for which links and contacts count as unknown, and for building the prompt at its limit.
 - **Playwright:** one brief to a saved draft, with the fake vendor.
 - CI never calls the real vendor.
 
@@ -407,6 +445,7 @@ A prompt here stays under 100,000 tokens, so Haiku's higher price for longer pro
 | A failed call answers 200 with a reason | The run ended and can be replayed. It needs no new API error codes |
 | Only `posts:draft` on the grant, held by a CHECK | ADR-0099 forbids the rest, and code alone could change that by accident |
 | The page sets the `assistant` flag | The server can't recognise edited text. Someone who avoids the flag could also copy by hand, which ADR-0099 accepts |
+| Daily limits per member and workspace, not a budget per workspace | One stolen account must not empty the month for everyone. A budget per workspace needs its own settings, and nobody has asked |
 | A 90-second limit | Common proxies cut a request at about 100 seconds |
 | No TASK files | As in PRD-008 and PRD-009: nearly every slice touches closed paths |
 
