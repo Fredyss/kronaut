@@ -1834,7 +1834,7 @@ export const calendar_share_decide = /** @type {((inputs?: Calendar_Share_Decide
 /**
 * | output |
 * | --- |
-* | "Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours. For posts you sent for approval yourself..." |
+* | "Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours. For posts that you or your API keys sent..." |
 *
 * @param {Calendar_Share_Decide_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -13,6 +14,7 @@ import {
   fake,
   fetched,
   inMinutes,
+  insertGrant,
   internal,
   owner,
   ownerAuth,
@@ -20,6 +22,7 @@ import {
   readyMedia,
   requested,
   savedText,
+  scheduled,
   sign,
   startPosts,
   stopPosts,
@@ -341,6 +344,48 @@ describe('the open approval request a reviewer sees', () => {
     } finally {
       await sign(null);
     }
+  });
+
+  it('says so too when a key the link creator sponsors asked for the approval', async () => {
+    const key = await insertGrant({
+      scopes: ['posts:read', 'posts:draft', 'posts:submit'],
+      sponsorUserId: maker.id,
+    });
+    const post = await requested(await create(key, draft()), {}, key);
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(link.token));
+    expect(shown?.approval?.creatorRequested).toBe(true);
+  });
+
+  it('shows a scheduled post with the signature it was frozen with', async () => {
+    await setPolicy({ mode: 'none' });
+    await sign((await savedText('Frozen when scheduled')).id);
+    try {
+      const post = await scheduled(await create(ownerAuth, draft()));
+      await sign(null);
+      const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+      const [shown] = await postsOf(await opened(link.token));
+      expect(shown?.approval).toBeNull();
+      expect(textOf(shown?.destinations[0]?.items[0])).toContain('Frozen when scheduled');
+    } finally {
+      await sign(null);
+    }
+  });
+
+  it('shows no alt text the post itself does not carry', async () => {
+    const media = [{ mediaId: readyMedia }];
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('media_assets')
+        .set({ alt_text: 'Library alt' })
+        .where('id', '=', decodePublicId('media', readyMedia) ?? '')
+        .executeTakeFirstOrThrow(),
+    );
+    const body = { ...draft(), items: [{ doc: doc('With a picture'), media }] };
+    const post = await create(ownerAuth, body);
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(link.token));
+    expect(shown?.destinations[0]?.items[0]?.media[0]?.altText).toBeNull();
   });
 
   it('says when the link creator asked for the approval, so an approval here never counts (REV-04)', async () => {

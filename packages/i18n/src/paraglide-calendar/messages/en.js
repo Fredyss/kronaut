@@ -631,7 +631,7 @@ export const calendar_share_decide = /** @type {(inputs: Calendar_Share_DecideIn
 };
 
 export const calendar_share_decide_hint = /** @type {(inputs: Calendar_Share_Decide_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours. For posts you sent for approval yourself, it counts only if requesters can approve their own posts.`)
+	return /** @type {LocalizedString} */ (`Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours. For posts that you or your API keys sent for approval, it counts only if requesters can approve their own posts.`)
 };
 
 export const calendar_share_decide_off = /** @type {(inputs: Calendar_Share_Decide_OffInputs) => LocalizedString} */ () => {

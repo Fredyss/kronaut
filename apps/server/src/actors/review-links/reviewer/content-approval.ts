@@ -48,6 +48,11 @@ export const ReviewRequestSchema = z.object({
     .describe(
       "The link's creator, or a key they sponsor, opened this request and the policy doesn't let them approve it, so an approval here never counts (ADR-0090).",
     ),
+  hasUnseenSettings: z
+    .boolean()
+    .describe(
+      'The approval also covers network settings with text, such as a title, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.',
+    ),
   needsConsent: z
     .boolean()
     .describe(
@@ -157,6 +162,7 @@ function openRequest(request: RequestRow, known: Known): OpenRequest {
       toleranceMin: slot?.tolerance_min ?? null,
       creatorRequested:
         requestingUser(request) === voter.creatorId && !selfApprovalAllowed(policy, snapshot),
+      hasUnseenSettings: texts?.complete !== true || texts.settings.some((text) => text !== ''),
       needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
       creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
       yourDecision: yourDecision(cast, voter),

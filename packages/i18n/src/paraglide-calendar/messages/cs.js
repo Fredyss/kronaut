@@ -652,7 +652,7 @@ export const calendar_share_decide = /** @type {(inputs: Calendar_Share_DecideIn
 };
 
 export const calendar_share_decide_hint = /** @type {(inputs: Calendar_Share_Decide_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vyžaduje vaše právo tyto příspěvky schvalovat. Potvrdí to kódem, který mu pošleme e-mailem, a jeho schválení se počítá jako vaše. U příspěvků, které jste ke schválení poslali vy, se počítá, jen pokud autor žádosti může schválit vlastní příspěvek.`)
+	return /** @type {LocalizedString} */ (`Vyžaduje vaše právo tyto příspěvky schvalovat. Potvrdí to kódem, který mu pošleme e-mailem, a jeho schválení se počítá jako vaše. U příspěvků, které jste ke schválení poslali vy nebo vaše API klíče, se počítá, jen pokud autor žádosti může schválit vlastní příspěvek.`)
 };
 
 export const calendar_share_decide_off = /** @type {(inputs: Calendar_Share_Decide_OffInputs) => LocalizedString} */ () => {

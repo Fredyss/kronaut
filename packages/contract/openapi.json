@@ -1677,7 +1677,7 @@
     },
     "/v1/review/posts": {
       "get": {
-        "description": "Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text with the channel's signature, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
+        "description": "Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, with the channel's signature once it is frozen for an approval or a schedule, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
         "operationId": "review.posts",
         "responses": {
           "200": {
@@ -1708,6 +1708,10 @@
                                       "type": "string"
                                     },
                                     "type": "array"
+                                  },
+                                  "hasUnseenSettings": {
+                                    "description": "The approval also covers network settings with text, such as a title, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.",
+                                    "type": "boolean"
                                   },
                                   "needsConsent": {
                                     "description": "A destination of the request needs a person to consent in the app, so a reviewer cannot approve it.",
@@ -1850,6 +1854,7 @@
                                   "policyAllows",
                                   "toleranceMin",
                                   "creatorRequested",
+                                  "hasUnseenSettings",
                                   "needsConsent",
                                   "creatorVoted",
                                   "yourDecision",

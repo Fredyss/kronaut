@@ -51,7 +51,7 @@ export async function loadItemMedia(
       kind: asset.kind,
       width: asset.width,
       height: asset.height,
-      altText: link.alt_text ?? asset.altText,
+      altText: link.alt_text,
       previewUrl: asset.previewUrl,
       playUrl: asset.playUrl,
     });

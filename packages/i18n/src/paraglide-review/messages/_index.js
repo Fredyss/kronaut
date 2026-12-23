@@ -1,7 +1,7 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{ note: NonNullable<unknown> }} Review_Approval_NoteInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Review_Alt_TextInputs */
 /** @typedef {{}} Review_Approval_TitleInputs */
 /** @typedef {{}} Review_ApproveInputs */
 /** @typedef {{}} Review_Closed_BodyInputs */
@@ -43,6 +43,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_EmptyInputs */
 /** @typedef {{}} Review_First_CommentInputs */
 /** @typedef {{ name: NonNullable<unknown>, date: NonNullable<unknown> }} Review_GreetingInputs */
+/** @typedef {{}} Review_Image_UnavailableInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Review_IntroInputs */
 /** @typedef {{}} Review_LanguageInputs */
 /** @typedef {{}} Review_Load_FailedInputs */
@@ -51,8 +52,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
 /** @typedef {{}} Review_No_Time_BoundInputs */
+/** @typedef {{}} Review_Note_TitleInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
+/** @typedef {{}} Review_Outside_ApprovalInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
 /** @typedef {{}} Review_RejectInputs */
@@ -64,6 +67,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_Sending_CodeInputs */
 /** @typedef {{}} Review_TitleInputs */
 /** @typedef {{}} Review_UnscheduledInputs */
+/** @typedef {{}} Review_Unseen_SettingsInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Review_Verified_UntilInputs */
 /** @typedef {{}} Review_VerifyInputs */
 /** @typedef {{}} Review_Verify_BodyInputs */
@@ -78,17 +82,17 @@ import * as __cs from "./cs.js"
 /**
 * | output |
 * | --- |
-* | "Note from the requester: {note}" |
+* | "Text for people who can't see it: {text}" |
 *
-* @param {Review_Approval_NoteInputs} inputs
+* @param {Review_Alt_TextInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const review_approval_note = /** @type {((inputs: Review_Approval_NoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Approval_NoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+export const review_alt_text = /** @type {((inputs: Review_Alt_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Alt_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.review_approval_note(inputs)
-	if (locale === "cs") return __cs.review_approval_note(inputs)
-	return __en.review_approval_note(inputs)
+	if (locale === "sk") return __sk.review_alt_text(inputs)
+	if (locale === "cs") return __cs.review_alt_text(inputs)
+	return __en.review_alt_text(inputs)
 });
 /**
 * | output |
@@ -483,7 +487,7 @@ export const review_comments_title = /** @type {((inputs?: Review_Comments_Title
 /**
 * | output |
 * | --- |
-* | "Your approval wouldn't count here: the person who sent you this link asked for the approval themselves. Someone else on the team has to approve. You can stil..." |
+* | "Your approval wouldn't count here: the person who sent you this link, or their agent, asked for the approval. Someone else on the team has to approve. You ca..." |
 *
 * @param {Review_Creator_RequestedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -708,6 +712,21 @@ export const review_greeting = /** @type {((inputs: Review_GreetingInputs, optio
 /**
 * | output |
 * | --- |
+* | "This image can't be shown here." |
+*
+* @param {Review_Image_UnavailableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_image_unavailable = /** @type {((inputs?: Review_Image_UnavailableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Image_UnavailableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_image_unavailable(inputs)
+	if (locale === "cs") return __cs.review_image_unavailable(inputs)
+	return __en.review_image_unavailable(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "These posts are shared with you until {date}." |
 *
 * @param {Review_IntroInputs} inputs
@@ -829,6 +848,21 @@ export const review_no_time_bound = /** @type {((inputs?: Review_No_Time_BoundIn
 /**
 * | output |
 * | --- |
+* | "Note from the requester" |
+*
+* @param {Review_Note_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_note_title = /** @type {((inputs?: Review_Note_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Note_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_note_title(inputs)
+	if (locale === "cs") return __cs.review_note_title(inputs)
+	return __en.review_note_title(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The link couldn't be opened right now. Check your connection and try again." |
 *
 * @param {Review_Open_FailedInputs} inputs
@@ -855,6 +889,21 @@ export const review_opening = /** @type {((inputs?: Review_OpeningInputs, option
 	if (locale === "sk") return __sk.review_opening(inputs)
 	if (locale === "cs") return __cs.review_opening(inputs)
 	return __en.review_opening(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This channel isn't part of this approval." |
+*
+* @param {Review_Outside_ApprovalInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_outside_approval = /** @type {((inputs?: Review_Outside_ApprovalInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Outside_ApprovalInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_outside_approval(inputs)
+	if (locale === "cs") return __cs.review_outside_approval(inputs)
+	return __en.review_outside_approval(inputs)
 });
 /**
 * | output |
@@ -1021,6 +1070,21 @@ export const review_unscheduled = /** @type {((inputs?: Review_UnscheduledInputs
 	if (locale === "sk") return __sk.review_unscheduled(inputs)
 	if (locale === "cs") return __cs.review_unscheduled(inputs)
 	return __en.review_unscheduled(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your approval also covers network settings, such as a title, that this page doesn't show. Ask the person who sent you this link about them." |
+*
+* @param {Review_Unseen_SettingsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_unseen_settings = /** @type {((inputs?: Review_Unseen_SettingsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Unseen_SettingsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_unseen_settings(inputs)
+	if (locale === "cs") return __cs.review_unseen_settings(inputs)
+	return __en.review_unseen_settings(inputs)
 });
 /**
 * | output |

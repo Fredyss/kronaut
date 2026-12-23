@@ -26,6 +26,8 @@ interface State {
   creatorRequested: boolean;
   toleranceMin: number | null;
   another: boolean;
+  hasUnseenSettings: boolean;
+  covers: string[];
 }
 
 function session(state: State) {
@@ -77,9 +79,10 @@ function posts(state: State) {
           : {
               requestId: state.requestId,
               note: `Read ${state.reads}`,
-              destinationIds: ['dst_1'],
+              destinationIds: state.covers,
               policyAllows: state.policyAllows,
               toleranceMin: state.toleranceMin,
+              hasUnseenSettings: state.hasUnseenSettings,
               creatorRequested: state.creatorRequested,
               needsConsent: false,
               creatorVoted: true,
@@ -90,7 +93,7 @@ function posts(state: State) {
                 hiddenText: null,
                 textDirection: false,
                 links: [{ host: 'evil.example', typed: null, reasons: ['credentials'] }],
-                settings: true,
+                settings: false,
               },
             },
       },
@@ -214,6 +217,8 @@ export function start(entry: string) {
     creatorRequested: false,
     toleranceMin: 0,
     another: false,
+    hasUnseenSettings: false,
+    covers: ['dst_1'],
   };
   const calls: string[] = [];
   const client = createApiClient({

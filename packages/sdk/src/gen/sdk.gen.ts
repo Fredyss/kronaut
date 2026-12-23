@@ -312,7 +312,7 @@ export const reviewOpen = <ThrowOnError extends boolean = true>(options: Options
 /**
  * The posts of this cookie's review link
  *
- * Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text with the channel's signature, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.
+ * Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, with the channel's signature once it is frozen for an approval or a schedule, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.
  */
 export const reviewPosts = <ThrowOnError extends boolean = true>(options?: Options<ReviewPostsData, ThrowOnError>): RequestResult<ReviewPostsResponses, ReviewPostsErrors, ThrowOnError> => (options?.client ?? client).get<ReviewPostsResponses, ReviewPostsErrors, ThrowOnError>({
     security: [{

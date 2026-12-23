@@ -754,6 +754,10 @@ export type ReviewPostsResponses = {
                 creatorVoted: boolean;
                 destinationIds: Array<string>;
                 /**
+                 * The approval also covers network settings with text, such as a title, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.
+                 */
+                hasUnseenSettings: boolean;
+                /**
                  * A destination of the request needs a person to consent in the app, so a reviewer cannot approve it.
                  */
                 needsConsent: boolean;

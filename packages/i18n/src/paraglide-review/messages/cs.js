@@ -1,5 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{ note: NonNullable<unknown> }} Review_Approval_NoteInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Review_Alt_TextInputs */
 /** @typedef {{}} Review_Approval_TitleInputs */
 /** @typedef {{}} Review_ApproveInputs */
 /** @typedef {{}} Review_Closed_BodyInputs */
@@ -41,6 +41,7 @@
 /** @typedef {{}} Review_EmptyInputs */
 /** @typedef {{}} Review_First_CommentInputs */
 /** @typedef {{ name: NonNullable<unknown>, date: NonNullable<unknown> }} Review_GreetingInputs */
+/** @typedef {{}} Review_Image_UnavailableInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Review_IntroInputs */
 /** @typedef {{}} Review_LanguageInputs */
 /** @typedef {{}} Review_Load_FailedInputs */
@@ -49,8 +50,10 @@
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
 /** @typedef {{}} Review_No_Time_BoundInputs */
+/** @typedef {{}} Review_Note_TitleInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
+/** @typedef {{}} Review_Outside_ApprovalInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
 /** @typedef {{}} Review_RejectInputs */
@@ -62,6 +65,7 @@
 /** @typedef {{}} Review_Sending_CodeInputs */
 /** @typedef {{}} Review_TitleInputs */
 /** @typedef {{}} Review_UnscheduledInputs */
+/** @typedef {{}} Review_Unseen_SettingsInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Review_Verified_UntilInputs */
 /** @typedef {{}} Review_VerifyInputs */
 /** @typedef {{}} Review_Verify_BodyInputs */
@@ -73,8 +77,8 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
-export const review_approval_note = /** @type {(inputs: Review_Approval_NoteInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Poznámka od žadatele: ${i?.note}`)
+export const review_alt_text = /** @type {(inputs: Review_Alt_TextInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Text pro lidi, kteří obsah nevidí: ${i?.text}`)
 };
 
 export const review_approval_title = /** @type {(inputs: Review_Approval_TitleInputs) => LocalizedString} */ () => {
@@ -182,7 +186,7 @@ export const review_comments_title = /** @type {(inputs: Review_Comments_TitleIn
 };
 
 export const review_creator_requested = /** @type {(inputs: Review_Creator_RequestedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vaše schválení by se tu nepočítalo: o schválení požádal ten, kdo vám poslal tento odkaz. Schválit ho musí někdo jiný z týmu. Pořád můžete požádat o úpravy nebo příspěvek zamítnout.`)
+	return /** @type {LocalizedString} */ (`Vaše schválení by se tu nepočítalo: o schválení požádal ten, kdo vám poslal tento odkaz, nebo jeho agent. Schválit ho musí někdo jiný z týmu. Pořád můžete požádat o úpravy nebo příspěvek zamítnout.`)
 };
 
 export const review_creator_voted = /** @type {(inputs: Review_Creator_VotedInputs) => LocalizedString} */ () => {
@@ -241,6 +245,10 @@ export const review_greeting = /** @type {(inputs: Review_GreetingInputs) => Loc
 	return /** @type {LocalizedString} */ (`Dobrý den, ${i?.name}, tyto příspěvky s vámi sdílíme do ${i?.date}.`)
 };
 
+export const review_image_unavailable = /** @type {(inputs: Review_Image_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento obrázek tu nelze zobrazit.`)
+};
+
 export const review_intro = /** @type {(inputs: Review_IntroInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Tyto příspěvky s vámi sdílíme do ${i?.date}.`)
 };
@@ -277,12 +285,20 @@ export const review_no_time_bound = /** @type {(inputs: Review_No_Time_BoundInpu
 	return /** @type {LocalizedString} */ (`Tato žádost neurčuje čas zveřejnění. Tým ho vybere až po schválení.`)
 };
 
+export const review_note_title = /** @type {(inputs: Review_Note_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poznámka od žadatele`)
+};
+
 export const review_open_failed = /** @type {(inputs: Review_Open_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Odkaz se teď nepodařilo otevřít. Zkontrolujte připojení a zkuste to znovu.`)
 };
 
 export const review_opening = /** @type {(inputs: Review_OpeningInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Otevíráme váš odkaz k posouzení…`)
+};
+
+export const review_outside_approval = /** @type {(inputs: Review_Outside_ApprovalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento kanál není součástí tohoto schválení.`)
 };
 
 export const review_policy_off = /** @type {(inputs: Review_Policy_OffInputs) => LocalizedString} */ () => {
@@ -331,6 +347,10 @@ export const review_title = /** @type {(inputs: Review_TitleInputs) => Localized
 
 export const review_unscheduled = /** @type {(inputs: Review_UnscheduledInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zatím nenaplánováno`)
+};
+
+export const review_unseen_settings = /** @type {(inputs: Review_Unseen_SettingsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválení se vztahuje i na nastavení sítě, například název, která tato stránka nezobrazuje. Zeptejte se na ně toho, kdo vám poslal tento odkaz.`)
 };
 
 export const review_verified_until = /** @type {(inputs: Review_Verified_UntilInputs) => LocalizedString} */ (i) => {

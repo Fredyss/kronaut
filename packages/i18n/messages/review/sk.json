@@ -30,7 +30,6 @@
   "review_video": "Video",
   "review_video_unavailable": "Toto video sa tu nedá prehrať.",
   "review_approval_title": "Schválenie",
-  "review_approval_note": "Poznámka od žiadateľa: {note}",
   "review_approve": "Schváliť",
   "review_reject": "Zamietnuť",
   "review_request_changes": "Požiadať o úpravy",
@@ -41,7 +40,12 @@
   "review_creator_voted": "Vaše schválenie nepridá ďalší hlas: ten, kto vám poslal tento odkaz, už príspevok schválil.",
   "review_needs_consent": "Tento príspevok ide do siete, kde musí nastavenia potvrdiť člen tímu v aplikácii, takže ho tu nemožno schváliť. Komentovať ho však môžete.",
   "review_policy_off": "Tento príspevok cez tento odkaz nemožno schváliť ani zamietnuť. Obráťte sa na toho, kto vám ho poslal.",
-  "review_creator_requested": "Vaše schválenie by sa tu nepočítalo: o schválenie požiadal ten, kto vám poslal tento odkaz. Schváliť ho musí niekto iný z tímu. Stále môžete požiadať o úpravy alebo príspevok zamietnuť.",
+  "review_creator_requested": "Vaše schválenie by sa tu nepočítalo: o schválenie požiadal ten, kto vám poslal tento odkaz, alebo jeho agent. Schváliť ho musí niekto iný z tímu. Stále môžete požiadať o úpravy alebo príspevok zamietnuť.",
+  "review_unseen_settings": "Schválenie sa vzťahuje aj na nastavenia siete, napríklad názov, ktoré táto stránka nezobrazuje. Opýtajte sa na ne toho, kto vám poslal tento odkaz.",
+  "review_outside_approval": "Tento kanál nie je súčasťou tohto schválenia.",
+  "review_image_unavailable": "Tento obrázok sa tu nedá zobraziť.",
+  "review_alt_text": "Text pre ľudí, ktorí obsah nevidia: {text}",
+  "review_note_title": "Poznámka od žiadateľa",
   "review_no_time_bound": "Táto žiadosť neurčuje čas zverejnenia. Tím ho vyberie až po schválení.",
   "review_may_move": [
     {

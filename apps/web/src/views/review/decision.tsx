@@ -93,11 +93,29 @@ function voteText(approval: ReviewApproval): string | null {
 
 function Notes({ approval }: { readonly approval: ReviewApproval }) {
   const texts = [
-    approval.note === null ? null : m.review_approval_note({ note: approval.note }),
     moveText(approval.toleranceMin),
+    approval.hasUnseenSettings && approval.warnings?.settings !== true
+      ? m.review_unseen_settings()
+      : null,
     voteText(approval),
   ];
-  return texts.filter((text) => text !== null).map((text) => <Note key={text} text={text} />);
+  return (
+    <>
+      {approval.note === null ? null : (
+        <figure className="flex flex-col gap-1 text-sm">
+          <figcaption className="font-medium">{m.review_note_title()}</figcaption>
+          <blockquote dir="auto" className="whitespace-pre-wrap break-words border-s-2 ps-3">
+            {approval.note}
+          </blockquote>
+        </figure>
+      )}
+      {texts
+        .filter((text) => text !== null)
+        .map((text) => (
+          <Note key={text} text={text} />
+        ))}
+    </>
+  );
 }
 
 export function Decision({ approval, verified, locked, outcome, onOutcome }: DecisionProps) {

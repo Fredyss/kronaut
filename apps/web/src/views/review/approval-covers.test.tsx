@@ -61,4 +61,29 @@ describe('what an approval through the link covers', () => {
     state.toleranceMin = toleranceMin;
     await screen.findByText(text);
   });
+
+  it('says nothing about moving when the time is fixed', async () => {
+    start('/review#good-token');
+    await screen.findByText('Spring sale');
+    expect(screen.queryByText(/The team may move it/)).toBeNull();
+    expect(screen.queryByText(/network settings/)).toBeNull();
+    expect(screen.queryByText(/isn't part of this approval/)).toBeNull();
+  });
+
+  it('says that the approval also covers settings the page does not show', async () => {
+    const { state } = start('/review#good-token');
+    state.hasUnseenSettings = true;
+    await screen.findByText(/also covers network settings/);
+  });
+
+  it('marks a channel the approval does not cover', async () => {
+    const { state } = start('/review#good-token');
+    state.covers = ['dst_2'];
+    await screen.findByText(/isn't part of this approval/);
+  });
+
+  it('shows the alt text that goes out with the media', async () => {
+    start('/review#good-token');
+    await screen.findByText("Text for people who can't see it: Shop tour");
+  });
 });
