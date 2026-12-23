@@ -117,7 +117,7 @@ After one of the events below, the next page the person opens shows the API keys
 - the first factor, or a replaced or removed one;
 - a clear by the operator.
 
-It asks only while a key or agent from before the event is still active: one made after it can't be a leftover. So choosing the first password asks nothing, and neither does the first key made later. The page then lists all of them, also newer ones. A person who sponsors nothing never sees it. Password changes from before the upgrade count too, on purpose: nobody was asked to check then, and one confirmation settles it.
+It asks only while a key or agent made before the event, or in the two minutes after it, is still active. The two minutes are for access a thief had already begun: an agent's code can be redeemed for 60 seconds, and a key being made at that moment can carry a later time. One that appears in them after the person confirmed is asked about again. An account's first password isn't an event here, so neither it nor a first key made later asks anything. The page then lists all of them, also newer ones. A person who sponsors nothing never sees it. Password changes from before the upgrade count too, on purpose: nobody was asked to check then, and one confirmation settles it.
 
 Someone who may not revoke (ADR-0070) is told to ask an owner or admin.
 
@@ -163,6 +163,7 @@ A switched-off kind still counts as set up: the account never becomes one with a
 | Any code while that kind waits | unchanged | 429 `rate_limited`, `Retry-After` |
 | Any code of a kind that is switched off | unchanged | 422, `body.code` `switched_off` |
 | Challenge expired, forged, or older than a password or factor change | unchanged | 401; the page goes back to the password |
+| Right password while a setup or password change commits | the session isn't created | a new factor: 200 `code_required`; a new password: 401, as for a wrong one |
 | The same right code twice at once | one after the other through the row lock | one 200, one 422 |
 | The process dies before the commit | unchanged | none; the person tries again |
 | Request over 30 a minute from one address | unchanged | 429 from the existing limit |
@@ -190,7 +191,6 @@ It checks a secret the person has just been shown, so there is nothing to guess 
 | Wrong code | nothing stored; the same setup can be tried again until it expires | 422, `body.code` `incorrect` |
 | Setup expired, forged, from another session, or older than a password or factor change | nothing stored; the page starts again | 422, `body.code` `setup_expired` |
 | The same setup confirmed twice at once | one after the other through the row lock | one 200, one 422 `setup_expired` |
-| Request over 30 a minute from one address | unchanged | 429 from the existing limit |
 
 The code isn't compared with the old app's `totp_last_step`: that step belongs to the old secret, and both apps show codes for the same 30 seconds.
 
@@ -209,7 +209,11 @@ Slice 1 and slice 2 each add a migration, with the next free number.
 
 - `second_factor_missing(p_rp_id text)`: id and address of each member who must have a second factor and has none. Operator only. `p_rp_id` is unused until step 3, when passkeys count.
 - `second_factor_clear(p_user uuid)`: locks the user's row, deletes recovery codes, TOTP seed, counters, switched-off marks and sessions of one person, and writes `cli.second_factor_cleared`. Operator only.
-- `instance_mark_restored()` also deletes every row of `sessions`.
+- `instance_mark_restored()` also deletes every row of `sessions`. A restore to before slice 2 brings the older function back. `restore-complete` then still pauses publishing, sees that `second_factor_clear` doesn't exist, ends with an error and tells the operator to run `migrate` and then `restore-complete` again. It doesn't refuse up front, because the pause must come before the app starts.
+
+**Locks:** every path takes the user's row before any session row, `second_factor_clear` included. Confirming and the password change lock their session first today, so slice 1 turns them round.
+
+**Making a session:** each route that makes one (`/login`, `/login/code`, `/setup-link/open`, `/password`) locks the user's row in the transaction that inserts it, and checks there that the password hash and the newest factor event are still the ones it judged by. So no session made with a password alone survives a setup that ran beside it.
 
 `auth_login_lookup` stays as it is: the app reads the rest as the user once the password was right. ADR-0098's change to it comes with step 3. The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change with each migration.
 
@@ -220,7 +224,7 @@ Slice 1 and slice 2 each add a migration, with the next free number.
 - **Tokens without a table:** the challenge, the setup link and the unconfirmed secret are HMAC-signed like the reset link, each under its own purpose key (`sign-in-challenge/v1`, `setup-link/v1`, `totp-setup/v1`). Each is bound to the user, an expiry, the password hash and the id of the person's newest **factor event** in `security_events`, or its absence. Factor events are `user.second_factor_added`, `user.second_factor_replaced`, `user.second_factor_removed` and `cli.second_factor_cleared`. Every one moves the binding forward, while the TOTP nonce would return to "absent" after a removal or a clear and wake old links. The newest is the highest id: `uuidv7()` reads the clock when the row is written, and each writer holds the lock on the user's row by then. A clear writes its event even when there was nothing to clear. The unconfirmed secret lives 10 minutes and is also bound to the session.
 - **"Works once" for a setup link:** opening it writes `user.setup_link_opened` with the first 128 bits of the link's SHA-256, under a lock on the user's row. A second opening finds that row.
 - **The wait after a wrong code** uses `rate_buckets` like step 1: `endpoint:login:code:<kind>:<hex>`. The count itself lives on `users`, because it must outlast the purge of idle buckets.
-- **Whether keys and agents still need a check** is derived: the newest `security_events` row that calls for one is newer than the newest `user.access_reviewed`, and an active key or grant they sponsor was created before it. Keys and grants are read only when the first half holds. No new column.
+- **Whether keys and agents still need a check** is derived from `security_events`: E is the newest event that calls for one, R the newest `user.access_reviewed`. It is due while an active key or grant they sponsor was created at most two minutes after E, and R is older than E or older than that key or grant. Without E nothing is due. Keys and grants are read only when R is missing or less than two minutes newer than E. A first password writes `user.password_reset` with `first: true` in its detail and isn't an E. No new column.
 
 ## Interfaces
 
@@ -270,8 +274,9 @@ All under `/v1/auth`, except the last two.
 2. Every row of both tables under [Wrong codes](#wrong-codes) behaves as written.
 3. A session opened with a recovery code can't approve until it is confirmed with an authenticator code.
 4. Accounts without a factor sign in, confirm and change their password as before.
-5. `security-notice.db.test.ts` waits for the queue to settle before it checks it (carried over from #375).
-6. The mail catalogue holds every text only the server shows, the four `meta_status_*` texts included, and `docs/specs/README.md` says so (carried over from #377). New email texts go there too.
+5. A sign-in that overlaps a setup or a password change opens no session on the old state, and confirming a code while the operator's row lock is held waits instead of failing.
+6. `security-notice.db.test.ts` waits for the queue to settle before it checks it (carried over from #375).
+7. The mail catalogue holds every text only the server shows, the four `meta_status_*` texts included, and `docs/specs/README.md` says so (carried over from #377). New email texts go there too.
 
 **Slice 2: getting back in.** `clear-second-factor`, `second-factor-missing`, and every restore ends every session. Done when:
 
@@ -280,7 +285,8 @@ All under `/v1/auth`, except the last two.
 3. The clear queues its mail, and still prints its result and a warning when that fails.
 4. An instance admin with a factor isn't listed, one without is, whatever their role, and one without an account is named on stderr.
 5. After an import, also of a backup made before this change, and after `restore-complete`, no session works. For the import, the restore script itself deletes the rows of `sessions` in its transaction, because an older backup brings the older function.
-6. The app role can call neither new function.
+6. On a schema from before this slice, `restore-complete` pauses publishing and ends with the error. After `migrate` and a second run no session works.
+7. The app role can call neither new function.
 
 **Slice 3: setting it up.** Setup links by mail and CLI, setup, replace, remove, new codes, the account page, the bar, the mails, and the link that `clear-second-factor` prints. Done when:
 
@@ -298,8 +304,9 @@ All under `/v1/auth`, except the last two.
 **Slice 4: checking keys and agents.** Done when:
 
 1. After each listed event the person sees their keys and agents of every workspace, and not again after confirming.
-2. Nobody is asked about keys made after the event only: choosing a first password and then making the first key asks nothing.
-3. Someone else's keys never appear. A person who may not revoke is told whom to ask.
+2. An agent approved before a reset and redeemed after it is shown, also when the person confirmed in between.
+3. Nobody is asked about keys made more than two minutes after the event only: choosing a first password and then making the first key asks nothing.
+4. Someone else's keys never appear. A person who may not revoke is told whom to ask.
 
 ## Rollout
 
