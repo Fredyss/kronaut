@@ -206,9 +206,10 @@ What that function says when there is no answer, first match first:
 
 | Record | Next state |
 | --- | --- |
+| `confirmed` or `open`, for another channel, provider or type; or `confirmed` with other content | `snapshot_invalid` |
 | `confirmed` | published, or on to the next part |
 | `open`, and its `send_id` is the confirmed one in `resend_send_id` | `retry_wait`: the re-send hasn't started |
-| `open`, `resent`, with a `refusal` | `unconfirmed` |
+| `open`, with a `refusal` | `unconfirmed` |
 | `open` | `verifying` |
 | `ready`, `refused` by this attempt | failed or `retry_wait`, as the refusal says |
 | `ready` otherwise, also with a refusal from an earlier attempt | `retry_wait` |
@@ -274,7 +275,7 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | It names an existing post as the duplicate | `confirmed` with that id | published |
 | It reports a duplicate without an id | stays `open` | `verifying` |
 | It clearly refuses, as defined above, and the part was never re-sent | `ready`, `refused` | retry or failed, as today |
-| It refuses for the token or the app after the `public` step | stays `open`; the channel or app is flagged | `unconfirmed`, as today |
+| It refuses for the token or the app after the `public` step | stays `open` and keeps the `refusal`; the channel or app is flagged | `unconfirmed`, as today |
 | Timeout, cut connection, unreadable answer, a server error off the list | stays `open` | `verifying` |
 | It is still processing, before a `public` step | stays `ready`, working state kept | `retry_wait/provider_processing`, not counted, with the give-up time as today |
 | It is still processing, after one | stays `open` | `verifying`, checked again later |
