@@ -290,5 +290,17 @@
   "integrations_connected_revoke_named": "Revoke {name}",
   "integrations_connected_revoke_title": "Revoke this agent?",
   "integrations_connected_revoke_body": "The agent loses access at once. To use it again, someone has to allow it again.",
-  "integrations_connected_revoked": "Agent revoked"
+  "integrations_connected_revoked": "Agent revoked",
+  "integrations_review_title": "Check your keys and agents",
+  "integrations_review_body": "The way you sign in has changed. Someone who knew your old password could have made a key or let an agent in. Revoke what you don't recognize.",
+  "integrations_review_kind_key": "API key",
+  "integrations_review_kind_agent": "Connected agent",
+  "integrations_review_since": "Added {time}",
+  "integrations_review_ask": "Not yours? Ask an owner or admin of this workspace to revoke it.",
+  "integrations_review_keep_agent": "Keep agent",
+  "integrations_review_revoke_agent": "Revoke",
+  "integrations_review_new": "A key or agent was added in the meantime. Check the list again.",
+  "integrations_review_empty": "No active keys or agents are left.",
+  "integrations_review_continue": "Continue",
+  "integrations_review_mine": "The rest is mine"
 }

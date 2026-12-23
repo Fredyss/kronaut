@@ -138,6 +138,18 @@
 /** @typedef {{ host: NonNullable<unknown> }} Integrations_Consent_VerifiedInputs */
 /** @typedef {{ list: NonNullable<unknown>, part: NonNullable<unknown> }} Integrations_Detail_JoinInputs */
 /** @typedef {{}} Integrations_Read_OnlyInputs */
+/** @typedef {{}} Integrations_Review_AskInputs */
+/** @typedef {{}} Integrations_Review_BodyInputs */
+/** @typedef {{}} Integrations_Review_ContinueInputs */
+/** @typedef {{}} Integrations_Review_EmptyInputs */
+/** @typedef {{}} Integrations_Review_Keep_AgentInputs */
+/** @typedef {{}} Integrations_Review_Kind_AgentInputs */
+/** @typedef {{}} Integrations_Review_Kind_KeyInputs */
+/** @typedef {{}} Integrations_Review_MineInputs */
+/** @typedef {{}} Integrations_Review_NewInputs */
+/** @typedef {{}} Integrations_Review_Revoke_AgentInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Integrations_Review_SinceInputs */
+/** @typedef {{}} Integrations_Review_TitleInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
 /** @typedef {{}} Integrations_Standing_CapInputs */
 /** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
@@ -809,6 +821,54 @@ export const integrations_detail_join = /** @type {(inputs: Integrations_Detail_
 
 export const integrations_read_only = /** @type {(inputs: Integrations_Read_OnlyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tieto nastavenia môžu meniť iba vlastníci a správcovia.`)
+};
+
+export const integrations_review_ask = /** @type {(inputs: Integrations_Review_AskInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nie je to vaše? Požiadajte vlastníka alebo správcu tohto priestoru, aby to zrušil.`)
+};
+
+export const integrations_review_body = /** @type {(inputs: Integrations_Review_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zmenil sa spôsob, akým sa prihlasujete. Kto poznal vaše staré heslo, mohol si vytvoriť kľúč alebo pripojiť agenta. Zrušte všetko, čo nespoznávate.`)
+};
+
+export const integrations_review_continue = /** @type {(inputs: Integrations_Review_ContinueInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokračovať`)
+};
+
+export const integrations_review_empty = /** @type {(inputs: Integrations_Review_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nezostali žiadne aktívne kľúče ani agenti.`)
+};
+
+export const integrations_review_keep_agent = /** @type {(inputs: Integrations_Review_Keep_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ponechať agenta`)
+};
+
+export const integrations_review_kind_agent = /** @type {(inputs: Integrations_Review_Kind_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pripojený agent`)
+};
+
+export const integrations_review_kind_key = /** @type {(inputs: Integrations_Review_Kind_KeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`API kľúč`)
+};
+
+export const integrations_review_mine = /** @type {(inputs: Integrations_Review_MineInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ostatné sú moje`)
+};
+
+export const integrations_review_new = /** @type {(inputs: Integrations_Review_NewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Medzitým pribudol kľúč alebo agent. Pozrite si zoznam ešte raz.`)
+};
+
+export const integrations_review_revoke_agent = /** @type {(inputs: Integrations_Review_Revoke_AgentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odvolať`)
+};
+
+export const integrations_review_since = /** @type {(inputs: Integrations_Review_SinceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Pridané ${i?.time}`)
+};
+
+export const integrations_review_title = /** @type {(inputs: Integrations_Review_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skontrolujte svoje kľúče a agentov`)
 };
 
 export const integrations_secret_done = /** @type {(inputs: Integrations_Secret_DoneInputs) => LocalizedString} */ () => {
