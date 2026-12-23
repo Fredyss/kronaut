@@ -1,5 +1,6 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { migrate } from './migrate.ts';
 import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
 import { POSTGRES_IMAGE } from './testing.ts';
@@ -90,4 +91,26 @@ it('marks posts by any mark of before and exempts only channels already on their
   await expect(
     query(url, `update posts set agent_dirty = false where id = '${id(101)}'`),
   ).rejects.toThrow(/never cleared/);
+});
+
+it('waits for a publish claim that has read its channel but not locked its post', async () => {
+  const url = await createDatabaseIn(container, 'agent_mark_claim');
+  await recordThrough(url, 56);
+  const claim = new Client({ connectionString: url });
+  await claim.connect();
+  await claim.query('begin');
+  await claim.query('select post_id from post_destinations');
+  const migrated = migrate({ connectionString: url });
+  await vi.waitFor(async () => {
+    const waiting = await query(
+      url,
+      `select 1 from pg_stat_activity
+        where datname = current_database() and query like '%NOWAIT%' and pid <> pg_backend_pid()`,
+    );
+    expect(waiting).toHaveLength(1);
+  });
+  await claim.query('select id from posts for update');
+  await claim.query('commit');
+  await claim.end();
+  await migrated;
 });

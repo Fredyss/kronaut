@@ -39,6 +39,7 @@ Whoever relies on this mark, a customer or ADR-0096's sign-offs, needs it to mea
 - Under policy `none`, a person who rewrites an agent's draft still asks for an approval. Someone alone in a workspace with self-approval on approves it themselves.
 - A new series or evergreen post made from an agent's draft asks for an approval of every repeat, even after a person rewrote it. Today that ends with the rewrite.
 - After the migration, every evergreen post it marks, and every series whose latest repeat it marks, asks for an approval of each copy, though some run without one today. Examples: an agent's post that was approved or rejected but never scheduled, the other channels of an evergreen post where the agent wrote only one, and a person's own post that a key only submitted. A copy nobody approves before its slot isn't published. The release notes say so.
+- A channel of a marked post that was approved for a fixed time and then ends up failed, blocked or unconfirmed can't be sent again at another time: the approval covers its own slot only, and a new one can't be requested once a channel has left draft (only one that needs a person's consent, such as TikTok, can go back to draft). A person duplicates the post and gets the copy approved. Before, a rewrite by a person avoided this.
 - Policy `required` doesn't change: everything there needs an approval already.
 
 ## Revisit when

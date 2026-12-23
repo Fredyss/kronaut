@@ -1,10 +1,21 @@
 SET LOCAL lock_timeout = '5s';
 SET LOCAL app.actor = 'system';
 
--- The app locks a post before its destinations; the same order here can't deadlock with it.
+-- A publish claim reads post_destinations before it locks a post, so waiting for one table while holding the other
+-- could deadlock with it. Each try takes both or neither.
 -- In a DO block, because the CI schema job runs migrations outside a transaction, where a plain LOCK TABLE fails.
-DO $$ BEGIN
-  LOCK TABLE posts, post_destinations IN ACCESS EXCLUSIVE MODE;
+DO $$
+DECLARE give_up_at timestamptz := clock_timestamp() + interval '5 seconds';
+BEGIN
+  LOOP
+    BEGIN
+      LOCK TABLE posts, post_destinations IN ACCESS EXCLUSIVE MODE NOWAIT;
+      RETURN;
+    EXCEPTION WHEN lock_not_available THEN
+      IF clock_timestamp() > give_up_at THEN RAISE; END IF;
+    END;
+    PERFORM pg_sleep(0.05);
+  END LOOP;
 END $$;
 
 -- ADR-0100: once a grant changes a post's content, the post stays agent-written, so nothing clears agent_dirty.

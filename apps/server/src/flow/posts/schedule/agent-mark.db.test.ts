@@ -1,5 +1,6 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
+import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   act,
@@ -37,6 +38,7 @@ import {
   scheduled,
   startPosts,
   stopPosts,
+  TZ,
 } from '../testing.ts';
 
 let test: TestDatabase;
@@ -97,6 +99,11 @@ async function marked(post: PostDto): Promise<boolean> {
   return row.agent_dirty;
 }
 
+function inTwoDays(): string {
+  const day = Temporal.Now.plainDateISO(TZ).add({ days: 2 });
+  return `${day.toString()}T09:00`;
+}
+
 function toAccount(accountId: string, more: object = {}) {
   return { accountId, publishType: 'post', ...more };
 }
@@ -148,6 +155,29 @@ describe('a key that writes nothing', () => {
     expect((await scheduleCall(await fetched(post), { mode: 'asap' }, key)).status).toBe(200);
     expect(await marked(post)).toBe(false);
   });
+});
+
+describe('an agent post approved for a fixed time', () => {
+  it.each(['failed', 'blocked', 'unconfirmed'] as const)(
+    'can’t be sent again at another time once it is %s',
+    async (state) => {
+      const slot = { scheduleLocal: inTwoDays(), scheduleTz: TZ };
+      const post = await requested(await create(key, draft()), { schedule: slot }, key);
+      await decided(await openRequestOf(post), 'approve', approver.auth);
+      const approved = await fetched(post);
+      expect((await scheduleCall(approved, { mode: 'instant', ...slot })).status).toBe(200);
+      const destinationId = await internalDestination(approved);
+      await moveTo(destinationId, state);
+      const { version } = await destinationRow(destinationId);
+      const target = { post, destinationId, publicId: approved.destinations[0]?.id ?? '', version };
+      const response = await act(target, 'send-again', {
+        mode: 'asap',
+        acknowledgeDuplicate: true,
+      });
+      expect(response.status).toBe(403);
+      expect(await errorOf(response)).toMatchObject({ code: 'approval_required' });
+    },
+  );
 });
 
 describe('a channel that had failed before the mark became lasting', () => {

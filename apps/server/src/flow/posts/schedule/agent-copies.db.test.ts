@@ -86,15 +86,15 @@ async function nextRepeat(post: PostDto) {
   return rows[1];
 }
 
-it('asks for an approval of an evergreen copy of a rejected agent post', async () => {
-  const channel = await insertAccount('agent-evergreen', workspaceId);
+async function channelWithQueue(name: string): Promise<string> {
+  const channel = await insertAccount(name, workspaceId);
   const queue = { timezone: TZ, slots: [{ weekday: 1, time: '17:00' }] };
   expect((await call('PUT', `channels/${channel}/queue`, ownerAuth, queue)).status).toBe(200);
-  const post = await requested(await create(key, draft(channel)), {}, key);
-  await decided(await openRequestOf(post), 'reject', approver.auth);
-  expect((await call('PUT', `posts/${post.id}/evergreen`, ownerAuth)).status).toBe(200);
-  await fillEvergreen(env());
-  const copies = await owner.withActor(SYSTEM, (trx) =>
+  return channel;
+}
+
+async function evergreenCopies(post: PostDto) {
+  return await owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('evergreen_runs as r')
       .innerJoin('posts as c', 'c.id', 'r.copy_post_id')
@@ -102,7 +102,36 @@ it('asks for an approval of an evergreen copy of a rejected agent post', async (
       .where('r.evergreen_post_id', '=', internal(post.id))
       .execute(),
   );
-  expect(copies).toEqual([{ agent_dirty: true, publish_summary: 'in_review' }]);
+}
+
+it('asks for an approval of an evergreen copy of a rejected agent post', async () => {
+  const channel = await channelWithQueue('agent-evergreen');
+  const post = await requested(await create(key, draft(channel)), {}, key);
+  await decided(await openRequestOf(post), 'reject', approver.auth);
+  expect((await call('PUT', `posts/${post.id}/evergreen`, ownerAuth)).status).toBe(200);
+  await fillEvergreen(env());
+  expect(await evergreenCopies(post)).toEqual([
+    { agent_dirty: true, publish_summary: 'in_review' },
+  ]);
+});
+
+it('copies no evergreen post while a key is editing it', async () => {
+  const channel = await channelWithQueue('agent-editing');
+  const post = await create(ownerAuth, draft(channel));
+  expect((await call('PUT', `posts/${post.id}/evergreen`, ownerAuth)).status).toBe(200);
+  await owner.withActor(SYSTEM, async (trx) => {
+    await trx
+      .updateTable('posts')
+      .set({ agent_dirty: true })
+      .where('id', '=', internal(post.id))
+      .execute();
+    await fillEvergreen(env());
+  });
+  expect(await evergreenCopies(post)).toEqual([]);
+  await fillEvergreen(env());
+  expect(await evergreenCopies(post)).toEqual([
+    { agent_dirty: true, publish_summary: 'in_review' },
+  ]);
 });
 
 it('asks for an approval of the repeat after a rejected agent post', async () => {
