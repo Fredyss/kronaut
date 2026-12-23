@@ -390,7 +390,7 @@ export const reviewSession = <ThrowOnError extends boolean = true>(options?: Opt
 /**
  * List the workspace's connected agents
  *
- * The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.
+ * The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `redirectHost` is where the app received its sign-in, null for a connection made before it was recorded; `loopback` says it is the person's own device, and `verifiedHost` is null for an app that registered itself. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.
  */
 export const agentAuthConnectedList = <ThrowOnError extends boolean = true>(options: Options<AgentAuthConnectedListData, ThrowOnError>): RequestResult<AgentAuthConnectedListResponses, AgentAuthConnectedListErrors, ThrowOnError> => (options.client ?? client).get<AgentAuthConnectedListResponses, AgentAuthConnectedListErrors, ThrowOnError>({
     security: [{
@@ -405,7 +405,7 @@ export const agentAuthConnectedList = <ThrowOnError extends boolean = true>(opti
 /**
  * Disconnect an agent
  *
- * Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. Owners and admins with access to the whole workspace only, signed in; never an API key.
+ * Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Posts it scheduled under a standing approval lose that cover right after, not in this call. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. Owners and admins with access to the whole workspace only, signed in; never an API key.
  */
 export const agentAuthConnectedRevoke = <ThrowOnError extends boolean = true>(options: Options<AgentAuthConnectedRevokeData, ThrowOnError>): RequestResult<AgentAuthConnectedRevokeResponses, AgentAuthConnectedRevokeErrors, ThrowOnError> => (options.client ?? client).post<AgentAuthConnectedRevokeResponses, AgentAuthConnectedRevokeErrors, ThrowOnError>({
     security: [{
@@ -2231,7 +2231,7 @@ export const seriesStop = <ThrowOnError extends boolean = true>(options: Options
 /**
  * List standing approvals
  *
- * Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).
+ * Newest first, at most 200, or all with live=true (one for each agent and channel). Filter by channel or by agent (an API key or a connected agent); live=true leaves out revoked ones, and those whose agent has ended (`agent.ended`: revoked, expired or disconnected) once no waiting post uses them. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).
  */
 export const standingApprovalsList = <ThrowOnError extends boolean = true>(options: Options<StandingApprovalsListData, ThrowOnError>): RequestResult<StandingApprovalsListResponses, StandingApprovalsListErrors, ThrowOnError> => (options.client ?? client).get<StandingApprovalsListResponses, StandingApprovalsListErrors, ThrowOnError>({
     security: [{
@@ -2244,9 +2244,9 @@ export const standingApprovalsList = <ThrowOnError extends boolean = true>(optio
 });
 
 /**
- * Grant a standing approval
+ * Grant standing approvals
  *
- * Posts this API key writes for this channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most 90 days from now; the daily cap (default 3, at most 20) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the key's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A key that already has a live one on the channel is 409: revoke it first. It can't be changed. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).
+ * One for each channel in `channelIds`, all with this window and cap, answered in that order; if one channel is refused, none is granted, and the detail path names it (403 out_of_scope or self_approval, 422 not_found, and the codes below). Posts this agent (an API key or a connected agent) writes for the channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most 90 days from now; the daily cap (default 3, at most 20) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the agent's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A connected agent without `posts:schedule` is 422 cannot_schedule, and one whose redirect host was never recorded is 422 reconnect_first. An agent that already has one on the channel is 409 already_granted: revoke it first. It can't be changed. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).
  */
 export const standingApprovalsGrant = <ThrowOnError extends boolean = true>(options: Options<StandingApprovalsGrantData, ThrowOnError>): RequestResult<StandingApprovalsGrantResponses, StandingApprovalsGrantErrors, ThrowOnError> => (options.client ?? client).post<StandingApprovalsGrantResponses, StandingApprovalsGrantErrors, ThrowOnError>({
     security: [{
@@ -2265,7 +2265,7 @@ export const standingApprovalsGrant = <ThrowOnError extends boolean = true>(opti
 /**
  * Revoke a standing approval
  *
- * Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the key's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).
+ * Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the agent's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).
  */
 export const standingApprovalsRevoke = <ThrowOnError extends boolean = true>(options: Options<StandingApprovalsRevokeData, ThrowOnError>): RequestResult<StandingApprovalsRevokeResponses, StandingApprovalsRevokeErrors, ThrowOnError> => (options.client ?? client).post<StandingApprovalsRevokeResponses, StandingApprovalsRevokeErrors, ThrowOnError>({
     security: [{

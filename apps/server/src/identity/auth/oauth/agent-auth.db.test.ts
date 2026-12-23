@@ -11,6 +11,7 @@ import {
   createTestUser,
   provisionTestWorkspace,
 } from '../../../base/http/testing.ts';
+import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import { findClient } from './clients.ts';
 import { storeCode } from './codes.ts';
 import { mcpResource } from './tokens.ts';
@@ -121,6 +122,9 @@ async function oauthError(response: Response): Promise<string> {
 beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
+  const root = createDatabase({ connectionString: test.ownerUrl });
+  await installJobQueue(test.ownerUrl, root);
+  await root.destroy();
   const instance = createTestInstance({ db });
   app = instance.app;
   keys = instance.deps.keys;
