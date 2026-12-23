@@ -59,6 +59,6 @@ Domain terms are defined in the [Glossary](../../GLOSSARY.md); use them as writt
 - [Claude Code dev container](../guides/claude-devcontainer.md)
 - [Fixing review findings](../guides/fixing-review-findings.md): the checks before every push, from the findings that kept coming back.
 - [Specs](../specs/README.md): PRDs, factory tasks and how to write them.
-- **AI factory:** [`.factory/config.yaml`](../../.factory/config.yaml) tells the factory which docs bind it, which paths are shared and which it may never change. Merges of agent work follow [ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md).
+- **AI factory:** [`.factory/config.yaml`](../../.factory/config.yaml) tells the factory which docs bind it, which paths are shared and which it may never change. Merges of agent work follow [ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md) and, for `main`, [ADR-0102](../adr/0102-what-claude-may-merge-into-main.md), which isn't in effect yet: the maintainer still merges every PR into `main`.
 
 > **Clean-room rule.** Kronaut is built only from these documents and official platform API documentation. Never read, copy or adapt source code, translations or assets from any third-party social media scheduler. All UI strings, including Slovak and Czech, are written fresh.

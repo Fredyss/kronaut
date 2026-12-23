@@ -1,0 +1,73 @@
+# ADR-0102: What Claude may merge into main
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Deciders:** Frederik Schlentc
+- **Area:** Code & process
+- **Amends:** [ADR-0071](0071-deterministic-merge-gate-for-agent-work.md) ("any other PR into `main`: the maintainer reviews and merges, always", and the one approval its `main` ruleset asks for on every PR) and [ADR-0083](0083-goal-driven-planning.md) ("Merging is unchanged"). The gate for task PRs into `feature/*` stays as it is.
+- **Enforced by:** nothing yet, so it isn't in effect. See "When it starts".
+
+## Decision
+
+Claude may merge a pull request into `main` only when every condition below holds. Every other pull request is the maintainer's. A file on no list is the maintainer's too, so a new folder starts out closed.
+
+**1. Every changed file is on this list.** For a renamed file, both paths count.
+
+| Area | Open to Claude | Except |
+|---|---|---|
+| Docs | `docs/architecture/**`, `docs/guides/**`, `docs/reference/**` | `06-security.md`, `12-licensing.md`, `fixing-review-findings.md`, `security-tests.md` |
+| Web screens, under `apps/web/src/` | `actions/notifications/**`, `base/locale/**`, `content/tags/**`, `lists/system/**`, `pages/analytics-page/**`, `pages/shell/**`, `records/analytics/**`, `records/onboarding/**`, `records/theme/**`, `views/comments/**`, `styles.css` | `lists/system/provider-apps/**` |
+| Shared look | `packages/ui/src/**` | `secret-dialog.tsx` |
+| Texts | `packages/i18n/messages/analytics/**`, `packages/i18n/messages/system/**` | |
+| New tests | a new `*.test.ts` or `*.test.tsx` file anywhere | under a one-way-door path of ADR-0071 or `packages/db/**` |
+
+**2. It is one of four kinds,** named in the PR body: a bug fix, tests, docs, or work whose spec the maintainer merged. A bug fix changes at most 400 lines, added and removed, test files aside. The reviewer confirms the kind; if it disagrees, the PR is the maintainer's.
+
+**3. Every CI check is green** on the head commit, and no review thread is open.
+
+**4. The fresh-session review of the head commit says `OK`.** At most one earlier review said `Needs changes`, and none said `Block`. So a PR that isn't clean after two rounds is the maintainer's.
+
+**5. Only Claude's identity or the maintainer wrote its commits,** and its branch is in this repository. A PR from a contributor, a fork or a dependency bot is the maintainer's.
+
+**Always the maintainer's,** apart from the new test files above. Opening one of these needs a new ADR:
+
+| What | Where it lives today |
+|---|---|
+| Decisions, plans and the rules of review | `docs/adr/**`, `docs/specs/**`, `docs/GOAL.md`, `docs/guides/fixing-review-findings.md` |
+| Security docs | `docs/architecture/06-security.md`, `docs/reference/security-tests.md`, `SECURITY.md` |
+| Sign-in, keys and stored credentials | `apps/server/src/identity/**`, `apps/server/src/infrastructure/credentials/**`, `apps/server/src/base/crypto/**`, `packages/credentials/**`, `packages/egress/**`; in `apps/web/src/`: `records/{auth,webhooks,workspace-apps}/**`, `lists/api-keys/**`, `lists/system/provider-apps/**`, `pages/settings/**` |
+| Permissions and approvals | `apps/server/src/{access,policy}/**`, `apps/server/src/steps/approvals/**`, `packages/core/**`, every `routes.ts` under `apps/server/src/`; in `apps/web/src/`: `views/approvals/**`, `records/{approval-policy,standing-approvals}/**` |
+| Public pages and links | `apps/server/src/base/http/**`, `apps/server/src/actors/review-links/**`, `apps/server/src/infrastructure/review-link/**`, `apps/web/src/views/review/**` |
+| Every database change | `packages/db/**` |
+| What gets published, where and when | `apps/server/src/steps/publish/**`, `apps/server/src/flow/**`, `packages/{providers,compose,media}/**`, `apps/web/src/composer/**`, `apps/web/src/views/calendar/**` |
+| Setup, dependencies, checks and Claude's settings | every one-way-door path of ADR-0071 not named above, `.factory/**`, `apps/server/e2e/**` |
+
+**GitHub holds it, not Claude's judgment:**
+- `.github/CODEOWNERS` gives every file to the maintainer and then releases the open folders and test files, with ADR-0071's paths and `packages/db/**` closed again after them. The `main` ruleset asks for the owner's approval of every owned file, instead of one approval on every PR.
+- A required status on `main`, `kronaut/merge`, comes only from the reviewer App. It is `success` when a script, taken from `main` and never from the PR, finds all five conditions met, or when the maintainer approved the head commit. The script holds what `CODEOWNERS` can't express, such as that a test file is new.
+- Claude only turns on auto-merge. GitHub merges, so the record shows which merges were Claude's.
+
+**When it starts.** All of these must hold first. Until then the maintainer merges every PR into `main`:
+1. Claude works under its own GitHub identity, and no Claude session, in the cloud or on a laptop, can approve or merge as the maintainer. Creating the Apps isn't enough while a session still acts through the maintainer's account.
+2. The reviewer App, the `kronaut/merge` status and both rulesets are live.
+3. A trial shows that a PR on the list merges, and that one touching a single file off the list waits.
+4. The maintainer merges the `CODEOWNERS` change that releases the open paths. That merge is the switch, and undoing it is the off switch.
+
+## Why
+
+The maintainer doesn't want to approve routine work, and doesn't want Claude trying things on `main` that leak or break. An exact list serves both only if a machine can check it, and only if Claude can't pass for the maintainer.
+
+Server code stays closed even for small fixes. A one-line query change there can show one workspace's data to another, and a path can't tell that change from a harmless one.
+
+The list starts very small. None of the last 100 pull requests merged into `main` (7 to 23 December 2026) had only files on it, because most work reaches permissions, publishing or the checks. Fewer approvals come first from ADR-0071's feature branches, where one approval covers a whole feature.
+
+## Rejected
+
+- **A list of closed paths, with everything else open.** A new folder would be open until someone remembered to close it.
+- **Let Claude judge whether a change is safe.** Not repeatable, and a planted text could steer it.
+- **Start now under the maintainer's account.** GitHub couldn't tell Claude's approval from the maintainer's, so nothing would hold the list.
+- **Open the calendar and the composer.** They decide what goes out and when.
+
+## Revisit when
+
+Twenty pull requests have merged this way without a revert or a follow-up fix, or three months have passed with almost none on the list. Then widen it from what the maintainer approved unchanged.
