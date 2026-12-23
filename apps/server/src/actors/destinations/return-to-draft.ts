@@ -14,6 +14,7 @@ import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { discardPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { UNFROZEN } from '../../flow/posts/schedule/freeze.ts';
+import { refuseAskedCancel } from '../../flow/posts/schedule/permission.ts';
 import { recordPostSettlement } from '../../identity/webhooks/events.ts';
 import { transition } from '../../steps/publish/transition.ts';
 import { auditResolution, DestinationParams, lockMove, lockTarget } from './locked.ts';
@@ -32,7 +33,7 @@ const returnToDraftRoute = defineRoute({
   idempotency: true,
   summary: 'Return a failed destination to draft',
   description:
-    "Takes a failed destination whose provider needs a person's consent back to an unscheduled draft, clearing its frozen content and its approval binding; the rest of the post stays as it is. From there a person schedules it with fresh consent, or a new approval is requested. Any other provider is 409. A destination with a part that went out, or may have, is 409 destination_live: sending it again risks a duplicate public post.",
+    "Takes a failed destination whose provider needs a person's consent back to an unscheduled draft, clearing its frozen content and its approval binding; the rest of the post stays as it is. From there a person schedules it with fresh consent, or a new approval is requested. Any other provider is 409, and so is a key or agent when someone asked to cancel it. A destination with a part that went out, or may have, is 409 destination_live: sending it again risks a duplicate public post.",
   tags: ['destinations'],
 });
 
@@ -70,6 +71,7 @@ export function returnToDraftRoutes(deps: PostRouteDeps): BoundRoute[] {
             'Only a destination that needs consent returns to draft.',
           );
         }
+        refuseAskedCancel(ctx.principal, [row]);
         await refuseMaybeLive(trx, workspaceId, row);
         const version = await bumpPost(trx, workspaceId, postId);
         const ref = destinationRef(workspaceId, postId, row, row.frozen_post_version);

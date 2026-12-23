@@ -1647,7 +1647,7 @@ export const destinationsMarkPublished = <ThrowOnError extends boolean = true>(o
 /**
  * Return a failed destination to draft
  *
- * Takes a failed destination whose provider needs a person's consent back to an unscheduled draft, clearing its frozen content and its approval binding; the rest of the post stays as it is. From there a person schedules it with fresh consent, or a new approval is requested. Any other provider is 409. A destination with a part that went out, or may have, is 409 destination_live: sending it again risks a duplicate public post.
+ * Takes a failed destination whose provider needs a person's consent back to an unscheduled draft, clearing its frozen content and its approval binding; the rest of the post stays as it is. From there a person schedules it with fresh consent, or a new approval is requested. Any other provider is 409, and so is a key or agent when someone asked to cancel it. A destination with a part that went out, or may have, is 409 destination_live: sending it again risks a duplicate public post.
  */
 export const destinationsReturnToDraft = <ThrowOnError extends boolean = true>(options: Options<DestinationsReturnToDraftData, ThrowOnError>): RequestResult<DestinationsReturnToDraftResponses, DestinationsReturnToDraftErrors, ThrowOnError> => (options.client ?? client).post<DestinationsReturnToDraftResponses, DestinationsReturnToDraftErrors, ThrowOnError>({
     security: [{
@@ -1847,7 +1847,7 @@ export const postsTagsReplace = <ThrowOnError extends boolean = true>(options: O
 /**
  * Unschedule a post
  *
- * Every scheduled or retrying destination goes back to an editable draft.
+ * Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying.
  */
 export const postsUnschedule = <ThrowOnError extends boolean = true>(options: Options<PostsUnscheduleData, ThrowOnError>): RequestResult<PostsUnscheduleResponses, PostsUnscheduleErrors, ThrowOnError> => (options.client ?? client).post<PostsUnscheduleResponses, PostsUnscheduleErrors, ThrowOnError>({
     security: [{

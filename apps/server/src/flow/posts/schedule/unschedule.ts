@@ -20,6 +20,7 @@ import { transition } from '../../../steps/publish/transition.ts';
 import { discardPublishProgress, refuseLive } from '../draft/progress.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { UNFROZEN } from './freeze.ts';
+import { refuseAskedCancel } from './permission.ts';
 
 const UNSCHEDULABLE: ReadonlySet<string> = new Set(['scheduled', 'retry_wait']);
 
@@ -34,7 +35,8 @@ const postUnscheduleRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Unschedule a post',
-  description: 'Every scheduled or retrying destination goes back to an editable draft.',
+  description:
+    'Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying.',
   tags: ['posts'],
 });
 
@@ -96,6 +98,10 @@ export function unscheduleRoutes(): BoundRoute[] {
         authorizeUnschedule(ctx, workspaceId, postId, units);
         checkVersion(locked, body.expectedVersion);
         const rows = await lockDestinations(trx, workspaceId, postId);
+        refuseAskedCancel(
+          ctx.principal,
+          rows.filter((row) => UNSCHEDULABLE.has(row.state)),
+        );
         await unscheduleLocked(trx, workspaceId, postId, rows);
         return await readPost(trx, workspaceId, postId, ctx.principal);
       });

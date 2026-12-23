@@ -81,7 +81,7 @@ A revoke that commits in the same instant as the confirmation of the part before
 - **A key or agent** is checked as today: the chosen time must lie in the approved slot, or a standing approval must hold. The 7 days apply to it as well.
 - The first remaining part goes out at the chosen time, without its own delay. Later parts keep theirs.
 - At each claim, a part of a person-approved post that is due more than 7 days after the main post is `blocked` / `policy_denied`. Its due time is `deadline_at` minus the 6 hours.
-- An earlier cancel request ends with a person's new schedule, so it can't stop the rest again. A key or agent can't send again what someone asked to cancel: 409.
+- An earlier cancel request ends with a person's new schedule, so it can't stop the rest again. While that request is open, a key or agent can't send it again or take it back to draft: 409.
 - A post whose rest is scheduled can't be dragged to another time or deleted; cancel the rest first.
 - A time zone update doesn't move a destination that is already live.
 

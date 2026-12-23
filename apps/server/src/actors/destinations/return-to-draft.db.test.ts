@@ -1,10 +1,12 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
+  type Auth,
   errorOf,
   fake,
   grantAuth,
   owner,
+  ownerAuth,
   SYSTEM,
   startPosts,
   stopPosts,
@@ -29,8 +31,8 @@ afterEach(() => {
   fake.requireConsent(undefined);
 });
 
-function returnToDraft(target: InState) {
-  return act(target, 'return-to-draft', {}, grantAuth);
+function returnToDraft(target: InState, auth: Auth = grantAuth) {
+  return act(target, 'return-to-draft', {}, auth);
 }
 
 async function failedWithConsent(): Promise<InState> {
@@ -87,6 +89,22 @@ describe('destinations.return_to_draft', () => {
     const response = await returnToDraft(target);
     expect(response.status).toBe(409);
     expect((await destinationRow(target.destinationId)).state).toBe('failed');
+  });
+
+  it('is refused to a key once someone asked to cancel, not to a person', async () => {
+    const target = await failedWithConsent();
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('post_destinations')
+        .set({ cancel_requested_at: new Date() })
+        .where('id', '=', target.destinationId)
+        .executeTakeFirstOrThrow(),
+    );
+    const refused = await returnToDraft(target);
+    expect(refused.status).toBe(409);
+    expect((await errorOf(refused)).code).toBe('conflict');
+    expect((await destinationRow(target.destinationId)).state).toBe('failed');
+    await ok(await returnToDraft(target, ownerAuth));
   });
 
   it('refuses a destination that is not failed', async () => {

@@ -1,16 +1,14 @@
 import { defineRoute } from '@kronaut/contract';
-import type { Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { LockedDestination } from '../../access/post-access/locks.ts';
-import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import { InstantFields } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { restartPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
-import { authorizeSchedule } from '../../flow/posts/schedule/permission.ts';
+import { authorizeSchedule, refuseAskedCancel } from '../../flow/posts/schedule/permission.ts';
 import {
   CONSENT_RULE,
   ConsentField,
@@ -46,15 +44,6 @@ const sendAgainRoute = defineRoute({
   tags: ['destinations'],
 });
 
-// A new schedule drops the cancel request, so a key could undo a person's stop.
-function refuseCanceled(principal: Principal, row: LockedDestination): void {
-  if (principal.kind === 'user' || row.cancel_requested_at === null) return;
-  throw new HttpError(
-    'conflict',
-    'Someone asked to cancel this destination, so only a person can send it again.',
-  );
-}
-
 async function mayBeLive(
   trx: TenantDb,
   workspaceId: string,
@@ -84,7 +73,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           to: 'scheduled',
           from: RESENDABLE,
         });
-        refuseCanceled(permission.actor.principal, row);
+        refuseAskedCancel(ctx.principal, [row]);
         if (body.acknowledgeDuplicate !== true && (await mayBeLive(trx, workspaceId, row))) {
           throw unprocessable([{ path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' }]);
         }

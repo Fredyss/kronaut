@@ -1,6 +1,6 @@
-import type { ApprovalStatus, DenyCode, ScopeUnit } from '@kronaut/core';
+import type { ApprovalStatus, DenyCode, Principal, ScopeUnit } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import type { CurrentPost } from '../../../access/post-access/locks.ts';
+import type { CurrentPost, LockedDestination } from '../../../access/post-access/locks.ts';
 import { denyError, HttpError } from '../../../base/http/errors.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
@@ -60,4 +60,16 @@ export function granted(verdict: SchedulingVerdict, onDenied: OnDenied = denyErr
     case 'denied':
       throw onDenied(verdict.code);
   }
+}
+
+// Going back to draft or to a new schedule drops a cancel that was only recorded, so a key could undo a person's stop.
+export function refuseAskedCancel(
+  principal: Principal | null,
+  rows: readonly LockedDestination[],
+): void {
+  if (principal?.kind === 'user' || rows.every((row) => row.cancel_requested_at === null)) return;
+  throw new HttpError(
+    'conflict',
+    'Someone asked to cancel this destination, so only a person can schedule it again.',
+  );
 }

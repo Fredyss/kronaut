@@ -131,6 +131,20 @@ async function approvedPost(auth: Auth = ownerAuth): Promise<PostDto> {
   return await scheduledPost(auth, (await read.json()) as PostDto);
 }
 
+async function askCancel(post: PostDto): Promise<void> {
+  const response = await call('POST', `posts/${post.id}/cancel`, ownerAuth, {
+    expectedVersion: post.version,
+  });
+  expect(response.status).toBe(200);
+}
+
+function settle(target: InState, columns: string) {
+  return owner.withActor(SYSTEM, (trx) =>
+    sql`update post_destinations set ${sql.raw(columns)}, version = version + 1
+         where id = ${target.destinationId}`.execute(trx),
+  );
+}
+
 function sendRest(target: InState, minutes: number | null, auth: Auth = ownerAuth) {
   const at =
     minutes === null
@@ -214,23 +228,21 @@ describe('sending the rest of a live post later', () => {
 
   it('is refused to a key once someone asked to cancel', async () => {
     const { auth } = await newKey();
-    const target = await live(await approvedPost(auth), 'verifying');
-    const canceled = await call('POST', `posts/${target.post.id}/cancel`, ownerAuth, {
-      expectedVersion: target.post.version,
-    });
-    expect(canceled.status).toBe(200);
-    await owner.withActor(SYSTEM, (trx) =>
-      sql`update post_destinations set state = 'unconfirmed', state_reason = 'verify_inconclusive',
-                 version = version + 1 where id = ${target.destinationId}`.execute(trx),
-    );
-    const { version } = await destination(target.post);
-    const again = (by: Auth) =>
-      act({ ...target, version }, 'send-again', { mode: 'asap', acknowledgeDuplicate: true }, by);
-    const refused = await again(auth);
+    const again = async (canceled: boolean) => {
+      const target = await live(await approvedPost(auth), 'verifying');
+      if (canceled) await askCancel(target.post);
+      await settle(target, `state = 'unconfirmed', state_reason = 'verify_inconclusive'`);
+      const { version } = await destination(target.post);
+      const at = { mode: 'instant', scheduleLocal: inMinutes(120), scheduleTz: TZ };
+      const body = { ...at, acknowledgeDuplicate: true };
+      return (by: Auth) => act({ ...target, version }, 'send-again', body, by);
+    };
+    await ok(await (await again(false))(auth));
+    const send = await again(true);
+    const refused = await send(auth);
     expect(refused.status).toBe(409);
     expect((await errorOf(refused)).code).toBe('conflict');
-    expect((await destination(target.post)).state).toBe('unconfirmed');
-    await ok(await again(ownerAuth));
+    await ok(await send(ownerAuth));
   });
 
   it('keeps the post from being deleted until the rest is canceled', async () => {
