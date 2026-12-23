@@ -9,7 +9,8 @@ interface VolumeMount {
 }
 
 export interface ComposeService {
-  readonly environment?: Readonly<Record<string, unknown>>;
+  readonly environment?: Readonly<Record<string, unknown>> | readonly string[];
+  readonly healthcheck?: { readonly test?: readonly string[] };
   readonly secrets?: readonly (string | SecretMount)[];
   readonly volumes?: readonly (string | VolumeMount)[];
   readonly networks?: readonly string[];
@@ -44,6 +45,7 @@ const SERVICE_KEYS = new Set([
   'user',
   'volumes',
 ]);
+const FILE_KEYS = /^(?:name|services|secrets|networks|volumes|x-[a-z-]+)$/;
 const HOST_FOLDER =
   /^(?:\.\/(?:postgres-init|sites)|\$\{KRONAUT_(?:BACKUP|SITE|DOCS)_DIR:-\.\.\/\.\.\/(?:data\/backups|site)\})$/;
 const BROKER_VARIABLE_USERS = ['broker', 'migrate'];
@@ -78,6 +80,7 @@ function volumesOf(service: ComposeService): { source: string; readOnly: boolean
 
 function shapeBreaks(name: string, service: ComposeService): string[] {
   return [
+    ...(Array.isArray(service.environment) ? [`${name} lists its variables`] : []),
     ...Object.keys(service)
       .filter((key) => !SERVICE_KEYS.has(key))
       .map((key) => `${name} uses ${key}`),
@@ -88,8 +91,12 @@ function shapeBreaks(name: string, service: ComposeService): string[] {
   ];
 }
 
-function aliasBreaks({ secrets = {}, volumes = {} }: ComposeFile): string[] {
+function fileBreaks(file: ComposeFile): string[] {
+  const { secrets = {}, volumes = {} } = file;
   return [
+    ...Object.keys(file)
+      .filter((key) => !FILE_KEYS.test(key))
+      .map((key) => `the file uses ${key}`),
     ...Object.entries(secrets)
       .filter(([name, secret]) => secret?.file !== `\${KRONAUT_SECRETS_DIR:-../../secrets}/${name}`)
       .map(([name]) => `secret ${name} is not its own file`),
@@ -156,5 +163,5 @@ export function brokerRuleBreaks(file: ComposeFile): string[] {
       ? [`${name} joins broker_egress`]
       : []),
   ]);
-  return [...new Set([...broken, ...aliasBreaks(file)])].sort();
+  return [...new Set([...broken, ...fileBreaks(file)])].sort();
 }

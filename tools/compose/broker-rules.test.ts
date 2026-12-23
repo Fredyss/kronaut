@@ -124,6 +124,20 @@ describe('the broker in the self-hosted stack (ADR-0095)', () => {
     expect(changed('app', { environment })).toEqual(['app gets KRONAUT_BROKER_DATABASE_URL']);
   });
 
+  it('fails when a service lists its variables, or the file includes another one', () => {
+    expect(changed('app', { environment: ['KRONAUT_BROKER_DATABASE_URL=x'] })).toEqual([
+      'app lists its variables',
+    ]);
+    const more = { ...real, include: ['other.yaml'] } as ComposeFile;
+    expect(brokerRuleBreaks(more)).toEqual(['the file uses include']);
+  });
+
+  it('checks the health of the broker over the socket the app cannot fill', () => {
+    const probe = service('broker').healthcheck?.test?.join(' ');
+    expect(probe).toContain("connect('/tmp/kronaut-broker-probe.sock'");
+    expect(probe).not.toContain('/run/kronaut-broker');
+  });
+
   it('fails when another name stands for the login or the socket volume', () => {
     const other = real.secrets?.broker_database_url ?? null;
     expect(brokerRuleBreaks({ ...real, secrets: { ...real.secrets, other } })).toEqual([

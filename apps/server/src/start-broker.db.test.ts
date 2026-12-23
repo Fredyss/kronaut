@@ -3,14 +3,23 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createDatabase } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
+import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBrokerClient } from './base/broker/client.ts';
 import { overSocket } from './base/broker/socket-exchange.ts';
+import { startWatchdog } from './base/broker/watchdog.ts';
+import { startBroker } from './start-broker.ts';
+
+// The other tests run the broker as a process of its own, with the real watchdog.
+vi.mock('./base/broker/watchdog.ts', () => ({
+  startWatchdog: vi.fn(() => ({ stop: async () => undefined })),
+}));
 
 const MAIN = join(import.meta.dirname, 'main.ts');
 const KEK = randomBytes(32).toString('base64');
@@ -69,10 +78,11 @@ async function answering(): Promise<void> {
   );
 }
 
-async function refusesLogin(url: string): Promise<void> {
+async function refusesLogin(url: string, fault = ''): Promise<void> {
   const { child, output } = launch({ KRONAUT_BROKER_DATABASE_URL: url });
   expect(await once(child, 'exit')).toEqual([1, null]);
   expect(output()).toContain('must be a login of kronaut_broker alone');
+  expect(output()).toContain(fault);
   expect(existsSync(socket)).toBe(false);
 }
 
@@ -105,41 +115,47 @@ describe('the broker process', () => {
   it.each([
     [
       'its login is in another role',
+      'it is in another role',
       `grant kronaut_operator to ${LOGIN}`,
       `revoke kronaut_operator from ${LOGIN}`,
     ],
     [
       'its login may replicate',
+      'such as superuser or replication',
       `alter role ${LOGIN} replication`,
       `alter role ${LOGIN} noreplication`,
     ],
     [
       'its login has a grant',
+      'grants or objects of its own',
       `grant select on users to ${LOGIN}`,
       `revoke select on users from ${LOGIN}`,
     ],
     [
       'its role is a superuser',
+      'such as superuser or replication',
       'alter role kronaut_broker superuser',
       'alter role kronaut_broker nosuperuser',
     ],
     [
       'its role bypasses RLS',
+      'such as superuser or replication',
       'alter role kronaut_broker bypassrls',
       'alter role kronaut_broker nobypassrls',
     ],
     [
       'the app is in its role',
+      'another login is in kronaut_broker',
       'grant kronaut_broker to kronaut_app_login',
       'revoke kronaut_broker from kronaut_app_login',
     ],
-  ])('refuses to run when %s', async (_name, weaken, repair) => {
+  ])('refuses to run when %s', async (_name, fault, weaken, repair) => {
     const owner = createDatabase({ connectionString: test.ownerUrl });
     const run = (statement: string) =>
       owner.withActor({ kind: 'cli' }, (trx) => sql.raw(statement).execute(trx));
     try {
       await run(weaken);
-      await refusesLogin(test.brokerUrl);
+      await refusesLogin(test.brokerUrl, fault);
     } finally {
       await run(repair);
       await owner.destroy();
@@ -148,6 +164,39 @@ describe('the broker process', () => {
 
   it('refuses to run on the owner login that only acts as the broker', async () => {
     await refusesLogin(`${test.ownerUrl}?options=${encodeURIComponent(`-c role=${LOGIN}`)}`);
+  });
+
+  it('is watched over a socket that a full shared one leaves free', async () => {
+    const probeSocket = join(dir, 'probe.sock');
+    const url = new URL('https://app.example.test');
+    const broker = await startBroker(
+      {
+        databaseUrl: test.brokerUrl,
+        socket,
+        probeSocket,
+        logLevel: 'silent',
+        publicUrl: url,
+        mediaUrl: url,
+      },
+      { logger: pino({ level: 'silent' }), env: { KRONAUT_KEK_1: KEK } },
+    );
+    const held = await Promise.all(
+      Array.from({ length: 64 }, async () => {
+        const caller = connect({ path: socket });
+        await once(caller, 'connect');
+        return caller;
+      }),
+    );
+    try {
+      expect(startWatchdog).toHaveBeenCalledExactlyOnceWith({ path: probeSocket });
+      expect(await client().call('ping', {})).toEqual({ kind: 'unknown' });
+      expect(await createBrokerClient(overSocket(probeSocket)).call('ping', {})).toMatchObject({
+        kind: 'answer',
+      });
+    } finally {
+      for (const caller of held) caller.destroy();
+      await broker.stop();
+    }
   });
 
   it('refuses to run without a key-encryption key', async () => {

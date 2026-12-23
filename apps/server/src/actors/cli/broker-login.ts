@@ -34,13 +34,18 @@ export async function ensureBrokerLogin(owner: Database, password: string): Prom
     await sql`
       alter role kronaut_broker_login login nosuperuser nobypassrls nocreaterole nocreatedb
         noreplication password ${verifier}`.execute(trx);
-    const others = await sql<{ name: string }>`
-      select r.rolname as name from pg_auth_members m join pg_roles r on r.oid = m.roleid
+    const others = await sql<{ name: string; grantor: string }>`
+      select r.rolname as name, g.rolname as grantor
+        from pg_auth_members m join pg_roles r on r.oid = m.roleid
+             join pg_roles g on g.oid = m.grantor
        where m.member = 'kronaut_broker_login'::regrole and r.rolname <> 'kronaut_broker'`.execute(
       trx,
     );
-    for (const { name } of others.rows) {
-      await sql`revoke ${sql.id(name)} from kronaut_broker_login`.execute(trx);
+    for (const { name, grantor } of others.rows) {
+      await sql`
+        revoke ${sql.id(name)} from kronaut_broker_login granted by ${sql.id(grantor)} cascade`.execute(
+        trx,
+      );
     }
     await sql`grant kronaut_broker to kronaut_broker_login`.execute(trx);
   });

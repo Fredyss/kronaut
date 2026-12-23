@@ -20,28 +20,31 @@ export interface StartedBroker {
 
 async function requireBrokerLogin(db: Database): Promise<void> {
   const { rows } = await db.withActor({ kind: 'system' }, (trx) =>
-    sql<{ bound: boolean }>`
-      select session_user = current_user
-             and (select bool_and(not (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication))
-                    from pg_roles where rolname in (current_user, 'kronaut_broker'))
-             and pg_has_role(current_user, 'kronaut_broker', 'member')
-             and not exists (
-               select from pg_roles other
-                where other.rolname not in (current_user, 'kronaut_broker')
-                  and pg_has_role(current_user, other.oid, 'member'))
-             and not exists (
-               select from pg_auth_members m join pg_roles r on r.oid = m.roleid
-                where r.rolname = 'kronaut_broker' and m.member <> (select oid from pg_roles where rolname = current_user)
-                  and m.member <> (select datdba from pg_database where datname = current_database()))
-             and not exists (
-               select from pg_shdepend
-                where refclassid = 'pg_authid'::regclass
-                  and refobjid = (select oid from pg_roles where rolname = current_user)) as bound
+    sql<{ fault: string }>`
+      with login as (select oid, rolname from pg_roles where rolname = current_user)
+      select fault from login, lateral (values
+        ('it only acts as another login', session_user <> current_user),
+        ('it is not in kronaut_broker', not pg_has_role(login.oid, 'kronaut_broker', 'member')),
+        ('it or kronaut_broker has a role attribute such as superuser or replication', exists (
+          select from pg_roles where rolname in (current_user, 'kronaut_broker')
+             and (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication))),
+        ('it is in another role', exists (
+          select from pg_roles other where other.rolname not in (current_user, 'kronaut_broker')
+             and pg_has_role(login.oid, other.oid, 'member'))),
+        ('another login is in kronaut_broker', exists (
+          select from pg_auth_members m join pg_roles r on r.oid = m.roleid
+           where r.rolname = 'kronaut_broker' and m.member <> login.oid
+             and m.member <> (select datdba from pg_database where datname = current_database()))),
+        ('it has grants or objects of its own', exists (
+          select from pg_shdepend where refclassid = 'pg_authid'::regclass and refobjid = login.oid))
+      ) as checks (fault, found) where found
     `.execute(trx),
   );
-  if (rows[0]?.bound !== true) {
-    throw new ConfigError('KRONAUT_BROKER_DATABASE_URL', 'must be a login of kronaut_broker alone');
-  }
+  if (rows.length === 0) return;
+  throw new ConfigError(
+    'KRONAUT_BROKER_DATABASE_URL',
+    `must be a login of kronaut_broker alone, but ${rows.map(({ fault }) => fault).join('; ')}`,
+  );
 }
 
 export async function startBroker(
