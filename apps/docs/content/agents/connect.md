@@ -24,7 +24,7 @@ Name it after the agent and tick what it may do. For the whole job, from a draft
 | See posts | connect at all, check and preview drafts, read the state |
 | See channels, See brands, See groups | find where it can post |
 | Create and edit drafts | write and change drafts |
-| Upload media, See media | add an image or a video from a link |
+| Upload media, See media | add an image or a video from a link, make an image in a brand's style |
 | Submit posts for approval | ask you to approve |
 | Schedule posts | schedule what you approved |
 | Cancel scheduled posts | take a scheduled post back |
