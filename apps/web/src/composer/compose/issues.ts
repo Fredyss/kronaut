@@ -31,8 +31,6 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   too_large: () => m.issue_too_large(),
   tag_unknown: () => m.issue_tag_unknown(),
   setting_required: () => m.issue_setting_required(),
-  delay_not_allowed: () => m.issue_delay_not_allowed(),
-  delays_too_long: () => m.issue_delays_too_long(),
   delay_needs_automatic: () => m.issue_delay_needs_automatic(),
   rest_too_late: () => m.issue_rest_too_late(),
   forbidden_characters: () => m.issue_forbidden_characters(),

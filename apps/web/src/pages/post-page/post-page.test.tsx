@@ -12,7 +12,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import { COLD, warmUp } from '../../composer/compose/testing.tsx';
-import { pollDelay } from '../../records/posts/destinations.ts';
+import { pollDelay } from '../../records/posts/poll-delay.ts';
 
 const CLIPBOARD = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 

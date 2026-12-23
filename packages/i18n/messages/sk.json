@@ -270,6 +270,9 @@
   "compose_x_cost_rates": "Ceny X API: {price} za príspevok, {linkPrice} za príspevok s odkazom.",
   "compose_duplicate_text": "Kanály {channels} by uverejnili rovnaký text. Sieť {network} zakazuje rovnaké príspevky na viacerých účtoch, preto text pre každý kanál obmeňte.",
   "compose_preview_title": "Náhľad",
+  "compose_limit_near": "Text sa blíži k limitu pre {channels}.",
+  "compose_reply_near": "Odpoveď {position} sa blíži k limitu pre {channels}.",
+  "compose_comment_near": "Prvý komentár sa blíži k limitu pre {channels}.",
   "compose_limit_too_long": "Pre {channel} je text príliš dlhý ({count}/{max})",
   "compose_limit_forbidden": "Pre {channel} text nesmie obsahovať {chars}",
   "compose_limit_too_many_links": [
@@ -668,8 +671,6 @@
   "tags_limit": "Tento pracovný priestor už má maximálny počet štítkov. Najprv niektorý odstráňte v Nastaveniach.",
   "issue_tag_unknown": "Tento štítok už neexistuje. Odstráňte ho a uložte znova.",
   "issue_setting_required": "Chýba povinné nastavenie pre túto sieť.",
-  "issue_delay_not_allowed": "Oneskorenie môže mať len odpoveď alebo prvý komentár, nie hlavný príspevok.",
-  "issue_delays_too_long": "Oneskorenia majú spolu viac ako 24 hodín.",
   "issue_delay_needs_automatic": "Príspevok, ktorý uverejňujete ručne, nemôže mať odpoveď ani prvý komentár s oneskorením.",
   "issue_rest_too_late": "Schválenie platí pre zvyšok len 7 dní od uverejnenia príspevku. Zrušte zvyšok a napíšte ho ručne.",
   "issue_forbidden_characters": "Text obsahuje znaky, ktoré táto sieť nepovoľuje.",

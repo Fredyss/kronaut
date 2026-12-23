@@ -6,8 +6,8 @@ import { Temporal } from 'temporal-polyfill';
 import { useApiClient } from '../../base/api/client.ts';
 import { sendKeyed, useWriteKeys, type WriteKey } from '../../base/api/write-key.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
-import { BUSY } from '../../records/posts/destinations.ts';
 import { SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
+import { BUSY } from '../../records/posts/poll-delay.ts';
 import {
   type Post,
   type PostList,

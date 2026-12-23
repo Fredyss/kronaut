@@ -270,6 +270,9 @@
   "compose_x_cost_rates": "Ceny X API: {price} za příspěvek, {linkPrice} za příspěvek s odkazem.",
   "compose_duplicate_text": "Kanály {channels} by zveřejnily stejný text. Síť {network} zakazuje stejné příspěvky na více účtech, proto text pro každý kanál obměňte.",
   "compose_preview_title": "Náhled",
+  "compose_limit_near": "Text se blíží limitu pro {channels}.",
+  "compose_reply_near": "Odpověď {position} se blíží limitu pro {channels}.",
+  "compose_comment_near": "První komentář se blíží limitu pro {channels}.",
   "compose_limit_too_long": "Pro {channel} je text příliš dlouhý ({count}/{max})",
   "compose_limit_forbidden": "Pro {channel} text nesmí obsahovat {chars}",
   "compose_limit_too_many_links": [
@@ -668,8 +671,6 @@
   "tags_limit": "Tento pracovní prostor už má maximální počet štítků. Nejdřív některý smažte v Nastavení.",
   "issue_tag_unknown": "Tento štítek už neexistuje. Odeberte ho a uložte znovu.",
   "issue_setting_required": "Chybí povinné nastavení pro tuto síť.",
-  "issue_delay_not_allowed": "Zpoždění může mít jen odpověď nebo první komentář, ne hlavní příspěvek.",
-  "issue_delays_too_long": "Zpoždění dávají dohromady víc než 24 hodin.",
   "issue_delay_needs_automatic": "Příspěvek, který zveřejňujete ručně, nemůže mít odpověď ani první komentář se zpožděním.",
   "issue_rest_too_late": "Schválení platí pro zbytek jen 7 dní od zveřejnění příspěvku. Zrušte zbytek a napište ho ručně.",
   "issue_forbidden_characters": "Text obsahuje znaky, které tato síť nepovoluje.",

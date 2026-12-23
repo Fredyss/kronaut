@@ -1182,6 +1182,7 @@ export type AnalyticsSummaryData = {
         channel?: string;
         brand?: string;
         group?: string;
+        publishType?: string;
     };
     url: '/v1/workspaces/{workspaceId}/analytics/summary';
 };

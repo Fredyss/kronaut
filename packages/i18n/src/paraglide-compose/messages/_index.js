@@ -28,6 +28,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Comment_LabelInputs */
 /** @typedef {{}} Compose_Connect_ChannelInputs */
 /** @typedef {{}} Compose_Consent_FirstInputs */
+/** @typedef {{}} Compose_Copy_BehindInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
 /** @typedef {{}} Compose_Discord_Ping_EveryoneInputs */
@@ -557,6 +559,36 @@ export const compose_consent_first = /** @type {((inputs?: Compose_Consent_First
 	if (locale === "sk") return __sk.compose_consent_first(inputs)
 	if (locale === "cs") return __cs.compose_consent_first(inputs)
 	return __en.compose_consent_first(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The content in All channels has changed since you last edited this version. Check that this version still fits." |
+*
+* @param {Compose_Copy_BehindInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_copy_behind = /** @type {((inputs?: Compose_Copy_BehindInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Copy_BehindInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_copy_behind(inputs)
+	if (locale === "cs") return __cs.compose_copy_behind(inputs)
+	return __en.compose_copy_behind(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This change doesn't reach {channels}. Customized content stays as it is." |
+*
+* @param {Compose_Copy_UnchangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_copy_unchanged = /** @type {((inputs: Compose_Copy_UnchangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Copy_UnchangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_copy_unchanged(inputs)
+	if (locale === "cs") return __cs.compose_copy_unchanged(inputs)
+	return __en.compose_copy_unchanged(inputs)
 });
 /**
 * | output |

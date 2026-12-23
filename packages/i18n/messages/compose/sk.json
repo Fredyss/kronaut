@@ -201,5 +201,7 @@
   "compose_out_request_untimed": "Požiada o schválenie bez termínu",
   "compose_out_draft": "Zostane konceptom",
   "compose_out_unset": "Čas ešte nie je vybraný",
-  "compose_consent_first": "Najprv dokončite nastavenia pre TikTok"
+  "compose_consent_first": "Najprv dokončite nastavenia pre TikTok",
+  "compose_copy_unchanged": "Táto zmena sa netýka: {channels}. Prispôsobený obsah zostáva, ako je.",
+  "compose_copy_behind": "Obsah v záložke Všetky kanály sa od poslednej úpravy tejto verzie zmenil. Skontrolujte, či je táto verzia stále aktuálna."
 }

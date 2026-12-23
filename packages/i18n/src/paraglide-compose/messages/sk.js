@@ -26,6 +26,8 @@
 /** @typedef {{}} Compose_Comment_LabelInputs */
 /** @typedef {{}} Compose_Connect_ChannelInputs */
 /** @typedef {{}} Compose_Consent_FirstInputs */
+/** @typedef {{}} Compose_Copy_BehindInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
 /** @typedef {{}} Compose_Discord_Ping_EveryoneInputs */
@@ -263,6 +265,14 @@ export const compose_connect_channel = /** @type {(inputs: Compose_Connect_Chann
 
 export const compose_consent_first = /** @type {(inputs: Compose_Consent_FirstInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Najprv dokončite nastavenia pre TikTok`)
+};
+
+export const compose_copy_behind = /** @type {(inputs: Compose_Copy_BehindInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obsah v záložke Všetky kanály sa od poslednej úpravy tejto verzie zmenil. Skontrolujte, či je táto verzia stále aktuálna.`)
+};
+
+export const compose_copy_unchanged = /** @type {(inputs: Compose_Copy_UnchangedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Táto zmena sa netýka: ${i?.channels}. Prispôsobený obsah zostáva, ako je.`)
 };
 
 export const compose_customize = /** @type {(inputs: Compose_CustomizeInputs) => LocalizedString} */ (i) => {

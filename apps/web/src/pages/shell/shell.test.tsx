@@ -4,6 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 
 afterEach(cleanup);
 
@@ -47,6 +48,11 @@ function notFound() {
 }
 
 const ITEMS = ['Calendar', 'Needs action', 'Media', 'Analytics', 'Channels', 'Settings'];
+
+warmUp(async () => {
+  mount('/?view=month');
+  await screen.findByRole('navigation', { name: 'Main' }, COLD);
+});
 
 describe('icon rail', () => {
   it.each([
