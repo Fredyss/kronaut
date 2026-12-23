@@ -1,5 +1,6 @@
 -- The keys and agents a person answers for, over all their workspaces, so they can check them after a sign-in change
 -- (ADR-0098). An OAuth grant without a live refresh token can't come back, so it counts as gone (ADR-0088).
+-- A workspace that waits for its deletion counts too, because its keys still work.
 CREATE FUNCTION auth_sponsored_grants(p_user uuid)
 RETURNS TABLE (workspace_id uuid, workspace_name text, can_revoke boolean, id uuid, kind text, name text,
                created_at timestamptz)
@@ -11,7 +12,7 @@ BEGIN
   RETURN QUERY
   SELECT w.id, w.name, m.role IN ('owner','admin') AND m.resource_scope = 'workspace', g.id, g.kind, g.name, g.created_at
     FROM memberships m
-    JOIN workspaces w ON w.id = m.workspace_id AND w.deletion_requested_at IS NULL
+    JOIN workspaces w ON w.id = m.workspace_id
     JOIN access_grants g ON g.workspace_id = m.workspace_id AND g.sponsor_user_id = m.user_id
    WHERE m.user_id = p_user AND g.kind IN ('api_key','oauth') AND g.revoked_at IS NULL
      AND (g.expires_at IS NULL OR g.expires_at > now())

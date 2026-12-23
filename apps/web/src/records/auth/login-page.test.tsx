@@ -74,8 +74,14 @@ describe('login', () => {
     expect(router.state.location.pathname).toBe('/login');
     expect(router.state.location.search).toEqual({ next: '/?view=week' });
     expect(
-      ['//evil.test/x', 'https://evil.test/', '/\\evil.test', 'javascript:alert(1)'].map(safeNext),
-    ).toEqual(['/', '/', '/', '/']);
+      [
+        '//evil.test/x',
+        '/.//evil.test/x',
+        'https://evil.test/',
+        '/\\evil.test',
+        'javascript:alert(1)',
+      ].map(safeNext),
+    ).toEqual(['/', '/', '/', '/', '/']);
 
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.test' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse' } });

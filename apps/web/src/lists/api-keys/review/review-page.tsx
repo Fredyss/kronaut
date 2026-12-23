@@ -22,7 +22,9 @@ function Review({ items }: { readonly items: readonly Sponsored[] }) {
   const { next } = route.useSearch();
   const navigate = useNavigate();
   const confirm = useConfirmReview(() => navigate({ href: safeNext(next), replace: true }));
-  const problem = problemOf(confirm.error);
+  const problem = confirm.data?.again
+    ? integrationsText.integrations_review_new()
+    : problemOf(confirm.error);
   return (
     <div className="flex flex-col gap-4">
       {problem === null ? null : (

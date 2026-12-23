@@ -108,6 +108,7 @@ function useChangePassword(
     onSuccess: () => {
       toast(settingsText.settings_password_changed());
       onDone();
+      return queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
     onError: async (error) => {
       if (isUnauthenticated(error)) return;

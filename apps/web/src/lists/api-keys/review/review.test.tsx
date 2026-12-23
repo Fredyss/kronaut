@@ -19,39 +19,60 @@ const KEY: Sponsored = {
 const AGENT: Sponsored = { ...KEY, id: 'grt_2', kind: 'oauth', name: 'Chat agent' };
 const ELSEWHERE: Sponsored = { ...KEY, id: 'grt_3', name: 'Old key', canRevoke: false };
 
-function mount(path: string, start: { readonly due: boolean; readonly items: Sponsored[] }) {
-  const state = { ...start, confirmStatus: 204 };
+interface State {
+  due: boolean;
+  items: Sponsored[];
+  confirmStatus: number;
+  stillDue: boolean;
+  dueAfterWrite: boolean;
+  meReads: number;
+}
+
+function read(state: State, url: string): Response {
+  if (url === '/v1/me/access-review') return Response.json({ items: state.items });
+  if (url !== '/v1/me') {
+    return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
+  }
+  state.meReads += 1;
+  return Response.json({
+    user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
+    secondFactor: { totp: 'none', recoveryCodesLeft: 0, needed: false, setupUntil: null },
+    accessReviewDue: state.due,
+    workspaces: [],
+  });
+}
+
+function write(state: State, url: string): Response {
+  if (url !== '/v1/me/access-review') {
+    if (state.dueAfterWrite) state.due = true;
+    state.items = state.items.filter(({ id }) => !url.includes(id));
+    return new Response(null, { status: 204 });
+  }
+  if (state.confirmStatus === 409) {
+    return Response.json({ error: { code: 'conflict', message: '' } }, { status: 409 });
+  }
+  state.due = state.stillDue;
+  return new Response(null, { status: 204 });
+}
+
+function mount(path: string, start: Pick<State, 'due' | 'items'>) {
+  const state: State = {
+    ...start,
+    confirmStatus: 204,
+    stillDue: false,
+    dueAfterWrite: false,
+    meReads: 0,
+  };
   const sent: { readonly path: string; readonly body: unknown }[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
       const request = input as Request;
       const url = new URL(request.url).pathname;
-      if (request.method === 'GET' && url === '/v1/me') {
-        return Response.json({
-          user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
-          secondFactor: { totp: 'on', recoveryCodesLeft: 9, needed: false, setupUntil: null },
-          accessReviewDue: state.due,
-          workspaces: [],
-        });
-      }
-      if (request.method === 'GET' && url === '/v1/me/access-review') {
-        return Response.json({ items: state.items });
-      }
-      if (request.method === 'GET') {
-        return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
-      }
+      if (request.method === 'GET') return read(state, url);
       const text = await request.text();
       sent.push({ path: url, body: text === '' ? null : JSON.parse(text) });
-      if (url !== '/v1/me/access-review') {
-        state.items = state.items.filter(({ id }) => !url.includes(id));
-        return new Response(null, { status: 204 });
-      }
-      if (state.confirmStatus === 409) {
-        return Response.json({ error: { code: 'conflict', message: '' } }, { status: 409 });
-      }
-      state.due = false;
-      return new Response(null, { status: 204 });
+      return write(state, url);
     },
   });
   const history = createMemoryHistory({ initialEntries: [path] });
@@ -121,6 +142,45 @@ describe('checking keys and agents (AUTH-06)', () => {
     expect(sent.map((one) => one.path)).toEqual([path]);
     await click('Continue');
     await waitFor(() => expect(sent.at(-1)?.body).toEqual({ shown: [] }));
+  });
+
+  it('says so when an agent came in right after the confirmation', async () => {
+    const { state, history } = mount('/access-review', { due: true, items: [KEY] });
+    await screen.findByText('Reports');
+    state.stillDue = true;
+    state.items = [KEY, AGENT];
+    await click('The rest is mine');
+    await screen.findByRole('alert');
+    await screen.findByText('Chat agent');
+    expect(history.location.pathname).toBe('/access-review');
+  });
+
+  it('comes before an agent is allowed', async () => {
+    const { history } = mount('/agent-auth/authorize?client_id=c', { due: true, items: [KEY] });
+    await screen.findByRole('heading', { name: TITLE });
+    expect(history.location.href).toContain(
+      encodeURIComponent('/agent-auth/authorize?client_id=c'),
+    );
+  });
+
+  it('comes on the next page after a password change in the app', async () => {
+    const { router, state, history } = mount('/settings/account', { due: false, items: [KEY] });
+    await click('Change password');
+    const typed = { 'Current password': 'old password 1', 'New password': 'a new long password' };
+    for (const [label, value] of Object.entries({
+      ...typed,
+      'Repeat new password': typed['New password'],
+    })) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    const passwordCard = screen.getByLabelText('Current password').closest('form');
+    if (passwordCard === null) throw new Error('no form');
+    state.dueAfterWrite = true;
+    fireEvent.submit(passwordCard);
+    await screen.findByText(/Password changed/);
+    await waitFor(() => expect(state.meReads).toBeGreaterThan(1));
+    await router.navigate({ href: '/settings/tags' });
+    expect(history.location.pathname).toBe('/access-review');
   });
 
   it('says whom to ask when the person may not revoke', async () => {

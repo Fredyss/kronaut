@@ -26,6 +26,7 @@ import {
   begin,
   codeFor,
   cookieOf,
+  eventsOf,
   finish,
   post,
   type SetupRig,
@@ -109,10 +110,20 @@ async function changePassword(cookie: string): Promise<void> {
   expect((await post(rig, 'password/change', body, cookie)).status).toBe(204);
 }
 
-function changedMinutesAgo(userId: string, minutes: number) {
+function madeMinutesLater(userId: string, minutes: number) {
   return rig.rows(sql`
-    update security_events set occurred_at = now() - make_interval(mins => ${minutes})
-     where user_id = ${userId} and kind = 'user.password_changed'`);
+    update access_grants set created_at = now() + make_interval(mins => ${minutes})
+     where sponsor_user_id = ${userId}`);
+}
+
+async function createKey(who: { readonly cookie: string; readonly workspaceId: string }) {
+  const path = `/v1/workspaces/${encodePublicId('workspace', who.workspaceId)}/grants`;
+  const response = await rig.instance.app.request(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { cookie: who.cookie, origin: BASE, 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Second', scopes: ['posts:read'] }),
+  });
+  expect(response.status).toBe(201);
 }
 
 async function consentedAgent(who: { readonly cookie: string; readonly workspaceId: string }) {
@@ -151,6 +162,7 @@ describe('checking keys and agents after a sign-in change (AUTH-06)', () => {
     expect(await due(who.cookie)).toBe(true);
     expect(await confirmAll(who.cookie)).toBe(204);
     expect(await due(who.cookie)).toBe(false);
+    expect((await eventsOf(rig, who.id)).at(-1)).toBe('user.access_reviewed');
   });
 
   it('is asked for after a reset', async () => {
@@ -233,10 +245,10 @@ describe('checking keys and agents after a sign-in change (AUTH-06)', () => {
   it('asks nothing about keys made more than two minutes after the change', async () => {
     const who = await owner('later-key');
     await changePassword(who.cookie);
-    await changedMinutesAgo(who.id, 3);
     const later = await addKey(who.workspaceId, who.id);
+    await madeMinutesLater(who.id, 3);
     expect(await due(who.cookie)).toBe(false);
-    await changedMinutesAgo(who.id, 1);
+    await madeMinutesLater(who.id, 1);
     expect(await due(who.cookie)).toBe(true);
     expect((await listed(who.cookie)).map(({ id }) => id)).toEqual([later]);
   });
@@ -314,29 +326,29 @@ describe('a key made while the person confirms (AUTH-06)', () => {
     expect(await answer).toBe(409);
   });
 
-  it.each(['key', 'agent'])('makes a new %s wait for the confirmation', async (kind) => {
-    const who = await owner(`queued-${kind}`);
-    const redeem = await consentedAgent(who);
-    const create = async () => {
-      const path = `/v1/workspaces/${encodePublicId('workspace', who.workspaceId)}/grants`;
-      const response = await rig.instance.app.request(`${BASE}${path}`, {
-        method: 'POST',
-        headers: { cookie: who.cookie, origin: BASE, 'content-type': 'application/json' },
-        body: JSON.stringify({ name: 'Second', scopes: ['posts:read'] }),
+  it.each(['key', 'agent'])(
+    'asks about a new %s that waited for the confirmation',
+    async (kind) => {
+      const who = await owner(`queued-${kind}`);
+      const redeem = await consentedAgent(who);
+      await changePassword(who.cookie);
+      let made = false;
+      let making: Promise<void> | undefined;
+      await rig.db.withActor({ kind: 'user', id: who.id }, async (trx) => {
+        await lockSponsor(trx, who.id);
+        making = (kind === 'key' ? createKey(who) : redeem()).then(() => {
+          made = true;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(made).toBe(false);
+        await trx
+          .insertInto('security_events')
+          .values({ kind: 'user.access_reviewed', user_id: who.id, detail: '{}' })
+          .execute();
       });
-      expect(response.status).toBe(201);
-    };
-    let made = false;
-    let making: Promise<void> | undefined;
-    await rig.db.withActor({ kind: 'user', id: who.id }, async (trx) => {
-      await lockSponsor(trx, who.id);
-      making = (kind === 'key' ? create() : redeem()).then(() => {
-        made = true;
-      });
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      expect(made).toBe(false);
-    });
-    await making;
-    expect(await listed(who.cookie)).toHaveLength(1);
-  });
+      await making;
+      expect(await due(who.cookie)).toBe(true);
+      expect(await listed(who.cookie)).toHaveLength(1);
+    },
+  );
 });

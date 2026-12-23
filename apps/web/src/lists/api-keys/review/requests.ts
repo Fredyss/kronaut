@@ -26,10 +26,12 @@ export function useConfirmReview(onConfirmed: () => Promise<void>) {
   return useMutation({
     mutationFn: async (shown: readonly string[]) => {
       await authAccessReviewConfirm({ client, body: { shown: [...shown] } });
+      const me = await queryClient.fetchQuery({ ...meQuery(client), staleTime: 0 });
+      return { again: me.accessReviewDue };
     },
-    onSuccess: async () => {
-      await queryClient.fetchQuery({ ...meQuery(client), staleTime: 0 });
-      await onConfirmed();
+    onSuccess: async ({ again }) => {
+      if (again) await queryClient.invalidateQueries({ queryKey: SPONSORED_KEY });
+      else await onConfirmed();
     },
     onError: () => queryClient.invalidateQueries({ queryKey: SPONSORED_KEY }),
   });

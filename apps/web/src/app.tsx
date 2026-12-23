@@ -80,13 +80,12 @@ const reviewRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/review.tsx'), 'ReviewPage'),
 });
 
-async function signedIn({
-  context,
-  location,
-}: {
+export interface OpenedPage {
   readonly context: RouterContext;
   readonly location: ParsedLocation;
-}): Promise<void> {
+}
+
+async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
     const me = await context.queryClient.ensureQueryData(meQuery(context.client));
     await loadLocale(pickLocale(me.user.locale, browserLanguages())).catch(() => undefined);
@@ -98,16 +97,20 @@ async function signedIn({
   }
 }
 
+// Only when the path changes, so a page with unsaved work stays.
+function reviewFirst({ context, location }: OpenedPage): void {
+  const me = context.queryClient.getQueryData(meQuery(context.client).queryKey);
+  if (me?.accessReviewDue && location.pathname !== context.openPath()) {
+    throw redirect({ to: '/access-review', search: { next: location.href } });
+  }
+}
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
   beforeLoad: async (page) => {
     await signedIn(page);
-    const { context, location } = page;
-    const me = context.queryClient.getQueryData(meQuery(context.client).queryKey);
-    if (me?.accessReviewDue && location.pathname !== context.openPath()) {
-      throw redirect({ to: '/access-review', search: { next: location.href } });
-    }
+    reviewFirst(page);
   },
   component: AppShell,
 });
@@ -122,6 +125,7 @@ const agentConsentRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/agent-auth/authorize',
   validateSearch: consentSearch,
+  beforeLoad: reviewFirst,
   component: lazyRouteComponent(
     () => import('./routes/settings/integrations-api-keys.tsx'),
     'AgentConsentPage',
