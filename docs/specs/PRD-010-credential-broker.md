@@ -200,7 +200,18 @@ One attempt:
 3. The broker makes a random `run_id` for the call, and refuses it when a run for this destination is alive. It loads channel, app and frozen content. A hash that doesn't match the destination's ends the run as `snapshot_invalid`, as today.
 4. On the first run it makes the short links that are still missing, for at most 10 seconds, falling back to the long link as today. Then it stores each part's final text, settings and media list in the send record. Later runs of the same content use them. The claim no longer writes `destination_items.rendered_text`; whatever shows the sent text reads the record.
 5. It runs the provider's steps. Before each `public` step it takes the [write-ahead transaction](#the-write-ahead-transaction).
-6. It records the result, then answers. The answer adds only what the record can't hold: `refused` with its reason, `running` among them, or an error from before the first `public` step. One function in `steps/publish` turns the record, the answer, the current attempt's id and the destination's `resend_send_id` into its next state. A `refusal` counts only when the record's `attempt_id` is that attempt; an older one means `retry_wait`. An `open` record whose `send_id` is the confirmed one means the re-send hasn't started, so that is `retry_wait` too, not `verifying`. The worker and the reaper both use it, the reaper without an answer, so a lost answer takes no path of its own.
+6. It records the result, then answers. The answer adds only what the record can't hold: `refused` with its reason, `running` among them, or an error from before the first `public` step. One function in `steps/publish` turns the record, the answer, the current attempt's id and the destination's `resend_send_id` into its next state. The worker and the reaper both use it, the reaper without an answer, so a lost answer takes no path of its own.
+
+What that function says when there is no answer, first match first:
+
+| Record | Next state |
+| --- | --- |
+| `confirmed` | published, or on to the next part |
+| `open`, and its `send_id` is the confirmed one in `resend_send_id` | `retry_wait`: the re-send hasn't started |
+| `open`, `resent`, with a `refusal` | `unconfirmed` |
+| `open` | `verifying` |
+| `ready`, `refused` by this attempt | failed or `retry_wait`, as the refusal says |
+| `ready` otherwise, also with a refusal from an earlier attempt | `retry_wait` |
 
 The worker renews the lease while it waits, at most until the action's deadline. When it loses the lease or stops, it closes the connection: before a `public` step the broker ends the run there; after one it finishes and records the result.
 
