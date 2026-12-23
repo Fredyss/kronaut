@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isLoopbackRedirect,
-  redirectMatches,
-  validRedirectUri,
-} from './redirect.ts';
+import { isLoopbackRedirect, redirectMatches, validRedirectUri } from './redirect.ts';
 
 describe('validRedirectUri', () => {
   it.each([
