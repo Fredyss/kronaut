@@ -2,14 +2,7 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
-import {
-  type ClickScope,
-  type DueLink,
-  deferDue,
-  deferLink,
-  dueLinks,
-  saveClicks,
-} from './click-store.ts';
+import { type ClickScope, type DueLink, deferLink, dueLinks, saveClicks } from './click-store.ts';
 import { classifyShortenerFailure, type ShortenerError, ShortenerFailed } from './failure.ts';
 import { type OpenDeps, openShortener } from './open.ts';
 import type { Shortener } from './shortener.ts';
@@ -17,8 +10,7 @@ import { loadShortener } from './store.ts';
 
 const TASK = 'short_link_clicks';
 const LINKS_PER_RUN = 30;
-const WORKSPACE_BUDGET_MS = 60_000;
-const PAUSE_HOURS = 1;
+const WORKSPACE_BUDGET_MS = 30_000;
 const SYSTEM: Actor = { kind: 'system' };
 
 export interface ClickDeps extends OpenDeps {
@@ -30,9 +22,10 @@ export interface ClickDeps extends OpenDeps {
 
 type Counts = Record<'read' | 'postponed' | 'stopped' | 'failed', number>;
 
-const POSTPONE_HOURS: Readonly<Record<Exclude<ShortenerError, 'rate_limited'>, number>> = {
+const POSTPONE_HOURS: Readonly<Record<ShortenerError, number>> = {
   unauthorized: 24,
   url_blocked: 24,
+  rate_limited: 6,
   unavailable: 6,
   timed_out: 6,
   refused: 24,
@@ -54,10 +47,12 @@ function write(visit: Visit, run: (trx: TenantDb, scope: ClickScope) => Promise<
   );
 }
 
-async function stop(visit: Visit, reason: ShortenerError): Promise<void> {
+function stop(visit: Visit, reason: ShortenerError): void {
   visit.counts.stopped++;
-  visit.deps.logger.warn({ task: TASK, reason }, 'click reads for a workspace paused');
-  await write(visit, (trx, scope) => deferDue(trx, scope, PAUSE_HOURS));
+  visit.deps.logger.warn(
+    { task: TASK, reason },
+    'click reads for a workspace stopped for this run',
+  );
 }
 
 async function readLink(
@@ -72,24 +67,27 @@ async function readLink(
   }
 }
 
-// A shortener can forbid one link and serve the rest, so only a key it refuses for a plain read stops the run.
-function keyCheck(shortener: Shortener): () => Promise<boolean> {
-  let refused: Promise<boolean> | null = null;
+type KeyState = 'accepted' | 'refused' | 'unknown';
+
+// A shortener can forbid one link and serve the rest, so a refused link says nothing about the key.
+function keyCheck(shortener: Shortener): () => Promise<KeyState> {
+  let state: Promise<KeyState> | null = null;
   return () => {
-    refused ??= shortener.checkKey().then(
-      () => false,
-      (error) => classifyShortenerFailure(error).kind === 'unauthorized',
+    state ??= shortener.checkKey().then(
+      () => 'accepted',
+      (error) => (classifyShortenerFailure(error).kind === 'unauthorized' ? 'refused' : 'unknown'),
     );
-    return refused;
+    return state;
   };
 }
 
+// Only the failing link moves back. The rest keep their place, so whatever ends a run, the next one starts with links this one didn't read.
 async function readLinks(
   visit: Visit,
   shortener: Shortener,
   links: readonly DueLink[],
 ): Promise<void> {
-  const keyRefused = keyCheck(shortener);
+  const checkKey = keyCheck(shortener);
   for (const link of links) {
     const result = await readLink(visit, shortener, link);
     if (!(result instanceof ShortenerFailed)) {
@@ -98,11 +96,12 @@ async function readLinks(
       continue;
     }
     const { kind } = result;
+    const key = kind === 'unauthorized' ? await checkKey() : 'accepted';
     if (visit.signal.aborted) return;
-    if (kind === 'rate_limited') return await stop(visit, kind);
-    if (kind === 'unauthorized' && (await keyRefused())) return await stop(visit, kind);
+    if (key === 'refused') return stop(visit, kind);
     await write(visit, (trx, scope) => deferLink(trx, scope, link, POSTPONE_HOURS[kind]));
     visit.counts.postponed++;
+    if (key === 'unknown' || kind === 'rate_limited') return stop(visit, kind);
   }
 }
 
@@ -117,7 +116,7 @@ async function visitWorkspace(deps: ClickDeps, counts: Counts, workspaceId: stri
   const signal = AbortSignal.timeout(deps.budgetMs ?? WORKSPACE_BUDGET_MS);
   const visit: Visit = { deps, counts, workspaceId, signal };
   const shortener = openShortener(deps, workspaceId, loaded.stored, signal);
-  if (shortener === null) await stop(visit, 'unauthorized');
+  if (shortener === null) stop(visit, 'unauthorized');
   else await readLinks(visit, shortener, loaded.links);
 }
 

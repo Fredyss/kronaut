@@ -14,13 +14,15 @@ export interface ClickScope {
   readonly now: Temporal.Instant;
 }
 
+// A due time a little early still falls before the cron tick a whole number of hours later.
+const TICK_SLACK = { minutes: 5 };
 const FRESH_HOURS = 24;
 const RECENT_HOURS = 7 * 24;
 
 function nextRead(publishedAt: Temporal.Instant, now: Temporal.Instant): Temporal.Instant {
   const age = now.since(publishedAt).total('hours');
-  if (age < FRESH_HOURS) return now.add({ hours: 1 });
-  return now.add({ hours: age < RECENT_HOURS ? 6 : 24 });
+  const hours = age < FRESH_HOURS ? 1 : age < RECENT_HOURS ? 6 : 24;
+  return now.add({ hours }).subtract(TICK_SLACK);
 }
 
 function publishedDue(trx: TenantDb, { workspaceId, now }: ClickScope) {
@@ -94,22 +96,5 @@ export async function deferLink(
 ): Promise<void> {
   await updateLink(trx, workspaceId, link)
     .set({ clicks_due_at: toDate(now.add({ hours })) })
-    .execute();
-}
-
-export async function deferDue(trx: TenantDb, scope: ClickScope, hours: number): Promise<void> {
-  await trx
-    .updateTable('short_links')
-    .set({ clicks_due_at: toDate(scope.now.add({ hours })) })
-    .where('workspace_id', '=', scope.workspaceId)
-    .where(({ eb, refTuple }) =>
-      eb(
-        refTuple('destination_id', 'url_sha256'),
-        'in',
-        publishedDue(trx, scope)
-          .select(['s.destination_id', 's.url_sha256'])
-          .$asTuple('destination_id', 'url_sha256'),
-      ),
-    )
     .execute();
 }
