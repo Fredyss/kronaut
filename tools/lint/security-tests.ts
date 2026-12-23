@@ -11,7 +11,6 @@ const COMMENTS = /^[ \t]*(?:\/\*[\s\S]*?\*\/|--.*$)/gm;
 const SQL_LABEL = /\bpg_temp\.must(?:_fail)?\(\s*'((?:[^']|'')*)'/g;
 
 const WAITING: ReadonlyMap<string, string> = new Map([
-  ['INJ-01', 'https://github.com/Fredyss/kronaut/pull/345'],
   ['TEN-03', 'https://github.com/Fredyss/kronaut/issues/358'],
 ]);
 
