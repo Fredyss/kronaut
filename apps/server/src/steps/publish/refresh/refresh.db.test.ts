@@ -5,7 +5,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { activateKey, createKey } from '../../../actors/cli/provider-apps.ts';
 import {
   loadCredential,
@@ -29,6 +29,10 @@ let fixture: PublishFixture;
 beforeAll(async () => {
   test = await startTestDatabase();
   fixture = await startPublishFixture(test, 'ws-refresh');
+});
+
+beforeEach(async () => {
+  await fixture.owner.withActor(SYSTEM, (trx) => trx.deleteFrom('account_credentials').execute());
 });
 
 afterAll(async () => {

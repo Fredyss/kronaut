@@ -1,7 +1,7 @@
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { requestAs } from '../../base/http/testing.ts';
 import {
   type Auth,
@@ -50,6 +50,12 @@ beforeAll(async () => {
   );
   contributorAuth = await login('contributor');
   foreign = await insertForeign();
+});
+
+beforeEach(async () => {
+  await owner.withActor(CLI, (trx) =>
+    trx.deleteFrom('saved_texts').where('workspace_id', '=', workspaceId).execute(),
+  );
 });
 
 afterAll(async () => {
@@ -195,12 +201,11 @@ describe('saved texts', () => {
   });
 
   it('caps a workspace at 100', async () => {
-    const present = (await listed()).length;
     await owner.withActor(CLI, (trx) =>
       trx
         .insertInto('saved_texts')
         .values(
-          Array.from({ length: 100 - present }, (_, index) => ({
+          Array.from({ length: 100 }, (_, index) => ({
             workspace_id: workspaceId,
             name: `Filler ${index}`,
             doc: JSON.stringify(doc('Text')),
@@ -231,12 +236,13 @@ describe('saved texts', () => {
   });
 
   it('needs settings:write to change one, and reading stays open', async () => {
-    const [first] = await listed(contributorAuth);
+    const text = await newText('Guarded');
+    expect((await listed(contributorAuth)).map((item) => item.id)).toEqual([text.id]);
     const body = { name: 'Nope', doc: doc('Text') };
     expect((await call('POST', 'saved-texts', contributorAuth, body)).status).toBe(403);
     expect((await call('POST', 'saved-texts', viewerAuth, body)).status).toBe(403);
-    const patch = await call('PATCH', `saved-texts/${first?.id}`, contributorAuth, { name: 'x' });
+    const patch = await call('PATCH', `saved-texts/${text.id}`, contributorAuth, { name: 'x' });
     expect(patch.status).toBe(403);
-    expect((await call('DELETE', `saved-texts/${first?.id}`, contributorAuth)).status).toBe(403);
+    expect((await call('DELETE', `saved-texts/${text.id}`, contributorAuth)).status).toBe(403);
   });
 });

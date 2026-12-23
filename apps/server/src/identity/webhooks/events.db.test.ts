@@ -3,7 +3,7 @@ import { WEBHOOK_API_VERSION } from '@kronaut/contract';
 import type { Actor, Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { reapLeases } from '../../steps/publish/sweeps.ts';
 import { runPublish } from '../../steps/publish/task.ts';
 import {
@@ -84,6 +84,21 @@ beforeAll(async () => {
   subscribed = await endpoint(['destination.published', 'post.completed'], true);
   await endpoint(['destination.published', 'post.completed'], false);
   await endpoint(['channel.needs_reauth'], true);
+});
+
+async function payloadTexts(): Promise<string[]> {
+  const written = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('webhook_events')
+      .select(sql<string>`payload::text`.as('text'))
+      .where('workspace_id', '=', workspaceId)
+      .execute(),
+  );
+  return written.map((row) => row.text);
+}
+
+afterEach(async () => {
+  for (const text of await payloadTexts()) expect(text).not.toContain(SEED_TEXT);
 });
 
 afterAll(async () => {
@@ -306,14 +321,15 @@ describe('webhook events', () => {
   });
 
   it('never puts post text in a payload', async () => {
-    const written = await owner.withActor(SYSTEM, (trx) =>
-      trx
-        .selectFrom('webhook_events')
-        .select(sql<string>`payload::text`.as('text'))
-        .where('workspace_id', '=', workspaceId)
-        .execute(),
-    );
-    expect(written.length).toBeGreaterThan(5);
-    for (const row of written) expect(row.text).not.toContain(SEED_TEXT);
+    const seeded = await fixture.seed();
+    fixture.fake.script({
+      kind: 'publish',
+      remoteId: 'r-text',
+      url: 'https://fake.example.test/t',
+    });
+    await publish(seeded);
+    expect(await events({ subjectId: seeded.destinationId })).toHaveLength(1);
+    expect(await events({ subjectId: seeded.postId })).toHaveLength(1);
+    for (const text of await payloadTexts()) expect(text).not.toContain(SEED_TEXT);
   });
 });

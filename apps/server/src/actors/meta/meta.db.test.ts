@@ -61,13 +61,14 @@ async function status(code: string, language?: string): Promise<string> {
   return await response.text();
 }
 
-async function requestRow(provider: string, kind: string) {
+async function requestRow(provider: string, kind: string, signed: string) {
   return await root.withActor(CLI, (trx) =>
     trx
       .selectFrom('meta_lifecycle_requests')
       .select(['id', 'subject_id', 'matched', 'completed_at'])
       .where('provider', '=', provider)
       .where('kind', '=', kind)
+      .where('request_hash', '=', requestHash(signed))
       .executeTakeFirstOrThrow(),
   );
 }
@@ -242,23 +243,31 @@ afterAll(async () => {
   await test?.stop();
 });
 
-async function audited(action: string) {
+async function audited(action: string, names: readonly string[]) {
+  const ids = names.map((name) => accounts[name] ?? '');
   const rows = await root.withActor(CLI, (trx) =>
-    trx.selectFrom('audit_events').select('resource_id').where('action', '=', action).execute(),
+    trx
+      .selectFrom('audit_events')
+      .select('resource_id')
+      .where('action', '=', action)
+      .where('resource_id', 'in', ids)
+      .execute(),
   );
   return rows.map((row) => row.resource_id).sort();
 }
 
-describe('meta data deletion', () => {
-  let code = '';
+async function requestDeletion(signed: string): Promise<string> {
+  const response = await callback('facebook/deletion', signed);
+  return ((await response.json()) as { confirmation_code: string }).confirmation_code;
+}
 
+describe('meta data deletion', () => {
   it('answers a valid deletion request with a status url and a confirmation code', async () => {
     const response = await callback('facebook/deletion', sign(payload(), FB_SECRET));
     expect(response.status).toBe(200);
     const body = (await response.json()) as { url: string; confirmation_code: string };
     expect(body.confirmation_code).toMatch(/^[A-Z2-7]{20}$/);
     expect(body.url).toBe(`${BASE}/v1/meta/deletion/${body.confirmation_code}`);
-    code = body.confirmation_code;
   });
 
   it('refuses a wrong secret, a bad algorithm, a malformed body or an unknown network (HOOK-01)', async () => {
@@ -290,8 +299,9 @@ describe('meta data deletion', () => {
   });
 
   it('returns the same code for a replayed request (HOOK-01)', async () => {
-    const replay = await callback('facebook/deletion', sign(payload(), FB_SECRET));
-    expect(((await replay.json()) as { confirmation_code: string }).confirmation_code).toBe(code);
+    const signed = sign(payload(), FB_SECRET);
+    const code = await requestDeletion(signed);
+    expect(await requestDeletion(signed)).toBe(code);
   });
 
   it('treats the same signed request on deauthorize as a separate request', async () => {
@@ -300,8 +310,10 @@ describe('meta data deletion', () => {
   });
 
   it('wipes the matching channels in every workspace and reports it on the status page', async () => {
+    const signed = sign(payload(), FB_SECRET);
+    const code = await requestDeletion(signed);
     expect(await status(code)).toBe('Kronaut received your request and is deleting your data.');
-    const { id } = await requestRow('facebook', 'deletion');
+    const { id } = await requestRow('facebook', 'deletion', signed);
     expect(await runMetaLifecycle(db, id)).toBe(2);
     expect(await runMetaLifecycle(db, id)).toBeNull();
     for (const label of ['fbA', 'fbB']) {
@@ -320,11 +332,13 @@ describe('meta data deletion', () => {
       display_name: 'other name',
       credentials: 1,
     });
-    expect(await requestRow('facebook', 'deletion')).toMatchObject({
+    expect(await requestRow('facebook', 'deletion', signed)).toMatchObject({
       subject_id: null,
       matched: 2,
     });
-    expect(await audited('channel.data_deleted')).toEqual([accounts.fbA, accounts.fbB].sort());
+    expect(await audited('channel.data_deleted', ['fbA', 'fbB', 'other'])).toEqual(
+      [accounts.fbA, accounts.fbB].sort(),
+    );
     expect(await status(code)).toBe('Done. Kronaut deleted the data of 2 channels.');
     await root.withActor(CLI, (trx) =>
       trx
@@ -334,7 +348,7 @@ describe('meta data deletion', () => {
         .execute(),
     );
     expect(await runMetaLifecycle(db, id)).toBe(2);
-    expect(await requestRow('facebook', 'deletion')).toMatchObject({ matched: 2 });
+    expect(await requestRow('facebook', 'deletion', signed)).toMatchObject({ matched: 2 });
     expect(await status(code, 'de-AT, sk;q=0.8, cs;q=0.5')).toBe(
       'Hotovo. Kronaut vymazal údaje z 2 kanálov.',
     );
@@ -344,9 +358,10 @@ describe('meta data deletion', () => {
   });
 
   it('flags an Instagram channel matched by account id as revoked and deletes its credentials', async () => {
-    const response = await callback('instagram/deauthorize', sign(payload(), IG_SECRET));
+    const signed = sign(payload(), IG_SECRET);
+    const response = await callback('instagram/deauthorize', signed);
     expect(response.status).toBe(204);
-    const { id } = await requestRow('instagram', 'deauthorize');
+    const { id } = await requestRow('instagram', 'deauthorize', signed);
     expect(await runMetaLifecycle(db, id)).toBe(1);
     expect(await account('ig')).toMatchObject({
       status: 'needs_reauth',
@@ -362,13 +377,14 @@ describe('meta data deletion', () => {
         .execute(),
     );
     expect(incidents).toEqual([{ kind: 'auth_revoked' }]);
-    expect(await audited('channel.deauthorized')).toEqual([accounts.ig]);
+    expect(await audited('channel.deauthorized', ['ig', 'other'])).toEqual([accounts.ig]);
   });
 
   it('accepts a misconfigured app and matches a Threads channel by account id', async () => {
-    const response = await callback('threads/deletion', sign(payload(), TH_SECRET));
+    const signed = sign(payload(), TH_SECRET);
+    const response = await callback('threads/deletion', signed);
     expect(response.status).toBe(200);
-    const { id } = await requestRow('threads', 'deletion');
+    const { id } = await requestRow('threads', 'deletion', signed);
     expect(await runMetaLifecycle(db, id)).toBe(1);
     expect(await account('th')).toMatchObject({
       status: 'disconnected',
@@ -433,11 +449,14 @@ describe('meta data deletion', () => {
   });
 
   it('queues no work for a replay of a completed request (HOOK-01)', async () => {
-    const { id, completed_at } = await requestRow('instagram', 'deauthorize');
-    expect(completed_at).not.toBeNull();
+    const signed = sign(payload({ user_id: '404' }), IG_SECRET);
+    expect((await callback('instagram/deauthorize', signed)).status).toBe(204);
+    const { id } = await requestRow('instagram', 'deauthorize', signed);
+    expect(await runMetaLifecycle(db, id)).toBe(0);
+    expect((await requestRow('instagram', 'deauthorize', signed)).completed_at).not.toBeNull();
     const key = `meta:${id}`;
     await root.withActor(CLI, (trx) => sql`select graphile_worker.remove_job(${key})`.execute(trx));
-    const replay = await callback('instagram/deauthorize', sign(payload(), IG_SECRET));
+    const replay = await callback('instagram/deauthorize', signed);
     expect(replay.status).toBe(204);
     const jobs = await root.withActor(CLI, (trx) =>
       sql`select 1 from graphile_worker.jobs where key = ${key}`.execute(trx),
@@ -466,7 +485,9 @@ describe('meta data deletion', () => {
     expect(replay).toEqual(first);
   });
 
-  it('never logs the signed request, the user id or a secret', () => {
+  it('never logs the signed request, the user id or a secret', async () => {
+    await callback('facebook/deletion', sign(payload(), FB_SECRET));
+    await callback('facebook/deletion', sign(payload(), 'not-the-secret'));
     const logs = lines.join('\n');
     for (const secret of [USER_ID, FB_SECRET, IG_SECRET, TH_SECRET, sign(payload(), FB_SECRET)]) {
       expect(logs).not.toContain(secret);

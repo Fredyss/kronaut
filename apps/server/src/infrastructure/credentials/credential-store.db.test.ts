@@ -54,7 +54,7 @@ async function connectAccount(tenant: Tenant): Promise<string> {
         workspace_id: tenant.workspaceId,
         provider: 'bluesky',
         provider_app_id: appId,
-        provider_account_id: `did:plc:${tenant.workspaceId.slice(0, 8)}`,
+        provider_account_id: `did:plc:${randomUUID()}`,
         account_kind: 'profile',
         display_name: 'Account',
       })
@@ -62,6 +62,20 @@ async function connectAccount(tenant: Tenant): Promise<string> {
       .executeTakeFirstOrThrow()
       .then((row) => row.id),
   );
+}
+
+async function accountWithCredential(tenant: Tenant): Promise<string> {
+  const accountId = await connectAccount(tenant);
+  await db.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, (trx) =>
+    saveCredential(trx, keyring, {
+      workspaceId: tenant.workspaceId,
+      socialAccountId: accountId,
+      kind: 'oauth',
+      value: { accessToken: 'at-1', refreshToken: 'rt-1' },
+      grantedScopes: ['atproto'],
+    }),
+  );
+  return accountId;
 }
 
 beforeAll(async () => {
@@ -161,13 +175,7 @@ describe('account credentials', () => {
   });
 
   it('cannot open a row moved to another workspace', async () => {
-    const accountA = await db.withTenant(a.workspaceId, { kind: 'user', id: a.userId }, (trx) =>
-      trx
-        .selectFrom('social_accounts')
-        .select('id')
-        .executeTakeFirstOrThrow()
-        .then((r) => r.id),
-    );
+    const accountA = await accountWithCredential(a);
     const accountB = await connectAccount(b);
     const sealed = await db.withTenant(a.workspaceId, { kind: 'user', id: a.userId }, (trx) =>
       trx
@@ -199,20 +207,16 @@ describe('account credentials', () => {
   });
 
   it('is invisible to another tenant', async () => {
-    const accountA = await db.withTenant(a.workspaceId, { kind: 'user', id: a.userId }, (trx) =>
-      trx
-        .selectFrom('social_accounts')
-        .select('id')
-        .executeTakeFirstOrThrow()
-        .then((r) => r.id),
-    );
-    const leaked = await db.withTenant(b.workspaceId, { kind: 'user', id: b.userId }, (trx) =>
-      loadCredential(trx, keyring, {
-        workspaceId: a.workspaceId,
-        socialAccountId: accountA,
-        kind: 'oauth',
-      }),
-    );
-    expect(leaked).toBeNull();
+    const target = {
+      workspaceId: a.workspaceId,
+      socialAccountId: await accountWithCredential(a),
+      kind: 'oauth',
+    } as const;
+    const loadedBy = (tenant: Tenant) =>
+      db.withTenant(tenant.workspaceId, { kind: 'user', id: tenant.userId }, (trx) =>
+        loadCredential(trx, keyring, target),
+      );
+    expect(await loadedBy(a)).not.toBeNull();
+    expect(await loadedBy(b)).toBeNull();
   });
 });

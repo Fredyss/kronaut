@@ -6,7 +6,7 @@ import {
 } from '@kronaut/core';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { requestAs, type TestRequest } from '../../../base/http/testing.ts';
 import { loadProviderApp } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
@@ -73,7 +73,7 @@ function saveToken(botToken: string, cookie = owner) {
   return call(cookie, { method: 'PUT', path: `/${TELEGRAM}/bot-token`, body: { botToken } });
 }
 
-async function openedToken(): Promise<string | undefined> {
+async function botAppId(): Promise<string> {
   const row = await asOwner((trx) =>
     trx
       .selectFrom('provider_apps')
@@ -82,8 +82,13 @@ async function openedToken(): Promise<string | undefined> {
       .where('status', '<>', 'disabled')
       .executeTakeFirstOrThrow(),
   );
+  return row.id;
+}
+
+async function openedToken(): Promise<string | undefined> {
+  const id = await botAppId();
   const stored = await asOwner((trx) =>
-    loadProviderApp(trx, keyring, { id: row.id }, { publicBaseUrl: BASE }),
+    loadProviderApp(trx, keyring, { id }, { publicBaseUrl: BASE }),
   );
   return stored?.app.botToken;
 }
@@ -92,6 +97,12 @@ beforeAll(async () => {
   test = await startTestDatabase();
   await startConnect(test, { ...runtime, id: FAKE_PROVIDER }, [{ manifest, runtime }]);
   root = createDatabase({ connectionString: test.ownerUrl });
+});
+
+beforeEach(async () => {
+  await root.withActor({ kind: 'cli' }, (trx) =>
+    trx.deleteFrom('provider_apps').where('provider', '=', TELEGRAM).execute(),
+  );
 });
 
 afterAll(async () => {
@@ -157,6 +168,7 @@ describe('bot token registration', () => {
   });
 
   it('binds the sealed token to its workspace, so it cannot open as an instance token', async () => {
+    expect((await saveToken(TOKEN)).status).toBe(200);
     const moved = await root.withActor({ kind: 'cli' }, (trx) =>
       trx
         .updateTable('provider_apps')
@@ -173,11 +185,15 @@ describe('bot token registration', () => {
   });
 
   it('keeps every token out of responses, audit rows and logs', async () => {
+    expect((await saveToken(TOKEN)).status).toBe(200);
+    expect((await saveToken(ROTATED)).status).toBe(200);
+    const id = await botAppId();
     const audits = await asOwner((trx) =>
       trx
         .selectFrom('audit_events')
         .select(['action', 'args_summary'])
         .where('resource_kind', '=', 'provider_app')
+        .where('resource_id', '=', id)
         .orderBy('occurred_at')
         .execute(),
     );

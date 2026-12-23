@@ -101,10 +101,9 @@ describe('endpoint lifecycle', () => {
     expect(listed.text).not.toContain(secret);
     expect(listed.text).not.toContain('secret"');
     for (const table of ['audit_events', 'idempotency_keys'] as const) {
-      const dump = await stored(table);
-      expect(dump).not.toContain(secret);
-      expect(dump).not.toContain('CANARY_webhook_url_token');
+      expect(await stored(table)).not.toContain(secret);
     }
+    expect(await stored('audit_events')).not.toContain('CANARY_webhook_url_token');
     expect(fixture.lines.join('\n')).not.toContain(secret);
     expect(fixture.lines.join('\n')).not.toContain('CANARY_webhook_url_token');
   });

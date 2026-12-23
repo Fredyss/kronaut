@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   type Auth,
   accountA,
@@ -107,15 +107,20 @@ function policyAudits() {
   );
 }
 
+async function removePolicies() {
+  await owner.withActor(CLI, (trx) =>
+    trx.deleteFrom('approval_policies').where('workspace_id', '=', workspaceId).execute(),
+  );
+}
+
 describe('approval policy', () => {
+  beforeEach(async () => {
+    await removePolicies();
+    await put('approval-policy', OPEN);
+  });
+
   it('shows the strictest default without a workspace row, and PUT creates it', async () => {
-    await owner.withActor(CLI, (trx) =>
-      trx
-        .deleteFrom('approval_policies')
-        .where('workspace_id', '=', workspaceId)
-        .where('brand_id', 'is', null)
-        .execute(),
-    );
+    await removePolicies();
     expect(await view()).toEqual({ workspace: null, brands: [], effective: STRICTEST });
 
     const saved = await put('approval-policy', OPEN);
@@ -197,7 +202,15 @@ describe('approval policy', () => {
   });
 
   it('audits every write', async () => {
-    const audits = await policyAudits();
+    await removePolicies();
+    const before = (await policyAudits()).length;
+    await put('approval-policy', OPEN);
+    await put('approval-policy', { ...OPEN, requiredApprovals: 3 });
+    const brandPath = `approval-policy/brands/${brandId}`;
+    await put(brandPath, STRICTEST);
+    expect((await call('DELETE', brandPath, ownerAuth)).status).toBe(204);
+
+    const audits = (await policyAudits()).slice(before);
     expect(audits.map((a) => a.action)).toEqual([
       'approvals.policy_update',
       'approvals.policy_update',
