@@ -65,7 +65,7 @@ People have a right to take their data out and to have it removed, and the hoste
 - A backup holds what was deleted until it rotates out, 4 weeks by default.
 - What people typed isn't searched: a name inside a post or comment stays. Another workspace's review links to the same address stay too, and so does the name of a channel the person connected, which can be their own, because the channel belongs to the workspace.
 - If the data volume is lost, deletions since the last nightly backup are recorded nowhere.
-- Once the broker of [ADR-0095](0095-credential-broker.md) runs, revoking tokens and deleting sealed columns go through it. Rows it owns still go with the workspace. If [ADR-0109](0109-the-brokers-global-tables.md) is accepted, an erased person's authenticator secret is useless at once, because their row no longer names it, and the daily purge deletes it within two days. How a person's signer entry, keys and notice address of [ADR-0096](0096-signed-publishing.md) are removed is settled there.
+- Once the broker of [ADR-0095](0095-credential-broker.md) runs, revoking tokens and deleting sealed columns go through it. Rows it owns still go with the workspace. If [ADR-0109](0109-the-brokers-global-tables.md) is accepted, an erased person's authenticator secret is useless at once, because their row no longer names it, and the daily purge deletes it within two days. How a person's signer entry, keys and notice address of [ADR-0096](0096-signed-publishing.md) are removed is left to that ADR's build spec.
 
 ## Revisit when
 
