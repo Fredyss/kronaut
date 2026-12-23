@@ -103,7 +103,6 @@ function hasGap(points: readonly TrendPoint[], metric: Metric): boolean {
 export function Trend({ summary }: { readonly summary: Summary }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const span = useSpan();
-  if (summary.totals.destinations === 0) return null;
   const { unit, points } = trendOf(summary);
   const shown = hovered === null ? undefined : points[hovered];
   const plot = { points, hovered, onHover: setHovered };
@@ -125,7 +124,7 @@ export function Trend({ summary }: { readonly summary: Summary }) {
           {text.stats_trend_gap()}
         </p>
       ) : null}
-      <p className="text-muted-foreground text-xs">{text.stats_trend_note()}</p>
+      <p className="text-muted-foreground text-xs">{text.stats_trend_note({ unit })}</p>
       <TrendTable points={points} />
     </section>
   );

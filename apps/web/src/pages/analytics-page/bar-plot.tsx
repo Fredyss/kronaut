@@ -6,6 +6,12 @@ const SLOT = 12;
 const BAR = 8;
 const RADIUS = 2;
 const GAP_HEIGHT = 4;
+const LEAST_HEIGHT = 2;
+
+function heightOf(value: Bar['value'], max: number): number {
+  if (value === 'missing') return GAP_HEIGHT;
+  return value === 0 ? 0 : Math.max(LEAST_HEIGHT, (value / max) * HEIGHT);
+}
 
 function barPath(x: number, height: number): string {
   if (height <= 0) return '';
@@ -80,10 +86,7 @@ export function BarPlot({ label, bars, ends, hovered, onHover }: BarPlotProps) {
         {bars.map(({ key, value }, index) => (
           <path
             key={key}
-            d={barPath(
-              index * SLOT + (SLOT - BAR) / 2,
-              value === 'missing' ? GAP_HEIGHT : (value / max) * HEIGHT,
-            )}
+            d={barPath(index * SLOT + (SLOT - BAR) / 2, heightOf(value, max))}
             className={fill(value, hovered === index)}
           />
         ))}

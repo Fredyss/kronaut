@@ -79,6 +79,10 @@ it('asks for one channel and one post type, and keeps both in the URL', async ()
   fireEvent.change(channel, { target: { value: INSTAGRAM } });
   await waitFor(() => expect(queries.at(-1)).toMatchObject({ channel: INSTAGRAM }));
   const type = screen.getByRole('combobox', { name: 'Filter by post type' });
+  const names = within(type)
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+  expect(names).toEqual(['All post types', 'Image', 'Reel']);
   fireEvent.change(type, { target: { value: 'reel' } });
   await waitFor(() =>
     expect(queries.at(-1)).toMatchObject({ channel: INSTAGRAM, publishType: 'reel' }),
@@ -100,6 +104,10 @@ it('shows an unreported number as missing, never as zero, and says what the grey
 });
 
 it('says that the filters match nothing instead of that nothing was published', async () => {
-  mount('/analytics?type=reel', EMPTY);
+  const followed = { ...EMPTY.totals, channelId: BLUESKY, provider: 'bluesky', before: null };
+  const followers = [{ day: '2027-01-02', value: 10 }];
+  mount('/analytics?type=reel', { ...EMPTY, channels: [{ ...followed, followers }] });
   expect(await screen.findByText('Nothing matches these filters in this period.')).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Published per day' })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Channels' })).toBeTruthy();
 });

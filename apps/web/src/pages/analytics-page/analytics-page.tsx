@@ -54,11 +54,20 @@ function Report({ summary, workspaceId, filtered }: ReportProps) {
       known.get(row.channelId) ?? providerUi(row.provider).name(),
     ]),
   );
-  if (summary.totals.destinations === 0 && summary.channels.length === 0) {
+  const table = <ChannelTable channels={summary.channels} names={names} />;
+  if (summary.totals.destinations === 0) {
     return (
-      <p className="text-muted-foreground">
-        {filtered ? text.stats_empty_filtered() : text.stats_empty()}
-      </p>
+      <>
+        <p className="text-muted-foreground">
+          {filtered ? text.stats_empty_filtered() : text.stats_empty()}
+        </p>
+        {summary.channels.length === 0 ? null : (
+          <>
+            <Kpis summary={summary} />
+            {table}
+          </>
+        )}
+      </>
     );
   }
   return (
@@ -66,7 +75,7 @@ function Report({ summary, workspaceId, filtered }: ReportProps) {
       <Kpis summary={summary} />
       <Trend summary={summary} />
       <DayChart counts={dailyCounts(summary)} />
-      <ChannelTable channels={summary.channels} names={names} />
+      {table}
       <TopPosts posts={summary.topPosts} names={names} />
     </>
   );

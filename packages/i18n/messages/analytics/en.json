@@ -78,7 +78,16 @@
       }
     }
   ],
-  "stats_trend_note": "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days.",
+  "stats_trend_note": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=week": "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days. The first bar can cover fewer than seven days.",
+        "unit=*": "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days."
+      }
+    }
+  ],
   "stats_trend_gap": "Something was published, but no network reported this number.",
   "stats_trend_none": "No network reported this number in this period.",
   "stats_trend_nothing": "Nothing published",

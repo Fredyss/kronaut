@@ -30,7 +30,7 @@
 /** @typedef {{}} Stats_Top_TitleInputs */
 /** @typedef {{}} Stats_Trend_GapInputs */
 /** @typedef {{}} Stats_Trend_NoneInputs */
-/** @typedef {{}} Stats_Trend_NoteInputs */
+/** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_NoteInputs */
 /** @typedef {{}} Stats_Trend_NothingInputs */
 /** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Stats_Trend_SpanInputs */
 /** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_TitleInputs */
@@ -175,7 +175,8 @@ export const stats_trend_none = /** @type {(inputs: Stats_Trend_NoneInputs) => L
 	return /** @type {LocalizedString} */ (`Toto číslo v danom období neuviedla žiadna sieť.`)
 };
 
-export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ () => {
+export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ (i) => {
+	if (i?.unit === "week") return /** @type {LocalizedString} */ (`Každý stĺpec sčítava najnovšie čísla toho, čo sa vtedy uverejnilo. Novším príspevkom čísla ešte rastú: Kronaut ich načítava najviac 30 dní. Prvý stĺpec môže zahŕňať menej ako sedem dní.`);
 	return /** @type {LocalizedString} */ (`Každý stĺpec sčítava najnovšie čísla toho, čo sa vtedy uverejnilo. Novším príspevkom čísla ešte rastú: Kronaut ich načítava najviac 30 dní.`)
 };
 

@@ -30,7 +30,7 @@
 /** @typedef {{}} Stats_Top_TitleInputs */
 /** @typedef {{}} Stats_Trend_GapInputs */
 /** @typedef {{}} Stats_Trend_NoneInputs */
-/** @typedef {{}} Stats_Trend_NoteInputs */
+/** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_NoteInputs */
 /** @typedef {{}} Stats_Trend_NothingInputs */
 /** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Stats_Trend_SpanInputs */
 /** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_TitleInputs */
@@ -175,7 +175,8 @@ export const stats_trend_none = /** @type {(inputs: Stats_Trend_NoneInputs) => L
 	return /** @type {LocalizedString} */ (`Toto číslo v daném období neuvedla žádná síť.`)
 };
 
-export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ () => {
+export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ (i) => {
+	if (i?.unit === "week") return /** @type {LocalizedString} */ (`Každý sloupec sčítá nejnovější čísla toho, co se tehdy zveřejnilo. Novějším příspěvkům čísla ještě rostou: Kronaut je načítá nejvýše 30 dní. První sloupec může zahrnovat méně než sedm dní.`);
 	return /** @type {LocalizedString} */ (`Každý sloupec sčítá nejnovější čísla toho, co se tehdy zveřejnilo. Novějším příspěvkům čísla ještě rostou: Kronaut je načítá nejvýše 30 dní.`)
 };
 

@@ -30,7 +30,7 @@
 /** @typedef {{}} Stats_Top_TitleInputs */
 /** @typedef {{}} Stats_Trend_GapInputs */
 /** @typedef {{}} Stats_Trend_NoneInputs */
-/** @typedef {{}} Stats_Trend_NoteInputs */
+/** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_NoteInputs */
 /** @typedef {{}} Stats_Trend_NothingInputs */
 /** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Stats_Trend_SpanInputs */
 /** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_TitleInputs */
@@ -171,7 +171,8 @@ export const stats_trend_none = /** @type {(inputs: Stats_Trend_NoneInputs) => L
 	return /** @type {LocalizedString} */ (`No network reported this number in this period.`)
 };
 
-export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ () => {
+export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ (i) => {
+	if (i?.unit === "week") return /** @type {LocalizedString} */ (`Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days. The first bar can cover fewer than seven days.`);
 	return /** @type {LocalizedString} */ (`Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days.`)
 };
 

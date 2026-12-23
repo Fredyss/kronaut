@@ -31,7 +31,8 @@ function channelOptions(channels: readonly Channel[]) {
 
 export function Filters({ workspaceId, search, onChange }: FiltersProps) {
   const channels = useQuery(channelsQuery(useApiClient(), workspaceId)).data ?? [];
-  const types = typeOptions(channels);
+  const chosen = channels.filter((channel) => channel.id === search.channel);
+  const types = typeOptions(chosen.length === 0 ? channels : chosen);
   return (
     <>
       <Select

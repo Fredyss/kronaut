@@ -82,7 +82,16 @@
       }
     }
   ],
-  "stats_trend_note": "Každý stĺpec sčítava najnovšie čísla toho, čo sa vtedy uverejnilo. Novším príspevkom čísla ešte rastú: Kronaut ich načítava najviac 30 dní.",
+  "stats_trend_note": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=week": "Každý stĺpec sčítava najnovšie čísla toho, čo sa vtedy uverejnilo. Novším príspevkom čísla ešte rastú: Kronaut ich načítava najviac 30 dní. Prvý stĺpec môže zahŕňať menej ako sedem dní.",
+        "unit=*": "Každý stĺpec sčítava najnovšie čísla toho, čo sa vtedy uverejnilo. Novším príspevkom čísla ešte rastú: Kronaut ich načítava najviac 30 dní."
+      }
+    }
+  ],
   "stats_trend_gap": "Niečo sa uverejnilo, no žiadna sieť toto číslo neuviedla.",
   "stats_trend_none": "Toto číslo v danom období neuviedla žiadna sieť.",
   "stats_trend_nothing": "Nič sa neuverejnilo",

@@ -32,7 +32,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Stats_Top_TitleInputs */
 /** @typedef {{}} Stats_Trend_GapInputs */
 /** @typedef {{}} Stats_Trend_NoneInputs */
-/** @typedef {{}} Stats_Trend_NoteInputs */
+/** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_NoteInputs */
 /** @typedef {{}} Stats_Trend_NothingInputs */
 /** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Stats_Trend_SpanInputs */
 /** @typedef {{ unit: NonNullable<unknown> }} Stats_Trend_TitleInputs */
@@ -513,15 +513,16 @@ export const stats_trend_none = /** @type {((inputs?: Stats_Trend_NoneInputs, op
 	return __en.stats_trend_none(inputs)
 });
 /**
-* | output |
-* | --- |
-* | "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days." |
+* | unit | output |
+* | --- | --- |
+* | "week" | "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days. The first bar c..." |
+* | * | "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days." |
 *
 * @param {Stats_Trend_NoteInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
 * @returns {LocalizedString}
 */
-export const stats_trend_note = /** @type {((inputs?: Stats_Trend_NoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_NoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+export const stats_trend_note = /** @type {((inputs: Stats_Trend_NoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stats_Trend_NoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "sk") return __sk.stats_trend_note(inputs)
 	if (locale === "cs") return __cs.stats_trend_note(inputs)
