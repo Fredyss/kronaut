@@ -6,7 +6,7 @@ interface GroupChipsProps {
   readonly usable: ReadonlySet<string>;
   readonly selected: ReadonlySet<string>;
   readonly disabled: boolean;
-  onPick(groupId: string, ids: readonly string[]): void;
+  onPick(group: Group, ids: readonly string[]): void;
 }
 
 export function GroupChips({ groups, usable, selected, disabled, onPick }: GroupChipsProps) {
@@ -27,7 +27,7 @@ export function GroupChips({ groups, usable, selected, disabled, onPick }: Group
               className="h-7 rounded-full bg-secondary px-3 font-medium text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 disabled:hover:bg-secondary"
               disabled={disabled || ids.length === 0}
               aria-label={composeText.compose_group_add_of({ name: group.name })}
-              onClick={() => onPick(group.id, ids)}
+              onClick={() => onPick(group, ids)}
             >
               {group.name}
             </button>

@@ -331,7 +331,7 @@
   "settings_group_name_invalid": "Zadejte název o délce 1 až 120 znaků.",
   "settings_group_preset": "Přednastavení",
   "settings_group_preset_of": "Přednastavení skupiny {name}",
-  "settings_group_preset_intro": "Úvodní text a nastavení kanálů, které si skupina zapamatuje. Nové příspěvky je zatím nepoužívají.",
+  "settings_group_preset_intro": "Úvodní text a nastavení kanálů pro nové příspěvky. Editor je vyplní, když do příspěvku přidáte tuto skupinu.",
   "settings_group_preset_text": "Úvodní text",
   "settings_group_preset_text_none": "Žádný",
   "settings_group_preset_text_empty": "Nejdřív přidejte text v části Uložené texty.",

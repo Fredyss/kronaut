@@ -799,7 +799,7 @@ export const settings_group_preset_board = /** @type {(inputs: Settings_Group_Pr
 };
 
 export const settings_group_preset_intro = /** @type {(inputs: Settings_Group_Preset_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A starter text and channel settings to keep with this group. New posts don't use them yet.`)
+	return /** @type {LocalizedString} */ (`A starter text and channel settings for new posts. The composer fills them in when you add this group.`)
 };
 
 export const settings_group_preset_kids = /** @type {(inputs: Settings_Group_Preset_KidsInputs) => LocalizedString} */ () => {

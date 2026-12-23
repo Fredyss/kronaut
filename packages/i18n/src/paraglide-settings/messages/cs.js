@@ -805,7 +805,7 @@ export const settings_group_preset_board = /** @type {(inputs: Settings_Group_Pr
 };
 
 export const settings_group_preset_intro = /** @type {(inputs: Settings_Group_Preset_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Úvodní text a nastavení kanálů, které si skupina zapamatuje. Nové příspěvky je zatím nepoužívají.`)
+	return /** @type {LocalizedString} */ (`Úvodní text a nastavení kanálů pro nové příspěvky. Editor je vyplní, když do příspěvku přidáte tuto skupinu.`)
 };
 
 export const settings_group_preset_kids = /** @type {(inputs: Settings_Group_Preset_KidsInputs) => LocalizedString} */ () => {

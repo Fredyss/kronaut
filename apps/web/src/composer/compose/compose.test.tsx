@@ -1,7 +1,16 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { channel, MEDIA_ASSET, MEDIA_ID, mount, policy, post, warmComposer } from './testing.tsx';
+import {
+  channel,
+  MEDIA_ASSET,
+  MEDIA_ID,
+  mount,
+  policy,
+  post,
+  warmComposer,
+  withGroup,
+} from './testing.tsx';
 
 vi.mock('./content/editor.tsx', async () => ({
   default: (await import('./testing.tsx')).MockEditor,
@@ -73,10 +82,7 @@ describe('composer', () => {
   });
 
   it('adds the channels of a group chip and sends that group with each of them', async () => {
-    const launch = { id: 'grp_1', name: 'Launch', channelIds: ['acct_bsky', 'acct_ig'] };
-    const { router, mutations } = mount((call) =>
-      call.path === '/v1/workspaces/ws_1/groups' ? Response.json({ items: [launch] }) : undefined,
-    );
+    const { router, mutations } = mount(withGroup);
     await addContent();
     fireEvent.click(
       await screen.findByRole('button', { name: 'Add the channels of group Launch' }),
@@ -93,11 +99,9 @@ describe('composer', () => {
   });
 
   it('drops a stale group pick when the server refuses it, and publishes on retry', async () => {
-    const launch = { id: 'grp_1', name: 'Launch', channelIds: ['acct_bsky', 'acct_ig'] };
     let refused = false;
     const { router, mutations } = mount((call) => {
-      if (call.path === '/v1/workspaces/ws_1/groups') return Response.json({ items: [launch] });
-      if (call.path !== '/v1/workspaces/ws_1/posts' || refused) return undefined;
+      if (call.path !== '/v1/workspaces/ws_1/posts' || refused) return withGroup(call, 1);
       refused = true;
       return Response.json(
         {
