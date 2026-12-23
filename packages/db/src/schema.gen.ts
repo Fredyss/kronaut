@@ -635,6 +635,7 @@ export interface Organizations {
 export interface PostDestinations {
   account_label: string;
   agent_content: Generated<boolean>;
+  agent_mark_exempt: Generated<boolean>;
   approval_request_id: string | null;
   approval_required: Generated<boolean>;
   approval_schedule_bound: boolean | null;

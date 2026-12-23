@@ -35,7 +35,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 |---|---|
 | [0010](0010-per-destination-content-hash-and-canonicalisation.md) | Per-destination content hash and canonicalisation; amended by 0084 (a standing approval binds no content hash); amended by 0096 (passkey sign-offs) |
 | [0011](0011-schedule-bound-as-columns.md) | Schedule bound as columns; amended by 0096 (passkey sign-offs) |
-| [0012](0012-agent-authorship-derived-in-the-database.md) | Agent authorship derived in the database |
+| [0012](0012-agent-authorship-derived-in-the-database.md) | Agent authorship derived in the database; amended by 0100 (the mark sits on the post and stays) |
 | [0016](0016-client-review-links.md) | Client review links; extended by 0090; not built yet (Phase 2); amended by 0096 (passkey sign-offs) |
 | [0033](0033-post-and-variant-model.md) | Post and variant model |
 | [0042](0042-approval-policy-defaults.md) | Approval policy defaults; extended by 0059, amended by 0077; amended by 0096 (passkey sign-offs) |
@@ -45,7 +45,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0087](0087-tiktok-posts-need-a-persons-consent.md) | A TikTok post needs a person's consent: the TikTok choices (privacy, interactions, disclosure) leave `settings` and the hash and are stored per content hash in the insert-only `destination_consents`, written only with a person's approve decision or schedule; no standing approval, `manualOnly`, `creator_info` read live; built for self-hosters too (amends 0043, 0063, 0064, 0084; extends 0036); its review-link note is settled by 0090; amended by 0096 (passkey sign-offs) |
 | [0090](0090-what-a-reviewer-sees-and-decides.md) | What a reviewer sees and decides: deciding links only from members who may approve, only where the policy allows them, one email code per 12-hour session, the creator's self-approval rule and one vote per creator, live checks at each decision, never edits or consent (extends 0016, 0028); amended by 0096 (passkey sign-offs); amended by 0098 (second-factor sign-in) |
 | [0096](0096-signed-publishing.md) | Nothing publishes without a person's passkey sign-off, checked by the broker of 0095: destination-bound, broker-issued nonces, policy `none` included, standing sign-offs (standing approval, feed, evergreen, series), owner-rooted signer chain, power-granting changes wait 24 h behind broker-sent notices with a withdraw link, report mode first (amends 0010, 0011, 0016, 0027, 0028, 0042, 0058, 0059, 0077, 0084, 0085, 0087, 0090, 0095); amended by 0098 (sign-in passkeys are separate) |
-| [0100](0100-agent-content-stays-agent-content.md) | A post an agent wrote in stays agent-written for good, whatever a person edits later, copies included (amends 0012); proposed |
+| [0100](0100-agent-content-stays-agent-content.md) | A post an agent wrote in stays agent-written for good, whatever a person edits later, copies included (amends 0012) |
 | [0101](0101-standing-approval-for-a-sign-in-agent.md) | A connected agent (OAuth) can hold a standing approval on the same terms as an API key, granted after the sign-in and ending with the connection; several channels can be granted in one step (amends 0084, 0088); proposed |
 
 ## Publishing pipeline
@@ -96,7 +96,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0095](0095-credential-broker.md) | A credential broker in its own container is the only runtime holder of the KEK, and every use of a stored secret, publishing included, runs there; the app calls it over a Unix socket, and whatever steers which secret is used, where it goes or what a public step sends is signed or broker-written; a public listener on its own host serves ADR-0096's pages (amends 0008, 0009, 0021, 0031, 0049, 0056, 0058, 0061, 0094); amended by 0096 (passkey sign-offs); amended by 0098 (sign-in passkeys are separate) |
 | [0097](0097-localhost-is-a-loopback-redirect.md) | An `http://localhost` redirect URI is a loopback redirect like `127.0.0.1` and `[::1]`, port ignored, loopback warning at consent (amends 0088) |
 | [0098](0098-second-factor-sign-in.md) | People sign in with a passkey, or a password plus a second factor; mandatory for whoever can publish, approve or change settings; sign-in passkeys are separate from sign-off passkeys; recent authentication for changes that give lasting access (amends 0028, 0056, 0084, 0090, 0095, 0096) |
-| [0099](0099-built-in-assistant-drafts-only.md) | A built-in assistant proposes posts with zero tools; a person saves them, they count as agent content; off by default, one operator model key per instance (amends 0039) |
+| [0099](0099-built-in-assistant-drafts-only.md) | A built-in assistant proposes posts with zero tools; a person saves them, they count as agent content; off by default, one operator model key per instance (amends 0039); its first known limit is closed by 0100 |
 
 ## Providers & product
 

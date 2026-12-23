@@ -1,5 +1,4 @@
--- A grant edit must survive a later human save. Direct updates cannot clear agent_dirty;
--- recording a revision can, and that revision stays tainted.
+-- A grant edit marks the post for good (ADR-0100): neither an update nor recording a revision clears agent_dirty.
 
 BEGIN;
 
@@ -71,13 +70,11 @@ BEGIN
   SELECT agent_dirty INTO dirty FROM posts WHERE id = '01900000-0000-7000-8000-000000000101';
   SELECT agent_authored INTO authored FROM revision_destinations
    WHERE post_id = '01900000-0000-7000-8000-000000000101';
-  IF tainted IS NOT TRUE OR dirty IS NOT FALSE OR authored IS NOT TRUE THEN
+  IF tainted IS NOT TRUE OR dirty IS NOT TRUE OR authored IS NOT TRUE THEN
     RAISE EXCEPTION 'checkpoint did not keep agent authorship (tainted=%, dirty=%, authored=%)',
       tainted, dirty, authored;
   END IF;
 END $$;
-
-UPDATE posts SET agent_dirty = false WHERE id = '01900000-0000-7000-8000-000000000101';
 
 SELECT set_config('app.actor', 'grant:01900000-0000-7000-8000-0000000000aa', true);
 UPDATE variant_items SET doc = '{"type":"doc","text":"agent again"}'

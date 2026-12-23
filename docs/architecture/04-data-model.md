@@ -66,7 +66,7 @@
 - One `publishing` destination per account (`ux_dest_inflight`).
 - Approval hash FK.
 - Schedule-binding CHECK.
-- `agent_content → approval_required`.
+- `agent_content → approval_required`; `posts.agent_dirty` is never cleared, and only migration 0057 sets `agent_mark_exempt` ([ADR-0100](../adr/0100-agent-content-stays-agent-content.md)).
 - Immutable revisions and published rows.
 - Decision actor ≠ requester.
 - Attempt write-ahead ordering.

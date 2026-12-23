@@ -104,12 +104,13 @@
   - Reviewer approvals count only where the policy's `allow_reviewer_links` allows them (off by default; every source must allow it). Each decision re-checks the link, the creator's `can_approve` and access, the policy, and that the invitee isn't a member; an approval already given stops counting when one of these fails before the request closes (expiry aside), and the database guard backs it.
   - A reviewer's approval counts as the link creator's for the self-approval rule and for the approval count: a member's own approval and those through all their links are one vote. A reviewer never edits, consents or grants a standing approval.
 
-## Agents & AI (ADR-0012, ADR-0030, ADR-0039)
+## Agents & AI (ADR-0012, ADR-0030, ADR-0039, ADR-0100)
 
 - **Agent taint:** `app.actor` → trigger → `posts.agent_dirty`.
-  - The revision is tainted and `agent_content` is sticky on the destination.
+  - The mark is for good and covers the whole post (ADR-0100): `trg_agent_dirty_guard` refuses any clear, and `clone.ts` passes it to duplicates, repeats and evergreen copies. A grant that only asks for an approval or schedules doesn't set it.
+  - Every revision of a marked post is tainted, and each of its destinations is `agent_authored`, so `agent_content` when scheduled. One exception: a destination that had left draft when migration 0057 ran (`agent_mark_exempt`) keeps its unmarked content until it goes back to draft or changes.
   - `CHECK agent_content → approval_required`.
-  - A human saving a checkpoint does not launder agent content.
+  - No change by a person launders agent content, a full rewrite included.
 - **MCP tools (ADR-0072, ADR-0086):** `get_brand_context`, `list_channels`, `list_account_groups`, `draft_campaign`, `update_draft`, `add_media_from_url`, `validate_draft`, `preview_post`, `request_approval`, `schedule_approved_post`, `get_publish_status`, `cancel_scheduled_post`, `get_post_metrics`, `list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`.
   - The ★ tools of ADR-0030 (`draft_campaign`, `update_draft`, `add_media_from_url`, `request_approval`, `schedule_approved_post`) and of ADR-0086 (`reschedule_post`, `unschedule_post`) require an `idempotencyKey` argument, else `idempotency_key_required`; `cancel_scheduled_post` takes one optionally and makes one up without it. MCP keys are kept 7 days, REST keys 24 h.
   - Third-party text is returned wrapped as `{untrusted:true, source, text}`: `source: 'provider'` for channel names and setting labels, `source: 'post'` for post titles, excerpts and text (a post can hold feed or imported text), for saved texts in `get_brand_context`, for tag names in `list_posts` and for media alt text in `list_media`. Tools that return a post return its status, not its content; `preview_post` shows the text, and `list_posts` each post's wrapped excerpt (ADR-0086).
