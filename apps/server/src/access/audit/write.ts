@@ -1,14 +1,48 @@
 import { randomUUID } from 'node:crypto';
-import type { TenantDb } from '@kronaut/db';
+import type { Actor, TenantDb } from '@kronaut/db';
 import { HttpError } from '../../base/http/errors.ts';
-import type { RequestContext } from '../../base/http/request.ts';
+import type { RequestContext, Via } from '../../base/http/request.ts';
 import type { LockedDestination, PostRef } from '../post-access/locks.ts';
 
-export type AuditCaller = Pick<RequestContext, 'principal' | 'via'>;
+export type AuditVia = Via | { readonly surface: 'worker' };
+
+export interface AuditCaller {
+  readonly principal: RequestContext['principal'];
+  readonly via: AuditVia | null;
+}
+
+export interface AuditSource extends AuditCaller {
+  readonly requestId: string | null;
+}
+
+export const WORKER: Pick<AuditSource, 'via' | 'requestId'> = {
+  via: { surface: 'worker' },
+  requestId: null,
+};
+
+async function grantColumns(trx: TenantDb, workspaceId: string, grantId: string) {
+  const { kind, sponsor_user_id } = await trx
+    .selectFrom('access_grants')
+    .select(['kind', 'sponsor_user_id'])
+    .where('workspace_id', '=', workspaceId)
+    .where('id', '=', grantId)
+    .executeTakeFirstOrThrow();
+  return { actor_kind: 'grant', actor_id: grantId, grant_kind: kind, sponsor_user_id };
+}
+
+// A job that finishes what a member or a key asked for: the row names them, and the worker as the surface.
+export async function workerActor(trx: TenantDb, workspaceId: string, actor: Actor) {
+  const surface = 'worker';
+  if (actor.kind === 'user') return { actor_kind: 'user', actor_id: actor.id, surface };
+  if (actor.kind === 'grant') {
+    return { ...(await grantColumns(trx, workspaceId, actor.id)), surface };
+  }
+  return { actor_kind: 'system', surface };
+}
 
 export async function auditActor(trx: TenantDb, workspaceId: string, caller: AuditCaller) {
   const { principal, via } = caller;
-  const tool = via === null ? {} : { tool: via.tool };
+  const tool = via !== null && 'tool' in via ? { tool: via.tool } : {};
   if (principal?.kind === 'user') {
     return {
       actor_kind: 'user',
@@ -18,17 +52,8 @@ export async function auditActor(trx: TenantDb, workspaceId: string, caller: Aud
     };
   }
   if (principal?.kind === 'grant') {
-    const { kind } = await trx
-      .selectFrom('access_grants')
-      .select('kind')
-      .where('workspace_id', '=', workspaceId)
-      .where('id', '=', principal.grantId)
-      .executeTakeFirstOrThrow();
     return {
-      actor_kind: 'grant',
-      actor_id: principal.grantId,
-      grant_kind: kind,
-      sponsor_user_id: principal.sponsorUserId,
+      ...(await grantColumns(trx, workspaceId, principal.grantId)),
       surface: via?.surface ?? 'api',
       ...tool,
     };
@@ -41,8 +66,34 @@ export async function auditActor(trx: TenantDb, workspaceId: string, caller: Aud
 
 export type AuditActor = Awaited<ReturnType<typeof auditActor>>;
 
+export interface PolicyBasis {
+  readonly version: number | null;
+  readonly sources: readonly { readonly id: string; readonly version: number }[];
+}
+
+type Args = Readonly<Record<string, unknown>>;
+
+const POLICIES_MAX = 40;
+
+// policy_version holds one number, so a post under several policies names each of them in the summary.
+export function decidedUnder(policy: PolicyBasis | undefined, args: Args | undefined) {
+  if (policy === undefined) {
+    return args === undefined ? {} : { args_summary: JSON.stringify(args) };
+  }
+  const { version, sources } = policy;
+  const policies =
+    version === null && sources.length > 0
+      ? { policy_count: sources.length, policies: sources.slice(0, POLICIES_MAX) }
+      : {};
+  return {
+    decision: 'allow',
+    policy_version: version,
+    args_summary: JSON.stringify({ ...args, ...policies }),
+  };
+}
+
 export interface DestinationAudit {
-  readonly ctx: RequestContext;
+  readonly ctx: Pick<AuditSource, 'requestId'>;
   readonly actor: AuditActor;
   readonly post: PostRef;
   readonly row: Pick<LockedDestination, 'id' | 'social_account_id'>;
@@ -50,7 +101,9 @@ export interface DestinationAudit {
   readonly postVersion: number | null;
   readonly errorCode: string | null;
   readonly correlationId: string;
-  readonly args?: Readonly<Record<string, unknown>>;
+  readonly args?: Args;
+  readonly policy?: PolicyBasis;
+  readonly approvalRequestId?: string | undefined;
 }
 
 export async function writeDestinationAudit(trx: TenantDb, audit: DestinationAudit): Promise<void> {
@@ -68,7 +121,8 @@ export async function writeDestinationAudit(trx: TenantDb, audit: DestinationAud
       social_account_ids: [row.social_account_id],
       outcome: 'ok',
       error_code: audit.errorCode,
-      ...(audit.args === undefined ? {} : { args_summary: JSON.stringify(audit.args) }),
+      approval_request_id: audit.approvalRequestId ?? null,
+      ...decidedUnder(audit.policy, audit.args),
       correlation_id: audit.correlationId,
       request_id: audit.ctx.requestId,
     })
@@ -76,11 +130,13 @@ export async function writeDestinationAudit(trx: TenantDb, audit: DestinationAud
 }
 
 export interface PostAudit {
-  readonly ctx: RequestContext;
+  readonly ctx: AuditSource;
   readonly post: PostRef;
   readonly action: string;
   readonly postVersion: number;
-  readonly args?: Readonly<Record<string, unknown>>;
+  readonly args?: Args;
+  readonly policy?: PolicyBasis;
+  readonly approvalRequestId?: string | undefined;
 }
 
 export async function writePostAudit(trx: TenantDb, audit: PostAudit): Promise<void> {
@@ -95,8 +151,9 @@ export async function writePostAudit(trx: TenantDb, audit: PostAudit): Promise<v
       resource_id: post.postId,
       post_id: post.postId,
       post_version: audit.postVersion,
+      approval_request_id: audit.approvalRequestId ?? null,
       outcome: 'ok',
-      ...(audit.args === undefined ? {} : { args_summary: JSON.stringify(audit.args) }),
+      ...decidedUnder(audit.policy, audit.args),
       correlation_id: randomUUID(),
       request_id: ctx.requestId,
     })
@@ -109,7 +166,7 @@ export interface ResourceAudit {
   readonly resourceKind: string;
   readonly resourceId: string;
   readonly accountIds?: readonly string[];
-  readonly args: Readonly<Record<string, unknown>>;
+  readonly args: Args;
 }
 
 export async function writeResourceAudit(

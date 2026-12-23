@@ -15,6 +15,7 @@ import type { Staging } from '../staging.ts';
 import {
   asUser,
   type MediaDb,
+  mediaTrail,
   stagingUnder,
   startMediaDb,
   type Tenant,
@@ -231,6 +232,7 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
       duplicate_of_id: first.job.id,
     });
     expect((await row(first.job.id)).state).toBe('ready');
+    expect(await mediaTrail(fx.db, a, first.job.id)).toEqual([]);
     await expectGone(second.key);
   });
 
@@ -249,6 +251,14 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
       ai_generated: true,
     });
     expect((await row(second.job.id)).duplicate_of_id).toBe(first.job.id);
+    const by = { actor_kind: 'user', actor_id: b.userId, sponsor_user_id: null };
+    expect(await mediaTrail(fx.db, b, first.job.id)).toEqual([
+      { action: 'media.ai_marked', ...by, surface: 'worker' },
+      { action: 'media.restored', ...by, surface: 'worker' },
+    ]);
+    expect(await mediaTrail(fx.db, b, second.job.id)).toEqual([
+      { action: 'media.ai_marked', ...by, surface: 'ui' },
+    ]);
   });
 
   it('retries a tool failure until the last attempt, then rejects', async () => {

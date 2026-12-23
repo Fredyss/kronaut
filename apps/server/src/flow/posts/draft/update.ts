@@ -1,6 +1,7 @@
 import { defineRoute } from '@kronaut/contract';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { writePostAudit } from '../../../access/audit/write.ts';
 import {
   bumpPost,
   checkVersion,
@@ -12,8 +13,9 @@ import { HttpError, type IssueDetail } from '../../../base/http/errors.ts';
 import { hidesGroups } from '../../../base/http/grant-scopes.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import { pathId } from '../../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
+import { postPolicy } from '../../../policy/approval-policy/policy.ts';
 import { closeRequest, type VoidReason } from '../../../steps/approvals/locked.ts';
 import type { PostRouteDeps, Resolving } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
@@ -60,6 +62,8 @@ const postUpdateRoute = defineRoute({
 
 type UpdateBody = z.output<typeof postUpdateRoute.body>;
 
+const EDIT_FIELDS = ['title', 'items', 'variants', 'destinations'] as const;
+
 interface Change {
   readonly body: UpdateBody;
   readonly items: readonly ResolvedItem[] | undefined;
@@ -103,11 +107,46 @@ function voidReason(body: UpdateBody, hadVariants: boolean): VoidReason | null {
   return null;
 }
 
+interface Edited {
+  readonly version: number;
+  readonly voided: { readonly requestId: string; readonly reason: VoidReason } | undefined;
+}
+
+async function voidRequest(
+  trx: TenantDb,
+  { workspaceId, postId }: PostRef,
+  reason: VoidReason | null,
+): Promise<Edited['voided']> {
+  if (reason === null) return undefined;
+  const requestId = await closeRequest(trx, workspaceId, { postId }, { state: 'voided', reason });
+  return requestId === undefined ? undefined : { requestId, reason };
+}
+
+async function auditEdit(
+  trx: TenantDb,
+  ctx: RequestContext,
+  post: PostRef,
+  { body, version, voided }: Edited & Pick<Change, 'body'>,
+): Promise<void> {
+  await writePostAudit(trx, {
+    ctx,
+    post,
+    action: 'post.updated',
+    postVersion: version,
+    policy: await postPolicy(trx, post.workspaceId, post.postId),
+    approvalRequestId: voided?.requestId,
+    args: {
+      fields: EDIT_FIELDS.filter((field) => body[field] !== undefined),
+      ...(voided === undefined ? {} : { void_reason: voided.reason }),
+    },
+  });
+}
+
 async function applyChange(
   trx: TenantDb,
   post: PostRef,
   { body, items, variants, existing, resolved }: Change,
-): Promise<void> {
+): Promise<Edited> {
   const { workspaceId, postId } = post;
   const variantId = await defaultVariant(trx, workspaceId, postId);
   const hadVariants = await hasVariants(trx, post);
@@ -125,17 +164,15 @@ async function applyChange(
     await replaceDestinations(trx, post, existing, placed);
     await pruneVariants(trx, post);
   }
-  await bumpPost(
+  const version = await bumpPost(
     trx,
     workspaceId,
     postId,
     body.title === undefined ? {} : { title: body.title?.normalize('NFC') ?? null },
   );
-  const reason = voidReason(body, hadVariants);
-  if (reason !== null) {
-    await closeRequest(trx, workspaceId, { postId }, { state: 'voided', reason });
-  }
+  const voided = await voidRequest(trx, post, voidReason(body, hadVariants));
   await recordPostSettlement(trx, workspaceId, postId);
+  return { version, voided };
 }
 
 async function variantsOf(
@@ -179,7 +216,9 @@ export function updateRoutes(deps: PostRouteDeps): BoundRoute[] {
         if (items === null || details.length > 0) throw unprocessable(details);
 
         const change = { body, items, variants, existing, resolved };
-        await applyChange(trx, { workspaceId, postId }, change);
+        const target = { workspaceId, postId };
+        const edited = await applyChange(trx, target, change);
+        await auditEdit(trx, ctx, target, { ...edited, body });
         return await readPost(trx, workspaceId, postId, ctx.principal);
       });
       return { body: post };

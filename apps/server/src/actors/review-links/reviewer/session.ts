@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ReviewerPrincipal } from '@kronaut/core';
 import type { Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { decidedUnder, type PolicyBasis } from '../../../access/audit/write.ts';
 import { hmacToken } from '../../../base/crypto/crypto.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
@@ -31,6 +32,7 @@ export interface ReviewerAudit {
   readonly args?: Readonly<Record<string, unknown>>;
   readonly approvalRequestId?: string;
   readonly postId?: string;
+  readonly policy?: PolicyBasis;
   readonly outcome?: 'ok' | 'error';
   readonly correlationId?: string;
 }
@@ -49,7 +51,7 @@ export async function auditReviewer(trx: TenantDb, audit: ReviewerAudit): Promis
       post_id: audit.postId ?? null,
       approval_request_id: audit.approvalRequestId ?? null,
       outcome: audit.outcome ?? 'ok',
-      args_summary: JSON.stringify(audit.args ?? {}),
+      ...decidedUnder(audit.policy, audit.args ?? {}),
       correlation_id: audit.correlationId ?? randomUUID(),
       request_id: audit.requestId,
     })

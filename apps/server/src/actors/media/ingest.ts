@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from './dto.ts';
 import { MediaError } from './errors.ts';
 import { lockStorageKeys } from './key-lock.ts';
+import { type MediaRecorder, recordMedia, recordReupload } from './media-audit.ts';
 import { type ImageFormat, type SniffedImage, sniffImage } from './sniff/sniff.ts';
 
 export const MEDIA_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
@@ -86,12 +87,13 @@ export function grantAiLock(aiGenerated: boolean) {
 export interface IngestTarget {
   readonly workspaceId: string;
   readonly aiGenerated: boolean;
+  readonly recorder: MediaRecorder;
 }
 
 export async function ingestImage(
   trx: TenantDb,
   store: MediaStore,
-  { workspaceId, aiGenerated }: IngestTarget,
+  { workspaceId, aiGenerated, recorder }: IngestTarget,
   prepared: PreparedImage,
 ): Promise<MediaAssetDto> {
   const { master, image, sha256: digest } = prepared;
@@ -125,11 +127,23 @@ export async function ingestImage(
     .onConflict((oc) => oc.column('storage_key').doNothing())
     .returning(MEDIA_ASSET_COLUMNS)
     .executeTakeFirst();
-  if (inserted !== undefined) return toMediaAssetDto(inserted);
+  if (inserted !== undefined) {
+    if (aiGenerated) {
+      await recordMedia(trx, recorder, { workspaceId, mediaId: inserted.id }, 'media.ai_marked');
+    }
+    return toMediaAssetDto(inserted);
+  }
+  return await reuseImage(trx, { workspaceId, aiGenerated, recorder }, key);
+}
 
+async function reuseImage(
+  trx: TenantDb,
+  { workspaceId, aiGenerated, recorder }: IngestTarget,
+  key: string,
+): Promise<MediaAssetDto> {
   const existing = await trx
     .selectFrom('media_assets')
-    .select([...MEDIA_ASSET_COLUMNS, 'deleted_at'])
+    .select([...MEDIA_ASSET_COLUMNS, 'ai_locked', 'deleted_at'])
     .where('workspace_id', '=', workspaceId)
     .where('storage_key', '=', key)
     .forUpdate()
@@ -146,7 +160,9 @@ export async function ingestImage(
     })
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', existing.id)
-    .returning(MEDIA_ASSET_COLUMNS)
+    .returning([...MEDIA_ASSET_COLUMNS, 'ai_locked'])
     .executeTakeFirstOrThrow();
+  const target = { workspaceId, mediaId: existing.id };
+  await recordReupload(trx, recorder, target, { before: existing, after: restored });
   return toMediaAssetDto(restored);
 }

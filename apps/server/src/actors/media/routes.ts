@@ -8,8 +8,8 @@ import type { MediaSigner } from './access.ts';
 import { MediaAssetSchema } from './dto.ts';
 import { MediaError } from './errors.ts';
 import { ingestImage, MEDIA_IMAGE_MAX_BYTES, prepareImage } from './ingest.ts';
-import { auditMedia } from './library/library-edit.ts';
 import { markAiGenerated } from './library/mark-ai.ts';
+import { recorderOf } from './media-audit.ts';
 import { findLibraryAsset, LibraryAssetSchema } from './preview.ts';
 
 export const MEDIA_UPLOAD_ROUTE_ID = 'media.upload';
@@ -93,12 +93,9 @@ export function mediaRoutes(deps: MediaRouteDeps): BoundRoute[] {
       });
       const aiGenerated = body.aiGenerated ?? false;
       const asset = await ctx.tenant(async (trx) => {
-        const ingested = await ingestImage(trx, deps.store, { workspaceId, aiGenerated }, prepared);
-        if (aiGenerated && ctx.principal?.kind === 'grant') {
-          const target = { workspaceId, mediaId: internalId('media', ingested.id) };
-          await auditMedia(trx, ctx, target, 'media.ai_marked');
-        }
-        return ingested;
+        const recorder = await recorderOf(trx, workspaceId, ctx);
+        const target = { workspaceId, aiGenerated, recorder };
+        return await ingestImage(trx, deps.store, target, prepared);
       });
       return { status: 201, body: asset };
     }),

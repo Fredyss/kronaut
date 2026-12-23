@@ -142,6 +142,7 @@ describe('destinations.send_again', () => {
 
   it('refuses an unconfirmed destination without the duplicate acknowledgement', async () => {
     const target = await postIn('unconfirmed');
+    const before = await auditsOf(target.destinationId);
     const response = await act(target, 'send-again', { mode: 'asap' });
     expect(response.status).toBe(422);
     expect((await errorOf(response)).details).toEqual([
@@ -149,7 +150,7 @@ describe('destinations.send_again', () => {
     ]);
     const row = await destinationRow(target.destinationId);
     expect(row).toMatchObject({ state: 'unconfirmed', version: target.version });
-    expect(await auditsOf(target.destinationId)).toEqual([]);
+    expect(await auditsOf(target.destinationId)).toEqual(before);
   });
 
   it('sends an unconfirmed destination again once acknowledged, keeping confirmed parts', async () => {
