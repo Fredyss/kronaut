@@ -2,6 +2,7 @@ import { Temporal } from 'temporal-polyfill';
 import { m } from '../../../base/locale/i18n.ts';
 import type { PostSummary } from '../../../records/posts/queries.ts';
 import { instantOf } from '../move.ts';
+import { collisions } from './collisions.ts';
 
 export type EntryDestination = PostSummary['destinations'][number];
 
@@ -12,6 +13,7 @@ export interface Entry {
   readonly at: string;
   readonly day: string;
   readonly hour: number;
+  readonly close: readonly EntryDestination[];
 }
 
 export function slotKey(day: string, hour: number): string {
@@ -47,13 +49,15 @@ function slotsOf(post: PostSummary): Map<string, EntryDestination[]> {
 
 export function byDay(items: readonly PostSummary[], timeZone: string): Map<string, Entry[]> {
   const days = new Map<string, Entry[]>();
-  for (const post of items) {
-    for (const [at, destinations] of slotsOf(post)) {
-      const local = Temporal.Instant.from(at).toZonedDateTimeISO(timeZone);
-      const day = local.toPlainDate().toString();
-      const id = destinations[0]?.id ?? post.id;
-      add(days, day, { id, post, destinations, at, day, hour: local.hour });
-    }
+  const placed = items.flatMap((post) =>
+    [...slotsOf(post)].map(([at, destinations]) => ({ post, destinations, at })),
+  );
+  const close = collisions(placed);
+  for (const entry of placed) {
+    const local = Temporal.Instant.from(entry.at).toZonedDateTimeISO(timeZone);
+    const day = local.toPlainDate().toString();
+    const id = entry.destinations[0]?.id ?? entry.post.id;
+    add(days, day, { ...entry, id, day, hour: local.hour, close: close.get(entry) ?? [] });
   }
   for (const list of days.values()) {
     list.sort(

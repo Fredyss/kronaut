@@ -7,8 +7,10 @@ import { providerUi } from '../../../base/providers/ui.ts';
 import { TagDots } from '../../../content/tags/picker.tsx';
 import { m as calendarText } from '../../../i18n/calendar.ts';
 import type { PostSummary } from '../../../records/posts/queries.ts';
+import { CloseIcon, CustomizedIcon } from '../icons.tsx';
 import type { Entry } from './entries.ts';
-import type { DestinationState, EntryState, Tone } from './state.ts';
+import { closeNote, customizedNote } from './label.ts';
+import type { Channels, DestinationState, EntryState, Tone } from './state.ts';
 
 // The month view has room for the mark alone, so each tone has a shape as well as a colour.
 const MARK: Record<Tone, string> = {
@@ -122,6 +124,34 @@ export function Networks({ states, max = states.length }: NetworksProps) {
       {rest === 0 ? null : (
         <span className="font-medium text-xs">
           {calendarText.calendar_more_channels({ count: rest })}
+        </span>
+      )}
+    </>
+  );
+}
+
+interface NotesProps {
+  readonly entry: Entry;
+  readonly channels: Channels;
+  readonly locale: string;
+  readonly plain?: boolean;
+}
+
+export function Notes({ entry, channels, locale, plain = false }: NotesProps) {
+  const customized = customizedNote(entry, channels, locale);
+  const close = closeNote(entry, channels, locale);
+  return (
+    <>
+      {close === null ? null : (
+        <span title={close} className={cn('flex items-center gap-1 text-xs', WAITING_TEXT)}>
+          <CloseIcon />
+          {plain ? null : calendarText.calendar_close()}
+        </span>
+      )}
+      {customized === null ? null : (
+        <span title={customized} className="flex items-center gap-1 text-xs">
+          <CustomizedIcon />
+          {plain ? null : calendarText.calendar_customized()}
         </span>
       )}
     </>

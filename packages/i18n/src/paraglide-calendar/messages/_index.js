@@ -7,8 +7,17 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown>, state: NonNullable<unknown> }} Calendar_Channel_StateInputs */
 /** @typedef {{ time: NonNullable<unknown>, channel: NonNullable<unknown>, state: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_LabelInputs */
 /** @typedef {{ time: NonNullable<unknown>, channels: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_Label_MixedInputs */
+/** @typedef {{ label: NonNullable<unknown>, note: NonNullable<unknown> }} Calendar_Chip_NoteInputs */
 /** @typedef {{ label: NonNullable<unknown>, tags: NonNullable<unknown> }} Calendar_Chip_TagsInputs */
+/** @typedef {{}} Calendar_CloseInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Calendar_Close_ToInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Calendar_Copy_BodyInputs */
+/** @typedef {{}} Calendar_Copy_CancelInputs */
+/** @typedef {{}} Calendar_Copy_HintInputs */
+/** @typedef {{}} Calendar_Copy_TitleInputs */
 /** @typedef {{}} Calendar_Create_PostInputs */
+/** @typedef {{}} Calendar_CustomizedInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Calendar_Customized_ForInputs */
 /** @typedef {{}} Calendar_Day_EmptyInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Calendar_Draft_UpdatedInputs */
 /** @typedef {{}} Calendar_DraftsInputs */
@@ -252,6 +261,21 @@ export const calendar_chip_label_mixed = /** @type {((inputs: Calendar_Chip_Labe
 /**
 * | output |
 * | --- |
+* | "{label}. {note}" |
+*
+* @param {Calendar_Chip_NoteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_chip_note = /** @type {((inputs: Calendar_Chip_NoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Chip_NoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_chip_note(inputs)
+	if (locale === "cs") return __cs.calendar_chip_note(inputs)
+	return __en.calendar_chip_note(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "{label}. Tags: {tags}" |
 *
 * @param {Calendar_Chip_TagsInputs} inputs
@@ -267,6 +291,96 @@ export const calendar_chip_tags = /** @type {((inputs: Calendar_Chip_TagsInputs,
 /**
 * | output |
 * | --- |
+* | "Close to another post" |
+*
+* @param {Calendar_CloseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_close = /** @type {((inputs?: Calendar_CloseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_CloseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_close(inputs)
+	if (locale === "cs") return __cs.calendar_close(inputs)
+	return __en.calendar_close(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Less than half an hour from another post on {channels}" |
+*
+* @param {Calendar_Close_ToInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_close_to = /** @type {((inputs: Calendar_Close_ToInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Close_ToInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_close_to(inputs)
+	if (locale === "cs") return __cs.calendar_close_to(inputs)
+	return __en.calendar_close_to(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A published post can't be moved. You can make a copy for {when} and change it before you schedule it." |
+*
+* @param {Calendar_Copy_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_copy_body = /** @type {((inputs: Calendar_Copy_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Copy_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_copy_body(inputs)
+	if (locale === "cs") return __cs.calendar_copy_body(inputs)
+	return __en.calendar_copy_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+*
+* @param {Calendar_Copy_CancelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_copy_cancel = /** @type {((inputs?: Calendar_Copy_CancelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Copy_CancelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_copy_cancel(inputs)
+	if (locale === "cs") return __cs.calendar_copy_cancel(inputs)
+	return __en.calendar_copy_cancel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This post is already published. Shift and the arrow keys offer a copy for another day, today at the earliest." |
+*
+* @param {Calendar_Copy_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_copy_hint = /** @type {((inputs?: Calendar_Copy_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Copy_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_copy_hint(inputs)
+	if (locale === "cs") return __cs.calendar_copy_hint(inputs)
+	return __en.calendar_copy_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Duplicate this post?" |
+*
+* @param {Calendar_Copy_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_copy_title = /** @type {((inputs?: Calendar_Copy_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Copy_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_copy_title(inputs)
+	if (locale === "cs") return __cs.calendar_copy_title(inputs)
+	return __en.calendar_copy_title(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Create post" |
 *
 * @param {Calendar_Create_PostInputs} inputs
@@ -278,6 +392,36 @@ export const calendar_create_post = /** @type {((inputs?: Calendar_Create_PostIn
 	if (locale === "sk") return __sk.calendar_create_post(inputs)
 	if (locale === "cs") return __cs.calendar_create_post(inputs)
 	return __en.calendar_create_post(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Customized" |
+*
+* @param {Calendar_CustomizedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_customized = /** @type {((inputs?: Calendar_CustomizedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_CustomizedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_customized(inputs)
+	if (locale === "cs") return __cs.calendar_customized(inputs)
+	return __en.calendar_customized(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Customized for {channels}" |
+*
+* @param {Calendar_Customized_ForInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const calendar_customized_for = /** @type {((inputs: Calendar_Customized_ForInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Calendar_Customized_ForInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.calendar_customized_for(inputs)
+	if (locale === "cs") return __cs.calendar_customized_for(inputs)
+	return __en.calendar_customized_for(inputs)
 });
 /**
 * | output |

@@ -49,6 +49,7 @@ function destination(id: string, provider: string, state: string, scheduledAt: s
     publishedAt: null,
     remoteUrl: null,
     lastErrorCode: null,
+    customized: false,
     standingApprovalId: null,
   };
 }

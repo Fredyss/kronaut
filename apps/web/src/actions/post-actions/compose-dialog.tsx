@@ -69,7 +69,7 @@ export function ComposeDialog(props: ComposeDialogProps) {
             {postId === undefined ? (
               <ComposeForm {...form} at={at} tz={tz} />
             ) : (
-              <EditForm {...form} postId={postId} />
+              <EditForm {...form} postId={postId} at={at} tz={tz} />
             )}
           </Suspense>
         </div>
