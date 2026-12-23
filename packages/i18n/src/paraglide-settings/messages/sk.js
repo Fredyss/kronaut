@@ -132,6 +132,7 @@
 /** @typedef {{}} Settings_Group_Preset_Text_EmptyInputs */
 /** @typedef {{}} Settings_Group_Preset_Text_GoneInputs */
 /** @typedef {{}} Settings_Group_Preset_Text_NoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_UnavailableInputs */
 /** @typedef {{}} Settings_Group_Preset_UnlistedInputs */
 /** @typedef {{}} Settings_Group_Preset_UnsetInputs */
 /** @typedef {{}} Settings_Group_Preset_VisibilityInputs */
@@ -790,7 +791,7 @@ export const settings_group_no_channels = /** @type {(inputs: Settings_Group_No_
 };
 
 export const settings_group_preset = /** @type {(inputs: Settings_Group_PresetInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Predvoľba`)
+	return /** @type {LocalizedString} */ (`Prednastavenie`)
 };
 
 export const settings_group_preset_audience = /** @type {(inputs: Settings_Group_Preset_AudienceInputs) => LocalizedString} */ () => {
@@ -802,7 +803,7 @@ export const settings_group_preset_board = /** @type {(inputs: Settings_Group_Pr
 };
 
 export const settings_group_preset_intro = /** @type {(inputs: Settings_Group_Preset_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ukladá sa so skupinou pre nové príspevky. V každom príspevku ju môžete zmeniť.`)
+	return /** @type {LocalizedString} */ (`Úvodný text a nastavenia kanálov, ktoré si skupina zapamätá. Nové príspevky ich zatiaľ nepoužívajú.`)
 };
 
 export const settings_group_preset_kids = /** @type {(inputs: Settings_Group_Preset_KidsInputs) => LocalizedString} */ () => {
@@ -822,7 +823,7 @@ export const settings_group_preset_not_kids = /** @type {(inputs: Settings_Group
 };
 
 export const settings_group_preset_of = /** @type {(inputs: Settings_Group_Preset_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Predvoľba skupiny ${i?.name}`)
+	return /** @type {LocalizedString} */ (`Prednastavenie skupiny ${i?.name}`)
 };
 
 export const settings_group_preset_ping_everyone = /** @type {(inputs: Settings_Group_Preset_Ping_EveryoneInputs) => LocalizedString} */ () => {
@@ -838,7 +839,7 @@ export const settings_group_preset_public = /** @type {(inputs: Settings_Group_P
 };
 
 export const settings_group_preset_saved = /** @type {(inputs: Settings_Group_Preset_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Predvoľba je uložená`)
+	return /** @type {LocalizedString} */ (`Prednastavenie je uložené`)
 };
 
 export const settings_group_preset_silent = /** @type {(inputs: Settings_Group_Preset_SilentInputs) => LocalizedString} */ () => {
@@ -859,6 +860,10 @@ export const settings_group_preset_text_gone = /** @type {(inputs: Settings_Grou
 
 export const settings_group_preset_text_none = /** @type {(inputs: Settings_Group_Preset_Text_NoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Žiadny`)
+};
+
+export const settings_group_preset_text_unavailable = /** @type {(inputs: Settings_Group_Preset_Text_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nedostupný text`)
 };
 
 export const settings_group_preset_unlisted = /** @type {(inputs: Settings_Group_Preset_UnlistedInputs) => LocalizedString} */ () => {

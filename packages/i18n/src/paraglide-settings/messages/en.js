@@ -132,6 +132,7 @@
 /** @typedef {{}} Settings_Group_Preset_Text_EmptyInputs */
 /** @typedef {{}} Settings_Group_Preset_Text_GoneInputs */
 /** @typedef {{}} Settings_Group_Preset_Text_NoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_UnavailableInputs */
 /** @typedef {{}} Settings_Group_Preset_UnlistedInputs */
 /** @typedef {{}} Settings_Group_Preset_UnsetInputs */
 /** @typedef {{}} Settings_Group_Preset_VisibilityInputs */
@@ -796,7 +797,7 @@ export const settings_group_preset_board = /** @type {(inputs: Settings_Group_Pr
 };
 
 export const settings_group_preset_intro = /** @type {(inputs: Settings_Group_Preset_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Saved with the group for new posts. Every post can still change it.`)
+	return /** @type {LocalizedString} */ (`A starter text and channel settings to keep with this group. New posts don't use them yet.`)
 };
 
 export const settings_group_preset_kids = /** @type {(inputs: Settings_Group_Preset_KidsInputs) => LocalizedString} */ () => {
@@ -853,6 +854,10 @@ export const settings_group_preset_text_gone = /** @type {(inputs: Settings_Grou
 
 export const settings_group_preset_text_none = /** @type {(inputs: Settings_Group_Preset_Text_NoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`None`)
+};
+
+export const settings_group_preset_text_unavailable = /** @type {(inputs: Settings_Group_Preset_Text_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Unavailable text`)
 };
 
 export const settings_group_preset_unlisted = /** @type {(inputs: Settings_Group_Preset_UnlistedInputs) => LocalizedString} */ () => {

@@ -9,6 +9,7 @@ import { channelsQuery } from '../../records/channels/queries.ts';
 import { useGroupSavedText } from '../../records/groups/presets.ts';
 import type { Group } from '../../records/groups/queries.ts';
 import { ChannelPreset, hasPresetSettings } from './preset-settings.tsx';
+import { SaveNote } from './save-note.tsx';
 
 interface PresetProps {
   readonly workspaceId: string;
@@ -20,31 +21,41 @@ function StarterText({ workspaceId, group }: PresetProps) {
   const texts = useQuery(savedTextsQuery(useApiClient(), workspaceId));
   const save = useGroupSavedText(workspaceId, group.id, [savedTextsKey(workspaceId)]);
   if (texts.data === undefined) return <LoadState failed={texts.isError} />;
-  if (texts.data.length === 0) {
+  if (texts.data.length === 0 && group.savedTextId === null) {
     return (
-      <p className="text-muted-foreground text-sm">
-        {settingsText.settings_group_preset_text_empty()}
-      </p>
+      <div className="flex flex-col gap-2">
+        <p className="text-muted-foreground text-sm">
+          {settingsText.settings_group_preset_text_empty()}
+        </p>
+        <SaveNote write={save} />
+      </div>
     );
   }
-  const current = texts.data.find((text) => text.id === group.savedTextId);
+  const value = (save.isPending ? save.variables : group.savedTextId) ?? '';
+  const listed = value === '' || texts.data.some((text) => text.id === value);
   return (
-    <div className="flex items-center justify-between gap-4">
-      <Label htmlFor={id}>{settingsText.settings_group_preset_text()}</Label>
-      <Select
-        id={id}
-        value={current?.id ?? ''}
-        disabled={save.isPending}
-        className="min-w-0 max-w-56"
-        onChange={(event) => save.mutate(event.currentTarget.value || null)}
-      >
-        <option value="">{settingsText.settings_group_preset_text_none()}</option>
-        {texts.data.map((text) => (
-          <option key={text.id} value={text.id}>
-            {text.name}
-          </option>
-        ))}
-      </Select>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor={id}>{settingsText.settings_group_preset_text()}</Label>
+        <Select
+          id={id}
+          value={value}
+          disabled={save.isPending}
+          className="min-w-0 max-w-56"
+          onChange={(event) => save.mutate(event.currentTarget.value || null)}
+        >
+          <option value="">{settingsText.settings_group_preset_text_none()}</option>
+          {listed ? null : (
+            <option value={value}>{settingsText.settings_group_preset_text_unavailable()}</option>
+          )}
+          {texts.data.map((text) => (
+            <option key={text.id} value={text.id}>
+              {text.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <SaveNote write={save} />
     </div>
   );
 }

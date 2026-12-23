@@ -1,6 +1,5 @@
 import { groupsSetSavedText, groupsUpdateChannelSettings } from '@kronaut/sdk';
-import { toast } from '@kronaut/ui';
-import type { QueryKey } from '@tanstack/react-query';
+import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import type { Says } from '../../base/api/write-failure.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
@@ -18,11 +17,20 @@ export function presetSettings(group: Group, channelId: string): PresetSettings 
   return group.channelSettings.find((entry) => entry.channelId === channelId)?.settings ?? NONE;
 }
 
+function useStoreGroup(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return (saved: Group) =>
+    queryClient.setQueryData<Group[]>(groupsKey(workspaceId), (groups) =>
+      groups?.map((group) => (group.id === saved.id ? saved : group)),
+    );
+}
+
 export function useGroupSavedText(
   workspaceId: string,
   groupId: string,
   related: readonly QueryKey[],
 ) {
+  const store = useStoreGroup(workspaceId);
   return useKeyedWrite(
     {
       kind: 'replace',
@@ -34,14 +42,15 @@ export function useGroupSavedText(
     },
     {
       refresh: () => [groupsKey(workspaceId), ...related],
-      done: () => toast(settingsText.settings_group_preset_saved()),
-      report: 'toast',
+      done: store,
+      report: 'inline',
       says: TEXT_SAYS,
     },
   );
 }
 
 export function useGroupChannelSettings(workspaceId: string, groupId: string, channelId: string) {
+  const store = useStoreGroup(workspaceId);
   return useKeyedWrite(
     {
       kind: 'replace',
@@ -53,8 +62,8 @@ export function useGroupChannelSettings(workspaceId: string, groupId: string, ch
     },
     {
       refresh: () => [groupsKey(workspaceId)],
-      done: () => toast(settingsText.settings_group_preset_saved()),
-      report: 'toast',
+      done: store,
+      report: 'inline',
     },
   );
 }

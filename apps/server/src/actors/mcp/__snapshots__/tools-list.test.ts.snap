@@ -1008,7 +1008,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
       "annotations": {
         "readOnlyHint": true,
       },
-      "description": "The account groups and the channels in each, with a preset each group keeps for new posts. The server never applies the preset: to use it, put the text and the settings into the draft yourself. savedTextId is the id of a saved text, which get_brand_context gives as a template or a signature to a key with posts:read and channels:read; channelSettings holds the destination settings for each channel that has some.",
+      "description": "The account groups and the channels in each, with a preset each group keeps for new posts. The server never applies the preset: to use it, put the text and the settings into the draft yourself. savedTextId is the id of a saved text, which get_brand_context gives as a template or a signature to a key with brands:read, posts:read and channels:read; channelSettings holds the destination settings for each channel that has some.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,

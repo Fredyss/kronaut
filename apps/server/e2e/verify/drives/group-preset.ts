@@ -66,7 +66,9 @@ export const groupPreset: Drive = {
           name: settingsEn.settings_group_preset_text({}),
         });
         await select.selectOption({ label: textName(ctx) });
-        await expect(page.getByText(settingsEn.settings_group_preset_saved({}))).toBeVisible();
+        await expect(
+          page.getByRole('dialog').getByText(settingsEn.settings_group_preset_saved({})),
+        ).toBeVisible();
         const textId = await idOf(page, ctx, 'saved-texts', textName(ctx));
         await expect(await openPreset(page, ctx)).toHaveValue(textId);
       },

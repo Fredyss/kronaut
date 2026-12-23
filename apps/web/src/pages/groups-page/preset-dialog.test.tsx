@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
-import { Toaster } from '@kronaut/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -79,7 +78,6 @@ async function openPreset({ group = {}, texts = TEXTS, refuse }: Setup = {}) {
     <QueryClientProvider client={new QueryClient()}>
       <ApiClientContext.Provider value={client}>
         <GroupSettingsPage />
-        <Toaster dismissLabel="Dismiss" />
       </ApiClientContext.Provider>
     </QueryClientProvider>,
   );
@@ -100,6 +98,7 @@ describe('group preset dialog', () => {
   it('picks and clears the starter text', async () => {
     const { dialog, writes } = await openPreset();
     await pick(dialog, 'Starter text', 'txt_1');
+    expect(await dialog.findByText('Preset saved')).toBeDefined();
     await pick(dialog, 'Starter text', '');
     expect(writes).toEqual([
       ['saved-text', { savedTextId: 'txt_1' }],
@@ -117,9 +116,20 @@ describe('group preset dialog', () => {
     const { dialog } = await openPreset({ refuse: { code: 'unprocessable', details } });
     const select = await dialog.findByRole('combobox', { name: 'Starter text' });
     fireEvent.change(select, { target: { value: 'txt_1' } });
-    expect(
-      await screen.findByText('This saved text no longer exists. Choose another one.'),
-    ).toBeDefined();
+    expect((await dialog.findByRole('alert')).textContent).toBe(
+      'This saved text no longer exists. Choose another one.',
+    );
+    expect(dialog.queryByText('Preset saved')).toBeNull();
+  });
+
+  it('shows a text it can’t find as unavailable, so it can still be cleared', async () => {
+    const { dialog, writes } = await openPreset({ group: { savedTextId: 'txt_9' }, texts: [] });
+    expect(await dialog.findByRole('option', { name: 'Unavailable text' })).toBeDefined();
+    fireEvent.change(dialog.getByRole('combobox', { name: 'Starter text' }), {
+      target: { value: '' },
+    });
+    expect(await dialog.findByText('Add a text under Saved texts first.')).toBeDefined();
+    expect(writes).toEqual([['saved-text', { savedTextId: null }]]);
   });
 
   it('offers settings only for member channels that have some', async () => {

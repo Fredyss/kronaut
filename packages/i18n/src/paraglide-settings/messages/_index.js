@@ -134,6 +134,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Group_Preset_Text_EmptyInputs */
 /** @typedef {{}} Settings_Group_Preset_Text_GoneInputs */
 /** @typedef {{}} Settings_Group_Preset_Text_NoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_UnavailableInputs */
 /** @typedef {{}} Settings_Group_Preset_UnlistedInputs */
 /** @typedef {{}} Settings_Group_Preset_UnsetInputs */
 /** @typedef {{}} Settings_Group_Preset_VisibilityInputs */
@@ -2095,7 +2096,7 @@ export const settings_group_preset_board = /** @type {((inputs?: Settings_Group_
 /**
 * | output |
 * | --- |
-* | "Saved with the group for new posts. Every post can still change it." |
+* | "A starter text and channel settings to keep with this group. New posts don't use them yet." |
 *
 * @param {Settings_Group_Preset_IntroInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -2316,6 +2317,21 @@ export const settings_group_preset_text_none = /** @type {((inputs?: Settings_Gr
 	if (locale === "sk") return __sk.settings_group_preset_text_none(inputs)
 	if (locale === "cs") return __cs.settings_group_preset_text_none(inputs)
 	return __en.settings_group_preset_text_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Unavailable text" |
+*
+* @param {Settings_Group_Preset_Text_UnavailableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_group_preset_text_unavailable = /** @type {((inputs?: Settings_Group_Preset_Text_UnavailableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Group_Preset_Text_UnavailableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_group_preset_text_unavailable(inputs)
+	if (locale === "cs") return __cs.settings_group_preset_text_unavailable(inputs)
+	return __en.settings_group_preset_text_unavailable(inputs)
 });
 /**
 * | output |

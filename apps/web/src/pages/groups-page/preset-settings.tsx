@@ -9,6 +9,7 @@ import {
   useGroupChannelSettings,
 } from '../../records/groups/presets.ts';
 import type { Group } from '../../records/groups/queries.ts';
+import { SaveNote } from './save-note.tsx';
 
 interface FieldsProps {
   readonly channel: Channel;
@@ -173,7 +174,8 @@ export function ChannelPreset({ workspaceId, group, channel }: ChannelPresetProp
   const save = useGroupChannelSettings(workspaceId, group.id, channel.id);
   const Fields = FIELDS.get(channel.provider);
   if (Fields === undefined) return null;
-  const settings = presetSettings(group, channel.id);
+  const stored = presetSettings(group, channel.id);
+  const settings = save.isPending ? { ...stored, ...save.variables } : stored;
   return (
     <fieldset className="flex flex-col gap-3 rounded-xl bg-secondary p-4">
       <legend className="sr-only">{`${channel.displayName} ${providerUi(channel.provider).name()}`}</legend>
@@ -187,6 +189,7 @@ export function ChannelPreset({ workspaceId, group, channel }: ChannelPresetProp
         pending={save.isPending}
         onSet={(field, value) => save.mutate({ [field]: value })}
       />
+      <SaveNote write={save} />
     </fieldset>
   );
 }

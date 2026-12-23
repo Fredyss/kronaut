@@ -1,5 +1,7 @@
 import { encodePublicId } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   accountA,
@@ -77,6 +79,13 @@ async function presetAudits(group: GroupDto) {
       .execute(),
   );
   return rows.map((row) => [row.action, row.args_summary]);
+}
+
+async function blockedSessions(trx: TenantDb): Promise<number> {
+  const { rows } = await sql<{ n: number }>`
+    select count(distinct pid)::int as n from pg_locks where not granted
+  `.execute(trx);
+  return rows[0]?.n ?? 0;
 }
 
 describe('group starter text', () => {
@@ -198,11 +207,21 @@ describe('group preset access', () => {
   it('keeps two changes made at the same time', async () => {
     const group = await newGroup('Parallel preset');
     await join(group, youtube);
-    const responses = await Promise.all([
-      setSettings(group, youtube, { privacy: 'private' }),
-      setSettings(group, youtube, { madeForKids: true }),
-    ]);
-    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    const responses = await owner.withActor(SYSTEM, async (trx) => {
+      await trx
+        .selectFrom('account_group_members')
+        .select('group_id')
+        .where('group_id', '=', internalGroup(group))
+        .forUpdate()
+        .executeTakeFirstOrThrow();
+      const started = [
+        setSettings(group, youtube, { privacy: 'private' }),
+        setSettings(group, youtube, { madeForKids: true }),
+      ];
+      await expect.poll(() => blockedSessions(trx), { timeout: 10_000 }).toBe(2);
+      return started;
+    });
+    expect((await Promise.all(responses)).map((response) => response.status)).toEqual([200, 200]);
     expect((await read(group))?.channelSettings).toEqual([
       { channelId: youtube, settings: { privacy: 'private', madeForKids: true } },
     ]);

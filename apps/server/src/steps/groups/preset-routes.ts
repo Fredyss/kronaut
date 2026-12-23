@@ -42,7 +42,7 @@ const channelSettingsRoute = defineRoute({
   idempotency: true,
   summary: "Change a channel's settings in an account group",
   description:
-    'The network settings kept for new posts on this channel. Only the fields sent change, and null clears one. The server never applies them to a post: a client copies them into the draft. Only settings that suit every post are taken: Pinterest boardId, YouTube privacy and madeForKids, Discord silent and pingEveryone. Any other setting is 422 unsupported. A channel outside the group is 404, and removing a channel drops its settings. Existing posts are not changed. Owners and admins only.',
+    'The network settings kept for new posts on this channel. Only the fields sent change, and null clears one. The server never applies them to a post: a client copies them into the draft. Only settings that suit every post are taken, such as a Pinterest board; one that belongs to a single post, such as a title, or that the network does not know is 422 unsupported. A channel outside the group is 404, and removing a channel drops its settings. Existing posts are not changed. Owners and admins only.',
   tags: ['groups'],
 });
 

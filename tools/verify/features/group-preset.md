@@ -18,4 +18,4 @@
 ## Gotchas
 
 - The seeded channel is Bluesky, which has no preset settings, so the dialog says that no channel has any.
-- The dialog has no save button: each change saves at once and shows "Preset saved".
+- The dialog has no save button: each change saves at once and says "Preset saved" inside the dialog, not in a toast.
