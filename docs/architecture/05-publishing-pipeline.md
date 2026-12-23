@@ -62,7 +62,7 @@
      | `instance_state.publishing_paused` | no-op: the job ends and the row stays put |
      | `delivery_mode = 'reminder'` | `awaiting_manual` |
      | account `needs_reauth` / `disconnected` / `disabled` | `blocked/account_needs_reauth` / `account_disconnected` / `account_disabled` |
-     | bound to a standing approval (`standing_approval_id` set) and its cover no longer holds, or the key may no longer schedule ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)) | `draft/approval_voided`; `blocked/policy_denied` once the main item is live ([ADR-0085](../adr/0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md)) |
+     | bound to a standing approval (`standing_approval_id` set) and its cover no longer holds, or the agent may no longer schedule ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)) | `draft/approval_voided`; `blocked/policy_denied` once the main item is live ([ADR-0085](../adr/0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md)) |
      | `authorize()` is not allow | `blocked/policy_denied` |
      | the frozen revision can't be read | `failed/permanent_error`, `last_error_code = 'snapshot_invalid'` |
      | bound to a request (`approval_request_id` set) and the payload about to be sent, re-hashed from the frozen revision, ≠ `approval_request_destinations.content_hash` | `draft/approval_voided` |
@@ -318,12 +318,30 @@ The approval events are written in the transaction that opens or decides the req
 | account capabilities refresh (`account_capabilities_refresh`: Mastodon `/api/v2/instance`, once per host, for accounts whose limits are over 24 h old; a failing server keeps the old values) | daily |
 | media GC | hourly |
 | tenant-table retention purge (`notification_retention`, `credential_retention`: per workspace via `sweep_workspaces`; `credential_retention` also runs the per-provider `dataRetention` purge, ADR-0060) | daily |
+| ended connections (`oauth_grant_sweep`): revokes `oauth` grants whose refresh family ran out and repeats cover left behind (see [When a connection ends](#when-a-connection-ends)) | daily |
 | instance retention (`instance_retention`: `purge_instance_retention` on the global tables and `oauth_codes` in batches of 10,000, up to 100 batches a run) | daily |
 | audit partition maintenance (ADR-0045) | daily |
 | API version sunset alarm (`api_version_sunset`, see [Operations](11-operations.md)) | daily |
 | backups | nightly |
 
 Every run is recorded in `cron_runs`, and `worker_heartbeats` feed `/readyz`.
+
+## When a connection ends
+
+A connected agent's standing approvals end with its connection ([ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)). Ending comes first: the transaction that revokes the grant and its tokens also queues one `connection_ended` job, and only that job touches posts. It tells the granter and the sponsor of each live standing approval, then takes the cover from every `scheduled` destination, in two transactions, so a failure in the second never repeats or loses the first. It is tried up to 10 times.
+
+| Event | Connection | Notice that the agent ended | Posts scheduled under it |
+|---|---|---|---|
+| a person disconnects it | revoked, by that person | none: a person decided it | the job, audited as that person |
+| the app gives up its refresh token (`client_revoked`) | revoked | once per live standing approval | the job, audited as the worker |
+| a refresh token or a sign-in code is used twice (`refresh_reused`, `code_reused`) | revoked | once per live standing approval | the job, audited as the worker |
+| the same person allows the same client again (`replaced`) | revoked; the new one starts with none | once per live standing approval | the job, audited as the worker |
+| its refresh family runs out | counts as ended from that moment: no grant, no schedule, no move; the daily sweep revokes it (`family_expired`) | once per live standing approval, after the sweep | refused at the claim until the sweep, then the job |
+| the job fails | stays ended | sent once, by its dedupe key | the claim refuses them; the job is retried |
+| the job runs twice | unchanged | not repeated | nothing left to take |
+| the job gives up, or a post was scheduled while the connection ended | stays ended | sent once | the claim refuses them; the daily sweep queues the job again under its own key |
+
+A destination that loses its cover goes to `draft/approval_voided`, or to `blocked/policy_denied` once its main item is live (ADR-0085), and the granter and the sponsor are told of each.
 
 ## Time
 

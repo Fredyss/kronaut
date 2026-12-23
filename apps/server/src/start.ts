@@ -20,6 +20,7 @@ import { createMediaServer } from './actors/media/server.ts';
 import { stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
+import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
 import type { Env, ServerConfig, ServerRole } from './base/config/config.ts';
 import { ConfigError } from './base/config/config.ts';
@@ -194,6 +195,7 @@ async function startWorker(boot: Boot): Promise<void> {
       [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http: importHttp, logger }),
       [JOBS.metaLifecycle]: metaLifecycleTask({ db, logger }),
       [JOBS.shortLinks]: shortLinksTask(publishing),
+      [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
       [JOBS.securityNotice]: securityNoticeTask({ db, mailer: state.mailer, logger }),
     },
     parsedCronItems: cronItems(email !== null),

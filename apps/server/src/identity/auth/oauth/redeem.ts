@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { insertAccess } from '../grants/save.ts';
-import { findClient, type OAuthClient } from './clients.ts';
+import { findClient, type OAuthClient, verifiedHost } from './clients.ts';
 import { hashCode, isCode } from './codes.ts';
 import { auditGrant, type GrantEvent, revokeOAuthGrant } from './grant-audit.ts';
 import { s256Matches } from './pkce.ts';
@@ -111,6 +111,8 @@ async function createGrant(trx: TenantDb, r: Redeeming, row: CodeRow): Promise<s
       oauth_client_id: r.client.id,
       scopes: row.scopes,
       resource_scope: row.resource_scope,
+      oauth_redirect_host: new URL(row.redirect_uri).host,
+      oauth_client_host: verifiedHost(r.client),
     })
     .returning('id')
     .executeTakeFirstOrThrow();

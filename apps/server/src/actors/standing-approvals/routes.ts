@@ -2,7 +2,6 @@ import { defineRoute } from '@kronaut/contract';
 import { decodePublicId } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
@@ -10,10 +9,11 @@ import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { grantStanding } from './grant.ts';
 import { revokeStanding } from './revoke.ts';
 import {
+  CHANNELS_MAX,
   DAILY_CAP_DEFAULT,
   DAILY_CAP_MAX,
   listStanding,
-  readStanding,
+  readStandings,
   StandingApprovalSchema,
   WINDOW_MAX_DAYS,
 } from './store.ts';
@@ -22,7 +22,7 @@ const PATH = '/v1/workspaces/:workspaceId/standing-approvals';
 const WorkspaceParams = z.object({ workspaceId: z.string() });
 
 const RULES =
-  'Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).';
+  'Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).';
 
 const listRoute = defineRoute({
   id: 'standing_approvals.list',
@@ -38,7 +38,7 @@ const listRoute = defineRoute({
   }),
   response: z.object({ items: z.array(StandingApprovalSchema) }),
   summary: 'List standing approvals',
-  description: `Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. \`used\` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. ${RULES}`,
+  description: `Newest first, at most 200. Filter by channel or by agent (an API key or a connected agent); live=true leaves out revoked ones, and those whose agent has ended (\`agent.ended\`: revoked, expired or disconnected) once no waiting post uses them. \`used\` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. ${RULES}`,
   tags: ['standing-approvals'],
 });
 
@@ -51,16 +51,16 @@ const grantRoute = defineRoute({
   params: WorkspaceParams,
   body: z.strictObject({
     grantId: z.string(),
-    channelId: z.string(),
+    channelIds: z.array(z.string()).min(1).max(CHANNELS_MAX),
     windowStart: z.iso.datetime({ offset: true }).optional(),
     windowEnd: z.iso.datetime({ offset: true }),
     dailyCap: z.number().int().min(1).max(DAILY_CAP_MAX).optional(),
   }),
-  response: StandingApprovalSchema,
+  response: z.object({ items: z.array(StandingApprovalSchema) }),
   status: 201,
   idempotency: true,
-  summary: 'Grant a standing approval',
-  description: `Posts this API key writes for this channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most ${WINDOW_MAX_DAYS} days from now; the daily cap (default ${DAILY_CAP_DEFAULT}, at most ${DAILY_CAP_MAX}) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the key's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A key that already has a live one on the channel is 409: revoke it first. It can't be changed. ${RULES}`,
+  summary: 'Grant standing approvals',
+  description: `One for each channel in \`channelIds\`, all with this window and cap, answered in that order; if one channel is refused, none is granted, and the detail path names it. Posts this agent (an API key or a connected agent) writes for the channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most ${WINDOW_MAX_DAYS} days from now; the daily cap (default ${DAILY_CAP_DEFAULT}, at most ${DAILY_CAP_MAX}) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the agent's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A connected agent without \`posts:schedule\` is 422 cannot_schedule, and one whose redirect host was never recorded is 422 reconnect_first. An agent that already has one on the channel is 409 already_granted: revoke it first. It can't be changed. ${RULES}`,
   tags: ['standing-approvals'],
 });
 
@@ -75,7 +75,7 @@ const revokeRoute = defineRoute({
   status: 204,
   idempotency: true,
   summary: 'Revoke a standing approval',
-  description: `Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the key's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. ${RULES}`,
+  description: `Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the agent's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. ${RULES}`,
   tags: ['standing-approvals'],
 });
 
@@ -91,6 +91,17 @@ function bodyId(kind: 'socialAccount' | 'grant', value: string, path: string): s
   const id = decodePublicId(kind, value);
   if (id === null) throw unprocessable([{ path, code: 'not_found' }]);
   return id;
+}
+
+function channelIds(values: readonly string[]): string[] {
+  const ids = values.map((value, index) =>
+    bodyId('socialAccount', value, `body.channelIds.${index}`),
+  );
+  const repeated = ids.findIndex((id, index) => ids.indexOf(id) !== index);
+  if (repeated >= 0) {
+    throw unprocessable([{ path: `body.channelIds.${repeated}`, code: 'duplicate' }]);
+  }
+  return ids;
 }
 
 export interface StandingRouteDeps {
@@ -120,18 +131,17 @@ export function standingApprovalRoutes(deps: StandingRouteDeps): BoundRoute[] {
       const input = {
         workspaceId,
         grantId: bodyId('grant', body.grantId, 'body.grantId'),
-        accountId: bodyId('socialAccount', body.channelId, 'body.channelId'),
+        accountIds: channelIds(body.channelIds),
         windowStart:
           body.windowStart === undefined ? undefined : Temporal.Instant.from(body.windowStart),
         windowEnd: Temporal.Instant.from(body.windowEnd),
         dailyCap: body.dailyCap,
       };
       const granted = await ctx.tenant(async (trx) => {
-        const id = await grantStanding(trx, ctx, input, deps.providers);
-        return await readStanding(trx, workspaceId, id);
+        const ids = await grantStanding(trx, ctx, input, deps.providers);
+        return await readStandings(trx, workspaceId, ids);
       });
-      if (granted === undefined) throw new HttpError('internal', 'The standing approval vanished.');
-      return { status: 201, body: granted };
+      return { status: 201, body: { items: granted } };
     }),
     bindRoute(revokeRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);

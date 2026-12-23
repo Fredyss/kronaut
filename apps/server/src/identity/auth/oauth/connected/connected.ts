@@ -3,6 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { type AccessIds, NO_ACCESS } from '../../grants/input.ts';
 import { accessDto, accessOf, scopeRowsOf } from '../../grants/store.ts';
+import { isLoopbackHost } from '../redirect.ts';
 
 export const CONNECTED_MAX = 200;
 
@@ -15,6 +16,8 @@ interface ConnectedRow {
   readonly created_at: Date;
   readonly last_used_at: Date | null;
   readonly sponsor_name: string | null;
+  readonly oauth_redirect_host: string | null;
+  readonly oauth_client_host: string | null;
 }
 
 export interface ConnectedAgent {
@@ -24,10 +27,7 @@ export interface ConnectedAgent {
 
 // A refresh family lives 30 days past its last use and 365 days past consent; with no live refresh token left
 // the agent can't come back, so the connection counts as gone even before the daily sweep revokes it.
-export const LIVE_FAMILY = sql<boolean>`exists (
-  select 1 from grant_tokens r
-   where r.workspace_id = g.workspace_id and r.grant_id = g.id and r.kind = 'refresh'
-     and r.used_at is null and r.revoked_at is null and r.expires_at > now())`;
+export const LIVE_FAMILY = sql<boolean>`oauth_family_live(g.workspace_id, g.id)`;
 
 // A grant's newest token marks its last use: an agent at work refreshes its one-hour access token.
 function liveGrants(trx: TenantDb, workspaceId: string): Promise<ConnectedRow[]> {
@@ -47,6 +47,8 @@ function liveGrants(trx: TenantDb, workspaceId: string): Promise<ConnectedRow[]>
       'g.resource_scope',
       'g.sponsor_user_id',
       'g.created_at',
+      'g.oauth_redirect_host',
+      'g.oauth_client_host',
       'p.name as sponsor_name',
       (eb) =>
         eb
@@ -81,6 +83,9 @@ export function connectedDto({ row, access }: ConnectedAgent) {
   return {
     id: encodePublicId('grant', row.id),
     clientName: row.name,
+    verifiedHost: row.oauth_client_host,
+    redirectHost: row.oauth_redirect_host,
+    loopback: row.oauth_redirect_host !== null && isLoopbackHost(row.oauth_redirect_host),
     sponsorId: encodePublicId('user', row.sponsor_user_id),
     sponsorName: row.sponsor_name,
     scopes: row.scopes,

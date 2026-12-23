@@ -61,7 +61,7 @@ export async function consentAt(
   });
 }
 
-export function codeOf(redirectUrl: string): string {
+export function redirectCode(redirectUrl: string): string {
   return new URL(redirectUrl).searchParams.get('code') ?? '';
 }
 
@@ -117,7 +117,7 @@ export async function connectAgent(
   });
   expect(consent.status).toBe(200);
   const { redirectUrl } = (await consent.json()) as { redirectUrl: string };
-  const tokens = await redeemAt(app, { clientId, code: codeOf(redirectUrl), verifier });
+  const tokens = await redeemAt(app, { clientId, code: redirectCode(redirectUrl), verifier });
   expect(tokens.status).toBe(200);
   const body = (await tokens.json()) as { access_token: string; refresh_token: string };
   return { clientId, accessToken: body.access_token, refreshToken: body.refresh_token };

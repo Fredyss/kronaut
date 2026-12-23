@@ -16,12 +16,12 @@ import {
 import {
   agentAuthUrl,
   authorizeParams,
-  codeOf,
   consentAt,
   mcpToolsList,
   pkce,
   REDIRECT,
   redeemAt,
+  redirectCode,
   registerAgent,
   STATE,
 } from '../testing.ts';
@@ -265,7 +265,7 @@ describe('consent submit', () => {
     expect(`${url.origin}${url.pathname}`).toBe(REDIRECT);
     expect(url.searchParams.get('state')).toBe(STATE);
 
-    const tokens = await redeemAt(app, { clientId, code: codeOf(redirectUrl), verifier });
+    const tokens = await redeemAt(app, { clientId, code: redirectCode(redirectUrl), verifier });
     expect(tokens.status).toBe(200);
     const body = (await tokens.json()) as { access_token: string; scope: string };
     expect(body.scope).toBe('posts:read posts:draft');
@@ -277,7 +277,7 @@ describe('consent submit', () => {
     const { redirectUrl } = (await (await consentAs('owner', { ...query, scopes: [] })).json()) as {
       redirectUrl: string;
     };
-    const tokens = await redeemAt(app, { clientId, code: codeOf(redirectUrl), verifier });
+    const tokens = await redeemAt(app, { clientId, code: redirectCode(redirectUrl), verifier });
     expect(((await tokens.json()) as { scope: string }).scope).toBe('posts:read');
   });
 

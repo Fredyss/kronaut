@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
+import { enqueueConnectionEnded } from '../../../infrastructure/jobs/jobs.ts';
 
 export type OAuthActor =
   | { readonly kind: 'user'; readonly id: string }
@@ -84,5 +85,8 @@ export async function revokeOAuthGrant(
     .where('revoked_at', 'is', null)
     .execute();
   await auditGrant(trx, event, 'grant.revoked', { reason });
+  // The connection ends here whatever its posts do; their standing cover is taken afterwards and retried (ADR-0101).
+  const { workspaceId, grantId } = event;
+  await enqueueConnectionEnded(trx, { workspaceId, grantId, endedBy: null });
   return true;
 }

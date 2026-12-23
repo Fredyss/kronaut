@@ -7,10 +7,12 @@ import { accountInScope } from '../../access/post-access/reads.ts';
 export const DAILY_CAP_DEFAULT = 3;
 export const DAILY_CAP_MAX = 20;
 export const WINDOW_MAX_DAYS = 90;
+export const CHANNELS_MAX = 50;
 
 export const StandingApprovalSchema = z.object({
   id: z.string(),
   grantId: z.string(),
+  agent: z.object({ name: z.string(), kind: z.enum(['api_key', 'oauth']), ended: z.boolean() }),
   channelId: z.string(),
   grantedBy: z.string(),
   windowStart: z.string(),
@@ -24,9 +26,17 @@ export const StandingApprovalSchema = z.object({
 
 export type StandingApprovalDto = z.output<typeof StandingApprovalSchema>;
 
+const AGENT_LIVE = sql<boolean>`standing_agent_live(s.workspace_id, s.grant_id)`;
+
+// One whose agent has ended stays until no waiting post uses it: its revoke is how those posts are stopped early.
+const STILL_LISTED = sql<boolean>`(s.revoked_at is null and (${AGENT_LIVE} or exists (
+  select 1 from post_destinations d
+   where d.workspace_id = s.workspace_id and d.standing_approval_id = s.id
+     and d.state in ('scheduled', 'retry_wait'))))`;
+
 export interface StandingFilter {
   readonly workspaceId: string;
-  readonly id?: string;
+  readonly ids?: readonly string[];
   readonly grantId?: string;
   readonly channelId?: string;
   readonly liveOnly?: boolean;
@@ -36,6 +46,9 @@ export interface StandingFilter {
 function listQuery(trx: TenantDb, filter: StandingFilter) {
   let query = trx
     .selectFrom('standing_approvals as s')
+    .innerJoin('access_grants as g', (join) =>
+      join.onRef('g.workspace_id', '=', 's.workspace_id').onRef('g.id', '=', 's.grant_id'),
+    )
     .select([
       's.id',
       's.grant_id',
@@ -47,6 +60,9 @@ function listQuery(trx: TenantDb, filter: StandingFilter) {
       's.created_at',
       's.revoked_at',
       's.revoked_by_user_id',
+      'g.name as agent_name',
+      'g.kind as agent_kind',
+      AGENT_LIVE.as('agent_live'),
     ])
     .select((eb) =>
       eb
@@ -57,12 +73,12 @@ function listQuery(trx: TenantDb, filter: StandingFilter) {
         .as('used'),
     )
     .where('s.workspace_id', '=', filter.workspaceId);
-  if (filter.id !== undefined) query = query.where('s.id', '=', filter.id);
+  if (filter.ids !== undefined) query = query.where('s.id', 'in', [...filter.ids]);
   if (filter.grantId !== undefined) query = query.where('s.grant_id', '=', filter.grantId);
   if (filter.channelId !== undefined) {
     query = query.where('s.social_account_id', '=', filter.channelId);
   }
-  if (filter.liveOnly === true) query = query.where('s.revoked_at', 'is', null);
+  if (filter.liveOnly === true) query = query.where(STILL_LISTED);
   const { scope } = filter;
   if (scope !== undefined && scope !== null) {
     query = query.where(({ exists, selectFrom }) =>
@@ -88,6 +104,11 @@ function standingDto(row: Row): StandingApprovalDto {
   return {
     id: encodePublicId('standingApproval', row.id),
     grantId: encodePublicId('grant', row.grant_id),
+    agent: {
+      name: row.agent_name,
+      kind: row.agent_kind === 'oauth' ? 'oauth' : 'api_key',
+      ended: !row.agent_live,
+    },
     channelId: encodePublicId('socialAccount', row.social_account_id),
     grantedBy: encodePublicId('user', row.granted_by_user_id),
     windowStart: iso(row.window_start),
@@ -108,7 +129,12 @@ export async function listStanding(
   return (await listQuery(trx, filter).limit(200).execute()).map(standingDto);
 }
 
-export async function readStanding(trx: TenantDb, workspaceId: string, id: string) {
-  const [found] = await listStanding(trx, { workspaceId, id });
-  return found;
+export async function readStandings(
+  trx: TenantDb,
+  workspaceId: string,
+  ids: readonly string[],
+): Promise<StandingApprovalDto[]> {
+  const rows = await listQuery(trx, { workspaceId, ids }).execute();
+  const byId = new Map(rows.map((row) => [row.id, standingDto(row)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
