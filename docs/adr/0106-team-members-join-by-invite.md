@@ -1,6 +1,6 @@
 # ADR-0106: Team members join by a mailed invite
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
@@ -82,7 +82,7 @@ Today only the operator's command line makes an account, always as the owner of 
 - An admin can still weaken the approval rules, as today: `policy:write` doesn't change here.
 - Someone who controls two addresses can still be two members if an owner invites both. Only an owner can give either of them the right to approve.
 - The build waits for the setup of the authenticator app (slice 3 of PRD-009, #350), because joining needs it, and for the 10-minute rule of ADR-0098.
-- The roadmap moves invites out of the hosted phase, and the glossary gains Member and Invite.
+- Invites leave the hosted phase of the roadmap. The build adds Member and Invite to the glossary.
 
 ## Revisit when
 

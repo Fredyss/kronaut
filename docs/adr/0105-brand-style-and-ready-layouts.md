@@ -1,6 +1,6 @@
 # ADR-0105: A brand stores its style, and ready layouts turn it into images
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **Deciders:** Frederik Schlentc
 - **Area:** Content & approval
@@ -66,7 +66,7 @@ The maintainer chose ready layouts, filled by the brand, on 2026-12-23. They giv
 - Kronaut doesn't stop a post with an image made elsewhere. The promise covers images made from a layout.
 - An agent restricted to one client's brand can't make images until the media library knows which brand a photo belongs to. An agency with one workspace per client isn't affected.
 - Videos get no layouts yet.
-- When this is accepted, the open decision for outcome 4 leaves GOAL.md. The glossary gains Brand style and Layout.
+- The build adds Brand style and Layout to the glossary.
 - The shipped fonts go into the third-party notices ([Licensing](../architecture/12-licensing.md)).
 
 ## Revisit when

@@ -1,6 +1,6 @@
 # ADR-0104: A reply or first comment can wait before it goes out
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **Deciders:** Frederik Schlentc
 - **Area:** Publishing pipeline
