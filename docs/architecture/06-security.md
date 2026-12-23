@@ -170,6 +170,10 @@
 - **Audit (ADR-0015):**
   - insert-only (`REVOKE UPDATE, DELETE`), `occurred_at` = transaction time, monthly partitions
   - ids and codes only, no content or tokens
+  - a row about editing, scheduling or approving a post fills `decision` and `policy_version`. A post whose channels fall under several approval policies has no single version, so `policy_version` is null and `args_summary` lists up to 40 of them
+  - work a job finishes for a member or a key (a series step, an evergreen copy, a feed item, an import, a video conversion) names that member or key as the actor with `surface = 'worker'`
+  - an approval request that ends because its time passed writes `post.approval_voided`. Nobody decided it, so the actor is the system and `decision` and `policy_version` stay null
+  - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`
   - `maintain_audit_partitions` runs daily from the app cron: it creates partitions two months ahead, drops those past 400 days, nulls `ip_prefix`/`ua_hash` after 90 days and reports the default partition's row count, which must be 0 (ADR-0045)
   - `audit_seals` is filled by a Phase 2 job; `ip_prefix`/`ua_hash` sit outside the seal hash
 - **Credentials (ADR-0021):**

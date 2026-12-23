@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from '../dto.ts';
 import { MediaError } from '../errors.ts';
-import { auditMedia } from './library-edit.ts';
+import { auditMedia } from '../media-audit.ts';
 
 export interface MarkTarget {
   readonly workspaceId: string;

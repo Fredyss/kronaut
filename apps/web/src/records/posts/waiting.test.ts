@@ -22,7 +22,7 @@ async function read(items: readonly object[], truncated = false, brand?: string)
       return Response.json({ items, truncated });
     },
   });
-  const list = await new QueryClient().fetchQuery(waitingPostsQuery(client, 'ws_1', brand));
+  const list = await new QueryClient().fetchQuery(waitingPostsQuery(client, 'ws_1', { brand }));
   return { list, asked };
 }
 

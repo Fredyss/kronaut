@@ -70,22 +70,17 @@ export function dayDelta(from: string, to: string): number {
   return Temporal.PlainDate.from(from).until(Temporal.PlainDate.from(to)).days;
 }
 
-export function movedLocal(post: MovablePost, days: number): string {
+export function movedLocal(post: Target, days: number): string {
   return Temporal.PlainDateTime.from(post.scheduleLocal).add({ days }).toString();
 }
 
-export function canLand(post: MovablePost, days: number): boolean {
+export function canLand(post: Target, days: number): boolean {
   if (days === 0) return false;
   const date = Temporal.PlainDateTime.from(movedLocal(post, days)).toPlainDate();
   return Temporal.PlainDate.compare(date, today(post.scheduleTz)) >= 0;
 }
 
-export function slotLocal(
-  post: MovablePost,
-  at: string,
-  slot: string,
-  timeZone: string,
-): string | null {
+export function slotLocal(post: Target, at: string, slot: string, timeZone: string): string | null {
   const shown = Temporal.Instant.from(at).toZonedDateTimeISO(timeZone).toPlainTime();
   const zoned = Temporal.PlainDate.from(slot.slice(0, 10))
     .toPlainDateTime(shown.with({ hour: Number(slot.slice(11)) }))

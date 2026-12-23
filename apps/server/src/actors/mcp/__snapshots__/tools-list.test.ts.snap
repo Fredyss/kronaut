@@ -3426,6 +3426,10 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                       "accountId": {
                         "type": "string",
                       },
+                      "customized": {
+                        "description": "True when this destination has its own version instead of the shared content.",
+                        "type": "boolean",
+                      },
                       "id": {
                         "type": "string",
                       },
@@ -3505,6 +3509,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                       "remoteUrl",
                       "lastErrorCode",
                       "standingApprovalId",
+                      "customized",
                     ],
                     "type": "object",
                   },

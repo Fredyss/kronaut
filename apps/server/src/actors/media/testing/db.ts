@@ -30,6 +30,7 @@ import { createMediaSigner } from '../access.ts';
 import type { MediaAssetDto } from '../dto.ts';
 import type { MediaGcDeps } from '../gc.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
+import type { MediaRecorder } from '../media-audit.ts';
 import { createStaging, type Staging } from '../staging.ts';
 
 export interface Tenant {
@@ -105,10 +106,27 @@ export function asUser(tenant: Tenant): Actor {
   return { kind: 'user', id: tenant.userId };
 }
 
+function recorderFor(tenant: Tenant): MediaRecorder {
+  return { actor: { actor_kind: 'user', actor_id: tenant.userId, surface: 'ui' }, requestId: null };
+}
+
 export function uuidOf(asset: { id: string }): string {
   const id = decodePublicId('media', asset.id);
   if (id === null) throw new Error(`not a media id: ${asset.id}`);
   return id;
+}
+
+export function mediaTrail(db: Database, tenant: Tenant, asset: string) {
+  return db.withTenant(tenant.workspaceId, asUser(tenant), (trx) =>
+    trx
+      .selectFrom('audit_events')
+      .select(['action', 'actor_kind', 'actor_id', 'sponsor_user_id', 'surface'])
+      .select(sql<boolean>`request_id is not null`.as('has_request'))
+      .where('resource_id', '=', asset)
+      .orderBy('occurred_at')
+      .orderBy('action')
+      .execute(),
+  );
 }
 
 export async function masterOf(data: Uint8Array, format: ReencodeFormat): Promise<Uint8Array> {
@@ -205,7 +223,8 @@ export async function startMediaDb(
         bytes: data,
         ...(filename === undefined ? {} : { filename }),
       });
-      const target = { workspaceId: tenant.workspaceId, aiGenerated };
+      const recorder = recorderFor(tenant);
+      const target = { workspaceId: tenant.workspaceId, aiGenerated, recorder };
       return db.withTenant(tenant.workspaceId, asUser(tenant), (trx) =>
         ingestImage(trx, store, target, prepared),
       );

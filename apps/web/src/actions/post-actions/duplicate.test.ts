@@ -24,7 +24,9 @@ function run(answers: (() => Response)[]) {
     workspaceId: 'ws_1',
     open: async () => undefined,
   };
-  return { keys, duplicate: (postId: string) => duplicatePost({ ...write, postId }) };
+  const duplicate = (postId: string, open = write.open) =>
+    duplicatePost({ ...write, postId, open });
+  return { keys, duplicate };
 }
 
 afterEach(() => vi.useRealTimers());
@@ -49,6 +51,14 @@ it('joins a second click while the copy is in flight', async () => {
   const { keys, duplicate } = run([copy]);
   await Promise.all([duplicate('post_twice'), duplicate('post_twice')]);
   expect(keys).toHaveLength(1);
+});
+
+it('opens a joined copy once, the way the last click asked', async () => {
+  const { duplicate } = run([copy]);
+  const opened: string[] = [];
+  const as = (name: string) => async () => void opened.push(name);
+  await Promise.all([duplicate('post_two', as('first')), duplicate('post_two', as('second'))]);
+  expect(opened).toEqual(['second']);
 });
 
 it('replays within ten minutes of the last attempt and makes a new copy after', async () => {

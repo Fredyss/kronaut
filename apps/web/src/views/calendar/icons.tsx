@@ -41,3 +41,20 @@ export function MoreIcon() {
     </Icon>
   );
 }
+
+export function CloseIcon() {
+  return (
+    <Icon className="size-3.5">
+      <circle cx="9" cy="12" r="6" />
+      <circle cx="15" cy="12" r="6" />
+    </Icon>
+  );
+}
+
+export function CustomizedIcon() {
+  return (
+    <Icon className="size-3.5">
+      <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+    </Icon>
+  );
+}

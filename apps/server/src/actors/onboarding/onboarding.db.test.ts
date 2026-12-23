@@ -243,8 +243,22 @@ describe('GET /onboarding', () => {
     );
     expect(scheduled.status).toBe(200);
     expect(await progressOf()).toMatchObject({ agentApproved: true });
-    const canceled = await call('POST', `posts/${post.id}/cancel`, ownerAuth, {
+    const moved = await call('POST', `posts/${post.id}/reschedule`, agent, {
       expectedVersion: ((await scheduled.json()) as PostDto).version,
+      scheduleLocal: inMinutes(180),
+      scheduleTz: TZ,
+    });
+    expect(moved.status).toBe(200);
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .deleteFrom('audit_events')
+        .where('post_id', '=', internal(post.id))
+        .where('action', '=', 'destination.scheduled')
+        .execute(),
+    );
+    expect(await progressOf()).toMatchObject({ agentApproved: true });
+    const canceled = await call('POST', `posts/${post.id}/cancel`, ownerAuth, {
+      expectedVersion: ((await moved.json()) as PostDto).version,
     });
     expect(canceled.status).toBe(200);
     const edited = await call('PATCH', `posts/${post.id}`, agent, {

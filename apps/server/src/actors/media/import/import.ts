@@ -6,6 +6,7 @@ import type { Logger } from 'pino';
 import * as z from 'zod';
 import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
+import { workerRecorder } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
 import { detectImageFormat } from '../sniff/sniff.ts';
 import { isMp4, isWebm, MP4_MIME, WEBM_MIME } from '../sniff/sniff-mp4.ts';
@@ -51,7 +52,8 @@ async function importImage(
 ): Promise<void> {
   const prepared = await prepareImage({ bytes });
   await deps.db.withTenant(job.workspaceId, claim.actor, async (trx) => {
-    const target = { workspaceId: job.workspaceId, aiGenerated: claim.aiGenerated };
+    const recorder = await workerRecorder(trx, job.workspaceId, claim.actor);
+    const target = { workspaceId: job.workspaceId, aiGenerated: claim.aiGenerated, recorder };
     const asset = await ingestImage(trx, deps.store, target, prepared);
     await markImportDone(trx, job, internalId('media', asset.id));
   });
