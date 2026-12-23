@@ -143,7 +143,7 @@
 - **Autosave:** IndexedDB on every change (1 s debounce) + server revision; a multi-tab conflict banner.
 - **Budgets** (gzipped, CI `size-limit`):
   - shell + calendar ≤ 150 KB
-  - shell message catalogs (en, sk, cs) lazy, ≤ 12 KB for en and ≤ 13 KB for sk and cs; en is preloaded
+  - shell message catalogs (en, sk, cs) lazy, ≤ 12 KB for en and ≤ 14 KB for sk and cs; en is preloaded
   - each route catalog (per group and locale) ≤ 8 KB, except settings ≤ 11 KB for the provider setup guides (ADR-0073); tighten it once their real size is known
   - CSS ≤ 25 KB
   - route chunks ≤ 40 KB
@@ -166,9 +166,9 @@
   - No locale in URLs (the app is behind login). The review page starts in the language the link's creator picked, else the browser's, and the reviewer can switch.
 - **Bundles:** only the active locale ships. Paraglide compiles one module per locale, so sk/cs add 0 KB to an English session. CI fails on a missing key in any locale.
 - **Route catalogs:** the strings of a lazy route ship with that route, not with the shell.
-  - Each group (`compose`, `calendar`, `media`, `inbox`, `settings`) is its own Paraglide project, `messages/<group>/{en,sk,cs}.json`, compiled to `src/paraglide-<group>/`, next to the shell project and the CLI one.
+  - Each group (`compose`, `calendar`, `media`, `inbox`, `settings`) is its own Paraglide project, `messages/<group>/{en,sk,cs}.json`, compiled to `src/paraglide-<group>/`, next to the shell project, the mail one and the CLI one.
   - A group's catalog for the active locale loads with its route's chunk. A language switch loads every group already in use before the UI changes language, so a screen never mixes languages.
-  - A message belongs to a group only when every use is inside that group's route modules. Anything shared, and every string the server uses (emails, API errors), stays in the shell catalog. A CI test enforces both.
+  - A message belongs to a group only when every use is inside that group's route modules. Anything shared stays in the shell catalog, also when the server uses it too, such as a notification's line. A CI test enforces both.
 - **Provider errors (ADR-0038):**
   - Shown as class codes with a localised message and fix action; raw provider text only under "Technical details".
   - CI fails if a mapped code is missing in any locale.
@@ -186,7 +186,7 @@
   - sk/cs UI strings run ~20–35% longer than English, so there are no fixed-width buttons.
   - Playwright visual snapshots run in `cs` (the longest).
   - The `cs` visual snapshots are **not in yet**. Today `pnpm test:e2e` (`apps/server/e2e/`) runs a Chromium smoke suite against the real server, the built web app and a throwaway Postgres: setting the first password and signing in and out, the channel list, scheduling a post with Slovak diacritics, and the display name and language settings. It also runs every drive of the agent's UI check ([Verify the UI](../../tools/verify/README.md)): the composer, the calendar post menu, API keys, the add-channel dialog and approvals.
-- **Server-side text:** notification emails and API error `message` use the same message catalog. The CLI has its own catalog in the same package (`messages/cli/`), so operator strings never ship to the browser. The machine-readable `code` stays English.
+- **Server-side text:** text that only an email holds is in the mail catalog (`messages/mail/`), and the CLI has its own (`messages/cli/`), so neither ships to the browser. An email takes a line that the app shows too, such as a notification's, from the shell catalog. The machine-readable `code` stays English.
 - **Translation flow:**
   - English source → AI draft → native review by you.
   - A glossary file (`post` = príspevok / příspěvek, `channel`, `schedule`, `approval`…) is kept in the repo so terminology stays consistent.

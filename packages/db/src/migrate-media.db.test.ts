@@ -2,11 +2,12 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from './migrate.ts';
 import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
+import { POSTGRES_IMAGE } from './testing.ts';
 
 let container: StartedPostgreSqlContainer;
 
 beforeAll(async () => {
-  container = await new PostgreSqlContainer('postgres:17-alpine').start();
+  container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
 });
 
 afterAll(async () => {

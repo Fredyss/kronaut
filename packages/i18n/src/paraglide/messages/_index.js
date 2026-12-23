@@ -204,10 +204,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Destination_State_VerifyingInputs */
 /** @typedef {{}} Dialog_CloseInputs */
 /** @typedef {{}} DismissInputs */
-/** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
-/** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
-/** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
-/** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
 /** @typedef {{}} Error_Approval_RequiredInputs */
 /** @typedef {{}} Error_ChangedInputs */
 /** @typedef {{}} Error_Destination_LiveInputs */
@@ -322,10 +318,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
-/** @typedef {{}} Password_Notice_BodyInputs */
-/** @typedef {{}} Password_Notice_ExpectedInputs */
-/** @typedef {{}} Password_Notice_SubjectInputs */
-/** @typedef {{}} Password_Notice_UnexpectedInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
@@ -433,13 +425,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
-/** @typedef {{ code: NonNullable<unknown> }} Review_Code_BodyInputs */
-/** @typedef {{}} Review_Code_ExpiryInputs */
-/** @typedef {{ workspace: NonNullable<unknown> }} Review_Code_SubjectInputs */
-/** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_BodyInputs */
-/** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
-/** @typedef {{}} Review_Invite_PrivateInputs */
-/** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -3594,66 +3579,6 @@ export const dismiss = /** @type {((inputs?: DismissInputs, options?: { locale?:
 /**
 * | output |
 * | --- |
-* | "You're getting this email because you belong to the {workspace} workspace in Kronaut." |
-*
-* @param {Email_FooterInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const email_footer = /** @type {((inputs: Email_FooterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Email_FooterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.email_footer(inputs)
-	if (locale === "cs") return __cs.email_footer(inputs)
-	return __en.email_footer(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Choose which emails you get: {url}" |
-*
-* @param {Email_ManageInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const email_manage = /** @type {((inputs: Email_ManageInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Email_ManageInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.email_manage(inputs)
-	if (locale === "cs") return __cs.email_manage(inputs)
-	return __en.email_manage(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Open it in Kronaut: {url}" |
-*
-* @param {Email_OpenInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const email_open = /** @type {((inputs: Email_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Email_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.email_open(inputs)
-	if (locale === "cs") return __cs.email_open(inputs)
-	return __en.email_open(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Post: {excerpt}" |
-*
-* @param {Email_PostInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const email_post = /** @type {((inputs: Email_PostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Email_PostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.email_post(inputs)
-	if (locale === "cs") return __cs.email_post(inputs)
-	return __en.email_post(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "This needs an approval first." |
 *
 * @param {Error_Approval_RequiredInputs} inputs
@@ -5369,66 +5294,6 @@ export const password_min_length = /** @type {((inputs: Password_Min_LengthInput
 /**
 * | output |
 * | --- |
-* | "The password for your Kronaut account was changed, and your other sessions were signed out." |
-*
-* @param {Password_Notice_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const password_notice_body = /** @type {((inputs?: Password_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.password_notice_body(inputs)
-	if (locale === "cs") return __cs.password_notice_body(inputs)
-	return __en.password_notice_body(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "If you did this, you don't need to do anything." |
-*
-* @param {Password_Notice_ExpectedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const password_notice_expected = /** @type {((inputs?: Password_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.password_notice_expected(inputs)
-	if (locale === "cs") return __cs.password_notice_expected(inputs)
-	return __en.password_notice_expected(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Your Kronaut password was changed" |
-*
-* @param {Password_Notice_SubjectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const password_notice_subject = /** @type {((inputs?: Password_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.password_notice_subject(inputs)
-	if (locale === "cs") return __cs.password_notice_subject(inputs)
-	return __en.password_notice_subject(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "If it wasn't you, ask the person who runs this Kronaut for a password reset link right away." |
-*
-* @param {Password_Notice_UnexpectedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const password_notice_unexpected = /** @type {((inputs?: Password_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.password_notice_unexpected(inputs)
-	if (locale === "cs") return __cs.password_notice_unexpected(inputs)
-	return __en.password_notice_unexpected(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "This password is too long." |
 *
 * @param {Password_Too_LongInputs} inputs
@@ -7041,111 +6906,6 @@ export const reset_title = /** @type {((inputs?: Reset_TitleInputs, options?: { 
 	if (locale === "sk") return __sk.reset_title(inputs)
 	if (locale === "cs") return __cs.reset_title(inputs)
 	return __en.reset_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Enter this code to approve or reject posts: {code}" |
-*
-* @param {Review_Code_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const review_code_body = /** @type {((inputs: Review_Code_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Code_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.review_code_body(inputs)
-	if (locale === "cs") return __cs.review_code_body(inputs)
-	return __en.review_code_body(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The code works for 10 minutes. If you didn't ask for it, ignore this email." |
-*
-* @param {Review_Code_ExpiryInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const review_code_expiry = /** @type {((inputs?: Review_Code_ExpiryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Code_ExpiryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.review_code_expiry(inputs)
-	if (locale === "cs") return __cs.review_code_expiry(inputs)
-	return __en.review_code_expiry(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Your code for the {workspace} review" |
-*
-* @param {Review_Code_SubjectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const review_code_subject = /** @type {((inputs: Review_Code_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Code_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.review_code_subject(inputs)
-	if (locale === "cs") return __cs.review_code_subject(inputs)
-	return __en.review_code_subject(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "The {workspace} workspace asks you to review posts in Kronaut. You don't need an account." |
-*
-* @param {Review_Invite_BodyInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const review_invite_body = /** @type {((inputs: Review_Invite_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Invite_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.review_invite_body(inputs)
-	if (locale === "cs") return __cs.review_invite_body(inputs)
-	return __en.review_invite_body(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Open the review: {url}" |
-*
-* @param {Review_Invite_OpenInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const review_invite_open = /** @type {((inputs: Review_Invite_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Invite_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.review_invite_open(inputs)
-	if (locale === "cs") return __cs.review_invite_open(inputs)
-	return __en.review_invite_open(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Don't forward this email: anyone with the link can read these posts." |
-*
-* @param {Review_Invite_PrivateInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const review_invite_private = /** @type {((inputs?: Review_Invite_PrivateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Invite_PrivateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.review_invite_private(inputs)
-	if (locale === "cs") return __cs.review_invite_private(inputs)
-	return __en.review_invite_private(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Posts from {workspace} are waiting for your review" |
-*
-* @param {Review_Invite_SubjectInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const review_invite_subject = /** @type {((inputs: Review_Invite_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Invite_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.review_invite_subject(inputs)
-	if (locale === "cs") return __cs.review_invite_subject(inputs)
-	return __en.review_invite_subject(inputs)
 });
 /**
 * | countPlural | output |

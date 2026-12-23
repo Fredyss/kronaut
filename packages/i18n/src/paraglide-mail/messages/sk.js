@@ -1,0 +1,77 @@
+/** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
+/** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Password_Notice_BodyInputs */
+/** @typedef {{}} Password_Notice_ExpectedInputs */
+/** @typedef {{}} Password_Notice_SubjectInputs */
+/** @typedef {{}} Password_Notice_UnexpectedInputs */
+/** @typedef {{ code: NonNullable<unknown> }} Review_Code_BodyInputs */
+/** @typedef {{}} Review_Code_ExpiryInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Code_SubjectInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_BodyInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
+/** @typedef {{}} Review_Invite_PrivateInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
+
+
+export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tento e-mail vám posielame, lebo patríte do pracovného priestoru ${i?.workspace} v Kronaute.`)
+};
+
+export const email_manage = /** @type {(inputs: Email_ManageInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vyberte si, ktoré e-maily chcete dostávať: ${i?.url}`)
+};
+
+export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Otvoriť v Kronaute: ${i?.url}`)
+};
+
+export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Príspevok: ${i?.excerpt}`)
+};
+
+export const password_notice_body = /** @type {(inputs: Password_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Heslo k vášmu účtu v Kronaute sa zmenilo a na ostatných zariadeniach ste boli odhlásení.`)
+};
+
+export const password_notice_expected = /** @type {(inputs: Password_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to boli vy, nemusíte robiť nič.`)
+};
+
+export const password_notice_subject = /** @type {(inputs: Password_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše heslo do Kronautu sa zmenilo`)
+};
+
+export const password_notice_unexpected = /** @type {(inputs: Password_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, hneď požiadajte prevádzkovateľa tohto Kronautu o odkaz na obnovenie hesla.`)
+};
+
+export const review_code_body = /** @type {(inputs: Review_Code_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Zadajte tento kód, ak chcete príspevky schváliť alebo zamietnuť: ${i?.code}`)
+};
+
+export const review_code_expiry = /** @type {(inputs: Review_Code_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kód platí 10 minút. Ak ste oň nežiadali, tento e-mail ignorujte.`)
+};
+
+export const review_code_subject = /** @type {(inputs: Review_Code_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Váš kód na kontrolu pre ${i?.workspace}`)
+};
+
+export const review_invite_body = /** @type {(inputs: Review_Invite_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Pracovný priestor ${i?.workspace} vás v Kronaute žiada o kontrolu príspevkov. Účet na to nepotrebujete.`)
+};
+
+export const review_invite_open = /** @type {(inputs: Review_Invite_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Otvoriť kontrolu: ${i?.url}`)
+};
+
+export const review_invite_private = /** @type {(inputs: Review_Invite_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento e-mail nikomu nepreposielajte: kto má odkaz, môže si tieto príspevky prečítať.`)
+};
+
+export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Príspevky z ${i?.workspace} čakajú na vašu kontrolu`)
+};
