@@ -231,6 +231,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
+/** @typedef {{}} Factor_Bar_HideInputs */
+/** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -3997,6 +3999,36 @@ export const evergreen_reason = /** @type {((inputs: Evergreen_ReasonInputs, opt
 	if (locale === "sk") return __sk.evergreen_reason(inputs)
 	if (locale === "cs") return __cs.evergreen_reason(inputs)
 	return __en.evergreen_reason(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Hide for a week" |
+*
+* @param {Factor_Bar_HideInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_bar_hide = /** @type {((inputs?: Factor_Bar_HideInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Bar_HideInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_bar_hide(inputs)
+	if (locale === "cs") return __cs.factor_bar_hide(inputs)
+	return __en.factor_bar_hide(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a second step to your sign-in" |
+*
+* @param {Factor_Bar_TextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_bar_text = /** @type {((inputs?: Factor_Bar_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Bar_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_bar_text(inputs)
+	if (locale === "cs") return __cs.factor_bar_text(inputs)
+	return __en.factor_bar_text(inputs)
 });
 /**
 * | output |

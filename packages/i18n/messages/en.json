@@ -768,5 +768,7 @@
   "warning_link_malformed": "{host}: the address is written incorrectly and may lead somewhere else.",
   "warning_incomplete": "Part of the content couldn't be checked. Read it carefully.",
   "warning_settings": "The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.",
-  "warning_links": "Links lead to:"
+  "warning_links": "Links lead to:",
+  "factor_bar_text": "Add a second step to your sign-in",
+  "factor_bar_hide": "Hide for a week"
 }

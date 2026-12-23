@@ -5,6 +5,7 @@ import { meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { LocaleSelect } from '../../base/locale/select.tsx';
 import { m as settingsText } from '../../i18n/settings.ts';
+import { SecondFactorCard } from '../../lists/second-factor/second-factor-card.tsx';
 import { chooseTheme, THEMES, type Theme, useTheme } from '../../records/theme/theme.tsx';
 import { DisplayNameForm } from './display-name-form.tsx';
 import { PasswordCard } from './password-form.tsx';
@@ -50,7 +51,8 @@ function Value({ value }: { readonly value: string | null }) {
 
 export function AccountSettingsPage() {
   const client = useApiClient();
-  const user = useQuery(meQuery(client)).data?.user;
+  const me = useQuery(meQuery(client)).data;
+  const user = me?.user;
   return (
     <SettingsPage title={settingsText.settings_account_title()}>
       {user === undefined ? null : (
@@ -70,6 +72,7 @@ export function AccountSettingsPage() {
         </SettingsRow>
       </SettingsCard>
       {user === undefined ? null : <PasswordCard />}
+      {me?.secondFactor === undefined ? null : <SecondFactorCard factor={me.secondFactor} />}
     </SettingsPage>
   );
 }

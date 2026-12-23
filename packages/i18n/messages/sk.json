@@ -807,5 +807,7 @@
   "warning_link_malformed": "{host}: adresa je zapísaná nesprávne a môže viesť inam.",
   "warning_incomplete": "Časť obsahu sa nepodarilo skontrolovať. Prečítajte si ho pozorne.",
   "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
-  "warning_links": "Odkazy vedú na:"
+  "warning_links": "Odkazy vedú na:",
+  "factor_bar_text": "Pridajte si druhý krok prihlásenia",
+  "factor_bar_hide": "Skryť na týždeň"
 }
