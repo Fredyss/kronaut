@@ -2,7 +2,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { PostDto } from '../read/dto.ts';
 import {
   accountB,
@@ -30,6 +30,16 @@ let test: TestDatabase;
 beforeAll(async () => {
   test = await startTestDatabase();
   await startPosts(test);
+});
+
+afterEach(async () => {
+  await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .updateTable('post_destinations')
+      .set({ tzdb_version: process.versions.tz })
+      .where('state', '=', 'scheduled')
+      .execute(),
+  );
 });
 
 afterAll(async () => {

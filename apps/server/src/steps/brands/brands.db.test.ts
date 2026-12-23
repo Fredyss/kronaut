@@ -161,26 +161,29 @@ describe('brands', () => {
 
   it('lists brands by name with their channel counts', async () => {
     const brand = await newBrand('aaa first');
+    await newBrand('Without channels');
     await assign(accountB, brand);
     const items = await listed();
     expect(items[0]).toMatchObject({ name: 'aaa first', channelCount: 1 });
-    expect(items.find((item) => item.name === 'Fabrikam')?.channelCount).toBe(0);
+    expect(items.find((item) => item.name === 'Without channels')?.channelCount).toBe(0);
   });
 
   it('lets a grant with brands:read list them, in its scope only', async () => {
+    await newBrand('Out of scope');
+    await assign(accountB, await newBrand('In scope'));
     const reader = await insertGrant({ scopes: ['brands:read'] });
     expect((await listed(reader)).length).toBe((await listed()).length);
     const scoped = await insertGrant({ scopes: ['brands:read'], accounts: [accountB] });
-    expect((await listed(scoped)).map((item) => item.name)).toEqual(['aaa first']);
+    expect((await listed(scoped)).map((item) => item.name)).toEqual(['In scope']);
     expect((await call('GET', 'brands', grantAuth)).status).toBe(403);
   });
 
   it('refuses grants and members without brands:write', async () => {
     const editor = await addMember('brand-editor', false);
-    const [brand] = await listed();
+    const brand = await newBrand('Guarded');
     const writes = [
       ['POST', 'brands', { name: 'Grant brand' }],
-      ['PATCH', `brands/${brand?.id}`, { name: 'Grant rename' }],
+      ['PATCH', `brands/${brand.id}`, { name: 'Grant rename' }],
     ] as const;
     for (const [method, path, body] of writes) {
       expect((await call(method, path, grantAuth, body)).status).toBe(401);

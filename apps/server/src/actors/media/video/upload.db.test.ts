@@ -1,10 +1,10 @@
-import { readdir, readFile, stat, utimes } from 'node:fs/promises';
+import { readdir, readFile, rm, stat, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import pino from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { expectError } from '../../../base/http/testing.ts';
 import { cronItems } from '../../../cron.ts';
 import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
@@ -238,6 +238,11 @@ describe('complete', () => {
 });
 
 describe('media gc', () => {
+  beforeEach(async () => {
+    await asOwner((trx) => trx.deleteFrom('media_assets').execute());
+    await rm(join(fx.root, '.staging'), { recursive: true, force: true });
+  });
+
   it('runs hourly without backfill', () => {
     const item = cronItems(false).find((cron) => cron.identifier === CRON_TASKS.mediaGc);
     expect(item).toMatchObject({

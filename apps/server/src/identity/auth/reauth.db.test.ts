@@ -177,7 +177,10 @@ describe('reauthenticating', () => {
     ]);
   });
 
-  it('never logs the password', () => {
+  it('never logs the password', async () => {
+    const member = await staleMember('reauth-logs');
+    expect((await reauthenticate(member.auth, WRONG)).status).toBe(401);
+    expect((await reauthenticate(member.auth, PASSWORD)).status).toBe(200);
     const logged = lines.join('\n');
     expect(logged).not.toContain(PASSWORD);
     expect(logged).not.toContain(WRONG);

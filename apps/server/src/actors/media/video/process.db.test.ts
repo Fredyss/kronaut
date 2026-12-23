@@ -63,10 +63,15 @@ function ffmpeg(args: string[]): void {
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
 }
 
-async function video(name: string, seconds: number, frequency: number): Promise<Uint8Array> {
+async function video(
+  name: string,
+  seconds: number,
+  frequency: number,
+  picture = 'testsrc2',
+): Promise<Uint8Array> {
   const out = join(samples, `${name}.mp4`);
   ffmpeg([
-    ...['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=30:duration=${seconds}`],
+    ...['-f', 'lavfi', '-i', `${picture}=size=640x360:rate=30:duration=${seconds}`],
     ...['-f', 'lavfi', '-i', `sine=frequency=${frequency}:duration=${seconds}`],
     ...['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', out],
   ]);
@@ -162,7 +167,7 @@ async function expectRejected(data: Uint8Array, reason: string): Promise<void> {
 
 describe.skipIf(!hasFfmpeg)('media process', () => {
   it('converts a video split over many parts into a ready master with a poster', async () => {
-    const data = await video('happy', 4, 440);
+    const data = await video('happy', 4, 440, 'smptebars');
     const { job, key } = await upload(a, data);
     const step = Math.ceil(data.byteLength / 12);
     await restage(

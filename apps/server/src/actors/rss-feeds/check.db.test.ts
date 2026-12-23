@@ -51,13 +51,18 @@ let channel: string;
 beforeAll(async () => {
   test = await startTestDatabase();
   await startPosts(test, silent, () => NOW, feeds);
-  channel = await insertAccount('rss-poll');
-  await queueSlots(channel, [
+  channel = await queuedChannel('rss-poll');
+});
+
+async function queuedChannel(name: string): Promise<string> {
+  const id = await insertAccount(name);
+  await queueSlots(id, [
     [1, '09:00'],
     [1, '12:00'],
     [1, '17:00'],
   ]);
-});
+  return id;
+}
 
 afterAll(async () => {
   await stopPosts();
@@ -80,7 +85,7 @@ function deps(logger = silent, at = NOW) {
 async function savedFeed(
   mode: 'queue' | 'draft',
   old: readonly Entry[] = [],
-  extra: { url?: string; template?: string } = {},
+  extra: { url?: string; template?: string; channelIds?: string[] } = {},
 ) {
   feeds.reply({ body: rssOf(old) });
   return await createdFeed({ channelIds: [channel], mode, ...extra });
@@ -107,7 +112,8 @@ function postsOf(feed: { id: string }) {
 describe('a check in queue mode', () => {
   it('schedules new items, oldest first, at the next free slots, as the owner', async () => {
     const old = entries('old', 2);
-    const feed = await savedFeed('queue', old);
+    const free = await queuedChannel('rss-free-slots');
+    const feed = await savedFeed('queue', old, { channelIds: [free] });
     const fresh = entries('new', 2).reverse();
     feeds.reply({ body: rssOf([...fresh, ...old]), headers: { etag: '"v2"' } });
 

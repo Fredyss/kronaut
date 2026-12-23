@@ -85,6 +85,9 @@ if [ "$(uname -s)" = Linux ]; then
       chmod 0400 "$f"
     done
   ' sh "$POSTGRES_UID" "$KRONAUT_UID"
+  (umask 022; mkdir -p "$root/data/backups")
+  docker run --rm --network none -v "$root/data/backups:/b" "$HELPER_IMAGE" chown "$KRONAUT_UID:$KRONAUT_UID" /b
+  echo "set the owner of data/backups"
 else
   chmod 0400 "$dir"/*
 fi
@@ -94,8 +97,8 @@ if ! exists cloudflared_token; then
   [ $# -gt 0 ] && rerun="$rerun $1"
   cat <<EOF
 
-Next: paste the Cloudflare tunnel token (end with Ctrl-D), then rerun this script
-to set its owner and mode:
+Later, in step 3 of the self-hosting guide: paste the Cloudflare tunnel token
+(press Enter, then Ctrl-D), then rerun this script to set its owner and mode:
   (umask 077; cat > '$dir/cloudflared_token')
   $rerun
 EOF

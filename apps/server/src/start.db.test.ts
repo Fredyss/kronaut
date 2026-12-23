@@ -10,7 +10,7 @@ import { quickAddJob } from 'graphile-worker';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pngFixture } from './actors/media/testing.ts';
 import { DEFAULT_SOURCE_URL, type ServerConfig, type ServerRole } from './base/config/config.ts';
 import { recordCronRun } from './infrastructure/jobs/cron-run.ts';
@@ -118,6 +118,10 @@ function lastRun(task: string) {
 }
 
 describe('startServer', () => {
+  beforeEach(async () => {
+    await owner.withActor({ kind: 'cli' }, (trx) => trx.deleteFrom('instance_state').execute());
+  });
+
   it('serves the API with a live worker and adopts the instance id', async () => {
     const server = await startServer(config('all', 'start-all'), { logger, onFailure, env });
     try {

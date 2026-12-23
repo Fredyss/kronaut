@@ -4,9 +4,11 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { COLD, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
 afterEach(() => {
   cleanup();
+  clearToasts();
   vi.restoreAllMocks();
 });
 
@@ -93,6 +95,12 @@ function mount(path: string, authorizationUrls: string[] = [], options: Mount = 
   render(<App router={router} queryClient={queryClient} client={client} />);
   return { router, bodies, disconnects };
 }
+
+warmUp(async () => {
+  mount('/channels');
+  fireEvent.click(await screen.findByRole('button', { name: 'Add channel' }, COLD));
+  await screen.findByRole('dialog', { name: 'Connect a channel' }, COLD);
+});
 
 describe('channels page', () => {
   it('lists channels and starts a Bluesky connect only towards an https URL', async () => {

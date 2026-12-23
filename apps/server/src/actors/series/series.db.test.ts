@@ -51,6 +51,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  at('2027-01-04T06:00:00Z');
   await setPolicy({ mode: 'none', allow_self_approval: true, reschedule_tolerance_min: 0 });
 });
 
