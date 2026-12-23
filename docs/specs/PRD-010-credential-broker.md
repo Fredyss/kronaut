@@ -420,7 +420,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | The connection breaks before the request was written | the client answers "not started" |
 | It breaks afterwards | the client answers "unknown". For a post the app reads the send record; for the rest the tables above say what happens |
 
-`/readyz` doesn't depend on the broker: a red probe would take the whole app out of rotation. The container has its own health check with `ping`, but Compose only marks a failing container and doesn't restart it. So a watchdog thread in the broker sends `ping` over the socket every 15 seconds and ends the process after four misses in a row; `restart: unless-stopped` then starts it again. A send that was running stays `open` and is checked.
+`/readyz` doesn't depend on the broker: a red probe would take the whole app out of rotation. The container has its own health check with `ping`, but Compose only marks a failing container and doesn't restart it. So a watchdog thread in the broker sends `ping` every 15 seconds, over a second socket in the broker's own `/tmp` that the app can't reach and so can't fill, and ends the process after four misses in a row; `restart: unless-stopped` then starts it again. A send that was running stays `open` and is checked.
 
 ## Erasure
 
@@ -459,7 +459,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 ## Running it
 
 - **Container `broker`:** hardened like the others, networks `db` and a new `broker_egress`, no published port. Secrets: `broker_database_url` and `kek_*`, nothing else. It gets the public and media URLs as settings.
-- **Socket volume:** read-only in `app`, since connecting needs no write there; slice 1 proves that in a test. So the app can't replace the socket. The broker sets mode 0600, follows no link, and refuses to start if something other than a socket is in the way.
+- **Socket volume:** read-only in `app`, since connecting needs no write there; slice 1 proves that in a test. So the app can't replace the socket. The broker sets mode 0600, takes at most 64 connections, follows no link, and refuses to start if something other than a socket is in the way.
 - **Image:** contains `/run/kronaut-broker`, owned by the container user, so the shared volume starts with the right owner.
 - **`init-secrets.sh`** makes three files from one new password, also on an existing instance, where it keeps what is there: `postgres_broker_password` for the Postgres container's user, `broker_login_password` and `broker_database_url` for Kronaut's user. The script gives `postgres_*` files to Postgres alone, so `migrate` couldn't read that one.
 - **The login:** a fresh database gets it from `postgres-init`. On an existing one that script doesn't run again, so `migrate`, which has the owner login, creates the login or sets its password from `broker_login_password`. Only `migrate` mounts that file.

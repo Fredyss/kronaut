@@ -98,8 +98,19 @@ SELECT pg_temp.must('TEN-04 broker has no privilege yet on ' || c.relname, false
    AND ((c.relkind IN ('r','p','v','m') AND has_any_column_privilege('kronaut_broker', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
      OR (c.relkind IN ('r','p') AND has_table_privilege('kronaut_broker', c.oid, 'DELETE,TRUNCATE,TRIGGER'))
      OR (c.relkind = 'S' AND has_sequence_privilege('kronaut_broker', c.oid, 'USAGE,SELECT,UPDATE')));
+SELECT pg_temp.must('TEN-04 broker is granted something: ' || pg_describe_object(classid, objid, objsubid), false)
+  FROM pg_shdepend WHERE refclassid = 'pg_authid'::regclass AND refobjid = 'kronaut_broker'::regrole
+   AND dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()));
+SELECT pg_temp.must('TEN-04 broker cannot use schema ' || nspname, false)
+  FROM pg_namespace WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema'
+   AND (has_schema_privilege('kronaut_broker', oid, 'CREATE')
+        OR (nspname <> 'public' AND has_schema_privilege('kronaut_broker', oid, 'USAGE')));
+SELECT pg_temp.must('TEN-04 broker cannot create temporary tables',
+  NOT has_database_privilege('kronaut_broker', current_database(), 'TEMPORARY'));
+SELECT pg_temp.must('TEN-04 only its own login is a member of the broker role, not ' || member::regrole, false)
+  FROM pg_auth_members WHERE roleid = 'kronaut_broker'::regrole AND member::regrole::text <> 'kronaut_broker_login';
 SELECT pg_temp.must('TEN-04 broker is bound by row-level security and is in no other role',
-  (SELECT NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolcanlogin) FROM pg_roles WHERE rolname = 'kronaut_broker')
+  (SELECT NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication OR rolcanlogin) FROM pg_roles WHERE rolname = 'kronaut_broker')
   AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member = 'kronaut_broker'::regrole));
 SELECT pg_temp.must('TEN-04 no privilege for PUBLIC on ' || c.relname, false)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, aclexplode(c.relacl) a

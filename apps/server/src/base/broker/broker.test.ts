@@ -7,7 +7,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { connect, createServer, type Server } from 'node:net';
+import { connect, createServer, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pino } from 'pino';
@@ -97,6 +97,11 @@ describe('the broker over its socket', () => {
     ['no JSON', 'GET / HTTP/1.1\r\n', 'invalid_request'],
     ['a second line', `${PING}\n${PING}\n`, 'invalid_request'],
     ['a line over 1 MiB', `${'x'.repeat(MAX_LINE_BYTES + 1)}\n`, 'too_large'],
+    [
+      'deep nesting',
+      `{"action":"ping","input":${'['.repeat(40)}${']'.repeat(40)}}\n`,
+      'invalid_request',
+    ],
     ['an endless line', 'x'.repeat(MAX_LINE_BYTES + 1), 'too_large'],
   ])('refuses %s and does nothing', async (_name, text, reason) => {
     const ping = vi.fn(answers);
@@ -109,6 +114,47 @@ describe('the broker over its socket', () => {
     await start();
     const pad = ' '.repeat(MAX_LINE_BYTES - PING.length);
     expect(await send(`${PING}${pad}\n`)).toMatchObject({ kind: 'answer' });
+  });
+
+  it('reads brackets inside a text as text', async () => {
+    await start();
+    const text = `"\\"${'['.repeat(40)}"`;
+    const line = `{"action":${text},"input":{}}`;
+    expect(await send(`${line}\n`)).toEqual({ kind: 'refused', reason: 'unknown_action' });
+  });
+
+  it('reads a request that comes in many small pieces', async () => {
+    await start();
+    const line = `${PING}${' '.repeat(9_000)}\n`;
+    const reply = new Promise<string>((resolve) => {
+      const socket = connect({ path });
+      socket.once('data', (chunk) => resolve(chunk.toString('utf8')));
+      void (async () => {
+        for (let at = 0; at < line.length; at += 500) {
+          socket.write(line.slice(at, at + 500));
+          await new Promise((next) => setImmediate(next));
+        }
+      })();
+    });
+    expect(JSON.parse(await reply)).toMatchObject({ kind: 'answer' });
+  });
+
+  it('turns callers away once 64 are connected, and serves again when they leave', async () => {
+    await start();
+    const held = await Promise.all(
+      Array.from(
+        { length: 64 },
+        () =>
+          new Promise<Socket>((resolve) => {
+            const socket = connect({ path }, () => resolve(socket));
+          }),
+      ),
+    );
+    expect(await client().call('ping', {})).toEqual({ kind: 'unknown' });
+    for (const socket of held) socket.destroy();
+    await vi.waitFor(async () =>
+      expect(await client().call('ping', {})).toMatchObject({ kind: 'answer' }),
+    );
   });
 
   it('answers unknown when the action fails, and logs no message', async () => {
@@ -157,6 +203,10 @@ describe('the client', () => {
     ['no JSON', 'nonsense\n'],
     ['another shape', '{"kind":"answer","answer":{"version":1}}\n'],
     ['too long', 'x'.repeat(MAX_LINE_BYTES + 1)],
+    [
+      'too long, with an end',
+      `${' '.repeat(MAX_LINE_BYTES)}{"kind":"answer","answer":{"version":"1"}}\n`,
+    ],
   ])('says unknown when the answer is %s', async (_name, text) => {
     await fakeBroker((reply, hangUp) => {
       reply(text);

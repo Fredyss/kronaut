@@ -5,6 +5,9 @@ import { MAX_LINE_BYTES, NEWLINE } from './wire.ts';
 
 const LINE_TIMEOUT_MS = 10_000;
 const CLOSE_TIMEOUT_MS = 5_000;
+// With at most 1 MiB held for each, full connections stay far below the container's memory limit.
+const MAX_CONNECTIONS = 64;
+const FIRST_BUFFER_BYTES = 4096;
 const SOCKET_MODE = 0o600;
 
 export interface BrokerListener {
@@ -18,17 +21,25 @@ type FirstLine =
   | { readonly kind: 'none' };
 
 function firstLineReader(): (chunk: Buffer) => FirstLine | null {
-  const chunks: Buffer[] = [];
+  let held = Buffer.allocUnsafe(FIRST_BUFFER_BYTES);
   let size = 0;
   return (chunk) => {
     const end = chunk.indexOf(NEWLINE);
     const part = end === -1 ? chunk : chunk.subarray(0, end);
-    chunks.push(part);
-    size += part.length;
-    if (size > MAX_LINE_BYTES) return { kind: 'too_large' };
+    const needed = size + part.length;
+    if (needed > MAX_LINE_BYTES) return { kind: 'too_large' };
+    if (needed > held.length) {
+      const larger = Buffer.allocUnsafe(
+        Math.min(MAX_LINE_BYTES, Math.max(needed, held.length * 2)),
+      );
+      held.copy(larger, 0, 0, size);
+      held = larger;
+    }
+    part.copy(held, size);
+    size = needed;
     if (end === -1) return null;
     if (end !== chunk.length - 1) return { kind: 'invalid' };
-    return { kind: 'line', line: Buffer.concat(chunks).toString('utf8') };
+    return { kind: 'line', line: held.toString('utf8', 0, size) };
   };
 }
 
@@ -113,6 +124,7 @@ export async function listenOnSocket(path: string, dispatch: Dispatch): Promise<
     const served = serve(socket, dispatch, stopping.signal).finally(() => running.delete(served));
     running.add(served);
   });
+  server.maxConnections = MAX_CONNECTIONS;
   await bind(server, path);
   chmodSync(path, SOCKET_MODE);
   return {

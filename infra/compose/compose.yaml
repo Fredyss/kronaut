@@ -86,7 +86,7 @@ services:
         - CMD
         - /nodejs/bin/node
         - -e
-        - "require('node:net').connect('/run/kronaut-broker/broker.sock', function () { this.write('{\"action\":\"ping\",\"input\":{}}\\n') }).on('data', (d) => process.exit(String(d).startsWith('{\"kind\":\"answer\"') ? 0 : 1)).on('error', () => process.exit(1))"
+        - "require('node:net').connect('/tmp/kronaut-broker-probe.sock', function () { this.write('{\"action\":\"ping\",\"input\":{}}\\n') }).on('data', (d) => process.exit(String(d).startsWith('{\"kind\":\"answer\"') ? 0 : 1)).on('close', () => process.exit(1)).on('error', () => process.exit(1))"
       interval: 15s
       timeout: 5s
       start_period: 20s

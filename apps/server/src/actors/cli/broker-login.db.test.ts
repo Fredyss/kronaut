@@ -49,12 +49,13 @@ describe('ensureBrokerLogin', () => {
   });
 
   it('sets the password of a login that is there, and takes rights back', async () => {
-    await run('alter role kronaut_broker_login bypassrls createrole');
+    await run('alter role kronaut_broker_login bypassrls createrole replication');
+    await run('grant kronaut_app to kronaut_broker_login');
     await ensureBrokerLogin(owner, SECOND);
     expect(await whoAmI(SECOND)).toEqual(login);
     await expect(whoAmI(FIRST)).rejects.toThrow(/password authentication failed/);
     const { rows } = await owner.withActor({ kind: 'cli' }, (trx) =>
-      sql`select rolsuper or rolbypassrls or rolcreaterole or rolcreatedb as strong
+      sql`select rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication as strong
             from pg_roles where rolname = 'kronaut_broker_login'`.execute(trx),
     );
     expect(rows).toEqual([{ strong: false }]);

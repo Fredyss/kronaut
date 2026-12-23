@@ -20,7 +20,7 @@ function service(name: string): ComposeService {
 
 function changed(name: string, change: ComposeService): string[] {
   const services = { ...real.services, [name]: { ...service(name), ...change } };
-  return brokerRuleBreaks({ services });
+  return brokerRuleBreaks({ ...real, services });
 }
 
 const secret = (name: string, ...added: (string | { source: string })[]) =>
@@ -66,7 +66,9 @@ describe('the broker in the self-hosted stack (ADR-0095)', () => {
 
   it('fails when the broker mounts the uploads writable, or anything else', () => {
     expect(volumes('broker', 'data:/data')).toEqual(['broker mounts data writable']);
-    expect(volumes('broker', '../../secrets:/s:ro')).toHaveLength(1);
+    expect(volumes('broker', '../../secrets:/s:ro')).toContain(
+      'broker mounts ../../secrets read-only',
+    );
   });
 
   it.each([
@@ -87,9 +89,50 @@ describe('the broker in the self-hosted stack (ADR-0095)', () => {
   });
 
   it('fails when the broker publishes a port or shares a network with the outside of the app', () => {
-    expect(changed('broker', { ports: ['8080:8080'] })).toHaveLength(1);
+    expect(changed('broker', { ports: ['8080:8080'] } as ComposeService)).toEqual([
+      'broker uses ports',
+    ]);
     expect(changed('broker', { networks: ['db', 'egress'] })).toEqual(['broker joins egress']);
     expect(changed('app', { networks: ['db', 'broker_egress'] })).toHaveLength(1);
+  });
+
+  it.each([
+    ['volumes_from', ['broker']],
+    ['pid', 'service:broker'],
+    ['network_mode', 'service:broker'],
+    ['extends', { service: 'broker' }],
+    ['env_file', '.env'],
+    ['privileged', true],
+  ])('fails when a service uses %s', (key, value) => {
+    for (const name of ['app', 'broker']) {
+      expect(changed(name, { [key]: value })).toEqual([`${name} uses ${key}`]);
+    }
+  });
+
+  it('fails when the broker runs as another user', () => {
+    expect(changed('broker', { user: '0:0' } as ComposeService)).toEqual(['broker uses user']);
+  });
+
+  it('fails when a service mounts the folder of the secrets or the Docker socket', () => {
+    for (const source of ['../../secrets', '../..', '/var/run/docker.sock']) {
+      expect(volumes('app', `${source}:/x:ro`)).toEqual([`app mounts ${source}`]);
+    }
+  });
+
+  it('fails when the login of the broker reaches the app as a variable', () => {
+    const environment = { ...service('app').environment, KRONAUT_BROKER_DATABASE_URL: 'x' };
+    expect(changed('app', { environment })).toEqual(['app gets KRONAUT_BROKER_DATABASE_URL']);
+  });
+
+  it('fails when another name stands for the login or the socket volume', () => {
+    const other = real.secrets?.broker_database_url ?? null;
+    expect(brokerRuleBreaks({ ...real, secrets: { ...real.secrets, other } })).toEqual([
+      'secret other is not its own file',
+    ]);
+    const twin = { name: 'kronaut_broker_socket' };
+    expect(brokerRuleBreaks({ ...real, volumes: { ...real.volumes, twin } })).toEqual([
+      'volume twin has options',
+    ]);
   });
 
   it('fails when a KEK, the owner login or the operator login goes where it should not', () => {

@@ -88,6 +88,7 @@ async function boot(
     {
       databaseUrl: test.brokerUrl,
       socket: settings.brokerSocket,
+      probeSocket: join(dataDir, 'probe.sock'),
       logLevel: settings.logLevel,
       publicUrl: settings.publicUrl,
       mediaUrl: settings.mediaUrl,

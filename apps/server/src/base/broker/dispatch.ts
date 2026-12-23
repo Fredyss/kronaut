@@ -9,7 +9,7 @@ import {
   type BrokerRefusal,
   isBrokerAction,
 } from './actions.ts';
-import { fitsLine } from './wire.ts';
+import { fitsLine, nestsTooDeep } from './wire.ts';
 
 type Outcome = BrokerOutcome<unknown>;
 
@@ -29,6 +29,7 @@ export function replyLine(outcome: Outcome): string {
 }
 
 function readRequest(line: string): z.infer<typeof RequestSchema> | null {
+  if (nestsTooDeep(line)) return null;
   try {
     return RequestSchema.parse(JSON.parse(line));
   } catch {

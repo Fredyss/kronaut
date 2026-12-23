@@ -13,13 +13,40 @@ export interface ComposeService {
   readonly secrets?: readonly (string | SecretMount)[];
   readonly volumes?: readonly (string | VolumeMount)[];
   readonly networks?: readonly string[];
-  readonly ports?: readonly unknown[];
 }
 
 export interface ComposeFile {
+  readonly secrets?: Readonly<Record<string, { readonly file?: string } | null>>;
+  readonly volumes?: Readonly<Record<string, unknown>>;
   readonly services: Readonly<Record<string, ComposeService>>;
 }
 
+// A key that isn't listed could share another container's files, processes or network, so a new one is added on purpose.
+const SERVICE_KEYS = new Set([
+  'build',
+  'cap_drop',
+  'command',
+  'depends_on',
+  'entrypoint',
+  'environment',
+  'healthcheck',
+  'image',
+  'init',
+  'mem_limit',
+  'networks',
+  'profiles',
+  'read_only',
+  'restart',
+  'secrets',
+  'security_opt',
+  'stop_grace_period',
+  'tmpfs',
+  'user',
+  'volumes',
+]);
+const HOST_FOLDER =
+  /^(?:\.\/(?:postgres-init|sites)|\$\{KRONAUT_(?:BACKUP|SITE|DOCS)_DIR:-\.\.\/\.\.\/(?:data\/backups|site)\})$/;
+const BROKER_VARIABLE_USERS = ['broker', 'migrate'];
 const SOCKET_VOLUME = 'broker_socket';
 const KEK = /^kek_\d+$/;
 const SECRET_USERS: readonly (readonly [RegExp, readonly string[]])[] = [
@@ -49,12 +76,41 @@ function volumesOf(service: ComposeService): { source: string; readOnly: boolean
   });
 }
 
+function shapeBreaks(name: string, service: ComposeService): string[] {
+  return [
+    ...Object.keys(service)
+      .filter((key) => !SERVICE_KEYS.has(key))
+      .map((key) => `${name} uses ${key}`),
+    ...(name === 'broker' && 'user' in service ? ['broker uses user'] : []),
+    ...Object.keys(service.environment ?? {})
+      .filter((key) => key.startsWith('KRONAUT_BROKER_') && !BROKER_VARIABLE_USERS.includes(name))
+      .map((key) => `${name} gets ${key}`),
+  ];
+}
+
+function aliasBreaks({ secrets = {}, volumes = {} }: ComposeFile): string[] {
+  return [
+    ...Object.entries(secrets)
+      .filter(([name, secret]) => secret?.file !== `\${KRONAUT_SECRETS_DIR:-../../secrets}/${name}`)
+      .map(([name]) => `secret ${name} is not its own file`),
+    ...Object.entries(volumes)
+      .filter(([, volume]) => volume !== null)
+      .map(([name]) => `volume ${name} has options`),
+  ];
+}
+
 function secretBreaks(name: string, service: ComposeService): string[] {
   return secretsOf(service).flatMap((secret) =>
     SECRET_USERS.filter(([pattern, users]) => pattern.test(secret) && !users.includes(name)).map(
       () => `${name} mounts ${secret}`,
     ),
   );
+}
+
+function hostFolderBreaks(name: string, service: ComposeService, named: ReadonlySet<string>) {
+  return volumesOf(service)
+    .filter(({ source }) => !named.has(source) && !HOST_FOLDER.test(source))
+    .map(({ source }) => `${name} mounts ${source}`);
 }
 
 function volumeBreaks(name: string, service: ComposeService): string[] {
@@ -81,15 +137,18 @@ function brokerBreaks(service: ComposeService): string[] {
     ...Object.keys(service.environment ?? {})
       .filter((variable) => !BROKER_ENV.test(variable))
       .map((variable) => `broker gets ${variable}`),
-    ...(service.ports === undefined ? [] : ['broker publishes a port']),
     ...(service.networks ?? ['default'])
       .filter((network) => !BROKER_NETWORKS.includes(network))
       .map((network) => `broker joins ${network}`),
   ];
 }
 
-export function brokerRuleBreaks({ services }: ComposeFile): string[] {
+export function brokerRuleBreaks(file: ComposeFile): string[] {
+  const { services } = file;
+  const named = new Set(Object.keys(file.volumes ?? {}));
   const broken = Object.entries(services).flatMap(([name, service]) => [
+    ...shapeBreaks(name, service),
+    ...hostFolderBreaks(name, service, named),
     ...secretBreaks(name, service),
     ...volumeBreaks(name, service),
     ...(name === 'broker' ? brokerBreaks(service) : []),
@@ -97,5 +156,5 @@ export function brokerRuleBreaks({ services }: ComposeFile): string[] {
       ? [`${name} joins broker_egress`]
       : []),
   ]);
-  return [...new Set(broken)].sort();
+  return [...new Set([...broken, ...aliasBreaks(file)])].sort();
 }

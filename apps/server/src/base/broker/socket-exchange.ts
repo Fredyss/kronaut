@@ -22,9 +22,9 @@ export function overSocket(path: string): Exchange {
       socket.on('data', (chunk) => {
         chunks.push(chunk);
         size += chunk.length;
-        if (chunk.at(-1) === NEWLINE) {
-          finish({ kind: 'line', line: Buffer.concat(chunks).toString('utf8') });
-        } else if (size > MAX_LINE_BYTES) lost();
+        const ended = chunk.at(-1) === NEWLINE;
+        if (size > MAX_LINE_BYTES + (ended ? 1 : 0)) lost();
+        else if (ended) finish({ kind: 'line', line: Buffer.concat(chunks).toString('utf8') });
       });
       socket.on('error', lost);
       socket.once('close', lost);

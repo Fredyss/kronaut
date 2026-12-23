@@ -47,6 +47,7 @@ function launch(env: Record<string, string> = {}): { child: ChildProcess; output
       KRONAUT_MEDIA_URL: 'https://media.example.test',
       KRONAUT_BROKER_DATABASE_URL: test.brokerUrl,
       KRONAUT_BROKER_SOCKET: socket,
+      KRONAUT_BROKER_PROBE_SOCKET: join(dir, 'probe.sock'),
       KRONAUT_KEK_1: KEK,
       ...env,
     },
@@ -66,6 +67,13 @@ async function answering(): Promise<void> {
     async () => expect(await client().call('ping', {})).toMatchObject({ kind: 'answer' }),
     { timeout: 20_000, interval: 100 },
   );
+}
+
+async function refusesLogin(url: string): Promise<void> {
+  const { child, output } = launch({ KRONAUT_BROKER_DATABASE_URL: url });
+  expect(await once(child, 'exit')).toEqual([1, null]);
+  expect(output()).toContain('must be a login of kronaut_broker alone');
+  expect(existsSync(socket)).toBe(false);
 }
 
 describe('the broker process', () => {
@@ -89,26 +97,57 @@ describe('the broker process', () => {
     await answering();
   });
 
-  it.each(['appUrl', 'ownerUrl', 'operatorUrl'] as const)('refuses to run on %s', async (login) => {
-    const { child, output } = launch({ KRONAUT_BROKER_DATABASE_URL: test[login] });
-    expect(await once(child, 'exit')).toEqual([1, null]);
-    expect(output()).toContain('must be a login of kronaut_broker alone');
-    expect(existsSync(socket)).toBe(false);
-  });
+  it.each(['appUrl', 'ownerUrl', 'operatorUrl'] as const)('refuses to run on %s', (login) =>
+    refusesLogin(test[login]),
+  );
 
-  it('refuses to run on its own login once that holds another role too', async () => {
+  const LOGIN = 'kronaut_broker_login';
+  it.each([
+    [
+      'its login is in another role',
+      `grant kronaut_operator to ${LOGIN}`,
+      `revoke kronaut_operator from ${LOGIN}`,
+    ],
+    [
+      'its login may replicate',
+      `alter role ${LOGIN} replication`,
+      `alter role ${LOGIN} noreplication`,
+    ],
+    [
+      'its login has a grant',
+      `grant select on users to ${LOGIN}`,
+      `revoke select on users from ${LOGIN}`,
+    ],
+    [
+      'its role is a superuser',
+      'alter role kronaut_broker superuser',
+      'alter role kronaut_broker nosuperuser',
+    ],
+    [
+      'its role bypasses RLS',
+      'alter role kronaut_broker bypassrls',
+      'alter role kronaut_broker nobypassrls',
+    ],
+    [
+      'the app is in its role',
+      'grant kronaut_broker to kronaut_app_login',
+      'revoke kronaut_broker from kronaut_app_login',
+    ],
+  ])('refuses to run when %s', async (_name, weaken, repair) => {
     const owner = createDatabase({ connectionString: test.ownerUrl });
     const run = (statement: string) =>
       owner.withActor({ kind: 'cli' }, (trx) => sql.raw(statement).execute(trx));
     try {
-      await run('grant kronaut_operator to kronaut_broker_login');
-      const { child, output } = launch();
-      expect(await once(child, 'exit')).toEqual([1, null]);
-      expect(output()).toContain('must be a login of kronaut_broker alone');
+      await run(weaken);
+      await refusesLogin(test.brokerUrl);
     } finally {
-      await run('revoke kronaut_operator from kronaut_broker_login');
+      await run(repair);
       await owner.destroy();
     }
+  });
+
+  it('refuses to run on the owner login that only acts as the broker', async () => {
+    await refusesLogin(`${test.ownerUrl}?options=${encodeURIComponent(`-c role=${LOGIN}`)}`);
   });
 
   it('refuses to run without a key-encryption key', async () => {

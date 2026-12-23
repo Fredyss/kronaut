@@ -257,6 +257,7 @@ describe('loadBrokerConfig', () => {
     expect(loadBrokerConfig(BROKER)).toMatchObject({
       databaseUrl: 'postgres://broker@db/kronaut',
       socket: '/run/kronaut-broker/broker.sock',
+      probeSocket: '/tmp/kronaut-broker-probe.sock',
       logLevel: 'info',
     });
   });

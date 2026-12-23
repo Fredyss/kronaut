@@ -21,14 +21,22 @@ export interface StartedBroker {
 async function requireBrokerLogin(db: Database): Promise<void> {
   const { rows } = await db.withActor({ kind: 'system' }, (trx) =>
     sql<{ bound: boolean }>`
-      select pg_has_role(current_user, 'kronaut_broker', 'member')
+      select session_user = current_user
+             and (select bool_and(not (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication))
+                    from pg_roles where rolname in (current_user, 'kronaut_broker'))
+             and pg_has_role(current_user, 'kronaut_broker', 'member')
              and not exists (
                select from pg_roles other
                 where other.rolname not in (current_user, 'kronaut_broker')
-                  and pg_has_role(current_user, other.oid, 'member')
-             )
-             and not rolsuper and not rolbypassrls and not rolcreaterole as bound
-        from pg_roles where rolname = current_user
+                  and pg_has_role(current_user, other.oid, 'member'))
+             and not exists (
+               select from pg_auth_members m join pg_roles r on r.oid = m.roleid
+                where r.rolname = 'kronaut_broker' and m.member <> (select oid from pg_roles where rolname = current_user)
+                  and m.member <> (select datdba from pg_database where datname = current_database()))
+             and not exists (
+               select from pg_shdepend
+                where refclassid = 'pg_authid'::regclass
+                  and refobjid = (select oid from pg_roles where rolname = current_user)) as bound
     `.execute(trx),
   );
   if (rows[0]?.bound !== true) {
@@ -50,11 +58,16 @@ export async function startBroker(
   try {
     await requireBrokerLogin(db);
     const dispatch = createDispatch({ ping: async () => ({ version: APP_VERSION }) }, logger);
-    const listener = await listenOnSocket(config.socket, dispatch);
-    const watchdog = startWatchdog({ path: config.socket });
+    const probe = await listenOnSocket(config.probeSocket, dispatch);
+    const listener = await listenOnSocket(config.socket, dispatch).catch(async (err: unknown) => {
+      await probe.stop();
+      throw err;
+    });
+    const watchdog = startWatchdog({ path: config.probeSocket });
     const stop = async (): Promise<void> => {
       await watchdog.stop();
       await listener.stop();
+      await probe.stop();
       await db.destroy();
     };
     let stopping: Promise<void> | null = null;
