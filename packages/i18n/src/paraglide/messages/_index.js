@@ -324,6 +324,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_Agent_EndedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
@@ -5399,6 +5400,21 @@ export const notification_review_rejected = /** @type {((inputs: Notification_Re
 /**
 * | output |
 * | --- |
+* | "The connection of an app with a standing approval for {account} ended, so its posts there need an approval again" |
+*
+* @param {Notification_Standing_Agent_EndedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_standing_agent_ended = /** @type {((inputs: Notification_Standing_Agent_EndedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Standing_Agent_EndedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_standing_agent_ended(inputs)
+	if (locale === "cs") return __cs.notification_standing_agent_ended(inputs)
+	return __en.notification_standing_agent_ended(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "A standing approval for {account} was revoked" |
 *
 * @param {Notification_Standing_RevokedInputs} inputs
@@ -5414,7 +5430,7 @@ export const notification_standing_revoked = /** @type {((inputs: Notification_S
 /**
 * | output |
 * | --- |
-* | "An API key scheduled a post for {account} under your standing approval" |
+* | "An agent scheduled a post for {account} under your standing approval" |
 *
 * @param {Notification_Standing_UsedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

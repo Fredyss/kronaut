@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { auditActor } from '../../../access/audit/write.ts';
+import { type AuditActor, auditActor } from '../../../access/audit/write.ts';
 import {
   destinationRef,
   type LockedDestination,
@@ -18,14 +18,27 @@ export type CoverScope =
   | { readonly kind: 'standing'; readonly standingId: string }
   | { readonly kind: 'grant'; readonly grantId: string };
 
+export interface CoverEnder {
+  readonly actor: AuditActor;
+  readonly requestId: string;
+}
+
 export interface CoverEnd {
-  readonly ctx: RequestContext;
+  readonly by: CoverEnder;
   readonly workspaceId: string;
   readonly postId: string;
   readonly rows: readonly LockedDestination[];
 }
 
-// A live post's open parts stop with the revoke (ADR-0104). A destination that retries its main post
+export async function requestEnder(
+  trx: TenantDb,
+  workspaceId: string,
+  ctx: RequestContext,
+): Promise<CoverEnder> {
+  return { actor: await auditActor(trx, workspaceId, ctx), requestId: ctx.requestId };
+}
+
+// A live post's open parts stop with the cover (ADR-0104). A destination that retries its main post
 // keeps its binding until the claim, which checks the cover again and voids it there.
 async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet<string>) {
   if (ids.size === 0) return [];
@@ -47,10 +60,14 @@ async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet
 }
 
 export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void> {
-  const { ctx, workspaceId, postId, rows } = end;
+  const { by, workspaceId, postId, rows } = end;
   if (rows.length === 0) return;
-  const actor = await auditActor(trx, workspaceId, ctx);
-  const cause: CoverCause = { kind: 'request', ctx, actor, correlationId: randomUUID() };
+  const cause: CoverCause = {
+    kind: 'ended',
+    ctx: { requestId: by.requestId },
+    actor: by.actor,
+    correlationId: randomUUID(),
+  };
   const voided: string[] = [];
   for (const row of rows) {
     const standingId = row.standing_approval_id;
@@ -81,7 +98,7 @@ async function scopedIds(trx: TenantDb, workspaceId: string, scope: CoverScope) 
 
 export async function endCover(
   trx: TenantDb,
-  ctx: RequestContext,
+  by: CoverEnder,
   workspaceId: string,
   scope: CoverScope,
 ): Promise<void> {
@@ -99,6 +116,6 @@ export async function endCover(
         row.standing_approval_id !== null &&
         ids.has(row.standing_approval_id),
     );
-    await endCoverLocked(trx, { ctx, workspaceId, postId, rows: ended });
+    await endCoverLocked(trx, { by, workspaceId, postId, rows: ended });
   }
 }

@@ -55,7 +55,8 @@ Each row of ADR-0104's table, with the place that enforces it:
 | Cancel (post or destination) | the request | `canceled`, open parts `skipped` |
 | Cancel asked while the part before is being sent or checked | when that part is confirmed | the same, without waiting |
 | Standing approval or its key revoked | the request | `blocked` / `policy_denied` |
-| The same while the part before is being sent | when that part is confirmed | the same |
+| The connection of a connected agent ends (ADR-0101) | the job that takes its cover, right after | `blocked` / `policy_denied` |
+| Any of these ends of cover while the part before is being sent | when that part is confirmed | the same |
 | Scheduler, or the sponsor of its key or agent, is no longer a member | when the part before is confirmed, and when due. The removal itself comes with the ADR-0106 build, which stops waiting parts in its own request | `blocked` / `policy_denied` |
 | Key expired, granter may no longer approve | claim | `blocked` / `policy_denied` |
 | Standing window over | not checked against the clock, as today | goes out |

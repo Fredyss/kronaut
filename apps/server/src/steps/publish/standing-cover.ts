@@ -20,8 +20,8 @@ export interface CoverDestination {
 
 export type CoverCause =
   | {
-      readonly kind: 'request';
-      readonly ctx: RequestContext;
+      readonly kind: 'ended';
+      readonly ctx: Pick<RequestContext, 'requestId'>;
       readonly actor: AuditActor;
       readonly correlationId: string;
     }
@@ -30,7 +30,7 @@ export type CoverCause =
 const BLOCKED = { state: 'blocked', reason: 'policy_denied' } as const;
 const VOIDED = { state: 'draft', reason: 'approval_voided' } as const;
 const ACTION = { blocked: 'destination.blocked', draft: 'destination.approval_voided' } as const;
-const VOIDED_RESET = { request: UNFROZEN, claim: APPROVAL_UNBOUND } as const;
+const VOIDED_RESET = { ended: UNFROZEN, claim: APPROVAL_UNBOUND } as const;
 
 // The claim only sees scheduled or retrying rows, so it reads its own main item; items go out in order.
 async function isLive(trx: TenantDb, ref: DestinationRef, cause: CoverCause): Promise<boolean> {

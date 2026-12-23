@@ -360,11 +360,13 @@ describe('a revoke while a part waits', () => {
   async function grantStanding(grantId: string) {
     const granted = await call('POST', 'standing-approvals', ownerAuth, {
       grantId,
-      channelId: accountA,
+      channelIds: [accountA],
       windowEnd: Temporal.Now.instant().add({ hours: 72 }).toString(),
     });
     expect(granted.status).toBe(201);
-    return (await granted.json()) as { id: string };
+    const [standing] = ((await granted.json()) as { items: { id: string }[] }).items;
+    if (standing === undefined) throw new Error('no standing approval was granted');
+    return standing;
   }
 
   async function covered() {
