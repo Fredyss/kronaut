@@ -114,6 +114,27 @@
 /** @typedef {{}} Settings_Group_Name_TakenInputs */
 /** @typedef {{}} Settings_Group_NewInputs */
 /** @typedef {{}} Settings_Group_No_ChannelsInputs */
+/** @typedef {{}} Settings_Group_PresetInputs */
+/** @typedef {{}} Settings_Group_Preset_AudienceInputs */
+/** @typedef {{}} Settings_Group_Preset_BoardInputs */
+/** @typedef {{}} Settings_Group_Preset_IntroInputs */
+/** @typedef {{}} Settings_Group_Preset_KidsInputs */
+/** @typedef {{}} Settings_Group_Preset_No_BoardsInputs */
+/** @typedef {{}} Settings_Group_Preset_No_SettingsInputs */
+/** @typedef {{}} Settings_Group_Preset_Not_KidsInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Group_Preset_OfInputs */
+/** @typedef {{}} Settings_Group_Preset_Ping_EveryoneInputs */
+/** @typedef {{}} Settings_Group_Preset_PrivateInputs */
+/** @typedef {{}} Settings_Group_Preset_PublicInputs */
+/** @typedef {{}} Settings_Group_Preset_SavedInputs */
+/** @typedef {{}} Settings_Group_Preset_SilentInputs */
+/** @typedef {{}} Settings_Group_Preset_TextInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_EmptyInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_GoneInputs */
+/** @typedef {{}} Settings_Group_Preset_Text_NoneInputs */
+/** @typedef {{}} Settings_Group_Preset_UnlistedInputs */
+/** @typedef {{}} Settings_Group_Preset_UnsetInputs */
+/** @typedef {{}} Settings_Group_Preset_VisibilityInputs */
 /** @typedef {{}} Settings_Group_SavedInputs */
 /** @typedef {{}} Settings_Groups_EmptyInputs */
 /** @typedef {{}} Settings_Groups_IntroInputs */
@@ -768,6 +789,90 @@ export const settings_group_no_channels = /** @type {(inputs: Settings_Group_No_
 	return /** @type {LocalizedString} */ (`Nejdřív připojte kanál.`)
 };
 
+export const settings_group_preset = /** @type {(inputs: Settings_Group_PresetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Předvolba`)
+};
+
+export const settings_group_preset_audience = /** @type {(inputs: Settings_Group_Preset_AudienceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Publikum`)
+};
+
+export const settings_group_preset_board = /** @type {(inputs: Settings_Group_Preset_BoardInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nástěnka`)
+};
+
+export const settings_group_preset_intro = /** @type {(inputs: Settings_Group_Preset_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ukládá se se skupinou pro nové příspěvky. V každém příspěvku ji můžete změnit.`)
+};
+
+export const settings_group_preset_kids = /** @type {(inputs: Settings_Group_Preset_KidsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Určeno pro děti`)
+};
+
+export const settings_group_preset_no_boards = /** @type {(inputs: Settings_Group_Preset_No_BoardsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento účet nemá žádné veřejné nástěnky. Vytvořte nástěnku na Pinterestu a pak kanál znovu připojte.`)
+};
+
+export const settings_group_preset_no_settings = /** @type {(inputs: Settings_Group_Preset_No_SettingsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žádný kanál v této skupině nemá nastavení, která by šlo uložit.`)
+};
+
+export const settings_group_preset_not_kids = /** @type {(inputs: Settings_Group_Preset_Not_KidsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Není určeno pro děti`)
+};
+
+export const settings_group_preset_of = /** @type {(inputs: Settings_Group_Preset_OfInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Předvolba skupiny ${i?.name}`)
+};
+
+export const settings_group_preset_ping_everyone = /** @type {(inputs: Settings_Group_Preset_Ping_EveryoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Povolit @everyone a @here`)
+};
+
+export const settings_group_preset_private = /** @type {(inputs: Settings_Group_Preset_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soukromé`)
+};
+
+export const settings_group_preset_public = /** @type {(inputs: Settings_Group_Preset_PublicInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Veřejné`)
+};
+
+export const settings_group_preset_saved = /** @type {(inputs: Settings_Group_Preset_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Předvolba je uložená`)
+};
+
+export const settings_group_preset_silent = /** @type {(inputs: Settings_Group_Preset_SilentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odeslat bez oznámení`)
+};
+
+export const settings_group_preset_text = /** @type {(inputs: Settings_Group_Preset_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Úvodní text`)
+};
+
+export const settings_group_preset_text_empty = /** @type {(inputs: Settings_Group_Preset_Text_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejdřív přidejte text v části Uložené texty.`)
+};
+
+export const settings_group_preset_text_gone = /** @type {(inputs: Settings_Group_Preset_Text_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento uložený text už neexistuje. Vyberte jiný.`)
+};
+
+export const settings_group_preset_text_none = /** @type {(inputs: Settings_Group_Preset_Text_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Žádný`)
+};
+
+export const settings_group_preset_unlisted = /** @type {(inputs: Settings_Group_Preset_UnlistedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Neveřejné`)
+};
+
+export const settings_group_preset_unset = /** @type {(inputs: Settings_Group_Preset_UnsetInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nenastaveno`)
+};
+
+export const settings_group_preset_visibility = /** @type {(inputs: Settings_Group_Preset_VisibilityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Viditelnost`)
+};
+
 export const settings_group_saved = /** @type {(inputs: Settings_Group_SavedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skupina je uložená`)
 };
@@ -972,7 +1077,7 @@ export const settings_saved_text_delete = /** @type {(inputs: Settings_Saved_Tex
 };
 
 export const settings_saved_text_delete_body = /** @type {(inputs: Settings_Saved_Text_Delete_BodyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Příspěvky, které ho už použily, si svůj text ponechají.`)
+	return /** @type {LocalizedString} */ (`Příspěvky, které ho už použily, si svůj text ponechají. Skupiny, které ho mají jako úvodní text, o něj přijdou.`)
 };
 
 export const settings_saved_text_delete_channels = /** @type {(inputs: Settings_Saved_Text_Delete_ChannelsInputs) => LocalizedString} */ (i) => {

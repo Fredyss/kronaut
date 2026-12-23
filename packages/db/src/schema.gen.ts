@@ -93,6 +93,7 @@ export interface AccountGroupMembers {
   added_at: Generated<Timestamp>;
   added_by: string | null;
   group_id: string;
+  settings: Json | null;
   social_account_id: string;
   workspace_id: string;
 }
@@ -104,6 +105,7 @@ export interface AccountGroups {
   description: string | null;
   id: Generated<string>;
   name: string;
+  saved_text_id: string | null;
   updated_at: Generated<Timestamp>;
   workspace_id: string;
 }

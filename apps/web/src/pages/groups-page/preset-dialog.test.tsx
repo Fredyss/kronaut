@@ -1,0 +1,163 @@
+// @vitest-environment happy-dom
+import { createApiClient } from '@kronaut/sdk';
+import { Toaster } from '@kronaut/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { ApiClientContext } from '../../base/api/client.ts';
+import { channel } from '../../composer/compose/testing.tsx';
+import type { Group } from '../../records/groups/queries.ts';
+import { GroupSettingsPage } from './groups-page.tsx';
+
+afterEach(cleanup);
+
+const ME = {
+  user: { id: 'usr_1', displayName: 'Ada', email: null, locale: 'en' },
+  workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
+};
+const GROUP: Group = {
+  id: 'grp_a',
+  name: 'Launch',
+  channelIds: ['acct_sky', 'acct_pins', 'acct_tube', 'acct_chat'],
+  savedTextId: null,
+  channelSettings: [],
+};
+const CHANNELS = [
+  channel('acct_sky', 'bluesky', 'Sky'),
+  {
+    ...channel('acct_pins', 'pinterest', 'Pins'),
+    settingOptions: { boardId: [{ value: '42', label: 'Recipes' }] },
+  },
+  channel('acct_tube', 'youtube', 'Tube'),
+  channel('acct_chat', 'discord', 'Chat'),
+  channel('acct_other', 'youtube', 'Outside'),
+];
+const TEXTS = [{ id: 'txt_1', name: 'Opening', doc: { type: 'doc' }, channelCount: 0 }];
+
+interface Setup {
+  readonly group?: Partial<Group>;
+  readonly texts?: readonly unknown[];
+  readonly refuse?: { readonly code: string; readonly details: readonly unknown[] };
+}
+
+async function openPreset({ group = {}, texts = TEXTS, refuse }: Setup = {}) {
+  let stored: Group = { ...GROUP, ...group };
+  const writes: [string, unknown][] = [];
+  const write = async (request: Request, path: string) => {
+    const body = await request.json();
+    writes.push([path.replace('/v1/workspaces/ws_1/groups/grp_a/', ''), body]);
+    if (refuse !== undefined) {
+      return Response.json({ error: { ...refuse, message: '' } }, { status: 422 });
+    }
+    const [, channelId] = /channels\/([^/]+)\/settings$/.exec(path) ?? [];
+    stored =
+      channelId === undefined
+        ? { ...stored, savedTextId: body.savedTextId }
+        : {
+            ...stored,
+            channelSettings: [
+              ...stored.channelSettings.filter((entry) => entry.channelId !== channelId),
+              { channelId, settings: body.settings },
+            ],
+          };
+    return Response.json(stored);
+  };
+  const reads: Readonly<Record<string, () => unknown>> = {
+    '/v1/me': () => ME,
+    '/v1/workspaces/ws_1/groups': () => ({ items: [stored] }),
+    '/v1/workspaces/ws_1/channels': () => ({ items: CHANNELS }),
+    '/v1/workspaces/ws_1/saved-texts': () => ({ items: texts }),
+  };
+  const fetch = async (raw: Request | URL | string) => {
+    const request = raw as Request;
+    const path = new URL(request.url).pathname;
+    return request.method === 'GET' ? Response.json(reads[path]?.()) : await write(request, path);
+  };
+  const client = createApiClient({ baseUrl: 'http://kronaut.test', fetch });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ApiClientContext.Provider value={client}>
+        <GroupSettingsPage />
+        <Toaster dismissLabel="Dismiss" />
+      </ApiClientContext.Provider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Preset of group Launch' }));
+  return { dialog: within(await screen.findByRole('dialog')), writes };
+}
+
+type Dialog = Awaited<ReturnType<typeof openPreset>>['dialog'];
+
+async function pick(dialog: Dialog, name: string, value: string) {
+  const select = await dialog.findByRole<HTMLSelectElement>('combobox', { name });
+  await waitFor(() => expect(select.disabled).toBe(false));
+  fireEvent.change(select, { target: { value } });
+  await waitFor(() => expect(select.value).toBe(value));
+}
+
+describe('group preset dialog', () => {
+  it('picks and clears the starter text', async () => {
+    const { dialog, writes } = await openPreset();
+    await pick(dialog, 'Starter text', 'txt_1');
+    await pick(dialog, 'Starter text', '');
+    expect(writes).toEqual([
+      ['saved-text', { savedTextId: 'txt_1' }],
+      ['saved-text', { savedTextId: null }],
+    ]);
+  });
+
+  it('points to saved texts while there are none', async () => {
+    const { dialog } = await openPreset({ texts: [] });
+    expect(await dialog.findByText('Add a text under Saved texts first.')).toBeDefined();
+  });
+
+  it('says when the picked text is gone', async () => {
+    const details = [{ path: 'body.savedTextId', code: 'not_found' }];
+    const { dialog } = await openPreset({ refuse: { code: 'unprocessable', details } });
+    const select = await dialog.findByRole('combobox', { name: 'Starter text' });
+    fireEvent.change(select, { target: { value: 'txt_1' } });
+    expect(
+      await screen.findByText('This saved text no longer exists. Choose another one.'),
+    ).toBeDefined();
+  });
+
+  it('offers settings only for member channels that have some', async () => {
+    const { dialog } = await openPreset();
+    expect(await dialog.findByRole('group', { name: 'Pins' })).toBeDefined();
+    expect(dialog.getAllByRole('group').length).toBe(3);
+    expect(dialog.queryByRole('group', { name: 'Outside' })).toBeNull();
+  });
+
+  it('changes one setting and keeps the channel’s others', async () => {
+    const { dialog, writes } = await openPreset();
+    await pick(dialog, 'Board', '42');
+    await pick(dialog, 'Visibility', 'unlisted');
+    await pick(dialog, 'Audience', 'not_kids');
+    await pick(dialog, 'Visibility', '');
+    expect(writes).toEqual([
+      ['channels/acct_pins/settings', { settings: { boardId: '42' } }],
+      ['channels/acct_tube/settings', { settings: { privacy: 'unlisted' } }],
+      ['channels/acct_tube/settings', { settings: { privacy: 'unlisted', madeForKids: false } }],
+      ['channels/acct_tube/settings', { settings: { madeForKids: false } }],
+    ]);
+  });
+
+  it('turns a Discord switch on and off', async () => {
+    const { dialog, writes } = await openPreset();
+    const silent = () => dialog.findByRole('switch', { name: 'Send without notifications' });
+    fireEvent.click(await silent());
+    await waitFor(async () => expect((await silent()).getAttribute('aria-checked')).toBe('true'));
+    await waitFor(async () => expect((await silent()).hasAttribute('disabled')).toBe(false));
+    fireEvent.click(await silent());
+    await waitFor(() => expect(writes.length).toBe(2));
+    expect(writes.map(([, body]) => body)).toEqual([
+      { settings: { silent: true } },
+      { settings: {} },
+    ]);
+  });
+
+  it('says when no channel in the group has settings', async () => {
+    const { dialog } = await openPreset({ group: { channelIds: ['acct_sky'] } });
+    expect(await dialog.findByText('No channel in this group has settings to save.')).toBeDefined();
+  });
+});

@@ -8032,7 +8032,7 @@
     },
     "/v1/workspaces/{workspaceId}/groups": {
       "get": {
-        "description": "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. Groups never grant access.",
+        "description": "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. savedTextId is the saved text a new post for the group starts with, and channelSettings the network settings it starts with. Groups never grant access.",
         "operationId": "groups.list",
         "parameters": [
           {
@@ -8061,17 +8061,48 @@
                             },
                             "type": "array"
                           },
+                          "channelSettings": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "channelId": {
+                                  "type": "string"
+                                },
+                                "settings": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "channelId",
+                                "settings"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "string"
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "savedTextId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "id",
                           "name",
-                          "channelIds"
+                          "channelIds",
+                          "savedTextId",
+                          "channelSettings"
                         ],
                         "type": "object"
                       },
@@ -8171,17 +8202,48 @@
                       },
                       "type": "array"
                     },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "channelIds"
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
                   ],
                   "type": "object"
                 }
@@ -8339,17 +8401,48 @@
                       },
                       "type": "array"
                     },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "channelIds"
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
                   ],
                   "type": "object"
                 }
@@ -8512,6 +8605,306 @@
           }
         ],
         "summary": "Add a channel to an account group",
+        "tags": [
+          "groups"
+        ],
+        "x-kronaut-action": "groups:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/groups/{groupId}/channels/{channelId}/settings": {
+      "put": {
+        "description": "The network settings a new post for the group starts with on this channel; they replace the stored ones, and null or {} clears them. Only settings that suit every post are taken: Pinterest boardId, YouTube privacy and madeForKids, Discord silent and pingEveryone. Any other setting is 422 unsupported. A channel outside the group is 404, and removing a channel drops its settings. Existing posts are not changed. Owners and admins only.",
+        "operationId": "groups.set_channel_settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "settings": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "settings"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "channelIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Set a channel's settings in an account group",
+        "tags": [
+          "groups"
+        ],
+        "x-kronaut-action": "groups:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/groups/{groupId}/saved-text": {
+      "put": {
+        "description": "A saved text that a new post for the group starts with, or null for none. An unknown saved text is 422 not_found. Existing posts are not changed. Owners and admins only.",
+        "operationId": "groups.set_saved_text",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "savedTextId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "savedTextId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "channelIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Set an account group's starter text",
         "tags": [
           "groups"
         ],

@@ -40,6 +40,8 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | brand | značka | značka | A client or brand that groups channels; it can have its own approval rules. |
 | archive / restore (a brand) | archivovať / obnoviť | archivovat / obnovit | An archived brand stays in history but can't take channels. |
 | group | skupina (2–4 skupiny, 5+ skupín) | skupina (2–4 skupiny, 5+ skupin) | A saved set of channels the composer adds at once. It never grants access; not a brand. |
+| preset | predvoľba (2–4 predvoľby, 5+ predvolieb) | předvolba (2–4 předvolby, 5+ předvoleb) | A group's starter text and channel settings for new posts. Not "šablóna", which is a template. |
+| starter text | úvodný text | úvodní text | The saved text a new post for a group starts with. |
 
 ## Style
 

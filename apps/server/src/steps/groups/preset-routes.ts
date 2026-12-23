@@ -1,0 +1,65 @@
+import { defineRoute } from '@kronaut/contract';
+import * as z from 'zod';
+import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import type { ProviderRegistry } from '../../base/providers/providers.ts';
+import {
+  GroupParams,
+  GroupSchema,
+  groupDto,
+  groupRef,
+  MEMBER_PATH,
+  MemberParams,
+  memberRef,
+  PATH,
+} from './dto.ts';
+import { setChannelSettings, setSavedText } from './presets.ts';
+
+const savedTextRoute = defineRoute({
+  id: 'groups.set_saved_text',
+  method: 'PUT',
+  path: `${PATH}/:groupId/saved-text`,
+  auth: 'session',
+  action: 'groups:write',
+  params: GroupParams,
+  body: z.strictObject({ savedTextId: z.string().nullable() }),
+  response: GroupSchema,
+  idempotency: true,
+  summary: "Set an account group's starter text",
+  description:
+    'A saved text that a new post for the group starts with, or null for none. An unknown saved text is 422 not_found. Existing posts are not changed. Owners and admins only.',
+  tags: ['groups'],
+});
+
+const channelSettingsRoute = defineRoute({
+  id: 'groups.set_channel_settings',
+  method: 'PUT',
+  path: `${MEMBER_PATH}/settings`,
+  auth: 'session',
+  action: 'groups:write',
+  params: MemberParams,
+  body: z.strictObject({ settings: z.record(z.string(), z.unknown()).nullable() }),
+  response: GroupSchema,
+  idempotency: true,
+  summary: "Set a channel's settings in an account group",
+  description:
+    'The network settings a new post for the group starts with on this channel; they replace the stored ones, and null or {} clears them. Only settings that suit every post are taken: Pinterest boardId, YouTube privacy and madeForKids, Discord silent and pingEveryone. Any other setting is 422 unsupported. A channel outside the group is 404, and removing a channel drops its settings. Existing posts are not changed. Owners and admins only.',
+  tags: ['groups'],
+});
+
+export function presetRoutes(providers: ProviderRegistry): BoundRoute[] {
+  return [
+    bindRoute(savedTextRoute, async ({ params, body }, ctx) => {
+      const ref = groupRef(params);
+      ctx.authorize('groups:write', { workspaceId: ref.workspaceId });
+      const row = await ctx.tenant((trx) => setSavedText(trx, ctx, ref, body.savedTextId));
+      return { body: groupDto(row) };
+    }),
+    bindRoute(channelSettingsRoute, async ({ params, body }, ctx) => {
+      const ref = memberRef(params);
+      ctx.authorize('groups:write', { workspaceId: ref.workspaceId });
+      const change = { ref, providers, settings: body.settings ?? {} };
+      const row = await ctx.tenant((trx) => setChannelSettings(trx, ctx, change));
+      return { body: groupDto(row) };
+    }),
+  ];
+}

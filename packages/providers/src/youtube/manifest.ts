@@ -70,6 +70,7 @@ export const youtubeManifest: ProviderManifest<YoutubeSettings> = {
   ],
   settings: youtubeSettings,
   requiredSettings: ['title'],
+  presetSettings: ['privacy', 'madeForKids'],
   cost: { model: 'free' },
   verify: { mode: 'status_by_ref', windowMs: 6 * HOUR_MS },
   rateLimits: [

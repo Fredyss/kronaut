@@ -2516,8 +2516,15 @@ export type GroupsListResponses = {
     200: {
         items: Array<{
             channelIds: Array<string>;
+            channelSettings: Array<{
+                channelId: string;
+                settings: {
+                    [key: string]: unknown;
+                };
+            }>;
             id: string;
             name: string;
+            savedTextId: string | null;
         }>;
     };
 };
@@ -2553,8 +2560,15 @@ export type GroupsCreateResponses = {
      */
     201: {
         channelIds: Array<string>;
+        channelSettings: Array<{
+            channelId: string;
+            settings: {
+                [key: string]: unknown;
+            };
+        }>;
         id: string;
         name: string;
+        savedTextId: string | null;
     };
 };
 
@@ -2621,8 +2635,15 @@ export type GroupsUpdateResponses = {
      */
     200: {
         channelIds: Array<string>;
+        channelSettings: Array<{
+            channelId: string;
+            settings: {
+                [key: string]: unknown;
+            };
+        }>;
         id: string;
         name: string;
+        savedTextId: string | null;
     };
 };
 
@@ -2691,6 +2712,97 @@ export type GroupsAddChannelResponses = {
 };
 
 export type GroupsAddChannelResponse = GroupsAddChannelResponses[keyof GroupsAddChannelResponses];
+
+export type GroupsSetChannelSettingsData = {
+    body: {
+        settings: {
+            [key: string]: unknown;
+        } | null;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        groupId: string;
+        channelId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/groups/{groupId}/channels/{channelId}/settings';
+};
+
+export type GroupsSetChannelSettingsErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GroupsSetChannelSettingsError = GroupsSetChannelSettingsErrors[keyof GroupsSetChannelSettingsErrors];
+
+export type GroupsSetChannelSettingsResponses = {
+    /**
+     * OK
+     */
+    200: {
+        channelIds: Array<string>;
+        channelSettings: Array<{
+            channelId: string;
+            settings: {
+                [key: string]: unknown;
+            };
+        }>;
+        id: string;
+        name: string;
+        savedTextId: string | null;
+    };
+};
+
+export type GroupsSetChannelSettingsResponse = GroupsSetChannelSettingsResponses[keyof GroupsSetChannelSettingsResponses];
+
+export type GroupsSetSavedTextData = {
+    body: {
+        savedTextId: string | null;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        groupId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/groups/{groupId}/saved-text';
+};
+
+export type GroupsSetSavedTextErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GroupsSetSavedTextError = GroupsSetSavedTextErrors[keyof GroupsSetSavedTextErrors];
+
+export type GroupsSetSavedTextResponses = {
+    /**
+     * OK
+     */
+    200: {
+        channelIds: Array<string>;
+        channelSettings: Array<{
+            channelId: string;
+            settings: {
+                [key: string]: unknown;
+            };
+        }>;
+        id: string;
+        name: string;
+        savedTextId: string | null;
+    };
+};
+
+export type GroupsSetSavedTextResponse = GroupsSetSavedTextResponses[keyof GroupsSetSavedTextResponses];
 
 export type LinkShortenerRemoveData = {
     body?: never;

@@ -1,31 +1,24 @@
 import { defineRoute } from '@kronaut/contract';
-import { encodePublicId } from '@kronaut/core';
 import * as z from 'zod';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
-import { addMember, type MemberRef, removeMember } from './members.ts';
+import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import {
-  createGroup,
-  deleteGroup,
-  type GroupRow,
-  listGroups,
-  NAME_MAX,
-  renameGroup,
-} from './store.ts';
+  GroupParams,
+  GroupSchema,
+  groupDto,
+  groupRef,
+  MEMBER_PATH,
+  MemberParams,
+  memberRef,
+  PATH,
+  WorkspaceParams,
+} from './dto.ts';
+import { addMember, removeMember } from './members.ts';
+import { presetRoutes } from './preset-routes.ts';
+import { createGroup, deleteGroup, listGroups, NAME_MAX, renameGroup } from './store.ts';
 
-const PATH = '/v1/workspaces/:workspaceId/groups';
-const MEMBER_PATH = `${PATH}/:groupId/channels/:channelId`;
-
-const WorkspaceParams = z.object({ workspaceId: z.string() });
-const GroupParams = z.object({ workspaceId: z.string(), groupId: z.string() });
-const MemberParams = GroupParams.extend({ channelId: z.string() });
 const NameBody = z.strictObject({ name: z.string() });
-
-const GroupSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  channelIds: z.array(z.string()),
-});
 
 const groupListRoute = defineRoute({
   id: 'groups.list',
@@ -37,7 +30,7 @@ const groupListRoute = defineRoute({
   response: z.object({ items: z.array(GroupSchema) }),
   summary: 'List account groups',
   description:
-    "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. Groups never grant access.",
+    "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. savedTextId is the saved text a new post for the group starts with, and channelSettings the network settings it starts with. Groups never grant access.",
   tags: ['groups'],
 });
 
@@ -120,25 +113,6 @@ const memberRemoveRoute = defineRoute({
   tags: ['groups'],
 });
 
-function groupDto(row: GroupRow) {
-  return GroupSchema.parse({
-    id: encodePublicId('group', row.id),
-    name: row.name,
-    channelIds: row.channel_ids.map((id) => encodePublicId('socialAccount', id)),
-  });
-}
-
-function groupRef(params: z.output<typeof GroupParams>) {
-  return {
-    workspaceId: pathId('workspace', params.workspaceId),
-    groupId: pathId('group', params.groupId),
-  };
-}
-
-function memberRef(params: z.output<typeof MemberParams>): MemberRef {
-  return { ...groupRef(params), accountId: pathId('socialAccount', params.channelId) };
-}
-
 function memberRoutes(): BoundRoute[] {
   return [
     bindRoute(memberAddRoute, async ({ params }, ctx) => {
@@ -156,7 +130,7 @@ function memberRoutes(): BoundRoute[] {
   ];
 }
 
-export function groupRoutes(): BoundRoute[] {
+export function groupRoutes({ providers }: { readonly providers: ProviderRegistry }): BoundRoute[] {
   return [
     bindRoute(groupListRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
@@ -183,5 +157,6 @@ export function groupRoutes(): BoundRoute[] {
       return { body: undefined };
     }),
     ...memberRoutes(),
+    ...presetRoutes(providers),
   ];
 }

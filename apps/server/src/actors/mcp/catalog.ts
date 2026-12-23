@@ -61,7 +61,8 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   },
   {
     name: 'list_account_groups',
-    description: 'The account groups and the channels in each.',
+    description:
+      'The account groups and the channels in each, with the preset a new post for the group starts from: savedTextId is the id of a text in get_brand_context, and channelSettings holds the settings for each channel that has some.',
     route: 'groups.list',
     keyed: 'none',
     readOnly: true,
