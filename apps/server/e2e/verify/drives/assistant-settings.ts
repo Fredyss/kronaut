@@ -1,4 +1,5 @@
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
+import * as systemEn from '@kronaut/i18n/system/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { type Drive, url } from './support.ts';
 
@@ -35,6 +36,16 @@ export const assistantSettings: Drive = {
         await page.reload();
         await turnOff(page).click();
         await expect(turnOn(page)).toBeVisible();
+      },
+    },
+    {
+      name: "See the month's spending on the System page",
+      run: async (page, ctx) => {
+        await page.goto(url(ctx, '/settings/system'));
+        const card = page.getByRole('region', { name: systemEn.system_assistant_title({}) });
+        await card.scrollIntoViewIfNeeded();
+        await expect(card).toContainText('claude-sonnet-5-6');
+        await expect(card).toContainText('$0.00 of $10.00');
       },
     },
   ],

@@ -680,6 +680,14 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - **Pinterest.** See App registration and Access tiers above (P2, P9). Caveat: `trial_access` (ADR-0074).
 - **YouTube.** Create a Google Cloud project and enable YouTube Data API v3. **Google Auth platform** → **Branding** → **Get Started**: app information, **Audience** (External), contact information, **Create**; scopes under **Data Access** → "Add or Remove Scopes". **Clients** → **Create Client** → **Web application** → authorized redirect URI → **Create**; the client ID and secret belong to that client. **Publish app** under Audience moves it to production. Caveats: `test_mode_token_expiry` (External in Testing gives refresh tokens that expire after 7 days, and at most 100 test users) and `app_review` (an unverified app is capped at 100 new users). The quota is free, so `paid_usage` doesn't apply. Sources: https://developers.google.com/youtube/v3/getting-started, https://developers.google.com/workspace/guides/configure-oauth-consent, https://support.google.com/cloud/answer/15549945, https://support.google.com/cloud/answer/7454865, https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
 
+**Anthropic, the built-in assistant's AI company** (Claude Messages API, `api.anthropic.com`; checked 2026-12-23 against the official docs linked below)
+
+- **Prices** per million tokens, in and out: Opus 5.6 $4 and $20, Sonnet 5.6 $2 and $10, Haiku 5.5 $0.10 and $0.50 for prompts up to 100,000 tokens, above that $0.50 and $2.50 (AN1, AN2). Kronaut's prompts stay below that line. The prices live in `actors/assistant/model/prices.ts`; a change there needs a new check here.
+- **Images:** ⌈width / 28⌉ × ⌈height / 28⌉ tokens; JPEG, PNG, GIF and WebP (AN3).
+- **Structured output:** the API doesn't enforce text lengths. An answer can stop with `schema_enforcement_failed`, `refusal` or `max_tokens`, so the stop reason is read before the answer (AN4).
+- **Refusals** are a normal HTTP 200, and one partway through is billed (AN5).
+- **How long data is kept:** the docs say conversation content isn't kept by default, except for Covered Models, which include Opus 5.6: 30 days. Content flagged by their safety checks may be kept up to 2 years. Retained data isn't used for training without permission (AN6).
+
 ## Sources
 
 - U1 https://github.com/nodejs/undici/blob/main/docs/docs/api/DiagnosticsChannel.md
@@ -897,3 +905,9 @@ Pinterest section verified 2026-11-17 (P1–P7); video and carousel Pins verifie
 - TG2 https://core.telegram.org/bots/faq
 - TG3 https://core.telegram.org/api/links
 - TG4 https://core.telegram.org/api/errors
+- AN1 https://platform.claude.com/docs/en/models/overview
+- AN2 https://platform.claude.com/docs/en/about-claude/pricing
+- AN3 https://platform.claude.com/docs/en/build-with-claude/vision
+- AN4 https://platform.claude.com/docs/en/build-with-claude/structured-outputs/later-models
+- AN5 https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback
+- AN6 https://platform.claude.com/docs/en/manage-claude/api-and-data-retention

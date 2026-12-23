@@ -9,6 +9,7 @@ import { sql } from 'kysely';
 import { type Logger, pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { expect } from 'vitest';
+import type { AssistantSetup } from '../../actors/assistant/setup.ts';
 import { createMediaSigner, type MediaSigner } from '../../actors/media/access.ts';
 import { createStaging, type Staging } from '../../actors/media/staging.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from '../../api-routes.ts';
@@ -58,7 +59,7 @@ export interface TestInstanceOptions {
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
   readonly mailer?: Mailer | null;
-  readonly assistantConfigured?: boolean;
+  readonly assistant?: AssistantSetup;
 }
 
 export interface TestInstance {
@@ -91,7 +92,7 @@ export function createTestInstance({
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
   mailer = null,
-  assistantConfigured,
+  assistant,
 }: TestInstanceOptions): TestInstance {
   const deps: HttpDeps = {
     db,
@@ -113,7 +114,7 @@ export function createTestInstance({
     ...{ store, signer, staging, keyring, providers, cronTasks, feedHttp, shortenerHttp },
     metadataHttp,
     mailer,
-    assistantConfigured,
+    assistant,
   });
   return { app: createHttpApp(deps, routes), deps, routes };
 }
@@ -185,6 +186,7 @@ export interface TestGrant {
   readonly sponsorUserId: string;
   readonly scopes: readonly string[];
   readonly restricted?: boolean;
+  readonly signedIn?: boolean;
 }
 
 export function randomGrantToken(): string {
@@ -195,17 +197,26 @@ export function grantKeyId(token: string): string {
   return token.split('_')[1] ?? '';
 }
 
+async function registerTestClient(trx: TenantDb): Promise<string> {
+  const { rows } = await sql<{ id: string }>`
+    select oauth_client_register(${randomUUID()}, 'Agent', array['http://localhost/']) as id
+  `.execute(trx);
+  return rows[0]?.id ?? '';
+}
+
 export async function insertTestGrant(
   trx: TenantDb,
   key: Uint8Array,
   token: string,
   grant: TestGrant,
 ): Promise<string> {
+  const client = grant.signedIn === true ? await registerTestClient(trx) : null;
   const { id } = await trx
     .insertInto('access_grants')
     .values({
       workspace_id: grant.workspaceId,
-      kind: 'api_key',
+      kind: client === null ? 'api_key' : 'oauth',
+      oauth_client_id: client,
       name: 'Agent',
       sponsor_user_id: grant.sponsorUserId,
       scopes: [...grant.scopes],
@@ -218,7 +229,8 @@ export async function insertTestGrant(
     .values({
       workspace_id: grant.workspaceId,
       grant_id: id,
-      kind: 'key',
+      kind: client === null ? 'key' : 'access',
+      expires_at: client === null ? null : sql<Date>`now() + interval '1 hour'`,
       key_id: grantKeyId(token),
       token_hash: hashGrantToken(key, token),
       hash_key_version: 1,

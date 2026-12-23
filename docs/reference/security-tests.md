@@ -50,7 +50,13 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `SEC-05 grant_token_once` (an API key's token appears only in the create response; only its HMAC is stored, nothing reaches a listing, an audit event or `idempotency_keys`, and the audit event holds no name)
 - **Prompt injection:**
   - `INJ-01 injection_corpus` (draft only; planted links flagged)
+    - For the built-in assistant, a fake model that obeys every planted order: through recent posts, a text to rewrite, a channel's name and signature, and the brand's name and website. Text in an image can only be tested as an answer that obeyed it. An order in invisible characters never reaches the model.
   - `INJ-02 mcp_untrusted_envelope`
+- **Built-in assistant (ADR-0099):**
+  - `AI-01 assistant_session_only` (an API key and an OAuth grant are refused on every assistant route, whatever their scopes)
+  - `AI-02 assistant_one_brand_only_readable` (no request to the model holds data of a second brand or workspace, or anything the asking member can't read)
+  - `AI-03 assistant_cap_under_race` (twenty requests at once make only as many calls as the cap has room for; a lost connection, a stopped server or a late answer never lowers the month's sum)
+  - `AI-04 assistant_rights_after_call` (a member who lost the workspace, the role, the channel or the session during the call gets no answer, nor does one from a resend)
 - **Network and files:**
   - `NET-01 ssrf_suite`
   - `NET-02 media_import_url_private` (a link to a private or loopback address fails as `url_blocked` with nothing fetched)

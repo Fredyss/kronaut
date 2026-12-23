@@ -41,6 +41,10 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'provider_apps.register': 'provider_app.registered',
     'provider_apps.replace_secret': 'provider_app.secret_replaced',
   },
+  'actors/assistant/asking.db.test.ts': {
+    'assistant.propose': 'assistant.asked',
+    'assistant.rewrite': 'assistant.asked',
+  },
   'actors/assistant/assistant.db.test.ts': {
     'assistant.update': 'assistant.enabled',
   },

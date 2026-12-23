@@ -1,7 +1,7 @@
 import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
 import type { AssistantConfig } from '../../base/config/config.ts';
-import { assistantReady } from './ready.ts';
+import { setUpAssistant } from './setup.ts';
 
 const KEY = 'sk-CANARY-assistant-4f1b';
 const FULL: AssistantConfig = { apiKey: KEY, model: 'claude-sonnet-5-6', monthlyCapUsd: 50 };
@@ -9,10 +9,10 @@ const FULL: AssistantConfig = { apiKey: KEY, model: 'claude-sonnet-5-6', monthly
 function ready(config: AssistantConfig | null) {
   const lines: string[] = [];
   const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
-  return { ready: assistantReady(config, logger), log: lines.join('') };
+  return { ready: setUpAssistant(config, logger) !== null, log: lines.join('') };
 }
 
-describe('assistantReady', () => {
+describe('setUpAssistant', () => {
   it('is off and quiet without a key', () => {
     expect(ready(null)).toEqual({ ready: false, log: '' });
   });

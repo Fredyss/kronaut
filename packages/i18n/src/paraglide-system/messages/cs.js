@@ -7,6 +7,13 @@
 /** @typedef {{}} System_Api_TitleInputs */
 /** @typedef {{ version: NonNullable<unknown> }} System_Api_VersionInputs */
 /** @typedef {{}} System_Api_WarnInputs */
+/** @typedef {{}} System_Assistant_Cap_NearInputs */
+/** @typedef {{}} System_Assistant_Cap_ReachedInputs */
+/** @typedef {{}} System_Assistant_CountingInputs */
+/** @typedef {{}} System_Assistant_No_CapInputs */
+/** @typedef {{ month: NonNullable<unknown>, spent: NonNullable<unknown> }} System_Assistant_Spent_No_CapInputs */
+/** @typedef {{ month: NonNullable<unknown>, spent: NonNullable<unknown>, cap: NonNullable<unknown> }} System_Assistant_Spent_Of_CapInputs */
+/** @typedef {{}} System_Assistant_TitleInputs */
 /** @typedef {{ duration: NonNullable<unknown> }} System_Cron_DurationInputs */
 /** @typedef {{}} System_Cron_FailedInputs */
 /** @typedef {{ when: NonNullable<unknown> }} System_Cron_Last_RunInputs */
@@ -153,6 +160,34 @@ export const system_api_version = /** @type {(inputs: System_Api_VersionInputs) 
 
 export const system_api_warn = /** @type {(inputs: System_Api_WarnInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Brzy aktualizujte`)
+};
+
+export const system_assistant_cap_near = /** @type {(inputs: System_Assistant_Cap_NearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Utraceno přes 80 % limitu`)
+};
+
+export const system_assistant_cap_reached = /** @type {(inputs: System_Assistant_Cap_ReachedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Limit je vyčerpaný`)
+};
+
+export const system_assistant_counting = /** @type {(inputs: System_Assistant_CountingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`U probíhajících volání se počítá nejvyšší možná cena. Měsíc se řídí časem UTC.`)
+};
+
+export const system_assistant_no_cap = /** @type {(inputs: System_Assistant_No_CapInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez limitu výdajů`)
+};
+
+export const system_assistant_spent_no_cap = /** @type {(inputs: System_Assistant_Spent_No_CapInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Utraceno za ${i?.month}: ${i?.spent}`)
+};
+
+export const system_assistant_spent_of_cap = /** @type {(inputs: System_Assistant_Spent_Of_CapInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Utraceno za ${i?.month}: ${i?.spent} z ${i?.cap}`)
+};
+
+export const system_assistant_title = /** @type {(inputs: System_Assistant_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vestavěný asistent`)
 };
 
 export const system_cron_duration = /** @type {(inputs: System_Cron_DurationInputs) => LocalizedString} */ (i) => {

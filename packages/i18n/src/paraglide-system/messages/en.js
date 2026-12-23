@@ -7,6 +7,13 @@
 /** @typedef {{}} System_Api_TitleInputs */
 /** @typedef {{ version: NonNullable<unknown> }} System_Api_VersionInputs */
 /** @typedef {{}} System_Api_WarnInputs */
+/** @typedef {{}} System_Assistant_Cap_NearInputs */
+/** @typedef {{}} System_Assistant_Cap_ReachedInputs */
+/** @typedef {{}} System_Assistant_CountingInputs */
+/** @typedef {{}} System_Assistant_No_CapInputs */
+/** @typedef {{ month: NonNullable<unknown>, spent: NonNullable<unknown> }} System_Assistant_Spent_No_CapInputs */
+/** @typedef {{ month: NonNullable<unknown>, spent: NonNullable<unknown>, cap: NonNullable<unknown> }} System_Assistant_Spent_Of_CapInputs */
+/** @typedef {{}} System_Assistant_TitleInputs */
 /** @typedef {{ duration: NonNullable<unknown> }} System_Cron_DurationInputs */
 /** @typedef {{}} System_Cron_FailedInputs */
 /** @typedef {{ when: NonNullable<unknown> }} System_Cron_Last_RunInputs */
@@ -151,6 +158,34 @@ export const system_api_version = /** @type {(inputs: System_Api_VersionInputs) 
 
 export const system_api_warn = /** @type {(inputs: System_Api_WarnInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Upgrade soon`)
+};
+
+export const system_assistant_cap_near = /** @type {(inputs: System_Assistant_Cap_NearInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Over 80% of the cap used`)
+};
+
+export const system_assistant_cap_reached = /** @type {(inputs: System_Assistant_Cap_ReachedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cap reached`)
+};
+
+export const system_assistant_counting = /** @type {(inputs: System_Assistant_CountingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Counts the largest possible cost of calls still running. Months follow UTC.`)
+};
+
+export const system_assistant_no_cap = /** @type {(inputs: System_Assistant_No_CapInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No spending cap`)
+};
+
+export const system_assistant_spent_no_cap = /** @type {(inputs: System_Assistant_Spent_No_CapInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Spent in ${i?.month}: ${i?.spent}`)
+};
+
+export const system_assistant_spent_of_cap = /** @type {(inputs: System_Assistant_Spent_Of_CapInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Spent in ${i?.month}: ${i?.spent} of ${i?.cap}`)
+};
+
+export const system_assistant_title = /** @type {(inputs: System_Assistant_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Built-in assistant`)
 };
 
 export const system_cron_duration = /** @type {(inputs: System_Cron_DurationInputs) => LocalizedString} */ (i) => {

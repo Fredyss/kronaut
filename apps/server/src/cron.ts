@@ -4,6 +4,7 @@ import { type CronItem, type ParsedCronItem, parseCronItems, type TaskList } fro
 import type { Logger } from 'pino';
 import { refreshCapabilities } from './access/channels/capabilities-refresh.ts';
 import { purgeDisconnectedCredentials } from './access/channels/retention.ts';
+import { purgeAssistantRuns } from './actors/assistant/runs/retention.ts';
 import { fillEvergreen } from './actors/evergreen/fill.ts';
 import { collectMedia, type MediaGcDeps } from './actors/media/gc.ts';
 import { feedCheckTask } from './actors/rss-feeds/check.ts';
@@ -48,6 +49,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     identifier: CRON_TASKS.apiVersionSunset,
     match: '7 5 * * *',
     options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
+  },
+  {
+    task: CRON_TASKS.assistantRetention,
+    identifier: CRON_TASKS.assistantRetention,
+    match: '*/5 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: 1 },
   },
   {
     task: CRON_TASKS.auditMaintenance,
@@ -216,11 +223,12 @@ export function cronTaskList(
         checkApiVersionSunsets(sweeps.providers, logger, sweeps.now()),
       );
     },
-    [CRON_TASKS.auditMaintenance]: async () => {
-      await recordCronRun(db, CRON_TASKS.auditMaintenance, () =>
-        maintainAuditPartitions(db, logger),
-      );
-    },
+    [CRON_TASKS.assistantRetention]: recorded(db, CRON_TASKS.assistantRetention, () =>
+      purgeAssistantRuns(sweeps),
+    ),
+    [CRON_TASKS.auditMaintenance]: recorded(db, CRON_TASKS.auditMaintenance, () =>
+      maintainAuditPartitions(db, logger),
+    ),
     [CRON_TASKS.credentialRefresh]: async () => {
       await recordCronRun(db, CRON_TASKS.credentialRefresh, () => refreshExpiring(sweeps));
     },

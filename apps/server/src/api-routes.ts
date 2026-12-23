@@ -4,11 +4,15 @@ import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
 import type { MediaStore } from '@kronaut/media';
 import { channelRoutes } from './access/channels/routes.ts';
+import type { AskDeps } from './actors/assistant/ask.ts';
+import { askingRoutes } from './actors/assistant/asking-routes.ts';
 import { assistantRoutes } from './actors/assistant/routes.ts';
+import { createRuns } from './actors/assistant/runs/runs.ts';
+import type { AssistantSetup } from './actors/assistant/setup.ts';
 import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
 import { mcpRoutes } from './actors/mcp/routes.ts';
-import type { MediaSigner } from './actors/media/access.ts';
+import { type MediaSigner, readReadyMedia } from './actors/media/access.ts';
 import { importRoutes } from './actors/media/import/import-routes.ts';
 import { libraryRoutes } from './actors/media/library/library-routes.ts';
 import { assetPreviews } from './actors/media/preview.ts';
@@ -78,7 +82,7 @@ export interface ApiRouteDeps {
   readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
   readonly mailer?: Mailer | null | undefined;
-  readonly assistantConfigured?: boolean | undefined;
+  readonly assistant?: AssistantSetup | null | undefined;
 }
 
 interface ReviewRouteDeps {
@@ -96,14 +100,37 @@ function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
   ];
 }
 
+type AssistantRouteDeps = Pick<ApiRouteDeps, 'http' | 'store' | 'providers' | 'assistant'>;
+
+function assistantDeps({ http, store, providers, assistant }: AssistantRouteDeps): AskDeps | null {
+  if (assistant === null || assistant === undefined) return null;
+  const { db, clock, logger } = http;
+  const { model, monthlyCapUsd } = assistant;
+  return {
+    ...assistant,
+    db,
+    clock,
+    providers,
+    sessionKey: http.keys.session,
+    runs: createRuns({ clock, logger, model: model.name, monthlyCapUsd }),
+    readImage: readReadyMedia({ db, store }),
+  };
+}
+
 function instanceRoutes({
   http,
   providers,
   cronTasks,
-}: Pick<ApiRouteDeps, 'http' | 'providers' | 'cronTasks'>) {
+  asking,
+}: Pick<ApiRouteDeps, 'http' | 'providers' | 'cronTasks'> & { readonly asking: AskDeps | null }) {
   const instanceAdmins = http.instanceAdmins ?? [];
   return [
-    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins }),
+    ...systemStatusRoutes({
+      providers,
+      cronTasks,
+      instanceAdmins,
+      assistantMonth: asking?.runs.monthStatus,
+    }),
     ...systemProviderAppRoutes({ providers, instanceAdmins, publicBaseUrl: http.publicBaseUrl }),
   ];
 }
@@ -130,10 +157,11 @@ export function apiRoutes({
   shortenerHttp,
   metadataHttp,
   mailer = null,
-  assistantConfigured = false,
+  assistant = null,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
   const auth = { ...http, keyring };
+  const asking = assistantDeps({ http, store, providers, assistant });
   const routes = [
     ...systemRoutes(http),
     ...authRoutes(auth),
@@ -169,9 +197,10 @@ export function apiRoutes({
     ...standingApprovalRoutes({ providers }),
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
-    ...assistantRoutes({ configured: assistantConfigured }),
+    ...assistantRoutes({ configured: assistant !== null }),
+    ...askingRoutes(asking),
     ...webhookRoutes({ keyring }),
-    ...instanceRoutes({ http, providers, cronTasks }),
+    ...instanceRoutes({ http, providers, cronTasks, asking }),
     ...channelRoutes({
       db: http.db,
       keys: http.keys,

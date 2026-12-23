@@ -86,6 +86,7 @@ const SYSTEM_STATUS = {
   slo: { day: WINDOW, week: WINDOW, targets: { duplicates: 0, onTimePct: 99, unconfirmedPct: 1 } },
   cron: [],
   incidents: [],
+  assistant: null,
   apiVersions: [],
 };
 const ME = {

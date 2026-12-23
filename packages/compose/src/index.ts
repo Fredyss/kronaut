@@ -8,5 +8,6 @@ export * from './plain-text.ts';
 export * from './schema.ts';
 export * from './signature.ts';
 export * from './text.ts';
+export * from './unknown-references.ts';
 export * from './validate.ts';
 export * from './validate-settings.ts';

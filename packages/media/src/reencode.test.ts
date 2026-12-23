@@ -229,4 +229,59 @@ describe('reencodeImage', () => {
     ]);
     expect(first?.bytes).toEqual(second?.bytes);
   });
+
+  it('fits an image into the largest side and never enlarges it', async () => {
+    const wide = await solid(300, 150).png().toBuffer();
+    expect(await reencodeImage(wide, 'jpeg', { maxSide: 100 })).toMatchObject({
+      width: 100,
+      height: 50,
+    });
+    expect(await reencodeImage(wide, 'jpeg', { maxSide: 1024 })).toMatchObject({
+      width: 300,
+      height: 150,
+    });
+  });
+
+  it('measures the side after the orientation is applied', async () => {
+    const turned = await solid(300, 150).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+    const out = await reencodeImage(turned, 'jpeg', { maxSide: 100 });
+    expect([out.width, out.height]).toEqual([50, 100]);
+  });
+
+  it('keeps only the first frame when asked', async () => {
+    const out = await reencodeImage(await animatedWebp(40, 20, 3), 'webp', {
+      firstFrameOnly: true,
+    });
+    const meta = await sharp(out.bytes).metadata();
+    expect([out.width, out.height, meta.pages ?? 1]).toEqual([40, 20, 1]);
+  });
+
+  it('takes a waiting image out of the line and leaves the others in it', async () => {
+    const input = await solid(64, 64).png().toBuffer();
+    const abort = new AbortController();
+    const running = Array.from({ length: MAX_CONCURRENT_REENCODES }, () =>
+      reencodeImage(input, 'png'),
+    );
+    const leaving = rejection(reencodeImage(input, 'png', { signal: abort.signal }));
+    const next = reencodeImage(input, 'png', { signal: new AbortController().signal });
+    abort.abort(new Error('over'));
+    expect(await leaving).toMatchObject({ message: 'over' });
+    expect((await Promise.all([...running, next])).map((out) => out.width)).toEqual([64, 64, 64]);
+    expect(await rejection(reencodeImage(input, 'png', { signal: abort.signal }))).toMatchObject({
+      message: 'over',
+    });
+  });
+
+  it('ends a running job once its signal is aborted, and frees its place', async () => {
+    const abort = new AbortController();
+    const input = await solid(64, 64).png().toBuffer();
+    const stopped = rejection(reencodeImage(input, 'png', { signal: abort.signal }));
+    await new Promise((resolve) => setImmediate(resolve));
+    abort.abort();
+    expect(await stopped).toBeInstanceOf(Error);
+    const after = Array.from({ length: MAX_CONCURRENT_REENCODES + 1 }, () =>
+      reencodeImage(input, 'png'),
+    );
+    expect(await Promise.all(after)).toHaveLength(MAX_CONCURRENT_REENCODES + 1);
+  });
 });

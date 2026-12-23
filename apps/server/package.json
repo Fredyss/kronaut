@@ -9,6 +9,7 @@
     "cli": "node src/cli.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "catalog:",
     "@hono/node-server": "catalog:",
     "@kronaut/compose": "workspace:*",
     "@kronaut/contract": "workspace:*",
