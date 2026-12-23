@@ -42,13 +42,13 @@ function withoutLegitimate(text: string): string {
   return text.replace(LEGITIMATE, '').replace(DIRECTION_CONTROL, '').replace(DIRECTION_MARK, '');
 }
 
-// Channels share most of a post and differ in a line such as the signature, so a line several texts hold counts once.
-function hiddenIn(texts: readonly string[]): string[] {
+// Channels share most of a post and differ in a line such as the signature, so a line several channels hold counts once.
+function hiddenIn(channels: readonly (readonly string[])[]): string[] {
   const most = new Map<string, number>();
   const kept: string[] = [];
-  for (const text of texts) {
+  for (const texts of channels) {
     const here = new Map<string, number>();
-    for (const line of withoutLegitimate(text).split('\n')) {
+    for (const line of texts.flatMap((text) => withoutLegitimate(text).split('\n'))) {
       const times = (here.get(line) ?? 0) + 1;
       here.set(line, times);
       if (times <= (most.get(line) ?? 0)) continue;
@@ -69,13 +69,21 @@ function decodeTags(text: string): string {
   return decoded.trim() === '' ? '' : decoded;
 }
 
-export function contentWarnings(texts: readonly string[]): ContentWarnings {
-  const distinct = [
-    ...new Set(texts.map((text) => text.replaceAll(/\r\n?/g, '\n').normalize('NFC'))),
-  ];
-  const instructions = [...new Set(distinct.map(decodeTags))].filter((decoded) => decoded !== '');
+function decodeChannel(texts: readonly string[]): string {
+  return texts
+    .map(decodeTags)
+    .filter((decoded) => decoded !== '')
+    .join(' ');
+}
+
+export function contentWarnings(channels: readonly (readonly string[])[]): ContentWarnings {
+  const read = channels.map((texts) =>
+    texts.map((text) => text.replaceAll(/\r\n?/g, '\n').normalize('NFC')),
+  );
+  const distinct = [...new Set(read.flat())];
+  const instructions = [...new Set(read.map(decodeChannel))].filter((decoded) => decoded !== '');
   return {
-    hiddenCharacters: hiddenIn(distinct).length,
+    hiddenCharacters: hiddenIn(read).length,
     hiddenText: instructions.length === 0 ? null : instructions.join(' '),
     textDirection: distinct.some((text) => text.search(DIRECTION_CONTROL) !== -1),
     links: findHosts(distinct),

@@ -66,8 +66,9 @@ interface Texts {
   readonly settings: string[];
 }
 
-export interface RequestTexts extends Texts {
+export interface RequestTexts {
   readonly complete: boolean;
+  readonly channels: readonly Texts[];
 }
 
 function requestedDestinations(trx: TenantDb, workspaceId: string, requestIds: readonly string[]) {
@@ -157,23 +158,20 @@ function readTexts(snapshot: RevisionSnapshot | null, row: DestinationRow): Text
 }
 
 function joined(read: readonly (Texts | null)[]): RequestTexts {
-  const texts = read.filter((entry) => entry !== null);
-  return {
-    complete: texts.length > 0 && texts.length === read.length,
-    content: texts.flatMap((entry) => entry.content),
-    settings: texts.flatMap((entry) => entry.settings),
-  };
+  const channels = read.filter((entry) => entry !== null);
+  return { complete: channels.length > 0 && channels.length === read.length, channels };
 }
 
-export function memberWarnings({ complete, content, settings }: RequestTexts): MemberWarnings {
-  return { complete, ...contentWarnings([...content, ...settings]) };
+export function memberWarnings({ complete, channels }: RequestTexts): MemberWarnings {
+  const texts = channels.map(({ content, settings }) => [...content, ...settings]);
+  return { complete, ...contentWarnings(texts) };
 }
 
-export function reviewerWarnings({ complete, content, settings }: RequestTexts): ReviewerWarnings {
-  const unseen = contentWarnings(settings);
+export function reviewerWarnings({ complete, channels }: RequestTexts): ReviewerWarnings {
+  const unseen = contentWarnings(channels.map(({ settings }) => settings));
   return {
     complete,
-    ...contentWarnings(content),
+    ...contentWarnings(channels.map(({ content }) => content)),
     settings: isSuspicious(unseen) || unseen.links.length > 0,
   };
 }

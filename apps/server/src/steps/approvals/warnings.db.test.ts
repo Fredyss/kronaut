@@ -132,6 +132,20 @@ describe('warnings on an approval request', () => {
     expect(warnings?.links.map((link) => link.host)).toEqual(['podpis.sk']);
   });
 
+  it('keep a hidden instruction whole when a thread repeats a part of it', async () => {
+    const hidden = (text: string) =>
+      String.fromCodePoint(...[...Buffer.from(text)].map((code) => 0xe0000 + code));
+    const [first, ...rest] = ['do', ' not ', 'do'].map((part) => doc(`a${hidden(part)}`));
+    const warnings = await warningsOf({
+      items: [{ doc: first }, ...rest.map((part) => ({ role: 'thread', doc: part }))],
+      destinations: [
+        { accountId: accountA, publishType: 'post' },
+        { accountId: accountB, publishType: 'post' },
+      ],
+    });
+    expect(warnings).toMatchObject({ hiddenCharacters: 9, hiddenText: 'do  not  do' });
+  });
+
   it('count hidden text once when channels differ only in their signature', async () => {
     const [first, second] = [await savedText('Podpis A'), await savedText('Podpis B')];
     await sign(first.id);
