@@ -7,11 +7,17 @@ import * as cs from '#paraglide-calendar/messages/cs.js';
 import * as sk from '#paraglide-calendar/messages/sk.js';
 import * as cliCs from '#paraglide-cli/messages/cs.js';
 import * as cliSk from '#paraglide-cli/messages/sk.js';
-import { PARAGLIDE, PARAGLIDE_CLI, PARAGLIDE_GROUPS, ROUTE_GROUPS } from '../i18n.config.ts';
+import {
+  PARAGLIDE,
+  PARAGLIDE_CLI,
+  PARAGLIDE_GROUPS,
+  PARAGLIDE_MAIL,
+  ROUTE_GROUPS,
+} from '../i18n.config.ts';
 
 const MESSAGES = new URL('../messages/', import.meta.url);
 
-const PROJECT_DIRS = ['', 'cli/', ...ROUTE_GROUPS.map((group) => `${group}/`)];
+const PROJECT_DIRS = ['', 'cli/', 'mail/', ...ROUTE_GROUPS.map((group) => `${group}/`)];
 
 function keys(locale: string, dir = ''): string[] {
   const file = new URL(`${dir}${locale}.json`, MESSAGES);
@@ -72,6 +78,7 @@ describe('message catalog', () => {
   it.each([
     ['paraglide', PARAGLIDE],
     ['paraglide-cli', PARAGLIDE_CLI],
+    ['paraglide-mail', PARAGLIDE_MAIL],
     ...ROUTE_GROUPS.map((group) => [`paraglide-${group}`, PARAGLIDE_GROUPS[group]] as const),
   ] as const)('keeps the committed %s output current', async (name, options) => {
     const outdir = mkdtempSync(join(tmpdir(), 'kronaut-paraglide-'));

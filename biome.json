@@ -15,6 +15,7 @@
       "!packages/sdk/src/gen",
       "!packages/i18n/src/paraglide",
       "!packages/i18n/src/paraglide-cli",
+      "!packages/i18n/src/paraglide-mail",
       "!packages/i18n/src/paraglide-compose",
       "!packages/i18n/src/paraglide-calendar",
       "!packages/i18n/src/paraglide-media",
