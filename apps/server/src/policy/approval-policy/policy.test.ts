@@ -12,6 +12,7 @@ describe('effective policy', () => {
       allowSelfApproval: false,
       allowReviewerLinks: false,
       rescheduleToleranceMin: 0,
+      sources: [],
     });
     expect(JSON.parse(policySnapshot(policy))).toMatchObject({
       allow_self_approval: false,
@@ -68,6 +69,7 @@ describe('combined policy', () => {
       allowSelfApproval: false,
       allowReviewerLinks: false,
       rescheduleToleranceMin: 15,
+      sources: [{ id: 'policy-a', version: 7 }],
     });
   });
 

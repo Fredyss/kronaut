@@ -6,6 +6,7 @@ import { enqueueMediaProcess } from '../../../infrastructure/jobs/jobs.ts';
 import { MEDIA_ASSET_COLUMNS, type MediaAssetDto, toMediaAssetDto } from '../dto.ts';
 import { MediaError } from '../errors.ts';
 import { grantAiLock, originalName } from '../ingest.ts';
+import { type MediaRecorder, recordMedia } from '../media-audit.ts';
 import type { Staging } from '../staging.ts';
 
 export const VIDEO_MAX_BYTES = 300 * 1000 * 1000;
@@ -64,6 +65,7 @@ function checkVideoUpload(input: VideoUploadInput): string | null {
 
 export async function createVideoUpload(
   trx: TenantDb,
+  recorder: MediaRecorder,
   workspaceId: string,
   input: VideoUploadInput,
 ): Promise<VideoUpload> {
@@ -86,6 +88,9 @@ export async function createVideoUpload(
     .returning([...MEDIA_ASSET_COLUMNS, 'upload_expires_at'])
     .executeTakeFirstOrThrow();
   if (row.upload_expires_at === null) throw new Error('upload expiry was not set');
+  if (row.ai_generated) {
+    await recordMedia(trx, recorder, { workspaceId, mediaId: row.id }, 'media.ai_marked');
+  }
   return {
     media: toMediaAssetDto(row),
     partSize: VIDEO_PART_SIZE,
