@@ -30,21 +30,14 @@ export interface ClickDeps extends OpenDeps {
 
 type Counts = Record<'read' | 'postponed' | 'stopped' | 'failed', number>;
 
-interface FailurePlan {
-  readonly stops: boolean;
-  readonly linkHours: number;
-}
-
-// A failure that may be one link's own never stops the run, and where a run does stop the failing link waits longest, so links that always fail can't keep the others unread.
-const FAILURES: Readonly<Record<ShortenerError, FailurePlan>> = {
-  unauthorized: { stops: true, linkHours: 24 },
-  url_blocked: { stops: true, linkHours: 24 },
-  rate_limited: { stops: true, linkHours: 2 },
-  unavailable: { stops: false, linkHours: 6 },
-  timed_out: { stops: false, linkHours: 6 },
-  refused: { stops: false, linkHours: 24 },
-  conflict: { stops: false, linkHours: 24 },
-  invalid_response: { stops: false, linkHours: 24 },
+const POSTPONE_HOURS: Readonly<Record<Exclude<ShortenerError, 'rate_limited'>, number>> = {
+  unauthorized: 24,
+  url_blocked: 24,
+  unavailable: 6,
+  timed_out: 6,
+  refused: 24,
+  conflict: 24,
+  invalid_response: 24,
 };
 
 interface Visit {
@@ -79,11 +72,24 @@ async function readLink(
   }
 }
 
+// A shortener can forbid one link and serve the rest, so only a key it refuses for a plain read stops the run.
+function keyCheck(shortener: Shortener): () => Promise<boolean> {
+  let refused: Promise<boolean> | null = null;
+  return () => {
+    refused ??= shortener.checkKey().then(
+      () => false,
+      (error) => classifyShortenerFailure(error).kind === 'unauthorized',
+    );
+    return refused;
+  };
+}
+
 async function readLinks(
   visit: Visit,
   shortener: Shortener,
   links: readonly DueLink[],
 ): Promise<void> {
+  const keyRefused = keyCheck(shortener);
   for (const link of links) {
     const result = await readLink(visit, shortener, link);
     if (!(result instanceof ShortenerFailed)) {
@@ -91,10 +97,11 @@ async function readLinks(
       visit.counts.read++;
       continue;
     }
+    const { kind } = result;
     if (visit.signal.aborted) return;
-    const { stops, linkHours } = FAILURES[result.kind];
-    await write(visit, (trx, scope) => deferLink(trx, scope, link, linkHours));
-    if (stops) return await stop(visit, result.kind);
+    if (kind === 'rate_limited') return await stop(visit, kind);
+    if (kind === 'unauthorized' && (await keyRefused())) return await stop(visit, kind);
+    await write(visit, (trx, scope) => deferLink(trx, scope, link, POSTPONE_HOURS[kind]));
     visit.counts.postponed++;
   }
 }

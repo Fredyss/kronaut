@@ -149,55 +149,92 @@ describe('the click count job', () => {
     expect(server.calls).toEqual([]);
   });
 
-  it('skips a day for a link the shortener refuses and still reads the next one', async () => {
-    const target = await publishOne('clicks-gone');
-    const at = hoursAfter(target, 2);
-    await connectDub();
-    await addLinks(target, 'gone', 'kept');
-    await setLink('gone', { clicks_due_at: date(at.subtract({ hours: 2 })) });
-    await setLink('kept', { clicks_due_at: date(at.subtract({ hours: 2 })) });
-    server.reply({ status: 404 }, counted('kept', 9));
-    expect(await pull(at)).toMatchObject({ read: 1, postponed: 1, stopped: 0 });
-    expect(await linkRow('gone')).toEqual({
-      clicks: null,
-      readAt: null,
-      dueAt: date(at.add({ hours: 24 })),
-    });
-    expect(await linkRow('kept')).toMatchObject({ clicks: '9' });
-  });
-
   it.each([
-    [401, 'unauthorized', 24],
-    [429, 'rate_limited', 2],
+    ['refuses', { status: 404 }],
+    ['answers without a count for', { body: {} }],
+    ['redirects', { error: new EgressError('too_many_redirects') }],
   ])(
-    'pauses every link after a %i, the failing one longest, and keeps the count',
-    async (status, reason, hours) => {
-      const target = await publishOne(`clicks-${status}`);
+    'skips a day for a link the shortener %s and still reads the next one',
+    async (_name, failure) => {
+      const target = await publishOne('clicks-gone');
       const at = hoursAfter(target, 3);
       await connectDub();
-      await addLinks(target, 'first', 'second');
-      server.reply(counted('first', 1), counted('second', 1));
-      await setLink('first', { clicks_due_at: date(at.subtract({ hours: 3 })) });
-      await setLink('second', { clicks_due_at: date(at.subtract({ hours: 2 })) });
-      expect(await pull(at.subtract({ hours: 2 }))).toMatchObject({ read: 2 });
+      await addLinks(target, 'gone', 'kept');
+      await setLink('gone', { clicks_due_at: date(at.subtract({ hours: 2 })) });
+      await setLink('kept', { clicks_due_at: date(at.subtract({ hours: 1 })) });
+      server.reply(failure, counted('kept', 9));
+      expect(await pull(at)).toMatchObject({ read: 1, postponed: 1, stopped: 0 });
+      expect(await linkRow('gone')).toEqual({
+        clicks: null,
+        readAt: null,
+        dueAt: date(at.add({ hours: 24 })),
+      });
+      expect(await linkRow('kept')).toMatchObject({ clicks: '9' });
+    },
+  );
+
+  it.each([
+    [401, 'unauthorized', [{ status: 401 }, { status: 401 }]],
+    [429, 'rate_limited', [{ status: 429 }]],
+  ] as const)(
+    'pauses every link for an hour after a %i for the whole account and keeps the count',
+    async (_status, reason, failures) => {
+      const target = await publishOne(`clicks-${reason}`);
+      const first = hoursAfter(target, 1);
+      const at = first.add({ hours: 2 });
+      await connectDub();
+      await addLinks(target, 'one', 'two');
+      await setLink('one', { clicks_due_at: date(first.subtract({ minutes: 2 })) });
+      await setLink('two', { clicks_due_at: date(first.subtract({ minutes: 1 })) });
+      server.reply(counted('one', 1), counted('two', 1));
+      expect(await pull(first)).toMatchObject({ read: 2 });
       server.reset();
-      await setLink('first', { clicks_due_at: date(at.subtract({ hours: 2 })) });
-      server.reply({ status });
-      expect(await pull(at)).toMatchObject({ read: 0, stopped: 1, failed: 0 });
-      expect(server.calls).toHaveLength(1);
-      expect(await linkRow('first')).toMatchObject({
-        clicks: '1',
-        readAt: date(at.subtract({ hours: 2 })),
-        dueAt: date(at.add({ hours })),
-      });
-      expect(await linkRow('second')).toMatchObject({
-        clicks: '1',
-        dueAt: date(at.add({ hours: 1 })),
-      });
+      server.reply(...failures);
+      expect(await pull(at)).toEqual({ read: 0, postponed: 0, stopped: 1, failed: 0 });
+      expect(server.calls).toHaveLength(failures.length);
+      for (const id of ['one', 'two']) {
+        expect(await linkRow(id)).toEqual({
+          clicks: '1',
+          readAt: date(first),
+          dueAt: date(at.add({ hours: 1 })),
+        });
+      }
       expect(logs.join('')).toContain(reason);
       expect(logs.join('')).not.toContain(KEY);
     },
   );
+
+  it('reads a healthy link behind a full run of links the shortener forbids', async () => {
+    const target = await publishOne('clicks-forbidden');
+    const at = hoursAfter(target, 1);
+    await connectDub();
+    const forbidden = Array.from({ length: 30 }, (_, index) => `f${index}`);
+    await addLinks(target, ...forbidden, 'fine');
+    await setLink('fine', { clicks_due_at: date(at) });
+    server.reply({ status: 403 }, { body: [] }, ...forbidden.slice(1).map(() => ({ status: 403 })));
+    expect(await pull(at)).toEqual({ read: 0, postponed: 30, stopped: 0, failed: 0 });
+    server.reply(counted('fine', 6));
+    expect(await pull(at.add({ minutes: 15 }))).toMatchObject({ read: 1, postponed: 0 });
+    expect(server.calls).toHaveLength(32);
+    expect(await linkRow('fine')).toMatchObject({ clicks: '6' });
+  });
+
+  it('pauses without a request when the stored key cannot be opened', async () => {
+    const target = await publishOne('clicks-sealed');
+    const at = hoursAfter(target, 1);
+    await connectDub();
+    await addLinks(target, 'sealed');
+    await owner.withActor(SYSTEM, async (trx) => {
+      const result = await trx
+        .updateTable('link_shorteners')
+        .set({ key_ciphertext: Buffer.alloc(32) })
+        .executeTakeFirst();
+      expect(Number(result.numUpdatedRows)).toBe(1);
+    });
+    expect(await pull(at)).toMatchObject({ read: 0, stopped: 1 });
+    expect(server.calls).toEqual([]);
+    expect(await linkRow('sealed')).toMatchObject({ dueAt: date(at.add({ hours: 1 })) });
+  });
 
   it.each([
     ['answers 503 for', { status: 503 }],
@@ -275,5 +312,47 @@ describe('the click count route', () => {
     const reader = await insertGrant({ scopes: ['posts:read'] });
     expect((await call('GET', path, reader)).status).toBe(200);
     expect((await call('GET', `${path}/clicks`, reader)).status).toBe(403);
+  });
+
+  it('leaves out the links of another post and links that are not ready', async () => {
+    const target = await publishOne('clicks-own');
+    const other = await publishOne('clicks-other');
+    await addLinks(target, 'own');
+    await addLinks(other, 'other');
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .insertInto('short_links')
+        .values({
+          workspace_id: workspaceId,
+          destination_id: target.destinationId,
+          url_sha256: linkHash('waiting'),
+          long_url: 'https://blog.example.test/waiting',
+          target: 'https://blog.example.test/waiting',
+        })
+        .execute(),
+    );
+    const reply = await call('GET', `posts/${target.post.id}/short-links/clicks`, ownerAuth);
+    const { links } = (await reply.json()) as { links: { shortUrl: string }[] };
+    expect(links.map((link) => link.shortUrl)).toEqual(['https://dub.sh/own']);
+  });
+
+  it('refuses a grant for another channel and does not find a deleted post', async () => {
+    const target = await publishOne('clicks-scope');
+    const elsewhere = await publishOne('clicks-elsewhere');
+    const path = `posts/${target.post.id}/short-links/clicks`;
+    const scopes = ['analytics:read'];
+    const own = await insertGrant({ scopes, accounts: [target.channel] });
+    const foreign = await insertGrant({ scopes, accounts: [elsewhere.channel] });
+    expect((await call('GET', path, own)).status).toBe(200);
+    expect((await call('GET', path, foreign)).status).toBe(403);
+    await owner.withActor(SYSTEM, async (trx) => {
+      const result = await trx
+        .updateTable('posts')
+        .set({ deleted_at: new Date() })
+        .where('id', '=', decodePublicId('post', target.post.id) ?? '')
+        .executeTakeFirst();
+      expect(Number(result.numUpdatedRows)).toBe(1);
+    });
+    expect((await call('GET', path, own)).status).toBe(404);
   });
 });

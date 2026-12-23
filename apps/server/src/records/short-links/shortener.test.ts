@@ -167,6 +167,15 @@ describe('click counts', () => {
     ]);
   });
 
+  it.each(['.', '..'])(
+    'never asks Kutt for the link id %s, which would change the path',
+    async (id) => {
+      const failure = await failureOf(createShortener({ http, config: kutt }).readClicks(id));
+      expect(failure.kind).toBe('invalid_response');
+      expect(http.calls).toEqual([]);
+    },
+  );
+
   it.each([
     ['no count', dub, dubLink('x', TARGET)],
     ['a negative count', dub, { ...dubLink('x', TARGET), clicks: -1 }],

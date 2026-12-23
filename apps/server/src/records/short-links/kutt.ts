@@ -7,6 +7,8 @@ const KuttLink = z.object({ id: z.string().min(1).max(190), link: z.string() });
 
 const KuttClicks = z.object({ id: z.string(), visit_count: ClickCount });
 
+const DOT_SEGMENT = /^\.{1,2}$/;
+
 export function kuttShortener({ http, config, signal }: ShortenerClient): Shortener {
   const auth = { 'x-api-key': config.key };
   const api = `${config.baseUrl}/api/v2`;
@@ -26,6 +28,7 @@ export function kuttShortener({ http, config, signal }: ShortenerClient): Shorte
       return { shortUrl: shortUrl(link.link), linkId: link.id };
     },
     async readClicks(linkId) {
+      if (DOT_SEGMENT.test(linkId)) throw new ShortenerFailed('invalid_response');
       const url = `${api}/links/${encodeURIComponent(linkId)}/stats`;
       const link = bodyOf(KuttClicks, await callApi(http, { method: 'GET', url, auth }, signal));
       if (link.id !== linkId) throw new ShortenerFailed('invalid_response');
