@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -147,10 +148,10 @@ describe('endpoint lifecycle', () => {
       },
     });
     expect(patched.json).toMatchObject({
-      url: 'https://other.example.test/x',
       events: ['post.approved'],
       description: 'Ops',
     });
+    expect((await sealedRow(internalId(id))).url).toBe('https://other.example.test/x');
     const off = await callHooks(fixture, owner, {
       method: 'PATCH',
       path: `/${id}`,
@@ -186,6 +187,23 @@ describe('endpoint lifecycle', () => {
       'webhook_endpoint.updated',
       'webhook_endpoint.deleted',
     ]);
+  });
+
+  it('changes the URL without returning it or keeping it with the idempotency key (SEC-04)', async () => {
+    const id = String((await create()).json?.id);
+    const owner = { cookie: fixture.cookies.owner };
+    const url = 'https://hooks.example.test/in?token=CANARY_changed_url_token';
+    const key = randomUUID();
+    const change = { method: 'PATCH', path: `/${id}`, body: { url }, key } as const;
+    const changed = await callHooks(fixture, owner, change);
+    expect(changed.status).toBe(200);
+    expect(changed.json).toMatchObject({ id, enabled: true });
+    expect(changed.json).not.toHaveProperty('url');
+    expect((await callHooks(fixture, owner, change)).json).toEqual(changed.json);
+    const kept = await stored('idempotency_keys');
+    expect(kept).toContain(key);
+    expect(kept).not.toContain('CANARY_changed_url_token');
+    expect((await sealedRow(internalId(id))).url).toBe(url);
   });
 
   it('refuses URLs that could never be delivered and events outside the frozen list', async () => {
