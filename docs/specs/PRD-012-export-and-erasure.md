@@ -204,7 +204,7 @@ An hourly job, `workspace_deletion`, takes each workspace whose grace period is 
 | A file can't be deleted | that workspace waits for the next hour, `cron_runs` shows the failure, others go on |
 | `delete_workspace` is called too early | it raises an error and changes nothing |
 | Publishing is paused for the server | no final delete. It waits for the operator |
-| The server is restored from a backup made during a grace period | the 7 days start again at `restore-complete`, since the backup can't know about a later undo. `deletions list` names a workspace whose undo is in the log |
+| The server is restored from a backup made during a grace period | the 7 days start again at `import` or `restore-complete`, since the backup can't know about a later undo. `deletions list` names a workspace whose undo is in the log |
 | The server is restored from a backup made before the request | the workspace is back. See [Backups](#backups-and-restores) |
 | The only owner is erased during the grace period | the deletion goes on and nobody can undo it, the operator included, because the workspace would open without an owner. The trigger refuses it |
 
