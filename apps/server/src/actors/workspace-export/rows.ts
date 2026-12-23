@@ -2,7 +2,9 @@ import type { TenantDb } from '@kronaut/db';
 import { type RawBuilder, sql } from 'kysely';
 import type { ExportedTable } from './tables.ts';
 
-const FETCH_ROWS = 200;
+// One revision of a post can hold a megabyte, and a whole batch is in memory at once.
+const FETCH_ROWS = 20;
+const PIECE_LENGTH = 65_536;
 
 function selected(table: ExportedTable): RawBuilder<unknown> {
   return sql.join(table.columns.map((column) => sql.ref(`t.${column}`)));
@@ -40,18 +42,20 @@ export async function* tableAsJson(
     declare export_rows no scroll cursor for
     select row_to_json(r)::text as line from (${rowsQuery(table, workspaceId)}) r
   `.execute(trx);
-  yield '[';
+  let piece = '[';
   for (;;) {
     const { rows } = await sql<{ line: string }>`
       fetch ${sql.raw(String(FETCH_ROWS))} from export_rows
     `.execute(trx);
-    if (rows.length > 0) {
-      const separator = counter.rows === 0 ? '\n' : ',\n';
-      yield `${separator}${rows.map((row) => row.line).join(',\n')}`;
+    for (const { line } of rows) {
+      piece += `${counter.rows === 0 ? '' : ','}\n${line}`;
+      counter.rows++;
+      if (piece.length < PIECE_LENGTH) continue;
+      yield piece;
+      piece = '';
     }
-    counter.rows += rows.length;
     if (rows.length < FETCH_ROWS) break;
   }
   await sql`close export_rows`.execute(trx);
-  yield '\n]\n';
+  yield `${piece}\n]\n`;
 }

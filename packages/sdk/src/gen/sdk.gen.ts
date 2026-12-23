@@ -888,7 +888,7 @@ export const workspaceExportsList = <ThrowOnError extends boolean = true>(option
 /**
  * Make an export of a workspace
  *
- * Queues a zip with the data and media of the workspace. Every owner gets an email when it is ready, and the file is deleted 3 days later. While one is being made, another is 409 conflict. Needs a password confirmed within the last 10 minutes (403 reauth_required). Owners only.
+ * Queues a zip with the data and media of the workspace. Every owner gets an email when it is ready, and the file is deleted 3 days later, or once a newer export is ready. While one is being made, another is 409 conflict; more than 10 in 24 hours is 429 rate_limited. Needs a password confirmed within the last 10 minutes (403 reauth_required). Owners only.
  */
 export const workspaceExportsCreate = <ThrowOnError extends boolean = true>(options: Options<WorkspaceExportsCreateData, ThrowOnError>): RequestResult<WorkspaceExportsCreateResponses, WorkspaceExportsCreateErrors, ThrowOnError> => (options.client ?? client).post<WorkspaceExportsCreateResponses, WorkspaceExportsCreateErrors, ThrowOnError>({
     security: [{

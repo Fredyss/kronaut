@@ -5,7 +5,7 @@ import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Auth, expectError } from '../../base/http/testing.ts';
 import { runExport } from './run.ts';
-import type { ExportRef } from './store.ts';
+import { EXPORTS_PER_DAY, type ExportRef } from './store.ts';
 import { type ExportsDb, startExports, type Tenant } from './testing/setup.ts';
 import { zipContent } from './testing/zip.ts';
 
@@ -121,6 +121,26 @@ describe('an owner', () => {
       select 1 from graphile_worker._private_jobs
        where payload->>'workspaceId' = ${tenant.workspaceId}`);
     expect(jobs).toHaveLength(1);
+  });
+
+  it('gets 429 after 10 exports in a day, and other workspaces do not', async () => {
+    const end = () =>
+      exports.query(sql`
+      update workspace_exports
+         set state = 'failed', error_code = 'internal', finished_at = now()
+       where workspace_id = ${tenant.workspaceId}`);
+    for (let made = 0; made < EXPORTS_PER_DAY; made++) {
+      await exports.request(tenant);
+      await end();
+    }
+    const refused = await exports.call(tenant.auth, 'POST', exports.pathOf(tenant));
+    await expectError(refused, 429, 'rate_limited');
+    expect(await list()).toHaveLength(EXPORTS_PER_DAY);
+    await exports.request(await exports.tenant(`routes-${count}-other`));
+    await exports.query(sql`
+      update rate_buckets set window_start = window_start - interval '1 day'
+       where key = ${`endpoint:workspace_export:${tenant.workspaceId}`}`);
+    await exports.request(tenant);
   });
 
   it('asks again after an export has failed', async () => {

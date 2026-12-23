@@ -365,14 +365,14 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
 ### Workspace export
 
-An owner can take a copy of one workspace: **Settings → Workspace data → Make an export**. It is no backup: Kronaut can't import it. The file stays in `exports/` in the server's data directory for 3 days. Making one needs as much free disk space as the workspace's media plus 1 GiB.
+An owner can take a copy of one workspace: **Settings → Workspace data → Make an export**. It is no backup: Kronaut can't import it. The file stays in `exports/` in the server's data directory for 3 days, or until a newer export is ready. It goes earlier when Kronaut has to delete a channel's data, for example after a disconnect. Making one needs as much free disk space as the workspace's media plus 1 GiB.
 
 The zip holds:
 
 ```text
 manifest.json              format, version, workspace id, time, rows per file, media that were missing
 data/<table>.json          one JSON array per table, one row per line
-media/<media id>.<ext>     the original of each media file
+media/<media id>.<ext>     each media file as Kronaut stores it, not the file you uploaded
 ```
 
 - **Names and ids** are those of the database, so rows can be joined: `item_media.media_asset_id` is the name of a file under `media/`. Times are in UTC, and binary values such as hashes are hex text that starts with `\x`.

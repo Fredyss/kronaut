@@ -102,7 +102,7 @@
   | idempotency keys | 24 h (7 d for MCP) |
   | soft-deleted posts | 30 d |
   | `ip_prefix` / `ua_hash` | nulled at 90 d |
-  | file of a workspace export | 3 d, or until an owner deletes it |
+  | file of a workspace export | 3 d, until an owner deletes it, or until a newer export is ready |
   | `workspace_exports` rows | 30 d |
   | `deletion_receipts` | forever |
   | expired `sessions`, expired `ephemeral_kv` | purged daily |
@@ -114,9 +114,9 @@
 - **GDPR.** The workspace export is built. User erasure and workspace deletion are designed, not built yet (#358, [PRD-012](../specs/PRD-012-export-and-erasure.md)); only their columns and the `deletion_receipts` table exist.
   - **Workspace export:** an owner asks for it under Settings → Workspace data. The `workspace_export` job writes `<data>/exports/<export id>.<run id>.part`, then renames it to `<export id>.zip`, both with mode 0600. The nightly backup doesn't copy that folder.
     - **What goes in** is one list, `apps/server/src/actors/workspace-export/tables.ts` with `tables-left-out.ts`. A database test fails until every table and column is on it, exported or left out with a reason.
-    - **Space:** a run needs the size of the workspace's media plus 1 GiB free, else it fails with `no_space`. It gets 3 tries for other errors and 3 hours for one run.
+    - **Space:** a run needs the size of the workspace's media plus 1 GiB free, else it fails with `no_space`. It gets 3 tries for other errors and 3 hours for one run. A new `ready` export replaces the older file, and a workspace can ask for 10 in 24 hours, so exports can't fill a shared disk.
     - **Clean-up (`workspace_export_cleanup`, hourly at :53):** deletes files after 3 days and rows after 30, fails an export that no job can finish any more (`timed_out`), and deletes files that belong to no export.
-    - **Network data:** an export taken before a purge under ADR-0060 (below) still holds that channel's name and counts, so it can outlive the purge by up to 3 days on the server. A copy the owner downloaded is theirs to handle.
+    - **Wiped channel data:** when a channel's profile is wiped (ADR-0057, or the purge of ADR-0060 below), `wipeProfile` ends the workspace's `ready` export at once, and the clean-up deletes the file within the hour. An export being made starts over. So no file on the server outlives those deadlines; a copy the owner downloaded is theirs to handle.
   - User erasure nulls the PII on `users`; audit rows keep the bare uuid.
   - Hosted workspace deletion has a 7-day grace period, then a cascade, then a `deletion_receipts` row.
   - A disconnected account → its destinations go to `blocked/account_disconnected`, its token is revoked at networks that support it (Mastodon, YouTube, X; Discord deletes its webhook; the Discord bot stays in the server until its admins remove it), and credentials are purged after 30 d.

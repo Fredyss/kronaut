@@ -19,6 +19,7 @@ let owner: Database;
 let db: Database;
 let userId: string;
 let workspaceId: string;
+let exportId: string;
 let count = 0;
 let sent: MailMessage[] = [];
 let result: SendResult = 'sent';
@@ -58,10 +59,12 @@ beforeEach(async () => {
   const label = `notice-${++count}`;
   userId = await createTestUser(db, label);
   workspaceId = await provisionTestWorkspace(db, userId, label);
-  await query(sql`
+  const [made] = await query(sql<{ id: string }>`
     insert into workspace_exports (workspace_id, requested_by_user_id, state, bytes, finished_at,
                                    expires_at)
-    values (${workspaceId}, ${userId}, 'ready', 1, now(), now() + interval '3 days')`);
+    values (${workspaceId}, ${userId}, 'ready', 1, now(), now() + interval '3 days')
+    returning id`);
+  exportId = made?.id ?? '';
   await query(sql`update instance_state set publishing_paused = false, paused_reason = null`);
   await query(sql`delete from graphile_worker._private_jobs`);
 });
@@ -73,7 +76,7 @@ function run(attempts = 1, email: { mailer: Mailer; publicBaseUrl: string } | nu
     logger,
   });
   const helpers = { job: { attempts, max_attempts: 10 } } as unknown as JobHelpers;
-  return Promise.resolve(task({ workspaceId, userId, notice: 'export_ready' }, helpers));
+  return Promise.resolve(task({ workspaceId, userId, notice: 'export_ready', exportId }, helpers));
 }
 
 describe('the notice about a ready export', () => {
@@ -102,8 +105,7 @@ describe('the notice about a ready export', () => {
       'has no address',
       sql`update users set email = null, email_normalized = null, erased_at = now()`,
     ],
-    ['finds no ready export', sql`update workspace_exports set state = 'expired'`],
-    ['is late', sql`update workspace_exports set expires_at = now()`],
+    ['finds no export', sql`delete from workspace_exports`],
   ])('is not sent when its reader %s', async (_, change) => {
     await owner.withActor({ kind: 'cli' }, async (trx) => {
       await sql`set local session_replication_role = replica`.execute(trx);
@@ -111,6 +113,26 @@ describe('the notice about a ready export', () => {
     });
     await run();
     expect(sent).toEqual([]);
+  });
+
+  it.each([
+    ['en', en],
+    ['sk', sk],
+    ['cs', cs],
+  ] as const)('says so when the file is already gone (%s)', async (locale, text) => {
+    await query(sql`update users set ui_locale = ${locale} where id = ${userId}`);
+    const workspace = `notice-${count}`;
+    for (const change of [
+      sql`update workspace_exports set expires_at = now() where id = ${exportId}`,
+      sql`update workspace_exports set state = 'expired' where id = ${exportId}`,
+    ]) {
+      await query(change);
+      await run();
+      expect(sent.at(-1)?.subject).toBe(text.export_gone_subject({ workspace }));
+      expect(sent.at(-1)?.text).toContain(text.export_gone_body({ workspace }));
+      expect(sent.at(-1)?.text).toContain(`${PUBLIC}/settings/workspace-data`);
+    }
+    expect(sent).toHaveLength(2);
   });
 
   it('waits while publishing is paused', async () => {
@@ -123,7 +145,7 @@ describe('the notice about a ready export', () => {
       select round(extract(epoch from run_at - now()) / 60)::int as minutes, payload
         from graphile_worker._private_jobs`);
     expect(jobs).toEqual([
-      { minutes: 15, payload: { workspaceId, userId, notice: 'export_ready' } },
+      { minutes: 15, payload: { workspaceId, userId, notice: 'export_ready', exportId } },
     ]);
   });
 
@@ -137,7 +159,7 @@ describe('the notice about a ready export', () => {
 
   it('ends quietly without mail set up, or with a payload it cannot read', async () => {
     const task = workspaceNoticeTask({ db, email: null, logger });
-    await task({ workspaceId, userId, notice: 'export_ready' }, {} as JobHelpers);
+    await task({ workspaceId, userId, notice: 'export_ready', exportId }, {} as JobHelpers);
     expect(lines).toEqual([]);
     await task({ workspaceId }, {} as JobHelpers);
     expect(lines.join()).toContain('payload is invalid');

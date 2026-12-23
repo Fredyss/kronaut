@@ -41,6 +41,9 @@
   "export_ready_subject": "Export prostoru {workspace} je připravený",
   "export_ready_body": "Kopie dat a médií pracovního prostoru {workspace} je připravená ke stažení.",
   "export_ready_open": "Stáhněte si ji v Kronautu: {url}",
-  "export_ready_expiry": "Kronaut soubor smaže 3 dny po jeho vytvoření. Stáhnout ho mohou jen vlastníci prostoru.",
-  "export_ready_unexpected": "Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, otevřete tuto stránku: uvidíte tam jeho jméno a soubor můžete smazat."
+  "export_ready_expiry": "Kronaut soubor smaže 3 dny po jeho vytvoření nebo hned, jak bude hotový novější export. Stáhnout ho mohou jen vlastníci prostoru.",
+  "export_ready_unexpected": "Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, otevřete tuto stránku: uvidíte tam jeho jméno a soubor můžete smazat.",
+  "export_gone_subject": "Vznikl export prostoru {workspace}",
+  "export_gone_body": "Vlastník vytvořil kopii dat a médií pracovního prostoru {workspace}. Soubor je už smazaný, předtím si ho ale mohl někdo stáhnout.",
+  "export_gone_unexpected": "Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, podívejte se sem: {url}"
 }

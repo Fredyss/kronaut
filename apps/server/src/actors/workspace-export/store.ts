@@ -6,10 +6,13 @@ import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { iso } from '../../base/http/time.ts';
 import { enqueueWorkspaceExport } from '../../infrastructure/jobs/jobs.ts';
+import { takeWindowQuota } from '../../infrastructure/quota/window-quota.ts';
 import type { ExportFiles } from './files.ts';
 
 export const KEEP_FILE_DAYS = 3;
 export const KEEP_ROW_DAYS = 30;
+export const EXPORTS_PER_DAY = 10;
+const DAY_SECONDS = 86_400;
 export const EXPORT_STATES = ['queued', 'running', 'ready', 'failed', 'expired'] as const;
 export const EXPORT_ERRORS = ['internal', 'no_space', 'timed_out'] as const;
 type ExportState = (typeof EXPORT_STATES)[number];
@@ -86,6 +89,12 @@ export async function requestExport(
     .returning('id')
     .executeTakeFirst();
   if (row === undefined) throw new HttpError('conflict', 'An export is already being made.');
+  const allowed = await takeWindowQuota(trx, {
+    key: `endpoint:workspace_export:${workspaceId}`,
+    capacity: EXPORTS_PER_DAY,
+    windowSeconds: DAY_SECONDS,
+  });
+  if (!allowed) throw new HttpError('rate_limited', 'Too many exports today. Try again tomorrow.');
   await enqueueWorkspaceExport(trx, { workspaceId, id: row.id });
   await recordExport(trx, ctx, { workspaceId, id: row.id }, 'workspace.export_requested');
   return exportDto(
@@ -150,6 +159,27 @@ export async function removeExport(
   await files.remove({ exportId: ref.id, runId: null });
   await markExpired(trx, ref);
   await recordExport(trx, ctx, ref, 'workspace.export_deleted');
+}
+
+// Only the newest file stays, so a workspace never takes more than two files' worth of disk.
+export async function expireOlder(
+  trx: TenantDb,
+  files: ExportFiles,
+  { workspaceId, id }: ExportRef,
+): Promise<void> {
+  const older = await trx
+    .selectFrom('workspace_exports')
+    .select('id')
+    .where('workspace_id', '=', workspaceId)
+    .where('id', '<>', id)
+    .where('state', '=', 'ready')
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+  for (const row of older) {
+    await files.remove({ exportId: row.id, runId: null });
+    await markExpired(trx, { workspaceId, id: row.id });
+  }
 }
 
 export async function failExport(

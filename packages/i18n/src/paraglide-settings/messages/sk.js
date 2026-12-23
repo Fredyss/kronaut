@@ -313,6 +313,7 @@
 /** @typedef {{}} Settings_Workspace_Data_RulesInputs */
 /** @typedef {{}} Settings_Workspace_Data_StartedInputs */
 /** @typedef {{}} Settings_Workspace_Data_TitleInputs */
+/** @typedef {{}} Settings_Workspace_Data_Too_ManyInputs */
 /** @typedef {{ size: NonNullable<unknown>, when: NonNullable<unknown> }} Settings_Workspace_Data_UntilInputs */
 /** @typedef {{}} Theme_Option_DarkInputs */
 /** @typedef {{}} Theme_Option_LightInputs */
@@ -1506,7 +1507,7 @@ export const settings_workspace_apps_title = /** @type {(inputs: Settings_Worksp
 };
 
 export const settings_workspace_data_asked = /** @type {(inputs: Settings_Workspace_Data_AskedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Vyžiadaný ${i?.when}`)
+	return /** @type {LocalizedString} */ (`Vyžiadal ho niekto, kto už nie je členom, ${i?.when}`)
 };
 
 export const settings_workspace_data_asked_by = /** @type {(inputs: Settings_Workspace_Data_Asked_ByInputs) => LocalizedString} */ (i) => {
@@ -1610,7 +1611,7 @@ export const settings_workspace_data_retry = /** @type {(inputs: Settings_Worksp
 };
 
 export const settings_workspace_data_rules = /** @type {(inputs: Settings_Workspace_Data_RulesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Keď bude hotový, každý vlastník dostane e-mail, ak ho tento server vie poslať. Súbor sa po 3 dňoch odstráni.`)
+	return /** @type {LocalizedString} */ (`Keď bude hotový, každý vlastník dostane e-mail, ak ho tento server vie poslať. Súbor sa odstráni po 3 dňoch alebo hneď, ako bude hotový novší export.`)
 };
 
 export const settings_workspace_data_started = /** @type {(inputs: Settings_Workspace_Data_StartedInputs) => LocalizedString} */ () => {
@@ -1619,6 +1620,10 @@ export const settings_workspace_data_started = /** @type {(inputs: Settings_Work
 
 export const settings_workspace_data_title = /** @type {(inputs: Settings_Workspace_Data_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Údaje pracovného priestoru`)
+};
+
+export const settings_workspace_data_too_many = /** @type {(inputs: Settings_Workspace_Data_Too_ManyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`V tomto priestore dnes vzniklo priveľa exportov. Skúste to znova zajtra.`)
 };
 
 export const settings_workspace_data_until = /** @type {(inputs: Settings_Workspace_Data_UntilInputs) => LocalizedString} */ (i) => {

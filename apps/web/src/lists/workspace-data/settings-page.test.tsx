@@ -176,6 +176,18 @@ describe('making an export', () => {
     await screen.findByText(/Asked for by Grace/);
   });
 
+  it('says when there were too many today', async () => {
+    const server = show([]);
+    server.onCreate = () => refusal(429, 'rate_limited');
+    await press('Make an export');
+    await screen.findByText(/too many exports today/);
+  });
+
+  it('says so when whoever asked is no longer a member', async () => {
+    show([item({ requestedBy: null })]);
+    await screen.findByText(/by someone who is no longer a member/);
+  });
+
   it('looks again every few seconds until it is ready', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = show([item({ state: 'running' })]);

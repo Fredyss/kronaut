@@ -15,7 +15,12 @@ export function useMakeExport(workspaceId: string) {
       refresh: () => [workspaceExportsKey(workspaceId)],
       done: () => toast(settingsText.settings_workspace_data_started()),
       report: 'inline',
-      says: { codes: { conflict: () => settingsText.settings_workspace_data_conflict() } },
+      says: {
+        codes: {
+          conflict: () => settingsText.settings_workspace_data_conflict(),
+          rate_limited: () => settingsText.settings_workspace_data_too_many(),
+        },
+      },
     },
   );
 }

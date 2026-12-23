@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { dirname } from 'node:path';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -6,6 +7,8 @@ import type { MediaStore } from '@kronaut/media';
 import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { wipeProfile } from '../../access/channels/disconnect.ts';
+import { cleanUpExports } from './clean-up.ts';
 import { type ExportDeps, runExport, workspaceExportTask } from './run.ts';
 import type { ExportRef } from './store.ts';
 import { addMediaFile, type ExportsDb, startExports, type Tenant } from './testing/setup.ts';
@@ -201,6 +204,36 @@ describe('a run that is not alone', () => {
     expect(await notices()).toHaveLength(1);
   });
 
+  it('leaves the part file of a newer run alone when it was slow to start', async () => {
+    const ref = await exports.request(tenant);
+    const gate = Promise.withResolvers<void>();
+    const listing = Promise.withResolvers<void>();
+    const files = {
+      ...exports.files,
+      list: async () => {
+        listing.resolve();
+        await gate.promise;
+        return await exports.files.list();
+      },
+    };
+    const older = runExport({ ...exports.deps, files }, ref, FIRST);
+    await listing.promise;
+    const opened = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const slow = storeOf(async (key) => {
+      opened.resolve();
+      await finish.promise;
+      return await exports.store.open(key);
+    });
+    const newer = runExport(using(slow), ref, FIRST);
+    await opened.promise;
+    gate.resolve();
+    expect(await older).toBe('replaced');
+    finish.resolve();
+    expect(await newer).toBe('ready');
+    await expectWhole(ref);
+  });
+
   it('cannot fail an export that a newer run has taken over', async () => {
     const ref = await exports.request(tenant);
     const gate = Promise.withResolvers<null>();
@@ -228,6 +261,72 @@ describe('a run that is not alone', () => {
     });
     expect(await runExport(using(store), ref, FIRST)).toBe('replaced');
     expect(await exports.row(ref)).toMatchObject({ state: 'failed', error_code: 'timed_out' });
+    expect(await filesOf(ref)).toEqual([]);
+  });
+});
+
+describe('an export that is not the only one', () => {
+  it('replaces the older file once it is ready, and not before', async () => {
+    const other = await exports.tenant(`${tenant.label}-other`);
+    const theirs = await exports.request(other);
+    await runExport(exports.deps, theirs, FIRST);
+    const older = await exports.request(tenant);
+    await runExport(exports.deps, older, FIRST);
+    const newer = await exports.request(tenant);
+    await expect(runExport(using(failingStore('EIO')), newer, FIRST)).rejects.toThrow();
+    await expectWhole(older);
+    expect(await runExport(exports.deps, newer, FIRST)).toBe('ready');
+    await expectWhole(newer);
+    expect(await exports.row(older)).toMatchObject({ state: 'expired' });
+    expect(await filesOf(older)).toEqual([]);
+    expect(await exports.row(theirs)).toMatchObject({ state: 'ready' });
+    expect(await filesOf(theirs)).toEqual([`${theirs.id}.zip`]);
+  });
+});
+
+describe('an export of a workspace whose channel data is wiped', () => {
+  async function wipe(): Promise<void> {
+    const { workspaceId } = tenant;
+    await exports.db.withTenant(workspaceId, { kind: 'system' }, (trx) =>
+      wipeProfile(trx, { workspaceId, accountId: randomUUID() }),
+    );
+  }
+
+  it('starts over when it was being made', async () => {
+    const ref = await exports.request(tenant);
+    const store = storeOf(async (key) => {
+      await wipe();
+      return await exports.store.open(key);
+    });
+    await expect(attempt(ref, using(store), 1)).rejects.toThrow('was wiped');
+    expect(await exports.row(ref)).toMatchObject({ state: 'running', outdated: true });
+    expect(await filesOf(ref)).toEqual([]);
+    await attempt(ref, exports.deps, 2);
+    await expectWhole(ref);
+  });
+
+  it('is made as usual when it still waits', async () => {
+    const ref = await exports.request(tenant);
+    await wipe();
+    expect(await runExport(exports.deps, ref, FIRST)).toBe('ready');
+  });
+
+  it('ends at once when it is ready, and nothing else changes', async () => {
+    const other = await exports.tenant(`${tenant.label}-other`);
+    const theirs = await exports.request(other);
+    await runExport(exports.deps, theirs, FIRST);
+    const ref = await exports.request(tenant);
+    await runExport(exports.deps, ref, FIRST);
+    await wipe();
+    const path = `${exports.pathOf(tenant, ref)}/file`;
+    expect((await exports.call(tenant.auth, 'GET', path)).status).toBe(404);
+    const theirPath = `${exports.pathOf(other, theirs)}/file`;
+    const answer = await exports.call(other.auth, 'GET', theirPath);
+    expect(answer.status).toBe(200);
+    await answer.body?.cancel();
+    const { db, logger } = exports.deps;
+    await cleanUpExports({ db, logger, exportFiles: exports.files });
+    expect(await exports.row(ref)).toMatchObject({ state: 'expired' });
     expect(await filesOf(ref)).toEqual([]);
   });
 });

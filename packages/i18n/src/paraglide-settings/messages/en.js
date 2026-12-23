@@ -313,6 +313,7 @@
 /** @typedef {{}} Settings_Workspace_Data_RulesInputs */
 /** @typedef {{}} Settings_Workspace_Data_StartedInputs */
 /** @typedef {{}} Settings_Workspace_Data_TitleInputs */
+/** @typedef {{}} Settings_Workspace_Data_Too_ManyInputs */
 /** @typedef {{ size: NonNullable<unknown>, when: NonNullable<unknown> }} Settings_Workspace_Data_UntilInputs */
 /** @typedef {{}} Theme_Option_DarkInputs */
 /** @typedef {{}} Theme_Option_LightInputs */
@@ -1493,7 +1494,7 @@ export const settings_workspace_apps_title = /** @type {(inputs: Settings_Worksp
 };
 
 export const settings_workspace_data_asked = /** @type {(inputs: Settings_Workspace_Data_AskedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Asked for on ${i?.when}`)
+	return /** @type {LocalizedString} */ (`Asked for on ${i?.when} by someone who is no longer a member`)
 };
 
 export const settings_workspace_data_asked_by = /** @type {(inputs: Settings_Workspace_Data_Asked_ByInputs) => LocalizedString} */ (i) => {
@@ -1597,7 +1598,7 @@ export const settings_workspace_data_retry = /** @type {(inputs: Settings_Worksp
 };
 
 export const settings_workspace_data_rules = /** @type {(inputs: Settings_Workspace_Data_RulesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days.`)
+	return /** @type {LocalizedString} */ (`When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or when a newer export is ready.`)
 };
 
 export const settings_workspace_data_started = /** @type {(inputs: Settings_Workspace_Data_StartedInputs) => LocalizedString} */ () => {
@@ -1606,6 +1607,10 @@ export const settings_workspace_data_started = /** @type {(inputs: Settings_Work
 
 export const settings_workspace_data_title = /** @type {(inputs: Settings_Workspace_Data_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Workspace data`)
+};
+
+export const settings_workspace_data_too_many = /** @type {(inputs: Settings_Workspace_Data_Too_ManyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This workspace has made too many exports today. Try again tomorrow.`)
 };
 
 export const settings_workspace_data_until = /** @type {(inputs: Settings_Workspace_Data_UntilInputs) => LocalizedString} */ (i) => {

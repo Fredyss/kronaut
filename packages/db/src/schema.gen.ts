@@ -1182,6 +1182,7 @@ export interface WorkspaceExports {
   expires_at: Timestamp | null;
   finished_at: Timestamp | null;
   id: Generated<string>;
+  outdated: Generated<boolean>;
   requested_by_user_id: string;
   run_id: string | null;
   started_at: Timestamp | null;

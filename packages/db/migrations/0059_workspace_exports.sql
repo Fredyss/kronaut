@@ -6,6 +6,7 @@ CREATE TABLE workspace_exports (
   requested_by_user_id uuid NOT NULL REFERENCES users,
   state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued','running','ready','failed','expired')),
   run_id uuid,
+  outdated boolean NOT NULL DEFAULT false,
   error_code text CHECK (error_code IN ('internal','no_space','timed_out')),
   bytes bigint CHECK (bytes > 0),
   created_at timestamptz NOT NULL DEFAULT now(),

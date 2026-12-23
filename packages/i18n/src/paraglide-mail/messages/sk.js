@@ -7,6 +7,9 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_BodyInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_SubjectInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Export_Gone_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_BodyInputs */
 /** @typedef {{}} Export_Ready_ExpiryInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Export_Ready_OpenInputs */
@@ -66,12 +69,24 @@ export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Príspevok: ${i?.excerpt}`)
 };
 
+export const export_gone_body = /** @type {(inputs: Export_Gone_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vlastník vytvoril kópiu údajov a médií pracovného priestoru ${i?.workspace}. Súbor je už odstránený, predtým si ho však mohol niekto stiahnuť.`)
+};
+
+export const export_gone_subject = /** @type {(inputs: Export_Gone_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vznikol export priestoru ${i?.workspace}`)
+};
+
+export const export_gone_unexpected = /** @type {(inputs: Export_Gone_UnexpectedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tento e-mail dostáva každý vlastník. Ak neviete, kto o export požiadal, pozrite si to tu: ${i?.url}`)
+};
+
 export const export_ready_body = /** @type {(inputs: Export_Ready_BodyInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Kópia údajov a médií pracovného priestoru ${i?.workspace} je pripravená na stiahnutie.`)
 };
 
 export const export_ready_expiry = /** @type {(inputs: Export_Ready_ExpiryInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut súbor odstráni 3 dni po jeho vytvorení. Stiahnuť ho môžu len vlastníci priestoru.`)
+	return /** @type {LocalizedString} */ (`Kronaut súbor odstráni 3 dni po jeho vytvorení alebo hneď, ako bude hotový novší export. Stiahnuť ho môžu len vlastníci priestoru.`)
 };
 
 export const export_ready_open = /** @type {(inputs: Export_Ready_OpenInputs) => LocalizedString} */ (i) => {

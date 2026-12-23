@@ -7,6 +7,9 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_BodyInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Gone_SubjectInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Export_Gone_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_BodyInputs */
 /** @typedef {{}} Export_Ready_ExpiryInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Export_Ready_OpenInputs */
@@ -66,12 +69,24 @@ export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Post: ${i?.excerpt}`)
 };
 
+export const export_gone_body = /** @type {(inputs: Export_Gone_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`An owner made a copy of the data and media of the ${i?.workspace} workspace. The file has since been deleted, but it may have been downloaded before that.`)
+};
+
+export const export_gone_subject = /** @type {(inputs: Export_Gone_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`An export of ${i?.workspace} was made`)
+};
+
+export const export_gone_unexpected = /** @type {(inputs: Export_Gone_UnexpectedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Every owner gets this email. If you don't know who asked for the export, see it here: ${i?.url}`)
+};
+
 export const export_ready_body = /** @type {(inputs: Export_Ready_BodyInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`A copy of the data and media of the ${i?.workspace} workspace is ready to download.`)
 };
 
 export const export_ready_expiry = /** @type {(inputs: Export_Ready_ExpiryInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut deletes the file 3 days after it was made. Only owners of the workspace can download it.`)
+	return /** @type {LocalizedString} */ (`Kronaut deletes the file 3 days after it was made, or when a newer export is ready. Only owners of the workspace can download it.`)
 };
 
 export const export_ready_open = /** @type {(inputs: Export_Ready_OpenInputs) => LocalizedString} */ (i) => {

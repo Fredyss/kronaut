@@ -24,6 +24,7 @@ const PayloadSchema = z.object({
   workspaceId: z.uuid(),
   userId: z.uuid(),
   notice: z.enum(WORKSPACE_NOTICES),
+  exportId: z.uuid(),
 });
 
 export interface WorkspaceNoticeDeps {
@@ -36,17 +37,19 @@ interface Recipient {
   readonly email: string;
   readonly locale: string;
   readonly workspace: string;
+  readonly gone: boolean;
 }
 
-// A notice outlives what it says, for example after a restore, so the job looks again before it sends.
+// Owners hear of a file that is already gone too: whoever took it could have deleted it right after.
 async function recipient(trx: TenantDb, job: WorkspaceNoticeJob): Promise<Recipient | null> {
   const { rows } = await sql<Recipient>`
-    select p.email, p.ui_locale as locale, w.name as workspace
+    select p.email, p.ui_locale as locale, w.name as workspace,
+           e.state = 'expired' or e.expires_at <= now() as gone
       from workspace_member_profiles() p
       join workspaces w on w.id = ${job.workspaceId}::uuid
+      join workspace_exports e on e.workspace_id = w.id and e.id = ${job.exportId}::uuid
      where p.user_id = ${job.userId}::uuid and p.role = 'owner' and p.email is not null
-       and exists (select 1 from workspace_exports e
-                    where e.workspace_id = w.id and e.state = 'ready' and e.expires_at > now())
+       and e.state in ('ready','expired')
   `.execute(trx);
   return rows[0] ?? null;
 }
@@ -56,15 +59,20 @@ function message(to: Recipient, publicBaseUrl: string): MailMessage {
   const text = Object.hasOwn(CATALOGS, to.locale)
     ? CATALOGS[to.locale as keyof typeof CATALOGS]
     : en;
-  const paragraphs = [
-    text.export_ready_body({ workspace }),
-    text.export_ready_open({ url: `${publicBaseUrl}${PAGE}` }),
-    text.export_ready_expiry({}),
-    text.export_ready_unexpected({}),
-  ];
+  const url = `${publicBaseUrl}${PAGE}`;
+  const paragraphs = to.gone
+    ? [text.export_gone_body({ workspace }), text.export_gone_unexpected({ url })]
+    : [
+        text.export_ready_body({ workspace }),
+        text.export_ready_open({ url }),
+        text.export_ready_expiry({}),
+        text.export_ready_unexpected({}),
+      ];
   return {
     to: to.email,
-    subject: text.export_ready_subject({ workspace }),
+    subject: to.gone
+      ? text.export_gone_subject({ workspace })
+      : text.export_ready_subject({ workspace }),
     text: `${paragraphs.join('\n\n')}\n`,
   };
 }

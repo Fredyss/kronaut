@@ -8,7 +8,14 @@ import { enqueueWorkspaceNotice } from '../../infrastructure/jobs/jobs.ts';
 import { createArchive } from './archive.ts';
 import { type ContentDeps, mediaBytes, writeContent } from './content.ts';
 import type { ExportFiles } from './files.ts';
-import { type ExportError, type ExportRef, failExport, KEEP_FILE_DAYS } from './store.ts';
+import {
+  type ExportError,
+  type ExportRef,
+  expireOlder,
+  failExport,
+  KEEP_FILE_DAYS,
+  lockExport,
+} from './store.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const SPARE_BYTES = 1024 ** 3;
@@ -49,6 +56,7 @@ async function start(deps: ExportDeps, ref: ExportRef, runId: string): Promise<b
       .set({
         state: 'running',
         run_id: runId,
+        outdated: false,
         started_at: sql<Date>`coalesce(started_at, now())`,
       })
       .where('workspace_id', '=', ref.workspaceId)
@@ -59,18 +67,23 @@ async function start(deps: ExportDeps, ref: ExportRef, runId: string): Promise<b
   });
 }
 
-async function removeOlderParts(files: ExportFiles, exportId: string, runId: string) {
-  for (const file of await files.list()) {
-    if (file.exportId === exportId && file.runId !== null && file.runId !== runId) {
-      await files.remove(file);
+// Under the row lock and only by the current run, so a run that was replaced never takes the part file of the newer one.
+async function removeOlderParts({ db, files }: ExportDeps, ref: ExportRef, runId: string) {
+  const listed = await files.list();
+  await db.withTenant(ref.workspaceId, SYSTEM, async (trx) => {
+    if ((await lockExport(trx, ref))?.run_id !== runId) return;
+    for (const file of listed) {
+      if (file.exportId === ref.id && file.runId !== null && file.runId !== runId) {
+        await files.remove(file);
+      }
     }
-  }
+  });
 }
 
 async function write(deps: ExportDeps, ref: ExportRef, runId: string, signal: AbortSignal) {
   const { files } = deps;
   await files.prepare();
-  await removeOlderParts(files, ref.id, runId);
+  await removeOlderParts(deps, ref, runId);
   const needed = (await mediaBytes(deps.db, ref.workspaceId)) + SPARE_BYTES;
   if ((await files.freeBytes()) < needed) throw new NoSpace();
   const archive = createArchive(files.partPath(ref.id, runId), signal);
@@ -83,7 +96,7 @@ async function write(deps: ExportDeps, ref: ExportRef, runId: string, signal: Ab
   }
 }
 
-async function tellOwners(trx: TenantDb, workspaceId: string): Promise<void> {
+async function tellOwners(trx: TenantDb, { workspaceId, id }: ExportRef): Promise<void> {
   const owners = await trx
     .selectFrom('memberships')
     .select('user_id')
@@ -91,7 +104,12 @@ async function tellOwners(trx: TenantDb, workspaceId: string): Promise<void> {
     .where('role', '=', 'owner')
     .execute();
   for (const { user_id } of owners) {
-    await enqueueWorkspaceNotice(trx, { workspaceId, userId: user_id, notice: 'export_ready' });
+    await enqueueWorkspaceNotice(trx, {
+      workspaceId,
+      userId: user_id,
+      notice: 'export_ready',
+      exportId: id,
+    });
   }
 }
 
@@ -110,10 +128,13 @@ async function finish(deps: ExportDeps, ref: ExportRef, runId: string, bytes: nu
       .where('id', '=', ref.id)
       .where('state', '=', 'running')
       .where('run_id', '=', runId)
-      .executeTakeFirstOrThrow();
-    if (updated.numUpdatedRows === 0n) return false;
+      .returning('outdated')
+      .executeTakeFirst();
+    if (updated === undefined) return false;
+    if (updated.outdated) throw new Error('channel data was wiped while the export was made');
     await deps.files.finish(ref.id, runId);
-    await tellOwners(trx, ref.workspaceId);
+    await expireOlder(trx, deps.files, ref);
+    await tellOwners(trx, ref);
     return true;
   });
 }

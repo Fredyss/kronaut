@@ -179,9 +179,9 @@
   - `audit_seals` is filled by a Phase 2 job; `ip_prefix`/`ua_hash` sit outside the seal hash
 - **Workspace export ([PRD-012](../specs/PRD-012-export-and-erasure.md)):** the easiest way to take a whole workspace, so:
   - only an owner's session reaches it, and making and downloading need a password confirmed within the last 10 minutes (`requireRecentReauth`, 403 `reauth_required`)
-  - every owner is mailed when one is ready, with a link to the page and never to the file; asking, downloading and deleting are in the audit log
+  - every owner is mailed when one is ready, also when the file is already deleted again, with a link to the page and never to the file; asking, downloading and deleting are in the audit log
   - it holds no secret, sealed column or token hash (SEC-01), and nothing of another workspace or of the server (TEN-03). RLS shows a workspace the server's own `provider_apps`, so every query also names its workspace
-  - the file's path comes from the export's id in the database, never from a request, and the file lives 3 days
+  - the file's path comes from the export's id in the database, never from a request, and the file lives 3 days at most
 - **Credentials (ADR-0021):**
   - a per-row DEK with AES-256-GCM, wrapped by `KRONAUT_KEK_<v>`
   - AAD = `aad_v|credential_id|workspace_id|provider`

@@ -126,7 +126,11 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | --- | --- | --- |
 | Request, none queued or running | row `queued`, job added in the same transaction, `workspace.export_requested` in the audit log | "Being made" |
 | Request while one is queued or running, also two at once | nothing new; a partial unique index decides | 409 `conflict` |
-| The job finishes | `ready`, size and expiry stored, email queued | "Ready", size and end date |
+| Request after 10 in 24 hours | nothing | 429 `rate_limited` |
+| The job finishes | `ready`, size and expiry stored, the older `ready` export becomes `expired` and loses its file, email queued | "Ready", size and end date |
+| The file is gone before the email goes out | the email says an export was made and has been deleted | an email |
+| A channel's profile is wiped (ADR-0057, ADR-0060) while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
+| The same while one is `ready` | it ends at once; the hourly cleanup deletes the file | "Expired" |
 | The job fails with an error | the part file is deleted, tried again up to 3 times from the start | still "Being made" |
 | The third try fails | `failed` with `internal` | "Failed", with a button to try again |
 | Too little disk space | `failed` with `no_space`, no retry | "The server has too little space" |

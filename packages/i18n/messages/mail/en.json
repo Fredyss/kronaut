@@ -39,6 +39,9 @@
   "export_ready_subject": "The export of {workspace} is ready",
   "export_ready_body": "A copy of the data and media of the {workspace} workspace is ready to download.",
   "export_ready_open": "Download it in Kronaut: {url}",
-  "export_ready_expiry": "Kronaut deletes the file 3 days after it was made. Only owners of the workspace can download it.",
-  "export_ready_unexpected": "Every owner gets this email. If you don't know who asked for the export, open that page: it names them, and you can delete the file there."
+  "export_ready_expiry": "Kronaut deletes the file 3 days after it was made, or when a newer export is ready. Only owners of the workspace can download it.",
+  "export_ready_unexpected": "Every owner gets this email. If you don't know who asked for the export, open that page: it names them, and you can delete the file there.",
+  "export_gone_subject": "An export of {workspace} was made",
+  "export_gone_body": "An owner made a copy of the data and media of the {workspace} workspace. The file has since been deleted, but it may have been downloaded before that.",
+  "export_gone_unexpected": "Every owner gets this email. If you don't know who asked for the export, see it here: {url}"
 }

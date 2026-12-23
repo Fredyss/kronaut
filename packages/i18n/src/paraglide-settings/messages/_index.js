@@ -315,6 +315,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Workspace_Data_RulesInputs */
 /** @typedef {{}} Settings_Workspace_Data_StartedInputs */
 /** @typedef {{}} Settings_Workspace_Data_TitleInputs */
+/** @typedef {{}} Settings_Workspace_Data_Too_ManyInputs */
 /** @typedef {{ size: NonNullable<unknown>, when: NonNullable<unknown> }} Settings_Workspace_Data_UntilInputs */
 /** @typedef {{}} Theme_Option_DarkInputs */
 /** @typedef {{}} Theme_Option_LightInputs */
@@ -4625,7 +4626,7 @@ export const settings_workspace_apps_title = /** @type {((inputs?: Settings_Work
 /**
 * | output |
 * | --- |
-* | "Asked for on {when}" |
+* | "Asked for on {when} by someone who is no longer a member" |
 *
 * @param {Settings_Workspace_Data_AskedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -5015,7 +5016,7 @@ export const settings_workspace_data_retry = /** @type {((inputs?: Settings_Work
 /**
 * | output |
 * | --- |
-* | "When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days." |
+* | "When it is ready, every owner gets an email, if this server can send email. The file is deleted after 3 days, or when a newer export is ready." |
 *
 * @param {Settings_Workspace_Data_RulesInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -5056,6 +5057,21 @@ export const settings_workspace_data_title = /** @type {((inputs?: Settings_Work
 	if (locale === "sk") return __sk.settings_workspace_data_title(inputs)
 	if (locale === "cs") return __cs.settings_workspace_data_title(inputs)
 	return __en.settings_workspace_data_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This workspace has made too many exports today. Try again tomorrow." |
+*
+* @param {Settings_Workspace_Data_Too_ManyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_workspace_data_too_many = /** @type {((inputs?: Settings_Workspace_Data_Too_ManyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Workspace_Data_Too_ManyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_workspace_data_too_many(inputs)
+	if (locale === "cs") return __cs.settings_workspace_data_too_many(inputs)
+	return __en.settings_workspace_data_too_many(inputs)
 });
 /**
 * | output |

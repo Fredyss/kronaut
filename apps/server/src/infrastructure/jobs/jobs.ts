@@ -266,6 +266,7 @@ export interface WorkspaceNoticeJob {
   readonly workspaceId: string;
   readonly userId: string;
   readonly notice: (typeof WORKSPACE_NOTICES)[number];
+  readonly exportId: string;
 }
 
 const WORKSPACE_NOTICE_ATTEMPTS = 10;
@@ -275,11 +276,11 @@ export async function enqueueWorkspaceNotice(
   job: WorkspaceNoticeJob,
   runAt: Temporal.Instant | null = null,
 ): Promise<void> {
-  const { workspaceId, userId, notice } = job;
+  const { workspaceId, userId, notice, exportId } = job;
   const at = runAt === null ? null : runAt.toString();
   await sql`
     select graphile_worker.add_job(${JOBS.workspaceNotice},
-      ${JSON.stringify({ workspaceId, userId, notice })}::json,
+      ${JSON.stringify({ workspaceId, userId, notice, exportId })}::json,
       queue_name := 'workspace-notice',
       run_at := coalesce(${at}::timestamptz, now()),
       max_attempts := ${WORKSPACE_NOTICE_ATTEMPTS})
