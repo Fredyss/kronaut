@@ -33,6 +33,24 @@ function Choice({ label, options, value, onChange }: ChoiceProps) {
   );
 }
 
+interface BrandChoiceProps {
+  readonly brands: readonly Option[];
+  readonly value: string | null;
+  onPick(brandId: string): void;
+}
+
+export function BrandChoice({ brands, value, onPick }: BrandChoiceProps) {
+  const none = { id: '', name: mediaText.media_brand_pick() };
+  return (
+    <Choice
+      label={mediaText.media_brand_brand()}
+      options={value === null ? [none, ...brands] : brands}
+      value={value ?? ''}
+      onChange={(id) => id !== '' && onPick(id)}
+    />
+  );
+}
+
 interface LookChoicesProps {
   readonly draft: ImageDraft;
   readonly setup: Setup;
@@ -46,11 +64,10 @@ export function LookChoices({ draft, setup, brands, formats, onChange }: LookCho
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Choice
-          label={mediaText.media_brand_brand()}
-          options={brands}
+        <BrandChoice
+          brands={brands}
           value={style.brandId}
-          onChange={(brandId) => onChange({ brandId, background: null })}
+          onPick={(brandId) => onChange({ brandId, background: null })}
         />
         <Choice
           label={mediaText.media_brand_layout()}

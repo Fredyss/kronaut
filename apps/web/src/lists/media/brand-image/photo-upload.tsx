@@ -1,6 +1,7 @@
 import { Button } from '@kronaut/ui';
 import { type ChangeEvent, useId, useRef, useState } from 'react';
 import { toBase64 } from '../../../base/api/file-bytes.ts';
+import { refusedText } from '../../../base/api/write-failure.ts';
 import { Unconfirmed } from '../../../base/ui/unconfirmed.tsx';
 import { fileProblem, IMAGE_TYPES } from '../../../composer/compose/media/media.ts';
 import { m as mediaText } from '../../../i18n/media.ts';
@@ -13,31 +14,40 @@ const REFUSALS = {
   size: () => mediaText.media_brand_photo_size(),
 } as const;
 
-interface PhotoUploadProps {
-  readonly workspaceId: string;
-  onUploaded(mediaId: string): void;
-}
-
-export function PhotoUpload({ workspaceId, onUploaded }: PhotoUploadProps) {
-  const input = useRef<HTMLInputElement>(null);
-  const aiId = useId();
+export function usePhotoUpload(workspaceId: string, onUploaded: (mediaId: string) => void) {
+  const [reading, setReading] = useState(false);
   const [aiGenerated, setAiGenerated] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
-  const upload = useUploadPhoto(workspaceId, onUploaded);
-  const pick = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = '';
-    if (file === undefined) return;
-    upload.reset();
+  const send = useUploadPhoto(workspaceId, onUploaded);
+  const pick = async (file: File) => {
+    send.reset();
     const problem = fileProblem(file);
     setRefused(problem === null ? null : REFUSALS[problem]());
     if (problem !== null) return;
-    const dataBase64 = await toBase64(file);
-    const filename = file.name === '' ? {} : { filename: file.name.slice(0, FILENAME_MAX) };
-    upload.mutate({ ...filename, dataBase64, ...(aiGenerated ? { aiGenerated } : {}) });
+    setReading(true);
+    try {
+      const dataBase64 = await toBase64(file);
+      const filename = file.name === '' ? {} : { filename: file.name.slice(0, FILENAME_MAX) };
+      send.mutate({ ...filename, dataBase64, ...(aiGenerated ? { aiGenerated } : {}) });
+    } finally {
+      setReading(false);
+    }
   };
-  const { failure } = upload;
-  const error = refused ?? (failure !== null && 'code' in failure ? failure.text : null);
+  const error = refused ?? refusedText(send.failure);
+  return { send, pick, error, aiGenerated, setAiGenerated, uploading: reading || send.isPending };
+}
+
+export type PhotoUploadState = ReturnType<typeof usePhotoUpload>;
+
+export function PhotoUpload({ upload }: { readonly upload: PhotoUploadState }) {
+  const input = useRef<HTMLInputElement>(null);
+  const aiId = useId();
+  const { send, pick, error, aiGenerated, setAiGenerated, uploading } = upload;
+  const picked = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (file !== undefined) void pick(file);
+  };
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
@@ -47,16 +57,16 @@ export function PhotoUpload({ workspaceId, onUploaded }: PhotoUploadProps) {
           accept={IMAGE_TYPES.join(',')}
           aria-label={mediaText.media_brand_photo_upload()}
           hidden
-          onChange={(event) => void pick(event)}
+          onChange={picked}
         />
         <Button
           type="button"
           size="sm"
           variant="outline"
-          disabled={upload.isPending}
+          disabled={uploading}
           onClick={() => input.current?.click()}
         >
-          {upload.isPending
+          {uploading
             ? mediaText.media_brand_photo_uploading()
             : mediaText.media_brand_photo_upload()}
         </Button>
@@ -66,7 +76,7 @@ export function PhotoUpload({ workspaceId, onUploaded }: PhotoUploadProps) {
             type="checkbox"
             className="size-4"
             checked={aiGenerated}
-            disabled={upload.isPending}
+            disabled={uploading}
             onChange={(event) => setAiGenerated(event.currentTarget.checked)}
           />
           <label htmlFor={aiId} className="text-sm">
@@ -79,7 +89,7 @@ export function PhotoUpload({ workspaceId, onUploaded }: PhotoUploadProps) {
           {error}
         </p>
       )}
-      <Unconfirmed write={upload} />
+      <Unconfirmed write={send} />
     </div>
   );
 }

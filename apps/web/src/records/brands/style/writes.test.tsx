@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { refreshContract, writeContract } from '../../../base/api/testing.tsx';
 import { bodyOf, draftFrom } from './draft.ts';
-import { CATALOGUE, STYLE } from './testing.ts';
+import { CATALOGUE, STYLE } from './testing.tsx';
 import { useAddLogo, useSaveStyle } from './writes.ts';
 
 const BRAND = { workspaceId: 'ws_1', brandId: 'brand_a' };

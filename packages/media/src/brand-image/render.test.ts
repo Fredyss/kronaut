@@ -130,7 +130,7 @@ describe('a text too long in letters with several accents', () => {
     const styled = { ...(await look()), textFont: 'source-serif-4' };
     const text = (letters: number) => letter.repeat(letters);
     const refusal = drawBrandImage(
-      await job({ ...base, look: styled, texts: { headline: 'A', text: text(60) } }),
+      await job({ ...base, look: styled, texts: { headline: 'A', text: text(55) } }),
     ).then(
       () => null,
       (error: { problem: { fits: number } }) => error.problem.fits,

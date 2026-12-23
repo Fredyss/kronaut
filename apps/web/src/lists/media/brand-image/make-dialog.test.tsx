@@ -1,122 +1,21 @@
 // @vitest-environment happy-dom
-import { createApiClient } from '@kronaut/sdk';
-import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { App, createApp } from '../../../app.tsx';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
-import { CATALOGUE, PICTURE, refusal, STYLE } from '../../../records/brands/style/testing.ts';
+import { held, refusal, STYLE } from '../../../records/brands/style/testing.tsx';
+import { BRAND, mountMedia, open, PHOTO, type } from './testing.tsx';
 
 afterEach(cleanup);
 
-const WS = '/v1/workspaces/ws_1';
-const BRAND = { id: 'brand_a', name: 'Acme', slug: 'acme', archivedAt: null, channelCount: 0 };
-
-function asset(id: string, altText: string, brandImage = false) {
-  return {
-    id,
-    kind: 'image',
-    mime: 'image/jpeg',
-    bytes: 1000,
-    width: 1080,
-    height: 1350,
-    durationMs: null,
-    frameRate: null,
-    sha256: 'a'.repeat(64),
-    state: 'ready',
-    aiGenerated: false,
-    altText,
-    createdAt: '2026-10-20T08:00:00.000Z',
-    rejectedReason: null,
-    duplicateOf: null,
-    usageCount: 0,
-    brandImage,
-    previewUrl: null,
-  };
-}
-
-const PHOTO = asset('media_photo', 'A lamp');
-const MADE = asset('media_made', 'Old words.', true);
-const NEW = asset('media_new', 'New words.', true);
-const NOTE = {
-  mediaId: MADE.id,
-  brandId: 'brand_a',
-  styleVersion: 2,
-  layout: 'headline',
-  layoutVersion: 1,
-  format: 'square',
-  background: 'dark',
-  texts: { headline: 'Old words' },
-  photoId: PHOTO.id,
-  agentWords: true,
-};
-
-interface Setup {
-  readonly role?: string;
-  readonly styles?: readonly unknown[];
-  readonly answers?: Readonly<Record<string, () => Response>>;
-}
-
-function mount({ role = 'editor', styles = [STYLE], answers = {} }: Setup = {}) {
-  const sent: { route: string; body: unknown }[] = [];
-  const items = [PHOTO, MADE];
-  const me = {
-    user: { id: 'usr_1', displayName: 'Ada', email: null, locale: 'en' },
-    workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
-  };
-  const reads: Readonly<Record<string, () => unknown>> = {
-    '/v1/me': () => me,
-    '/brands': () => ({ items: [BRAND] }),
-    '/brand-styles': () => ({ items: styles, catalogue: CATALOGUE }),
-    '/media': () => ({ items, nextCursor: null }),
-    '/brand-images/media_made': () => NOTE,
-    '/media/media_made/usage': () => ({ items: [] }),
-    '/media/media_new/usage': () => ({ items: [] }),
-  };
-  const client = createApiClient({
-    baseUrl: 'http://kronaut.test',
-    fetch: async (input) => {
-      const request = input as Request;
-      const path = new URL(request.url).pathname.replace(WS, '');
-      if (request.method === 'GET') {
-        const read = reads[path];
-        return read === undefined ? refusal(404, 'not_found') : Response.json(read());
-      }
-      sent.push({ route: path, body: await request.json() });
-      const answer = answers[path];
-      if (answer !== undefined) return answer();
-      if (path === '/brand-images/preview') return Response.json(PICTURE);
-      if (path === '/brand-images') items.unshift(NEW);
-      return Response.json(path === '/media' ? PHOTO : NEW, { status: 201 });
-    },
-  });
-  const { router, queryClient } = createApp(
-    client,
-    createMemoryHistory({ initialEntries: ['/media'] }),
-  );
-  render(<App router={router} queryClient={queryClient} client={client} />);
-  return (route: string) =>
-    sent.filter((request) => request.route === route).map((request) => request.body);
-}
-
-async function open() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Make a brand image' }));
-  return within(await screen.findByRole('dialog', { name: 'Make a brand image' }));
-}
-
-async function type(dialog: Awaited<ReturnType<typeof open>>, name: string, value: string) {
-  fireEvent.change(await dialog.findByRole('textbox', { name }), { target: { value } });
-}
-
 warmUp(async () => {
-  mount();
+  mountMedia();
   const dialog = await open();
   await dialog.findByRole('textbox', { name: 'Headline' }, COLD);
 });
 
 describe('making a brand image', () => {
   it('previews empty texts by their names, sends the texts and opens the new image', async () => {
-    const bodies = mount();
+    const bodies = mountMedia();
     const dialog = await open();
     const submit = await dialog.findByRole('button', { name: 'Add to library' });
     expect(submit).toHaveProperty('disabled', true);
@@ -140,7 +39,7 @@ describe('making a brand image', () => {
   });
 
   it('needs a photo where the layout does', async () => {
-    const bodies = mount();
+    const bodies = mountMedia();
     const dialog = await open();
     fireEvent.change(await dialog.findByRole('combobox', { name: 'Layout' }), {
       target: { value: 'photo' },
@@ -156,7 +55,7 @@ describe('making a brand image', () => {
   });
 
   it('uploads a photo with its AI label and picks it', async () => {
-    const bodies = mount();
+    const bodies = mountMedia();
     const dialog = await open();
     const input = await dialog.findByLabelText('Upload a photo', { selector: 'input' });
     fireEvent.click(dialog.getByRole('checkbox', { name: 'The photo I upload was made with AI' }));
@@ -180,7 +79,7 @@ describe('making a brand image', () => {
       `The brand's font doesn't have the character “你”.`,
     ],
   ])('says at the text what is wrong with it: $code', async (detail, message) => {
-    mount({
+    mountMedia({
       answers: { '/brand-images/preview': () => refusal(422, 'unprocessable', detail) },
     });
     const dialog = await open();
@@ -192,7 +91,7 @@ describe('making a brand image', () => {
   });
 
   it('makes an image again from its note and says whose words it has', async () => {
-    const bodies = mount();
+    const bodies = mountMedia();
     const [, tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
     fireEvent.click(tile as HTMLElement);
     fireEvent.click(await screen.findByRole('button', { name: 'Make again with a change' }));
@@ -213,7 +112,7 @@ describe('making a brand image', () => {
   });
 
   it('offers no second make for an image that wasn’t made from a layout', async () => {
-    mount();
+    mountMedia();
     const [tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
     fireEvent.click(tile as HTMLElement);
     await screen.findByRole('dialog', { name: 'Image' });
@@ -221,15 +120,111 @@ describe('making a brand image', () => {
   });
 
   it('points to the brands while none has a style', async () => {
-    mount({ styles: [] });
+    mountMedia({ styles: () => [] });
     const dialog = await open();
     const link = await dialog.findByRole('link', { name: 'Go to brands' });
     expect(link.getAttribute('href')).toBe('/settings/brands');
   });
 
   it('is not offered to a viewer', async () => {
-    mount({ role: 'viewer' });
+    mountMedia({ role: 'viewer' });
     await screen.findAllByRole('button', { name: /^Image uploaded/ });
+    expect(screen.queryByRole('button', { name: 'Make a brand image' })).toBeNull();
+  });
+
+  it('waits for a photo that is still uploading', async () => {
+    const upload = held();
+    const bodies = mountMedia({ answers: { '/media': upload.answer } });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    const submit = dialog.getByRole('button', { name: 'Add to library' });
+    expect(submit).toHaveProperty('disabled', false);
+    const file = new File([new Uint8Array([255, 216])], 'lamp.jpg', { type: 'image/jpeg' });
+    const input = dialog.getByLabelText('Upload a photo', { selector: 'input' });
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(submit).toHaveProperty('disabled', true));
+    upload.give(Response.json(PHOTO, { status: 201 }));
+    await waitFor(() => expect(submit).toHaveProperty('disabled', false));
+    fireEvent.click(submit);
+    await waitFor(() => expect(bodies('/brand-images')).toHaveLength(1));
+    expect(bodies('/brand-images')[0]).toMatchObject({ photoId: 'media_photo' });
+  });
+
+  it('reads the styles again each time it opens', async () => {
+    let styles: readonly unknown[] = [];
+    mountMedia({ styles: () => styles });
+    const empty = await open();
+    await empty.findByRole('link', { name: 'Go to brands' });
+    fireEvent.click(empty.getByRole('button', { name: 'Close' }));
+    styles = [STYLE];
+    const dialog = await open();
+    expect(await dialog.findByRole('textbox', { name: 'Headline' })).toBeDefined();
+  });
+
+  it('asks for a brand when the one of the old image is gone', async () => {
+    const other = { ...STYLE, brandId: 'brand_b' };
+    const brands = [
+      { ...BRAND, archivedAt: '2026-10-21T08:00:00.000Z' },
+      { ...BRAND, id: 'brand_b', name: 'Bolt' },
+    ];
+    const bodies = mountMedia({ brands, styles: () => [STYLE, other] });
+    const [, tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
+    fireEvent.click(tile as HTMLElement);
+    fireEvent.click(await screen.findByRole('button', { name: 'Make again with a change' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Make a brand image' }));
+    expect(await dialog.findByText(/^The brand of this image is archived/)).toBeDefined();
+    expect(dialog.queryByRole('button', { name: 'Add to library' })).toBeNull();
+    fireEvent.change(dialog.getByRole('combobox', { name: 'Brand' }), {
+      target: { value: 'brand_b' },
+    });
+    fireEvent.click(await dialog.findByRole('button', { name: 'Add to library' }));
+    await waitFor(() => expect(bodies('/brand-images')).toHaveLength(1));
+    expect(bodies('/brand-images')[0]).toMatchObject({
+      brandId: 'brand_b',
+      texts: { headline: 'Old words' },
+    });
+  });
+
+  it('counts a whole emoji as one and says at once when a text is too long', async () => {
+    mountMedia();
+    const dialog = await open();
+    await type(dialog, 'Headline', '😀'.repeat(120));
+    expect(dialog.getByText('120/120')).toBeDefined();
+    const submit = dialog.getByRole('button', { name: 'Add to library' });
+    expect(submit).toHaveProperty('disabled', false);
+    await type(dialog, 'Headline', '😀'.repeat(121));
+    expect(dialog.getByText('Too long for this layout. Characters that fit: 120.')).toBeDefined();
+    expect(submit).toHaveProperty('disabled', true);
+  });
+
+  it('says why an image is refused for good, instead of asking to try again', async () => {
+    mountMedia({ answers: { '/brand-images': () => refusal(403, 'forbidden') } });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    fireEvent.click(dialog.getByRole('button', { name: 'Add to library' }));
+    expect(await dialog.findByText(/^This request was blocked/)).toBeDefined();
+    expect(dialog.queryByText(/Try again shortly/)).toBeNull();
+  });
+
+  it('asks a slow image once and a busy server again', async () => {
+    const slow = { path: 'body', code: 'took_too_long' };
+    const late = mountMedia({
+      answers: { '/brand-images/preview': () => refusal(503, 'unavailable', slow) },
+    });
+    const dialog = await open();
+    expect(await dialog.findByText(/^The image can't be drawn right now/)).toBeDefined();
+    expect(late('/brand-images/preview')).toHaveLength(1);
+    cleanup();
+    const busy = mountMedia({
+      answers: { '/brand-images/preview': () => refusal(503, 'unavailable') },
+    });
+    await open();
+    await waitFor(() => expect(busy('/brand-images/preview')).toHaveLength(2), COLD);
+  });
+
+  it('is not offered to a member who can’t open the library', async () => {
+    mountMedia({ media: () => refusal(403, 'forbidden') });
+    await screen.findByRole('alert');
     expect(screen.queryByRole('button', { name: 'Make a brand image' })).toBeNull();
   });
 });

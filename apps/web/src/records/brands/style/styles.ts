@@ -1,8 +1,9 @@
 import { type BrandsStylesResponse, brandsStyles, type Client } from '@kronaut/sdk';
 import { queryOptions } from '@tanstack/react-query';
 
-export type BrandStyle = BrandsStylesResponse['items'][number];
-export type Catalogue = BrandsStylesResponse['catalogue'];
+export type Styles = BrandsStylesResponse;
+export type BrandStyle = Styles['items'][number];
+export type Catalogue = Styles['catalogue'];
 export type Layout = Catalogue['layouts'][number];
 export type Logo = NonNullable<BrandStyle['logos']['onLight']>;
 export type Background = BrandStyle['backgrounds'][number];
@@ -21,5 +22,6 @@ export function brandStylesQuery(client: Client, workspaceId: string) {
     queryKey: brandStylesKey(workspaceId),
     queryFn: async () => (await brandsStyles({ client, path: { workspaceId } })).data,
     staleTime: FRESH_MS,
+    refetchOnMount: 'always',
   });
 }

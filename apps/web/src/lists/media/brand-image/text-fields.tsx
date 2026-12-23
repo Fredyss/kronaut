@@ -2,6 +2,7 @@ import { cn, Input, Label, Textarea } from '@kronaut/ui';
 import { useId } from 'react';
 import { m as mediaText } from '../../../i18n/media.ts';
 import type { Layout } from '../../../records/brands/style/styles.ts';
+import { lengthOf } from './draft.ts';
 import { textName } from './names.ts';
 
 const LONG_TEXT = 80;
@@ -33,7 +34,6 @@ function OneText({ label, value, maxLength, error, onChange }: OneTextProps) {
   const field = {
     id,
     value,
-    maxLength,
     'aria-invalid': error !== null,
     'aria-describedby': error === null ? countId : `${errorId} ${countId}`,
   };
@@ -48,7 +48,7 @@ function OneText({ label, value, maxLength, error, onChange }: OneTextProps) {
             error !== null && 'text-destructive',
           )}
         >
-          {`${value.length}/${maxLength}`}
+          {`${lengthOf(value)}/${maxLength}`}
         </span>
       </div>
       {maxLength > LONG_TEXT ? (
@@ -74,7 +74,13 @@ export function TextFields({ layout, texts, error, onChange }: TextFieldsProps) 
         label={required ? name : mediaText.media_brand_optional({ label: name })}
         value={texts[id] ?? ''}
         maxLength={maxLength}
-        error={error?.textId === id ? error.text : null}
+        error={
+          lengthOf(texts[id] ?? '') > maxLength
+            ? mediaText.media_brand_text_long({ limit: maxLength })
+            : error?.textId === id
+              ? error.text
+              : null
+        }
         onChange={(value) => onChange(id, value)}
       />
     );

@@ -1,5 +1,6 @@
 import { Button } from '@kronaut/ui';
 import { type FormEvent, useState } from 'react';
+import { refusedText } from '../../../base/api/write-failure.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { resetUnconfirmed, Unconfirmed } from '../../../base/ui/unconfirmed.tsx';
 import { m as mediaText } from '../../../i18n/media.ts';
@@ -16,9 +17,10 @@ import {
   previewOf,
   type Setup,
 } from './draft.ts';
-import { LookChoices } from './look-choices.tsx';
+import { BrandChoice, LookChoices } from './look-choices.tsx';
 import { problemText, textName } from './names.ts';
 import { PhotoPicker } from './photo-picker.tsx';
+import { usePhotoUpload } from './photo-upload.tsx';
 import { TextFields } from './text-fields.tsx';
 import { useMakeImage } from './writes.ts';
 
@@ -64,8 +66,27 @@ function PreviewSide({
   );
 }
 
+interface LostBrandProps {
+  readonly brands: ImageFormProps['brands'];
+  onPick(brandId: string): void;
+}
+
+function LostBrand({ brands, onPick }: LostBrandProps) {
+  return (
+    <div className="flex flex-col gap-4">
+      <p role="status" className="text-sm">
+        {mediaText.media_brand_gone()}
+      </p>
+      <BrandChoice brands={brands} value={null} onPick={onPick} />
+    </div>
+  );
+}
+
 function useImageForm({ workspaceId, note, setupOf, onMade }: ImageFormProps) {
-  const [draft, setDraft] = useState(() => draftFrom(note));
+  const [draft, setDraft] = useState(() => {
+    const start = draftFrom(note);
+    return { ...start, brandId: start.brandId ?? setupOf(start)?.style.brandId ?? null };
+  });
   const make = useMakeImage(workspaceId, onMade);
   const setup = setupOf(draft);
   const body = setup === null ? null : bodyOf(draft, setup);
@@ -82,17 +103,23 @@ function useImageForm({ workspaceId, note, setupOf, onMade }: ImageFormProps) {
     resetUnconfirmed(make);
     setDraft((current) => ({ ...current, ...part }));
   };
-  const refused = make.failure !== null && 'code' in make.failure ? make.error : null;
+  const upload = usePhotoUpload(workspaceId, (photoId) => change({ photoId }));
+  const refused = refusedText(make.failure) === null ? null : make.error;
   const problem = refused === null ? preview.problem : imageProblem(refused);
-  return { draft, setup, body, make, preview, problem, change };
+  return { draft, setup, body, make, preview, problem, change, upload };
 }
 
 export function ImageForm(props: ImageFormProps) {
   const { workspaceId, brands, catalogue, note, onCancel } = props;
-  const { draft, setup, body, make, preview, problem, change } = useImageForm(props);
-  if (setup === null || body === null) return null;
+  const { draft, setup, body, make, preview, problem, change, upload } = useImageForm(props);
+  if (setup === null || body === null) {
+    return (
+      <LostBrand brands={brands} onPick={(brandId) => change({ brandId, background: null })} />
+    );
+  }
   const { layout } = setup;
-  const ready = isComplete(body, setup) && !make.isPending && preview.problem?.textId == null;
+  const waiting = make.isPending || upload.uploading;
+  const ready = isComplete(body, setup) && !waiting && preview.problem?.textId == null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (ready) make.mutate(body);
@@ -119,6 +146,7 @@ export function ImageForm(props: ImageFormProps) {
           {layout.photo === 'none' ? null : (
             <PhotoPicker
               workspaceId={workspaceId}
+              upload={upload}
               photoId={draft.photoId}
               required={layout.photo === 'required'}
               error={

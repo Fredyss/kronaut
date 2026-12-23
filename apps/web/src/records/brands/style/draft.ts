@@ -139,6 +139,10 @@ export function bodyOf(draft: StyleDraft): StyleBody {
   };
 }
 
+export function sameContent(one: StyleBody, other: StyleBody): boolean {
+  return hashKey([{ ...one, expectedVersion: 0 }]) === hashKey([{ ...other, expectedVersion: 0 }]);
+}
+
 export function sameStyle(one: StyleDraft, other: StyleDraft): boolean {
   return hashKey([bodyOf(one)]) === hashKey([bodyOf(other)]);
 }

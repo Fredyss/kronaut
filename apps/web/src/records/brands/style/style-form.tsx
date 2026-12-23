@@ -2,13 +2,23 @@ import { Button } from '@kronaut/ui';
 import { type FormEvent, useState } from 'react';
 import { resetUnconfirmed, Unconfirmed } from '../../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../../i18n/settings.ts';
-import { bodyOf, draftFrom, isSavable, problemsOf, type StyleDraft, sameStyle } from './draft.ts';
+import {
+  bodyOf,
+  draftFrom,
+  isSavable,
+  type LogoPlace,
+  problemsOf,
+  type StyleBody,
+  type StyleDraft,
+  sameContent,
+  sameStyle,
+} from './draft.ts';
 import { LeavePrompt } from './leave-prompt.tsx';
-import { LogoFields } from './logo-fields.tsx';
+import { LogoFields, useLogoUpload } from './logo-fields.tsx';
 import { ColourFields, FontFields, LayoutFields } from './look-fields.tsx';
 import { colourName } from './names.ts';
 import { StylePreview } from './style-preview.tsx';
-import { BACKGROUNDS, type BrandStyle, type Catalogue } from './styles.ts';
+import { BACKGROUNDS, type BrandStyle, type Catalogue, type Logo } from './styles.ts';
 import { ToneFields } from './tone-fields.tsx';
 import { type BrandRef, useSaveStyle } from './writes.ts';
 
@@ -52,36 +62,54 @@ function SaveFailure({
 interface StyleFormProps {
   readonly brand: BrandRef;
   readonly style: BrandStyle | undefined;
+  readonly latest: BrandStyle | undefined;
   readonly catalogue: Catalogue;
   readonly locale: string;
   onReload(): void;
 }
 
-function useStyleForm({ brand, style, catalogue }: StyleFormProps) {
+function useStyleForm({ brand, style, latest, catalogue }: StyleFormProps) {
   const [saved, setSaved] = useState(style);
   const [start, setStart] = useState(() => draftFrom(style, catalogue));
   const [draft, setDraft] = useState(start);
+  const [unsure, setUnsure] = useState<StyleBody | null>(null);
   const save = useSaveStyle(brand, (next) => {
     const fresh = draftFrom(next, catalogue);
     setSaved(next);
     setStart(fresh);
     setDraft(fresh);
+    setUnsure(null);
   });
+  // A save whose answer was lost may have gone through; then the next one starts from its version.
+  if (unsure !== null && latest !== undefined && latest.version > start.version) {
+    const stored = draftFrom(latest, catalogue);
+    setUnsure(null);
+    if (sameContent(bodyOf(stored), unsure)) {
+      setSaved(latest);
+      setStart(stored);
+      setDraft((current) => ({ ...current, version: latest.version }));
+    }
+  }
   const change = (edit: Partial<StyleDraft> | ((current: StyleDraft) => Partial<StyleDraft>)) => {
+    if (save.failure?.class === 'ambiguous') setUnsure(save.variables ?? null);
     resetUnconfirmed(save);
     setDraft((current) => ({
       ...current,
       ...(typeof edit === 'function' ? edit(current) : edit),
     }));
   };
-  return { saved, draft, dirty: !sameStyle(draft, start), save, change };
+  const place = (at: LogoPlace, logo: Logo | null) =>
+    change((current) => ({ logos: { ...current.logos, [at]: logo } }));
+  const upload = useLogoUpload(brand, place);
+  const dirty = !sameStyle(draft, start) || upload.uploading !== null;
+  return { saved, draft, dirty, save, change, upload, place };
 }
 
 export function StyleForm(props: StyleFormProps) {
   const { brand, catalogue, locale, onReload } = props;
-  const { saved, draft, dirty, save, change } = useStyleForm(props);
+  const { saved, draft, dirty, save, change, upload, place } = useStyleForm(props);
   const problems = problemsOf(draft);
-  const savable = isSavable(problems) && dirty && !save.isPending;
+  const savable = isSavable(problems) && dirty && !save.isPending && upload.uploading === null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (savable) save.mutate(bodyOf(draft));
@@ -90,13 +118,7 @@ export function StyleForm(props: StyleFormProps) {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
       <form onSubmit={submit} noValidate>
         <fieldset disabled={save.isPending} className="flex min-w-0 flex-col gap-6">
-          <LogoFields
-            brand={brand}
-            logos={draft.logos}
-            onChange={(place, logo) =>
-              change((current) => ({ logos: { ...current.logos, [place]: logo } }))
-            }
-          />
+          <LogoFields upload={upload} logos={draft.logos} onChange={place} />
           <ColourFields
             colours={draft.colours}
             invalid={problems.colours}
@@ -135,7 +157,7 @@ export function StyleForm(props: StyleFormProps) {
         problems={problems}
         layouts={catalogue.layouts.filter(({ id }) => draft.layouts.has(id))}
       />
-      <LeavePrompt dirty={dirty} />
+      <LeavePrompt dirty={dirty} saving={save.isPending} />
     </div>
   );
 }

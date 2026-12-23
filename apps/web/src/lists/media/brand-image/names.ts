@@ -48,6 +48,7 @@ const TEXTS: Names = {
 const POINT = /^point(\d+)$/;
 
 const PROBLEMS: Names = {
+  text_missing: () => mediaText.media_brand_text_missing(),
   contrast_too_low: () => mediaText.media_brand_contrast(),
   photo_unknown: () => mediaText.media_brand_photo_gone(),
   photo_unreadable: () => mediaText.media_brand_photo_gone(),
@@ -75,12 +76,12 @@ export function textName(layout: string, id: string): string {
   return TEXTS[id]?.() ?? id;
 }
 
-export function problemText({ code, limit, character }: ImageProblem): string {
+export function problemText({ code, limit, character, refusal }: ImageProblem): string {
   if (code === 'text_too_long' && limit !== null) {
     return mediaText.media_brand_text_long({ limit });
   }
   if (code === 'character_missing' && character !== null) {
     return mediaText.media_brand_text_character({ character });
   }
-  return PROBLEMS[code]?.() ?? mediaText.media_brand_failed();
+  return PROBLEMS[code]?.() ?? refusal ?? mediaText.media_brand_failed();
 }

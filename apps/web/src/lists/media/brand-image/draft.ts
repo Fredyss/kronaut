@@ -22,7 +22,8 @@ export interface ImageDraft {
 }
 
 // What the draft comes to with the brand's style as it is now: a layout or a colour that the style
-// no longer has falls back to one it has.
+// no longer has falls back to one it has. A lost brand has no fallback: words written for one brand
+// never move to another by themselves.
 export interface Setup {
   readonly style: BrandStyle;
   readonly layouts: readonly Layout[];
@@ -58,7 +59,8 @@ export function setupOf(
   styles: readonly BrandStyle[],
   catalogue: Catalogue,
 ): Setup | null {
-  const style = styles.find(({ brandId }) => brandId === draft.brandId) ?? styles[0];
+  const style =
+    draft.brandId === null ? styles[0] : styles.find(({ brandId }) => brandId === draft.brandId);
   if (style === undefined) return null;
   const layouts = catalogue.layouts.filter(({ id }) => style.layouts.includes(id));
   const layout = layouts.find(({ id }) => id === draft.layout) ?? layouts[0];
@@ -89,8 +91,16 @@ export function bodyOf(draft: ImageDraft, { style, layout, background }: Setup):
   };
 }
 
+// Counted as the server does: whole characters, with any run of spaces as one.
+export function lengthOf(text: string): number {
+  return [...text.normalize('NFC').replace(/\s+/gu, ' ').trim()].length;
+}
+
 export function isComplete(body: ImageBody, { layout }: Setup): boolean {
-  const texts = layout.texts.every(({ id, required }) => !required || body.texts[id] !== undefined);
+  const texts = layout.texts.every(({ id, required, maxLength }) => {
+    const text = body.texts[id];
+    return text === undefined ? !required : lengthOf(text) <= maxLength;
+  });
   return texts && (layout.photo !== 'required' || body.photoId !== undefined);
 }
 

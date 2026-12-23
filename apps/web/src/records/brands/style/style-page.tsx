@@ -1,15 +1,16 @@
-import { SettingsPage } from '@kronaut/ui';
+import { SettingsPage, toast } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { isManager, meQuery } from '../../../base/api/me.ts';
 import { useLocale } from '../../../base/locale/context.ts';
+import { m } from '../../../base/locale/i18n.ts';
 import { LoadState } from '../../../base/ui/load-state.tsx';
 import { m as settingsText } from '../../../i18n/settings.ts';
 import { type Brand, brandsQuery } from '../queries.ts';
 import { StyleForm } from './style-form.tsx';
-import { brandStylesQuery } from './styles.ts';
+import { brandStylesQuery, type Styles } from './styles.ts';
 
 const route = getRouteApi('/app/settings/brands/$brandId');
 
@@ -17,20 +18,40 @@ function Note({ text }: { readonly text: string }) {
   return <p className="text-muted-foreground text-sm">{text}</p>;
 }
 
-function Editor({ workspaceId, brand }: { readonly workspaceId: string; readonly brand: Brand }) {
+interface EditorProps {
+  readonly workspaceId: string;
+  readonly brand: Brand;
+}
+
+// The form starts from an answer of this visit, never from an older one that is still cached, and
+// a later read doesn't replace what is being edited.
+function Editor({ workspaceId, brand }: EditorProps) {
   const client = useApiClient();
   const { locale } = useLocale();
   const styles = useQuery(brandStylesQuery(client, workspaceId));
-  const [loads, setLoads] = useState(0);
-  if (styles.data === undefined) return <LoadState failed={styles.isError} />;
+  const [start, setStart] = useState<{ styles: Styles; load: number } | null>(null);
+  const styleIn = ({ items }: Styles) => items.find((style) => style.brandId === brand.id);
+  const load = (read: { data: Styles | undefined; isSuccess: boolean }) => {
+    if (!read.isSuccess || read.data === undefined) return false;
+    setStart({ styles: read.data, load: (start?.load ?? 0) + 1 });
+    return true;
+  };
+  if (start === null) {
+    if (styles.isFetchedAfterMount) load(styles);
+    return <LoadState failed={styles.isFetchedAfterMount && styles.isError} />;
+  }
+  const reload = async () => {
+    if (!load(await styles.refetch())) toast(m.error_generic(), 'destructive');
+  };
   return (
     <StyleForm
-      key={loads}
+      key={start.load}
       brand={{ workspaceId, brandId: brand.id }}
-      style={styles.data.items.find((style) => style.brandId === brand.id)}
-      catalogue={styles.data.catalogue}
+      style={styleIn(start.styles)}
+      latest={styles.data === undefined ? undefined : styleIn(styles.data)}
+      catalogue={start.styles.catalogue}
       locale={locale}
-      onReload={() => setLoads((count) => count + 1)}
+      onReload={() => void reload()}
     />
   );
 }

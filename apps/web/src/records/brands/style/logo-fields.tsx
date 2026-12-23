@@ -1,6 +1,7 @@
 import { Button, cn, SettingsCard } from '@kronaut/ui';
 import { type ChangeEvent, useId, useRef, useState } from 'react';
 import { toBase64 } from '../../../base/api/file-bytes.ts';
+import { refusedText } from '../../../base/api/write-failure.ts';
 import { Unconfirmed } from '../../../base/ui/unconfirmed.tsx';
 import { m as settingsText } from '../../../i18n/settings.ts';
 import type { LogoPlace, StyleDraft } from './draft.ts';
@@ -103,27 +104,40 @@ function LogoField(props: LogoFieldProps) {
   );
 }
 
-interface LogoFieldsProps {
-  readonly brand: BrandRef;
-  readonly logos: StyleDraft['logos'];
-  onChange(place: LogoPlace, logo: Logo | null): void;
-}
+type PlaceLogo = (place: LogoPlace, logo: Logo | null) => void;
 
-export function LogoFields({ brand, logos, onChange }: LogoFieldsProps) {
-  const add = useAddLogo(brand, (logo, place) => onChange(place, logo));
+export function useLogoUpload(brand: BrandRef, onAdded: PlaceLogo) {
+  const add = useAddLogo(brand, (logo, place) => onAdded(place, logo));
+  const [reading, setReading] = useState<LogoPlace | null>(null);
   const [refused, setRefused] = useState<{ place: LogoPlace; text: string } | null>(null);
   const pick = async (place: LogoPlace, file: File) => {
     add.reset();
     const text = fileProblem(file);
     setRefused(text === null ? null : { place, text });
-    if (text === null) add.mutate({ place, dataBase64: await toBase64(file) });
+    if (text !== null) return;
+    setReading(place);
+    try {
+      add.mutate({ place, dataBase64: await toBase64(file) });
+    } finally {
+      setReading(null);
+    }
   };
-  const failure = add.failure;
-  const failed = failure === null || !('code' in failure) ? null : failure.text;
   const errorAt = (place: LogoPlace) => {
     if (refused?.place === place) return refused.text;
-    return add.variables?.place === place ? failed : null;
+    return add.variables?.place === place ? refusedText(add.failure) : null;
   };
+  const uploading = add.isPending ? add.variables.place : reading;
+  return { add, pick, errorAt, uploading };
+}
+
+interface LogoFieldsProps {
+  readonly upload: ReturnType<typeof useLogoUpload>;
+  readonly logos: StyleDraft['logos'];
+  readonly onChange: PlaceLogo;
+}
+
+export function LogoFields({ upload, logos, onChange }: LogoFieldsProps) {
+  const { add, pick, errorAt, uploading } = upload;
   return (
     <SettingsCard title={settingsText.settings_style_logo()}>
       <div className="flex flex-col gap-4 px-6 py-4">
@@ -135,8 +149,8 @@ export function LogoFields({ brand, logos, onChange }: LogoFieldsProps) {
               label={label()}
               background={background}
               logo={logos[place]}
-              busy={add.isPending}
-              uploading={add.isPending && add.variables.place === place}
+              busy={uploading !== null}
+              uploading={uploading === place}
               error={errorAt(place)}
               onPick={(file) => void pick(place, file)}
               onRemove={() => onChange(place, null)}

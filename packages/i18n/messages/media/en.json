@@ -119,5 +119,8 @@
   "media_brand_agent_words": "An agent wrote words in this image, so a post that uses the new one needs a person's approval.",
   "media_brand_submit": "Add to library",
   "media_brand_submitting": "Making the image…",
-  "media_brand_made": "The image is in the media library."
+  "media_brand_made": "The image is in the media library.",
+  "media_brand_text_missing": "Write something here.",
+  "media_brand_pick": "Choose a brand",
+  "media_brand_gone": "The brand of this image is archived or has no style any more. Choose the brand the new image is for."
 }

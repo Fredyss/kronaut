@@ -1,17 +1,29 @@
 import { Button, Modal } from '@kronaut/ui';
 import { useBlocker } from '@tanstack/react-router';
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { m as settingsText } from '../../../i18n/settings.ts';
 
-export function LeavePrompt({ dirty }: { readonly dirty: boolean }) {
+interface LeavePromptProps {
+  readonly dirty: boolean;
+  readonly saving: boolean;
+}
+
+// Signed out, nothing can be saved any more, so the way to the sign-in page stays open. A leave
+// during a save waits for its answer: a success goes on, a failure asks.
+export function LeavePrompt({ dirty, saving }: LeavePromptProps) {
   const titleId = useId();
   const bodyId = useId();
   const blocker = useBlocker({
-    shouldBlockFn: () => dirty,
+    shouldBlockFn: ({ next }) => dirty && next.pathname !== '/login',
     enableBeforeUnload: () => dirty,
     withResolver: true,
   });
-  if (blocker.status !== 'blocked') return null;
+  const { status, proceed } = blocker;
+  const settled = !dirty && !saving;
+  useEffect(() => {
+    if (status === 'blocked' && settled) proceed();
+  }, [status, settled, proceed]);
+  if (blocker.status !== 'blocked' || settled || saving) return null;
   return (
     <Modal labelledBy={titleId} describedBy={bodyId} onCancel={blocker.reset}>
       <div className="flex flex-col gap-4">

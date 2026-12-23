@@ -24,6 +24,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Brand_Format_PortraitInputs */
 /** @typedef {{}} Media_Brand_Format_SquareInputs */
 /** @typedef {{}} Media_Brand_Format_StoryInputs */
+/** @typedef {{}} Media_Brand_GoneInputs */
 /** @typedef {{}} Media_Brand_IntroInputs */
 /** @typedef {{}} Media_Brand_LayoutInputs */
 /** @typedef {{}} Media_Brand_Layout_EventInputs */
@@ -49,6 +50,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Brand_Photo_TypeInputs */
 /** @typedef {{}} Media_Brand_Photo_UploadInputs */
 /** @typedef {{}} Media_Brand_Photo_UploadingInputs */
+/** @typedef {{}} Media_Brand_PickInputs */
 /** @typedef {{}} Media_Brand_PreviewInputs */
 /** @typedef {{}} Media_Brand_Preview_AltInputs */
 /** @typedef {{}} Media_Brand_Style_ChangedInputs */
@@ -59,6 +61,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Brand_Text_HeadlineInputs */
 /** @typedef {{}} Media_Brand_Text_LabelInputs */
 /** @typedef {{ limit: NonNullable<unknown> }} Media_Brand_Text_LongInputs */
+/** @typedef {{}} Media_Brand_Text_MissingInputs */
 /** @typedef {{}} Media_Brand_Text_NameInputs */
 /** @typedef {{}} Media_Brand_Text_NumberInputs */
 /** @typedef {{}} Media_Brand_Text_PlaceInputs */
@@ -455,6 +458,21 @@ export const media_brand_format_story = /** @type {((inputs?: Media_Brand_Format
 /**
 * | output |
 * | --- |
+* | "The brand of this image is archived or has no style any more. Choose the brand the new image is for." |
+*
+* @param {Media_Brand_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_gone = /** @type {((inputs?: Media_Brand_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_gone(inputs)
+	if (locale === "cs") return __cs.media_brand_gone(inputs)
+	return __en.media_brand_gone(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Choose a layout and write the texts. The logo, colors and fonts come from the brand's style." |
 *
 * @param {Media_Brand_IntroInputs} inputs
@@ -830,6 +848,21 @@ export const media_brand_photo_uploading = /** @type {((inputs?: Media_Brand_Pho
 /**
 * | output |
 * | --- |
+* | "Choose a brand" |
+*
+* @param {Media_Brand_PickInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_pick = /** @type {((inputs?: Media_Brand_PickInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_PickInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_pick(inputs)
+	if (locale === "cs") return __cs.media_brand_pick(inputs)
+	return __en.media_brand_pick(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Preview" |
 *
 * @param {Media_Brand_PreviewInputs} inputs
@@ -976,6 +1009,21 @@ export const media_brand_text_long = /** @type {((inputs: Media_Brand_Text_LongI
 	if (locale === "sk") return __sk.media_brand_text_long(inputs)
 	if (locale === "cs") return __cs.media_brand_text_long(inputs)
 	return __en.media_brand_text_long(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Write something here." |
+*
+* @param {Media_Brand_Text_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_brand_text_missing = /** @type {((inputs?: Media_Brand_Text_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Brand_Text_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_brand_text_missing(inputs)
+	if (locale === "cs") return __cs.media_brand_text_missing(inputs)
+	return __en.media_brand_text_missing(inputs)
 });
 /**
 * | output |

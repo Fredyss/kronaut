@@ -2,6 +2,7 @@ import { Button, Segmented } from '@kronaut/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
+import { errorCode } from '../../base/api/errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as mediaText } from '../../i18n/media.ts';
 import { AssetPanel } from './panel.tsx';
@@ -68,7 +69,7 @@ export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <KindFilter kind={kind} onChange={setKind} />
-        {canMake ? (
+        {canMake && errorCode(library.error) !== 'forbidden' ? (
           <Button size="sm" onClick={() => setMaking({ basedOn: null })}>
             {mediaText.media_brand_make()}
           </Button>

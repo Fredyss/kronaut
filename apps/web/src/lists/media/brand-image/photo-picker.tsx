@@ -8,7 +8,7 @@ import { m as mediaText } from '../../../i18n/media.ts';
 import { KindIcon } from '../kind-icon.tsx';
 import { type LibraryAsset, libraryQuery } from '../queries.ts';
 import { Preview } from '../tile.tsx';
-import { PhotoUpload } from './photo-upload.tsx';
+import { PhotoUpload, type PhotoUploadState } from './photo-upload.tsx';
 
 interface PhotoTileProps {
   readonly group: string;
@@ -39,11 +39,12 @@ interface PhotoPickerProps {
   readonly photoId: string | null;
   readonly required: boolean;
   readonly error: string | null;
+  readonly upload: PhotoUploadState;
   onChange(photoId: string | null): void;
 }
 
 export function PhotoPicker(props: PhotoPickerProps) {
-  const { workspaceId, photoId, required, error, onChange } = props;
+  const { workspaceId, photoId, required, error, upload, onChange } = props;
   const client = useApiClient();
   const { locale } = useLocale();
   const group = useId();
@@ -114,7 +115,7 @@ export function PhotoPicker(props: PhotoPickerProps) {
           {mediaText.media_load_more()}
         </Button>
       ) : null}
-      <PhotoUpload workspaceId={workspaceId} onUploaded={onChange} />
+      <PhotoUpload upload={upload} />
       {error === null ? null : (
         <p role="status" className="text-destructive text-sm">
           {error}

@@ -123,5 +123,8 @@
   "media_brand_agent_words": "Slova v tomto obrázku psal agent, proto příspěvek s novým obrázkem potřebuje schválení od člověka.",
   "media_brand_submit": "Přidat do knihovny",
   "media_brand_submitting": "Vytváří se obrázek…",
-  "media_brand_made": "Obrázek je v knihovně médií."
+  "media_brand_made": "Obrázek je v knihovně médií.",
+  "media_brand_text_missing": "Něco sem napište.",
+  "media_brand_pick": "Vyberte značku",
+  "media_brand_gone": "Značka tohoto obrázku je archivovaná nebo už nemá styl. Vyberte značku, pro kterou je nový obrázek."
 }

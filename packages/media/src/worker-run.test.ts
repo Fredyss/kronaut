@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ImageWorkersBusyError, runImageWorker } from './worker-run.ts';
+import { ImageWorkerLateError, ImageWorkersBusyError, runImageWorker } from './worker-run.ts';
 
 const script = (code: string) =>
   new URL(
@@ -12,7 +12,7 @@ describe('runImageWorker', () => {
   it('ends a worker past its time limit and gives its place to the next', async () => {
     const late = runImageWorker({ ...ENDLESS, lane: 'brand', timeoutMs: 200 });
     const next = runImageWorker({ ...QUICK, lane: 'brand' });
-    await expect(late).rejects.toBeInstanceOf(ImageWorkersBusyError);
+    await expect(late).rejects.toBeInstanceOf(ImageWorkerLateError);
     expect(await next).toBe('done');
   });
 
@@ -20,7 +20,9 @@ describe('runImageWorker', () => {
     const limited = { ...ENDLESS, lane: 'brand', timeoutMs: 1500, maxWaiting: 1 } as const;
     const held = [runImageWorker(limited), runImageWorker(limited)];
     const settled = Promise.allSettled(held);
-    await expect(runImageWorker(limited)).rejects.toBeInstanceOf(ImageWorkersBusyError);
+    const refused = await runImageWorker(limited).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ImageWorkersBusyError);
+    expect(refused).not.toBeInstanceOf(ImageWorkerLateError);
     const uploaded = runImageWorker({ ...QUICK, lane: 'upload' });
     expect(await Promise.race([uploaded, settled])).toBe('done');
     await settled;

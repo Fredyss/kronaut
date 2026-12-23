@@ -22,6 +22,7 @@
 /** @typedef {{}} Media_Brand_Format_PortraitInputs */
 /** @typedef {{}} Media_Brand_Format_SquareInputs */
 /** @typedef {{}} Media_Brand_Format_StoryInputs */
+/** @typedef {{}} Media_Brand_GoneInputs */
 /** @typedef {{}} Media_Brand_IntroInputs */
 /** @typedef {{}} Media_Brand_LayoutInputs */
 /** @typedef {{}} Media_Brand_Layout_EventInputs */
@@ -47,6 +48,7 @@
 /** @typedef {{}} Media_Brand_Photo_TypeInputs */
 /** @typedef {{}} Media_Brand_Photo_UploadInputs */
 /** @typedef {{}} Media_Brand_Photo_UploadingInputs */
+/** @typedef {{}} Media_Brand_PickInputs */
 /** @typedef {{}} Media_Brand_PreviewInputs */
 /** @typedef {{}} Media_Brand_Preview_AltInputs */
 /** @typedef {{}} Media_Brand_Style_ChangedInputs */
@@ -57,6 +59,7 @@
 /** @typedef {{}} Media_Brand_Text_HeadlineInputs */
 /** @typedef {{}} Media_Brand_Text_LabelInputs */
 /** @typedef {{ limit: NonNullable<unknown> }} Media_Brand_Text_LongInputs */
+/** @typedef {{}} Media_Brand_Text_MissingInputs */
 /** @typedef {{}} Media_Brand_Text_NameInputs */
 /** @typedef {{}} Media_Brand_Text_NumberInputs */
 /** @typedef {{}} Media_Brand_Text_PlaceInputs */
@@ -200,6 +203,10 @@ export const media_brand_format_story = /** @type {(inputs: Media_Brand_Format_S
 	return /** @type {LocalizedString} */ (`Příběh`)
 };
 
+export const media_brand_gone = /** @type {(inputs: Media_Brand_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Značka tohoto obrázku je archivovaná nebo už nemá styl. Vyberte značku, pro kterou je nový obrázek.`)
+};
+
 export const media_brand_intro = /** @type {(inputs: Media_Brand_IntroInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vyberte rozvržení a napište texty. Logo, barvy a písma se vezmou ze stylu značky.`)
 };
@@ -300,6 +307,10 @@ export const media_brand_photo_uploading = /** @type {(inputs: Media_Brand_Photo
 	return /** @type {LocalizedString} */ (`Nahrává se…`)
 };
 
+export const media_brand_pick = /** @type {(inputs: Media_Brand_PickInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vyberte značku`)
+};
+
 export const media_brand_preview = /** @type {(inputs: Media_Brand_PreviewInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Náhled`)
 };
@@ -338,6 +349,10 @@ export const media_brand_text_label = /** @type {(inputs: Media_Brand_Text_Label
 
 export const media_brand_text_long = /** @type {(inputs: Media_Brand_Text_LongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Text je na toto rozvržení moc dlouhý. Počet znaků, které se vejdou: ${i?.limit}.`)
+};
+
+export const media_brand_text_missing = /** @type {(inputs: Media_Brand_Text_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Něco sem napište.`)
 };
 
 export const media_brand_text_name = /** @type {(inputs: Media_Brand_Text_NameInputs) => LocalizedString} */ () => {

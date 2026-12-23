@@ -33,10 +33,14 @@ function NoStyle() {
 
 function DialogBody({ workspaceId, basedOn, onMade, onClose }: MakeDialogProps) {
   const client = useApiClient();
-  const brands = useQuery(brandsQuery(client, workspaceId));
+  const brands = useQuery({
+    ...brandsQuery(client, workspaceId),
+    refetchOnMount: 'always',
+  });
   const styles = useQuery(brandStylesQuery(client, workspaceId));
   const note = useQuery(noteQuery(client, workspaceId, basedOn));
-  if (brands.data === undefined || styles.data === undefined || note.data === undefined) {
+  const read = brands.isFetchedAfterMount && styles.isFetchedAfterMount;
+  if (!read || brands.data === undefined || styles.data === undefined || note.data === undefined) {
     return <LoadState failed={brands.isError || styles.isError || note.isError} />;
   }
   const { items, catalogue } = styles.data;

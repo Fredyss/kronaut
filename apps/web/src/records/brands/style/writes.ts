@@ -11,11 +11,6 @@ export interface BrandRef {
   readonly brandId: string;
 }
 
-interface LogoUpload {
-  readonly place: LogoPlace;
-  readonly dataBase64: string;
-}
-
 const LOGO_SAYS: Says = {
   codes: {
     unsupported_media_type: () => settingsText.settings_style_logo_type(),
@@ -42,7 +37,10 @@ export function useAddLogo(ref: BrandRef, onAdded: (logo: Logo, place: LogoPlace
   return useKeyedWrite(
     {
       kind: 'create',
-      request: ({ dataBase64 }: LogoUpload) => ({ path: { ...ref }, body: { dataBase64 } }),
+      request: ({ dataBase64 }: { place: LogoPlace; dataBase64: string }) => ({
+        path: { ...ref },
+        body: { dataBase64 },
+      }),
       route: (client, keyed) => brandsLogoAdd({ client, ...keyed }),
     },
     {
