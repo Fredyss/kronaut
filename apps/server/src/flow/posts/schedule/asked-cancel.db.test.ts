@@ -12,6 +12,7 @@ import {
   errorOf,
   grantAuth,
   inMinutes,
+  insertGrant,
   internal,
   owner,
   ownerAuth,
@@ -109,10 +110,10 @@ it('ignores an old cancel request on a channel that does not move', async () => 
   expect((await unschedule(postId, grantAuth)).status).toBe(200);
 });
 
-async function cancel(postId: string): Promise<Response> {
+async function cancel(postId: string, auth: Auth = ownerAuth): Promise<Response> {
   const read = await call('GET', `posts/${postId}`, ownerAuth);
   const { version: expectedVersion } = (await read.json()) as { version: number };
-  return await call('POST', `posts/${postId}/cancel`, ownerAuth, { expectedVersion });
+  return await call('POST', `posts/${postId}/cancel`, auth, { expectedVersion });
 }
 
 function cancels(postId: string) {
@@ -153,6 +154,23 @@ describe('the audit log', () => {
         frozen_post_version: expect.any(Number),
       },
     ]);
+  });
+
+  it('names the key that asked, and its sponsor', async () => {
+    const postId = await scheduled([accountA]);
+    await startSending(postId, accountA);
+    const key = await insertGrant({ scopes: ['posts:read', 'posts:cancel'] });
+    expect((await cancel(postId, key)).status).toBe(200);
+    const rows = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('audit_events as e')
+        .innerJoin('access_grants as g', 'g.id', 'e.actor_id')
+        .select(['e.actor_kind', 'e.surface', 'e.sponsor_user_id'])
+        .where('e.post_id', '=', internal(postId))
+        .where('e.action', '=', 'destination.cancel_requested')
+        .execute(),
+    );
+    expect(rows).toEqual([{ actor_kind: 'grant', surface: 'api', sponsor_user_id: ownerId }]);
   });
 
   it('tells a channel that stops at once from one that was asked to stop', async () => {
