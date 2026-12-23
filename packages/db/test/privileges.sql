@@ -230,6 +230,8 @@ INSERT INTO expected_definer VALUES
   ('instance_pause()', false, true),
   ('instance_mark_restored()', false, true),
   ('instance_release(uuid)', false, true),
+  ('second_factor_missing(text)', false, true),
+  ('second_factor_clear(uuid)', false, true),
   ('sweep_due_destinations(integer)', true, false),
   ('sweep_expired_leases(integer)', true, false),
   ('sweep_verifying_destinations(integer)', true, false),
@@ -415,6 +417,8 @@ SELECT pg_temp.must('TEN-06 negative limit returns nothing', (SELECT count(*) FR
 -- TEN-07: the app may only fence (pause); release and restore marking are operator-only.
 SELECT pg_temp.must_fail('TEN-07 app cannot release', $$SELECT instance_release(gen_random_uuid())$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot mark restored', $$SELECT instance_mark_restored()$$, '42501');
+SELECT pg_temp.must_fail('TEN-07 app cannot list who lacks a second factor', $$SELECT * FROM second_factor_missing('x')$$, '42501');
+SELECT pg_temp.must_fail('TEN-07 app cannot clear a second factor', $$SELECT second_factor_clear(gen_random_uuid())$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot pause directly', $$SELECT instance_pause()$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 app cannot write instance_state', $$UPDATE instance_state SET publishing_paused = false$$, '42501');
 SELECT pg_temp.must('TEN-07 first fence adopts the id', instance_fence('00000000-0000-7000-8000-00000000f001') = false);
@@ -438,6 +442,7 @@ SELECT pg_temp.must('AR-03 quarantine sweep lists past-due unsent rows, never pu
                    WHERE destination_id IN ('00000000-0000-7000-8000-000000000221', '00000000-0000-7000-8000-000000000222')));
 RESET ROLE;
 
+CREATE TEMP TABLE kept_sessions AS TABLE sessions;
 SET ROLE kronaut_operator;
 SELECT pg_temp.must_fail('TEN-04 operator cannot create a temporary table', $$CREATE TEMP TABLE x (id int)$$, '42501');
 SELECT pg_temp.must_fail('TEN-07 operator cannot sweep', $$SELECT * FROM sweep_due_destinations(1)$$, '42501');
@@ -454,6 +459,8 @@ SELECT pg_temp.must('TEN-07 mark restored bumps the epoch', instance_mark_restor
 SELECT pg_temp.must('TEN-07 restore quarantines',
   (SELECT paused_reason FROM instance_state) = 'restore_quarantine');
 RESET ROLE;
+SELECT pg_temp.must('TEN-07 mark restored ends every session', NOT EXISTS (SELECT 1 FROM sessions));
+INSERT INTO sessions SELECT * FROM kept_sessions;
 SELECT pg_temp.must('TEN-07 instance actions are logged',
   (SELECT array_agg(kind ORDER BY occurred_at, kind) FROM security_events WHERE kind LIKE 'instance.%')
   @> ARRAY['instance.fenced','instance.paused','instance.released','instance.restored']);
