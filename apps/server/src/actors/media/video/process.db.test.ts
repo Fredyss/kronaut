@@ -202,6 +202,33 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
     await expectGone(key);
   });
 
+  it('gives two videos that open on the same picture a poster each', async () => {
+    const jobs: MediaJob[] = [];
+    for (const [name, frequency] of [
+      ['twin-a', 1000],
+      ['twin-b', 1200],
+    ] as const) {
+      const { job } = await upload(a, await video(name, 4, frequency));
+      expect(await runMediaProcess(deps, job)).toBe('ready');
+      jobs.push(job);
+    }
+    const posters = await asOwner<{ sha256: Buffer; storage_key: string }[]>((trx) =>
+      trx
+        .selectFrom('media_renditions')
+        .select(['sha256', 'storage_key'])
+        .where(
+          'media_asset_id',
+          'in',
+          jobs.map((job) => job.id),
+        )
+        .execute(),
+    );
+    expect(posters).toHaveLength(2);
+    expect(posters[0]?.sha256).toEqual(posters[1]?.sha256);
+    expect(posters[0]?.storage_key).not.toBe(posters[1]?.storage_key);
+    for (const poster of posters) expect(await fx.store.has(poster.storage_key)).toBe(true);
+  });
+
   it('rejects a video under 3 s as video_too_short', async () => {
     await expectRejected(await video('short', 2, 440), 'video_too_short');
   });
