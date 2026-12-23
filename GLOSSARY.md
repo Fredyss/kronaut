@@ -20,9 +20,9 @@
 
 **Approval:** a person's decision that a post may be scheduled as it is. Only people approve; an API key or agent never does.
 
-**Standing approval:** a person's approval given ahead of time for one API key, one channel and a time window, with a daily cap. Posts that key schedules there need no approval of each one; it doesn't look at the content, and only revoking it stops the key.
+**Standing approval:** a person's approval given ahead of time for one agent (an API key or a connected agent), one channel and a time window, with a daily cap. Posts that agent schedules there need no approval of each one; it doesn't look at the content, and only revoking it, or ending the agent's key or connection, stops the agent.
 
-**Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval, a standing approval for the key, or an exempt policy grants it; an API key never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
+**Scheduling permission:** whether a destination may be scheduled, or published when its time comes: the actor's rights, the approval policy, and an approval that covers this content and time. Only a person's approval, a standing approval for the agent, or an exempt policy grants it; an agent never counts as exempt. The code is in `policy/approval-policy/scheduling-permission/`.
 
 **API key:** a credential a person creates for a program, holding a subset of that person's rights in one workspace. Avoid in user-facing text: grant (the code, the `/grants` routes and ADR-0013 call it an access grant).
 
@@ -34,11 +34,31 @@
 
 **Reviewer:** the person a review link was sent to. A reviewer has no account, never edits a post, and approves only when the link and the approval policy allow it.
 
-**Step-up:** signing in again with your password before approving, when your last sign-in is more than 12 hours old.
+**Step-up:** confirming with your password before approving, when your last sign-in is more than 12 hours old or used a recovery code. With a second factor it also takes a code from the authenticator app.
+
+**Second factor:** what a person proves besides their password: a code from an authenticator app, or a recovery code.
+
+**Recovery code:** one of ten codes, each good for one sign-in without the authenticator app.
+
+**Setup link:** a one-time link that lets an account without a second factor add its first one.
 
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
-**Agent-written content:** a post an agent wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
+**Agent:** a program outside Kronaut, usually an AI, that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in. The assistant isn't an agent.
+
+**Agent-written content:** a post an agent or the assistant wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it. A standing approval never covers the assistant's text.
+
+**Assistant:** Kronaut's own writing help for a person in the app. It only makes proposals: it never saves, schedules or approves. Avoid: agent, bot.
+
+**Brief:** what a person tells the assistant to write about, with the channels, images and number of posts they pick.
+
+**Proposal:** a new post, or a new text for one, that the assistant suggests. It becomes part of a post only when a person saves it. Avoid: draft (a draft is a saved post).
+
+**Assistant opt-in:** an owner's or admin's agreement that the assistant may send the listed kinds of a workspace's data to the named AI company. It ends when the company or the list changes. Avoid: consent (a person's agreement for one post on a network that asks for it).
+
+**AI company:** the company whose model the assistant uses. Avoid: vendor, provider (in the code, a provider is a social network).
+
+**Spending cap:** the most the assistant may cost the whole server in one month. Avoid: cap alone (a standing approval has a daily cap, which counts posts).
 
 **Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
 

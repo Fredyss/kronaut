@@ -210,6 +210,7 @@ Slice 1 and slice 2 each add a migration, with the next free number.
 - `sessions.opened_with text NOT NULL DEFAULT 'password'`, CHECK in `password`, `totp`, `recovery_code`, `passkey`; `sessions.enrol_until timestamptz`, which holds the right to set up or, in a session opened with a recovery code, to replace. The app may `UPDATE` both.
 - `users.totp_failures`, `users.recovery_failures` (`integer NOT NULL DEFAULT 0`), `users.totp_off_at`, `users.recovery_off_at` (`timestamptz`). The app may `UPDATE` them. The TOTP seed columns and `totp_last_step` exist since `v1.sql`.
 - `user_recovery_codes (id, user_id → users ON DELETE CASCADE, code_hash hash32, created_at, used_at)`, unique on `(user_id, code_hash)`, RLS `self_only`. The app gets `SELECT`, `INSERT`, `DELETE` and `UPDATE (used_at)`.
+- Each counted wrong code writes a `security_events` row `auth.code_failed` with the kind in its detail, so a clear can tell when the last one was (slice 2).
 - `auth_lookup_session` also returns `opened_with`. Its return type changes, so it is dropped and created again in one transaction, with its grants.
 
 **Slice 2:**

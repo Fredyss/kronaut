@@ -16,6 +16,22 @@ function channelOnNetwork(destination: EntryDestination, channels: Channels): st
   return calendarText.calendar_channel_network({ channel: channel.displayName, network });
 }
 
+function namesOf(list: readonly EntryDestination[], channels: Channels, locale: string): string {
+  const unique = [...new Map(list.map((d) => [d.accountId, d])).values()];
+  return new Intl.ListFormat(locale).format(unique.map((d) => channelOnNetwork(d, channels)));
+}
+
+export function customizedNote(entry: Entry, channels: Channels, locale: string): string | null {
+  const own = entry.destinations.filter((d) => d.customized);
+  if (own.length === 0) return null;
+  return calendarText.calendar_customized_for({ channels: namesOf(own, channels, locale) });
+}
+
+export function closeNote({ close }: Entry, channels: Channels, locale: string): string | null {
+  if (close.length === 0) return null;
+  return calendarText.calendar_close_to({ channels: namesOf(close, channels, locale) });
+}
+
 interface LabelParts {
   readonly entry: Entry;
   readonly states: readonly DestinationState[];
@@ -46,7 +62,12 @@ export function entryLabel({ entry, states, channels, time, text, locale }: Labe
           channels: list.format(named.map(calendarText.calendar_channel_state)),
           text,
         });
-  if (entry.post.tags.length === 0) return label;
+  const notes = [customizedNote(entry, channels, locale), closeNote(entry, channels, locale)];
+  const noted = notes.reduce<string>(
+    (said, note) => (note === null ? said : calendarText.calendar_chip_note({ label: said, note })),
+    label,
+  );
+  if (entry.post.tags.length === 0) return noted;
   const tags = list.format(entry.post.tags.map((tag) => tag.name));
-  return calendarText.calendar_chip_tags({ label, tags });
+  return calendarText.calendar_chip_tags({ label: noted, tags });
 }

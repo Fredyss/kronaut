@@ -175,6 +175,7 @@ export async function decideAsReviewer(
   const refusal = await liveRefusal(trx, ctx, deps, checked);
   if (refusal !== null) throw refuse(refusal);
   await insertDecision(trx, ctx, deps.reviewKey, checked);
+  const policy = await postPolicy(trx, workspaceId, locked.id);
   await auditReviewer(trx, {
     workspaceId,
     linkId: reviewer.reviewerId,
@@ -182,9 +183,9 @@ export async function decideAsReviewer(
     requestId: ctx.requestId,
     approvalRequestId: input.requestId,
     postId: locked.id,
+    policy,
     args: { decision: input.decision },
   });
-  const policy = await postPolicy(trx, workspaceId, locked.id);
   await settle(trx, { workspaceId, request, policy }, input.decision);
   const closed = await trx
     .selectFrom('approval_requests')

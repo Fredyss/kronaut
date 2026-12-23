@@ -15,12 +15,13 @@ import {
   type PostSummary,
   postsRangeQuery,
 } from '../../records/posts/queries.ts';
+import { CopyOffer } from './copy-offer.tsx';
 import { DayView } from './day-view.tsx';
 import { Drafts } from './drafts.tsx';
 import { EmptyState } from './empty-state.tsx';
 import { CalendarCompose, EntryActionsProvider } from './entry/actions.tsx';
 import { byDay } from './entry/entries.ts';
-import { MOVE_HINT_ID } from './entry/frame.tsx';
+import { HINT_ID } from './entry/frame.tsx';
 import type { GridProps } from './grid.ts';
 import { ListView } from './list-view.tsx';
 import { MonthGrid } from './month-view.tsx';
@@ -67,7 +68,7 @@ interface BodyProps {
 
 export function CalendarBody(props: BodyProps) {
   const { workspaceId, role, view, range, formats } = props;
-  const { mover, moves } = useMover({
+  const { mover, moves, copier } = useMover({
     workspaceId,
     role,
     view,
@@ -84,9 +85,15 @@ export function CalendarBody(props: BodyProps) {
       ) : (
         <CalendarContent {...props} mover={mover} />
       )}
-      <p id={MOVE_HINT_ID} hidden>
+      <p id={HINT_ID.move} hidden>
         {calendarText.calendar_move_hint()}
       </p>
+      <p id={HINT_ID.copy} hidden>
+        {calendarText.calendar_copy_hint()}
+      </p>
+      {copier.copy === null ? null : (
+        <CopyOffer copy={copier.copy} formats={formats} onClose={copier.close} />
+      )}
       <UndoNotice
         workspaceId={workspaceId}
         moved={moved}

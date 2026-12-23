@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { encodePublicId } from '@kronaut/core';
-import type { TenantDb } from '@kronaut/db';
+import type { Actor, TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { storageKey } from '@kronaut/media';
 import { sql } from 'kysely';
@@ -13,6 +13,7 @@ import { insertVariant } from '../../../flow/posts/draft/variants.ts';
 import { collectMedia } from '../gc.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
 import { removeIfUnreferenced } from '../key-lock.ts';
+import { workerRecorder } from '../media-audit.ts';
 import { createStaging } from '../staging.ts';
 import {
   asUser,
@@ -62,10 +63,12 @@ function remove(asset: { id: string }) {
 
 async function ingestAsAgent(data: Uint8Array) {
   const prepared = await prepareImage({ bytes: data });
-  const target = { workspaceId: a.workspaceId, aiGenerated: true };
-  return await fx.db.withTenant(a.workspaceId, { kind: 'grant', id: agent.id }, (trx) =>
-    ingestImage(trx, fx.store, target, prepared),
-  );
+  const actor: Actor = { kind: 'grant', id: agent.id };
+  return await fx.db.withTenant(a.workspaceId, actor, async (trx) => {
+    const recorder = await workerRecorder(trx, a.workspaceId, actor);
+    const target = { workspaceId: a.workspaceId, aiGenerated: true, recorder };
+    return await ingestImage(trx, fx.store, target, prepared);
+  });
 }
 
 function tenant<T>(fn: (trx: TenantDb) => Promise<T>): Promise<T> {
@@ -186,7 +189,7 @@ describe('media library', () => {
     expect(cleared.status).toBe(200);
     expect(mediaClearAiRoute.response.parse(await cleared.json()).aiGenerated).toBe(false);
     await expectError(await clearAi(own), 409, 'conflict');
-    expect(await auditActions(own)).toEqual(['media.ai_cleared']);
+    expect(await auditActions(own)).toEqual(['media.ai_marked', 'media.ai_cleared']);
   });
 
   it('refuses the usage list to a grant that may read media but not posts', async () => {

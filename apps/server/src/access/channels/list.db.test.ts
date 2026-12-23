@@ -19,6 +19,7 @@ import { hashPassword } from '../../identity/auth/password.ts';
 import { authRoutes } from '../../identity/auth/routes.ts';
 import { SESSION_COOKIE } from '../../identity/auth/session.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
+import { signInRoutes } from '../../identity/auth/sign-in.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
 import { channelRoutes } from './routes.ts';
 
@@ -144,7 +145,8 @@ beforeAll(async () => {
   );
   const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
   app = createHttpApp(deps, [
-    ...authRoutes(deps),
+    ...authRoutes({ ...deps, keyring }),
+    ...signInRoutes({ ...deps, keyring }),
     ...channelRoutes({
       db,
       keys: deps.keys,

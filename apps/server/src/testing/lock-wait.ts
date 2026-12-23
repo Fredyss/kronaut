@@ -22,6 +22,7 @@ export async function whileHeld(
   db: Database,
   hold: (trx: TenantDb) => Promise<unknown>,
   request: () => Promise<Response>,
+  onceWaiting: () => void = () => {},
 ): Promise<Response> {
   const [pending] = await db.withActor(SYSTEM, async (trx) => {
     await hold(trx);
@@ -30,6 +31,7 @@ export async function whileHeld(
       timeout: 10_000,
       interval: 25,
     });
+    onceWaiting();
     return calls;
   });
   if (pending === undefined) throw new Error('no request');

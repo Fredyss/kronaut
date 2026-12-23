@@ -179,6 +179,72 @@ describe('changing and removing the shortener', () => {
   });
 });
 
+describe('changing the base URL', () => {
+  const OLD_URL = 'https://kutt.to';
+  const NEW_URL = 'https://links.example.test';
+
+  async function connectKutt() {
+    server.reply({ body: { apikey: KEY } });
+    const created = await shortenerCall('POST', {
+      provider: 'kutt',
+      baseUrl: OLD_URL,
+      apiKey: KEY,
+    });
+    expect(created.status).toBe(201);
+    server.reset();
+  }
+
+  it.each([NEW_URL, `${OLD_URL}/team`, `${OLD_URL}:8443`])(
+    'needs the key again for %s and makes no call without it',
+    async (baseUrl) => {
+      await connectKutt();
+      const refused = await shortenerCall('PATCH', { baseUrl });
+      expect(refused.status).toBe(422);
+      expect(refused.json.error.details).toEqual([
+        { path: 'body.apiKey', code: 'api_key_required' },
+      ]);
+      expect(server.calls).toEqual([]);
+      expect(await storedRows()).toMatchObject([{ base_url: OLD_URL }]);
+    },
+  );
+
+  it('saves a new base URL together with a key', async () => {
+    await connectKutt();
+    server.reply({ body: {} });
+    const saved = await shortenerCall('PATCH', { baseUrl: NEW_URL, apiKey: NEW_KEY });
+    expect(saved.json).toMatchObject({ baseUrl: NEW_URL });
+    expect(server.calls.map((seen) => [seen.url, seen.headers['x-api-key']])).toEqual([
+      [`${NEW_URL}/api/v2/users`, NEW_KEY],
+    ]);
+  });
+
+  it('keeps the key when the same base URL is only written differently', async () => {
+    await connectKutt();
+    server.reply({ body: {} });
+    const saved = await shortenerCall('PATCH', {
+      baseUrl: 'https://KUTT.to/api/v2/',
+      domain: 'go.example.test',
+    });
+    expect(saved.json).toMatchObject({ baseUrl: OLD_URL, domain: 'go.example.test' });
+    expect(server.calls[0]?.headers['x-api-key']).toBe(KEY);
+  });
+
+  it('refuses a change without a key when the base URL changed during the check', async () => {
+    await connectKutt();
+    server.reply({
+      body: {},
+      before: async () => {
+        server.reply({ body: {} });
+        const other = await shortenerCall('PATCH', { baseUrl: NEW_URL, apiKey: NEW_KEY });
+        expect(other.status).toBe(200);
+      },
+    });
+    const late = await shortenerCall('PATCH', { domain: 'go.example.test' });
+    expect(late.status).toBe(409);
+    expect(await storedRows()).toMatchObject([{ base_url: NEW_URL, domain: null }]);
+  });
+});
+
 describe('the channel switch', () => {
   it('turns shortening off per channel, shows it in the list and audits it', async () => {
     const path = `channels/${accountA}/shorten-links`;

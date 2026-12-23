@@ -2,10 +2,10 @@ import { Button, Modal } from '@kronaut/ui';
 import { type FormEvent, useId, useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { needsReauth } from '../../../base/api/errors.ts';
-import { m } from '../../../base/locale/i18n.ts';
 import { m as integrationsText } from '../../../i18n/integrations.ts';
 import { PasswordDialog } from '../../../records/auth/password-dialog.tsx';
 import { useReauthenticate } from '../../../records/auth/reauthenticate.ts';
+import type { Proof } from '../../../records/auth/second-factor.ts';
 import { today } from '../draft.ts';
 import type { ApiKey } from '../queries.ts';
 import { type GrantDraft, GrantFields } from './grant-fields.tsx';
@@ -37,13 +37,13 @@ function useGrantForm(workspaceId: string, grantId: string, onClose: () => void)
     if (found !== null) return;
     grant.mutate({
       grantId,
-      channelId: draft.channelId,
+      channelIds: [draft.channelId],
       windowEnd: windowEndOf(draft.endDate, Temporal.Now.instant()),
       dailyCap: Number(draft.dailyCap.trim()),
     });
   };
-  const confirm = (password: string) => {
-    reauth.mutate(password, {
+  const confirm = (proof: Proof) => {
+    reauth.mutate(proof, {
       onSuccess: () => {
         reauth.reset();
         if (grant.variables !== undefined) grant.mutate(grant.variables);
@@ -64,7 +64,7 @@ function useGrantForm(workspaceId: string, grantId: string, onClose: () => void)
     password: asking
       ? {
           pending: reauth.isPending,
-          error: reauth.error === null ? null : m.approval_reauth_failed(),
+          failed: reauth.error !== null,
           confirm,
           close: closePassword,
         }
@@ -119,7 +119,7 @@ export function GrantStandingDialog({ workspaceId, apiKey, onClose }: GrantStand
       {form.password === null ? null : (
         <PasswordDialog
           pending={form.password.pending}
-          error={form.password.error}
+          failed={form.password.failed}
           onConfirm={form.password.confirm}
           onClose={form.password.close}
         />

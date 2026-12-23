@@ -24,7 +24,7 @@ export type Closing =
 function requestRow(trx: TenantDb, workspaceId: string, requestId: string) {
   return trx
     .selectFrom('approval_requests')
-    .select(['id', 'post_id', 'state', 'required_approvals', 'policy_snapshot'])
+    .select(['id', 'post_id', 'post_version', 'state', 'required_approvals', 'policy_snapshot'])
     .select(['requested_by_user_id', 'requested_by_grant_id'])
     .select(requesterSponsor)
     .where('workspace_id', '=', workspaceId)
@@ -52,7 +52,7 @@ export async function closeRequest(
   workspaceId: string,
   target: RequestTarget,
   closing: Closing,
-): Promise<void> {
+): Promise<string | undefined> {
   const update = trx
     .updateTable('approval_requests')
     .set({
@@ -62,10 +62,13 @@ export async function closeRequest(
     })
     .where('workspace_id', '=', workspaceId)
     .where('state', '=', 'open');
-  await ('requestId' in target
+  const closed = await ('requestId' in target
     ? update.where('id', '=', target.requestId)
     : update.where('post_id', '=', target.postId)
-  ).execute();
+  )
+    .returning('id')
+    .executeTakeFirst();
+  return closed?.id;
 }
 
 export async function announce(trx: TenantDb, event: WebhookEventInput): Promise<void> {

@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { type ApprovalStatus, PUBLISH_DEADLINE_MS, type Schedule, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import { type AuditSource, auditActor } from '../../../access/audit/write.ts';
 import {
   bumpPost,
   type CurrentPost,
@@ -10,7 +12,6 @@ import {
   type LockedDestination,
 } from '../../../access/post-access/locks.ts';
 import { ExpectedVersion, InstantFields } from '../../../base/http/params.ts';
-import type { Via } from '../../../base/http/request.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
@@ -27,7 +28,8 @@ import { checkKeptConsent, scheduleConsent, settleConsent } from './consent.ts';
 import { FRESH_PUBLISH, type Frozen } from './freeze.ts';
 import { granted, type OnDenied } from './permission.ts';
 import { RepeatInput } from './repeat.ts';
-import { recordStandingUse } from './standing-use.ts';
+import { auditScheduled } from './schedule-audit.ts';
+import { notifyStandingUse } from './standing-use.ts';
 import {
   draftTargets,
   earliest,
@@ -67,13 +69,13 @@ export const ScheduleInput = z.discriminatedUnion('mode', [
 
 type ScheduleBody = z.output<typeof ScheduleInput>;
 
-export interface ScheduleRun {
+export interface ScheduleRun extends Pick<AuditSource, 'via' | 'requestId'> {
   readonly providers: ProviderRegistry;
   readonly now: Temporal.Instant;
   readonly workspaceId: string;
   readonly locked: CurrentPost;
   readonly permission: Standing;
-  readonly via: Via | null;
+  readonly rescheduled?: boolean;
   readonly onDenied?: OnDenied;
   readonly body: ScheduleBody;
   readonly only?: ReadonlySet<string>;
@@ -184,6 +186,17 @@ export async function scheduleLocked(
     workspaceId,
     targets.map(({ row }) => row.id),
   );
+  const actor = await auditActor(trx, workspaceId, {
+    principal: run.permission.actor.principal,
+    via: run.via,
+  });
+  const record = {
+    ...{ ctx: run, actor, post: { workspaceId, postId }, postVersion: version },
+    policy: run.permission.effective,
+    mode: body.mode,
+    rescheduled: run.rescheduled ?? false,
+    correlationId: randomUUID(),
+  };
   for (const { row } of targets) {
     const f = frozen.find((candidate) => candidate.id === row.id);
     const schedule = schedules.get(row.id);
@@ -199,10 +212,13 @@ export async function scheduleLocked(
       set: scheduledColumns(run, f, { ...slot, ...bound }),
     });
     await enqueuePublish(trx, { workspaceId, id: row.id }, schedule.at);
+    await auditScheduled(trx, record, row, {
+      requestId: bound.binding?.requestId,
+      standingId: bound.standingId,
+    });
     if (bound.standingId !== undefined) {
-      const caller = { principal: run.permission.actor.principal, via: run.via };
       const use = { workspaceId, postId, postVersion: version, row, standingId: bound.standingId };
-      await recordStandingUse(trx, { ...use, caller });
+      await notifyStandingUse(trx, use);
     }
   }
   await settleConsent(trx, consent, frozen, bindings);

@@ -190,5 +190,7 @@
   "compose_out_request_untimed": "Asks for approval without a time",
   "compose_out_draft": "Stays a draft",
   "compose_out_unset": "No time picked yet",
-  "compose_consent_first": "Finish the TikTok settings first"
+  "compose_consent_first": "Finish the TikTok settings first",
+  "compose_copy_unchanged": "This change doesn't reach {channels}. Customized content stays as it is.",
+  "compose_copy_behind": "The content in All channels has changed since you last edited this version. Check that this version still fits."
 }

@@ -9,7 +9,7 @@ import { entryLabel } from './label.ts';
 import { EntryMenu } from './menu.tsx';
 import { type Channels, type DestinationState, destinationStates } from './state.ts';
 
-export const MOVE_HINT_ID = 'calendar-move-hint';
+export const HINT_ID = { move: 'calendar-move-hint', copy: 'calendar-copy-hint' } as const;
 
 export interface EntryProps {
   readonly entry: Entry;
@@ -36,8 +36,8 @@ export function EntryFrame(props: FrameProps) {
   const { post, at } = entry;
   const states = destinationStates(entry, channels);
   const text = postText(post);
-  const movable = mover.canMove(entry);
-  const draggable = movable && props.draggable;
+  const grab = mover.grab(entry);
+  const draggable = grab !== null && props.draggable;
   const time = formats.time.format(new Date(at));
   return (
     <div className="group/entry relative z-10 min-w-0">
@@ -45,7 +45,7 @@ export function EntryFrame(props: FrameProps) {
         to="/posts/$postId"
         params={{ postId: post.id }}
         aria-label={entryLabel({ entry, states, channels, time, text, locale: formats.locale })}
-        aria-describedby={movable ? MOVE_HINT_ID : undefined}
+        aria-describedby={grab === null ? undefined : HINT_ID[grab]}
         title={ownTime(entry, formats)}
         data-chip={entry.destinations.map((destination) => destination.id).join(' ')}
         draggable={draggable ? true : undefined}

@@ -46,8 +46,8 @@ async function bindSession(
   workspaceId: string | undefined,
   authn: Extract<Authn, { kind: 'session' }>,
 ): Promise<Binding | null> {
-  const { sessionId, userId, reauthenticatedAt } = authn.record;
-  const session: SessionInfo = { sessionId, userId, reauthenticatedAt };
+  const { sessionId, userId, reauthenticatedAt, openedWith } = authn.record;
+  const session: SessionInfo = { sessionId, userId, reauthenticatedAt, openedWith };
   if (workspaceId === undefined) {
     return { authn, principal: { kind: 'session', userId }, accessScope: undefined, session };
   }

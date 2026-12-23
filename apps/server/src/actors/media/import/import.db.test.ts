@@ -16,7 +16,14 @@ import {
   MEDIA_IMPORTS_PER_HOUR,
 } from '../../../records/media-imports/imports.ts';
 import { collectMedia } from '../gc.ts';
-import { type MediaDb, stagingUnder, startMediaDb, type Tenant } from '../testing/db.ts';
+import {
+  type MediaDb,
+  mediaTrail,
+  stagingUnder,
+  startMediaDb,
+  type Tenant,
+  uuidOf,
+} from '../testing/db.ts';
 import {
   capturedLogger,
   importDeps,
@@ -229,6 +236,16 @@ describe('running an import', () => {
     expect(row).toMatchObject({ state: 'done', url: null, error: null });
     expect(row?.finished_at).not.toBeNull();
     const asset = await assetOf(a.workspaceId, row?.media_id ?? null);
+    expect(await mediaTrail(fx.db, a, row?.media_id ?? '')).toEqual([
+      {
+        action: 'media.ai_marked',
+        actor_kind: 'grant',
+        actor_id: grant.id,
+        sponsor_user_id: a.userId,
+        surface: 'worker',
+        has_request: false,
+      },
+    ]);
     expect(asset).toMatchObject({
       state: 'ready',
       ai_generated: true,
@@ -239,6 +256,20 @@ describe('running an import', () => {
     });
     const read = await fx.call(a, 'GET', `media/imports/${started.publicId}`);
     expect(await read.json()).toMatchObject({ state: 'done', media: { kind: 'image' } });
+  });
+
+  it('names the member whose import brings a deleted image back, and the AI mark it sets', async () => {
+    const image = pngFixture({ width: 3, height: 5 });
+    const original = await fx.ingest(b, image);
+    expect((await fx.call(b, 'DELETE', `media/${original.id}`)).status).toBe(204);
+    const { job } = await startImport(fx, b, { aiGenerated: true });
+    expect(await runMediaImport(deps(scriptedHttp({ chunks: [image] })), job)).toBe('done');
+    const by = { actor_kind: 'user', actor_id: b.userId, sponsor_user_id: null };
+    expect(await mediaTrail(fx.db, b, uuidOf(original))).toEqual([
+      { action: 'media.deleted', ...by, surface: 'ui', has_request: true },
+      { action: 'media.ai_marked', ...by, surface: 'worker', has_request: false },
+      { action: 'media.restored', ...by, surface: 'worker', has_request: false },
+    ]);
   });
 
   it('skips a finished import', async () => {

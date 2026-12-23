@@ -76,7 +76,9 @@ test('schedules a post a week ahead and keeps it after a reload', async ({ page 
 test('goes back to the calendar with the arrow on the page', async ({ page }) => {
   await page.goto(appUrl('/compose'));
   await page.getByRole('link', { name: composeEn.compose_back({}) }).click();
-  await expect(page.getByRole('link', { name: calendarEn.calendar_create_post({}) })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: calendarEn.calendar_create_post({}), exact: true }),
+  ).toBeVisible();
   await expect(page).not.toHaveURL(/compose/);
 });
 

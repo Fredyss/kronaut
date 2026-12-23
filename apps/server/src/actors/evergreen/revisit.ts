@@ -4,7 +4,7 @@ import { lockCurrent } from '../../access/post-access/locks.ts';
 import { plainLocal } from '../../base/http/time.ts';
 import { ownerActing } from '../../flow/posts/owner/owner.ts';
 import { type OwnerEnv, openTurn, resumeTurn } from '../../flow/posts/owner/turn.ts';
-import { closeRequest } from '../../steps/approvals/locked.ts';
+import { voidMissedRequest } from '../../steps/approvals/missed.ts';
 import type { ChannelScope } from './pool.ts';
 
 const LEAD_MINUTES = 5;
@@ -30,8 +30,7 @@ export async function voidMissed(trx: TenantDb, scope: ChannelScope): Promise<nu
     .execute();
   for (const { id } of missed) {
     await lockCurrent(trx, scope.workspaceId, id);
-    const voided = { state: 'voided', reason: 'schedule_changed' } as const;
-    await closeRequest(trx, scope.workspaceId, { postId: id }, voided);
+    await voidMissedRequest(trx, { workspaceId: scope.workspaceId, postId: id });
   }
   return missed.length;
 }
