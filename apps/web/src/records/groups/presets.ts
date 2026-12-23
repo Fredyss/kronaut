@@ -17,11 +17,22 @@ export function presetSettings(group: Group, channelId: string): PresetSettings 
   return group.channelSettings.find((entry) => entry.channelId === channelId)?.settings ?? NONE;
 }
 
-function useStoreGroup(workspaceId: string) {
+// An answer can arrive after a newer one, so a save takes only its own part from it.
+export function withSavedText(group: Group, saved: Group): Group {
+  return { ...group, savedTextId: saved.savedTextId };
+}
+
+export function withChannelSettings(group: Group, saved: Group, channelId: string): Group {
+  const others = group.channelSettings.filter((entry) => entry.channelId !== channelId);
+  const own = saved.channelSettings.filter((entry) => entry.channelId === channelId);
+  return { ...group, channelSettings: [...others, ...own] };
+}
+
+function useStoreGroup(workspaceId: string, merge: (group: Group, saved: Group) => Group) {
   const queryClient = useQueryClient();
   return (saved: Group) =>
     queryClient.setQueryData<Group[]>(groupsKey(workspaceId), (groups) =>
-      groups?.map((group) => (group.id === saved.id ? saved : group)),
+      groups?.map((group) => (group.id === saved.id ? merge(group, saved) : group)),
     );
 }
 
@@ -30,7 +41,7 @@ export function useGroupSavedText(
   groupId: string,
   related: readonly QueryKey[],
 ) {
-  const store = useStoreGroup(workspaceId);
+  const store = useStoreGroup(workspaceId, withSavedText);
   return useKeyedWrite(
     {
       kind: 'replace',
@@ -50,7 +61,9 @@ export function useGroupSavedText(
 }
 
 export function useGroupChannelSettings(workspaceId: string, groupId: string, channelId: string) {
-  const store = useStoreGroup(workspaceId);
+  const store = useStoreGroup(workspaceId, (group, saved) =>
+    withChannelSettings(group, saved, channelId),
+  );
   return useKeyedWrite(
     {
       kind: 'replace',

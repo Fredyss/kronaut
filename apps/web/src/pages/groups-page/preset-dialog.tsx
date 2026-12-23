@@ -1,6 +1,6 @@
 import { Button, Label, Modal, Select } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { LoadState } from '../../base/ui/load-state.tsx';
 import { savedTextsKey, savedTextsQuery } from '../../content/saved-texts/saved-texts.ts';
@@ -21,50 +21,48 @@ function StarterText({ workspaceId, group }: PresetProps) {
   const texts = useQuery(savedTextsQuery(useApiClient(), workspaceId));
   const save = useGroupSavedText(workspaceId, group.id, [savedTextsKey(workspaceId)]);
   if (texts.data === undefined) return <LoadState failed={texts.isError} />;
-  if (texts.data.length === 0 && group.savedTextId === null) {
-    return (
-      <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-sm">
-          {settingsText.settings_group_preset_text_empty()}
-        </p>
-        <SaveNote write={save} />
-      </div>
-    );
-  }
   const value = (save.isPending ? save.variables : group.savedTextId) ?? '';
   const listed = value === '' || texts.data.some((text) => text.id === value);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-4">
-        <Label htmlFor={id}>{settingsText.settings_group_preset_text()}</Label>
-        <Select
-          id={id}
-          value={value}
-          disabled={save.isPending}
-          className="min-w-0 max-w-56"
-          onChange={(event) => save.mutate(event.currentTarget.value || null)}
-        >
-          <option value="">{settingsText.settings_group_preset_text_none()}</option>
-          {listed ? null : (
-            <option value={value}>{settingsText.settings_group_preset_text_unavailable()}</option>
-          )}
-          {texts.data.map((text) => (
-            <option key={text.id} value={text.id}>
-              {text.name}
-            </option>
-          ))}
-        </Select>
-      </div>
+      {texts.data.length === 0 && value === '' ? (
+        <p className="text-muted-foreground text-sm">
+          {settingsText.settings_group_preset_text_empty()}
+        </p>
+      ) : (
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor={id}>{settingsText.settings_group_preset_text()}</Label>
+          <Select
+            id={id}
+            value={value}
+            disabled={save.isPending}
+            className="min-w-0 max-w-56"
+            onChange={(event) => save.mutate(event.currentTarget.value || null)}
+          >
+            <option value="">{settingsText.settings_group_preset_text_none()}</option>
+            {listed ? null : (
+              <option value={value}>{settingsText.settings_group_preset_text_unavailable()}</option>
+            )}
+            {texts.data.map((text) => (
+              <option key={text.id} value={text.id}>
+                {text.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       <SaveNote write={save} />
     </div>
   );
 }
 
 function ChannelPresets({ workspaceId, group }: PresetProps) {
+  // A channel that leaves the group while the dialog is open stays, so its failed save can say so.
+  const [shownIds] = useState(group.channelIds);
   const channels = useQuery(channelsQuery(useApiClient(), workspaceId));
   if (channels.data === undefined) return <LoadState failed={channels.isError} />;
   const members = channels.data.filter(
-    (channel) => group.channelIds.includes(channel.id) && hasPresetSettings(channel),
+    (channel) => shownIds.includes(channel.id) && hasPresetSettings(channel),
   );
   if (members.length === 0) {
     return (

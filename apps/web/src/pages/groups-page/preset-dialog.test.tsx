@@ -38,14 +38,21 @@ interface Setup {
   readonly group?: Partial<Group>;
   readonly texts?: readonly unknown[];
   readonly refuse?: { readonly code: string; readonly details: readonly unknown[] };
+  readonly removed?: string;
+  readonly held?: Promise<void>;
 }
 
-async function openPreset({ group = {}, texts = TEXTS, refuse }: Setup = {}) {
+async function openPreset({ group = {}, texts = TEXTS, refuse, removed, held }: Setup = {}) {
   let stored: Group = { ...GROUP, ...group };
   const writes: [string, unknown][] = [];
   const write = async (request: Request, path: string) => {
     const body = await request.json();
     writes.push([path.replace('/v1/workspaces/ws_1/groups/grp_a/', ''), body]);
+    await held;
+    if (removed !== undefined) {
+      stored = { ...stored, channelIds: stored.channelIds.filter((id) => id !== removed) };
+      return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
+    }
     if (refuse !== undefined) {
       return Response.json({ error: { ...refuse, message: '' } }, { status: 422 });
     }
@@ -85,21 +92,25 @@ async function openPreset({ group = {}, texts = TEXTS, refuse }: Setup = {}) {
   return { dialog: within(await screen.findByRole('dialog')), writes };
 }
 
-type Dialog = Awaited<ReturnType<typeof openPreset>>['dialog'];
+type Opened = Awaited<ReturnType<typeof openPreset>>;
 
-async function pick(dialog: Dialog, name: string, value: string) {
+async function pick({ dialog, writes }: Opened, name: string, value: string) {
   const select = await dialog.findByRole<HTMLSelectElement>('combobox', { name });
   await waitFor(() => expect(select.disabled).toBe(false));
+  const before = writes.length;
   fireEvent.change(select, { target: { value } });
-  await waitFor(() => expect(select.value).toBe(value));
+  await waitFor(() => expect(writes.length).toBe(before + 1));
+  await waitFor(() => expect(select.disabled).toBe(false));
+  expect(select.value).toBe(value);
 }
 
 describe('group preset dialog', () => {
   it('picks and clears the starter text', async () => {
-    const { dialog, writes } = await openPreset();
-    await pick(dialog, 'Starter text', 'txt_1');
+    const opened = await openPreset();
+    const { dialog, writes } = opened;
+    await pick(opened, 'Starter text', 'txt_1');
     expect(await dialog.findByText('Preset saved')).toBeDefined();
-    await pick(dialog, 'Starter text', '');
+    await pick(opened, 'Starter text', '');
     expect(writes).toEqual([
       ['saved-text', { savedTextId: 'txt_1' }],
       ['saved-text', { savedTextId: null }],
@@ -140,11 +151,12 @@ describe('group preset dialog', () => {
   });
 
   it('sends only the changed setting, so it can’t undo a change the page has not seen', async () => {
-    const { dialog, writes } = await openPreset();
-    await pick(dialog, 'Board', '42');
-    await pick(dialog, 'Visibility', 'unlisted');
-    await pick(dialog, 'Audience', 'not_kids');
-    await pick(dialog, 'Visibility', '');
+    const opened = await openPreset();
+    const { writes } = opened;
+    await pick(opened, 'Board', '42');
+    await pick(opened, 'Visibility', 'unlisted');
+    await pick(opened, 'Audience', 'not_kids');
+    await pick(opened, 'Visibility', '');
     expect(writes).toEqual([
       ['channels/acct_pins/settings', { settings: { boardId: '42' } }],
       ['channels/acct_tube/settings', { settings: { privacy: 'unlisted' } }],
@@ -165,6 +177,36 @@ describe('group preset dialog', () => {
       { settings: { silent: true } },
       { settings: { silent: null } },
     ]);
+  });
+
+  it('shows the new value while its save is on the way', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { dialog } = await openPreset({ held });
+    for (const [name, value] of [
+      ['Starter text', 'txt_1'],
+      ['Board', '42'],
+    ] as const) {
+      const select = await dialog.findByRole<HTMLSelectElement>('combobox', { name });
+      fireEvent.change(select, { target: { value } });
+      await waitFor(() => expect(select.disabled).toBe(true));
+      expect(select.value).toBe(value);
+    }
+    expect(dialog.queryByText('Preset saved')).toBeNull();
+    release();
+    await waitFor(() => expect(dialog.getAllByText('Preset saved').length).toBe(2));
+  });
+
+  it('says that a save failed when the channel has left the group meanwhile', async () => {
+    const { dialog, writes } = await openPreset({ removed: 'acct_pins' });
+    fireEvent.change(await dialog.findByRole('combobox', { name: 'Board' }), {
+      target: { value: '42' },
+    });
+    const pins = within(dialog.getByRole('group', { name: 'Pins Pinterest' }));
+    expect((await pins.findByRole('alert')).textContent).not.toBe('');
+    expect(writes.length).toBe(1);
   });
 
   it('says when no channel in the group has settings', async () => {

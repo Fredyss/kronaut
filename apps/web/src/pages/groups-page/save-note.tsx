@@ -9,7 +9,7 @@ export function SaveNote({ write }: { readonly write: Write }) {
   const { failure } = write;
   return (
     <>
-      <p role="status" className="text-muted-foreground text-xs empty:hidden">
+      <p role="status" className="text-muted-foreground min-h-4 text-xs">
         {write.isSuccess ? settingsText.settings_group_preset_saved() : null}
       </p>
       {failure !== null && failure.class !== 'reauth' && failure.class !== 'ambiguous' ? (
