@@ -52,6 +52,7 @@ const MASKED =
 const ESCAPED = /\\([!-/:-@[-`{-~])/g;
 const IGNORED = /(?![\t-\r\u{85}])[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
 const IP_HOST = /^(?:\d+\.\d+\.\d+\.\d+|\[.*\])$/;
+const ASCII_ENDING = /\.(?!xn--)[a-z\d-]+$/;
 const LABEL_MAX = 63;
 const TYPED_MAX = 253;
 
@@ -156,7 +157,8 @@ function readUrlBothWays(url: string): LinkHost[] {
   const link = readUrl(url);
   const { authority } = splitUrl(url);
   const named = authority.replace(NO_HOST, '');
-  if (named === authority || !endsInTld(resolve(named) ?? '')) return [link];
+  const host = named === authority ? null : resolve(named);
+  if (host === null || !(ASCII_ENDING.test(host) || endsInTld(host))) return [link];
   const whole = readAuthority(named);
   if (whole.host === link.host) return [link];
   return [link, { ...whole, reasons: [...new Set([...whole.reasons, 'malformed' as const])] }];
@@ -246,7 +248,8 @@ function maskedHosts(text: string): LinkHost[] {
   return [...text.matchAll(MASKED)].flatMap(([, label = '', url = '']) => {
     const address = url.replace(ESCAPED, '$1');
     const shown = plainHosts(label.replace(ESCAPED, '$1')).map(({ host }) => withoutWww(host));
-    return readUrlBothWays(address).flatMap((target): LinkHost[] => {
+    const targets = [...new Set([address, url])].flatMap(readUrlBothWays);
+    return targets.flatMap((target): LinkHost[] => {
       const differs = shown.some((host) => host !== withoutWww(target.host));
       if (differs) return [{ ...target, reasons: [...target.reasons, 'masked'] }];
       return address === url ? [] : [target];

@@ -38,8 +38,8 @@ Report only what you checked. For each finding, give an input or a sequence that
 
 ## Severity
 
-- **P1:** must not merge: a security hole, lost or leaked data, a wrong or double post, a broken invariant, a decision that contradicts an ADR.
-- **P2:** a real fault a user or the next author will meet, or a missing part of what was asked.
+- **P1:** must not merge: a security hole, lost or leaked data, a wrong or double post, a broken invariant, a decision that contradicts an ADR, or a wrong decision in an ADR.
+- **P2:** a real fault a user or the next author will meet, a missing part of what was asked, or a decision an ADR leaves out and a build needs.
 - **P3:** small; a follow-up can take it. Keep these few.
 
 A bypass outside the stated scope is at most a P3.

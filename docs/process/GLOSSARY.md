@@ -25,7 +25,7 @@ The words for how Kronaut gets built. The product's own words are in the [Glossa
 
 **One-way path:** a file or folder that `.github/CODEOWNERS` gives to the maintainer. ADR-0071 calls it a one-way-door path ([ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md)).
 
-**Protected path:** a file or folder that a factory build agent can't change, listed under `protected_paths` in [`.factory/config.yaml`](../../.factory/config.yaml).
+**Protected path:** a file or folder that a factory build agent can't change, apart from the dependency entries a task is allowed to change ([Specs](../specs/README.md)), listed under `protected_paths` in [`.factory/config.yaml`](../../.factory/config.yaml).
 
 **High-risk path:** a file or folder where a mistake costs the most, listed under `risk.high_paths` in [`.factory/config.yaml`](../../.factory/config.yaml). A task that touches one gets a stronger model and more repeats of the build loop.
 
@@ -37,7 +37,7 @@ The words for how Kronaut gets built. The product's own words are in the [Glossa
 
 **Code reviewer:** a fresh session that reads a change without its author's reasoning and reports findings ([ADR-0081](../adr/0081-fresh-session-review-and-public-route-snapshot.md)). Never the bare word, which in the product means the person a review link was sent to.
 
-**Review round:** all the reviews of one head commit of a pull request ([Fixing review findings, rule 8](../guides/fixing-review-findings.md#8-a-pr-takes-at-most-two-review-rounds)).
+**Review round:** all the reviews of one head commit of a pull request, or the review of a new check's design. Reviews after a push that only fixes a red CI run belong to the round before it ([Fixing review findings, rule 8](../guides/fixing-review-findings.md#8-a-pr-takes-at-most-two-review-rounds)).
 
 **Finding:** one problem a code reviewer reports, with a severity:
 - **P1:** a serious fault, such as a security hole, lost data, a wrong post going out or a wrong decision in an ADR.
