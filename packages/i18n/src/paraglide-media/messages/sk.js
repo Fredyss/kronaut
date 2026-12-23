@@ -73,6 +73,7 @@
 /** @typedef {{}} Media_Brand_Text_TimeInputs */
 /** @typedef {{}} Media_Brand_Text_TitleInputs */
 /** @typedef {{}} Media_Create_PostInputs */
+/** @typedef {{}} Media_Create_Post_UnsavedInputs */
 /** @typedef {{}} Media_DeleteInputs */
 /** @typedef {{}} Media_Delete_BodyInputs */
 /** @typedef {{}} Media_Delete_ConfirmInputs */
@@ -406,6 +407,10 @@ export const media_brand_text_title = /** @type {(inputs: Media_Brand_Text_Title
 
 export const media_create_post = /** @type {(inputs: Media_Create_PostInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vytvoriť príspevok s týmto obrázkom`)
+};
+
+export const media_create_post_unsaved = /** @type {(inputs: Media_Create_Post_UnsavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Najprv uložte alternatívny text, aby ho príspevok dostal.`)
 };
 
 export const media_delete = /** @type {(inputs: Media_DeleteInputs) => LocalizedString} */ () => {

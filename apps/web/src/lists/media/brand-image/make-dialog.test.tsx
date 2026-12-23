@@ -117,6 +117,12 @@ describe('making a brand image', () => {
     fireEvent.click(tile as HTMLElement);
     const link = await screen.findByRole('link', { name: 'Create post with this image' });
     expect(link.getAttribute('href')).toBe('/compose?image=media_photo');
+    const alt = screen.getByRole('textbox', { name: 'Alt text' });
+    fireEvent.change(alt, { target: { value: 'A lamp at night' } });
+    expect(screen.queryByRole('link', { name: 'Create post with this image' })).toBeNull();
+    expect(screen.getByText('Save the alt text first, so the post gets it.')).toBeDefined();
+    fireEvent.change(alt, { target: { value: 'A lamp' } });
+    expect(screen.getByRole('link', { name: 'Create post with this image' })).toBeDefined();
     cleanup();
     mountMedia({ role: 'viewer' });
     const [seen] = await screen.findAllByRole('button', { name: /^Image uploaded/ });

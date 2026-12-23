@@ -79,23 +79,39 @@ function useDialogFocus(panel: RefObject<HTMLDivElement | null>, onClose: () => 
   }, [onClose]);
 }
 
-function UseImage({ asset, canDraft, onMakeAgain }: Omit<PanelProps, 'workspaceId' | 'onClose'>) {
+interface UseImageProps extends Pick<PanelProps, 'asset' | 'canDraft' | 'onMakeAgain'> {
+  readonly altUnsaved: boolean;
+}
+
+function UseImage({ asset, canDraft, onMakeAgain, altUnsaved }: UseImageProps) {
+  const hintId = useId();
   const usable = canDraft && asset.kind === 'image' && asset.state === 'ready';
   if (!usable && onMakeAgain === null) return null;
   return (
-    <div className="flex flex-wrap gap-2">
-      {usable ? (
-        <Button asChild size="sm">
-          <Link to="/compose" search={{ image: asset.id }}>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        {!usable ? null : altUnsaved ? (
+          <Button size="sm" disabled aria-describedby={hintId}>
             {mediaText.media_create_post()}
-          </Link>
-        </Button>
+          </Button>
+        ) : (
+          <Button asChild size="sm">
+            <Link to="/compose" search={{ image: asset.id }}>
+              {mediaText.media_create_post()}
+            </Link>
+          </Button>
+        )}
+        {onMakeAgain === null ? null : (
+          <Button size="sm" variant="outline" onClick={onMakeAgain}>
+            {mediaText.media_brand_again()}
+          </Button>
+        )}
+      </div>
+      {usable && altUnsaved ? (
+        <p id={hintId} className="text-muted-foreground text-xs">
+          {mediaText.media_create_post_unsaved()}
+        </p>
       ) : null}
-      {onMakeAgain === null ? null : (
-        <Button size="sm" variant="outline" onClick={onMakeAgain}>
-          {mediaText.media_brand_again()}
-        </Button>
-      )}
     </div>
   );
 }
@@ -103,6 +119,7 @@ function UseImage({ asset, canDraft, onMakeAgain }: Omit<PanelProps, 'workspaceI
 export function AssetPanel({ workspaceId, asset, canDraft, onMakeAgain, onClose }: PanelProps) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const [altUnsaved, setAltUnsaved] = useState(false);
   const actions = useAssetActions(workspaceId, asset.id, onClose);
   useDialogFocus(panel, onClose);
   return (
@@ -129,9 +146,19 @@ export function AssetPanel({ workspaceId, asset, canDraft, onMakeAgain, onClose 
         <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
           <Preview asset={asset} iconClassName="size-12" alt={asset.altText ?? ''} whole />
         </div>
-        <UseImage asset={asset} canDraft={canDraft} onMakeAgain={onMakeAgain} />
+        <UseImage
+          asset={asset}
+          canDraft={canDraft}
+          onMakeAgain={onMakeAgain}
+          altUnsaved={altUnsaved}
+        />
         <Details asset={asset} />
-        <AltTextForm key={asset.altText ?? ''} asset={asset} actions={actions} />
+        <AltTextForm
+          key={asset.altText ?? ''}
+          asset={asset}
+          actions={actions}
+          onUnsaved={setAltUnsaved}
+        />
         <AiLabel asset={asset} actions={actions} />
         <Usage workspaceId={workspaceId} mediaId={asset.id} />
         <DeleteSection asset={asset} actions={actions} />

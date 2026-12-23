@@ -157,11 +157,11 @@ function FormLoading() {
 function ImageStartForm({ mediaId, ...form }: ComposeFormProps & { readonly mediaId: string }) {
   const client = useApiClient();
   const image = useQuery(startImageQuery(client, form.workspaceId, mediaId));
-  const missing = image.isError || image.data === null;
+  const missing = image.data === null;
   useEffect(() => {
     if (missing) toast(composeText.compose_start_image_failed(), 'destructive');
   }, [missing]);
-  if (image.isPending) return <FormLoading />;
+  if (image.data === undefined) return <FormLoading />;
   return <ComposeForm {...form} image={image.data ?? undefined} />;
 }
 
@@ -236,7 +236,7 @@ function GuardedForm({ workspaceId, role, at, tz, post, image }: GuardedFormProp
         {post !== undefined ? (
           <EditForm {...form} postId={post} />
         ) : image !== undefined ? (
-          <ImageStartForm key={image} {...form} at={at} tz={tz} mediaId={image} />
+          <ImageStartForm {...form} at={at} tz={tz} mediaId={image} />
         ) : (
           <ComposeForm {...form} at={at} tz={tz} />
         )}
@@ -286,6 +286,7 @@ export function ComposePage() {
       </header>
       {workspace === undefined ? null : (
         <GuardedForm
+          key={post ?? image ?? 'new'}
           workspaceId={workspace.id}
           role={workspace.role}
           at={at}

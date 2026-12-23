@@ -127,5 +127,6 @@
   "media_brand_text_missing": "Něco sem napište.",
   "media_brand_pick": "Vyberte značku",
   "media_brand_gone": "Značka tohoto obrázku je archivovaná nebo už nemá styl. Vyberte značku, pro kterou je nový obrázek.",
-  "media_create_post": "Vytvořit příspěvek s tímto obrázkem"
+  "media_create_post": "Vytvořit příspěvek s tímto obrázkem",
+  "media_create_post_unsaved": "Nejdřív uložte alternativní text, aby ho příspěvek dostal."
 }

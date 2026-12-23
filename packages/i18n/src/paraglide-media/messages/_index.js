@@ -75,6 +75,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Media_Brand_Text_TimeInputs */
 /** @typedef {{}} Media_Brand_Text_TitleInputs */
 /** @typedef {{}} Media_Create_PostInputs */
+/** @typedef {{}} Media_Create_Post_UnsavedInputs */
 /** @typedef {{}} Media_DeleteInputs */
 /** @typedef {{}} Media_Delete_BodyInputs */
 /** @typedef {{}} Media_Delete_ConfirmInputs */
@@ -1220,6 +1221,21 @@ export const media_create_post = /** @type {((inputs?: Media_Create_PostInputs, 
 	if (locale === "sk") return __sk.media_create_post(inputs)
 	if (locale === "cs") return __cs.media_create_post(inputs)
 	return __en.media_create_post(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save the alt text first, so the post gets it." |
+*
+* @param {Media_Create_Post_UnsavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const media_create_post_unsaved = /** @type {((inputs?: Media_Create_Post_UnsavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Media_Create_Post_UnsavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.media_create_post_unsaved(inputs)
+	if (locale === "cs") return __cs.media_create_post_unsaved(inputs)
+	return __en.media_create_post_unsaved(inputs)
 });
 /**
 * | output |

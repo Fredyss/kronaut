@@ -1,7 +1,7 @@
 import { Button, Label, Textarea } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode } from '../../base/api/errors.ts';
 import { useLocale } from '../../base/locale/context.ts';
@@ -49,8 +49,14 @@ export function Details({ asset }: { readonly asset: LibraryAsset }) {
   );
 }
 
-export function AltTextForm({ asset, actions }: SectionProps) {
+interface AltTextFormProps extends SectionProps {
+  onUnsaved(unsaved: boolean): void;
+}
+
+export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
   const [value, setValue] = useState(asset.altText ?? '');
+  const unsaved = value !== (asset.altText ?? '');
+  useEffect(() => onUnsaved(unsaved), [unsaved, onUnsaved]);
   const id = useId();
   const hintId = useId();
   return (
@@ -77,7 +83,7 @@ export function AltTextForm({ asset, actions }: SectionProps) {
         type="submit"
         size="sm"
         className="self-start"
-        disabled={actions.alt.isPending || value === (asset.altText ?? '')}
+        disabled={actions.alt.isPending || !unsaved}
       >
         {mediaText.media_alt_save()}
       </Button>

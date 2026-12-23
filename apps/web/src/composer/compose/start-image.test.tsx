@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { focusManager } from '@tanstack/react-query';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -76,5 +77,48 @@ describe('a new post from a library image', () => {
       (await screen.findAllByText("The image couldn't be added. It may have been deleted.")).length,
     ).toBeGreaterThan(0);
     expect(screen.queryByDisplayValue('A lamp')).toBeNull();
+  });
+
+  it.each([404, 403, 503])(
+    'keeps what was written after a %i when the tab is seen again',
+    async (status) => {
+      let reads = 0;
+      mount(({ method, path }) => {
+        if (method !== 'GET' || !path.endsWith(`/media/${MEDIA_ID}`)) return undefined;
+        reads += 1;
+        return new Promise((resolve) => {
+          const answered = Response.json({ error: { code: 'not_found', message: '' } }, { status });
+          setTimeout(() => resolve(answered), 20);
+        });
+      }, URL_WITH_IMAGE);
+      const text = await screen.findByLabelText('Text');
+      fireEvent.change(text, { target: { value: 'My words' } });
+      const before = reads;
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      focusManager.setFocused(undefined);
+      expect(reads).toBe(before);
+      expect(screen.getByLabelText('Text')).toBe(text);
+    },
+  );
+
+  it('keeps the AI label the library has', async () => {
+    mount(answer({ ...ASSET, aiGenerated: true }), URL_WITH_IMAGE);
+    expect(await screen.findByRole('checkbox', { name: 'Image 1 is AI-generated' })).toMatchObject({
+      checked: true,
+      disabled: true,
+    });
+  });
+
+  it('asks again on the next new post after one was discarded', async () => {
+    const { router } = mount(answer(ASSET), URL_WITH_IMAGE);
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'One' } });
+    void router.navigate({ to: '/compose' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+    fireEvent.change(await screen.findByLabelText('Text'), { target: { value: 'Two' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Back' }));
+    expect(await screen.findByRole('button', { name: 'Keep editing' })).toBeDefined();
   });
 });
