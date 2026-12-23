@@ -72,6 +72,13 @@ test('schedules a post a week ahead and keeps it after a reload', async ({ page 
   await expect(edited).toHaveCount(0);
 });
 
+test('goes back to the calendar with the arrow on the page', async ({ page }) => {
+  await page.goto(appUrl('/compose'));
+  await page.getByRole('link', { name: composeEn.compose_back({}) }).click();
+  await expect(page.getByRole('link', { name: calendarEn.calendar_create_post({}) })).toBeVisible();
+  await expect(page).not.toHaveURL(/compose/);
+});
+
 test('keeps a draft, then edits it from the calendar draft list', async ({ page }) => {
   await page.goto(appUrl('/compose'));
   await page.getByRole('textbox', { name: composeEn.compose_text_label({}) }).fill(DRAFT);

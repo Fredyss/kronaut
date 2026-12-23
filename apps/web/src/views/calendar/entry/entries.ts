@@ -40,7 +40,7 @@ function slotsOf(post: PostSummary): Map<string, EntryDestination[]> {
   for (const destination of post.destinations) {
     const { scheduledAt, state } = destination;
     const at = scheduledAt ?? (state === 'draft' ? asked : null);
-    if (at !== null) add(slots, at, destination);
+    if (at !== null) add(slots, Temporal.Instant.from(at).toString(), destination);
   }
   return slots;
 }

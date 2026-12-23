@@ -36,7 +36,7 @@ export function EntryFrame(props: FrameProps) {
   const { post, at } = entry;
   const states = destinationStates(entry, channels);
   const text = postText(post);
-  const movable = mover.canMove(post);
+  const movable = mover.canMove(entry);
   const draggable = movable && props.draggable;
   const time = formats.time.format(new Date(at));
   return (

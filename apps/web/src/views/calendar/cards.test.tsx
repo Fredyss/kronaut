@@ -102,10 +102,13 @@ function mount(
   { ranged = [], drafts = [], channels = CHANNELS, date = '2026-10-14' }: Served,
 ) {
   const queries: URLSearchParams[] = [];
+  const moves: unknown[] = [];
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
     fetch: async (input) => {
-      const { pathname, searchParams } = new URL((input as Request).url);
+      const sent = input as Request;
+      const { pathname, searchParams } = new URL(sent.url);
+      if (sent.method !== 'GET') moves.push(await sent.json());
       if (pathname === '/v1/me') {
         return Response.json({
           user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
@@ -125,7 +128,7 @@ function mount(
   const history = createMemoryHistory({ initialEntries: [`/?view=${view}&date=${date}`] });
   const { router, queryClient } = createApp(client, history);
   render(<App router={router} queryClient={queryClient} client={client} />);
-  return { queries, router };
+  return { queries, moves, router };
 }
 
 const card = () => screen.findByRole('link', { name: /Hello cards/ }, COLD);
@@ -135,6 +138,37 @@ const label = async () => (await card()).getAttribute('aria-label');
 warmUp(async () => {
   mount('week', { ranged: [post([destination('a', 'bluesky', 'scheduled')])] });
   await card();
+});
+
+describe('a post with one channel scheduled and another waiting', () => {
+  const split = (waitsAt: string) =>
+    post(
+      [destination('a', 'bluesky', 'scheduled', AT), destination('b', 'threads', 'draft', null)],
+      {
+        scheduleLocal: waitsAt,
+        approvalRequest: { state: 'open', ...ASKED, scheduleLocal: waitsAt },
+      },
+    );
+  const press = (link: HTMLElement) =>
+    fireEvent.keyDown(link, { key: 'ArrowRight', shiftKey: true });
+  const cards = () => screen.findAllByRole('link', { name: /Hello cards/ }, COLD);
+
+  it('moves only the card of the scheduled channel, from its own day', async () => {
+    const { moves } = mount('week', { ranged: [split('2026-10-14T09:30:00')] });
+    const [scheduled, waiting] = await cards();
+    if (scheduled === undefined || waiting === undefined) throw new Error('expected two cards');
+    expect(waiting.getAttribute('aria-describedby')).toBeNull();
+    press(waiting);
+    expect(moves).toEqual([]);
+    press(scheduled);
+    await waitFor(() => expect(moves).toHaveLength(1));
+    expect(moves[0]).toMatchObject({ scheduleLocal: '2026-10-14T09:30:00' });
+  });
+
+  it('is one card when both stand at the same time', async () => {
+    mount('week', { ranged: [split('2026-10-13T09:30:00')] });
+    expect(await cards()).toHaveLength(1);
+  });
 });
 
 describe('the state on a card', () => {

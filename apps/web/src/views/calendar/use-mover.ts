@@ -8,14 +8,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { keptFilter, type PostSummary } from '../../records/posts/queries.ts';
+import { keptFilter } from '../../records/posts/queries.ts';
 import type { Entry } from './entry/entries.ts';
 import {
   canLand,
   dayDelta,
   instantOf,
   type MovablePost,
-  movableBy,
+  movable,
   movedLocal,
   slotLocal,
   useMove,
@@ -33,8 +33,6 @@ const STEP: Readonly<Record<string, number>> = {
   ArrowDown: 7,
 };
 
-type Summary = PostSummary;
-
 interface DropTarget {
   onDragEnter(event: DragEvent<HTMLElement>): void;
   onDragOver(event: DragEvent<HTMLElement>): void;
@@ -44,7 +42,7 @@ interface DropTarget {
 
 export interface Mover {
   readonly over: string | null;
-  canMove(post: Summary): post is MovablePost;
+  canMove(entry: Entry): boolean;
   restoreFocus(): void;
   keyDown(event: KeyboardEvent<HTMLElement>, entry: Entry): void;
   dragStart(event: DragEvent<HTMLElement>, entry: Entry): void;
@@ -115,8 +113,8 @@ export function useMover({ workspaceId, role, view, range, timeZone }: MoverProp
   const [over, setOver] = useState<string | null>(null);
   const focus = useRef<string | null>(null);
 
-  const canMove = (post: Summary): post is MovablePost =>
-    movableBy(role, post) && !moves.pending.has(post.id);
+  const movableOf = (entry: Entry) =>
+    moves.pending.has(entry.post.id) ? null : movable(role, entry);
 
   const move = (post: MovablePost, local: string, focusId: string | null) => {
     const target = { scheduleLocal: local, scheduleTz: post.scheduleTz };
@@ -145,7 +143,7 @@ export function useMover({ workspaceId, role, view, range, timeZone }: MoverProp
 
   const mover: Mover = {
     over,
-    canMove,
+    canMove: (entry) => movableOf(entry) !== null,
     restoreFocus() {
       const id = focus.current;
       if (id === null) return;
@@ -159,17 +157,18 @@ export function useMover({ workspaceId, role, view, range, timeZone }: MoverProp
       if (days === undefined || !event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) {
         return;
       }
-      const { post, destinations } = entry;
-      if (!canMove(post)) return;
+      const post = movableOf(entry);
+      if (post === null) return;
       event.preventDefault();
-      const moving = destinations.find((d) => d.state === 'scheduled')?.id ?? entry.id;
+      const moving = entry.destinations.find((d) => d.state === 'scheduled')?.id ?? entry.id;
       if (canLand(post, days)) move(post, movedLocal(post, days), moving);
     },
     dragStart(event, entry) {
-      if (!canMove(entry.post)) return;
+      const post = movableOf(entry);
+      if (post === null) return;
       event.dataTransfer.effectAllowed = 'move';
       event.dataTransfer.setData(DRAG_TYPE, entry.post.id);
-      source.current = { post: entry.post, day: entry.day, at: entry.at };
+      source.current = { post, day: entry.day, at: entry.at };
     },
     dragEnd: clear,
     target: (key) => dropTarget({ source, setOver, move, clear, timeZone }, key),

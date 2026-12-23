@@ -137,6 +137,22 @@ describe('post stage', () => {
     expect(screen.getByText(/Image 2 · No alt text/)).toBeDefined();
   });
 
+  it('leaves out a canceled channel, whose version does not go out', async () => {
+    mount(
+      {
+        destinations: [
+          destinationOf('dest_1', 'mastodon', { variant: 0, state: 'canceled' }),
+          destinationOf('dest_2', 'bluesky'),
+        ],
+        variants: [{ items: [{ position: 0, role: 'main', doc: docOf('Own text'), media: [] }] }],
+      },
+      CHANNELS(channelOf('bluesky'), channelOf('mastodon')),
+    );
+    expect(within(await article(/Ada bluesky/)).getByText('Main text')).toBeDefined();
+    expect(screen.queryByRole('article', { name: /Ada mastodon/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mastodon/ })).toBeNull();
+  });
+
   it("switches to another network's own version and names what follows it", async () => {
     mount(
       {
