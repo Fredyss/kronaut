@@ -9,8 +9,9 @@ import { hiddenKey } from '../../records/onboarding/hidden.ts';
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 const ONLY_CHANNEL = {
@@ -175,6 +176,9 @@ describe('first-run checklist', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
+    // happy-dom's localStorage keeps the first method it sees, so spies need a fresh Storage.
+    vi.stubGlobal('localStorage', new Storage());
+    expect(() => localStorage.getItem('any')).toThrow('blocked');
     mount('owner');
     const list = await region();
     fireEvent.click(within(list).getByRole('button', { name: 'Hide' }));

@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
-import { dismissToast, Toaster, toast } from '@kronaut/ui';
+import { Toaster } from '@kronaut/ui';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
 import { LocaleContext } from '../../base/locale/context.ts';
+import { clearToasts } from '../../composer/compose/testing.tsx';
 import { RevokeStandingButton } from './revoke-button.tsx';
 
 afterEach(() => {
   cleanup();
-  const last = toast('');
-  for (let id = 1; id <= last; id++) dismissToast(id);
+  clearToasts();
 });
 
 interface Counts {

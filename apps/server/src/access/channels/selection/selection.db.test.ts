@@ -133,9 +133,10 @@ afterAll(async () => {
 
 describe('connect selection', () => {
   it('offers the candidates instead of saving them, and sealed', async () => {
+    const before = await accountRows();
     const selectionId = await offer(['10', '20']);
     expect(selectionId).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(await accountRows()).toEqual([]);
+    expect(await accountRows()).toEqual(before);
     const response = await read(selectionId);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({

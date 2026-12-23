@@ -82,8 +82,6 @@ async function ownerRows<T>(query: RawBuilder<T>): Promise<T[]> {
   return await owner.withActor(SYSTEM, async (trx) => (await query.execute(trx)).rows);
 }
 
-const issuedTokens: string[] = [];
-
 describe('owner CLI', () => {
   it('creates an owner whose link sets the first password', async () => {
     const created = await createOwner(deps, {
@@ -118,7 +116,6 @@ describe('owner CLI', () => {
     expect(events).toEqual([{ detail: { workspace_id: created.workspaceId } }]);
 
     const token = tokenOf(created.link);
-    issuedTokens.push(token);
     expect((await setPassword(token, PASSWORD)).status).toBe(204);
     expect((await login('owner@example.test', PASSWORD)).status).toBe(200);
     await expect(
@@ -147,7 +144,6 @@ describe('owner CLI', () => {
     const issued = await resetPassword(deps, ' RESET@example.test ');
     expect(await ownerRows(sessions)).toEqual([{ n: 0 }]);
     const token = tokenOf(issued.link);
-    issuedTokens.push(token);
     expect((await setPassword(token, 'a brand new password')).status).toBe(204);
     expect((await login('reset@example.test', PASSWORD)).status).toBe(401);
     expect((await login('reset@example.test', 'a brand new password')).status).toBe(200);
@@ -191,7 +187,15 @@ describe('owner CLI', () => {
   });
 
   it('never writes a token into security events or the log', async () => {
-    expect(issuedTokens.length).toBe(2);
+    const created = await createOwner(deps, {
+      email: 'quiet@example.test',
+      name: 'Quiet',
+      workspace: 'Quiet space',
+      timezone: 'UTC',
+    });
+    const reset = await resetPassword(deps, 'quiet@example.test');
+    const issuedTokens = [tokenOf(created.link), tokenOf(reset.link)];
+    expect((await setPassword(tokenOf(reset.link), PASSWORD)).status).toBe(204);
     expect(logLines.length).toBeGreaterThan(0);
     const events = await ownerRows(
       sql<{ kind: string; detail: string | null }>`

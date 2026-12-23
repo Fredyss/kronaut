@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
-import { dismissToast, toast } from '@kronaut/ui';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Temporal } from 'temporal-polyfill';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
-import { COLD, channel, warmUp } from '../../composer/compose/testing.tsx';
+import { COLD, channel, clearToasts, warmUp } from '../../composer/compose/testing.tsx';
 
 vi.mock('./time.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./time.ts')>()),
@@ -22,8 +21,7 @@ vi.mock('../../base/locale/browser.ts', async (importOriginal) => ({
 
 afterEach(() => {
   cleanup();
-  const last = toast('');
-  for (let id = 1; id <= last; id++) dismissToast(id);
+  clearToasts();
 });
 
 const STANDING_LINE = 'The API key can schedule this post again.';

@@ -109,7 +109,7 @@
   | `worker_heartbeats` | 7 d |
   | `rate_buckets` | 30 d idle, unless blocked |
 
-- **GDPR**
+- **GDPR.** Workspace export, user erasure and workspace deletion are designed, not built yet (#358); only their columns and the `deletion_receipts` table exist.
   - Workspace export is an async zip.
   - User erasure nulls the PII on `users`; audit rows keep the bare uuid.
   - Hosted workspace deletion has a 7-day grace period, then a cascade, then a `deletion_receipts` row.

@@ -1,16 +1,18 @@
 import { encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { postIn } from '../../../actors/destinations/testing.ts';
 import { assign, type BrandDto, newBrand } from '../../../steps/brands/testing.ts';
 import {
   accountA,
   accountB,
+  CLI,
   call,
   create,
   doc,
   insertAccount,
+  owner,
   ownerAuth,
   scheduled,
   startPosts,
@@ -31,6 +33,16 @@ beforeAll(async () => {
   south = await newBrand('South');
   await assign(accountA, north);
   await assign(accountC, south);
+});
+
+beforeEach(async () => {
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('posts')
+      .set({ deleted_at: new Date() })
+      .where('deleted_at', 'is', null)
+      .execute(),
+  );
 });
 
 afterAll(async () => {

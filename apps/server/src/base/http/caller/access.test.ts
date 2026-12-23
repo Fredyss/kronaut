@@ -258,8 +258,13 @@ describe('Cloudflare Access verifier', () => {
     ).rejects.toThrow('dns failure');
   });
 
-  it('never logs a token', () => {
-    expect(issued.length).toBeGreaterThan(0);
+  it('never logs a token', async () => {
+    const key = await signer('k1');
+    const { http } = certsServer(jwks(key));
+    const access = verifier(http);
+    await access.refresh();
+    expect(await access.verify(await token(key))).toEqual({ ok: true });
+    expect(await access.verify(await token(key, {}, 'unknown'))).toMatchObject({ ok: false });
     for (const value of issued) {
       expect(lines.some((line) => line.includes(value))).toBe(false);
     }
