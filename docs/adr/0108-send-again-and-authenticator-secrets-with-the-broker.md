@@ -1,4 +1,4 @@
-# ADR-0107: Send again and authenticator secrets with the broker
+# ADR-0108: Send again and authenticator secrets with the broker
 
 - **Status:** Proposed
 - **Date:** 2026-12-23

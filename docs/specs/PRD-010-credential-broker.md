@@ -39,12 +39,13 @@ Not needed for the first release. It is the base for signed publishing (#355).
 
 | Must be on `main` first | Why |
 | --- | --- |
-| This PRD and [ADR-0107](../adr/0107-send-again-and-authenticator-secrets-with-the-broker.md) | ADR-0107 settles "Send again", the authenticator table and the role's global grants |
+| This PRD and [ADR-0108](../adr/0108-send-again-and-authenticator-secrets-with-the-broker.md) | ADR-0108 settles "Send again", the authenticator table and the role's global grants |
 | The build of [ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md) | It changes the claim and the publishing code |
 | Slice 1 of [PRD-009](PRD-009-authenticator-and-recovery-codes.md) | It adds the first use of the authenticator secret |
 
 - Slice 5 below also waits for PRD-009's slices 2 and 3, which set a factor up and clear it.
 - The build doesn't wait for the live proof (#348). If the proof was finished before slice 4 lands, it is repeated afterwards, because slice 4 changes the code that publishes.
+- **Work that may land meanwhile and moves too:** reading click counts from the shortener uses its key, so it becomes the action `links.clicks`, and the broker writes the counts (slice 4). A workspace export (#358) lists the new tables: send records without their working state, never `channel_connects` or `user_totp_seeds`. Any other new use of a sealed secret gets an action in the slice of its group.
 - While a slice is open, nothing else works on `packages/providers`, `packages/credentials` or `apps/server/src/steps/publish/`.
 
 ## Terms
@@ -146,7 +147,7 @@ The rule comes from ADR-0095: what the broker reads to decide which secret is us
 
 ## Outside `tenant_isolation`
 
-`kronaut_broker` is bound by row-level security and never `BYPASSRLS`. It owns nothing and runs no `SECURITY DEFINER` function. Its access to global tables is the list in ADR-0107:
+`kronaut_broker` is bound by row-level security and never `BYPASSRLS`. It owns nothing and runs no `SECURITY DEFINER` function. Its access to global tables is the list in ADR-0108:
 
 | Table | How the broker reaches it |
 | --- | --- |
@@ -235,7 +236,7 @@ Then it sets the record to `open` with a new `send_id`, and as before writes `pu
 - The broker opens the record again only if it is `open` with exactly that `send_id` and no run for it is alive. The new send has a new id, so one confirmation repeats one send.
 - Unscheduling, cancelling, returning to draft and an edit empty `repeat_send_id`. A reschedule with the same content hash keeps it.
 
-ADR-0107 decides this, and #355 replaces it with a sign-off.
+ADR-0108 decides this, and #355 replaces it with a sign-off.
 
 ### Every outcome of a send
 
@@ -450,7 +451,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 
 ### What waits for #355
 
-Until ADR-0096 is built, the broker takes these from the app's tables: the content of a post, its schedule, its approval, the policy, and which of the workspace's channels it goes to. It checks that the content matches the destination's hash, not that a person allowed it. "Send again" belongs here too (ADR-0107). The Security chapter says the same in slice 6, so nobody reads more into the broker than it does.
+Until ADR-0096 is built, the broker takes these from the app's tables: the content of a post, its schedule, its approval, the policy, and which of the workspace's channels it goes to. It checks that the content matches the destination's hash, not that a person allowed it. "Send again" belongs here too (ADR-0108). The Security chapter says the same in slice 6, so nobody reads more into the broker than it does.
 
 ## Slices
 
@@ -541,4 +542,4 @@ No new package. The socket uses `node:net`, the schemas Zod.
 
 ## Open questions
 
-None. The one point that departs from ADR-0095's text, "Send again" before #355, is decided by ADR-0107.
+None. The one point that departs from ADR-0095's text, "Send again" before #355, is decided by ADR-0108.
