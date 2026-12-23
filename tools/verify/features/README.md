@@ -8,6 +8,7 @@ One file per feature an agent can drive. Each has the same four sections: what i
 - [API keys](./api-keys.md): create a key, see its secret once, revoke it.
 - [Channel connect](./channel-connect.md): the channel list and the add-channel dialog.
 - [Approvals](./approvals.md): the approval rule, a request and the decision on the post page.
+- [Assistant settings](./assistant-settings.md): what the assistant sends and to whom, turning it on and off.
 - [Source code link](./source-code-link.md): the link to the instance's source under Settings.
 - [Review page](./review-page.md): what a review link's invitee sees, and their comments.
 - [Write outcome](./write-outcome.md): a save whose answer is lost, "Not confirmed", and a retry that doesn't write twice.

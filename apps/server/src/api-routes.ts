@@ -4,6 +4,7 @@ import type { HttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
 import type { MediaStore } from '@kronaut/media';
 import { channelRoutes } from './access/channels/routes.ts';
+import { assistantRoutes } from './actors/assistant/routes.ts';
 import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
 import { mcpRoutes } from './actors/mcp/routes.ts';
@@ -77,6 +78,7 @@ export interface ApiRouteDeps {
   readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
   readonly mailer?: Mailer | null | undefined;
+  readonly assistantConfigured?: boolean | undefined;
 }
 
 interface ReviewRouteDeps {
@@ -94,6 +96,18 @@ function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
   ];
 }
 
+function instanceRoutes({
+  http,
+  providers,
+  cronTasks,
+}: Pick<ApiRouteDeps, 'http' | 'providers' | 'cronTasks'>) {
+  const instanceAdmins = http.instanceAdmins ?? [];
+  return [
+    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins }),
+    ...systemProviderAppRoutes({ providers, instanceAdmins, publicBaseUrl: http.publicBaseUrl }),
+  ];
+}
+
 export function apiRoutes({
   http,
   store,
@@ -106,6 +120,7 @@ export function apiRoutes({
   shortenerHttp,
   metadataHttp,
   mailer = null,
+  assistantConfigured = false,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
   const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
@@ -146,13 +161,9 @@ export function apiRoutes({
     ...standingApprovalRoutes({ providers }),
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
+    ...assistantRoutes({ configured: assistantConfigured }),
     ...webhookRoutes({ keyring }),
-    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),
-    ...systemProviderAppRoutes({
-      providers,
-      instanceAdmins: http.instanceAdmins ?? [],
-      publicBaseUrl: http.publicBaseUrl,
-    }),
+    ...instanceRoutes({ http, providers, cronTasks }),
     ...channelRoutes({
       db: http.db,
       keys: http.keys,

@@ -14,6 +14,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
+import { assistantReady } from './actors/assistant/ready.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
 import { createMediaServer } from './actors/media/server.ts';
@@ -259,6 +260,7 @@ async function startApi(boot: Boot): Promise<void> {
     providers,
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
+    assistantConfigured: assistantReady(config.assistant, logger),
   });
   const api = createHttpApp(deps, routes);
   state.http = await listen(api.fetch, config.port);

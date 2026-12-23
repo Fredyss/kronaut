@@ -5059,6 +5059,276 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/assistant": {
+      "get": {
+        "description": "configured is true once the operator has set a model key and a model is chosen. on is true only when the assistant is configured and an owner or admin has opted in to the current company and data list. mayAsk says whether the caller's role may ask the assistant; whoever offers the assistant needs both on and mayAsk. company and kinds name who gets the data and which kinds; dataVersion is the version of that list. enabledAt is when the stored opt-in was given, or null without one. An opt-in whose company or data list is no longer the current one keeps its enabledAt while on is false, until someone confirms again. Session only.",
+        "operationId": "assistant.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "company": {
+                      "type": "string"
+                    },
+                    "configured": {
+                      "type": "boolean"
+                    },
+                    "dataVersion": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    "enabledAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "kinds": {
+                      "items": {
+                        "enum": [
+                          "brief",
+                          "rewrite_text",
+                          "brand",
+                          "channels",
+                          "free_times",
+                          "recent_posts",
+                          "images"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "mayAsk": {
+                      "type": "boolean"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "configured",
+                    "on",
+                    "mayAsk",
+                    "company",
+                    "kinds",
+                    "dataVersion",
+                    "enabledAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Read whether the assistant is on",
+        "tags": [
+          "assistant"
+        ],
+        "x-kronaut-action": "channels:read",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      },
+      "put": {
+        "description": "Owners and admins only, session only. Turning it on names the company and the data list version the person saw: 409 when either is no longer current, so the page has to show the new list first. 422 not_configured at body.on when the operator has set no model key or no model is chosen. Turning it on again under the same company and list changes nothing. Turning it off deletes the opt-in and keeps saved drafts; it works on a server that is not configured too.",
+        "operationId": "assistant.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "company": {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      "dataVersion": {
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991,
+                        "type": "integer"
+                      },
+                      "on": {
+                        "const": true,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "company",
+                      "dataVersion"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "on": {
+                        "const": false,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "on"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "company": {
+                      "type": "string"
+                    },
+                    "configured": {
+                      "type": "boolean"
+                    },
+                    "dataVersion": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    "enabledAt": {
+                      "anyOf": [
+                        {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "kinds": {
+                      "items": {
+                        "enum": [
+                          "brief",
+                          "rewrite_text",
+                          "brand",
+                          "channels",
+                          "free_times",
+                          "recent_posts",
+                          "images"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "mayAsk": {
+                      "type": "boolean"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "configured",
+                    "on",
+                    "mayAsk",
+                    "company",
+                    "kinds",
+                    "dataVersion",
+                    "enabledAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Turn the assistant on or off",
+        "tags": [
+          "assistant"
+        ],
+        "x-kronaut-action": "settings:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/brands": {
       "get": {
         "description": "The workspace's brands by name, archived ones included, with how many connected channels each has. A restricted principal gets only the brands in its scope or with a channel in its scope, and counts only those channels.",

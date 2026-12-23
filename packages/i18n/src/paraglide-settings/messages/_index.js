@@ -7,6 +7,41 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Approval_RequiredInputs */
 /** @typedef {{}} Settings_Approvals_IntroInputs */
 /** @typedef {{}} Settings_Approvals_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Assistant_ChangedInputs */
+/** @typedef {{}} Settings_Assistant_IntroInputs */
+/** @typedef {{}} Settings_Assistant_Kind_BrandInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Brand_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_BriefInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Brief_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_ChannelsInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Channels_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_ImagesInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Images_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_PostsInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Posts_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_RewriteInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Rewrite_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_TimesInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Times_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Know_ApprovalInputs */
+/** @typedef {{}} Settings_Assistant_Know_CostInputs */
+/** @typedef {{}} Settings_Assistant_Know_NamesInputs */
+/** @typedef {{}} Settings_Assistant_Know_RetentionInputs */
+/** @typedef {{}} Settings_Assistant_Know_Retention_LinkInputs */
+/** @typedef {{}} Settings_Assistant_Know_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Not_ConfiguredInputs */
+/** @typedef {{}} Settings_Assistant_OffInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Assistant_On_SinceInputs */
+/** @typedef {{}} Settings_Assistant_OutdatedInputs */
+/** @typedef {{}} Settings_Assistant_ReloadInputs */
+/** @typedef {{}} Settings_Assistant_Sent_IntroInputs */
+/** @typedef {{}} Settings_Assistant_Sent_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Sent_ToInputs */
+/** @typedef {{}} Settings_Assistant_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Turn_OffInputs */
+/** @typedef {{}} Settings_Assistant_Turn_OnInputs */
+/** @typedef {{}} Settings_Assistant_Turned_OffInputs */
+/** @typedef {{}} Settings_Assistant_Turned_OnInputs */
 /** @typedef {{}} Settings_Brand_AddInputs */
 /** @typedef {{}} Settings_Brand_ArchiveInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Settings_Brand_Archive_OfInputs */
@@ -379,6 +414,531 @@ export const settings_approvals_title = /** @type {((inputs?: Settings_Approvals
 	if (locale === "sk") return __sk.settings_approvals_title(inputs)
 	if (locale === "cs") return __cs.settings_approvals_title(inputs)
 	return __en.settings_approvals_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "What the assistant sends has changed since {when}, so it is off. Read the list below and turn it on again if you agree." |
+*
+* @param {Settings_Assistant_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_changed = /** @type {((inputs: Settings_Assistant_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_changed(inputs)
+	if (locale === "cs") return __cs.settings_assistant_changed(inputs)
+	return __en.settings_assistant_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The assistant suggests posts from a short brief and rewrites a text for another network. It never saves, schedules or approves anything." |
+*
+* @param {Settings_Assistant_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_intro = /** @type {((inputs?: Settings_Assistant_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_intro(inputs)
+	if (locale === "cs") return __cs.settings_assistant_intro(inputs)
+	return __en.settings_assistant_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The brand" |
+*
+* @param {Settings_Assistant_Kind_BrandInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_brand = /** @type {((inputs?: Settings_Assistant_Kind_BrandInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_BrandInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_brand(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_brand(inputs)
+	return __en.settings_assistant_kind_brand(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Its name, language, website and approved domains." |
+*
+* @param {Settings_Assistant_Kind_Brand_WhatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_brand_what = /** @type {((inputs?: Settings_Assistant_Kind_Brand_WhatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_Brand_WhatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_brand_what(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_brand_what(inputs)
+	return __en.settings_assistant_kind_brand_what(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The brief" |
+*
+* @param {Settings_Assistant_Kind_BriefInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_brief = /** @type {((inputs?: Settings_Assistant_Kind_BriefInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_BriefInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_brief(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_brief(inputs)
+	return __en.settings_assistant_kind_brief(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "As typed, up to 4,000 characters." |
+*
+* @param {Settings_Assistant_Kind_Brief_WhatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_brief_what = /** @type {((inputs?: Settings_Assistant_Kind_Brief_WhatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_Brief_WhatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_brief_what(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_brief_what(inputs)
+	return __en.settings_assistant_kind_brief_what(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The chosen channels" |
+*
+* @param {Settings_Assistant_Kind_ChannelsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_channels = /** @type {((inputs?: Settings_Assistant_Kind_ChannelsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_ChannelsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_channels(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_channels(inputs)
+	return __en.settings_assistant_kind_channels(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Their names, networks, text limits and signatures." |
+*
+* @param {Settings_Assistant_Kind_Channels_WhatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_channels_what = /** @type {((inputs?: Settings_Assistant_Kind_Channels_WhatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_Channels_WhatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_channels_what(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_channels_what(inputs)
+	return __en.settings_assistant_kind_channels_what(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The chosen images" |
+*
+* @param {Settings_Assistant_Kind_ImagesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_images = /** @type {((inputs?: Settings_Assistant_Kind_ImagesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_ImagesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_images(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_images(inputs)
+	return __en.settings_assistant_kind_images(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Up to 4, made smaller and without metadata. Only the first frame of an animated image." |
+*
+* @param {Settings_Assistant_Kind_Images_WhatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_images_what = /** @type {((inputs?: Settings_Assistant_Kind_Images_WhatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_Images_WhatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_images_what(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_images_what(inputs)
+	return __en.settings_assistant_kind_images_what(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Recent posts" |
+*
+* @param {Settings_Assistant_Kind_PostsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_posts = /** @type {((inputs?: Settings_Assistant_Kind_PostsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_PostsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_posts(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_posts(inputs)
+	return __en.settings_assistant_kind_posts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The text of up to 10 posts published in the last 90 days, each cut at 1,500 characters. Only posts the person asking may open." |
+*
+* @param {Settings_Assistant_Kind_Posts_WhatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_posts_what = /** @type {((inputs?: Settings_Assistant_Kind_Posts_WhatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_Posts_WhatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_posts_what(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_posts_what(inputs)
+	return __en.settings_assistant_kind_posts_what(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The text to rewrite" |
+*
+* @param {Settings_Assistant_Kind_RewriteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_rewrite = /** @type {((inputs?: Settings_Assistant_Kind_RewriteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_RewriteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_rewrite(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_rewrite(inputs)
+	return __en.settings_assistant_kind_rewrite(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "As it stands in the post, also when the post is an unpublished draft. Up to 10,000 characters." |
+*
+* @param {Settings_Assistant_Kind_Rewrite_WhatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_rewrite_what = /** @type {((inputs?: Settings_Assistant_Kind_Rewrite_WhatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_Rewrite_WhatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_rewrite_what(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_rewrite_what(inputs)
+	return __en.settings_assistant_kind_rewrite_what(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Free times" |
+*
+* @param {Settings_Assistant_Kind_TimesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_times = /** @type {((inputs?: Settings_Assistant_Kind_TimesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_TimesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_times(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_times(inputs)
+	return __en.settings_assistant_kind_times(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Up to 30 free queue times of the chosen channels." |
+*
+* @param {Settings_Assistant_Kind_Times_WhatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_kind_times_what = /** @type {((inputs?: Settings_Assistant_Kind_Times_WhatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Kind_Times_WhatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_kind_times_what(inputs)
+	if (locale === "cs") return __cs.settings_assistant_kind_times_what(inputs)
+	return __en.settings_assistant_kind_times_what(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Every post made with the assistant needs an approval, even after someone rewrites it." |
+*
+* @param {Settings_Assistant_Know_ApprovalInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_know_approval = /** @type {((inputs?: Settings_Assistant_Know_ApprovalInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Know_ApprovalInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_know_approval(inputs)
+	if (locale === "cs") return __cs.settings_assistant_know_approval(inputs)
+	return __en.settings_assistant_know_approval(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The operator of this server pays for every use." |
+*
+* @param {Settings_Assistant_Know_CostInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_know_cost = /** @type {((inputs?: Settings_Assistant_Know_CostInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Know_CostInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_know_cost(inputs)
+	if (locale === "cs") return __cs.settings_assistant_know_cost(inputs)
+	return __en.settings_assistant_know_cost(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Names and faces aren't removed. If a brief, a draft or an image shows a person's name or face, the AI company gets it." |
+*
+* @param {Settings_Assistant_Know_NamesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_know_names = /** @type {((inputs?: Settings_Assistant_Know_NamesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Know_NamesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_know_names(inputs)
+	if (locale === "cs") return __cs.settings_assistant_know_names(inputs)
+	return __en.settings_assistant_know_names(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The AI company may keep what it gets for a while." |
+*
+* @param {Settings_Assistant_Know_RetentionInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_know_retention = /** @type {((inputs?: Settings_Assistant_Know_RetentionInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Know_RetentionInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_know_retention(inputs)
+	if (locale === "cs") return __cs.settings_assistant_know_retention(inputs)
+	return __en.settings_assistant_know_retention(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "How long it keeps data" |
+*
+* @param {Settings_Assistant_Know_Retention_LinkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_know_retention_link = /** @type {((inputs?: Settings_Assistant_Know_Retention_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Know_Retention_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_know_retention_link(inputs)
+	if (locale === "cs") return __cs.settings_assistant_know_retention_link(inputs)
+	return __en.settings_assistant_know_retention_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Before you turn it on" |
+*
+* @param {Settings_Assistant_Know_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_know_title = /** @type {((inputs?: Settings_Assistant_Know_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Know_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_know_title(inputs)
+	if (locale === "cs") return __cs.settings_assistant_know_title(inputs)
+	return __en.settings_assistant_know_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The assistant isn't set up on this server. Its operator has to add a key of the AI company and choose a model first." |
+*
+* @param {Settings_Assistant_Not_ConfiguredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_not_configured = /** @type {((inputs?: Settings_Assistant_Not_ConfiguredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Not_ConfiguredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_not_configured(inputs)
+	if (locale === "cs") return __cs.settings_assistant_not_configured(inputs)
+	return __en.settings_assistant_not_configured(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The assistant is off in this workspace." |
+*
+* @param {Settings_Assistant_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_off = /** @type {((inputs?: Settings_Assistant_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_off(inputs)
+	if (locale === "cs") return __cs.settings_assistant_off(inputs)
+	return __en.settings_assistant_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The assistant has been on since {when}." |
+*
+* @param {Settings_Assistant_On_SinceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_on_since = /** @type {((inputs: Settings_Assistant_On_SinceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_On_SinceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_on_since(inputs)
+	if (locale === "cs") return __cs.settings_assistant_on_since(inputs)
+	return __en.settings_assistant_on_since(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This page is out of date and can't show everything the assistant sends now. Reload it before you turn the assistant on." |
+*
+* @param {Settings_Assistant_OutdatedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_outdated = /** @type {((inputs?: Settings_Assistant_OutdatedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_OutdatedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_outdated(inputs)
+	if (locale === "cs") return __cs.settings_assistant_outdated(inputs)
+	return __en.settings_assistant_outdated(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Reload the page" |
+*
+* @param {Settings_Assistant_ReloadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_reload = /** @type {((inputs?: Settings_Assistant_ReloadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_ReloadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_reload(inputs)
+	if (locale === "cs") return __cs.settings_assistant_reload(inputs)
+	return __en.settings_assistant_reload(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "When someone uses the assistant, the AI company gets only what this list names. Rewriting a text sends just the text, the brand and the one channel." |
+*
+* @param {Settings_Assistant_Sent_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_sent_intro = /** @type {((inputs?: Settings_Assistant_Sent_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Sent_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_sent_intro(inputs)
+	if (locale === "cs") return __cs.settings_assistant_sent_intro(inputs)
+	return __en.settings_assistant_sent_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "What is sent" |
+*
+* @param {Settings_Assistant_Sent_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_sent_title = /** @type {((inputs?: Settings_Assistant_Sent_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Sent_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_sent_title(inputs)
+	if (locale === "cs") return __cs.settings_assistant_sent_title(inputs)
+	return __en.settings_assistant_sent_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "AI company" |
+*
+* @param {Settings_Assistant_Sent_ToInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_sent_to = /** @type {((inputs?: Settings_Assistant_Sent_ToInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Sent_ToInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_sent_to(inputs)
+	if (locale === "cs") return __cs.settings_assistant_sent_to(inputs)
+	return __en.settings_assistant_sent_to(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Assistant" |
+*
+* @param {Settings_Assistant_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_title = /** @type {((inputs?: Settings_Assistant_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_title(inputs)
+	if (locale === "cs") return __cs.settings_assistant_title(inputs)
+	return __en.settings_assistant_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turn off the assistant" |
+*
+* @param {Settings_Assistant_Turn_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_turn_off = /** @type {((inputs?: Settings_Assistant_Turn_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Turn_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_turn_off(inputs)
+	if (locale === "cs") return __cs.settings_assistant_turn_off(inputs)
+	return __en.settings_assistant_turn_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turn on the assistant" |
+*
+* @param {Settings_Assistant_Turn_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_turn_on = /** @type {((inputs?: Settings_Assistant_Turn_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Turn_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_turn_on(inputs)
+	if (locale === "cs") return __cs.settings_assistant_turn_on(inputs)
+	return __en.settings_assistant_turn_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The assistant is off" |
+*
+* @param {Settings_Assistant_Turned_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_turned_off = /** @type {((inputs?: Settings_Assistant_Turned_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Turned_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_turned_off(inputs)
+	if (locale === "cs") return __cs.settings_assistant_turned_off(inputs)
+	return __en.settings_assistant_turned_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The assistant is on" |
+*
+* @param {Settings_Assistant_Turned_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_assistant_turned_on = /** @type {((inputs?: Settings_Assistant_Turned_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Assistant_Turned_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_assistant_turned_on(inputs)
+	if (locale === "cs") return __cs.settings_assistant_turned_on(inputs)
+	return __en.settings_assistant_turned_on(inputs)
 });
 /**
 * | output |

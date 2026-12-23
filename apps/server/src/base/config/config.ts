@@ -9,6 +9,10 @@ export type ServerRole = (typeof SERVER_ROLES)[number];
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
+// Slice 2 of PRD-011 prices each of these; a model without a price can't be configured.
+const AI_MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'] as const;
+type AiModel = (typeof AI_MODELS)[number];
+
 export type Env = Readonly<Record<string, string | undefined>>;
 export type ReadFile = (path: string) => string;
 
@@ -28,6 +32,12 @@ export interface AccessConfig {
   readonly exemptAgentAuth: boolean;
 }
 
+export interface AssistantConfig {
+  readonly apiKey: string;
+  readonly model: AiModel | null;
+  readonly monthlyCapUsd: number | null;
+}
+
 export interface ServerConfig {
   readonly role: ServerRole;
   readonly port: number;
@@ -42,6 +52,7 @@ export interface ServerConfig {
   readonly workerId: string;
   readonly webDir: string | null;
   readonly smtp: SmtpConfig | null;
+  readonly assistant: AssistantConfig | null;
   readonly instanceAdmins: readonly string[];
   readonly sourceUrl: string;
 }
@@ -221,6 +232,34 @@ function parseSmtp(env: Env, readFile: ReadFile): SmtpConfig | null {
   return { host, port, user, password, from, tls };
 }
 
+function parseAiModel(value: string | undefined): AiModel | null {
+  if (value === undefined) return null;
+  const model = AI_MODELS.find((known) => known === value);
+  if (model === undefined) {
+    throw new ConfigError('KRONAUT_AI_MODEL', `must be one of ${AI_MODELS.join(', ')}`);
+  }
+  return model;
+}
+
+function parseAiCap(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  if (!/^[0-9]{1,6}$/.test(value)) {
+    throw new ConfigError(
+      'KRONAUT_AI_MONTHLY_CAP_USD',
+      'must be whole US dollars, from 0 to 999999',
+    );
+  }
+  return Number(value);
+}
+
+// A wrong model or cap stops the start even without a key, so it isn't found only once the key is set.
+function parseAssistant(env: Env, readFile: ReadFile): AssistantConfig | null {
+  const model = parseAiModel(envValue(env, 'KRONAUT_AI_MODEL', readFile));
+  const monthlyCapUsd = parseAiCap(envValue(env, 'KRONAUT_AI_MONTHLY_CAP_USD', readFile));
+  const apiKey = envValue(env, 'KRONAUT_AI_API_KEY', readFile);
+  return apiKey === undefined ? null : { apiKey, model, monthlyCapUsd };
+}
+
 function parseInstanceAdmins(value: string | undefined): string[] {
   const emails = (value ?? '')
     .split(',')
@@ -285,6 +324,7 @@ export function loadServerConfig(
     workerId: parseWorkerId(envValue(env, 'KRONAUT_WORKER_ID', readFile), role),
     webDir: parseWebDir(envValue(env, 'KRONAUT_WEB_DIR', readFile)),
     smtp: parseSmtp(env, readFile),
+    assistant: parseAssistant(env, readFile),
     instanceAdmins: parseInstanceAdmins(envValue(env, 'KRONAUT_INSTANCE_ADMINS', readFile)),
     sourceUrl: parseSourceUrl(envValue(env, 'KRONAUT_SOURCE_URL', readFile)),
   };

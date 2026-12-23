@@ -40,6 +40,10 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | brand | značka | značka | A client or brand that groups channels; it can have its own approval rules. |
 | archive / restore (a brand) | archivovať / obnoviť | archivovat / obnovit | An archived brand stays in history but can't take channels. |
 | group | skupina (2–4 skupiny, 5+ skupín) | skupina (2–4 skupiny, 5+ skupin) | A saved set of channels the composer adds at once. It never grants access; not a brand. |
+| assistant | asistent | asistent | Kronaut's own writing help. Never "agent"; that is a program someone connects. |
+| brief | zadanie | zadání | What a person tells the assistant to write about. Not "brief", which only agencies say. |
+| AI company | firma s AI | firma s AI | The company whose model the assistant uses. |
+| operator | prevádzkovateľ | provozovatel | Whoever runs this Kronaut server. |
 
 ## Style
 

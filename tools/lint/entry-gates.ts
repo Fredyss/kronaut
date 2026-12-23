@@ -4,6 +4,10 @@ const DEFINED_IN = 'apps/server/src/base/http/read-scope.ts';
 
 export const ENTRY_GATES: ReadonlyMap<string, string> = new Map([
   [
+    'apps/server/src/actors/assistant/routes.ts',
+    "the answer is the workspace's own setting and holds nothing of any channel",
+  ],
+  [
     'apps/server/src/actors/mcp/routes.ts',
     'every tool runs its own route, which applies the scope',
   ],

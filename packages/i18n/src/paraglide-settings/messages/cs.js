@@ -5,6 +5,41 @@
 /** @typedef {{}} Settings_Approval_RequiredInputs */
 /** @typedef {{}} Settings_Approvals_IntroInputs */
 /** @typedef {{}} Settings_Approvals_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Assistant_ChangedInputs */
+/** @typedef {{}} Settings_Assistant_IntroInputs */
+/** @typedef {{}} Settings_Assistant_Kind_BrandInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Brand_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_BriefInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Brief_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_ChannelsInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Channels_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_ImagesInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Images_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_PostsInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Posts_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_RewriteInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Rewrite_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_TimesInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Times_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Know_ApprovalInputs */
+/** @typedef {{}} Settings_Assistant_Know_CostInputs */
+/** @typedef {{}} Settings_Assistant_Know_NamesInputs */
+/** @typedef {{}} Settings_Assistant_Know_RetentionInputs */
+/** @typedef {{}} Settings_Assistant_Know_Retention_LinkInputs */
+/** @typedef {{}} Settings_Assistant_Know_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Not_ConfiguredInputs */
+/** @typedef {{}} Settings_Assistant_OffInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Assistant_On_SinceInputs */
+/** @typedef {{}} Settings_Assistant_OutdatedInputs */
+/** @typedef {{}} Settings_Assistant_ReloadInputs */
+/** @typedef {{}} Settings_Assistant_Sent_IntroInputs */
+/** @typedef {{}} Settings_Assistant_Sent_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Sent_ToInputs */
+/** @typedef {{}} Settings_Assistant_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Turn_OffInputs */
+/** @typedef {{}} Settings_Assistant_Turn_OnInputs */
+/** @typedef {{}} Settings_Assistant_Turned_OffInputs */
+/** @typedef {{}} Settings_Assistant_Turned_OnInputs */
 /** @typedef {{}} Settings_Brand_AddInputs */
 /** @typedef {{}} Settings_Brand_ArchiveInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Settings_Brand_Archive_OfInputs */
@@ -310,6 +345,146 @@ export const settings_approvals_intro = /** @type {(inputs: Settings_Approvals_I
 
 export const settings_approvals_title = /** @type {(inputs: Settings_Approvals_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Schvalování`)
+};
+
+export const settings_assistant_changed = /** @type {(inputs: Settings_Assistant_ChangedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Od ${i?.when} se změnilo, co asistent odesílá, proto je vypnutý. Přečtěte si seznam níže, a pokud souhlasíte, znovu ho zapněte.`)
+};
+
+export const settings_assistant_intro = /** @type {(inputs: Settings_Assistant_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Asistent navrhne příspěvky podle krátkého zadání a přepíše text pro jinou síť. Sám nikdy nic neuloží, nenaplánuje ani neschválí.`)
+};
+
+export const settings_assistant_kind_brand = /** @type {(inputs: Settings_Assistant_Kind_BrandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Značka`)
+};
+
+export const settings_assistant_kind_brand_what = /** @type {(inputs: Settings_Assistant_Kind_Brand_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Její název, jazyk, web a schválené domény.`)
+};
+
+export const settings_assistant_kind_brief = /** @type {(inputs: Settings_Assistant_Kind_BriefInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zadání`)
+};
+
+export const settings_assistant_kind_brief_what = /** @type {(inputs: Settings_Assistant_Kind_Brief_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tak, jak ho někdo napíše, nejvýš 4 000 znaků.`)
+};
+
+export const settings_assistant_kind_channels = /** @type {(inputs: Settings_Assistant_Kind_ChannelsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vybrané kanály`)
+};
+
+export const settings_assistant_kind_channels_what = /** @type {(inputs: Settings_Assistant_Kind_Channels_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jejich názvy, sítě, limity délky textu a podpisy.`)
+};
+
+export const settings_assistant_kind_images = /** @type {(inputs: Settings_Assistant_Kind_ImagesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vybrané obrázky`)
+};
+
+export const settings_assistant_kind_images_what = /** @type {(inputs: Settings_Assistant_Kind_Images_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejvýš 4, zmenšené a bez metadat. Z animovaného obrázku jen první snímek.`)
+};
+
+export const settings_assistant_kind_posts = /** @type {(inputs: Settings_Assistant_Kind_PostsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nedávné příspěvky`)
+};
+
+export const settings_assistant_kind_posts_what = /** @type {(inputs: Settings_Assistant_Kind_Posts_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text nejvýš 10 příspěvků zveřejněných za posledních 90 dní, z každého nejvýš 1 500 znaků. Jen příspěvky, které si může otevřít ten, kdo se asistenta ptá.`)
+};
+
+export const settings_assistant_kind_rewrite = /** @type {(inputs: Settings_Assistant_Kind_RewriteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text k přepsání`)
+};
+
+export const settings_assistant_kind_rewrite_what = /** @type {(inputs: Settings_Assistant_Kind_Rewrite_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tak, jak je v příspěvku, i když jde o nezveřejněný koncept. Nejvýš 10 000 znaků.`)
+};
+
+export const settings_assistant_kind_times = /** @type {(inputs: Settings_Assistant_Kind_TimesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Volné časy`)
+};
+
+export const settings_assistant_kind_times_what = /** @type {(inputs: Settings_Assistant_Kind_Times_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejvýš 30 volných časů z fronty vybraných kanálů.`)
+};
+
+export const settings_assistant_know_approval = /** @type {(inputs: Settings_Assistant_Know_ApprovalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Každý příspěvek vytvořený s asistentem potřebuje schválení, i když ho někdo celý přepíše.`)
+};
+
+export const settings_assistant_know_cost = /** @type {(inputs: Settings_Assistant_Know_CostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Každé použití platí provozovatel tohoto serveru.`)
+};
+
+export const settings_assistant_know_names = /** @type {(inputs: Settings_Assistant_Know_NamesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jména a tváře se neodstraňují. Pokud je v zadání, konceptu nebo na obrázku jméno či tvář člověka, firma s AI je dostane.`)
+};
+
+export const settings_assistant_know_retention = /** @type {(inputs: Settings_Assistant_Know_RetentionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Firma s AI si může přijatá data nějakou dobu ponechat.`)
+};
+
+export const settings_assistant_know_retention_link = /** @type {(inputs: Settings_Assistant_Know_Retention_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jak dlouho data uchovává`)
+};
+
+export const settings_assistant_know_title = /** @type {(inputs: Settings_Assistant_Know_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Než ho zapnete`)
+};
+
+export const settings_assistant_not_configured = /** @type {(inputs: Settings_Assistant_Not_ConfiguredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Asistent není na tomto serveru nastavený. Provozovatel serveru musí nejdřív přidat klíč od firmy s AI a vybrat model.`)
+};
+
+export const settings_assistant_off = /** @type {(inputs: Settings_Assistant_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Asistent je v tomto pracovním prostoru vypnutý.`)
+};
+
+export const settings_assistant_on_since = /** @type {(inputs: Settings_Assistant_On_SinceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Asistent je zapnutý od ${i?.when}.`)
+};
+
+export const settings_assistant_outdated = /** @type {(inputs: Settings_Assistant_OutdatedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tato stránka je zastaralá a neumí ukázat všechno, co asistent teď odesílá. Než asistenta zapnete, načtěte ji znovu.`)
+};
+
+export const settings_assistant_reload = /** @type {(inputs: Settings_Assistant_ReloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Znovu načíst stránku`)
+};
+
+export const settings_assistant_sent_intro = /** @type {(inputs: Settings_Assistant_Sent_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Když někdo použije asistenta, firma s AI dostane jen to, co je v tomto seznamu. Při přepsání textu se pošle pouze samotný text, značka a jeden kanál.`)
+};
+
+export const settings_assistant_sent_title = /** @type {(inputs: Settings_Assistant_Sent_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Co se odesílá`)
+};
+
+export const settings_assistant_sent_to = /** @type {(inputs: Settings_Assistant_Sent_ToInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Firma s AI`)
+};
+
+export const settings_assistant_title = /** @type {(inputs: Settings_Assistant_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Asistent`)
+};
+
+export const settings_assistant_turn_off = /** @type {(inputs: Settings_Assistant_Turn_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vypnout asistenta`)
+};
+
+export const settings_assistant_turn_on = /** @type {(inputs: Settings_Assistant_Turn_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zapnout asistenta`)
+};
+
+export const settings_assistant_turned_off = /** @type {(inputs: Settings_Assistant_Turned_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Asistent je vypnutý`)
+};
+
+export const settings_assistant_turned_on = /** @type {(inputs: Settings_Assistant_Turned_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Asistent je zapnutý`)
 };
 
 export const settings_brand_add = /** @type {(inputs: Settings_Brand_AddInputs) => LocalizedString} */ () => {

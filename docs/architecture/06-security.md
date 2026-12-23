@@ -162,6 +162,11 @@
   - **Audit:** each tool call logs `mcp tool call` with the tool, the grant id, the outcome, the error code and the duration, never arguments or text. A route a tool runs writes its audit events with `surface = 'mcp'` and `tool` set.
   - **Errors:** a route's problem details come back as a tool result with `isError: true` and the same `{error: {code, message, details, requestId}}` as text, without `structuredContent`; a failure inside the MCP layer is a generic `internal`. Never a stack trace or a secret (`actors/mcp/mcp.db.test.ts` covers TEN-01, SEC-01 and INJ-02).
 - **Server-side AI:** has zero tools and returns Zod-structured drafts only. It never sees credentials, and LLM hosts are allowlisted in egress.
+- **Built-in assistant (ADR-0099):** off until the operator sets a model key and a model, and an owner or admin opts the workspace in. Nothing calls a model yet; [PRD-011](../specs/PRD-011-built-in-assistant.md) builds that.
+  - **Opt-in:** it names the AI company and the version of the list of data kinds (`actors/assistant/data-list.ts`). When either changes in the code, every older opt-in stops counting until someone confirms again. The settings page sends the company and version its own labels describe, and the server answers 409 when they aren't the current ones, so nobody agrees to a list they didn't see. Turning it on and off writes `assistant.enabled` and `assistant.disabled` with the company and version.
+  - **Access:** both routes take a session only, never an API key or an agent.
+  - **Key:** it comes from the environment or a secret file like the SMTP password, and is never returned, stored in the database or logged.
+  - **Grant:** the database holds an `internal_ai` grant to exactly `posts:draft`, and refuses it a token and a standing approval.
 
 ## Also
 

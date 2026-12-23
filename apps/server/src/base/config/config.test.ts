@@ -219,6 +219,52 @@ describe('smtp config', () => {
   });
 });
 
+describe('assistant config', () => {
+  const KEY = `CANARY_AI_${'x'.repeat(16)}`;
+
+  it('is null without a key, and with an empty key file', () => {
+    expect(load({}).assistant).toBeNull();
+    expect(load({ KRONAUT_AI_MODEL: 'claude-sonnet-5-6' }).assistant).toBeNull();
+    const env = { ...BASE, KRONAUT_AI_API_KEY_FILE: '/run/secrets/ai_api_key' };
+    expect(loadServerConfig(env, [], () => '\n').assistant).toBeNull();
+  });
+
+  it('reads the key from _FILE, and needs neither a model nor a cap', () => {
+    const env = { ...BASE, KRONAUT_AI_API_KEY_FILE: '/run/secrets/ai_api_key' };
+    expect(loadServerConfig(env, [], () => `${KEY}\n`).assistant).toEqual({
+      apiKey: KEY,
+      model: null,
+      monthlyCapUsd: null,
+    });
+  });
+
+  it('takes a known model and a cap in whole dollars, 0 included', () => {
+    const env = { KRONAUT_AI_API_KEY: KEY, KRONAUT_AI_MODEL: 'claude-haiku-5-5' };
+    expect(load({ ...env, KRONAUT_AI_MONTHLY_CAP_USD: '40' }).assistant).toEqual({
+      apiKey: KEY,
+      model: 'claude-haiku-5-5',
+      monthlyCapUsd: 40,
+    });
+    expect(load({ ...env, KRONAUT_AI_MONTHLY_CAP_USD: '0' }).assistant?.monthlyCapUsd).toBe(0);
+  });
+
+  it('stops on a wrong model or cap, with or without a key, and never echoes the key (SEC-01)', () => {
+    for (const key of [{}, { KRONAUT_AI_API_KEY: KEY }]) {
+      const wrong = [
+        ['KRONAUT_AI_MODEL', 'gpt'],
+        ['KRONAUT_AI_MONTHLY_CAP_USD', '-1'],
+        ['KRONAUT_AI_MONTHLY_CAP_USD', '9.5'],
+        ['KRONAUT_AI_MONTHLY_CAP_USD', '1e3'],
+      ] as const;
+      for (const [name, value] of wrong) {
+        const error = failure(() => load({ ...key, [name]: value }));
+        expect(error.variable).toBe(name);
+        expect(`${error.message} ${error.stack ?? ''}`).not.toContain(KEY);
+      }
+    }
+  });
+});
+
 describe('envValue', () => {
   it('reads _FILE and trims it', () => {
     expect(envValue({ X_FILE: '/run/x' }, 'X', () => ' value\n')).toBe('value');

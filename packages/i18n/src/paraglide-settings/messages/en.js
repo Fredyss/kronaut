@@ -5,6 +5,41 @@
 /** @typedef {{}} Settings_Approval_RequiredInputs */
 /** @typedef {{}} Settings_Approvals_IntroInputs */
 /** @typedef {{}} Settings_Approvals_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Assistant_ChangedInputs */
+/** @typedef {{}} Settings_Assistant_IntroInputs */
+/** @typedef {{}} Settings_Assistant_Kind_BrandInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Brand_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_BriefInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Brief_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_ChannelsInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Channels_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_ImagesInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Images_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_PostsInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Posts_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_RewriteInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Rewrite_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Kind_TimesInputs */
+/** @typedef {{}} Settings_Assistant_Kind_Times_WhatInputs */
+/** @typedef {{}} Settings_Assistant_Know_ApprovalInputs */
+/** @typedef {{}} Settings_Assistant_Know_CostInputs */
+/** @typedef {{}} Settings_Assistant_Know_NamesInputs */
+/** @typedef {{}} Settings_Assistant_Know_RetentionInputs */
+/** @typedef {{}} Settings_Assistant_Know_Retention_LinkInputs */
+/** @typedef {{}} Settings_Assistant_Know_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Not_ConfiguredInputs */
+/** @typedef {{}} Settings_Assistant_OffInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Assistant_On_SinceInputs */
+/** @typedef {{}} Settings_Assistant_OutdatedInputs */
+/** @typedef {{}} Settings_Assistant_ReloadInputs */
+/** @typedef {{}} Settings_Assistant_Sent_IntroInputs */
+/** @typedef {{}} Settings_Assistant_Sent_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Sent_ToInputs */
+/** @typedef {{}} Settings_Assistant_TitleInputs */
+/** @typedef {{}} Settings_Assistant_Turn_OffInputs */
+/** @typedef {{}} Settings_Assistant_Turn_OnInputs */
+/** @typedef {{}} Settings_Assistant_Turned_OffInputs */
+/** @typedef {{}} Settings_Assistant_Turned_OnInputs */
 /** @typedef {{}} Settings_Brand_AddInputs */
 /** @typedef {{}} Settings_Brand_ArchiveInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Settings_Brand_Archive_OfInputs */
@@ -310,6 +345,146 @@ export const settings_approvals_intro = /** @type {(inputs: Settings_Approvals_I
 
 export const settings_approvals_title = /** @type {(inputs: Settings_Approvals_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Approvals`)
+};
+
+export const settings_assistant_changed = /** @type {(inputs: Settings_Assistant_ChangedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`What the assistant sends has changed since ${i?.when}, so it is off. Read the list below and turn it on again if you agree.`)
+};
+
+export const settings_assistant_intro = /** @type {(inputs: Settings_Assistant_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The assistant suggests posts from a short brief and rewrites a text for another network. It never saves, schedules or approves anything.`)
+};
+
+export const settings_assistant_kind_brand = /** @type {(inputs: Settings_Assistant_Kind_BrandInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The brand`)
+};
+
+export const settings_assistant_kind_brand_what = /** @type {(inputs: Settings_Assistant_Kind_Brand_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Its name, language, website and approved domains.`)
+};
+
+export const settings_assistant_kind_brief = /** @type {(inputs: Settings_Assistant_Kind_BriefInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The brief`)
+};
+
+export const settings_assistant_kind_brief_what = /** @type {(inputs: Settings_Assistant_Kind_Brief_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`As typed, up to 4,000 characters.`)
+};
+
+export const settings_assistant_kind_channels = /** @type {(inputs: Settings_Assistant_Kind_ChannelsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The chosen channels`)
+};
+
+export const settings_assistant_kind_channels_what = /** @type {(inputs: Settings_Assistant_Kind_Channels_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Their names, networks, text limits and signatures.`)
+};
+
+export const settings_assistant_kind_images = /** @type {(inputs: Settings_Assistant_Kind_ImagesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The chosen images`)
+};
+
+export const settings_assistant_kind_images_what = /** @type {(inputs: Settings_Assistant_Kind_Images_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Up to 4, made smaller and without metadata. Only the first frame of an animated image.`)
+};
+
+export const settings_assistant_kind_posts = /** @type {(inputs: Settings_Assistant_Kind_PostsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Recent posts`)
+};
+
+export const settings_assistant_kind_posts_what = /** @type {(inputs: Settings_Assistant_Kind_Posts_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The text of up to 10 posts published in the last 90 days, each cut at 1,500 characters. Only posts the person asking may open.`)
+};
+
+export const settings_assistant_kind_rewrite = /** @type {(inputs: Settings_Assistant_Kind_RewriteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The text to rewrite`)
+};
+
+export const settings_assistant_kind_rewrite_what = /** @type {(inputs: Settings_Assistant_Kind_Rewrite_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`As it stands in the post, also when the post is an unpublished draft. Up to 10,000 characters.`)
+};
+
+export const settings_assistant_kind_times = /** @type {(inputs: Settings_Assistant_Kind_TimesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Free times`)
+};
+
+export const settings_assistant_kind_times_what = /** @type {(inputs: Settings_Assistant_Kind_Times_WhatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Up to 30 free queue times of the chosen channels.`)
+};
+
+export const settings_assistant_know_approval = /** @type {(inputs: Settings_Assistant_Know_ApprovalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Every post made with the assistant needs an approval, even after someone rewrites it.`)
+};
+
+export const settings_assistant_know_cost = /** @type {(inputs: Settings_Assistant_Know_CostInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The operator of this server pays for every use.`)
+};
+
+export const settings_assistant_know_names = /** @type {(inputs: Settings_Assistant_Know_NamesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Names and faces aren't removed. If a brief, a draft or an image shows a person's name or face, the AI company gets it.`)
+};
+
+export const settings_assistant_know_retention = /** @type {(inputs: Settings_Assistant_Know_RetentionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The AI company may keep what it gets for a while.`)
+};
+
+export const settings_assistant_know_retention_link = /** @type {(inputs: Settings_Assistant_Know_Retention_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`How long it keeps data`)
+};
+
+export const settings_assistant_know_title = /** @type {(inputs: Settings_Assistant_Know_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Before you turn it on`)
+};
+
+export const settings_assistant_not_configured = /** @type {(inputs: Settings_Assistant_Not_ConfiguredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The assistant isn't set up on this server. Its operator has to add a key of the AI company and choose a model first.`)
+};
+
+export const settings_assistant_off = /** @type {(inputs: Settings_Assistant_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The assistant is off in this workspace.`)
+};
+
+export const settings_assistant_on_since = /** @type {(inputs: Settings_Assistant_On_SinceInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The assistant has been on since ${i?.when}.`)
+};
+
+export const settings_assistant_outdated = /** @type {(inputs: Settings_Assistant_OutdatedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This page is out of date and can't show everything the assistant sends now. Reload it before you turn the assistant on.`)
+};
+
+export const settings_assistant_reload = /** @type {(inputs: Settings_Assistant_ReloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Reload the page`)
+};
+
+export const settings_assistant_sent_intro = /** @type {(inputs: Settings_Assistant_Sent_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`When someone uses the assistant, the AI company gets only what this list names. Rewriting a text sends just the text, the brand and the one channel.`)
+};
+
+export const settings_assistant_sent_title = /** @type {(inputs: Settings_Assistant_Sent_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`What is sent`)
+};
+
+export const settings_assistant_sent_to = /** @type {(inputs: Settings_Assistant_Sent_ToInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`AI company`)
+};
+
+export const settings_assistant_title = /** @type {(inputs: Settings_Assistant_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Assistant`)
+};
+
+export const settings_assistant_turn_off = /** @type {(inputs: Settings_Assistant_Turn_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Turn off the assistant`)
+};
+
+export const settings_assistant_turn_on = /** @type {(inputs: Settings_Assistant_Turn_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Turn on the assistant`)
+};
+
+export const settings_assistant_turned_off = /** @type {(inputs: Settings_Assistant_Turned_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The assistant is off`)
+};
+
+export const settings_assistant_turned_on = /** @type {(inputs: Settings_Assistant_Turned_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The assistant is on`)
 };
 
 export const settings_brand_add = /** @type {(inputs: Settings_Brand_AddInputs) => LocalizedString} */ () => {
