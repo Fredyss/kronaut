@@ -10,6 +10,7 @@ it('re-exports the public runtime names of every module', () => {
     'HTTP_METHODS',
     'WEBHOOK_API_VERSION',
     'WEBHOOK_EVENT_TYPES',
+    'ZipBodySchema',
     'apiError',
     'createRegistry',
     'defineRoute',

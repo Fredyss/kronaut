@@ -35,5 +35,10 @@
   "codes_off_notice_subject": "Sign-in codes were switched off on your Kronaut account",
   "codes_off_notice_body": "After 100 wrong codes in a row, Kronaut switched off that kind of sign-in code for your account.",
   "codes_off_notice_expected": "To switch it back on, sign in with the other kind: a code from your authenticator app or a recovery code. If neither works, ask the person who runs this Kronaut.",
-  "codes_off_notice_unexpected": "If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away."
+  "codes_off_notice_unexpected": "If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away.",
+  "export_ready_subject": "The export of {workspace} is ready",
+  "export_ready_body": "A copy of the data and media of the {workspace} workspace is ready to download.",
+  "export_ready_open": "Download it in Kronaut: {url}",
+  "export_ready_expiry": "Kronaut deletes the file 3 days after it was made. Only owners of the workspace can download it.",
+  "export_ready_unexpected": "Every owner gets this email. If you don't know who asked for the export, open that page: it names them, and you can delete the file there."
 }

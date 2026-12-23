@@ -3,23 +3,24 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { keyringFromEnv } from '@kronaut/credentials';
-import { type Actor, createDatabase, type Database } from '@kronaut/db';
+import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
-import { createLocalStore, deriveMediaSigningKey } from '@kronaut/media';
+import { createLocalStore, deriveMediaSigningKey, type MediaStore } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
-import { type Runner, run } from 'graphile-worker';
-import { sql } from 'kysely';
+import { type Runner, run, type TaskList } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
 import { createMediaServer } from './actors/media/server.ts';
-import { stagingIn } from './actors/media/staging.ts';
+import { type Staging, stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
+import { exportFilesIn } from './actors/workspace-export/files.ts';
+import { workspaceExportTask } from './actors/workspace-export/run.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
 import type { Env, ServerConfig, ServerRole } from './base/config/config.ts';
 import { ConfigError } from './base/config/config.ts';
@@ -30,11 +31,14 @@ import { loadWebApp } from './base/http/web.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
 import { cronItems, cronTaskList, cronTasks } from './cron.ts';
 import { securityNoticeTask } from './identity/auth/security-notice.ts';
+import { fence } from './infrastructure/jobs/fence.ts';
 import { type Heartbeat, startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
 import { type LockSweep, openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
-import { emailDeps, mailerFor } from './records/notifications/email.ts';
+import { stopRunner } from './infrastructure/jobs/stop-runner.ts';
+import { type EmailDeps, emailDeps, mailerFor } from './records/notifications/email.ts';
+import { workspaceNoticeTask } from './records/notifications/workspace-notice.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
 import { flagAccount } from './steps/publish/incidents.ts';
 import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
@@ -47,7 +51,6 @@ const APP_VERSION = (
   }
 ).version;
 
-const SYSTEM: Actor = { kind: 'system' };
 const WORKER_CONCURRENCY = 4;
 
 export interface StartOptions {
@@ -72,16 +75,6 @@ function started(http: Server | null, stop: () => Promise<void>): StartedServer 
       return stopping;
     },
   };
-}
-
-async function fence(db: Database, instanceId: string, logger: Logger): Promise<void> {
-  const paused = await db.withActor(SYSTEM, async (trx) => {
-    const result = await sql<{
-      paused: boolean;
-    }>`select instance_fence(${instanceId}::uuid) as paused`.execute(trx);
-    return result.rows[0]?.paused === true;
-  });
-  if (paused) logger.warn({ instanceId }, 'publishing is paused');
 }
 
 async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedServer> {
@@ -118,15 +111,6 @@ interface Boot {
   readonly state: Running;
 }
 
-async function stopRunner(state: Running, jobs: Runner): Promise<void> {
-  try {
-    // on a pool that is already draining, stop() ends the queue's pg pool under its in-flight jobs
-    if (!state.runnerStopped && !state.poolDraining) await jobs.stop();
-  } finally {
-    await jobs.promise;
-  }
-}
-
 async function stopAll(db: Database, state: Running): Promise<void> {
   state.stopping = true;
   state.access?.stop();
@@ -148,6 +132,34 @@ async function stopAll(db: Database, state: Running): Promise<void> {
     state.apiMailer?.close();
     await db.destroy();
   }
+}
+
+interface WorkerParts {
+  readonly publishing: ReturnType<typeof publishDeps>;
+  readonly store: MediaStore;
+  readonly staging: Staging;
+  readonly email: EmailDeps | null;
+}
+
+function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerParts): TaskList {
+  const { config, db, clock, options } = boot;
+  const { logger } = options;
+  const http = createHttpClient(MEDIA_IMPORT_EGRESS);
+  const files = exportFilesIn(config.dataDir);
+  const sweeps = { ...publishing, staging, store, exportFiles: files };
+  return {
+    ...cronTaskList(db, logger, sweeps, email),
+    [JOBS.publish]: publishTask(publishing),
+    [JOBS.verify]: verifyTask(publishing),
+    [JOBS.revokeCredential]: revokeTask({ ...publishing, flagAccount }),
+    [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
+    [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http, logger }),
+    [JOBS.metaLifecycle]: metaLifecycleTask({ db, logger }),
+    [JOBS.shortLinks]: shortLinksTask(publishing),
+    [JOBS.securityNotice]: securityNoticeTask({ db, mailer: email?.mailer ?? null, logger }),
+    [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),
+    [JOBS.workspaceNotice]: workspaceNoticeTask({ db, email, logger }),
+  };
 }
 
 async function startWorker(boot: Boot): Promise<void> {
@@ -172,11 +184,8 @@ async function startWorker(boot: Boot): Promise<void> {
     now: clock,
     shortLinks: { http: createHttpClient(SHORTENER_EGRESS) },
   });
-  const publish = publishTask(publishing);
-  const verify = verifyTask(publishing);
   const email = emailDeps(config, db, logger);
   state.mailer = email?.mailer ?? null;
-  const importHttp = createHttpClient(MEDIA_IMPORT_EGRESS);
 
   const session = openJobSession(boot.databaseUrl);
   const jobs = await run({
@@ -185,17 +194,7 @@ async function startWorker(boot: Boot): Promise<void> {
     concurrency: WORKER_CONCURRENCY,
     logger: jobLogger(logger),
     noHandleSignals: true,
-    taskList: {
-      ...cronTaskList(db, logger, { ...publishing, staging, store }, email),
-      [JOBS.publish]: publish,
-      [JOBS.verify]: verify,
-      [JOBS.revokeCredential]: revokeTask({ ...publishing, flagAccount }),
-      [JOBS.mediaProcess]: mediaProcessTask({ db, store, staging, logger }),
-      [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http: importHttp, logger }),
-      [JOBS.metaLifecycle]: metaLifecycleTask({ db, logger }),
-      [JOBS.shortLinks]: shortLinksTask(publishing),
-      [JOBS.securityNotice]: securityNoticeTask({ db, mailer: state.mailer, logger }),
-    },
+    taskList: workerTasks(boot, { publishing, store, staging, email }),
     parsedCronItems: cronItems(email !== null),
   });
   state.runner = jobs;
@@ -255,6 +254,7 @@ async function startApi(boot: Boot): Promise<void> {
     store,
     signer,
     staging,
+    exportFiles: exportFilesIn(config.dataDir),
     keyring,
     providers,
     cronTasks: cronTasks(config.smtp !== null),

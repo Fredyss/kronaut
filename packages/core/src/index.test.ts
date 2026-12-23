@@ -19,6 +19,7 @@ it('re-exports the public runtime names of every module', () => {
     'PUBLISH_DEADLINE_MS',
     'ProviderFailure',
     'READ_SCOPES',
+    'RECENT_REAUTH_MAX_AGE_MS',
     'REPEAT_FREQS',
     'REPEAT_LIMITS',
     'ROLES',

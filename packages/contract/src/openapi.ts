@@ -26,7 +26,7 @@ export interface OpenApiParameter {
   readonly schema: JsonObject;
 }
 
-type ResponseMediaType = 'application/json' | 'text/plain';
+type ResponseMediaType = 'application/json' | 'application/zip' | 'text/plain';
 type RequestMediaType =
   | 'application/json'
   | 'application/octet-stream'
@@ -135,6 +135,9 @@ function requestBody(route: Route): Pick<OpenApiOperation, 'requestBody'> {
 }
 
 function successContent(route: Route): NonNullable<OpenApiResponse['content']> {
+  if (route.responseEncoding === 'zip') {
+    return { 'application/zip': { schema: { type: 'string', format: 'binary' } } };
+  }
   const schema = jsonSchema(route.id, route.response, 'output');
   return route.responseEncoding === 'text'
     ? { 'text/plain': { schema } }

@@ -9,6 +9,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_BodyInputs */
+/** @typedef {{}} Export_Ready_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Export_Ready_OpenInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_SubjectInputs */
+/** @typedef {{}} Export_Ready_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -150,6 +155,81 @@ export const email_post = /** @type {((inputs: Email_PostInputs, options?: { loc
 	if (locale === "sk") return __sk.email_post(inputs)
 	if (locale === "cs") return __cs.email_post(inputs)
 	return __en.email_post(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A copy of the data and media of the {workspace} workspace is ready to download." |
+*
+* @param {Export_Ready_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const export_ready_body = /** @type {((inputs: Export_Ready_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Export_Ready_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.export_ready_body(inputs)
+	if (locale === "cs") return __cs.export_ready_body(inputs)
+	return __en.export_ready_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut deletes the file 3 days after it was made. Only owners of the workspace can download it." |
+*
+* @param {Export_Ready_ExpiryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const export_ready_expiry = /** @type {((inputs?: Export_Ready_ExpiryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Export_Ready_ExpiryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.export_ready_expiry(inputs)
+	if (locale === "cs") return __cs.export_ready_expiry(inputs)
+	return __en.export_ready_expiry(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Download it in Kronaut: {url}" |
+*
+* @param {Export_Ready_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const export_ready_open = /** @type {((inputs: Export_Ready_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Export_Ready_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.export_ready_open(inputs)
+	if (locale === "cs") return __cs.export_ready_open(inputs)
+	return __en.export_ready_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The export of {workspace} is ready" |
+*
+* @param {Export_Ready_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const export_ready_subject = /** @type {((inputs: Export_Ready_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Export_Ready_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.export_ready_subject(inputs)
+	if (locale === "cs") return __cs.export_ready_subject(inputs)
+	return __en.export_ready_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Every owner gets this email. If you don't know who asked for the export, open that page: it names them, and you can delete the file there." |
+*
+* @param {Export_Ready_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const export_ready_unexpected = /** @type {((inputs?: Export_Ready_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Export_Ready_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.export_ready_unexpected(inputs)
+	if (locale === "cs") return __cs.export_ready_unexpected(inputs)
+	return __en.export_ready_unexpected(inputs)
 });
 /**
 * | countPlural | output |

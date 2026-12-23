@@ -2395,6 +2395,142 @@ export type ChannelsSetShortenLinksResponses = {
 
 export type ChannelsSetShortenLinksResponse = ChannelsSetShortenLinksResponses[keyof ChannelsSetShortenLinksResponses];
 
+export type WorkspaceExportsListData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/exports';
+};
+
+export type WorkspaceExportsListErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WorkspaceExportsListError = WorkspaceExportsListErrors[keyof WorkspaceExportsListErrors];
+
+export type WorkspaceExportsListResponses = {
+    /**
+     * OK
+     */
+    200: {
+        items: Array<{
+            bytes: number | null;
+            createdAt: string;
+            error: 'internal' | 'no_space' | 'timed_out' | null;
+            expiresAt: string | null;
+            finishedAt: string | null;
+            id: string;
+            requestedBy: string | null;
+            state: 'queued' | 'running' | 'ready' | 'failed' | 'expired';
+        }>;
+    };
+};
+
+export type WorkspaceExportsListResponse = WorkspaceExportsListResponses[keyof WorkspaceExportsListResponses];
+
+export type WorkspaceExportsCreateData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/exports';
+};
+
+export type WorkspaceExportsCreateErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WorkspaceExportsCreateError = WorkspaceExportsCreateErrors[keyof WorkspaceExportsCreateErrors];
+
+export type WorkspaceExportsCreateResponses = {
+    /**
+     * OK
+     */
+    202: {
+        bytes: number | null;
+        createdAt: string;
+        error: 'internal' | 'no_space' | 'timed_out' | null;
+        expiresAt: string | null;
+        finishedAt: string | null;
+        id: string;
+        requestedBy: string | null;
+        state: 'queued' | 'running' | 'ready' | 'failed' | 'expired';
+    };
+};
+
+export type WorkspaceExportsCreateResponse = WorkspaceExportsCreateResponses[keyof WorkspaceExportsCreateResponses];
+
+export type WorkspaceExportsDeleteData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        exportId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/exports/{exportId}';
+};
+
+export type WorkspaceExportsDeleteErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WorkspaceExportsDeleteError = WorkspaceExportsDeleteErrors[keyof WorkspaceExportsDeleteErrors];
+
+export type WorkspaceExportsDeleteResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type WorkspaceExportsDeleteResponse = WorkspaceExportsDeleteResponses[keyof WorkspaceExportsDeleteResponses];
+
+export type WorkspaceExportsDownloadData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        exportId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/exports/{exportId}/file';
+};
+
+export type WorkspaceExportsDownloadErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type WorkspaceExportsDownloadError = WorkspaceExportsDownloadErrors[keyof WorkspaceExportsDownloadErrors];
+
+export type WorkspaceExportsDownloadResponses = {
+    /**
+     * OK
+     */
+    200: Blob | File;
+};
+
+export type WorkspaceExportsDownloadResponse = WorkspaceExportsDownloadResponses[keyof WorkspaceExportsDownloadResponses];
+
 export type GrantsListData = {
     body?: never;
     path: {

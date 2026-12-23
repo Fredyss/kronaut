@@ -284,6 +284,36 @@
 /** @typedef {{}} Settings_Workspace_Apps_Status_ActiveInputs */
 /** @typedef {{}} Settings_Workspace_Apps_Status_MisconfiguredInputs */
 /** @typedef {{}} Settings_Workspace_Apps_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Workspace_Data_AskedInputs */
+/** @typedef {{ who: NonNullable<unknown>, when: NonNullable<unknown> }} Settings_Workspace_Data_Asked_ByInputs */
+/** @typedef {{}} Settings_Workspace_Data_Being_MadeInputs */
+/** @typedef {{}} Settings_Workspace_Data_ConflictInputs */
+/** @typedef {{}} Settings_Workspace_Data_ContentsInputs */
+/** @typedef {{}} Settings_Workspace_Data_DeleteInputs */
+/** @typedef {{}} Settings_Workspace_Data_Delete_BodyInputs */
+/** @typedef {{}} Settings_Workspace_Data_Delete_TitleInputs */
+/** @typedef {{}} Settings_Workspace_Data_DeletedInputs */
+/** @typedef {{}} Settings_Workspace_Data_DownloadInputs */
+/** @typedef {{}} Settings_Workspace_Data_ExpiredInputs */
+/** @typedef {{}} Settings_Workspace_Data_ExportInputs */
+/** @typedef {{}} Settings_Workspace_Data_FailedInputs */
+/** @typedef {{}} Settings_Workspace_Data_Failed_InternalInputs */
+/** @typedef {{}} Settings_Workspace_Data_Failed_No_SpaceInputs */
+/** @typedef {{}} Settings_Workspace_Data_Failed_Timed_OutInputs */
+/** @typedef {{}} Settings_Workspace_Data_GoneInputs */
+/** @typedef {{}} Settings_Workspace_Data_IntroInputs */
+/** @typedef {{}} Settings_Workspace_Data_KeepInputs */
+/** @typedef {{}} Settings_Workspace_Data_ListInputs */
+/** @typedef {{}} Settings_Workspace_Data_MakeInputs */
+/** @typedef {{}} Settings_Workspace_Data_Owners_OnlyInputs */
+/** @typedef {{}} Settings_Workspace_Data_PasswordInputs */
+/** @typedef {{}} Settings_Workspace_Data_PersonalInputs */
+/** @typedef {{}} Settings_Workspace_Data_ReadyInputs */
+/** @typedef {{}} Settings_Workspace_Data_RetryInputs */
+/** @typedef {{}} Settings_Workspace_Data_RulesInputs */
+/** @typedef {{}} Settings_Workspace_Data_StartedInputs */
+/** @typedef {{}} Settings_Workspace_Data_TitleInputs */
+/** @typedef {{ size: NonNullable<unknown>, when: NonNullable<unknown> }} Settings_Workspace_Data_UntilInputs */
 /** @typedef {{}} Theme_Option_DarkInputs */
 /** @typedef {{}} Theme_Option_LightInputs */
 /** @typedef {{}} Theme_Option_SystemInputs */
@@ -1473,6 +1503,126 @@ export const settings_workspace_apps_status_misconfigured = /** @type {(inputs: 
 
 export const settings_workspace_apps_title = /** @type {(inputs: Settings_Workspace_Apps_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vlastní aplikace sítí`)
+};
+
+export const settings_workspace_data_asked = /** @type {(inputs: Settings_Workspace_Data_AskedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vyžádaný ${i?.when}`)
+};
+
+export const settings_workspace_data_asked_by = /** @type {(inputs: Settings_Workspace_Data_Asked_ByInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vyžádal(a): ${i?.who}, ${i?.when}`)
+};
+
+export const settings_workspace_data_being_made = /** @type {(inputs: Settings_Workspace_Data_Being_MadeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Připravuje se`)
+};
+
+export const settings_workspace_data_conflict = /** @type {(inputs: Settings_Workspace_Data_ConflictInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Export se už připravuje.`)
+};
+
+export const settings_workspace_data_contents = /** @type {(inputs: Settings_Workspace_Data_ContentsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Export je jeden soubor zip s příspěvky, kanály, schváleními, komentáři, statistikami a záznamem auditu tohoto pracovního prostoru a s jeho mediálními soubory. Nejsou v něm hesla, klíče ani přihlášení ke kanálům.`)
+};
+
+export const settings_workspace_data_delete = /** @type {(inputs: Settings_Workspace_Data_DeleteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Smazat hned`)
+};
+
+export const settings_workspace_data_delete_body = /** @type {(inputs: Settings_Workspace_Data_Delete_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soubor se hned smaže. Nový export můžete vytvořit kdykoli.`)
+};
+
+export const settings_workspace_data_delete_title = /** @type {(inputs: Settings_Workspace_Data_Delete_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Smazat tento export?`)
+};
+
+export const settings_workspace_data_deleted = /** @type {(inputs: Settings_Workspace_Data_DeletedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Export je smazaný`)
+};
+
+export const settings_workspace_data_download = /** @type {(inputs: Settings_Workspace_Data_DownloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stáhnout`)
+};
+
+export const settings_workspace_data_expired = /** @type {(inputs: Settings_Workspace_Data_ExpiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vypršel`)
+};
+
+export const settings_workspace_data_export = /** @type {(inputs: Settings_Workspace_Data_ExportInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Export`)
+};
+
+export const settings_workspace_data_failed = /** @type {(inputs: Settings_Workspace_Data_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nepodařil se`)
+};
+
+export const settings_workspace_data_failed_internal = /** @type {(inputs: Settings_Workspace_Data_Failed_InternalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Při přípravě se něco pokazilo.`)
+};
+
+export const settings_workspace_data_failed_no_space = /** @type {(inputs: Settings_Workspace_Data_Failed_No_SpaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Server na něj nemá dost místa. Správce serveru musí nejdřív nějaké uvolnit.`)
+};
+
+export const settings_workspace_data_failed_timed_out = /** @type {(inputs: Settings_Workspace_Data_Failed_Timed_OutInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trvalo to příliš dlouho.`)
+};
+
+export const settings_workspace_data_gone = /** @type {(inputs: Settings_Workspace_Data_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento export už není k dispozici.`)
+};
+
+export const settings_workspace_data_intro = /** @type {(inputs: Settings_Workspace_Data_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stáhněte si kopii všeho, co je v tomto pracovním prostoru.`)
+};
+
+export const settings_workspace_data_keep = /** @type {(inputs: Settings_Workspace_Data_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ponechat`)
+};
+
+export const settings_workspace_data_list = /** @type {(inputs: Settings_Workspace_Data_ListInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Exporty za posledních 30 dní`)
+};
+
+export const settings_workspace_data_make = /** @type {(inputs: Settings_Workspace_Data_MakeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vytvořit export`)
+};
+
+export const settings_workspace_data_owners_only = /** @type {(inputs: Settings_Workspace_Data_Owners_OnlyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Exporty mohou vytvářet a stahovat jen vlastníci.`)
+};
+
+export const settings_workspace_data_password = /** @type {(inputs: Settings_Workspace_Data_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Export obsahuje všechno z pracovního prostoru, proto je k němu potřeba zadat heslo.`)
+};
+
+export const settings_workspace_data_personal = /** @type {(inputs: Settings_Workspace_Data_PersonalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obsahuje ale osobní údaje, například jména a e-mailové adresy členů a recenzentů. Uložte ho na bezpečné místo.`)
+};
+
+export const settings_workspace_data_ready = /** @type {(inputs: Settings_Workspace_Data_ReadyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hotový`)
+};
+
+export const settings_workspace_data_retry = /** @type {(inputs: Settings_Workspace_Data_RetryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zkusit znovu`)
+};
+
+export const settings_workspace_data_rules = /** @type {(inputs: Settings_Workspace_Data_RulesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Až bude hotový, každý vlastník dostane e-mail, pokud ho tento server umí poslat. Soubor se po 3 dnech smaže.`)
+};
+
+export const settings_workspace_data_started = /** @type {(inputs: Settings_Workspace_Data_StartedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Export se připravuje`)
+};
+
+export const settings_workspace_data_title = /** @type {(inputs: Settings_Workspace_Data_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Data pracovního prostoru`)
+};
+
+export const settings_workspace_data_until = /** @type {(inputs: Settings_Workspace_Data_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.size}, k dispozici do ${i?.when}`)
 };
 
 export const theme_option_dark = /** @type {(inputs: Theme_Option_DarkInputs) => LocalizedString} */ () => {

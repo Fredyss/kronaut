@@ -146,6 +146,20 @@ describe('instance admins hint', () => {
   });
 });
 
+describe('workspace data section', () => {
+  it('is there for an owner', async () => {
+    mount('/settings/account', me('owner', {}));
+    const link = await screen.findByRole('link', { name: 'Workspace data' });
+    expect(link.getAttribute('href')).toBe('/settings/workspace-data');
+  });
+
+  it('is not there for an admin', async () => {
+    mount('/settings/account', me('admin', {}));
+    expect(await screen.findByRole('link', { name: 'Tags' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Workspace data' })).toBeNull();
+  });
+});
+
 describe('source code link', () => {
   it('links every member to the source the server names', async () => {
     mount('/settings/account', me('viewer', { sourceUrl: 'https://git.example.test/fork' }));

@@ -7,6 +7,11 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_BodyInputs */
+/** @typedef {{}} Export_Ready_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Export_Ready_OpenInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Export_Ready_SubjectInputs */
+/** @typedef {{}} Export_Ready_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -59,6 +64,26 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Příspěvek: ${i?.excerpt}`)
+};
+
+export const export_ready_body = /** @type {(inputs: Export_Ready_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kopie dat a médií pracovního prostoru ${i?.workspace} je připravená ke stažení.`)
+};
+
+export const export_ready_expiry = /** @type {(inputs: Export_Ready_ExpiryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut soubor smaže 3 dny po jeho vytvoření. Stáhnout ho mohou jen vlastníci prostoru.`)
+};
+
+export const export_ready_open = /** @type {(inputs: Export_Ready_OpenInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Stáhněte si ji v Kronautu: ${i?.url}`)
+};
+
+export const export_ready_subject = /** @type {(inputs: Export_Ready_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Export prostoru ${i?.workspace} je připravený`)
+};
+
+export const export_ready_unexpected = /** @type {(inputs: Export_Ready_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, otevřete tuto stránku: uvidíte tam jeho jméno a soubor můžete smazat.`)
 };
 
 export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {

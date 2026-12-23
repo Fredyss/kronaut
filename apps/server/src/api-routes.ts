@@ -24,6 +24,8 @@ import { seriesRoutes } from './actors/series/routes.ts';
 import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
+import type { ExportFiles } from './actors/workspace-export/files.ts';
+import { workspaceExportRoutes } from './actors/workspace-export/routes.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
 import type { BoundRoute, RequestContext } from './base/http/request.ts';
 import { systemRoutes } from './base/http/system-routes.ts';
@@ -70,6 +72,7 @@ export interface ApiRouteDeps {
   readonly store: MediaStore;
   readonly signer: MediaSigner;
   readonly staging: Staging;
+  readonly exportFiles: ExportFiles;
   readonly keyring: Keyring;
   readonly providers: ProviderRegistry;
   readonly cronTasks: readonly CronTask[];
@@ -94,11 +97,16 @@ function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
   ];
 }
 
+function onRevoked(trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) {
+  return endCover(trx, ctx, workspaceId, { kind: 'grant', grantId });
+}
+
 export function apiRoutes({
   http,
   store,
   signer,
   staging,
+  exportFiles,
   keyring,
   providers,
   cronTasks,
@@ -107,9 +115,7 @@ export function apiRoutes({
   metadataHttp,
   mailer = null,
 }: ApiRouteDeps): BoundRoute[] {
-  const origin = new URL(http.publicBaseUrl).origin;
-  const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
-    endCover(trx, ctx, workspaceId, { kind: 'grant', grantId });
+  const { origin } = new URL(http.publicBaseUrl);
   const auth = { ...http, keyring };
   const routes = [
     ...systemRoutes(http),
@@ -147,6 +153,7 @@ export function apiRoutes({
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
+    ...workspaceExportRoutes(exportFiles),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),
     ...systemProviderAppRoutes({
       providers,

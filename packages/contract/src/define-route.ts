@@ -6,7 +6,21 @@ export type ObjectSchema = z.ZodObject<z.core.$ZodLooseShape, z.core.$ZodObjectC
 export type RouteStatus = 200 | 201 | 202 | 204 | 303;
 export type RouteAuth = readonly [AuthMode, ...AuthMode[]];
 export type BodyEncoding = 'json' | 'octet-stream' | 'form';
-export type ResponseEncoding = 'json' | 'text';
+export type ResponseEncoding = 'json' | 'text' | 'zip';
+
+export interface ZipBody {
+  readonly fileName: string;
+  readonly bytes: number;
+  readonly stream: ReadableStream<Uint8Array>;
+}
+
+export const ZipBodySchema = z.custom<ZipBody>(
+  (value) =>
+    typeof value === 'object' &&
+    value !== null &&
+    'stream' in value &&
+    value.stream instanceof ReadableStream,
+);
 
 export interface RouteDefinition<
   P extends ObjectSchema | undefined = undefined,
@@ -197,6 +211,12 @@ function validateEncodings(
   }
   if (def.responseEncoding === 'text' && !(def.response instanceof z.ZodString)) {
     fail('a text route needs a z.string() response');
+  }
+  if ((def.responseEncoding === 'zip') !== (def.response === ZipBodySchema)) {
+    fail('a zip route needs the ZipBodySchema response, and only a zip route has it');
+  }
+  if (def.responseEncoding === 'zip' && idempotency) {
+    fail('a zip route must set idempotency false');
   }
 }
 

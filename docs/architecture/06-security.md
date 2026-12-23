@@ -28,6 +28,7 @@
   - The CLI is break-glass and audited.
 - **Roles:** owner, admin, editor, contributor, viewer, client.
   - Approving is a separate `memberships.can_approve` flag, not a role.
+  - `billing:manage` and `workspace:export` belong to owners only; an admin gets 403.
 - **`authorize(principal, action, resource, inputs)`** returns `allow | allow_scoped{scope} | deny{code} | require_approval`.
   - Precedence: deny > require_approval > allow.
   - It is a single pure function used by routes, every MCP tool and the worker claim.
@@ -44,7 +45,7 @@
   - reads: `brands`, `channels`, `groups`, `posts`, `media`, `analytics`, `comments`, `audit`
   - `posts:draft`, `posts:submit`, `posts:schedule`, `posts:cancel`
   - `media:write`, `comments:write`, `ai:generate`
-- **Never grantable** (a DB CHECK enforces this): `approvals:decide`, `channels:connect`, `review_links:create`, `grants:manage`, `members:manage`, `policy:write`, `webhooks:manage`, `settings:write`, `billing:manage`.
+- **Never grantable** (a DB CHECK enforces this): `approvals:decide`, `channels:connect`, `review_links:create`, `grants:manage`, `members:manage`, `policy:write`, `webhooks:manage`, `settings:write`, `billing:manage`, `workspace:export`.
 - **No key or agent can approve.**
 - **Management (ADR-0070):** `GET`/`POST /v1/workspaces/:workspaceId/grants` and `POST …/grants/:grantId/revoke`, session only with `grants:manage` (owner, admin) and workspace-wide access; an API key gets 401.
   - Create makes an `api_key` grant: name, scopes, `resourceScope` with an `access` list of brands, locations and channels, an optional future `expiresAt` and `rateLimitPerMinute`. A never-grantable scope is `422 never_grantable`, an unknown one `422 unknown_scope`.
@@ -176,6 +177,11 @@
   - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`
   - `maintain_audit_partitions` runs daily from the app cron: it creates partitions two months ahead, drops those past 400 days, nulls `ip_prefix`/`ua_hash` after 90 days and reports the default partition's row count, which must be 0 (ADR-0045)
   - `audit_seals` is filled by a Phase 2 job; `ip_prefix`/`ua_hash` sit outside the seal hash
+- **Workspace export ([PRD-012](../specs/PRD-012-export-and-erasure.md)):** the easiest way to take a whole workspace, so:
+  - only an owner's session reaches it, and making and downloading need a password confirmed within the last 10 minutes (`requireRecentReauth`, 403 `reauth_required`)
+  - every owner is mailed when one is ready, with a link to the page and never to the file; asking, downloading and deleting are in the audit log
+  - it holds no secret, sealed column or token hash (SEC-01), and nothing of another workspace or of the server (TEN-03). RLS shows a workspace the server's own `provider_apps`, so every query also names its workspace
+  - the file's path comes from the export's id in the database, never from a request, and the file lives 3 days
 - **Credentials (ADR-0021):**
   - a per-row DEK with AES-256-GCM, wrapped by `KRONAUT_KEK_<v>`
   - AAD = `aad_v|credential_id|workspace_id|provider`

@@ -34,7 +34,7 @@
 - The workspace is the client and the only RLS boundary.
 - Brand and location are context and filters, never authorization.
 - RLS uses `ENABLE` with the non-owner role `kronaut_app`.
-- `withTenant(ws, actor, fn)` = a Kysely transaction + `set_config(…, true)`. `app_workspace_id()` raises when the setting is unset.
+- `withTenant(ws, actor, fn)` = a Kysely transaction + `set_config(…, true)`. With `{snapshot: true}` it is read-only at `REPEATABLE READ`, so all reads show one moment (the workspace export). `app_workspace_id()` raises when the setting is unset.
 - `withActor(actor, fn)` sets only `app.actor`, for login and account pages before a workspace is chosen.
 - Only `TenantDb` is exported; a lint bans importing the raw db.
 - Global tables (no `workspace_id`) are default-deny. `kronaut_app` gets only the grants listed in ADR-0056; users, sessions, recovery codes and security events are limited to the actor's own rows, and organization rows to the current workspace's organization. The global `oauth_clients` table is reached only through `oauth_client_*` definer functions (ADR-0092).
@@ -48,7 +48,7 @@
 |---|---|
 | Instance | `instance_state` (restore_epoch, publishing_paused, instance_id), `worker_heartbeats`, `cron_runs` |
 | Billing seam (ADR-0019) | `organizations`, `entitlement_overrides`, `usage_counters` |
-| Identity | `users`, `sessions`, `user_recovery_codes`, `security_events`, `memberships` (role + `can_approve`), `deletion_receipts` |
+| Identity | `users`, `sessions`, `user_recovery_codes`, `security_events`, `memberships` (role + `can_approve`), `deletion_receipts`, `workspace_exports` (from migration 59: state, `run_id` of the current run, size, end; at most one `queued` or `running` per workspace) |
 | Context | `brands`, `locations`, `campaigns`, `account_groups`, `account_group_members` |
 | Channels | `provider_apps` (status active\|misconfigured\|disabled, review_state; client secret and, from migration 37, an optional bot token, each sealed with its own DEK, ADR-0061; from migration 39 an optional `workspace_id` for a workspace's own app, ADR-0067), `provider_app_keys` (client signing keys, ADR-0050), `provider_app_incidents`, `social_accounts`, `account_credentials` (DEK-wrapped ciphertext, refresh lease, `version`, `client_key_id` binding the session to its signing key), `channel_incidents`, `queue_slots` (weekday + local time + zone per channel) |
 | Machine access (ADR-0013/14) | `access_grants`, `grant_tokens`, `access_scopes`, `idempotency_keys`; for agent sign-in (ADR-0088, migration 50) the global `oauth_clients` and the tenant `oauth_codes`. An `oauth` grant is live while its refresh family has an unused, unrevoked, unexpired `refresh` token; the daily `oauth_grant_sweep` revokes the rest, and its last use is its newest token's `created_at` |
@@ -135,6 +135,10 @@ Phase 0 ships only what the publishing gate needs; the editor, variants, threads
 | `POST /notifications/read` | `posts:read` | Session only. `{ids}` (1–100) or `{upTo}` (every unread row with `id <= upTo`; uuidv7 ids order only to the millisecond, so rows from `upTo`'s millisecond may fall either side) sets `read_at` where it is null, on the caller's own rows only; other ids are ignored. Returns the new `unread` count |
 | `GET /notification-preferences` | `posts:read` | Session only. The caller's own email preferences in this workspace: `{email: {failures, approvals, channels}}`, `true` meaning emailed (the default). `failures` covers `destination.failed` / `unconfirmed` / `awaiting_manual`, `approvals` covers `post.approval_requested` / `approved` / `rejected`, `channels` covers `channel.needs_reauth` / `expiring`. In-app notifications are unaffected |
 | `PUT /notification-preferences` | `posts:read` | Session only, idempotent. Strict body of the same shape with all three keys; writes `email_muted` (the groups set to `false`) and `updated_at` on the caller's own membership only. Returns the new preferences |
+| `GET /exports` | `workspace:export` | Session only, owners only, like the next three. The workspace's exports of the last 30 days, newest first: state (`queued`, `running`, `ready`, `failed`, `expired`), error (`internal`, `no_space`, `timed_out`), size, who asked, and when the file ends |
+| `POST /exports` | `workspace:export` | 202 with the `queued` export. Needs a password confirmed within 10 minutes, else 403 `reauth_required`. 409 `conflict` while one is being made |
+| `GET /exports/:exportId/file` | `workspace:export` | The zip, with the same 10-minute rule. Anything but `ready` is 404 |
+| `DELETE /exports/:exportId` | `workspace:export` | 204; deletes the file, and the export stays in the list as `expired`. 409 while it is being made. Deleting one that has no file any more changes nothing |
 
 - **Concurrency:** the server increments `posts.version` on every write. `PATCH`, `schedule`, `unschedule` and `cancel` take `expectedVersion`; a mismatch is 409 `version_conflict`. The per-destination actions take the destination's `version` as `expectedVersion` instead, with the same 409. No ETag in Phase 0.
 - **Editing:** `PATCH` works only while every destination is `draft` or `canceled`; otherwise 409 `not_editable` (unschedule first). Replacing the destination set deletes the rows left out, and a kept row loses its freeze (a canceled one goes back to `draft`). Settings are stored as the manifest's schema parsed them.

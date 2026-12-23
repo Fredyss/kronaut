@@ -12,6 +12,7 @@ import { pollFeeds } from './actors/rss-feeds/poll.ts';
 import { advanceSeries } from './actors/series/advance.ts';
 import { purgeInstanceRetention } from './actors/system/instance-retention.ts';
 import { checkApiVersionSunsets } from './actors/system/sunset.ts';
+import { type CleanUpDeps, cleanUpExports } from './actors/workspace-export/clean-up.ts';
 import { recomputeTimes } from './flow/posts/schedule/tz-recompute.ts';
 import { revokeDeadGrants } from './identity/auth/oauth/connected/dead-grants.ts';
 import { type DeliveryDeps, deliverWebhooks } from './identity/webhooks/delivery/deliver.ts';
@@ -157,6 +158,12 @@ const CRON_ITEMS: readonly CronItem[] = [
     match: '47 3 * * *',
     options: { backfillPeriod: DAY_MS, maxAttempts: 3 },
   },
+  {
+    task: CRON_TASKS.workspaceExportCleanup,
+    identifier: CRON_TASKS.workspaceExportCleanup,
+    match: '53 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: 1 },
+  },
 ];
 
 function registeredItems(email: boolean): CronItem[] {
@@ -173,7 +180,8 @@ export function cronTasks(email: boolean): CronTask[] {
 
 export type CronDeps = SweepDeps &
   RefreshDeps &
-  MediaGcDeps & { readonly webhookHttp?: HttpClient };
+  MediaGcDeps &
+  CleanUpDeps & { readonly webhookHttp?: HttpClient };
 
 function webhookDeps(db: Database, logger: Logger, sweeps: CronDeps): DeliveryDeps {
   const http = sweeps.webhookHttp ?? createHttpClient(WEBHOOK_EGRESS);
@@ -186,6 +194,12 @@ function recorded(db: Database, task: CronTask, run: () => Promise<string>) {
   };
 }
 
+function emailTask(db: Database, email: EmailDeps | null): TaskList {
+  if (email === null) return {};
+  const task = CRON_TASKS.notificationEmail;
+  return { [task]: recorded(db, task, () => emailNotifications(email)) };
+}
+
 export function cronTaskList(
   db: Database,
   logger: Logger,
@@ -194,13 +208,7 @@ export function cronTaskList(
 ): TaskList {
   const webhooks = webhookDeps(db, logger, sweeps);
   return {
-    ...(email === null
-      ? {}
-      : {
-          [CRON_TASKS.notificationEmail]: async () => {
-            await recordCronRun(db, CRON_TASKS.notificationEmail, () => emailNotifications(email));
-          },
-        }),
+    ...emailTask(db, email),
     [CRON_TASKS.accountCapabilitiesRefresh]: async () => {
       await recordCronRun(db, CRON_TASKS.accountCapabilitiesRefresh, () =>
         refreshCapabilities(sweeps),
@@ -238,13 +246,13 @@ export function cronTaskList(
         purgeIdempotencyKeys({ db, logger }),
       );
     },
-    [CRON_TASKS.instanceRetention]: async () => {
-      await recordCronRun(db, CRON_TASKS.instanceRetention, () => purgeInstanceRetention(db));
-    },
+    [CRON_TASKS.instanceRetention]: recorded(db, CRON_TASKS.instanceRetention, () =>
+      purgeInstanceRetention(db),
+    ),
     [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => collectMedia(db, sweeps)),
-    [CRON_TASKS.notificationRetention]: async () => {
-      await recordCronRun(db, CRON_TASKS.notificationRetention, () => purgeNotifications(db));
-    },
+    [CRON_TASKS.notificationRetention]: recorded(db, CRON_TASKS.notificationRetention, () =>
+      purgeNotifications(db),
+    ),
     [CRON_TASKS.oauthGrantSweep]: recorded(db, CRON_TASKS.oauthGrantSweep, () =>
       revokeDeadGrants({ db, logger }),
     ),
@@ -267,5 +275,8 @@ export function cronTaskList(
     [CRON_TASKS.webhookRetention]: async () => {
       await recordCronRun(db, CRON_TASKS.webhookRetention, () => purgeWebhookEvents(webhooks));
     },
+    [CRON_TASKS.workspaceExportCleanup]: recorded(db, CRON_TASKS.workspaceExportCleanup, () =>
+      cleanUpExports(sweeps),
+    ),
   };
 }

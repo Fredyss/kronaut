@@ -37,5 +37,10 @@
   "codes_off_notice_subject": "Prihlasovacie kódy k vášmu účtu Kronaut sú vypnuté",
   "codes_off_notice_body": "Po 100 nesprávnych kódoch za sebou Kronaut tento druh prihlasovacieho kódu pre váš účet vypol.",
   "codes_off_notice_expected": "Znova ho zapnete, keď sa prihlásite druhým spôsobom: kódom z overovacej aplikácie alebo záložným kódom. Ak nefunguje ani jeden, obráťte sa na správcu tohto Kronautu.",
-  "codes_off_notice_unexpected": "Ak ste to neboli vy, niekto pozná vaše heslo. Najprv sa prihláste druhým druhom kódu a potom si v nastaveniach účtu zmeňte heslo. Ak sa prihlásiť nedá, hneď požiadajte o pomoc správcu tohto Kronautu."
+  "codes_off_notice_unexpected": "Ak ste to neboli vy, niekto pozná vaše heslo. Najprv sa prihláste druhým druhom kódu a potom si v nastaveniach účtu zmeňte heslo. Ak sa prihlásiť nedá, hneď požiadajte o pomoc správcu tohto Kronautu.",
+  "export_ready_subject": "Export priestoru {workspace} je pripravený",
+  "export_ready_body": "Kópia údajov a médií pracovného priestoru {workspace} je pripravená na stiahnutie.",
+  "export_ready_open": "Stiahnite si ju v Kronaute: {url}",
+  "export_ready_expiry": "Kronaut súbor odstráni 3 dni po jeho vytvorení. Stiahnuť ho môžu len vlastníci priestoru.",
+  "export_ready_unexpected": "Tento e-mail dostáva každý vlastník. Ak neviete, kto o export požiadal, otvorte túto stránku: uvidíte tam jeho meno a súbor môžete odstrániť."
 }

@@ -93,7 +93,8 @@ One list names every table and column as exported or left out with a reason. A d
 | --- | --- |
 | `account_credentials`, `grant_tokens`, `oauth_codes`, `review_sessions`, and in other tables every column with a ciphertext, nonce, wrapped key or token hash | secrets |
 | `idempotency_keys` | stored answers, gone within days |
-| `publish_attempts.worker_id`, `provider_state` of destinations and their items, leases, claim ids | internal state; `provider_state` can hold a network's upload handle |
+| `publish_attempts.worker_id`, `provider_state` of destinations and their items, leases, claim ids, `media_assets.storage_key` and `upload_expires_at` | internal state; `provider_state` can hold a network's upload handle |
+| `memberships.email_muted` | belongs to one member |
 | `media_imports`, `media_renditions`, `account_metric_pulls`, `destination_metric_pulls` | work in progress, or made again from the master |
 | `notifications`, `webhook_events`, `webhook_deliveries`, `channel_incidents` | copies of what other tables say, or belonging to one member |
 | `audit_events.ip_prefix`, `ua_hash`, `idempotency_key`, and `audit_seals` | technical traces of persons, and hashes that need them |

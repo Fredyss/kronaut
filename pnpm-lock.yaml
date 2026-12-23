@@ -264,6 +264,9 @@ catalogs:
     '@types/tar-stream':
       specifier: 3.1.5
       version: 3.1.5
+    '@types/yazl':
+      specifier: 3.3.1
+      version: 3.3.1
     '@vitejs/plugin-react':
       specifier: 6.3.0
       version: 6.3.0
@@ -363,6 +366,9 @@ catalogs:
     yaml:
       specifier: 2.9.1
       version: 2.9.1
+    yazl:
+      specifier: 3.3.1
+      version: 3.3.1
     zod:
       specifier: 4.6.7
       version: 4.6.7
@@ -492,6 +498,9 @@ importers:
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.9
+      yazl:
+        specifier: 'catalog:'
+        version: 3.3.1
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -502,6 +511,9 @@ importers:
       '@types/tar-stream':
         specifier: 'catalog:'
         version: 3.1.5
+      '@types/yazl':
+        specifier: 'catalog:'
+        version: 3.3.1
 
   apps/web:
     dependencies:
@@ -2115,6 +2127,9 @@ packages:
 
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
+
+  '@types/yazl@3.3.1':
+    resolution: {integrity: sha512-DIWfCKpsTp6hE5BDBHV3+fIL/bLUF9Bv13iDrWnMlmhQpH67buNvI291ZauQ1xcccxK3FqQ9honnXpq4R8NMuQ==}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
@@ -4090,6 +4105,9 @@ packages:
     resolution: {integrity: sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==}
     engines: {node: '>=12'}
 
+  yazl@3.3.1:
+    resolution: {integrity: sha512-BbETDVWG+VcMUle37k5Fqp//7SDOK2/1+T7X8TD96M3D9G8jK5VLUdQVdVjGi8im7FGkazX7kk5hkU8X4L5Bng==}
+
   zip-stream@6.0.1:
     resolution: {integrity: sha512-zK7YHHz4ZXpW89AHXUPbQVGKI7uvkd3hzusTdotCg1UxyaVtg0zFJSTfW/Dq5f7OBBVnq6cZIaC8Ti4hb6dtCA==}
     engines: {node: '>= 14'}
@@ -5196,6 +5214,10 @@ snapshots:
   '@types/whatwg-mimetype@3.0.2': {}
 
   '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 24.19.4
+
+  '@types/yazl@3.3.1':
     dependencies:
       '@types/node': 24.19.4
 
@@ -7099,6 +7121,10 @@ snapshots:
       string-width: 4.2.3
       y18n: 5.0.8
       yargs-parser: 21.1.1
+
+  yazl@3.3.1:
+    dependencies:
+      buffer-crc32: 1.0.0
 
   zip-stream@6.0.1:
     dependencies:

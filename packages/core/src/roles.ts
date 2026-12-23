@@ -5,11 +5,11 @@ export type Role = (typeof ROLES)[number];
 
 const MEMBER_READS = READ_SCOPES.filter((s) => s !== 'audit:read');
 
+const OWNER_ONLY: ReadonlySet<Action> = new Set<Action>(['billing:manage', 'workspace:export']);
+
 const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
   owner: new Set(WORKSPACE_ACTIONS.filter((a) => a !== 'approvals:decide')),
-  admin: new Set(
-    WORKSPACE_ACTIONS.filter((a) => a !== 'approvals:decide' && a !== 'billing:manage'),
-  ),
+  admin: new Set(WORKSPACE_ACTIONS.filter((a) => a !== 'approvals:decide' && !OWNER_ONLY.has(a))),
   editor: new Set<Action>([
     ...MEMBER_READS,
     'posts:draft',

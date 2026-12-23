@@ -78,7 +78,7 @@
 - **Media GC (`media_gc`, hourly at :23)**: takes up to 500 candidates from `sweep_media_gc`, expired uploads first. An upload still unfinished 24 h after it started is deleted together with its staged parts under `<data>/media/.staging/<key>/`; that directory also holds `.incoming/`, where a part is written before it is checked. It also deletes files in `.incoming/` older than 1 h. It rejects a lost video (below) and purges a deleted asset's files once nothing references them; any other candidate is counted as skipped. It then takes up to 500 media imports from `sweep_media_imports` (ADR-0093): it fails one still pending after 7 d or still fetching 24 h after its last update as `stalled`, and deletes one that ended over 7 d ago.
 - **Video conversion (`media_process`, queue `media`)**: the worker converts each completed upload to its master and poster, one job at a time across the instance, retrying up to 3 times. It needs `ffmpeg` and `ffprobe` on the `PATH` (the Docker image ships them under `/opt/ffmpeg`); when they are missing it logs an error and the video stays `processing` until the retries run out.
 - **Link imports (`media_import`, queue `media-import`)**: the worker downloads each file one at a time across the instance, up to 10 minutes each.
-- **Worker slots:** the worker runs 4 jobs at once. The named queues `media`, `media-import`, `rss`, `short-links` and `security-notice` each run one job at a time, so none of them takes more than one slot from publishing and cron tasks. A cron task that is still running skips its next tick. Publishing and cron tasks use no named queue, so a locked queue holds back only its own jobs.
+- **Worker slots:** the worker runs 4 jobs at once. The named queues `media`, `media-import`, `rss`, `short-links`, `security-notice`, `workspace-export` and `workspace-notice` each run one job at a time, so none of them takes more than one slot from publishing and cron tasks. A cron task that is still running skips its next tick. Publishing and cron tasks use no named queue, so a locked queue holds back only its own jobs.
 - **Dead job workers:** graphile keeps a killed worker's jobs and queues locked for 4 h, so every worker releases them sooner with `force_unlock_workers`, at startup and every 30 s.
   - **Who is dead:** each worker process stores its graphile pool id, which is what graphile 0.18 locks under, and a random session id in `worker_heartbeats`. Its graphile connections carry that session as `application_name`. A worker counts as dead only with no connection left and no heartbeat for 2 min, and only for a worker that can see its own session in `pg_stat_activity`. A pooler that drops `application_name` hides a live worker's connection too, so such a worker releases nothing, publishes no session for its peers to judge, logs a warning at startup and leaves locks to graphile's 4 h. A stalled worker keeps its connection. After a Postgres restart or a lost connection, a worker first has to see its own session for 2 min, so the others have time to return. A stopping worker keeps beating until its runner has stopped, since it may close its connections earlier.
   - **Same worker id:** a restarted container usually keeps its id, so the new process releases the previous process's locks at once if that session is gone. Only the connection decides here, so set `KRONAUT_WORKER_ID` to a value unique per process, or leave it unset.
@@ -102,6 +102,8 @@
   | idempotency keys | 24 h (7 d for MCP) |
   | soft-deleted posts | 30 d |
   | `ip_prefix` / `ua_hash` | nulled at 90 d |
+  | file of a workspace export | 3 d, or until an owner deletes it |
+  | `workspace_exports` rows | 30 d |
   | `deletion_receipts` | forever |
   | expired `sessions`, expired `ephemeral_kv` | purged daily |
   | `inbound_events` | 30 d |
@@ -109,8 +111,12 @@
   | `worker_heartbeats` | 7 d |
   | `rate_buckets` | 30 d idle, unless blocked |
 
-- **GDPR.** Workspace export, user erasure and workspace deletion are designed, not built yet (#358); only their columns and the `deletion_receipts` table exist.
-  - Workspace export is an async zip.
+- **GDPR.** The workspace export is built. User erasure and workspace deletion are designed, not built yet (#358, [PRD-012](../specs/PRD-012-export-and-erasure.md)); only their columns and the `deletion_receipts` table exist.
+  - **Workspace export:** an owner asks for it under Settings → Workspace data. The `workspace_export` job writes `<data>/exports/<export id>.<run id>.part`, then renames it to `<export id>.zip`, both with mode 0600. The nightly backup doesn't copy that folder.
+    - **What goes in** is one list, `apps/server/src/actors/workspace-export/tables.ts` with `tables-left-out.ts`. A database test fails until every table and column is on it, exported or left out with a reason.
+    - **Space:** a run needs the size of the workspace's media plus 1 GiB free, else it fails with `no_space`. It gets 3 tries for other errors and 3 hours for one run.
+    - **Clean-up (`workspace_export_cleanup`, hourly at :53):** deletes files after 3 days and rows after 30, fails an export that no job can finish any more (`timed_out`), and deletes files that belong to no export.
+    - **Network data:** an export taken before a purge under ADR-0060 (below) still holds that channel's name and counts, so it can outlive the purge by up to 3 days on the server. A copy the owner downloaded is theirs to handle.
   - User erasure nulls the PII on `users`; audit rows keep the bare uuid.
   - Hosted workspace deletion has a 7-day grace period, then a cascade, then a `deletion_receipts` row.
   - A disconnected account → its destinations go to `blocked/account_disconnected`, its token is revoked at networks that support it (Mastodon, YouTube, X; Discord deletes its webhook; the Discord bot stays in the server until its admins remove it), and credentials are purged after 30 d.

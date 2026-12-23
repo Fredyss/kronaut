@@ -9,6 +9,7 @@ import { Temporal } from 'temporal-polyfill';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 import { createStaging } from '../../actors/media/staging.ts';
+import { exportFilesIn } from '../../actors/workspace-export/files.ts';
 import { apiRoutes } from '../../api-routes.ts';
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
@@ -64,6 +65,7 @@ const routes: BoundRoute[] = [
     signer: { sign: () => 'http://localhost/' },
     cronTasks: [],
     staging: createStaging('/nonexistent'),
+    exportFiles: exportFilesIn('/nonexistent'),
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
     providers: createProviderRegistry([], []),
   }),

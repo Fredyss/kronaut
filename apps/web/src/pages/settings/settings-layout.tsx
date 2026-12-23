@@ -63,6 +63,11 @@ const API_KEYS_SECTION = {
   label: () => settingsText.settings_api_keys_nav(),
 } as const;
 
+const WORKSPACE_DATA_SECTION = {
+  to: '/settings/workspace-data',
+  label: () => settingsText.settings_workspace_data_title(),
+} as const;
+
 const SYSTEM_SECTION = {
   to: '/settings/system',
   label: () => settingsText.settings_system_title(),
@@ -106,6 +111,7 @@ export function SettingsLayout() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
   const writer = isManager(me?.workspaces[0]?.role ?? '');
+  const isOwner = me?.workspaces[0]?.role === 'owner';
   const showGuidesHint = writer && me?.instanceAdminsConfigured === false;
   const sections = [
     ...SECTIONS,
@@ -121,6 +127,7 @@ export function SettingsLayout() {
           API_KEYS_SECTION,
         ]
       : []),
+    ...(isOwner ? [WORKSPACE_DATA_SECTION] : []),
     ...(canReadSystem(me) ? [SYSTEM_SECTION] : []),
   ];
   return (

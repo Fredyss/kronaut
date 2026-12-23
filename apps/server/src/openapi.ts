@@ -5,6 +5,7 @@ import { createLocalStore } from '@kronaut/media';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { createStaging } from './actors/media/staging.ts';
+import { exportFilesIn } from './actors/workspace-export/files.ts';
 import { API_SIGN_IN, apiRoutes } from './api-routes.ts';
 import { deriveHttpKeys, type HttpDeps, routeRegistry } from './base/http/pipeline/kernel.ts';
 import { createProviderRegistry } from './base/providers/providers.ts';
@@ -42,6 +43,7 @@ export function renderOpenApi(): string {
     signer: { sign: () => 'http://localhost/' },
     cronTasks: [],
     staging: createStaging('/nonexistent'),
+    exportFiles: exportFilesIn('/nonexistent'),
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
     providers: createProviderRegistry([], []),
   });

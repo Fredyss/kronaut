@@ -134,6 +134,12 @@ SELECT pg_temp.must('TEN-04 saved_texts: tenant policy, app may read and write',
   AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
          FROM pg_class c, aclexplode(c.relacl) a
         WHERE c.oid = 'saved_texts'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT,UPDATE');
+SELECT pg_temp.must('TEN-04 workspace_exports: tenant policy, app may read and write',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'workspace_exports'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'workspace_exports'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'workspace_exports'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT,UPDATE');
 SELECT pg_temp.must('TEN-04 media_imports: tenant policy, app may read and write',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'media_imports'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'media_imports'::regclass AND polname = 'tenant_isolation')

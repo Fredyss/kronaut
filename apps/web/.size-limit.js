@@ -50,6 +50,7 @@ const LAZY = {
   'review link settings route JS': ['settings-review-links', '40 KB'],
   'feed settings route JS': ['settings-feeds', '40 KB'],
   'short link settings route JS': ['settings-short-links', '40 KB'],
+  'workspace data settings route JS': ['settings-workspace-data', '40 KB'],
   'workspace app settings route JS': ['settings-workspace-apps', '40 KB'],
   'webhook settings route JS': ['integrations-webhooks', '40 KB'],
   'API key settings route JS': ['integrations-api-keys', '40 KB'],

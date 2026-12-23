@@ -13,8 +13,17 @@ export interface DatabaseOptions {
   onPoolError?: (err: Error) => void;
 }
 
+export interface TenantOptions {
+  readonly snapshot?: boolean;
+}
+
 export interface Database {
-  withTenant<T>(workspaceId: string, actor: Actor, fn: (db: TenantDb) => Promise<T>): Promise<T>;
+  withTenant<T>(
+    workspaceId: string,
+    actor: Actor,
+    fn: (db: TenantDb) => Promise<T>,
+    options?: TenantOptions,
+  ): Promise<T>;
   withActor<T>(actor: Actor, fn: (db: TenantDb) => Promise<T>): Promise<T>;
   sweeps: Sweeps;
   destroy(): Promise<void>;
@@ -48,11 +57,15 @@ export function createDatabase(options: DatabaseOptions): Database {
   const db = new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
 
   return {
-    async withTenant(workspaceId, actor, fn) {
+    async withTenant(workspaceId, actor, fn, options = {}) {
       if (!isUuid(workspaceId)) throw new TypeError('workspaceId must be a uuid');
       const actorValue = actorSetting(actor);
       const workspaceValue = workspaceId.toLowerCase();
-      return await db.transaction().execute(async (trx) => {
+      const begin =
+        options.snapshot === true
+          ? db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only')
+          : db.transaction();
+      return await begin.execute(async (trx) => {
         await sql`
           select set_config('app.workspace_id', ${workspaceValue}, true),
                  set_config('app.actor', ${actorValue}, true)

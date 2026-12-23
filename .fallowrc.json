@@ -9,7 +9,8 @@
     "apps/server/e2e/verify/launch.ts",
     "apps/server/e2e/verify/doctor.ts",
     "apps/server/e2e/verify/drive.ts",
-    "apps/server/e2e/verify/cleanup.ts"
+    "apps/server/e2e/verify/cleanup.ts",
+    "apps/server/src/actors/workspace-export/testing/killed-run.ts"
   ],
   "ignorePatterns": [
     "packages/i18n/src/paraglide*/**",

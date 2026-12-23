@@ -173,6 +173,28 @@ describe('tenant scoping', () => {
     expect(row).toEqual({ workspace: a.workspaceId, actor: `user:${a.userId}` });
   });
 
+  it('shows one moment and refuses writes in a snapshot', async () => {
+    const actor: Actor = { kind: 'user', id: a.userId };
+    const add = (slug: string) => (trx: TenantDb) =>
+      trx.insertInto('brands').values({ workspace_id: a.workspaceId, name: slug, slug }).execute();
+    const count = async (trx: TenantDb) =>
+      (await trx.selectFrom('brands').select('id').execute()).length;
+    const counts = await db.withTenant(
+      a.workspaceId,
+      actor,
+      async (trx) => {
+        const before = await count(trx);
+        await db.withTenant(a.workspaceId, actor, add('added-meanwhile'));
+        return [before, await count(trx)];
+      },
+      { snapshot: true },
+    );
+    expect(counts[1]).toBe(counts[0]);
+    await expect(
+      db.withTenant(a.workspaceId, actor, add('never'), { snapshot: true }),
+    ).rejects.toThrow('read-only transaction');
+  });
+
   it('withActor leaves the workspace unset', async () => {
     const row = await db.withActor({ kind: 'cli' }, async (trx) => {
       const result = await sql<{ actor: string; workspace: string | null }>`

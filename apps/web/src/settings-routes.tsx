@@ -110,6 +110,14 @@ function workspacePages(settingsRoute: SettingsRoute) {
         'ShortLinkSettingsPage',
       ),
     }),
+    createRoute({
+      getParentRoute: () => settingsRoute,
+      path: 'workspace-data',
+      component: lazyRouteComponent(
+        () => import('./routes/settings/settings-workspace-data.tsx'),
+        'WorkspaceDataSettingsPage',
+      ),
+    }),
   ] as const;
 }
 
