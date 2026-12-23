@@ -6,6 +6,7 @@ import { calendarPostMenu } from './calendar-post-menu.ts';
 import { channelConnect } from './channel-connect.ts';
 import { composer } from './composer.ts';
 import { reviewPage } from './review-page.ts';
+import { secondFactor } from './second-factor.ts';
 import { sourceCodeLink } from './source-code-link.ts';
 import type { Drive } from './support.ts';
 import { writeOutcome } from './write-outcome.ts';
@@ -20,5 +21,6 @@ export const drives: Readonly<Record<string, Drive>> = {
   analytics,
   'source-code-link': sourceCodeLink,
   'review-page': reviewPage,
+  'second-factor': secondFactor,
   'write-outcome': writeOutcome,
 };

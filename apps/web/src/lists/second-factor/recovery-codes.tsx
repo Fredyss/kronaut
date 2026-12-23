@@ -38,7 +38,7 @@ export function RecoveryCodes({ codes, onDone }: RecoveryCodesProps) {
         {m.factor_codes_title()}
       </h2>
       <p className="text-muted-foreground text-sm">{m.factor_codes_body()}</p>
-      <ul className="grid select-all gap-x-6 gap-y-1 rounded-md border bg-muted px-3 py-2 font-mono text-sm sm:grid-cols-2">
+      <ul className="grid select-all gap-y-1 rounded-md border bg-muted px-3 py-2 font-mono text-sm">
         {codes.map((code) => (
           <li key={code}>{code}</li>
         ))}

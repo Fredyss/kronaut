@@ -15,10 +15,9 @@ import {
   type TestInstance,
 } from '../../../../base/http/testing.ts';
 import { SESSION_COOKIE } from '../../session.ts';
-import { stepAt, totpCode } from '../totp.ts';
+import { codeOfSecret } from '../testing.ts';
 
 const CLI = { kind: 'cli' } as const;
-const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export interface Setup {
   readonly secret: string;
@@ -43,12 +42,6 @@ export interface SetupRig {
   now(): Temporal.Instant;
   rows<T>(query: RawBuilder<T>): Promise<T[]>;
   stop(): Promise<void>;
-}
-
-function rfcBase32(secret: string): Buffer {
-  const bits = Array.from(secret, (char) => BASE32.indexOf(char).toString(2).padStart(5, '0'));
-  const bytes = bits.join('').match(/.{8}/g) ?? [];
-  return Buffer.from(bytes.map((byte) => Number.parseInt(byte, 2)));
 }
 
 export function setupRig(urls: { readonly ownerUrl: string; readonly appUrl: string }): SetupRig {
@@ -96,7 +89,7 @@ export function setupRig(urls: { readonly ownerUrl: string; readonly appUrl: str
 }
 
 export function codeFor(rig: SetupRig, secret: string, steps = 0): string {
-  return totpCode(rfcBase32(secret), stepAt(rig.now()) + steps);
+  return codeOfSecret(secret, rig.now(), steps);
 }
 
 export async function post(

@@ -29,12 +29,12 @@ export default function SecondFactorBar({ userId }: { readonly userId: string })
   return (
     <aside
       aria-label={m.factor_bar_text()}
-      className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b bg-secondary px-4 py-2 text-sm md:px-6"
+      className="flex items-center gap-4 border-b bg-secondary px-4 py-2 text-sm md:px-6"
     >
       <Link to="/settings/account" className="font-medium underline underline-offset-4">
         {m.factor_bar_text()}
       </Link>
-      <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={hide}>
+      <Button type="button" size="sm" variant="ghost" className="ml-auto shrink-0" onClick={hide}>
         {m.factor_bar_hide()}
       </Button>
     </aside>
