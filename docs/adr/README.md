@@ -99,6 +99,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0097](0097-localhost-is-a-loopback-redirect.md) | An `http://localhost` redirect URI is a loopback redirect like `127.0.0.1` and `[::1]`, port ignored, loopback warning at consent (amends 0088) |
 | [0098](0098-second-factor-sign-in.md) | People sign in with a passkey, or a password plus a second factor; mandatory for whoever can publish, approve or change settings; sign-in passkeys are separate from sign-off passkeys; recent authentication for changes that give lasting access (amends 0028, 0056, 0084, 0090, 0095, 0096) |
 | [0099](0099-built-in-assistant-drafts-only.md) | A built-in assistant proposes posts with zero tools; a person saves them, they count as agent content; off by default, one operator model key per instance (amends 0039); its first known limit is closed by 0100 |
+| [0106](0106-team-members-join-by-invite.md) | Team members join by a mailed one-time invite, with their second factor set up first; admins manage members who cannot approve, only owners give owner, admin and approval rights; removing someone revokes what acts in their name (amends 0028, 0056, 0084, 0098, 0101); proposed |
 
 ## Providers & product
 
