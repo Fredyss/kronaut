@@ -10,7 +10,7 @@ import { MediaError } from './errors.ts';
 import { ingestImage, MEDIA_IMAGE_MAX_BYTES, prepareImage } from './ingest.ts';
 import { markAiGenerated } from './library/mark-ai.ts';
 import { recorderOf } from './media-audit.ts';
-import { findLibraryAsset, LibraryAssetSchema } from './preview.ts';
+import { findPlayableAsset, PlayableAssetSchema } from './preview.ts';
 
 export const MEDIA_UPLOAD_ROUTE_ID = 'media.upload';
 export const MEDIA_UPLOAD_BODY_LIMIT = 12 * 1024 * 1024;
@@ -51,8 +51,10 @@ export const mediaGetRoute = defineRoute({
   auth: ['session', 'grant'],
   action: 'media:read',
   params: z.object({ workspaceId: z.string(), mediaId: z.string() }),
-  response: LibraryAssetSchema,
+  response: PlayableAssetSchema,
   summary: 'Get a media asset',
+  description:
+    "previewUrl is a signed URL of the image, or of a video's poster; playUrl is one of the video file. Both are valid for an hour.",
   tags: ['media'],
 });
 
@@ -109,7 +111,7 @@ export function mediaRoutes(deps: MediaRouteDeps): BoundRoute[] {
           () => new MediaError('forbidden', 'media is not available to restricted principals'),
         );
       const asset = await ctx.tenant((trx) =>
-        findLibraryAsset(trx, deps.signer, workspaceId, mediaId),
+        findPlayableAsset(trx, deps.signer, workspaceId, mediaId),
       );
       return { body: asset };
     }),

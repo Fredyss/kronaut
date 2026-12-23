@@ -1,11 +1,13 @@
 import { type Client, type MediaGetResponse, mediaGet } from '@kronaut/sdk';
-import { queryOptions } from '@tanstack/react-query';
+import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { errorStatus } from '../../base/api/errors.ts';
 import type { Post } from './queries.ts';
 
 export type MediaAsset = MediaGetResponse;
 
-function mediaIds(post: Post): string[] {
+type WithMedia = Pick<Post, 'items' | 'variants'>;
+
+function mediaIds(post: WithMedia): string[] {
   const items = [...post.items, ...post.variants.flatMap((variant) => variant.items)];
   return [...new Set(items.flatMap((item) => item.media.map((media) => media.mediaId)))].sort();
 }
@@ -19,7 +21,7 @@ async function assetOf(client: Client, workspaceId: string, mediaId: string) {
   }
 }
 
-export function postMediaQuery(client: Client, workspaceId: string, post: Post) {
+export function postMediaQuery(client: Client, workspaceId: string, post: WithMedia) {
   const ids = mediaIds(post);
   return queryOptions({
     queryKey: ['media', workspaceId, 'previews', ...ids],
@@ -28,5 +30,12 @@ export function postMediaQuery(client: Client, workspaceId: string, post: Post) 
       return assets.filter((asset) => asset !== null);
     },
     staleTime: 30 * 60_000,
+  });
+}
+
+export function refreshPostMedia(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({
+    queryKey: ['media'],
+    predicate: ({ queryKey }) => queryKey[2] === 'previews',
   });
 }

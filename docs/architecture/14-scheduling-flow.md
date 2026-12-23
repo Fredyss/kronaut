@@ -48,8 +48,8 @@ Every time and approval decision keeps going through `scheduleLocked` or `openAp
   - It first refuses a post on a channel no job may schedule to, with `preflight_failed`: manual-only or no-repeat for a repeat (series, evergreen), manual-only for an RSS feed ([ADR-0064](../adr/0064-manual-only-providers.md), [ADR-0066](../adr/0066-no-repeat-providers.md)).
   - A request someone rejected, withdrew or voided leaves the post alone; a person follows it up.
   - An approved request: schedule.
-  - No request yet: ask for one when the before-freeze check needs an approval or an agent wrote the content (`agent_dirty`), otherwise schedule.
-  - Scheduling falls back to a request when it still needs approval. It keeps a savepoint around the attempt, because whether an agent wrote the frozen content is only known after the freeze writes ([ADR-0012](../adr/0012-agent-authorship-derived-in-the-database.md)); the CSV import does the same per row.
+  - No request yet: ask for one when the before-freeze check needs an approval or an agent ever wrote in the post (`agent_dirty`), otherwise schedule.
+  - Scheduling falls back to a request when it still needs approval. It keeps a savepoint around the attempt, because whether the frozen content counts as agent-written is only known after the freeze writes ([ADR-0012](../adr/0012-agent-authorship-derived-in-the-database.md)); the CSV import does the same per row.
 - `resumeTurn` is the follow-up of a job that already asked: it acts only once the newest request is approved, then as `takeTurn`.
 
 ## What stays

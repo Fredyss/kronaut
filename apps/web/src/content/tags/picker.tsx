@@ -1,5 +1,5 @@
 import { postsTagsReplace, tagsCreate } from '@kronaut/sdk';
-import { Label, toast } from '@kronaut/ui';
+import { cn, Label, toast } from '@kronaut/ui';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
@@ -112,6 +112,7 @@ export interface TagPickerProps {
   onCreating?(creating: boolean): void;
   readonly editable: boolean;
   readonly disabled?: boolean | undefined;
+  readonly inline?: boolean;
 }
 
 function useTagInput({
@@ -185,8 +186,10 @@ function TagInput(props: TagPickerProps) {
   const { query, onQuery, setOpen, active, options, shown, full, pick, onKeyDown } =
     useTagInput(props);
   return (
-    <div className="relative flex flex-col gap-2">
-      <Label htmlFor={id}>{m.tags_add()}</Label>
+    <div className={cn('relative flex flex-col gap-2', props.inline && 'min-w-48 flex-1')}>
+      <Label htmlFor={id} className={cn(props.inline && 'sr-only')}>
+        {m.tags_add()}
+      </Label>
       <input
         id={id}
         role="combobox"
@@ -204,7 +207,13 @@ function TagInput(props: TagPickerProps) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+        placeholder={props.inline ? m.tags_add() : undefined}
+        className={cn(
+          'h-10 w-full rounded-md text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
+          props.inline
+            ? 'px-2 placeholder:text-muted-foreground'
+            : 'border border-input bg-card px-3',
+        )}
       />
       {shown ? <Options id={listId} options={options} active={active} onPick={pick} /> : null}
       {full ? (
@@ -217,15 +226,20 @@ function TagInput(props: TagPickerProps) {
 }
 
 export function TagPicker(props: TagPickerProps) {
-  const { value, onChange, editable, disabled = false } = props;
+  const { value, onChange, editable, disabled = false, inline = false } = props;
   const remove = (id: string) => onChange(value.filter((tag) => tag.id !== id));
   return (
-    <section aria-label={m.tags_label()} className="flex flex-col gap-2">
-      <h2 className="font-medium text-sm">{m.tags_label()}</h2>
+    <section
+      aria-label={m.tags_label()}
+      className={cn('flex gap-2', inline ? 'flex-wrap items-center border-t pt-3' : 'flex-col')}
+    >
+      <h2 className={cn('font-medium text-sm', inline && 'text-muted-foreground')}>
+        {m.tags_label()}
+      </h2>
       {value.length === 0 && !editable ? (
         <p className="text-muted-foreground text-sm">{m.tags_none()}</p>
       ) : (
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-1.5 empty:hidden">
           {value.map((tag) => (
             <Chip
               key={tag.id}

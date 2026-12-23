@@ -1,68 +1,42 @@
-import { useQuery } from '@tanstack/react-query';
-import { useApiClient } from '../../base/api/client.ts';
-import { type Me, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { ContentWarnings } from '../../base/ui/content-warnings.tsx';
-import {
-  approvalPolicyQuery,
-  approvalRequired,
-  type PolicyResponse,
-  policyForBrands,
-} from '../../records/approval-policy/queries.ts';
-import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
+import { m as postText } from '../../i18n/post.ts';
 import type { Post } from '../../records/posts/queries.ts';
-import type { PostScope } from './actions.ts';
+import type { Decision } from './actions.ts';
 import { RequestApproval, ScheduleApproved, ScheduleUnbound } from './follow-up.tsx';
 import { DecideActions, WithdrawAction } from './open-actions.tsx';
-import { type ApprovalRequest, approvalRequestsQuery } from './queries.ts';
-import { boundSlot, RequestSummary } from './summary.tsx';
+import type { ApprovalRequest } from './queries.ts';
+import { boundSlot, coveredStates, RequestNote, RequestSummary } from './summary.tsx';
+import { type Approval, useApproval } from './use-approval.ts';
 
-interface Viewer {
-  readonly me: Me;
-  readonly canApprove: boolean;
-  readonly policy: PolicyResponse | undefined;
-  readonly brandIds: readonly (string | null)[];
-  readonly channels: readonly Channel[];
+function RequestWarnings({ request }: { readonly request: ApprovalRequest }) {
+  return request.warnings === null ? null : <ContentWarnings warnings={request.warnings} />;
 }
 
-function openedByMe(request: ApprovalRequest, me: Me): boolean {
-  return request.requestedBy.kind === 'user' && request.requestedBy.id === me.user.id;
-}
-
-function OpenActions({ scope, post, request, viewer }: Actions) {
-  const selfAllowed =
-    viewer.policy !== undefined &&
-    policyForBrands(viewer.policy, viewer.brandIds).allowSelfApproval;
-  const canDecide = viewer.canApprove && (!request.isOwnRequest || selfAllowed);
-  return (
-    <>
-      {canDecide ? (
-        <DecideActions
-          key={request.id}
-          scope={scope}
-          source={{ request, post, channels: viewer.channels }}
-        />
-      ) : null}
-      {openedByMe(request, viewer.me) ? (
-        <WithdrawAction scope={scope} requestId={request.id} />
-      ) : null}
-    </>
-  );
-}
-
-interface Actions {
-  readonly scope: PostScope;
+interface SectionProps {
+  readonly workspaceId: string;
   readonly post: Post;
-  readonly request: ApprovalRequest;
-  readonly viewer: Viewer;
 }
 
-function RequestActions(props: Actions) {
-  const { scope, post, request } = props;
-  if (request.state === 'open') return <OpenActions {...props} />;
-  if (post.publishSummary !== 'draft') return null;
-  if (request.state !== 'approved') {
-    return <RequestApproval scope={scope} version={post.version} again />;
+function RequestActions({
+  workspaceId,
+  post,
+  approval,
+}: SectionProps & { readonly approval: Approval }) {
+  const { request, openedByMe, ownBlocked } = approval;
+  const scope = { workspaceId, postId: post.id };
+  if (request?.state === 'open') {
+    return (
+      <>
+        {ownBlocked ? <p className="text-muted-foreground text-sm">{m.approval_self()}</p> : null}
+        {openedByMe ? <WithdrawAction scope={scope} requestId={request.id} /> : null}
+      </>
+    );
+  }
+  const left = request?.state === 'approved' && coveredStates(post, request).includes('draft');
+  if (post.publishSummary !== 'draft' && !left) return null;
+  if (request?.state !== 'approved') {
+    return <RequestApproval scope={scope} version={post.version} again={request !== undefined} />;
   }
   const slot = boundSlot(request);
   return slot === null ? (
@@ -72,30 +46,51 @@ function RequestActions(props: Actions) {
   );
 }
 
-export function ApprovalSection({ workspaceId, post }: { workspaceId: string; post: Post }) {
-  const client = useApiClient();
-  const me = useQuery(meQuery(client)).data;
-  const requests = useQuery(approvalRequestsQuery(client, workspaceId, post.id));
-  const policy = useQuery(approvalPolicyQuery(client, workspaceId)).data;
-  const channels = useQuery(channelsQuery(client, workspaceId)).data ?? [];
-  const brandIds = channels
-    .filter((channel) => post.destinations.some((d) => d.accountId === channel.id))
-    .map((channel) => channel.brandId);
-  if (me === undefined || requests.data === undefined) return null;
-  const scope = { workspaceId, postId: post.id };
-  const request = requests.data[0];
+export function ApprovalSection({ workspaceId, post }: SectionProps) {
+  const approval = useApproval(workspaceId, post);
+  if (approval === null) return null;
+  const { request, me, required, canDecide } = approval;
+  const actions = <RequestActions workspaceId={workspaceId} post={post} approval={approval} />;
   if (request === undefined) {
-    if (post.publishSummary !== 'draft' || !approvalRequired(policy, brandIds)) return null;
-    return <RequestApproval scope={scope} version={post.version} again={false} />;
+    return post.publishSummary === 'draft' && required ? actions : null;
   }
-  const canApprove = me.workspaces.find((w) => w.id === workspaceId)?.canApprove === true;
-  const viewer = { me, canApprove, policy, brandIds, channels };
   return (
-    <section className="flex flex-col gap-3 rounded-xl border p-4">
-      <h2 className="font-medium text-lg">{m.approval_title()}</h2>
-      <RequestSummary request={request} meId={me.user.id} />
-      {request.warnings === null ? null : <ContentWarnings warnings={request.warnings} />}
-      <RequestActions scope={scope} post={post} request={request} viewer={viewer} />
+    <>
+      <RequestNote request={request} meId={me.user.id} />
+      <section id="approval" className="flex scroll-mt-4 flex-col gap-3">
+        <h2 className="font-medium text-[13px] text-muted-foreground">{m.approval_title()}</h2>
+        <RequestSummary request={request} meId={me.user.id} />
+        {canDecide ? null : <RequestWarnings request={request} />}
+        {actions}
+      </section>
+    </>
+  );
+}
+
+export interface DecisionBarProps extends SectionProps {
+  readonly arrived: boolean;
+  onDecided(decision: Decision, request: ApprovalRequest): void;
+  saveNote?: ((note: string) => Promise<unknown>) | undefined;
+}
+
+export function DecisionBar({ workspaceId, post, arrived, onDecided, saveNote }: DecisionBarProps) {
+  const approval = useApproval(workspaceId, post);
+  if (approval?.request === undefined || !approval.canDecide) return null;
+  const { request, channels } = approval;
+  return (
+    <section
+      aria-label={postText.decision_label()}
+      className="mx-auto flex max-h-[45svh] w-full max-w-xl flex-col gap-3 overflow-y-auto px-4 pt-3 lg:pt-3.5"
+    >
+      <RequestWarnings request={request} />
+      <DecideActions
+        key={request.id}
+        scope={{ workspaceId, postId: post.id }}
+        source={{ request, post, channels }}
+        arrived={arrived}
+        onDecided={onDecided}
+        saveNote={saveNote}
+      />
     </section>
   );
 }

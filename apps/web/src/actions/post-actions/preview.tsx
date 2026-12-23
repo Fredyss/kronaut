@@ -65,13 +65,12 @@ function targetsOf(
   });
 }
 
-export interface PostPreviewProps {
+interface PostPreviewProps {
   readonly workspaceId: string;
   readonly post: Post;
-  readonly stacked?: boolean;
 }
 
-export function PostPreview({ workspaceId, post, stacked = false }: PostPreviewProps) {
+function PostPreview({ workspaceId, post }: PostPreviewProps) {
   const client = useApiClient();
   const channels = useQuery(channelsQuery(client, workspaceId));
   const thumbs = useThumbs(workspaceId, post);
@@ -79,7 +78,7 @@ export function PostPreview({ workspaceId, post, stacked = false }: PostPreviewP
   const empty = <p className="text-muted-foreground text-sm">{m.post_preview_empty()}</p>;
   return (
     <Suspense fallback={null}>
-      <Previews targets={targetsOf(post, channels.data, thumbs)} empty={empty} stacked={stacked} />
+      <Previews targets={targetsOf(post, channels.data, thumbs)} empty={empty} />
     </Suspense>
   );
 }

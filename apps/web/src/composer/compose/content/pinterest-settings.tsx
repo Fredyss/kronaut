@@ -4,6 +4,7 @@ import { useLocale } from '../../../base/locale/context.ts';
 import { providerUi } from '../../../base/providers/ui.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
+import { NetworkTitle } from './network-title.tsx';
 import {
   type BoardOption,
   boardOptions,
@@ -164,8 +165,9 @@ export function PinterestSettings({ state, channel, pending }: PinterestSettings
   const set = (field: string) => (value: string) =>
     state.setSettings(channel.id, withField(settings, field, value === '' ? undefined : value));
   return (
-    <fieldset className="flex flex-col gap-4 rounded-md border bg-card p-4">
-      <legend className="px-1 font-medium text-sm">{providerUi(channel.provider).name()}</legend>
+    <fieldset className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
+      <legend className="sr-only">{providerUi(channel.provider).name()}</legend>
+      <NetworkTitle provider={channel.provider} />
       <BoardField
         value={fields.boardId}
         pending={pending}

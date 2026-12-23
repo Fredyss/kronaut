@@ -56,10 +56,8 @@
   "calendar_next_day": "Next day",
   "calendar_create_post": "Create post",
   "calendar_add_channel": "Add channel",
-  "calendar_sidebar_collapse": "Collapse the sidebar",
-  "calendar_sidebar_expand": "Expand the sidebar",
-  "calendar_layout": "Layout",
-  "calendar_layout_grid": "Grid",
+  "calendar_sidebar_collapse": "Hide the channel list",
+  "calendar_sidebar_expand": "Show the channel list",
   "calendar_new_post_at": "Create post: {when}",
   "calendar_entry_options": "Post options: {text}",
   "calendar_entry_open": "Open",
@@ -283,5 +281,13 @@
     }
   ],
   "calendar_select_max": "At most {max} posts in one link.",
+  "calendar_more_channels": "+{count}",
+  "calendar_waiting": "Waiting",
+  "calendar_waiting_approval": "Waiting for approval",
+  "calendar_approved_unscheduled": "Approved, not scheduled",
+  "calendar_channel_network": "{channel} on {network}",
+  "calendar_channel_state": "{channel}: {state}",
+  "calendar_chip_label_mixed": "{time}, {channels}: {text}",
+  "onboarding_steps": "All steps",
   "calendar_select_clear": "Clear"
 }

@@ -63,6 +63,7 @@ function summary(destinations: ReturnType<typeof destination>[]) {
     updatedAt: '2026-10-01T08:00:00.000Z',
     excerpt: 'Hello calendar',
     mediaCount: 0,
+    thumbnail: null,
     destinations,
   };
 }
@@ -98,7 +99,7 @@ warmUp(async () => {
 });
 
 describe('calendar', () => {
-  it('renders one linked chip per destination and asks for the zoned week', async () => {
+  it('renders one linked card per time a post goes out and asks for the zoned week', async () => {
     const ranges = mount('en', '/?view=week&date=2026-10-14', [
       summary([
         destination('a', 'bluesky', 'scheduled', '2026-10-13T07:30:00.000Z'),
@@ -124,17 +125,41 @@ describe('calendar', () => {
     ]);
     const chips = await screen.findAllByRole('link', { name: /Hello calendar/ });
     expect(chips.map((chip) => chip.getAttribute('aria-label')?.split(',')[0])).toEqual([
-      '14:05 SEČ',
       '15:05 SELČ',
+      '14:05 SEČ',
     ]);
-    const days = screen.getAllByRole('columnheader').map((h) => h.getAttribute('aria-label'));
+    const days = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => within(h).getByRole('link').getAttribute('aria-label'));
     expect(days).toHaveLength(7);
     expect(days[0]).toBe('pondělí 19. října');
-    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toContain('14:00');
     await waitFor(() => expect(ranges.at(-1)?.from).toBe('2026-10-18T22:00:00Z'));
     const range = ranges.at(-1);
     expect(range?.to).toBe('2026-10-25T23:00:00Z');
     expect((Date.parse(range?.to ?? '') - Date.parse(range?.from ?? '')) / 3_600_000).toBe(169);
+  });
+
+  it('puts the destinations that go out together on one card', async () => {
+    mount('en', '/?view=week&date=2026-10-14', [
+      summary([
+        destination('a', 'bluesky', 'scheduled', '2026-10-13T07:30:00.000Z'),
+        destination('b', 'instagram', 'scheduled', '2026-10-13T07:30:00.000Z'),
+        destination('c', 'threads', 'scheduled', '2026-10-13T07:30:00.000Z'),
+      ]),
+    ]);
+    const card = await screen.findByRole('link', { name: /Hello calendar/ });
+    expect(card.getAttribute('aria-label')).toMatch(
+      /^9:30\sAM GMT\+2, Bluesky, Instagram, and Threads, Scheduled: /,
+    );
+    expect(within(card).getByText('+2')).toBeDefined();
+  });
+
+  it('labels the hour rows of a cs day with a 24 h clock', async () => {
+    mount('cs', '/?view=day&date=2026-10-20', [
+      summary([destination('a', 'bluesky', 'scheduled', '2026-10-20T12:05:00.000Z')]),
+    ]);
+    await screen.findByRole('link', { name: /Hello calendar/ });
+    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toContain('14:00');
   });
 
   it('shows the month view overflow with a plural form', async () => {
@@ -231,25 +256,14 @@ function mountMoving(server: ReturnType<typeof fakeServer>) {
   render(<App router={router} queryClient={queryClient} client={client} />);
 }
 
-function cells(prefix: string): HTMLElement[] {
-  return screen
-    .getAllByRole('cell')
-    .filter((cell) => cell.getAttribute('aria-label')?.startsWith(prefix));
+function day(date: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(`[data-day="${date}"]`);
+  if (found === null) throw new Error(`no day ${date}`);
+  return found;
 }
 
-function slot(label: RegExp): HTMLElement {
-  const cell = screen
-    .getAllByRole('cell')
-    .find((c) => label.test(c.getAttribute('aria-label') ?? ''));
-  const target = cell?.querySelector<HTMLElement>('[data-slot]');
-  if (target == null) throw new Error(`no slot ${label}`);
-  return target;
-}
-
-function chipsOn(prefix: string): HTMLElement[] {
-  return cells(prefix).flatMap((cell) =>
-    within(cell).queryAllByRole('link', { name: /Hello calendar/ }),
-  );
+function cardsOn(date: string): HTMLElement[] {
+  return within(day(date)).queryAllByRole('link', { name: /Hello calendar/ });
 }
 
 const MOVABLE = summary([
@@ -267,7 +281,7 @@ describe('calendar moves', () => {
     if (chip === undefined) throw new Error('no chip');
     const dataTransfer = { setData: vi.fn(), effectAllowed: 'all', dropEffect: 'none' };
     fireEvent.dragStart(chip, { dataTransfer });
-    const target = slot(/^Wednesday, October 14 at 9:00/);
+    const target = day('2026-10-14');
     fireEvent.dragOver(target, { dataTransfer });
     fireEvent.drop(target, { dataTransfer });
 
@@ -278,8 +292,8 @@ describe('calendar moves', () => {
       scheduleTz: 'Europe/Bratislava',
     });
     expect(server.calls[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
-    await waitFor(() => expect(chipsOn('Wednesday, October 14')).toHaveLength(2));
-    expect(chipsOn('Tuesday, October 13')).toHaveLength(0);
+    await waitFor(() => expect(cardsOn('2026-10-14')).toHaveLength(1));
+    expect(cardsOn('2026-10-13')).toHaveLength(0);
     release();
   });
 
@@ -296,9 +310,7 @@ describe('calendar moves', () => {
     expect(screen.getByRole('status').textContent).toMatch(
       /^Moved to Oct 14, 2026, 9:30\sAM GMT\+2/,
     );
-    expect(document.activeElement?.closest('td')?.getAttribute('aria-label')).toMatch(
-      /^Wednesday, October 14 at 9:00/,
-    );
+    expect(document.activeElement).toBe(cardsOn('2026-10-14')[0]);
     fireEvent.click(undo);
 
     await waitFor(() => expect(server.calls).toHaveLength(2));
@@ -308,7 +320,7 @@ describe('calendar moves', () => {
       scheduleTz: 'Europe/Bratislava',
     });
     expect(server.calls[1]?.key).not.toBe(server.calls[0]?.key);
-    await waitFor(() => expect(chipsOn('Tuesday, October 13')).toHaveLength(2));
+    await waitFor(() => expect(cardsOn('2026-10-13')).toHaveLength(1));
   });
 
   it('rolls a refused move back and says why in the active language', async () => {
@@ -333,8 +345,8 @@ describe('calendar moves', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(
       'That time has already passed. Pick a later day.',
     );
-    expect(chipsOn('Tuesday, October 13')).toHaveLength(2);
-    expect(chipsOn('Wednesday, October 14')).toHaveLength(0);
+    expect(cardsOn('2026-10-13')).toHaveLength(1);
+    expect(cardsOn('2026-10-14')).toHaveLength(0);
     expect(server.calls).toHaveLength(1);
   });
 });

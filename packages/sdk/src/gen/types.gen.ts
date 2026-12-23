@@ -3197,6 +3197,10 @@ export type MediaGetResponses = {
         id: string;
         kind: 'image' | 'video';
         mime: string | null;
+        /**
+         * A video file the page can play, while its original is kept; null for an image.
+         */
+        playUrl: string | null;
         previewUrl: string | null;
         rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
         sha256: string | null;
@@ -3848,6 +3852,7 @@ export type PostsListData = {
         from?: string;
         to?: string;
         unscheduled?: string;
+        waiting?: string;
         limit?: string;
         tag?: string;
         brand?: string;
@@ -3871,6 +3876,14 @@ export type PostsListResponses = {
      */
     200: {
         items: Array<{
+            /**
+             * The approval request the post still waits on: open, or approved while nothing of the post is scheduled yet and nothing changed since. scheduleLocal and scheduleTz are the time it asks for, null when it asks for none. null when the post has no such request.
+             */
+            approvalRequest: {
+                scheduleLocal: string | null;
+                scheduleTz: string | null;
+                state: 'open' | 'approved';
+            } | null;
             destinations: Array<{
                 accountId: string;
                 id: string;
@@ -3895,6 +3908,11 @@ export type PostsListResponses = {
                 id: string;
                 name: string;
             }>;
+            thumbnail: {
+                durationMs: number | null;
+                kind: 'image' | 'video';
+                url: string;
+            } | null;
             title: string | null;
             updatedAt: string;
             version: number;
@@ -6430,7 +6448,6 @@ export type RssFeedsCreateResponses = {
         state: 'active' | 'paused';
         template: string;
         updatedAt: string;
-        url: string;
     };
 };
 
@@ -6512,7 +6529,6 @@ export type RssFeedsUpdateResponses = {
         state: 'active' | 'paused';
         template: string;
         updatedAt: string;
-        url: string;
     };
 };
 

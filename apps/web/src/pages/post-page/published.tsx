@@ -1,7 +1,7 @@
 import { Button, buttonVariants } from '@kronaut/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { lazy, type ReactNode, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
@@ -10,7 +10,6 @@ import { canDelete, canDuplicate } from '../../records/posts/permissions.ts';
 import type { Post } from '../../records/posts/queries.ts';
 
 const load = () => import('../../actions/post-actions/entry-actions.tsx');
-const PostPreview = lazy(() => load().then((module) => ({ default: module.PostPreview })));
 const DeleteDialog = lazy(() => load().then((module) => ({ default: module.DeleteDialog })));
 
 const SETTLED: ReadonlySet<string> = new Set(['published', 'unconfirmed']);
@@ -23,8 +22,6 @@ interface PublishedProps {
   readonly workspaceId: string;
   readonly post: Post;
   readonly role: string;
-  readonly time: string;
-  readonly content: ReactNode;
 }
 
 function useDuplicate(workspaceId: string, postId: string) {
@@ -49,48 +46,39 @@ function useDuplicate(workspaceId: string, postId: string) {
   return { pending, run: () => void run() };
 }
 
-export function PublishedView({ workspaceId, post, role, time, content }: PublishedProps) {
+export function PublishedActions({ workspaceId, post, role }: PublishedProps) {
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
   const duplicate = useDuplicate(workspaceId, post.id);
   const stats = useMetricsRows(workspaceId, post, ANALYTICS_ROLES.has(role)).length > 0;
   return (
-    <>
-      <div className="grid gap-4 md:grid-cols-2 md:items-start">
-        <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">{content}</article>
-        <Suspense fallback={null}>
-          <PostPreview workspaceId={workspaceId} post={post} stacked />
-        </Suspense>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-auto text-muted-foreground text-sm">{time}</span>
-        {stats ? (
-          <Link
-            to="/posts/$postId"
-            params={{ postId: post.id }}
-            hash={ANALYTICS_ID}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          >
-            {m.post_action_stats()}
-          </Link>
-        ) : null}
-        {canDuplicate(role) ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={duplicate.pending}
-            onClick={duplicate.run}
-          >
-            {m.post_action_duplicate()}
-          </Button>
-        ) : null}
-        {canDelete(role, post.destinations) ? (
-          <Button type="button" variant="outline" size="sm" onClick={() => setDeleting(true)}>
-            {m.post_action_delete()}
-          </Button>
-        ) : null}
-      </div>
+    <div className="flex flex-wrap items-center gap-2 empty:hidden">
+      {stats ? (
+        <Link
+          to="/posts/$postId"
+          params={{ postId: post.id }}
+          hash={ANALYTICS_ID}
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          {m.post_action_stats()}
+        </Link>
+      ) : null}
+      {canDuplicate(role) ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={duplicate.pending}
+          onClick={duplicate.run}
+        >
+          {m.post_action_duplicate()}
+        </Button>
+      ) : null}
+      {canDelete(role, post.destinations) ? (
+        <Button type="button" variant="outline" size="sm" onClick={() => setDeleting(true)}>
+          {m.post_action_delete()}
+        </Button>
+      ) : null}
       {deleting ? (
         <Suspense fallback={null}>
           <DeleteDialog
@@ -101,6 +89,6 @@ export function PublishedView({ workspaceId, post, role, time, content }: Publis
           />
         </Suspense>
       ) : null}
-    </>
+    </div>
   );
 }

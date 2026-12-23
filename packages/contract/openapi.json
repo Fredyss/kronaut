@@ -10465,6 +10465,7 @@
         ]
       },
       "get": {
+        "description": "previewUrl is a signed URL of the image, or of a video's poster; playUrl is one of the video file. Both are valid for an hour.",
         "operationId": "media.get",
         "parameters": [
           {
@@ -10580,6 +10581,18 @@
                         "null"
                       ]
                     },
+                    "playUrl": {
+                      "anyOf": [
+                        {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "A video file the page can play, while its original is kept; null for an image."
+                    },
                     "previewUrl": {
                       "anyOf": [
                         {
@@ -10659,7 +10672,8 @@
                     "createdAt",
                     "rejectedReason",
                     "duplicateOf",
-                    "previewUrl"
+                    "previewUrl",
+                    "playUrl"
                   ],
                   "type": "object"
                 }
@@ -13202,7 +13216,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts": {
       "get": {
-        "description": "Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most 500 posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default 50). With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine.",
+        "description": "Either the posts with a destination scheduled in [from, to) (ISO instants, at most 42 days apart; at most 500 posts), or with unscheduled=true the posts with no scheduled destination, newest first (limit 1–100, default 50). With waiting=true and no range, the posts with an open approval request, soonest time asked for first and those that ask for none last (same limit); waiting=for_me keeps only those the signed-in member can still decide, so it is empty for a key. With waiting=true, a range also holds the posts whose approvalRequest, open or approved but not scheduled, asks for a time in it: their destinations have no scheduledAt yet. With tag, only the posts that have that tag; an unknown tag gives an empty list. With brand, only the posts with a destination on a channel of that brand, or with none on a channel without a brand; an unknown brand gives an empty list. With group, only the posts with a non-canceled destination on a channel that is in that group now; an unknown group gives an empty list, and a key without groups:read gets 403. Filters combine. thumbnail is the first media of the main text for a member who may read the media library, else null; its url is signed and works for 30 to 60 minutes.",
         "operationId": "posts.list",
         "parameters": [
           {
@@ -13232,6 +13246,14 @@
           {
             "in": "query",
             "name": "unscheduled",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "waiting",
             "required": false,
             "schema": {
               "type": "string"
@@ -13281,6 +13303,49 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "approvalRequest": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "scheduleLocal": {
+                                    "anyOf": [
+                                      {
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "scheduleTz": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "state": {
+                                    "enum": [
+                                      "open",
+                                      "approved"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "state",
+                                  "scheduleLocal",
+                                  "scheduleTz"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The approval request the post still waits on: open, or approved while nothing of the post is scheduled yet and nothing changed since. scheduleLocal and scheduleTz are the time it asks for, null when it asks for none. null when the post has no such request."
+                          },
                           "destinations": {
                             "items": {
                               "additionalProperties": false,
@@ -13456,6 +13521,47 @@
                             },
                             "type": "array"
                           },
+                          "thumbnail": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "durationMs": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "image",
+                                      "video"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "url": {
+                                    "format": "uri",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "url",
+                                  "durationMs"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -13485,6 +13591,8 @@
                           "updatedAt",
                           "excerpt",
                           "mediaCount",
+                          "thumbnail",
+                          "approvalRequest",
                           "destinations"
                         ],
                         "type": "object"
@@ -24943,7 +25051,7 @@
         ]
       },
       "post": {
-        "description": "Each new item of an RSS 2.0 or Atom feed becomes a post on the feed's channels: the next free queue slot in queue mode, a draft in draft mode. The caller becomes the owner, re-authorized on every item. The URL is an `https` link of up to 2048 characters without credentials (422 url_invalid); the name has 1–100 characters (422 name_invalid); the template is plain text of up to 1000 characters with {title}, {link} and {summary} (422 template_invalid). Every channel must be able to post text alone or text with one image (422 channel_unsupported) and, in queue mode, have queue slots (422 queue_empty). A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. The template defaults to \"{title} {link}\". At most 20 feeds per workspace (409 rss_feed_limit). Owners and admins only.",
+        "description": "Each new item of an RSS 2.0 or Atom feed becomes a post on the feed's channels: the next free queue slot in queue mode, a draft in draft mode. The caller becomes the owner, re-authorized on every item. The URL is an `https` link of up to 2048 characters without credentials (422 url_invalid); the name has 1–100 characters (422 name_invalid); the template is plain text of up to 1000 characters with {title}, {link} and {summary} (422 template_invalid). Every channel must be able to post text alone or text with one image (422 channel_unsupported) and, in queue mode, have queue slots (422 queue_empty). A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. The response leaves out the URL, which can hold a token, because it is kept for replays; `rss_feeds.list` returns it. The template defaults to \"{title} {link}\". At most 20 feeds per workspace (409 rss_feed_limit). Owners and admins only.",
         "operationId": "rss_feeds.create",
         "parameters": [
           {
@@ -25097,14 +25205,10 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
-                    },
-                    "url": {
-                      "type": "string"
                     }
                   },
                   "required": [
                     "id",
-                    "url",
                     "name",
                     "channelIds",
                     "mode",
@@ -25210,7 +25314,7 @@
         ]
       },
       "patch": {
-        "description": "The fields follow the same rules as when adding a feed; the caller becomes the owner. A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. `paused` pauses or resumes the feed; a resumed feed posts what it missed, at most 5 items per check. Owners and admins only.",
+        "description": "The fields follow the same rules as when adding a feed; the caller becomes the owner. A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. `paused` pauses or resumes the feed; a resumed feed posts what it missed, at most 5 items per check. The response leaves out the URL, which can hold a token, because it is kept for replays; `rss_feeds.list` returns it. Owners and admins only.",
         "operationId": "rss_feeds.update",
         "parameters": [
           {
@@ -25369,14 +25473,10 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                       "type": "string"
-                    },
-                    "url": {
-                      "type": "string"
                     }
                   },
                   "required": [
                     "id",
-                    "url",
                     "name",
                     "channelIds",
                     "mode",

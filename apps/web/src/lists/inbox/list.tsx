@@ -11,8 +11,10 @@ import { InboxRow } from './row.tsx';
 
 function Empty() {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-12 text-center">
-      <h2 className="font-medium text-lg">{inboxText.inbox_empty_title()}</h2>
+    <div className="flex flex-col items-center gap-2 px-6 py-24 text-center">
+      <h2 className="font-semibold text-[1.375rem] tracking-tight">
+        {inboxText.inbox_empty_title()}
+      </h2>
       <p className="text-muted-foreground text-sm">{inboxText.inbox_empty_body()}</p>
     </div>
   );
@@ -43,11 +45,11 @@ export function InboxList({ workspaceId, filter }: InboxListProps) {
   return (
     <>
       {truncated ? (
-        <p className="rounded-md border bg-card px-3 py-2 text-sm">
+        <p className="text-muted-foreground text-sm">
           {inboxText.inbox_truncated({ shown: items.length, total })}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col">
         {items.map((item) => (
           <InboxRow
             key={item.destinationId}

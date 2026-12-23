@@ -51,7 +51,7 @@ export function postsRangeQuery(
   { from, to }: DayRange,
   filter: PostFilter = {},
 ) {
-  const query = { from, to, ...keptFilter(filter) };
+  const query = { from, to, waiting: 'true', ...keptFilter(filter) };
   return queryOptions({
     queryKey: [...postsKey(workspaceId), 'range', from, to, filter.tag, filter.brand, filter.group],
     queryFn: async () => (await postsList({ client, path: { workspaceId }, query })).data,

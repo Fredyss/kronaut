@@ -51,6 +51,21 @@ export function movableBy(role: string, post: PostSummary): post is MovablePost 
   );
 }
 
+interface Placed {
+  readonly post: PostSummary;
+  readonly destinations: readonly PostSummary['destinations'][number][];
+  readonly at: string;
+}
+
+// The post's own time can be the one asked for another channel, so a card moves from the time it stands at.
+export function movable(role: string, { post, destinations, at }: Placed): MovablePost | null {
+  if (!movableBy(role, post) || !destinations.some((d) => d.state === 'scheduled')) return null;
+  const shown = Temporal.Instant.from(at);
+  if (shown.equals(instantOf(post))) return post;
+  const local = shown.toZonedDateTimeISO(post.scheduleTz).toPlainDateTime().toString();
+  return { ...post, scheduleLocal: local };
+}
+
 export function dayDelta(from: string, to: string): number {
   return Temporal.PlainDate.from(from).until(Temporal.PlainDate.from(to)).days;
 }

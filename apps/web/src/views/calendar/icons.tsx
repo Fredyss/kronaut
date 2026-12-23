@@ -32,26 +32,9 @@ export function Plus() {
   );
 }
 
-export function GridIcon() {
-  return (
-    <Icon>
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
-    </Icon>
-  );
-}
-
-export function ListIcon() {
-  return (
-    <Icon>
-      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-    </Icon>
-  );
-}
-
 export function MoreIcon() {
   return (
-    <Icon className="size-3.5">
+    <Icon className="size-4">
       <circle cx="5" cy="12" r="1" />
       <circle cx="12" cy="12" r="1" />
       <circle cx="19" cy="12" r="1" />
