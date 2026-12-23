@@ -11,17 +11,22 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../base/http/request.ts';
-import { recordEvent, requireSession } from './events.ts';
+import { recordEvent, requireSession, underLock } from './events.ts';
 import { verifyPassword } from './password.ts';
 import { SESSION_INVALID } from './profile.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
+import { type LockedAccount, lockAccount } from './second-factor/account.ts';
+import { clearWrongCodes, countWrongCode } from './second-factor/attempts.ts';
+import { CODE_MAX_LENGTH, useCode } from './second-factor/codes.ts';
 import { revokeSession } from './session.ts';
 
 export const REAUTH_MAX_FAILURES = 5;
 
 const WRONG_PASSWORD = 'The password is incorrect.';
-export const LOCKED_OUT = 'Too many incorrect passwords: sign in again.';
-const TWO_FACTOR = 'Confirming a session is not available for accounts with two-factor sign-in.';
+export const LOCKED_OUT = 'Too many failed attempts: sign in again.';
+const WRONG_PASSWORD_OR_CODE = 'The password or the code is incorrect.';
+
+export const SessionCode = z.string().max(CODE_MAX_LENGTH).optional();
 
 const reauthenticateRoute = defineRoute({
   id: 'auth.reauthenticate',
@@ -29,18 +34,19 @@ const reauthenticateRoute = defineRoute({
   path: '/v1/auth/reauthenticate',
   auth: 'session',
   action: SELF_ACTION,
-  body: z.object({ password: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH) }),
+  body: z.object({
+    password: z.string().min(1).max(LOGIN_PASSWORD_MAX_LENGTH),
+    code: SessionCode,
+  }),
   response: z.object({ reauthenticatedAt: z.iso.datetime() }),
   idempotency: false,
   summary: 'Confirm the password for the current session',
   description:
-    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. The session token stays the same. Five wrong passwords since the last confirmation revoke the session.",
+    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session.",
   tags: ['auth'],
 });
 
-type Failure = 'invalid_credentials' | 'two_factor_unavailable';
-
-export type FailureReason = Failure | 'password_change';
+type FailureReason = 'invalid_credentials' | 'password_change' | 'invalid_code';
 
 export function actorOf(session: SessionInfo): Actor {
   return { kind: 'user', id: session.userId };
@@ -62,7 +68,7 @@ async function failuresSinceReauth(trx: TenantDb, session: SessionInfo): Promise
 
 type Outcome =
   | { readonly kind: 'confirmed'; readonly at: Date }
-  | { readonly kind: 'refused'; readonly reason: Failure; readonly revoked: boolean };
+  | { readonly kind: 'refused'; readonly message: string; readonly revoked: boolean };
 
 export async function recordFailure(
   trx: TenantDb,
@@ -94,77 +100,94 @@ export async function markReauthenticated(
   return row.reauthenticated_at;
 }
 
-async function confirm(trx: TenantDb, ctx: RequestContext, session: SessionInfo): Promise<Date> {
+async function confirm(
+  trx: TenantDb,
+  ctx: RequestContext,
+  session: SessionInfo,
+  method: 'password' | 'totp',
+): Promise<Date> {
   const at = await markReauthenticated(trx, session.sessionId, ctx.now);
   await recordEvent(trx, ctx, {
     kind: 'auth.reauthenticated',
     userId: session.userId,
-    detail: { method: 'password' },
+    detail: { method },
   });
   return at;
 }
 
-export interface CurrentPassword {
-  readonly failure: Failure | null;
-  readonly stored: string | null;
-}
-
-export async function verifyCurrentPassword(
-  trx: TenantDb,
-  session: SessionInfo,
-  password: string,
-): Promise<CurrentPassword> {
-  const account = await trx
-    .selectFrom('users')
-    .select('password_hash')
-    .select(sql<boolean>`totp_secret_ciphertext is not null`.as('totp_enabled'))
-    .where('id', '=', session.userId)
-    .where('erased_at', 'is', null)
-    .executeTakeFirst();
-  const stored = account?.password_hash ?? null;
-  if (account?.totp_enabled === true) return { failure: 'two_factor_unavailable', stored };
-  const verified = await verifyPassword(stored, password);
-  return { failure: verified ? null : 'invalid_credentials', stored };
-}
-
-export async function lockSession(trx: TenantDb, session: SessionInfo): Promise<void> {
-  // Holding the session row serialises attempts, so parallel guesses cannot outrun the lockout.
+// Holding both rows serialises attempts, so parallel guesses cannot outrun the lockout.
+export async function lockForSession(trx: TenantDb, session: SessionInfo): Promise<LockedAccount> {
+  const account = await lockAccount(trx, session.userId);
   const locked = await trx
     .selectFrom('sessions')
     .select('id')
     .where('id', '=', session.sessionId)
     .forUpdate()
     .executeTakeFirst();
-  if (locked === undefined) throw new HttpError('unauthenticated', SESSION_INVALID);
+  if (account === null || locked === undefined) {
+    throw new HttpError('unauthenticated', SESSION_INVALID);
+  }
+  return account;
+}
+
+export interface Proof {
+  readonly password: string;
+  readonly code: string | undefined;
+}
+
+export async function verifyProof(
+  trx: TenantDb,
+  ctx: RequestContext,
+  deps: AuthDeps,
+  { account, proof }: { readonly account: LockedAccount; readonly proof: Proof },
+): Promise<'password' | 'code' | null> {
+  if (!(await verifyPassword(account.passwordHash, proof.password))) return 'password';
+  if (account.seed === null) return null;
+  if (account.counts.totp.off || proof.code === undefined || proof.code === '') return 'code';
+  const key = deps.keys.loginAttempt;
+  const typed = { kind: 'totp', code: proof.code } as const;
+  if (await useCode(trx, ctx, deps, { account, typed })) {
+    await clearWrongCodes(trx, key, account.userId, ['totp']);
+    return null;
+  }
+  await countWrongCode(trx, ctx, key, { account, kind: 'totp' });
+  return 'code';
+}
+
+export function wrongProof(account: LockedAccount): string {
+  return account.seed === null ? WRONG_PASSWORD : WRONG_PASSWORD_OR_CODE;
 }
 
 async function attempt(
   deps: AuthDeps,
-  ctx: RequestContext,
+  arrived: RequestContext,
   session: SessionInfo,
-  password: string,
+  proof: Proof,
 ): Promise<Outcome> {
   return await deps.db.withActor(actorOf(session), async (trx) => {
-    await lockSession(trx, session);
-    const { failure: reason } = await verifyCurrentPassword(trx, session, password);
-    if (reason === null) return { kind: 'confirmed', at: await confirm(trx, ctx, session) };
-    return { kind: 'refused', reason, revoked: await recordFailure(trx, ctx, session, reason) };
+    const account = await lockForSession(trx, session);
+    const ctx = underLock(deps, arrived);
+    const failure = await verifyProof(trx, ctx, deps, { account, proof });
+    if (failure === null) {
+      const method = account.seed === null ? 'password' : 'totp';
+      return { kind: 'confirmed', at: await confirm(trx, ctx, session, method) };
+    }
+    const reason = failure === 'code' ? 'invalid_code' : 'invalid_credentials';
+    const revoked = await recordFailure(trx, ctx, session, reason);
+    return { kind: 'refused', message: wrongProof(account), revoked };
   });
-}
-
-function refusal({ reason, revoked }: Extract<Outcome, { kind: 'refused' }>): HttpError {
-  if (revoked) return new HttpError('unauthenticated', LOCKED_OUT);
-  return new HttpError(
-    'unauthenticated',
-    reason === 'invalid_credentials' ? WRONG_PASSWORD : TWO_FACTOR,
-  );
 }
 
 export function reauthRoutes(deps: AuthDeps): BoundRoute[] {
   return [
     bindRoute(reauthenticateRoute, async ({ body }, ctx) => {
-      const outcome = await attempt(deps, ctx, requireSession(ctx), body.password);
-      if (outcome.kind === 'refused') throw refusal(outcome);
+      const outcome = await attempt(deps, ctx, requireSession(ctx), {
+        password: body.password,
+        code: body.code,
+      });
+      if (outcome.kind === 'refused') {
+        throw new HttpError('unauthenticated', outcome.revoked ? LOCKED_OUT : outcome.message);
+      }
       return { body: { reauthenticatedAt: outcome.at.toISOString() } };
     }),
   ];

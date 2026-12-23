@@ -1,6 +1,6 @@
-import * as cs from '@kronaut/i18n/messages/cs';
-import * as en from '@kronaut/i18n/messages/en';
-import * as sk from '@kronaut/i18n/messages/sk';
+import * as cs from '@kronaut/i18n/mail/messages/cs';
+import * as en from '@kronaut/i18n/mail/messages/en';
+import * as sk from '@kronaut/i18n/mail/messages/sk';
 
 const CATALOGS = { en, sk, cs } as const;
 type Locale = keyof typeof CATALOGS;

@@ -68,7 +68,6 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
   const url = new URL(request.url);
   // A tool's in-process route call comes from a request that already passed Access, possibly exempted.
   if (arrival.via === undefined) await checkAccess(deps, request, url, logger);
-  const now = deps.clock();
   const matched = kernel.route(request.method, url.pathname);
   if (matched.kind === 'not_found') {
     const page = serveWeb(kernel, request, requestId);
@@ -85,6 +84,8 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
   if (matched.kind === 'method_not_allowed') {
     return methodNotAllowed(kernel, matched.allow, requestId);
   }
+  // Read after the body, which a client can hold back for minutes.
+  const now = deps.clock();
   const ip = clientIp(request, arrival.socket, deps.trustCloudflareIp === true);
   const inbound: Inbound = {
     request,

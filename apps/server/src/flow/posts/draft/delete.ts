@@ -56,7 +56,7 @@ export function deleteRoutes(): BoundRoute[] {
             pending.map((row) => ({ row, reason: 'user_canceled' })),
           );
         }
-        await closeRequest(
+        const approvalRequestId = await closeRequest(
           trx,
           workspaceId,
           { postId },
@@ -65,7 +65,13 @@ export function deleteRoutes(): BoundRoute[] {
         const postVersion = await bumpPost(trx, workspaceId, postId, {
           deleted_at: sql<Date>`now()`,
         });
-        await writePostAudit(trx, { ctx, post, action: 'post.deleted', postVersion });
+        await writePostAudit(trx, {
+          ctx,
+          post,
+          action: 'post.deleted',
+          postVersion,
+          approvalRequestId,
+        });
       });
       return { body: undefined };
     }),

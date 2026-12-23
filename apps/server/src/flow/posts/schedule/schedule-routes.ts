@@ -45,6 +45,7 @@ export function scheduleRoutes(deps: PostRouteDeps): BoundRoute[] {
           locked,
           permission,
           via: ctx.via,
+          requestId: ctx.requestId,
           body,
         };
         await scheduleLocked(trx, run, rows);
