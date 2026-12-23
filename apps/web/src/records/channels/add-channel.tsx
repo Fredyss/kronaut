@@ -1,6 +1,7 @@
-import { Button, cn, trapTab } from '@kronaut/ui';
+import { Button, trapTab } from '@kronaut/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { m } from '../../base/locale/i18n.ts';
+import { ProviderIcon } from '../../base/providers/icon.tsx';
 import { knownProviders, providerUi } from '../../base/providers/ui.ts';
 import { Icon } from '../../base/ui/icon.tsx';
 import { ChatConnectForm } from './chat-connect.tsx';
@@ -44,18 +45,9 @@ function Tile({ provider, available, chat, pending, onPick }: TileProps) {
         aria-label={m.channels_connect_button({ name })}
         aria-describedby={available ? undefined : noteId}
         onClick={() => onPick(provider)}
-        className="flex w-full flex-1 flex-col items-center gap-2 rounded-xl border p-4 text-center text-sm transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+        className="flex w-full flex-1 flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center text-sm transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'grid size-10 place-items-center rounded-full font-semibold',
-            ui.badge,
-            ui.badge === 'bg-foreground' ? 'text-background' : 'text-white',
-          )}
-        >
-          {name.slice(0, 1)}
-        </span>
+        <ProviderIcon provider={provider} className="size-7" />
         <span className="font-medium">{name}</span>
         {available ? null : (
           <span id={noteId} className="text-muted-foreground text-xs">
@@ -175,7 +167,7 @@ export function AddChannelDialog(props: AddChannelProps) {
         aria-describedby={bodyId}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="flex max-h-full w-full max-w-2xl flex-col gap-5 overflow-y-auto rounded-2xl border bg-background p-6 shadow-lg outline-none"
+        className="flex max-h-full w-full max-w-2xl flex-col gap-5 overflow-y-auto rounded-2xl border bg-card p-6 shadow-lg outline-none"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">

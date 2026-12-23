@@ -17,9 +17,9 @@ export function Switch({ checked, onCheckedChange, className, ...props }: Switch
       data-state={state}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent p-0.5 shadow-xs outline-none transition-colors',
+        'inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-transparent p-0.5 outline-none transition-colors',
         'bg-input data-[state=checked]:bg-primary dark:bg-input/80 dark:data-[state=checked]:bg-primary',
-        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
@@ -27,7 +27,7 @@ export function Switch({ checked, onCheckedChange, className, ...props }: Switch
     >
       <span
         data-state={state}
-        className="pointer-events-none block size-3.5 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-4 dark:bg-foreground dark:data-[state=checked]:bg-primary-foreground"
+        className="pointer-events-none block size-3.5 rounded-full bg-background transition-transform data-[state=checked]:translate-x-4 dark:bg-foreground dark:data-[state=checked]:bg-primary-foreground"
       />
     </button>
   );

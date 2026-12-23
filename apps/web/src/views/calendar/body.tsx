@@ -133,7 +133,7 @@ function CalendarContent({
   return (
     <>
       {posts.data.truncated ? (
-        <p role="status" className="rounded-md border px-3 py-2 text-sm">
+        <p role="status" className="rounded-md border bg-card px-3 py-2 text-sm">
           {calendarText.calendar_truncated()}
         </p>
       ) : null}

@@ -21,7 +21,7 @@ export function PasswordDialog({ pending, error, onConfirm, onClose }: PasswordD
     return () => opener?.focus();
   }, []);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div
         role="dialog"
         aria-modal="true"
@@ -31,7 +31,7 @@ export function PasswordDialog({ pending, error, onConfirm, onClose }: PasswordD
           if (event.key === 'Escape') onClose();
           trapTab(event);
         }}
-        className="flex w-full max-w-sm flex-col gap-4 rounded-xl border bg-background p-5 shadow-lg"
+        className="flex w-full max-w-sm flex-col gap-4 rounded-xl border bg-card p-5 shadow-lg"
       >
         <h2 id={titleId} className="font-medium text-lg">
           {m.approval_reauth_title()}

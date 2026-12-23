@@ -37,7 +37,7 @@ export function NameField({ name: current, label, maxLength, onRename }: NameFie
       onChange={(event) => setName(event.currentTarget.value)}
       onBlur={commit}
       onKeyDown={onKeyDown}
-      className="h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+      className="h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
     />
   );
 }

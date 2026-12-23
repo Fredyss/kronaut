@@ -28,7 +28,7 @@ export function ImageRow({
   const aiHintId = useId();
   const position = index + 1;
   return (
-    <li className="flex flex-wrap items-start gap-3 rounded-lg border p-3">
+    <li className="flex flex-wrap items-start gap-3 rounded-lg border bg-card p-3">
       {image.thumb === null ? (
         <div className="flex size-24 items-center justify-center rounded-md bg-muted text-muted-foreground text-xs">
           {composeText.compose_image_position({ position })}
@@ -49,7 +49,7 @@ export function ImageRow({
           disabled={disabled}
           rows={2}
           onChange={(event) => onAlt(event.currentTarget.value)}
-          className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring"
+          className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
         />
         <p className="text-muted-foreground text-xs">
           {composeText.compose_alt_text_hint({ count: MAX_ALT_TEXT })}
