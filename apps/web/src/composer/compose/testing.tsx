@@ -230,6 +230,8 @@ export function warmComposer(): void {
       await screen.findByLabelText('Text', {}, COLD);
       fireEvent.click(await screen.findByRole('checkbox', { name: /Ada on Bluesky/ }, COLD));
       await screen.findByRole('article', { name: 'Ada on Bluesky' }, COLD);
+      await screen.findByText(/^Bluesky 0\//, {}, COLD);
+      await screen.findByRole('combobox', { name: 'Add a tag' }, COLD);
     },
     async () => {
       mount(undefined, '/posts/post_1');
