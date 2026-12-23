@@ -273,6 +273,8 @@
   "calendar_share_comment": "Může komentovat",
   "calendar_share_decide": "Může schválit nebo zamítnout",
   "calendar_share_decide_hint": "Vyžaduje vaše právo tyto příspěvky schvalovat. Potvrdí to kódem, který mu pošleme e-mailem, a jeho schválení se počítá jako vaše.",
+  "calendar_share_decide_off": "Pravidla schvalování nedovolují rozhodovat přes odkaz k posouzení, takže nebude moct schvalovat ani zamítat. Vlastník nebo správce to zapne v Nastavení, část Schvalování.",
+  "calendar_share_decide_some": "Některá pravidla schvalování v tomto prostoru nedovolují rozhodovat přes odkaz k posouzení. Příspěvky, na které se vztahují, nebude moct schválit ani zamítnout.",
   "calendar_share_language": "Jazyk jeho stránky",
   "calendar_share_expiry": "Odkaz platí do",
   "calendar_share_expiry_hint": "Nejvýše 90 dní ode dneška.",

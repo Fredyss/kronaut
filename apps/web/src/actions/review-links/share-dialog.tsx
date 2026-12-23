@@ -1,6 +1,8 @@
 import { Button, Modal, SecretDialog } from '@kronaut/ui';
+import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, useId, useState } from 'react';
 import { Temporal } from 'temporal-polyfill';
+import { useApiClient } from '../../base/api/client.ts';
 import {
   detailCodes,
   errorCode,
@@ -13,6 +15,7 @@ import { browserTimeZone } from '../../base/locale/browser.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
+import { approvalPolicyQuery, reviewerApprovals } from '../../records/approval-policy/queries.ts';
 import { PasswordDialog } from '../../records/auth/password-dialog.tsx';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
 import { type FieldErrors, problemText, ShareFields } from './share-fields.tsx';
@@ -184,6 +187,7 @@ function MadeDialog({ made, onClose }: { readonly made: Made; onClose(): void })
 
 export function ShareDialog({ workspaceId, postIds, onClose, onShared }: ShareDialogProps) {
   const titleId = useId();
+  const policy = useQuery(approvalPolicyQuery(useApiClient(), workspaceId)).data;
   const [made, setMade] = useState<Made | null>(null);
   const form = useShareForm(workspaceId, postIds, (link) => {
     setMade(link);
@@ -206,6 +210,7 @@ export function ShareDialog({ workspaceId, postIds, onClose, onShared }: ShareDi
         </p>
         <fieldset disabled={form.pending} className="contents">
           <ShareFields
+            approvals={policy === undefined ? undefined : reviewerApprovals(policy)}
             draft={form.draft}
             errors={form.errors}
             bounds={form.bounds}

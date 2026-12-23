@@ -4,9 +4,11 @@ import * as z from 'zod';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { linkFacts } from '../../../infrastructure/review-link/facts.ts';
 import { consentSchemaOf } from '../../../policy/approval-policy/consent/consent-settings.ts';
+import { postPolicies } from '../../../policy/approval-policy/policy.ts';
 import {
   isCreatorVote,
   linkVoteCounts,
+  reviewersAllowed,
 } from '../../../policy/approval-policy/reviewer-vote/reviewer-vote.ts';
 import {
   loadRequestTexts,
@@ -20,6 +22,11 @@ export const ReviewRequestSchema = z.object({
   requestId: z.string(),
   note: z.string().nullable(),
   destinationIds: z.array(z.string()),
+  policyAllows: z
+    .boolean()
+    .describe(
+      'Whether the approval policy lets a reviewer decide this request: it has to allow it now and have allowed it when the request was opened (ADR-0090).',
+    ),
   needsConsent: z
     .boolean()
     .describe(
@@ -41,7 +48,7 @@ type ReviewRequest = z.input<typeof ReviewRequestSchema>;
 function openRequests(trx: TenantDb, workspaceId: string, postIds: readonly string[]) {
   return trx
     .selectFrom('approval_requests')
-    .select(['id', 'post_id', 'note'])
+    .select(['id', 'post_id', 'note', 'policy_snapshot'])
     .where('workspace_id', '=', workspaceId)
     .where('post_id', 'in', postIds)
     .where('state', '=', 'open')
@@ -114,11 +121,17 @@ export async function loadOpenRequests(
   const ids = requests.map((request) => request.id);
   const destinations = await requestDestinations(trx, voter.workspaceId, ids);
   const votes = await decisions(trx, voter, ids);
+  const policies = await postPolicies(
+    trx,
+    voter.workspaceId,
+    requests.map((request) => request.post_id),
+  );
   const texts = await loadRequestTexts(trx, voter.workspaceId, ids);
   return new Map(
     requests.map((request) => {
       const own = destinations.filter((d) => d.request_id === request.id);
       const read = texts.get(request.id);
+      const policy = policies.get(request.post_id);
       const cast = votes.filter((row) => row.request_id === request.id);
       return [
         request.post_id,
@@ -126,6 +139,7 @@ export async function loadOpenRequests(
           requestId: encodePublicId('approvalRequest', request.id),
           note: request.note,
           destinationIds: own.map((d) => encodePublicId('destination', d.id)),
+          policyAllows: policy !== undefined && reviewersAllowed(policy, request.policy_snapshot),
           needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
           creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
           yourDecision: yourDecision(cast, voter),

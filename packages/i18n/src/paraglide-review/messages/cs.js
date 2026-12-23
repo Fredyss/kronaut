@@ -48,6 +48,7 @@
 /** @typedef {{}} Review_No_TextInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
+/** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
 /** @typedef {{}} Review_RejectInputs */
 /** @typedef {{}} Review_ReplyInputs */
@@ -263,6 +264,10 @@ export const review_open_failed = /** @type {(inputs: Review_Open_FailedInputs) 
 
 export const review_opening = /** @type {(inputs: Review_OpeningInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Otevíráme váš odkaz k posouzení…`)
+};
+
+export const review_policy_off = /** @type {(inputs: Review_Policy_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tým pro tento příspěvek nezapnul schvalování přes odkaz, takže ho tady nemůžete schválit ani zamítnout.`)
 };
 
 export const review_post_count = /** @type {(inputs: Review_Post_CountInputs) => LocalizedString} */ (i) => {

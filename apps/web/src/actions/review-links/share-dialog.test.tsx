@@ -48,13 +48,31 @@ function made(invited: boolean): Response {
   );
 }
 
-function mount(respond?: Respond) {
+const RULES = {
+  mode: 'required',
+  requiredApprovals: 1,
+  allowSelfApproval: false,
+  allowReviewerLinks: true,
+  rescheduleToleranceMin: 0,
+};
+
+function policyAnswer(workspace: boolean, brand = workspace): Response {
+  const override = { ...RULES, brandId: 'brand_1', version: 1, updatedAt: '2026-12-14T00:00:00Z' };
+  return Response.json({
+    workspace: null,
+    brands: [{ ...override, allowReviewerLinks: brand }],
+    effective: { ...RULES, allowReviewerLinks: workspace },
+  });
+}
+
+function mount(respond?: Respond, policy: () => Response = () => policyAnswer(true)) {
   const sent: Sent[] = [];
   let attempt = 0;
   const onShared = vi.fn();
   const fetch = async (raw: Request | URL | string) => {
     const request = raw as Request;
     const path = new URL(request.url).pathname;
+    if (path.endsWith('/approval-policy')) return policy();
     if (request.method === 'GET') return Response.json({ items: [] });
     const text = await request.clone().text();
     const entry = { path, body: text === '' ? null : JSON.parse(text) };
@@ -140,6 +158,28 @@ describe('share for review', () => {
     const message = await within(dialog()).findByText(/can't send email/);
     const box = within(dialog()).getByLabelText('They can approve or reject');
     expect(box.getAttribute('aria-describedby')?.split(' ')).toContain(message.id);
+  });
+
+  it.each([
+    [
+      'off everywhere',
+      () => policyAnswer(false),
+      /An owner or admin can turn it on under Settings/,
+    ],
+    ['off for a brand', () => policyAnswer(true, false), /Some approval rules in this workspace/],
+  ])('warns at the deciding checkbox when the policy has it %s', async (_, policy, text) => {
+    mount(undefined, policy);
+    const notice = await within(dialog()).findByText(text);
+    const box = within(dialog()).getByLabelText('They can approve or reject');
+    expect(box.getAttribute('aria-describedby')?.split(' ')).toContain(notice.id);
+  });
+
+  it('says nothing about the policy when it allows reviewers everywhere', async () => {
+    const policy = vi.fn(() => policyAnswer(true));
+    mount(undefined, policy);
+    await waitFor(() => expect(policy).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(within(dialog()).queryByText(/approval rules/)).toBeNull();
   });
 
   it('makes one link for the posts, in the reader language, and shows it once', async () => {

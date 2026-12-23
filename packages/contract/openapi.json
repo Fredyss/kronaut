@@ -1715,6 +1715,10 @@
                                       "null"
                                     ]
                                   },
+                                  "policyAllows": {
+                                    "description": "Whether the approval policy lets a reviewer decide this request: it has to allow it now and have allowed it when the request was opened (ADR-0090).",
+                                    "type": "boolean"
+                                  },
                                   "requestId": {
                                     "type": "string"
                                   },
@@ -1826,6 +1830,7 @@
                                   "requestId",
                                   "note",
                                   "destinationIds",
+                                  "policyAllows",
                                   "needsConsent",
                                   "creatorVoted",
                                   "yourDecision",
@@ -3605,7 +3610,7 @@
     },
     "/v1/workspaces/{workspaceId}/approval-policy": {
       "get": {
-        "description": "The workspace policy (null when there is none), the brand overrides, and the policy that applies to a post without a brand. With no workspace policy the strictest default applies: approval required, no self-approval, tolerance 0.",
+        "description": "The workspace policy (null when there is none), the brand overrides, and the policy that applies to a post without a brand. With no workspace policy the strictest default applies: approval required, no self-approval, no approvals through review links, tolerance 0.",
         "operationId": "approvals.policy",
         "parameters": [
           {
@@ -3628,6 +3633,10 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "allowReviewerLinks": {
+                            "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                            "type": "boolean"
+                          },
                           "allowSelfApproval": {
                             "type": "boolean"
                           },
@@ -3670,6 +3679,7 @@
                           "mode",
                           "requiredApprovals",
                           "allowSelfApproval",
+                          "allowReviewerLinks",
                           "rescheduleToleranceMin",
                           "version",
                           "updatedAt"
@@ -3681,6 +3691,10 @@
                     "effective": {
                       "additionalProperties": false,
                       "properties": {
+                        "allowReviewerLinks": {
+                          "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                          "type": "boolean"
+                        },
                         "allowSelfApproval": {
                           "type": "boolean"
                         },
@@ -3706,6 +3720,7 @@
                         "mode",
                         "requiredApprovals",
                         "allowSelfApproval",
+                        "allowReviewerLinks",
                         "rescheduleToleranceMin"
                       ],
                       "type": "object"
@@ -3715,6 +3730,10 @@
                         {
                           "additionalProperties": false,
                           "properties": {
+                            "allowReviewerLinks": {
+                              "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                              "type": "boolean"
+                            },
                             "allowSelfApproval": {
                               "type": "boolean"
                             },
@@ -3757,6 +3776,7 @@
                             "mode",
                             "requiredApprovals",
                             "allowSelfApproval",
+                            "allowReviewerLinks",
                             "rescheduleToleranceMin",
                             "version",
                             "updatedAt"
@@ -3838,6 +3858,10 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "allowReviewerLinks": {
+                    "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                    "type": "boolean"
+                  },
                   "allowSelfApproval": {
                     "type": "boolean"
                   },
@@ -3868,6 +3892,7 @@
                   "mode",
                   "requiredApprovals",
                   "allowSelfApproval",
+                  "allowReviewerLinks",
                   "rescheduleToleranceMin"
                 ],
                 "type": "object"
@@ -3883,6 +3908,10 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "allowReviewerLinks": {
+                      "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                      "type": "boolean"
+                    },
                     "allowSelfApproval": {
                       "type": "boolean"
                     },
@@ -3925,6 +3954,7 @@
                     "mode",
                     "requiredApprovals",
                     "allowSelfApproval",
+                    "allowReviewerLinks",
                     "rescheduleToleranceMin",
                     "version",
                     "updatedAt"
@@ -4059,6 +4089,10 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "allowReviewerLinks": {
+                    "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                    "type": "boolean"
+                  },
                   "allowSelfApproval": {
                     "type": "boolean"
                   },
@@ -4089,6 +4123,7 @@
                   "mode",
                   "requiredApprovals",
                   "allowSelfApproval",
+                  "allowReviewerLinks",
                   "rescheduleToleranceMin"
                 ],
                 "type": "object"
@@ -4104,6 +4139,10 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "allowReviewerLinks": {
+                      "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                      "type": "boolean"
+                    },
                     "allowSelfApproval": {
                       "type": "boolean"
                     },
@@ -4146,6 +4185,7 @@
                     "mode",
                     "requiredApprovals",
                     "allowSelfApproval",
+                    "allowReviewerLinks",
                     "rescheduleToleranceMin",
                     "version",
                     "updatedAt"

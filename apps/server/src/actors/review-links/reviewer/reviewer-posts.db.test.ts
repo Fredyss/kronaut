@@ -29,6 +29,7 @@ import {
   openRequestOf,
   setPolicy,
 } from '../../../steps/approvals/testing.ts';
+import { assign, newBrand } from '../../../steps/brands/testing.ts';
 import type { ReviewPostDto } from './content.ts';
 import { allowReviewers, asReviewer, makeLink, opened, verified } from './testing.ts';
 
@@ -256,6 +257,49 @@ describe('the open approval request a reviewer sees', () => {
 
     const [shown] = await postsOf(await opened(second.token));
     expect(shown?.approval?.creatorVoted).toBe(false);
+  });
+
+  it('says whether the policy lets a reviewer decide, now and when the request was opened', async () => {
+    await allowReviewers(false);
+    const early = await requested(await create(ownerAuth, draft()));
+    await allowReviewers(true);
+    const late = await requested(await create(ownerAuth, draft()));
+    const link = await makeLink(maker.auth, [early.id, late.id], { inviteeEmail: nextEmail() });
+    const cookie = await opened(link.token);
+    const allows = async () => {
+      const shown = await postsOf(cookie);
+      return [early, late].map(
+        (post) => shown.find((item) => item.id === post.id)?.approval?.policyAllows,
+      );
+    };
+    expect(await allows()).toEqual([false, true]);
+    await allowReviewers(false);
+    expect(await allows()).toEqual([false, false]);
+  });
+
+  it('follows each post’s own brand when it says whether the policy lets a reviewer decide', async () => {
+    const strict = await newBrand('Members decide');
+    await assign(accountB, strict);
+    try {
+      const rules = {
+        mode: 'required',
+        requiredApprovals: 1,
+        allowSelfApproval: false,
+        rescheduleToleranceMin: 0,
+      };
+      const path = `approval-policy/brands/${strict.id}`;
+      const body = { ...rules, allowReviewerLinks: false };
+      expect((await call('PUT', path, ownerAuth, body)).status).toBe(200);
+      const open = await requested(await create(ownerAuth, draft()));
+      const closed = await requested(await create(ownerAuth, draft(accountB)));
+      const link = await makeLink(maker.auth, [open.id, closed.id], { inviteeEmail: nextEmail() });
+      const shown = await postsOf(await opened(link.token));
+      const allowed = new Map(shown.map((post) => [post.id, post.approval?.policyAllows]));
+      expect(allowed.get(open.id)).toBe(true);
+      expect(allowed.get(closed.id)).toBe(false);
+    } finally {
+      await assign(accountB, null);
+    }
   });
 
   it('says when a destination needs a person’s consent, which a reviewer cannot give (REV-07)', async () => {

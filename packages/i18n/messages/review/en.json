@@ -38,6 +38,7 @@
   "review_decided_request_changes": "You asked for changes to this post.",
   "review_creator_voted": "Your approval won't add a vote: the person who sent you this link has already approved this post.",
   "review_needs_consent": "This post goes to a network where a team member has to confirm the settings in the app, so it can't be approved here. You can still comment.",
+  "review_policy_off": "The team hasn't turned on approving through a link for this post, so you can't approve or reject it here.",
   "review_verify_to_decide": "Confirm your email above to approve or reject.",
   "review_decide_refused": "Your decision wasn't saved: this link can no longer decide this request.",
   "review_decide_closed": "This request is already closed or decided.",

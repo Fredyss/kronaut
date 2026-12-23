@@ -1,5 +1,7 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Settings_Account_TitleInputs */
+/** @typedef {{}} Settings_Allow_ReviewersInputs */
+/** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
 /** @typedef {{}} Settings_Allow_SelfInputs */
 /** @typedef {{}} Settings_Api_Keys_NavInputs */
 /** @typedef {{}} Settings_Approval_RequiredInputs */
@@ -290,6 +292,14 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const settings_account_title = /** @type {(inputs: Settings_Account_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Account`)
+};
+
+export const settings_allow_reviewers = /** @type {(inputs: Settings_Allow_ReviewersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clients can approve through a review link`)
+};
+
+export const settings_allow_reviewers_hint = /** @type {(inputs: Settings_Allow_Reviewers_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Someone outside the workspace can then approve or reject posts, also ones an agent wrote. It counts as the vote of the member who made the link. Works for approval requests sent while this is on.`)
 };
 
 export const settings_allow_self = /** @type {(inputs: Settings_Allow_SelfInputs) => LocalizedString} */ () => {

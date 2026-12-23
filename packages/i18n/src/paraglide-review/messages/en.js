@@ -48,6 +48,7 @@
 /** @typedef {{}} Review_No_TextInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
+/** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
 /** @typedef {{}} Review_RejectInputs */
 /** @typedef {{}} Review_ReplyInputs */
@@ -263,6 +264,10 @@ export const review_open_failed = /** @type {(inputs: Review_Open_FailedInputs) 
 
 export const review_opening = /** @type {(inputs: Review_OpeningInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Opening your review link…`)
+};
+
+export const review_policy_off = /** @type {(inputs: Review_Policy_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The team hasn't turned on approving through a link for this post, so you can't approve or reject it here.`)
 };
 
 export const review_post_count = /** @type {(inputs: Review_Post_CountInputs) => LocalizedString} */ (i) => {

@@ -1,5 +1,7 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Settings_Account_TitleInputs */
+/** @typedef {{}} Settings_Allow_ReviewersInputs */
+/** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
 /** @typedef {{}} Settings_Allow_SelfInputs */
 /** @typedef {{}} Settings_Api_Keys_NavInputs */
 /** @typedef {{}} Settings_Approval_RequiredInputs */
@@ -290,6 +292,14 @@ import * as __paraglideRegistry from "../registry.js"
 
 export const settings_account_title = /** @type {(inputs: Settings_Account_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Účet`)
+};
+
+export const settings_allow_reviewers = /** @type {(inputs: Settings_Allow_ReviewersInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Klienti môžu schvaľovať cez odkaz na posúdenie`)
+};
+
+export const settings_allow_reviewers_hint = /** @type {(inputs: Settings_Allow_Reviewers_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevky potom môže schváliť alebo zamietnuť aj človek mimo pracovného priestoru, a to aj tie od agenta. Počíta sa to ako hlas člena, ktorý odkaz vytvoril. Platí pre žiadosti o schválenie odoslané, kým je táto voľba zapnutá.`)
 };
 
 export const settings_allow_self = /** @type {(inputs: Settings_Allow_SelfInputs) => LocalizedString} */ () => {

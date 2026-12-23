@@ -206,6 +206,7 @@
   "web/actions/post-import -> records/posts/queries.ts",
   "web/actions/review-links -> i18n/calendar.ts",
   "web/actions/review-links -> i18n/settings.ts",
+  "web/actions/review-links -> records/approval-policy/queries.ts",
   "web/actions/review-links -> records/auth/password-dialog.tsx",
   "web/actions/review-links -> records/auth/reauthenticate.ts",
   "web/actions/review-links -> records/posts/permissions.ts",

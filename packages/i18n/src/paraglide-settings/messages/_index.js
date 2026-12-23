@@ -2,6 +2,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Settings_Account_TitleInputs */
+/** @typedef {{}} Settings_Allow_ReviewersInputs */
+/** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
 /** @typedef {{}} Settings_Allow_SelfInputs */
 /** @typedef {{}} Settings_Api_Keys_NavInputs */
 /** @typedef {{}} Settings_Approval_RequiredInputs */
@@ -304,6 +306,36 @@ export const settings_account_title = /** @type {((inputs?: Settings_Account_Tit
 	if (locale === "sk") return __sk.settings_account_title(inputs)
 	if (locale === "cs") return __cs.settings_account_title(inputs)
 	return __en.settings_account_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Clients can approve through a review link" |
+*
+* @param {Settings_Allow_ReviewersInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_allow_reviewers = /** @type {((inputs?: Settings_Allow_ReviewersInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Allow_ReviewersInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_allow_reviewers(inputs)
+	if (locale === "cs") return __cs.settings_allow_reviewers(inputs)
+	return __en.settings_allow_reviewers(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Someone outside the workspace can then approve or reject posts, also ones an agent wrote. It counts as the vote of the member who made the link. Works for ap..." |
+*
+* @param {Settings_Allow_Reviewers_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_allow_reviewers_hint = /** @type {((inputs?: Settings_Allow_Reviewers_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Allow_Reviewers_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_allow_reviewers_hint(inputs)
+	if (locale === "cs") return __cs.settings_allow_reviewers_hint(inputs)
+	return __en.settings_allow_reviewers_hint(inputs)
 });
 /**
 * | output |

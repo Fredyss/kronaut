@@ -31,6 +31,7 @@ interface State {
   openFailures: number;
   locked: boolean;
   assetId: string;
+  policyAllows: boolean;
 }
 
 function session(state: State) {
@@ -83,6 +84,7 @@ function posts(state: State) {
               requestId: state.requestId,
               note: `Read ${state.reads}`,
               destinationIds: ['dst_1'],
+              policyAllows: state.policyAllows,
               needsConsent: false,
               creatorVoted: true,
               yourDecision: state.decision,
@@ -201,6 +203,7 @@ function start(entry: string) {
     openFailures: 0,
     locked: false,
     assetId: 'media_1',
+    policyAllows: true,
   };
   const calls: string[] = [];
   const client = createApiClient({
@@ -389,6 +392,17 @@ describe('the review page', () => {
     await verify();
     expect(screen.queryByText(/Your email confirmation has expired/)).toBeNull();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Reject' }).disabled).toBe(false);
+  });
+
+  it('offers neither a code nor a decision when the approval policy keeps reviewers out', async () => {
+    const { state } = start('/review#good-token');
+    state.policyAllows = false;
+    await screen.findByText(/hasn't turned on approving through a link/);
+    expect(screen.queryByRole('button', { name: 'Email me a code' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect(screen.queryByText(/Your approval won't add a vote/)).toBeNull();
+    expect(screen.getByLabelText('Add a comment')).toBeDefined();
   });
 
   it('gives a consent refusal its own explanation', async () => {

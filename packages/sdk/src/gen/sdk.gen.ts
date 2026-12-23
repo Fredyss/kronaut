@@ -455,7 +455,7 @@ export const analyticsSummary = <ThrowOnError extends boolean = true>(options: O
 /**
  * Read the workspace's approval policy
  *
- * The workspace policy (null when there is none), the brand overrides, and the policy that applies to a post without a brand. With no workspace policy the strictest default applies: approval required, no self-approval, tolerance 0.
+ * The workspace policy (null when there is none), the brand overrides, and the policy that applies to a post without a brand. With no workspace policy the strictest default applies: approval required, no self-approval, no approvals through review links, tolerance 0.
  */
 export const approvalsPolicy = <ThrowOnError extends boolean = true>(options: Options<ApprovalsPolicyData, ThrowOnError>): RequestResult<ApprovalsPolicyResponses, ApprovalsPolicyErrors, ThrowOnError> => (options.client ?? client).get<ApprovalsPolicyResponses, ApprovalsPolicyErrors, ThrowOnError>({
     security: [{

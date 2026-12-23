@@ -5,6 +5,8 @@
   "settings_approval_required": "Příspěvky vyžadují schválení",
   "settings_required_approvals": "Počet potřebných schválení",
   "settings_allow_self": "Autor žádosti může schválit vlastní příspěvek",
+  "settings_allow_reviewers": "Klienti mohou schvalovat přes odkaz k posouzení",
+  "settings_allow_reviewers_hint": "Příspěvky pak může schválit nebo zamítnout i člověk mimo pracovní prostor, a to i ty od agenta. Počítá se to jako hlas člena, který odkaz vytvořil. Platí pro žádosti o schválení odeslané, dokud je tato volba zapnutá.",
   "settings_tolerance": "Povolený posun po schválení (v minutách)",
   "settings_saving": "Ukládá se…",
   "settings_saved": "Nastavení schvalování je uloženo.",

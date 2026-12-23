@@ -110,6 +110,8 @@
 /** @typedef {{}} Calendar_Share_Copy_FailedInputs */
 /** @typedef {{}} Calendar_Share_DecideInputs */
 /** @typedef {{}} Calendar_Share_Decide_HintInputs */
+/** @typedef {{}} Calendar_Share_Decide_OffInputs */
+/** @typedef {{}} Calendar_Share_Decide_SomeInputs */
 /** @typedef {{}} Calendar_Share_DoneInputs */
 /** @typedef {{}} Calendar_Share_EmailInputs */
 /** @typedef {{}} Calendar_Share_Email_HintInputs */
@@ -651,6 +653,14 @@ export const calendar_share_decide = /** @type {(inputs: Calendar_Share_DecideIn
 
 export const calendar_share_decide_hint = /** @type {(inputs: Calendar_Share_Decide_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vyžaduje vaše právo tieto príspevky schvaľovať. Potvrdí to kódom, ktorý mu pošleme e-mailom, a jeho schválenie sa počíta ako vaše.`)
+};
+
+export const calendar_share_decide_off = /** @type {(inputs: Calendar_Share_Decide_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pravidlá schvaľovania nedovoľujú rozhodovať cez odkaz na posúdenie, takže nebude môcť schvaľovať ani zamietať. Vlastník alebo správca to zapne v Nastaveniach, časť Schvaľovanie.`)
+};
+
+export const calendar_share_decide_some = /** @type {(inputs: Calendar_Share_Decide_SomeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Niektoré pravidlá schvaľovania v tomto priestore nedovoľujú rozhodovať cez odkaz na posúdenie. Príspevky, na ktoré sa vzťahujú, nebude môcť schváliť ani zamietnuť.`)
 };
 
 export const calendar_share_done = /** @type {(inputs: Calendar_Share_DoneInputs) => LocalizedString} */ () => {

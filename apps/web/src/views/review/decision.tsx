@@ -81,8 +81,11 @@ function Notes({ approval }: { readonly approval: ReviewApproval }) {
       {approval.note === null ? null : (
         <Note text={m.review_approval_note({ note: approval.note })} />
       )}
-      {approval.needsConsent ? <Note text={m.review_needs_consent()} /> : null}
-      {approval.creatorVoted && !approval.needsConsent ? (
+      {approval.policyAllows ? null : <Note text={m.review_policy_off()} />}
+      {approval.policyAllows && approval.needsConsent ? (
+        <Note text={m.review_needs_consent()} />
+      ) : null}
+      {approval.policyAllows && approval.creatorVoted && !approval.needsConsent ? (
         <Note text={m.review_creator_voted()} />
       ) : null}
     </>
@@ -117,7 +120,7 @@ export function Decision({ approval, verified, locked, outcome, onOutcome }: Dec
           {outcomeText(problem)}
         </p>
       )}
-      {decided !== null ? null : locked ? (
+      {decided !== null || !approval.policyAllows ? null : locked ? (
         <Note text={m.review_decide_locked()} />
       ) : (
         <>

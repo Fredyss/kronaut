@@ -50,6 +50,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_No_TextInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
+/** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
 /** @typedef {{}} Review_RejectInputs */
 /** @typedef {{}} Review_ReplyInputs */
@@ -805,6 +806,21 @@ export const review_opening = /** @type {((inputs?: Review_OpeningInputs, option
 	if (locale === "sk") return __sk.review_opening(inputs)
 	if (locale === "cs") return __cs.review_opening(inputs)
 	return __en.review_opening(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The team hasn't turned on approving through a link for this post, so you can't approve or reject it here." |
+*
+* @param {Review_Policy_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_policy_off = /** @type {((inputs?: Review_Policy_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Policy_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_policy_off(inputs)
+	if (locale === "cs") return __cs.review_policy_off(inputs)
+	return __en.review_policy_off(inputs)
 });
 /**
 * | countPlural | output |

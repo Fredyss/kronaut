@@ -754,6 +754,10 @@ export type ReviewPostsResponses = {
                  */
                 needsConsent: boolean;
                 note: string | null;
+                /**
+                 * Whether the approval policy lets a reviewer decide this request: it has to allow it now and have allowed it when the request was opened (ADR-0090).
+                 */
+                policyAllows: boolean;
                 requestId: string;
                 /**
                  * What to look at in the frozen content before deciding. A warning never blocks an approval.
@@ -1239,6 +1243,10 @@ export type ApprovalsPolicyResponses = {
      */
     200: {
         brands: Array<{
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             brandId: string | null;
             mode: 'none' | 'required';
@@ -1248,12 +1256,20 @@ export type ApprovalsPolicyResponses = {
             version: number;
         }>;
         effective: {
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             mode: 'none' | 'required';
             requiredApprovals: number;
             rescheduleToleranceMin: number;
         };
         workspace: {
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             brandId: string | null;
             mode: 'none' | 'required';
@@ -1269,6 +1285,10 @@ export type ApprovalsPolicyResponse = ApprovalsPolicyResponses[keyof ApprovalsPo
 
 export type ApprovalsPolicyUpdateData = {
     body: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         expectedVersion?: number;
         mode: 'none' | 'required';
@@ -1299,6 +1319,10 @@ export type ApprovalsPolicyUpdateResponses = {
      * OK
      */
     200: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         brandId: string | null;
         mode: 'none' | 'required';
@@ -1344,6 +1368,10 @@ export type ApprovalsBrandPolicyDeleteResponse = ApprovalsBrandPolicyDeleteRespo
 
 export type ApprovalsBrandPolicyUpdateData = {
     body: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         expectedVersion?: number;
         mode: 'none' | 'required';
@@ -1375,6 +1403,10 @@ export type ApprovalsBrandPolicyUpdateResponses = {
      * OK
      */
     200: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         brandId: string | null;
         mode: 'none' | 'required';
