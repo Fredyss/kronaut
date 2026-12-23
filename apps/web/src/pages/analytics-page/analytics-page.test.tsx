@@ -111,3 +111,31 @@ it('says that the filters match nothing instead of that nothing was published', 
   expect(screen.queryByRole('heading', { name: 'Published per day' })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Channels' })).toBeTruthy();
 });
+
+async function viewsBars() {
+  const plot = await screen.findByRole('img', { name: 'Views' });
+  return [...plot.querySelectorAll('path')].map((path) => ({
+    top: Number(path.getAttribute('d')?.match(/Q[\d.]+,([\d.]+)/)?.[1] ?? Number.NaN),
+    fill: path.getAttribute('class'),
+  }));
+}
+
+it('draws a grey mark for an unreported number and nothing for a day without posts', async () => {
+  mount('/analytics');
+  expect(await viewsBars()).toEqual([
+    { top: 116, fill: 'fill-muted-foreground' },
+    { top: Number.NaN, fill: 'fill-tag-blue' },
+    { top: 0, fill: 'fill-tag-blue' },
+  ]);
+});
+
+it('keeps a bar visible for a small number, and draws none for a reported zero', async () => {
+  const day = { destinations: 1, engagements: null };
+  const days = [
+    { ...day, day: '2027-01-01', views: 1 },
+    { ...day, day: '2027-01-02', views: 0 },
+    { ...day, day: '2027-01-03', views: 100_000 },
+  ];
+  mount('/analytics', { ...SUMMARY, days });
+  expect((await viewsBars()).map((bar) => bar.top)).toEqual([118, Number.NaN, 0]);
+});
