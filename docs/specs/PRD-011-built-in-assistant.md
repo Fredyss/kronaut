@@ -272,7 +272,7 @@ All under `/v1/workspaces/:workspaceId`, session only.
 
 | Route | Action | Body → answer |
 | --- | --- | --- |
-| `GET /assistant` | `channels:read` | → `{configured, on, mayAsk, company, dataVersion, enabledAt}`. `on` is true only when all three conditions hold. `mayAsk` says whether the caller's role holds `ai:generate`; the app shows the assistant only when both are true |
+| `GET /assistant` | `channels:read` | → `{configured, on, mayAsk, company, kinds, dataVersion, enabledAt}`. `on` is true only when all three conditions hold. `mayAsk` says whether the caller's role holds `ai:generate`; the app shows the assistant only when both are true |
 | `PUT /assistant` | `settings:write` | `{on: true, company, dataVersion}` or `{on: false}` → as `GET`. 409 `conflict` when company or version aren't the current ones: the page is old and must show the new list. 422 `not_configured` at `body.on` when there is no key or no model |
 | `POST /assistant/proposals` | `ai:generate` | `{brief, channelIds, mediaIds, posts}` → an answer |
 | `POST /assistant/rewrites` | `ai:generate` | `{text, writtenForChannelIds, channelId}` → an answer |
@@ -292,7 +292,7 @@ Notes for the build:
 - MCP tools hide session-only fields already (`SESSION_ONLY_FIELD` in `actors/mcp/tool.ts`). That becomes a list with `consent` and `assistant`.
 - `DraftSpec` in `flow/posts/draft/create.ts` already separates authorizing from the columns it writes. `writeAsAssistant` sets the actor with `actAs` around the content writes only, and back to the member before anything else.
 - `origin` stays `ui`.
-- Imports between features are declared in `tools/lint/feature-imports.json`; [Modules](#modules) says which ones exist.
+- Imports between features are declared in `tools/lint/feature-imports.json`; the assistant needs `steps/queue/slots.ts`, `access/post-access/reads.ts`, `access/audit/write.ts`, `records/frozen-content` and `infrastructure/jobs`, and `flow/posts` needs the new file in `identity/auth/grants/`.
 
 **Configuration**, read like the SMTP settings:
 
@@ -311,13 +311,15 @@ Each module below hides one hard thing behind a small interface. The names are t
 | Module | Interface | What it hides |
 | --- | --- | --- |
 | `actors/assistant/` | `ask(member, question)` → an answer. A question is a brief or a rewrite, so both routes are thin | the order of checks, the second check of rights, and when images are opened |
-| ... `material` | `gather(member, question)` → material | which data may go out: scope, brand, deleted posts, invisible characters, length |
-| ... `runs` | `begin(member, key, most)` → started, replayed or refused; `end(run, result)` | keys, limits, the month's row and the cap, with their locks. Nothing else knows that the sum sits in `rate_buckets`, so it can move to a table of its own later |
+| ... `context` | `gather(member, question)` → the context: the request, the material, and references to the images | which data may go out: scope, brand, deleted posts, invisible characters, length |
+| ... `runs` | `find(member, key, hash)` → none, a replay or refused; `begin(member, key, hash, most)` → started, a replay or refused; `end(run, result)`; `monthStatus()` → the sum and the cap | keys, limits, the month's row and the cap, with their locks. Nothing else knows that the sum sits in `rate_buckets`, so it can move to a table of its own later |
 | ... `model` | `ask(prompt, signal)` → a result, and what it cost: a number, nothing, or unknown; `most(prompt)` → the largest cost | the SDK, the AI company's stop reasons and errors, and the prices |
-| `flow/posts/draft/` | `writeAsAssistant(member, write)` | the assistant's grant, and changing the actor to it and back. A caller can't forget to change back |
+| `flow/posts/draft/` | `writeAsAssistant(member, write)`, which calls `write` with the grant's id | the assistant's grant, and changing the actor to it and back. A caller can't forget to change back. It is called after the member was authorized |
 | `packages/compose` | `unknownReferences(texts, known)` → links and contacts | parsing and comparing whole addresses, next to `contentWarnings`, with which it shares the host rules |
 
-- **`material` is the only door for data.** No other file of the feature reads workspace data for the model, and the type it returns has one field per line of the [data list](#what-is-sent). The settings screen, the version number and that type stand in one file, so a new kind of data can't be added without the list in view.
+- **The order of calls** is `find`, `gather`, `most`, `begin`, then the images and the model, then `end`. `find` comes first, so a resend gets its answer even if an image was deleted since. `begin` looks the key up again under the lock. Only `ask` knows this order.
+- **`context` is the only door for data.** No other file of the feature reads workspace data for the model. Image bytes are opened later, but only through the references it returned. It keeps the member's request and the untrusted material in separate parts, as [the request is built](#how-the-request-is-built).
+- **One list of kinds.** One server file holds the kinds of data, the version number and the type of the context, keyed by kind. `GET /assistant` returns the kinds, and the settings page has a label for each, typed so that a missing one fails the type check. So a new kind can't be sent without standing on the screen.
 - **`model` is the one real seam,** with two adapters: the AI company's and a fake. The rows of the outcome table about what the AI company answers belong to the first and are tested on it with a fake `fetch` and recorded answers. Everything else is tested through the routes with the fake model, which records the prompt it got. One test runs both together. A second AI company would be a third adapter.
 - **No other new seams.** The database is the real one in tests, as everywhere here.
 
@@ -325,6 +327,7 @@ Each module below hides one hard thing behind a small interface. The names are t
 
 - The save runs in `flow/posts`, which can't import `actors/assistant`. So finding or making the grant sits beside the other grants, in `identity/auth/grants/`.
 - `actors/media` is in the same tier as the assistant, so the assistant can't import it. `api-routes.ts` passes in a function that reads an image, as it does with previews for review links.
+- Settings → System is in that tier too. `api-routes.ts` passes `monthStatus` to its routes in the same way.
 - `reencodeImage` in `packages/media` learns three things: a largest side, first frame only, and a signal that takes a waiting job out of the line.
 - **Web:** `records/assistant` holds the status, the asking and the warnings, because the brief, the composer and the settings page all need them. `actions/assistant` holds the brief and its proposals. The composer takes a proposal as one more way to open, and keeps the `assistant` flag to itself.
 

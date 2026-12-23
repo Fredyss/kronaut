@@ -38,7 +38,7 @@
 
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
-**Agent:** an AI program outside Kronaut that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in. The assistant isn't an agent.
+**Agent:** a program outside Kronaut, usually an AI, that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in. The assistant isn't an agent.
 
 **Agent-written content:** a post an agent or the assistant wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it. A standing approval never covers the assistant's text.
 
