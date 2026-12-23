@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   "entry": [
+    "site/index.html",
     "packages/sdk/openapi-ts.config.ts",
     "tools/git-hooks/pre-push.ts",
     "apps/server/e2e/verify/launch.ts",
