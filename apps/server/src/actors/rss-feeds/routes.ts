@@ -32,10 +32,13 @@ const RssFeedSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
+const SavedFeedSchema = RssFeedSchema.omit({ url: true });
 
 const SAVE_RULES = `The URL is an \`https\` link of up to ${URL_MAX} characters without credentials (422 url_invalid); the name has 1–${NAME_MAX} characters (422 name_invalid); the template is plain text of up to ${TEMPLATE_MAX} characters with {title}, {link} and {summary} (422 template_invalid). Every channel must be able to post text alone or text with one image (422 channel_unsupported) and, in queue mode, have queue slots (422 queue_empty).`;
 const FIRST_CHECK =
   'A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted.';
+const URL_LEFT_OUT =
+  'The response leaves out the URL, which can hold a token, because it is kept for replays; `rss_feeds.list` returns it.';
 
 const rssFeedListRoute = defineRoute({
   id: 'rss_feeds.list',
@@ -64,11 +67,11 @@ const rssFeedCreateRoute = defineRoute({
     mode: Mode,
     template: z.string().optional(),
   }),
-  response: RssFeedSchema,
+  response: SavedFeedSchema,
   status: 201,
   idempotency: true,
   summary: 'Add an RSS feed',
-  description: `Each new item of an RSS 2.0 or Atom feed becomes a post on the feed's channels: the next free queue slot in queue mode, a draft in draft mode. The caller becomes the owner, re-authorized on every item. ${SAVE_RULES} ${FIRST_CHECK} The template defaults to "{title} {link}". At most ${WORKSPACE_MAX} feeds per workspace (409 rss_feed_limit). Owners and admins only.`,
+  description: `Each new item of an RSS 2.0 or Atom feed becomes a post on the feed's channels: the next free queue slot in queue mode, a draft in draft mode. The caller becomes the owner, re-authorized on every item. ${SAVE_RULES} ${FIRST_CHECK} ${URL_LEFT_OUT} The template defaults to "{title} {link}". At most ${WORKSPACE_MAX} feeds per workspace (409 rss_feed_limit). Owners and admins only.`,
   tags: ['feeds'],
 });
 
@@ -87,10 +90,10 @@ const rssFeedUpdateRoute = defineRoute({
     template: z.string().optional(),
     paused: z.boolean().optional(),
   }),
-  response: RssFeedSchema,
+  response: SavedFeedSchema,
   idempotency: true,
   summary: 'Change, pause or resume an RSS feed',
-  description: `The fields follow the same rules as when adding a feed; the caller becomes the owner. ${FIRST_CHECK} \`paused\` pauses or resumes the feed; a resumed feed posts what it missed, at most 5 items per check. Owners and admins only.`,
+  description: `The fields follow the same rules as when adding a feed; the caller becomes the owner. ${FIRST_CHECK} \`paused\` pauses or resumes the feed; a resumed feed posts what it missed, at most 5 items per check. ${URL_LEFT_OUT} Owners and admins only.`,
   tags: ['feeds'],
 });
 
@@ -125,6 +128,10 @@ function feedBody(feed: StoredFeed) {
   return RssFeedSchema.parse(feedDto(feed));
 }
 
+function savedBody(feed: StoredFeed) {
+  return SavedFeedSchema.parse(feedDto(feed));
+}
+
 export function rssFeedRoutes({
   providers,
   http = createHttpClient(RSS_EGRESS),
@@ -140,12 +147,12 @@ export function rssFeedRoutes({
     bindRoute(rssFeedCreateRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
-      return { status: 201, body: feedBody(await createFeed(ctx, deps, workspaceId, body)) };
+      return { status: 201, body: savedBody(await createFeed(ctx, deps, workspaceId, body)) };
     }),
     bindRoute(rssFeedUpdateRoute, async ({ params, body }, ctx) => {
       const ref = feedRef(params);
       ctx.authorize('settings:write', { workspaceId: ref.workspaceId });
-      return { body: feedBody(await updateFeed(ctx, deps, ref, body)) };
+      return { body: savedBody(await updateFeed(ctx, deps, ref, body)) };
     }),
     bindRoute(rssFeedDeleteRoute, async ({ params }, ctx) => {
       const ref = feedRef(params);
