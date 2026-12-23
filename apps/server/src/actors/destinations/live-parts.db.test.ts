@@ -212,6 +212,27 @@ describe('sending the rest of a live post later', () => {
     expect((await destination(target.post)).cancel_requested_at).toBeNull();
   });
 
+  it('is refused to a key once someone asked to cancel', async () => {
+    const { auth } = await newKey();
+    const target = await live(await approvedPost(auth), 'verifying');
+    const canceled = await call('POST', `posts/${target.post.id}/cancel`, ownerAuth, {
+      expectedVersion: target.post.version,
+    });
+    expect(canceled.status).toBe(200);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations set state = 'unconfirmed', state_reason = 'verify_inconclusive',
+                 version = version + 1 where id = ${target.destinationId}`.execute(trx),
+    );
+    const { version } = await destination(target.post);
+    const again = (by: Auth) =>
+      act({ ...target, version }, 'send-again', { mode: 'asap', acknowledgeDuplicate: true }, by);
+    const refused = await again(auth);
+    expect(refused.status).toBe(409);
+    expect((await errorOf(refused)).code).toBe('conflict');
+    expect((await destination(target.post)).state).toBe('unconfirmed');
+    await ok(await again(ownerAuth));
+  });
+
   it('keeps the post from being deleted until the rest is canceled', async () => {
     const target = await live(await scheduledPost(), 'blocked');
     await ok(await sendRest(target, DAY));

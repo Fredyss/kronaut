@@ -620,7 +620,7 @@
   ],
   "post_delete_confirm": "Smazat příspěvek",
   "post_delete_keep": "Ponechat",
-  "post_delete_live": "Příspěvek se právě zveřejňuje. Zkuste to znovu, až se dokončí.",
+  "post_delete_live": "Příspěvek se právě zveřejňuje nebo ještě má odeslat další části. Zkuste to znovu, až se dokončí, nebo nejdřív zrušte zbytek.",
   "post_deleted": "Příspěvek je smazaný.",
   "post_preview_title": "Náhled příspěvku",
   "post_preview_empty": "Pro tyto kanály není náhled k dispozici.",

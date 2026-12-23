@@ -589,7 +589,7 @@
   ],
   "post_delete_confirm": "Delete post",
   "post_delete_keep": "Keep post",
-  "post_delete_live": "This post is being published right now. Try again once it has finished.",
+  "post_delete_live": "This post is going out or still has parts to send. Try again once it has finished, or cancel the rest first.",
   "post_deleted": "Post deleted.",
   "post_preview_title": "Post preview",
   "post_preview_empty": "No preview is available for these channels.",

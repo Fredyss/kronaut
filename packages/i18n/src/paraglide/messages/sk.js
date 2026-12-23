@@ -1908,7 +1908,7 @@ export const post_delete_keep = /** @type {(inputs: Post_Delete_KeepInputs) => L
 };
 
 export const post_delete_live = /** @type {(inputs: Post_Delete_LiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Príspevok sa práve uverejňuje. Skúste to znova, keď sa dokončí.`)
+	return /** @type {LocalizedString} */ (`Príspevok sa práve uverejňuje alebo ešte má odoslať ďalšie časti. Skúste to znova, keď sa dokončí, alebo najprv zrušte zvyšok.`)
 };
 
 export const post_delete_published = /** @type {(inputs: Post_Delete_PublishedInputs) => LocalizedString} */ (i) => {

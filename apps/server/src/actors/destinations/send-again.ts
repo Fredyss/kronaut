@@ -1,7 +1,9 @@
 import { defineRoute } from '@kronaut/contract';
+import type { Principal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { LockedDestination } from '../../access/post-access/locks.ts';
+import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import { InstantFields } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
@@ -40,9 +42,18 @@ const sendAgainRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Send a destination again',
-  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate. When the main post is live, the first open part goes out at the chosen time and later ones keep their delays; from a session that doesn't move the post's scheduled time, and a person's approval covers it for 7 days after the main post went live (then 422 rest_too_late). ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
+  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate. When the main post is live, the first open part goes out at the chosen time and later ones keep their delays; from a session that doesn't move the post's scheduled time, and a person's approval covers it for 7 days after the main post went live (then 422 rest_too_late). When someone asked to cancel it before it ended here, only a person can send it again (409 conflict for a key or agent). ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
   tags: ['destinations'],
 });
+
+// A new schedule drops the cancel request, so a key could undo a person's stop.
+function refuseCanceled(principal: Principal, row: LockedDestination): void {
+  if (principal.kind === 'user' || row.cancel_requested_at === null) return;
+  throw new HttpError(
+    'conflict',
+    'Someone asked to cancel this destination, so only a person can send it again.',
+  );
+}
 
 async function mayBeLive(
   trx: TenantDb,
@@ -73,6 +84,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           to: 'scheduled',
           from: RESENDABLE,
         });
+        refuseCanceled(permission.actor.principal, row);
         if (body.acknowledgeDuplicate !== true && (await mayBeLive(trx, workspaceId, row))) {
           throw unprocessable([{ path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' }]);
         }

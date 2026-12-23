@@ -5539,7 +5539,7 @@ export const post_delete_keep = /** @type {((inputs?: Post_Delete_KeepInputs, op
 /**
 * | output |
 * | --- |
-* | "This post is being published right now. Try again once it has finished." |
+* | "This post is going out or still has parts to send. Try again once it has finished, or cancel the rest first." |
 *
 * @param {Post_Delete_LiveInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

@@ -1884,7 +1884,7 @@ export const post_delete_keep = /** @type {(inputs: Post_Delete_KeepInputs) => L
 };
 
 export const post_delete_live = /** @type {(inputs: Post_Delete_LiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This post is being published right now. Try again once it has finished.`)
+	return /** @type {LocalizedString} */ (`This post is going out or still has parts to send. Try again once it has finished, or cancel the rest first.`)
 };
 
 export const post_delete_published = /** @type {(inputs: Post_Delete_PublishedInputs) => LocalizedString} */ (i) => {

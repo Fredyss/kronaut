@@ -620,7 +620,7 @@
   ],
   "post_delete_confirm": "Odstrániť príspevok",
   "post_delete_keep": "Ponechať",
-  "post_delete_live": "Príspevok sa práve uverejňuje. Skúste to znova, keď sa dokončí.",
+  "post_delete_live": "Príspevok sa práve uverejňuje alebo ešte má odoslať ďalšie časti. Skúste to znova, keď sa dokončí, alebo najprv zrušte zvyšok.",
   "post_deleted": "Príspevok je odstránený.",
   "post_preview_title": "Náhľad príspevku",
   "post_preview_empty": "Pre tieto kanály náhľad nie je k dispozícii.",
