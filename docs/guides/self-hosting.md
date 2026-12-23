@@ -28,8 +28,9 @@ sudo ufw enable
 ```
 
 - The two ranges are the ones Docker takes its networks from by default. If you reach the server from an address in one of them, for example over a home network or a VPN, leave that line out or you lock yourself out. Keep your SSH session open and try a second one before you close it.
-- If something else on the server serves visitors, allow its ports too, for example `sudo ufw allow 443/tcp`. If one of its containers must reach a service on the host, allow that first.
-- Check with `sudo ufw status numbered`: the two `DENY` lines come before the `ALLOW` lines.
+- If something else on the server serves visitors, allow its ports too, for example `sudo ufw allow 443/tcp`. If one of its containers must reach a service on the host, add that exception after the two deny lines, so that it ends up above them: `sudo ufw prepend allow in from <container subnet> to any port <port> proto tcp`.
+- `ufw` does not filter ports that Docker publishes. Kronaut publishes none, but if `docker ps` shows a port on `0.0.0.0` for another container, bind it to `127.0.0.1` in that stack or block it in your provider's firewall.
+- Check with `sudo ufw status numbered`: the two `DENY` lines come before the `ALLOW` lines, except for an exception you added for a container.
 
 ## 2. Install
 
