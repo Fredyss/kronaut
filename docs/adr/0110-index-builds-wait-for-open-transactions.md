@@ -5,13 +5,13 @@
 - **Deciders:** Frederik Schlentc
 - **Area:** Tenancy & data
 - **Amends:** [ADR-0024](0024-expand-deploy-contract-migrations.md): its `lock_timeout=3s` no longer covers a migration that runs `CONCURRENTLY`.
-- **Enforced by:** `packages/db/src/migrate-waits.db.test.ts` (waits for an older transaction, replaces a leftover index, keeps the limit afterwards), `migrate.db.test.ts` (other steps give up after 3 s) and `migrate.test.ts` (index names)
+- **Enforced by:** `packages/db/src/migrate-waits.db.test.ts` (waits for an older transaction, replaces only its own leftover, keeps the limit afterwards) and `migrate.db.test.ts` (other steps give up after 3 s)
 
 ## Decision
 
 A migration that builds or drops an index with `CONCURRENTLY` waits without a time limit until the transactions that were open before it have ended. Every other migration keeps its limit: 3 s, unless the migration sets its own.
 
-An index migration that was cut short repairs itself: the next run removes what is left of that index and builds it again. Nobody edits the schema by hand. For that, each such migration names its index, with a name no earlier migration used.
+An index migration that was cut short repairs itself: the next run removes what is left of that index and builds it again. Nobody edits the schema by hand. It removes only an invalid index or one that this same migration began to build, never a finished index that came from elsewhere.
 
 ## Why
 

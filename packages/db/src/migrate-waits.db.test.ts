@@ -87,14 +87,28 @@ describe('what migrate waits for', () => {
     expect(await indexState(url)).toEqual([true]);
   });
 
-  it('goes on when the index was finished but never recorded', async () => {
+  it('goes on when its own build finished but was never recorded', async () => {
     const url = await beforeTheIndex('index_unrecorded');
-    await query(url, BUILD);
+    await migrate({ connectionString: url });
+    await query(url, 'delete from kronaut_meta.migrations where version = 3');
 
-    expect((await migrate({ connectionString: url })).applied[0]).toBe(
+    expect((await migrate({ connectionString: url })).applied).toEqual([
       '0003_notification_email_index',
-    );
+    ]);
     expect(await indexState(url)).toEqual([true]);
+  });
+
+  it('never drops a finished index of that name it did not start, however often it runs', async () => {
+    const url = await beforeTheIndex('index_foreign');
+    await query(url, `create index ${INDEX} on workspaces (name)`);
+    for (let run = 0; run < 2; run++) {
+      await expect(migrate({ connectionString: url })).rejects.toThrow(/already exists/);
+    }
+    const rows = await query<{ on: string }>(
+      url,
+      `select tablename as on from pg_indexes where indexname = '${INDEX}'`,
+    );
+    expect(rows).toEqual([{ on: 'workspaces' }]);
   });
 
   it('keeps the 3s lock_timeout for the steps after an index build', async () => {

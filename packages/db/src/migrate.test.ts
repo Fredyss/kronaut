@@ -107,14 +107,10 @@ describe('loadMigrations concurrently rule', () => {
     );
   });
 
-  it.each([
-    ['plain', 'create index i on t (c);\nselect 2;'],
-    ['concurrent', 'CREATE UNIQUE INDEX CONCURRENTLY I ON t (c);'],
-  ])('rejects a concurrent index that reuses the name of an earlier %s one', async (_kind, sql) => {
-    await add('0002_a.sql', sql);
-    await add('0003_b.sql', 'create index concurrently i on other (c);');
+  it('rejects a concurrent drop that could not run twice', async () => {
+    await add('0002_a.sql', 'drop index concurrently i;');
     await expect(loadMigrations(baseline, migrations)).rejects.toThrow(
-      /migration 0003_b: index i exists already; use a new name/,
+      /migration 0002_a: DROP INDEX CONCURRENTLY needs IF EXISTS/,
     );
   });
 

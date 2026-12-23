@@ -16,7 +16,8 @@ const NON_CODE =
 const CONCURRENTLY = /\bconcurrently\b/i;
 const CREATE_INDEX = /^create\s+(?:unique\s+)?index\b/i;
 const INDEX_NAME =
-  /^create\s+(?:unique\s+)?index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?(?!(?:concurrently|on|if)\b)([a-z_][a-z0-9_]*)\s+on\b/i;
+  /^create\s+(?:unique\s+)?index\s+concurrently\s+(?:if\s+not\s+exists\s+)?(?!(?:on|if)\b)([a-z_][a-z0-9_]*)\s+on\b/i;
+const DROP_WITHOUT_CHECK = /^drop\s+index\s+concurrently\s+(?!if\s+exists\b)/i;
 const TRANSACTION_CONTROL = /^(begin|start\s+transaction|commit|rollback|abort)\b/i;
 
 const BOOKKEEPING_DDL = `
@@ -26,6 +27,10 @@ create table if not exists kronaut_meta.migrations (
   name text not null,
   sha256 text not null,
   applied_at timestamptz not null default now()
+);
+create table if not exists kronaut_meta.index_builds (
+  version integer primary key,
+  started_at timestamptz not null default now()
 );
 `;
 
@@ -56,13 +61,12 @@ function statementsOf(sql: string): string[] {
     .filter((statement) => statement !== '');
 }
 
-function indexName(statement: string): string | undefined {
-  return INDEX_NAME.exec(statement)?.[1]?.toLowerCase();
-}
-
 function builtIndexOf(label: string, statement: string): string | null {
+  if (DROP_WITHOUT_CHECK.test(statement)) {
+    throw new Error(`migration ${label}: DROP INDEX CONCURRENTLY needs IF EXISTS`);
+  }
   if (!CREATE_INDEX.test(statement)) return null;
-  const name = indexName(statement);
+  const name = INDEX_NAME.exec(statement)?.[1];
   if (name === undefined) {
     throw new Error(
       `migration ${label}: CREATE INDEX CONCURRENTLY needs a plain, unquoted index name`,
@@ -129,22 +133,7 @@ export async function loadMigrations(
     migrations.push(await readMigration(version, name, file));
     previous = version;
   }
-  assertNewIndexNames(migrations);
   return migrations;
-}
-
-// The runner clears a leftover index by name before a build, so that name must never have been used.
-function assertNewIndexNames(migrations: readonly Migration[]): void {
-  const used = new Set<string>();
-  for (const { label, sql, builtIndex } of migrations) {
-    if (builtIndex !== null && used.has(builtIndex)) {
-      throw new Error(`migration ${label}: index ${builtIndex} exists already; use a new name`);
-    }
-    for (const statement of statementsOf(sql)) {
-      const name = indexName(statement);
-      if (name !== undefined) used.add(name);
-    }
-  }
 }
 
 type Recorded = ReadonlyMap<number, string>;
@@ -185,13 +174,31 @@ async function acquireLock(client: pg.Client, log: (msg: string) => void): Promi
   }
 }
 
-// A concurrent build waits for every older transaction, such as a running backup, without blocking
-// reads or writes. Cut short, or finished by a server whose runner had died, it leaves an index the
-// next run would trip over.
+// Cut short, or finished by a server whose runner had died, a concurrent build leaves an index the
+// next run would trip over. Only an invalid index, or one this migration started, is such a leftover;
+// any other index of that name belongs to someone else, and Postgres then refuses the build.
+async function clearLeftover(client: pg.Client, version: number, index: string): Promise<void> {
+  const { rows } = await client.query<{ started: boolean; valid: boolean | null }>(
+    `select exists (select from kronaut_meta.index_builds where version = $1) as started,
+            (select i.indisvalid from pg_index i join pg_class c on c.oid = i.indexrelid
+              where c.oid = to_regclass($2) and c.relkind = 'i') as valid`,
+    [version, index],
+  );
+  const { started, valid } = rows[0] ?? { started: false, valid: null };
+  if (valid === true && !started) return;
+  if (valid !== null) await client.query(`drop index concurrently if exists ${index}`);
+  await client.query(
+    'insert into kronaut_meta.index_builds (version) values ($1) on conflict do nothing',
+    [version],
+  );
+}
+
+// The build waits for every older transaction, such as a running backup, without blocking reads or
+// writes, so it runs without the lock timeout.
 async function applyConcurrent(client: pg.Client, migration: Migration): Promise<void> {
   await client.query('set lock_timeout = 0');
   if (migration.builtIndex !== null) {
-    await client.query(`drop index concurrently if exists ${migration.builtIndex}`);
+    await clearLeftover(client, migration.version, migration.builtIndex);
   }
   await client.query(migration.sql);
   await client.query(`set lock_timeout = '${LOCK_TIMEOUT}'`);
