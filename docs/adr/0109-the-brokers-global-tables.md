@@ -4,7 +4,7 @@
 - **Date:** 2026-12-23
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security
-- **Amends:** [ADR-0095](0095-credential-broker.md) ("The app sees only that a secret is set, through a flag the broker writes", for authenticator secrets) and [ADR-0056](0056-least-privilege-global-tables-third-revision.md) (one new global table, and a third database role's access to global tables)
+- **Amends:** [ADR-0095](0095-credential-broker.md) ("The app sees only that a secret is set, through a flag the broker writes" and "Clearing a sealed value is a broker action too", both for authenticator secrets) and [ADR-0056](0056-least-privilege-global-tables-third-revision.md) (one new global table, and a third database role's access to global tables)
 - **Enforced by:** nothing yet. Planned: TEN-04 in `packages/db/test/privileges.sql` gets an exact grant list for `kronaut_broker`, and TEN-05 shows it may run no `SECURITY DEFINER` function.
 
 ## Decision

@@ -52,7 +52,7 @@ Not needed for the first release. It is the base for signed publishing (#355).
 
 The [Glossary](../../GLOSSARY.md) gains these in slice 1:
 
-- **Broker:** the separate piece of Kronaut that alone can use a workspace's stored secrets. The rest of Kronaut asks it for a result and never gets a stored secret.
+- **Broker:** the separate piece of Kronaut that alone can use the stored secrets of workspaces and people. The rest of Kronaut asks it for a result and never gets a stored secret.
 - **Part:** the main post of a destination, or one of its replies or comments. Parts go out in order, each on its own.
 - **Send record:** what the broker knows about each part it sent: that it is live, that it may be live, or that it isn't.
 - **Re-send:** sending a part again although it may already be live. Only a person can allow it, with "Send again" or by scheduling it anew, and each time allows one more send. Not a retry, which follows a send that is known not to have arrived.
@@ -69,7 +69,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 ```
 
 - **Process:** the same image, started with `--role=broker`. `--role=all` doesn't include it. One broker runs per instance.
-- **Code:** two new tiers above `actors` in `apps/server/src`, because folders of one tier can't import each other. `broker/` is the top one and holds the actions: `channels`, `publish`, `analytics`, `links`, `webhooks`, `meta`, `authenticator` and `upkeep`. `broker-steps/` lies right below it and holds what several of them need: `refresh` and `shorten`. Opening and sealing stay in `infrastructure/credentials`. After slice 6 only the two broker tiers and `actors/cli` import that folder, only it and `actors/cli` import `@kronaut/credentials`, and only `start.ts` imports `broker/` (checked in `tools/lint`).
+- **Code:** two new tiers above `actors` in `apps/server/src`, because folders of one tier can't import each other. `broker/` is the top one and holds the actions: `channels`, `publish`, `analytics`, `links`, `webhooks`, `meta`, `authenticator` and `upkeep`. `broker-steps/` lies right below it and holds what several of them need: `refresh`, `shorten` and `wipe`, which deletes a channel's credential and profile for `channel.drop_data` and `meta.apply`. `credential.refresh` and `app.*` belong to `broker/channels`. `start.ts` puts the actions together and answers `ping`. Opening and sealing stay in `infrastructure/credentials`. After slice 6 only the two broker tiers and `actors/cli` import that folder, only it and `actors/cli` import `@kronaut/credentials`, and only `start.ts` imports `broker/` (checked in `tools/lint`).
 - **Interface:** the typed action list and the client live in the base folder `base/broker/`, and features import nothing else of the broker. A call names what is wanted by id and ends in one of four ways: the action's answer, `refused` with a reason, `not_started`, or `unknown`. Only `not_started` may be called again without a look at the tables below. The client has two adapters, the socket and the one in the same process for tests.
 - **Socket:** `/run/kronaut-broker/broker.sock` on a volume that only `app` and `broker` mount. One connection carries one action: one line of JSON in, one line out, at most 1 MiB each, both checked against the action's Zod schema. It is no HTTP server, so no route can appear on it.
 - **Unknown action or unknown field:** refused, nothing done.
@@ -200,7 +200,7 @@ One attempt:
 3. The broker makes a random `run_id` for the call, and refuses it when a run for this destination is alive. It loads channel, app and frozen content. A hash that doesn't match the destination's ends the run as `snapshot_invalid`, as today.
 4. On the first run it makes the short links that are still missing, for at most 10 seconds, falling back to the long link as today. Then it stores each part's final text, settings and media list in the send record. Later runs of the same content use them. The claim no longer writes `destination_items.rendered_text`; whatever shows the sent text reads the record.
 5. It runs the provider's steps. Before each `public` step it takes the [write-ahead transaction](#the-write-ahead-transaction).
-6. It records the result, then answers. The answer adds only what the record can't hold: `refused` with its reason, `running` among them, or an error from before the first `public` step. One function in `steps/publish` turns record and answer into the destination's next state. The worker and the reaper both use it, the reaper without an answer, so a lost answer takes no path of its own.
+6. It records the result, then answers. The answer adds only what the record can't hold: `refused` with its reason, `running` among them, or an error from before the first `public` step. One function in `steps/publish` turns the record, the answer, the current attempt's id and the destination's `resend_send_id` into its next state. A `refusal` counts only when the record's `attempt_id` is that attempt; an older one means `retry_wait`. An `open` record whose `send_id` is the confirmed one means the re-send hasn't started, so that is `retry_wait` too, not `verifying`. The worker and the reaper both use it, the reaper without an answer, so a lost answer takes no path of its own.
 
 The worker renews the lease while it waits, at most until the action's deadline. When it loses the lease or stops, it closes the connection: before a `public` step the broker ends the run there; after one it finishes and records the result.
 
@@ -235,7 +235,7 @@ It replaces the one of ADR-0008 and keeps its checks. In one transaction the bro
 - the channel is `active`, belongs to this destination and is the one in the record, and its provider app is `active`;
 - the record is `ready`, or this same run opened its present `send_id`, or a re-send is allowed (below).
 
-Then it sets the record to `open` with a new `send_id`, and as before writes `publish_attempts.public_send_at` and the item's `sending`. The step starts after the commit.
+Then it sets the record to `open` with a new `send_id` and this `attempt_id`, empties `refusal`, and as before writes `publish_attempts.public_send_at` and the item's `sending`. The step starts after the commit.
 
 ### Send again
 
@@ -533,7 +533,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 
 ## Rollout
 
-- **Each slice** updates the chapters it changes, among them [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Publishing pipeline](../architecture/05-publishing-pipeline.md), [Provider contract](../architecture/03-provider-contract.md), [Operations](../architecture/11-operations.md), [Code structure](../architecture/13-code-structure.md), [Repo layout](../architecture/02-repo-layout.md) and [Self-hosting](../guides/self-hosting.md).
+- **Each slice** updates the chapters it changes, among them [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Publishing pipeline](../architecture/05-publishing-pipeline.md), [Provider contract](../architecture/03-provider-contract.md), [Operations](../architecture/11-operations.md), [Code structure](../architecture/13-code-structure.md), [Scheduling flow](../architecture/14-scheduling-flow.md), [Repo layout](../architecture/02-repo-layout.md) and [Self-hosting](../guides/self-hosting.md).
 - **Upgrading to slice 1:** run `init-secrets.sh` again, then the usual upgrade. Without the new secrets, compose stops with a message that names the script.
 - **Upgrading to slices 4, 5 and 6:** stop the app first with `docker compose stop app`, then upgrade as usual. The guide says why: nothing may be sending while the records are copied. Posts due in those minutes go out afterwards, within the late limit.
 - **Skipping releases** is fine: the migrations run in order with the app stopped.
@@ -543,7 +543,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 
 - **Database tests** for every row of every outcome table, through the routes or the worker with the real broker behind them.
 - **TEN-04** gets the exact list for `kronaut_broker` and the smaller one for `kronaut_app`. TEN-05 shows that the broker may run no definer function.
-- **New ids** in [Security tests](../reference/security-tests.md), each added with the slice that tests it. `SEC-08` uses a fake network that echoes the URL, headers and body it got in its errors and in every field of a good answer, once with a secret across the length limit: `SEC-06 broker_only_reader`, `SEC-07 broker_fixed_destination`, `SEC-08 broker_answers_canary`, `PUB-03 send_record_no_repeat`.
+- **New ids** in [Security tests](../reference/security-tests.md), each added with the slice that tests it. `SEC-08` uses a fake network that echoes the URL, headers and body it got in its errors and in every field of a good answer, once with a secret across the length limit: `SEC-06 broker_only_reader`, `SEC-07 broker_fixed_destination`, `SEC-08 broker_answers_canary`, `PUB-03 send_record_no_silent_resend`.
 - **Compose:** a test reads `compose.yaml` and holds the mount rules of ADR-0095.
 - **Real sockets:** one test starts both processes and publishes to a fake network, with each of them killed at each step.
 - **Playwright:** connecting a channel and publishing, as today, now through both processes.
