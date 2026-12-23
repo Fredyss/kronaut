@@ -64,7 +64,8 @@ A session opened with a recovery code is a full session, but counts as **not** r
 ### Confirming in an open session
 
 - `POST /v1/auth/reauthenticate` and `POST /v1/auth/password/change` take the password and, on an account with a second factor, an authenticator code. Today both refuse such an account.
-- A recovery code isn't accepted there.
+- `/totp/start` for a replacement, `/totp/remove` and `/recovery-codes` check password and code the same way, under the same locks. A wrong one answers 422 at `body.password` with the code `incorrect`, and the fifth failure 401 as today.
+- A recovery code isn't accepted in any of them.
 - A wrong password and a wrong code get the same answer, so a stolen session can't be used to test a password. Both count towards the existing five failures that end the session.
 
 ### Setting up the first factor
@@ -80,6 +81,8 @@ An existing account gets the link in two ways:
 
 - **By mail:** a button in Settings → Account mails it to the account's own address, at most once a minute. Without mail set up, the page says to ask the operator.
 - **From the CLI:** `kronaut user second-factor-link <email>` prints it.
+
+The first writes `user.setup_link_mailed`, the second `cli.setup_link_issued`, so the log shows where a link came from.
 
 The session that asked for the link gets no right. The link lives 15 minutes, works once, and stops working for good when the password changes or a factor is set up, replaced, removed or cleared. So a second link that nobody opened is dead too, even after a clear. An account that already has a factor can't get one.
 
@@ -99,9 +102,11 @@ If the answer of step 2 gets lost on the way, the factor is set up but the codes
 | --- | --- | --- |
 | Replace the authenticator app | password and a current code; or a session opened with a recovery code within the last 15 minutes | new secret, ten new recovery codes, both kinds start with a clean count, other sessions end and this one loses its right, email |
 | New recovery codes | password and a current code | the old set stops working, recovery codes start with a clean count, email |
-| Remove the authenticator app | password and a current code | recovery codes and both counts are deleted too, other sessions end, email. Refused for a person who must have a second factor |
+| Remove the authenticator app | password and a current code | recovery codes and both counts are deleted too, other sessions end and this one loses its right, email. Refused for a person who must have a second factor |
 
 A **clean count** is zero wrong codes, not switched off, and no wait. The first setup starts both kinds with one too.
+
+A replacement made with password and code leaves the session as opened with `totp` and just authenticated. One made in a session opened with a recovery code changes neither value: it stays `recovery_code` and can't approve until the person confirms with password and a code from the new app (ADR-0098).
 
 **Who must have one:** owners, admins, editors, everyone who may approve, and instance admins, read live over all of a person's workspaces (ADR-0098).
 
@@ -111,7 +116,7 @@ A person who must have a second factor and has none sees a bar above the app: "A
 
 ### Checking keys and agents
 
-After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". They confirm with "The rest is mine". Until then it comes back.
+After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
 
 - a password change or reset;
 - the first factor, or a replaced or removed one;
@@ -125,9 +130,11 @@ Someone who may not revoke (ADR-0070) is told to ask an owner or admin.
 
 `kronaut user clear-second-factor <email>` deletes the person's authenticator app and recovery codes, ends every session, mails the person, and prints a new setup link. The person signs in through that link with their password. If they lost the password too, the operator first runs `kronaut user reset-password`, waits until the person has set a new one, and clears then: a new password voids a setup link printed earlier. No owner or admin can clear it for someone in the app.
 
+The same goes when someone was guessing codes, because they know the password and a clear would leave the account on it alone. So the command refuses, with nothing changed, while a kind has five or more wrong codes in a row or is switched off, unless the password was changed after the last wrong code. It tells the operator to run `reset-password` first.
+
 The command works in this order, because no single database role may do all of it:
 
-1. As the app: find the person by address. An unknown address ends the command with nothing changed.
+1. As the app: find the person by address. An unknown address, or guessing with no new password since, ends the command with nothing changed.
 2. As the operator: `second_factor_clear`, in its own transaction.
 3. As the app: queue the mail `second_factor_cleared`, then make the link.
 
@@ -243,7 +250,7 @@ All under `/v1/auth`, except the last two.
 | `POST /totp/remove` | session | `{password, code}` → 204; 422 `second_factor_needed` |
 | `POST /recovery-codes` | session | `{password, code}` → `{recoveryCodes}` |
 | `GET /v1/me` | session | plus `secondFactor: {totp: 'on' \| 'off' \| 'none', recoveryCodesLeft, needed, setupUntil}` and `accessReviewDue` |
-| `GET`, `POST /v1/me/access-review` | session | list of sponsored keys and agents with `canRevoke`; `POST` marks it done. Revoking uses the existing routes |
+| `GET`, `POST /v1/me/access-review` | session | list of sponsored keys and agents with `canRevoke`; `POST {shown: [id]}` marks it done, or answers 409 `conflict` when an active one isn't in `shown`. Revoking uses the existing routes |
 
 - `POST /login/code` and `POST /setup-link/open` join `public-routes.json`. Both are added to the `auth` family of the address limit.
 - `POST /setup-link/open` checks a password, so it uses the counters of step 1.
@@ -275,18 +282,18 @@ All under `/v1/auth`, except the last two.
 3. A session opened with a recovery code can't approve until it is confirmed with an authenticator code.
 4. Accounts without a factor sign in, confirm and change their password as before.
 5. A sign-in that overlaps a setup or a password change opens no session on the old state, and confirming a code while the operator's row lock is held waits instead of failing.
-6. `security-notice.db.test.ts` waits for the queue to settle before it checks it (carried over from #375).
-7. The mail catalogue holds every text only the server shows, the four `meta_status_*` texts included, and `docs/specs/README.md` says so (carried over from #377). New email texts go there too.
+6. The mail catalogue holds every text only the server shows, the four `meta_status_*` texts included, and `docs/specs/README.md` says so (carried over from #377). New email texts go there too.
 
 **Slice 2: getting back in.** `clear-second-factor`, `second-factor-missing`, and every restore ends every session. Done when:
 
 1. Clearing removes the factor and every session of that person only, and writes the event.
 2. The list holds exactly the people who must have a factor and have none, instance admins included.
-3. The clear queues its mail, and still prints its result and a warning when that fails.
-4. An instance admin with a factor isn't listed, one without is, whatever their role, and one without an account is named on stderr.
-5. After an import, also of a backup made before this change, and after `restore-complete`, no session works. For the import, the restore script itself deletes the rows of `sessions` in its transaction, because an older backup brings the older function.
-6. On a schema from before this slice, `restore-complete` pauses publishing and ends with the error. After `migrate` and a second run no session works.
-7. The app role can call neither new function.
+3. The clear refuses after five wrong codes until the password is new, and then works.
+4. The clear queues its mail, and still prints its result and a warning when that fails.
+5. An instance admin with a factor isn't listed, one without is, whatever their role, and one without an account is named on stderr.
+6. After an import, also of a backup made before this change, and after `restore-complete`, no session works. For the import, the restore script itself deletes the rows of `sessions` in its transaction, because an older backup brings the older function.
+7. On a schema from before this slice, `restore-complete` pauses publishing and ends with the error. After `migrate` and a second run no session works.
+8. The app role can call neither new function.
 
 **Slice 3: setting it up.** Setup links by mail and CLI, setup, replace, remove, new codes, the account page, the bar, the mails, and the link that `clear-second-factor` prints. Done when:
 
@@ -295,16 +302,17 @@ All under `/v1/auth`, except the last two.
 3. A new account can go from its first link to a finished setup without signing in again.
 4. Setting up, replacing and removing end the person's other sessions and send one email each.
 5. A person who must have a factor can replace it, not remove it.
-6. After a finished setup or replacement, the same session can't start another without password and code.
+6. After a finished setup, replacement or removal, the same session can't start another without password and code, or a new setup link. After a replacement on a recovery code it can't approve either.
 7. A second link, challenge or unconfirmed secret made before a setup, replacement, removal or clear stays dead afterwards. Tested with: two links, setup through one, clear, then the other link.
 8. New recovery codes work after 100 wrong ones. A first, replaced and re-added app each start with a clean count of both kinds.
-9. Every row of the table for confirming a setup behaves as written, also a replacement started and confirmed within the same 30 seconds.
-10. The flow works in the real app with `pnpm verify`, in light and dark and at phone width.
+9. Five wrong passwords or codes on the three factor routes end the session, counted together with the other two routes. Each way to get a setup link writes its event.
+10. Every row of the table for confirming a setup behaves as written, also a replacement started and confirmed within the same 30 seconds.
+11. The flow works in the real app with `pnpm verify`, in light and dark and at phone width.
 
 **Slice 4: checking keys and agents.** Done when:
 
 1. After each listed event the person sees their keys and agents of every workspace, and not again after confirming.
-2. An agent approved before a reset and redeemed after it is shown, also when the person confirmed in between.
+2. An agent approved before a reset and redeemed after it is shown, also when the person confirmed in between, and when it was redeemed between loading the page and confirming.
 3. Nobody is asked about keys made more than two minutes after the event only: choosing a first password and then making the first key asks nothing.
 4. Someone else's keys never appear. A person who may not revoke is told whom to ask.
 
