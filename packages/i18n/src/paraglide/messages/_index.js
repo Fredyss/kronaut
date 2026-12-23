@@ -4183,7 +4183,7 @@ export const issue_credits_depleted = /** @type {((inputs?: Issue_Credits_Deplet
 /**
 * | output |
 * | --- |
-* | "A post you publish by hand can't have a reply or first comment with a delay." |
+* | "A post you publish by hand can't have a delay." |
 *
 * @param {Issue_Delay_Needs_AutomaticInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -4198,7 +4198,7 @@ export const issue_delay_needs_automatic = /** @type {((inputs?: Issue_Delay_Nee
 /**
 * | output |
 * | --- |
-* | "The main post can't have a delay, only a reply or the first comment." |
+* | "Only a reply or first comment can have a delay." |
 *
 * @param {Issue_Delay_Not_AllowedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -5730,7 +5730,7 @@ export const post_delete_keep = /** @type {((inputs?: Post_Delete_KeepInputs, op
 /**
 * | output |
 * | --- |
-* | "This post is going out or still has parts to send. Try again once it has finished, or cancel the rest first." |
+* | "This post is going out or has parts left to send. Try again once it has finished, or cancel the rest first." |
 *
 * @param {Post_Delete_LiveInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

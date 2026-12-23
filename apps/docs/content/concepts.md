@@ -21,7 +21,7 @@ You write a post once and send it to one or more channels. Each channel is a **d
 | Publishing, Waiting to retry, Checking | Kronaut is working on it. |
 | Published | It's live, with a link to it when the network gives one. |
 | Not confirmed | The network's answer was lost, and checking couldn't settle it. Look at the network, then mark it as published or send it again. |
-| Failed, Blocked | It didn't go out. The reason is on the post. |
+| Failed, Blocked | It didn't go out, or a reply or comment after it didn't. The reason is on the post. |
 | Canceled | Someone took it back. |
 
 ## Approval
