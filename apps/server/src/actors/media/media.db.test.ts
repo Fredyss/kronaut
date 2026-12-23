@@ -322,6 +322,7 @@ describe('media routes', () => {
     expect(await fetched.json()).toEqual({
       ...dto,
       previewUrl: expect.stringContaining(`${MEDIA_BASE}/m/`),
+      playUrl: null,
     });
     expect((await asset(a, dto.id, viewer)).status).toBe(200);
     await expectError(await fx.call(a, 'POST', 'media', { body, auth: viewer }), 403, 'forbidden');
@@ -385,6 +386,7 @@ describe('media routes', () => {
     expect(await (await read(ws, image.id)).json()).toEqual({
       ...image,
       previewUrl: expect.stringContaining(`${MEDIA_BASE}/m/`),
+      playUrl: null,
     });
     for (const [workspaceId, mediaId] of [
       [a.workspaceId, image.id],

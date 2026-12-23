@@ -45,6 +45,7 @@ function post(id: string, excerpt: string, scheduledAt: string | null) {
     updatedAt: '2026-10-01T08:00:00.000Z',
     excerpt,
     mediaCount: 0,
+    thumbnail: null,
     destinations:
       scheduledAt === null
         ? []

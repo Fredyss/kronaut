@@ -5,9 +5,11 @@ import {
   toPlainText,
   type ValidationIssue,
 } from '@kronaut/compose/text';
+import { cn } from '@kronaut/ui';
 import { useEffect } from 'react';
 import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
+import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
@@ -47,6 +49,7 @@ interface Target {
 
 interface Entry {
   readonly key: string;
+  readonly provider: string;
   readonly label: string;
   readonly rules: Rules;
   readonly text: string;
@@ -135,7 +138,7 @@ function entriesFor(targets: readonly Target[], list: (names: string[]) => strin
       variants.get(scopeOf(provider, item)) === 1
         ? network
         : m.compose_limit_channel({ channel: list(names), network });
-    return { key, label, rules, text, video, item };
+    return { key, provider, label, rules, text, video, item };
   });
 }
 
@@ -188,11 +191,15 @@ function Usage({
   readonly format: (n: number) => string;
 }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs">
+    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-muted-foreground text-sm tabular-nums">
       {entries.map((entry) => {
         const { count, max } = usage(entry.text, entry.rules);
         return (
-          <li key={entry.key} className={count > max ? 'text-destructive' : undefined}>
+          <li
+            key={entry.key}
+            className={cn('flex items-center gap-1.5', count > max && 'text-destructive')}
+          >
+            <ProviderIcon provider={entry.provider} className="size-3.5" />
             {m.compose_limit_usage({
               network: entry.label,
               count: format(count),
@@ -262,12 +269,12 @@ export default function TextLimits({ targets, issuesId, note, onIssuesChange }: 
 
   if (entries.length === 0 && note === null) return null;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <Usage entries={entries.filter((entry) => entry.item === null)} format={format} />
       <PostCostNote targets={targets} />
       <DuplicateTextNote targets={targets} />
       <div id={issuesId} role="status">
-        <ul className="flex flex-col gap-0.5 text-destructive text-xs">
+        <ul className="flex flex-col gap-0.5 text-destructive text-sm">
           {issues.map(({ key, line }) => (
             <li key={key}>{line}</li>
           ))}

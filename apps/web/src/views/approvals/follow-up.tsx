@@ -51,15 +51,27 @@ export function RequestApproval({ scope, version, again }: FollowUpProps & { aga
   );
 }
 
-function useSchedule(scope: PostScope, version: number) {
+interface ApprovedSlot {
+  readonly local: string;
+  readonly tz: string;
+}
+
+function useSchedule({ scope, version }: FollowUpProps, done?: () => void) {
   const client = useApiClient();
   const action = useApprovalCall(scope);
   const run = (when: ScheduleWhen) => {
     const body = { expectedVersion: version, ...when };
-    action.mutate(jobOf({ path: scope, body }, (keyed) => postsSchedule({ client, ...keyed })));
+    const job = jobOf({ path: scope, body }, (keyed) => postsSchedule({ client, ...keyed }));
+    action.mutate({ ...job, ...(done === undefined ? {} : { done }) });
   };
   const changed = postRefusal(action.error) === 'approval_required';
-  return { action, run, changed };
+  return { pending: action.isPending, error: messageOf(action.error), run, changed };
+}
+
+export function useScheduleApproved(target: FollowUpProps, slot: ApprovedSlot, done?: () => void) {
+  const { run, ...state } = useSchedule(target, done);
+  const schedule = () => run({ mode: 'instant', scheduleLocal: slot.local, scheduleTz: slot.tz });
+  return { ...state, schedule };
 }
 
 function Changed({ scope, version }: FollowUpProps) {
@@ -73,27 +85,19 @@ function Changed({ scope, version }: FollowUpProps) {
   );
 }
 
-export function ScheduleApproved({
-  scope,
-  version,
-  slot,
-}: FollowUpProps & { slot: { readonly local: string; readonly tz: string } }) {
-  const { action, run, changed } = useSchedule(scope, version);
+export function ScheduleApproved({ scope, version, slot }: FollowUpProps & { slot: ApprovedSlot }) {
+  const { pending, error, schedule, changed } = useScheduleApproved({ scope, version }, slot);
   if (changed) return <Changed scope={scope} version={version} />;
   return (
     <div className="flex flex-col gap-2">
       <div>
-        <Button
-          size="sm"
-          disabled={action.isPending}
-          onClick={() => run({ mode: 'instant', scheduleLocal: slot.local, scheduleTz: slot.tz })}
-        >
+        <Button size="sm" disabled={pending} onClick={schedule}>
           {m.approval_schedule_approved()}
         </Button>
       </div>
-      {action.error === null ? null : (
+      {error === null ? null : (
         <p role="alert" className="text-destructive text-sm">
-          {messageOf(action.error)}
+          {error}
         </p>
       )}
     </div>
@@ -101,7 +105,7 @@ export function ScheduleApproved({
 }
 
 export function ScheduleUnbound({ scope, version }: FollowUpProps) {
-  const { action, run, changed } = useSchedule(scope, version);
+  const { pending, error, run, changed } = useSchedule({ scope, version });
   const [open, setOpen] = useState(false);
   if (changed) return <Changed scope={scope} version={version} />;
   if (!open) {
@@ -116,8 +120,8 @@ export function ScheduleUnbound({ scope, version }: FollowUpProps) {
   return (
     <WhenForm
       request={false}
-      pending={action.isPending}
-      error={messageOf(action.error)}
+      pending={pending}
+      error={error}
       onSubmit={run}
       onCancel={() => setOpen(false)}
     />

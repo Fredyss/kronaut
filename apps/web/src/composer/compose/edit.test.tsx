@@ -121,6 +121,8 @@ function scheduledDraft(fields: Record<string, unknown>) {
 async function warmEditor(url: string) {
   start(draft(), undefined, url);
   await screen.findByLabelText('Text', {}, COLD);
+  await screen.findByText(/^Bluesky 5\//, {}, COLD);
+  await screen.findByRole('combobox', { name: 'Add a tag' }, COLD);
 }
 
 warmUp(

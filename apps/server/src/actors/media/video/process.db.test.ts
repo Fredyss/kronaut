@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
 import { findMediaAsset } from '../dto.ts';
+import { mediaGetRoute } from '../routes.ts';
 import type { Staging } from '../staging.ts';
 import {
   asUser,
@@ -168,7 +169,7 @@ async function expectRejected(data: Uint8Array, reason: string): Promise<void> {
 describe.skipIf(!hasFfmpeg)('media process', () => {
   it('converts a video split over many parts into a ready master with a poster', async () => {
     const data = await video('happy', 4, 440, 'smptebars');
-    const { job, key } = await upload(a, data);
+    const { mediaId, job, key } = await upload(a, data);
     const step = Math.ceil(data.byteLength / 12);
     await restage(
       key,
@@ -204,6 +205,10 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
     );
     expect(renditions).toMatchObject([{ purpose: 'thumb_768', mime: 'image/webp' }]);
     expect(await fx.store.has(renditions[0]?.storage_key ?? '')).toBe(true);
+    const read = await fx.call(a, 'GET', `media/${mediaId}`);
+    const shown = mediaGetRoute.response.parse(await read.json());
+    expect(shown.playUrl).toContain(ready.storage_key);
+    expect(shown.previewUrl).toContain(renditions[0]?.storage_key);
     await expectGone(key);
   });
 

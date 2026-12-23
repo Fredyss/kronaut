@@ -1,6 +1,10 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} Calendar_Add_ChannelInputs */
+/** @typedef {{}} Calendar_Approved_UnscheduledInputs */
+/** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Calendar_Channel_NetworkInputs */
+/** @typedef {{ channel: NonNullable<unknown>, state: NonNullable<unknown> }} Calendar_Channel_StateInputs */
 /** @typedef {{ time: NonNullable<unknown>, channel: NonNullable<unknown>, state: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_LabelInputs */
+/** @typedef {{ time: NonNullable<unknown>, channels: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_Label_MixedInputs */
 /** @typedef {{ label: NonNullable<unknown>, tags: NonNullable<unknown> }} Calendar_Chip_TagsInputs */
 /** @typedef {{}} Calendar_Create_PostInputs */
 /** @typedef {{}} Calendar_Day_EmptyInputs */
@@ -64,10 +68,9 @@
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_Import_ScheduledInputs */
 /** @typedef {{}} Calendar_Import_SubmitInputs */
 /** @typedef {{}} Calendar_Import_TitleInputs */
-/** @typedef {{}} Calendar_LayoutInputs */
-/** @typedef {{}} Calendar_Layout_GridInputs */
 /** @typedef {{}} Calendar_Load_FailedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Calendar_MoreInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Calendar_More_ChannelsInputs */
 /** @typedef {{}} Calendar_Move_ApprovalInputs */
 /** @typedef {{}} Calendar_Move_ChangedInputs */
 /** @typedef {{}} Calendar_Move_FailedInputs */
@@ -135,6 +138,8 @@
 /** @typedef {{}} Calendar_View_MonthInputs */
 /** @typedef {{}} Calendar_View_WeekInputs */
 /** @typedef {{}} Calendar_ViewsInputs */
+/** @typedef {{}} Calendar_WaitingInputs */
+/** @typedef {{}} Calendar_Waiting_ApprovalInputs */
 /** @typedef {{}} Home_Empty_BodyInputs */
 /** @typedef {{}} Home_Empty_TitleInputs */
 /** @typedef {{}} Nav_New_PostInputs */
@@ -146,6 +151,7 @@
 /** @typedef {{ done: NonNullable<unknown> }} Onboarding_CountInputs */
 /** @typedef {{}} Onboarding_DoneInputs */
 /** @typedef {{}} Onboarding_HideInputs */
+/** @typedef {{}} Onboarding_StepsInputs */
 /** @typedef {{}} Onboarding_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Posts_ScheduledInputs */
 import * as __paraglideRegistry from "../registry.js"
@@ -155,8 +161,24 @@ export const calendar_add_channel = /** @type {(inputs: Calendar_Add_ChannelInpu
 	return /** @type {LocalizedString} */ (`Add channel`)
 };
 
+export const calendar_approved_unscheduled = /** @type {(inputs: Calendar_Approved_UnscheduledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Approved, not scheduled`)
+};
+
+export const calendar_channel_network = /** @type {(inputs: Calendar_Channel_NetworkInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel} on ${i?.network}`)
+};
+
+export const calendar_channel_state = /** @type {(inputs: Calendar_Channel_StateInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: ${i?.state}`)
+};
+
 export const calendar_chip_label = /** @type {(inputs: Calendar_Chip_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.time}, ${i?.channel}, ${i?.state}: ${i?.text}`)
+};
+
+export const calendar_chip_label_mixed = /** @type {(inputs: Calendar_Chip_Label_MixedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.time}, ${i?.channels}: ${i?.text}`)
 };
 
 export const calendar_chip_tags = /** @type {(inputs: Calendar_Chip_TagsInputs) => LocalizedString} */ (i) => {
@@ -429,14 +451,6 @@ export const calendar_import_title = /** @type {(inputs: Calendar_Import_TitleIn
 	return /** @type {LocalizedString} */ (`Import posts from a CSV file`)
 };
 
-export const calendar_layout = /** @type {(inputs: Calendar_LayoutInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Layout`)
-};
-
-export const calendar_layout_grid = /** @type {(inputs: Calendar_Layout_GridInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Grid`)
-};
-
 export const calendar_load_failed = /** @type {(inputs: Calendar_Load_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The calendar couldn't be loaded. Try again.`)
 };
@@ -445,6 +459,10 @@ export const calendar_more = /** @type {(inputs: Calendar_MoreInputs) => Localiz
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`+${i?.count} more`);
 	return /** @type {LocalizedString} */ (`+${i?.count} more`)
+};
+
+export const calendar_more_channels = /** @type {(inputs: Calendar_More_ChannelsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`+${i?.count}`)
 };
 
 export const calendar_move_approval = /** @type {(inputs: Calendar_Move_ApprovalInputs) => LocalizedString} */ () => {
@@ -666,11 +684,11 @@ export const calendar_share_submit = /** @type {(inputs: Calendar_Share_SubmitIn
 };
 
 export const calendar_sidebar_collapse = /** @type {(inputs: Calendar_Sidebar_CollapseInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Collapse the sidebar`)
+	return /** @type {LocalizedString} */ (`Hide the channel list`)
 };
 
 export const calendar_sidebar_expand = /** @type {(inputs: Calendar_Sidebar_ExpandInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Expand the sidebar`)
+	return /** @type {LocalizedString} */ (`Show the channel list`)
 };
 
 export const calendar_tag_current = /** @type {(inputs: Calendar_Tag_CurrentInputs) => LocalizedString} */ () => {
@@ -721,6 +739,14 @@ export const calendar_views = /** @type {(inputs: Calendar_ViewsInputs) => Local
 	return /** @type {LocalizedString} */ (`Calendar view`)
 };
 
+export const calendar_waiting = /** @type {(inputs: Calendar_WaitingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Waiting`)
+};
+
+export const calendar_waiting_approval = /** @type {(inputs: Calendar_Waiting_ApprovalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Waiting for approval`)
+};
+
 export const home_empty_body = /** @type {(inputs: Home_Empty_BodyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Posts you schedule will show up here.`)
 };
@@ -765,6 +791,10 @@ export const onboarding_done = /** @type {(inputs: Onboarding_DoneInputs) => Loc
 
 export const onboarding_hide = /** @type {(inputs: Onboarding_HideInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Hide`)
+};
+
+export const onboarding_steps = /** @type {(inputs: Onboarding_StepsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`All steps`)
 };
 
 export const onboarding_title = /** @type {(inputs: Onboarding_TitleInputs) => LocalizedString} */ () => {

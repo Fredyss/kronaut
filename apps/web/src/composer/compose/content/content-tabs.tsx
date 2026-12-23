@@ -1,11 +1,13 @@
 import { cn } from '@kronaut/ui';
 import type { KeyboardEvent } from 'react';
+import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { ContentKey } from './contents.ts';
 
 export interface ContentTab {
   readonly key: ContentKey;
   readonly label: string;
+  readonly provider: string | null;
   readonly customized: boolean;
   readonly problems: boolean;
 }
@@ -43,7 +45,7 @@ export function ContentTabs({ tabs, active, idPrefix, panelId, onSelect }: Conte
     <div
       role="tablist"
       aria-label={composeText.compose_tabs_label()}
-      className="flex flex-wrap gap-1 border-b"
+      className="flex flex-wrap gap-x-5 gap-y-1"
     >
       {tabs.map((tab, index) => {
         const selected = tab.key === active;
@@ -59,15 +61,18 @@ export function ContentTabs({ tabs, active, idPrefix, panelId, onSelect }: Conte
             onClick={() => onSelect(tab.key)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring',
+              'flex h-9 max-w-full items-center gap-2 border-b-2 font-medium text-sm focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
               selected
-                ? 'border-primary font-medium'
+                ? 'border-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
-            {tab.label}
+            {tab.provider === null ? null : (
+              <ProviderIcon provider={tab.provider} className="size-3.5" />
+            )}
+            <span className="truncate">{tab.label}</span>
             {tab.customized ? (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground text-xs">
+              <span className="rounded-full bg-secondary px-2 py-0.5 text-muted-foreground text-xs">
                 {composeText.compose_customized()}
               </span>
             ) : null}

@@ -4,6 +4,7 @@ import { providerUi } from '../../../base/providers/ui.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { DISCORD_PROVIDERS, discordFields } from './discord.ts';
+import { NetworkTitle } from './network-title.tsx';
 import type { ContentsState } from './use-contents.ts';
 
 interface ToggleProps {
@@ -42,8 +43,9 @@ export function DiscordSettings({ state, channel, pending }: DiscordSettingsProp
   const set = (field: 'silent' | 'pingEveryone', value: boolean) =>
     state.setSettings(channel.id, { ...settings, [field]: value });
   return (
-    <fieldset className="flex flex-col gap-3 rounded-md border bg-card p-4">
-      <legend className="px-1 font-medium text-sm">{providerUi(channel.provider).name()}</legend>
+    <fieldset className="flex flex-col gap-3 rounded-xl bg-secondary p-4">
+      <legend className="sr-only">{providerUi(channel.provider).name()}</legend>
+      <NetworkTitle provider={channel.provider} />
       <Toggle
         label={composeText.compose_discord_silent()}
         checked={fields.silent}

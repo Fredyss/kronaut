@@ -18,25 +18,28 @@ export interface CardProps {
   readonly aspect: AspectRange | null;
 }
 
-function firstGrapheme(text: string, locale: string): string {
-  const [first] = new Intl.Segmenter(locale, { granularity: 'grapheme' }).segment(text.trim());
-  return first?.segment ?? '';
+export const SHADE = 'shadow-[0_24px_50px_-26px_rgb(0_0_0/0.35)]';
+
+export function Initial({ name, className }: { readonly name: string; className?: string }) {
+  const { locale } = useLocale();
+  const [first] = new Intl.Segmenter(locale, { granularity: 'grapheme' }).segment(name.trim());
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex size-9 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground text-sm',
+        className,
+      )}
+    >
+      {first?.segment.toLocaleUpperCase(locale) ?? ''}
+    </span>
+  );
 }
 
 function Header({ channel }: { readonly channel: Channel }) {
-  const { locale } = useLocale();
-  const provider = providerUi(channel.provider);
   return (
-    <header className="flex items-center gap-2">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-full font-medium text-background text-sm',
-          provider.badge,
-        )}
-      >
-        {firstGrapheme(channel.displayName, locale)}
-      </span>
+    <header className="flex items-center gap-3 px-4 pt-3.5">
+      <Initial name={channel.displayName} />
       <span className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-baseline gap-1 text-sm">
           <span className="truncate font-semibold">{channel.displayName}</span>
@@ -44,7 +47,7 @@ function Header({ channel }: { readonly channel: Channel }) {
             <span className="truncate text-muted-foreground">{channel.handle}</span>
           )}
         </span>
-        <span className="text-muted-foreground text-xs">{provider.name()}</span>
+        <span className="text-muted-foreground text-xs">{providerUi(channel.provider).name()}</span>
       </span>
     </header>
   );
@@ -60,7 +63,10 @@ export function Card({
   return (
     <article
       aria-label={channel.displayName}
-      className="flex w-full max-w-sm flex-col gap-3 rounded-lg border bg-card p-3 text-card-foreground"
+      className={cn(
+        'flex w-full max-w-md flex-col gap-3 overflow-hidden rounded-[1.25rem] border bg-background pb-4 text-foreground',
+        SHADE,
+      )}
     >
       <Header channel={channel} />
       {children}
@@ -91,6 +97,25 @@ export function Thumb({
   );
 }
 
+export function Video({
+  video,
+  poster = null,
+  className,
+}: Pick<CardProps, 'video' | 'poster'> & { readonly className: string }) {
+  if (video === null && poster === null) return null;
+  return (
+    <video
+      src={video ?? undefined}
+      poster={poster ?? undefined}
+      muted
+      playsInline
+      controls
+      aria-label={m.compose_video_preview_card()}
+      className={cn('w-full bg-black', className)}
+    />
+  );
+}
+
 export function More({ count }: { readonly count: number }) {
   const { locale } = useLocale();
   if (count <= 0) return null;
@@ -103,5 +128,11 @@ export function More({ count }: { readonly count: number }) {
 
 export function Text({ text, clamp }: { readonly text: string; readonly clamp?: string }) {
   if (text === '') return null;
-  return <p className={cn('whitespace-pre-wrap break-words text-sm', clamp)}>{text}</p>;
+  return (
+    <p
+      className={cn('whitespace-pre-wrap break-words px-4 text-[0.9375rem] leading-normal', clamp)}
+    >
+      {text}
+    </p>
+  );
 }
