@@ -98,12 +98,12 @@ interface SectionProps {
 
 export function useMetricsRows(workspaceId: string, post: Post, readable: boolean) {
   const client = useApiClient();
-  const published = post.destinations.some((destination) => destination.state === 'published');
+  const live = post.destinations.some((destination) => destination.publishedAt !== null);
   const metrics = useQuery({
     ...metricsQuery(client, { workspaceId, postId: post.id }),
-    enabled: readable && published,
+    enabled: readable && live,
   });
-  return readable && published ? (metrics.data?.destinations ?? []) : [];
+  return readable && live ? (metrics.data?.destinations ?? []) : [];
 }
 
 export function AnalyticsSection({ workspaceId, post, channels, format, readable }: SectionProps) {

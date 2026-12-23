@@ -12791,7 +12791,8 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
                               },
                               "doc": {
                                 "additionalProperties": {},
@@ -13069,7 +13070,8 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
                               },
                               "doc": {
                                 "additionalProperties": {},
@@ -13793,7 +13795,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
                         },
                         "doc": {
                           "additionalProperties": {},
@@ -13866,7 +13869,8 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
                               },
                               "doc": {
                                 "additionalProperties": {},
@@ -14527,7 +14531,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}": {
       "delete": {
-        "description": "Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified.",
+        "description": "Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first.",
         "operationId": "posts.delete",
         "parameters": [
           {
@@ -15305,7 +15309,8 @@
                             {
                               "type": "null"
                             }
-                          ]
+                          ],
+                          "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
                         },
                         "doc": {
                           "additionalProperties": {},
@@ -15385,7 +15390,8 @@
                                   {
                                     "type": "null"
                                   }
-                                ]
+                                ],
+                                "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
                               },
                               "doc": {
                                 "additionalProperties": {},
@@ -17122,7 +17128,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/cancel": {
       "post": {
-        "description": "Cancels every destination that has not published; one that is publishing stops after its current step.",
+        "description": "Cancels every destination that has not published; one that is publishing or being verified stops after its current step.",
         "operationId": "posts.cancel",
         "parameters": [
           {

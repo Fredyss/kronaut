@@ -44,7 +44,7 @@ When a part is confirmed live and the next one is to be sent:
 - `part_waiting` is a new reason of `retry_wait`. A part that is retried after it was due has the reason of that retry, and keeps its `deadline_at`.
 - The post read gives `nextPartAt` on a live destination that still has a part to send: the time that part is due or will be retried.
 - The post page shows that time beside the live destination, with "Cancel the rest" for everyone who may cancel. It cancels only the parts still open on that channel, through `POST …/destinations/:id/cancel`.
-- Results are measured from the main post's publish time, starting as soon as it is live, for every thread.
+- Results are measured from the main post's publish time, starting as soon as it is live, for every thread, and the post page shows them from then on, also after the rest was canceled. The analytics page counts a post once it is published in full, as today.
 
 ### What stops a waiting part
 
@@ -53,7 +53,7 @@ Each row of ADR-0104's table, with the place that enforces it:
 | Event while it waits | Where | Result |
 | --- | --- | --- |
 | Cancel (post or destination) | the request | `canceled`, open parts `skipped` |
-| Cancel asked while the part before is being sent | when that part is confirmed | the same, without waiting |
+| Cancel asked while the part before is being sent or checked | when that part is confirmed | the same, without waiting |
 | Standing approval or its key revoked | the request | `blocked` / `policy_denied` |
 | The same while the part before is being sent | when that part is confirmed | the same |
 | Scheduler, or the sponsor of its key or agent, is no longer a member | when the part before is confirmed, and when due. The removal itself comes with the ADR-0106 build, which stops waiting parts in its own request | `blocked` / `policy_denied` |
@@ -81,6 +81,8 @@ A revoke that commits in the same instant as the confirmation of the part before
 - **A key or agent** is checked as today: the chosen time must lie in the approved slot, or a standing approval must hold. The 7 days apply to it as well.
 - The first remaining part goes out at the chosen time, without its own delay. Later parts keep theirs.
 - At each claim, a part of a person-approved post that is due more than 7 days after the main post is `blocked` / `policy_denied`. Its due time is `deadline_at` minus the 6 hours.
+- An earlier cancel request ends with the new schedule, so it can't stop the rest again.
+- A post whose rest is scheduled can't be dragged to another time or deleted; cancel the rest first.
 - A time zone update doesn't move a destination that is already live.
 
 ## Terms and modules

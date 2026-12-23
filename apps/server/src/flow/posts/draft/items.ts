@@ -23,7 +23,16 @@ const ItemInput = z.object({
     .array(z.object({ mediaId: z.string(), altText: z.string().max(1500).nullable().optional() }))
     .max(35)
     .optional(),
-  delayMinutes: z.number().int().min(1).max(DELAY_MAX_MINUTES).nullable().optional(),
+  delayMinutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(DELAY_MAX_MINUTES)
+    .nullable()
+    .optional()
+    .describe(
+      'Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.',
+    ),
 });
 
 export const ItemsInput = z.array(ItemInput).min(1).max(MAX_ITEMS);

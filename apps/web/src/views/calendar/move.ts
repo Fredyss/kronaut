@@ -47,6 +47,7 @@ export function movableBy(role: string, post: PostSummary): post is MovablePost 
     post.scheduleLocal !== null &&
     post.scheduleTz !== null &&
     post.destinations.some((d) => d.state === 'scheduled') &&
+    !post.destinations.some((d) => d.state === 'scheduled' && d.publishedAt !== null) &&
     !post.destinations.some((d) => BUSY.has(d.state))
   );
 }

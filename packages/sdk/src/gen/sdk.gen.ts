@@ -1473,7 +1473,7 @@ export const postsCreate = <ThrowOnError extends boolean = true>(options: Option
 /**
  * Delete a post
  *
- * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified.
+ * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first.
  */
 export const postsDelete = <ThrowOnError extends boolean = true>(options: Options<PostsDeleteData, ThrowOnError>): RequestResult<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError> => (options.client ?? client).delete<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError>({
     security: [{
@@ -1556,7 +1556,7 @@ export const postsRequestApproval = <ThrowOnError extends boolean = true>(option
 /**
  * Cancel a post
  *
- * Cancels every destination that has not published; one that is publishing stops after its current step.
+ * Cancels every destination that has not published; one that is publishing or being verified stops after its current step.
  */
 export const postsCancel = <ThrowOnError extends boolean = true>(options: Options<PostsCancelData, ThrowOnError>): RequestResult<PostsCancelResponses, PostsCancelErrors, ThrowOnError> => (options.client ?? client).post<PostsCancelResponses, PostsCancelErrors, ThrowOnError>({
     security: [{

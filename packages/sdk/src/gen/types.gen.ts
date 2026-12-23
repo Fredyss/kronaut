@@ -3731,6 +3731,9 @@ export type PostsImportData = {
                 variant?: number | null;
             }>;
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
                 delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
@@ -3798,6 +3801,9 @@ export type PostsImportCheckData = {
                 variant?: number | null;
             }>;
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
                 delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
@@ -3948,6 +3954,9 @@ export type PostsCreateData = {
             variant?: number | null;
         }>;
         items: Array<{
+            /**
+             * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+             */
             delayMinutes?: number | null;
             doc: {
                 [key: string]: unknown;
@@ -3961,6 +3970,9 @@ export type PostsCreateData = {
         title?: string;
         variants?: Array<{
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
                 delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
@@ -4261,6 +4273,9 @@ export type PostsUpdateData = {
         }>;
         expectedVersion: number;
         items?: Array<{
+            /**
+             * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+             */
             delayMinutes?: number | null;
             doc: {
                 [key: string]: unknown;
@@ -4274,6 +4289,9 @@ export type PostsUpdateData = {
         title?: string | null;
         variants?: Array<{
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
                 delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;

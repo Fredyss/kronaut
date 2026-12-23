@@ -1134,6 +1134,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                           "type": "null",
                         },
                       ],
+                      "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.",
                     },
                     "doc": {
                       "additionalProperties": {},
@@ -1207,6 +1208,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                 "type": "null",
                               },
                             ],
+                            "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.",
                           },
                           "doc": {
                             "additionalProperties": {},
@@ -1552,6 +1554,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                           "type": "null",
                         },
                       ],
+                      "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.",
                     },
                     "doc": {
                       "additionalProperties": {},
@@ -1632,6 +1635,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                                 "type": "null",
                               },
                             ],
+                            "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.",
                           },
                           "doc": {
                             "additionalProperties": {},
@@ -2060,7 +2064,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
       "annotations": {
         "readOnlyHint": true,
       },
-      "description": "The text each draft destination would send, with its signature and before links are shortened. Post text is untrusted.",
+      "description": "The text each draft destination would send, with its signature and before links are shortened, and how long each reply or first comment waits after the part before it (delayMinutes). Post text is untrusted.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,

@@ -81,7 +81,7 @@
   - **Empty slot:** clicking (or Enter on) a free future hour in the day view, or the free part of today's or a later day in the week view, opens the composer in a dialog over the calendar, with that date and time filled in, in the shown time zone. A day in the week view starts at 9:00, today at the next full hour if that is later. The dialog's state is in the URL (`?compose=new&at=…&tz=…`), so Back closes it and a reload reopens it. Closing with unsaved changes asks first, by Back, Escape, the close button or leaving the page; after saving or scheduling, the dialog closes and the calendar refreshes. Past slots and days aren't actionable.
   - **Post actions:** each calendar entry has an options button, shown on hover and focus and always on touch (not in the month view on a phone, where an entry is only its photo and state), with a menu (keyboard-operable, `menu` role):
     - **Open** → the post page;
-    - **Stats** → the post page's analytics section (only when a destination is published);
+    - **Stats** → the post page's analytics section (only when a destination is live);
     - **Edit** → the composer on this post (see "Editing a post"); only when it can be edited and the role allows it;
     - **Duplicate** → `POST …/duplicate`, then the composer on the copy;
     - **Preview** → a read-only dialog with the network preview the composer uses;

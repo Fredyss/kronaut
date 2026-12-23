@@ -67,7 +67,7 @@ function destination(post: PostDto) {
     trx
       .selectFrom('post_destinations')
       .select(['id', 'version', 'state', 'state_reason', 'run_at', 'deadline_at'])
-      .select(['scheduled_at', 'scheduled_local', 'approval_request_id'])
+      .select(['scheduled_at', 'scheduled_local', 'approval_request_id', 'cancel_requested_at'])
       .where('post_id', '=', internal(post.id))
       .executeTakeFirstOrThrow(),
   );
@@ -79,6 +79,11 @@ const STEPS = {
      claimed_attempt_id = gen_random_uuid()`,
     `state = 'retry_wait', state_reason = 'part_waiting', lease_until = null,
      run_at = now() + interval '30 minutes'`,
+  ],
+  verifying: [
+    `state = 'publishing', lease_until = now() + interval '2 minutes',
+     claimed_attempt_id = gen_random_uuid()`,
+    `state = 'verifying', state_reason = 'ambiguous_response', lease_until = null`,
   ],
   blocked: [`state = 'blocked', state_reason = 'account_needs_reauth'`],
 } as const;
@@ -196,6 +201,28 @@ describe('sending the rest of a live post later', () => {
     await refusedAs(await sendRest(target, null), 'rest_too_late');
   });
 
+  it('ends a cancel request from before, so it cannot stop the rest again', async () => {
+    const target = await live(await scheduledPost(), 'blocked');
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations set cancel_requested_at = now()
+           where id = ${target.destinationId}`.execute(trx),
+    );
+    expect((await destination(target.post)).cancel_requested_at).not.toBeNull();
+    await ok(await sendRest(target, null));
+    expect((await destination(target.post)).cancel_requested_at).toBeNull();
+  });
+
+  it('keeps the post from being deleted until the rest is canceled', async () => {
+    const target = await live(await scheduledPost(), 'blocked');
+    await ok(await sendRest(target, DAY));
+    const refused = await call('DELETE', `posts/${target.post.id}`, ownerAuth);
+    expect(refused.status).toBe(409);
+    expect((await errorOf(refused)).code).toBe('destination_live');
+    const { version } = await destination(target.post);
+    await ok(await act({ ...target, version }, 'cancel'));
+    expect((await call('DELETE', `posts/${target.post.id}`, ownerAuth)).status).toBe(204);
+  });
+
   it('has no such limit when no person approved the post', async () => {
     const target = await live(await scheduledPost(), 'blocked', WEEK + 1);
     await ok(await sendRest(target, null));
@@ -261,6 +288,17 @@ describe('canceling the rest', () => {
     });
     expect(response.status).toBe(200);
     expect(await partsOf(target)).toEqual(['confirmed', 'skipped']);
+  });
+
+  it('is remembered while an unclear answer is being checked', async () => {
+    const target = await live(await scheduledPost(), 'verifying');
+    const response = await call('POST', `posts/${target.post.id}/cancel`, ownerAuth, {
+      expectedVersion: target.post.version,
+    });
+    expect(response.status).toBe(200);
+    const after = await destination(target.post);
+    expect(after.state).toBe('verifying');
+    expect(after.cancel_requested_at).not.toBeNull();
   });
 
   it('is refused for a destination that is not live', async () => {

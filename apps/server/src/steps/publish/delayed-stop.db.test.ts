@@ -33,6 +33,7 @@ import {
   workspaceId,
 } from './testing/harness.ts';
 import type { Seeded } from './testing.ts';
+import { runVerify } from './verify/verify.ts';
 
 let test: TestDatabase;
 let users = 0;
@@ -81,6 +82,19 @@ async function sendWhile(seeded: Seeded, during: FakeHook): Promise<void> {
   expect((await partStates(seeded))[0]).toBe('confirmed');
 }
 
+async function checking(options: Parameters<typeof seed>[0]): Promise<Seeded> {
+  fake.configure({ mode: 'deterministic_id', windowMs: 3_600_000, poll: false });
+  const seeded = await seed(options);
+  fake.script({ kind: 'fail', error: { kind: 'ambiguous' }, at: 'after_public' });
+  await publish(seeded);
+  expect((await row(seeded)).state).toBe('verifying');
+  await updateDestination(
+    seeded,
+    sql`run_at = now() - interval '1 second', cancel_requested_at = now()`,
+  );
+  return seeded;
+}
+
 async function whenDue(seeded: Seeded) {
   expect((await row(seeded)).state_reason).toBe('part_waiting');
   const start = fake.calls.length;
@@ -99,6 +113,28 @@ describe('a stop that comes while the part before is being sent', () => {
     expect(await partStates(seeded)).toEqual(['confirmed', 'skipped']);
     expect(await queuedRunAt(seeded)).toBeUndefined();
     expect((await audits(seeded)).map((entry) => entry.action)).toEqual(['destination.canceled']);
+  });
+
+  it.each([
+    ['with a delay', 30],
+    ['without one', undefined],
+  ])('drops a part %s when the cancel came during a check', async (_, delay) => {
+    const seeded = await checking({ items: [reply('later', delay)] });
+    fake.scriptVerify({ kind: 'found', remoteId: `m-${seeded.destinationId}` });
+    await runVerify(deps, { workspaceId, id: seeded.destinationId });
+    await publish(seeded);
+    expect(await row(seeded)).toMatchObject({ state: 'canceled', state_reason: 'user_canceled' });
+    expect(await partStates(seeded)).toEqual(['confirmed', 'skipped']);
+  });
+
+  it('drops a post that the check found missing', async () => {
+    const seeded = await checking({});
+    fake.scriptVerify({ kind: 'absent' });
+    await runVerify(deps, { workspaceId, id: seeded.destinationId });
+    expect((await row(seeded)).state).toBe('retry_wait');
+    await makeDue(seeded);
+    await publish(seeded);
+    expect(await row(seeded)).toMatchObject({ state: 'canceled', published_at: null });
   });
 
   it.each(['standing', 'key'] as const)('blocks the rest when the %s is revoked', async (what) => {

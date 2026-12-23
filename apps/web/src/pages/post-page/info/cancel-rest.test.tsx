@@ -16,6 +16,12 @@ const LIVE = {
   nextPartAt: '2026-12-23T12:05:00.000Z',
   remoteUrl: 'https://example.test/live',
 };
+const METRICS = {
+  destinationId: 'dest_1',
+  channelId: 'acct_dest_1',
+  latest: { likes: { value: 42, observedAt: '2026-12-23T11:00:00.000Z' } },
+  snapshots: [],
+};
 const CANCELED = { ...LIVE, state: 'canceled', stateReason: 'user_canceled', nextPartAt: null };
 
 function postOf(destination: object) {
@@ -45,6 +51,7 @@ function mount(role = 'owner') {
       [`${WS}/posts/post_1`]: current,
       [`${WS}/posts/post_1/approval-requests`]: { items: [] },
       [cancel]: current,
+      [`${WS}/posts/post_1/metrics`]: { destinations: [METRICS] },
     };
   });
 }
@@ -78,6 +85,16 @@ describe('a live post with a part that waits', () => {
       },
     ]);
     expect(screen.queryByRole('button', { name: 'Cancel the rest' })).toBeNull();
+  });
+
+  it('shows its results before the last part is out, and after the rest was canceled', async () => {
+    mount();
+    expect(await screen.findByText('42')).toBeDefined();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel the rest' }));
+    const dialog = screen.getByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel the rest' }));
+    await waitFor(() => expect(screen.queryByText(/^Next part /)).toBeNull());
+    expect(screen.getByText('42')).toBeDefined();
   });
 
   it('offers no cancel to someone who may not cancel', async () => {

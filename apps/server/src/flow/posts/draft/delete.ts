@@ -2,7 +2,12 @@ import { defineRoute } from '@kronaut/contract';
 import { sql } from 'kysely';
 import * as z from 'zod';
 import { writePostAudit } from '../../../access/audit/write.ts';
-import { bumpPost, lockCurrent, lockDestinations } from '../../../access/post-access/locks.ts';
+import {
+  bumpPost,
+  type LockedDestination,
+  lockCurrent,
+  lockDestinations,
+} from '../../../access/post-access/locks.ts';
 import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { PostParams, pathId } from '../../../base/http/params.ts';
@@ -16,6 +21,11 @@ const LIVE: ReadonlySet<string> = new Set(['publishing', 'retry_wait', 'verifyin
 // A draft has no job or task to stop, so deleting one needs only posts:draft.
 const STOPPED = new Set([...CANCELABLE].filter((state) => state !== 'draft' && !LIVE.has(state)));
 
+// A live post's rest is canceled on purpose, not by the way (ADR-0104).
+function isLive(row: LockedDestination): boolean {
+  return LIVE.has(row.state) || (row.state === 'scheduled' && row.published_at !== null);
+}
+
 const postDeleteRoute = defineRoute({
   id: 'posts.delete',
   method: 'DELETE',
@@ -28,7 +38,7 @@ const postDeleteRoute = defineRoute({
   idempotency: true,
   summary: 'Delete a post',
   description:
-    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified.',
+    'Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first.',
   tags: ['posts'],
 });
 
@@ -43,8 +53,11 @@ export function deleteRoutes(): BoundRoute[] {
         const units = await postUnits(trx, workspaceId, locked);
         ctx.authorize('posts:draft', { workspaceId, postId, units });
         const rows = await lockDestinations(trx, workspaceId, postId);
-        if (rows.some((row) => LIVE.has(row.state))) {
-          throw new HttpError('destination_live', 'A destination of this post is publishing.');
+        if (rows.some(isLive)) {
+          throw new HttpError(
+            'destination_live',
+            'A destination of this post is publishing or still has parts to send.',
+          );
         }
         const pending = rows.filter((row) => STOPPED.has(row.state));
         if (pending.length > 0) {
