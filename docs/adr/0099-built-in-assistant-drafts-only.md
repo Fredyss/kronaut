@@ -1,6 +1,6 @@
 # ADR-0099: The built-in assistant only proposes drafts
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security

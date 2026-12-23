@@ -320,6 +320,10 @@
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
+/** @typedef {{}} Password_Notice_BodyInputs */
+/** @typedef {{}} Password_Notice_ExpectedInputs */
+/** @typedef {{}} Password_Notice_SubjectInputs */
+/** @typedef {{}} Password_Notice_UnexpectedInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
@@ -1863,6 +1867,22 @@ export const password_min_length = /** @type {(inputs: Password_Min_LengthInputs
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`Heslo musí mať aspoň ${i?.count} znaky.`);
 	if (countPlural === "many") return /** @type {LocalizedString} */ (`Heslo musí mať aspoň ${i?.count} znaku.`);
 	return /** @type {LocalizedString} */ (`Heslo musí mať aspoň ${i?.count} znakov.`)
+};
+
+export const password_notice_body = /** @type {(inputs: Password_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Heslo k vášmu účtu v Kronaute sa zmenilo a na ostatných zariadeniach ste boli odhlásení.`)
+};
+
+export const password_notice_expected = /** @type {(inputs: Password_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to boli vy, nemusíte robiť nič.`)
+};
+
+export const password_notice_subject = /** @type {(inputs: Password_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše heslo do Kronautu sa zmenilo`)
+};
+
+export const password_notice_unexpected = /** @type {(inputs: Password_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, hneď požiadajte prevádzkovateľa tohto Kronautu o odkaz na obnovenie hesla.`)
 };
 
 export const password_too_long = /** @type {(inputs: Password_Too_LongInputs) => LocalizedString} */ () => {

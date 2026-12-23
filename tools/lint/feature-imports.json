@@ -124,6 +124,7 @@
   "server/flow/posts -> steps/queue/slots.ts",
   "server/flow/posts -> steps/tags/read.ts",
   "server/identity/auth -> infrastructure/jobs/cron-tasks.ts",
+  "server/identity/auth -> infrastructure/jobs/jobs.ts",
   "server/identity/auth -> infrastructure/jobs/workspace-sweep.ts",
   "server/identity/auth -> infrastructure/review-link/usable.ts",
   "server/identity/webhooks -> infrastructure/credentials/webhook-secret.ts",
