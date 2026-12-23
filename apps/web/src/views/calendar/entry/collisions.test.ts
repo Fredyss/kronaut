@@ -21,6 +21,7 @@ function on(
     lastErrorCode: null,
     customized: false,
     standingApprovalId: null,
+    nextPartAt: null,
   };
 }
 
