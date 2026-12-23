@@ -32,7 +32,11 @@ When posts wait for you, **Needs action** says how many. Select **Review** to go
 
 Kronaut asks for your password again when you last signed in more than 12 hours ago.
 
-Approving doesn't schedule the post by itself. Afterwards, select **Schedule as approved** on the post. An agent that asked for the approval schedules it on its own.
+What happens after **Approve** depends on where the post came from:
+
+- **A post a person wrote** isn't scheduled yet. Select **Schedule as approved** on it, or **Schedule** when nobody asked for a time.
+- **A post by an agent** is scheduled by the agent, once it sees your approval. You can do it yourself too.
+- **A post from a series, from the evergreen refill or from a feed that adds to the queue** is scheduled by Kronaut soon after you approve it, without another click.
 
 ### Read the warnings
 
@@ -44,4 +48,4 @@ It covers the exact text, media, settings, channels and time you saw. If any of 
 
 ## Who can approve
 
-The right to approve is given to a person separately, on top of their [role](/guides/roles). A client without an account can read and comment through a [review link](/guides/review-links).
+The right to approve is given to a person separately, on top of their [role](/guides/roles). Whoever set up the workspace has it. The app can't add more members yet, so keep **Approvals needed** at 1 while you are the only one who can approve. A client without an account can read and comment through a [review link](/guides/review-links).

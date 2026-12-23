@@ -19,11 +19,16 @@ export const NETWORKS = [
 
 const DIRECTIVE = /^\{\{(networks|limits|setup)(?::([a-z_]+))?\}\}$/gm;
 
+const LEFTOVER = /^\{\{.*$/m;
+
 export function expandNetworks(markdown: string): string {
-  return markdown.replace(DIRECTIVE, (_, kind: string, id: string | undefined) => {
+  const expanded = markdown.replace(DIRECTIVE, (_, kind: string, id: string | undefined) => {
     if (kind === 'networks') return overviewMarkdown(NETWORKS, manifests);
     const manifest = manifests.find((candidate) => candidate.id === id);
     if (manifest === undefined) throw new Error(`Unknown network ${id}.`);
     return kind === 'limits' ? limitsMarkdown(manifest) : setupMarkdown(manifest);
   });
+  const [unknown] = expanded.match(LEFTOVER) ?? [];
+  if (unknown !== undefined) throw new Error(`Unknown directive ${unknown}.`);
+  return expanded;
 }

@@ -68,7 +68,7 @@ async function search() {
 function openSearch() {
   if (!dialog.open) dialog.showModal();
   query.select();
-  loadIndex();
+  void loadIndex();
 }
 
 function onKey(event) {
@@ -114,18 +114,24 @@ function switchTheme() {
 
 byId('find').addEventListener('click', openSearch);
 byId('theme').addEventListener('click', switchTheme);
-query.addEventListener('input', search);
+query.addEventListener('input', () => {
+  void search();
+});
 query.closest('form').addEventListener('submit', (event) => {
   const first = results.querySelector('a');
   if (event.submitter?.matches('button') && document.activeElement !== query) return;
-  if (first === null) return;
   event.preventDefault();
+  if (first === null) return;
   location.href = first.href;
 });
 dialog.addEventListener('keydown', moveInResults);
 results.addEventListener('click', () => dialog.close());
 document.addEventListener('keydown', onKey);
 for (const button of document.querySelectorAll('.copy')) {
-  button.addEventListener('click', () => copyCode(button));
+  button.addEventListener('click', () => {
+    void copyCode(button);
+  });
 }
-document.querySelector('.side [aria-current]')?.scrollIntoView({ block: 'center' });
+const side = document.querySelector('.side');
+const current = side?.querySelector('[aria-current]');
+if (current) side.scrollTop = current.offsetTop - side.offsetTop - side.clientHeight / 2;

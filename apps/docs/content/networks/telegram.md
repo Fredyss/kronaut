@@ -6,7 +6,7 @@ Publish messages, photos, videos and albums to a Telegram channel through your o
 
 {{limits:telegram}}
 
-Photos and videos can be mixed in one album. Groups and private chats aren't supported, only channels.
+Through the API, an album can mix photos and videos. Groups and private chats aren't supported, only channels.
 
 ## Set it up
 

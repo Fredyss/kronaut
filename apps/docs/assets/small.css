@@ -1,3 +1,6 @@
+:root:not([data-js]) :is(#find, #theme, .copy) {
+  display: none;
+}
 .turn {
   display: flex;
   justify-content: space-between;

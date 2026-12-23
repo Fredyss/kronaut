@@ -2,13 +2,18 @@ import { createHmac } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { encodePublicId } from '@kronaut/core';
+import { manifests } from '@kronaut/providers/manifests';
 import { expect, test } from 'vitest';
 import { keyOperations } from './api/operations.ts';
+import { renderPage } from './markdown/render.ts';
+import { expandNetworks, NETWORKS } from './networks/expand.ts';
 import { ROOT, readRepo } from './repo.ts';
 import { searchEntries } from './search.ts';
 import { buildSite } from './site.ts';
 
 const site = buildSite();
+const MARKS = /!\[|\]\(|\*\*|&(?:amp|lt|gt|quot);/;
+const BUILT_IN_ANOTHER_PAGE = ['discord_bot'];
 
 function markdownOf(path: string): string {
   const page = site.pages.find((candidate) => candidate.path === path);
@@ -27,7 +32,7 @@ test('every search result opens a page at a heading that exists', () => {
 });
 
 test('search excerpts hold prose, not Markdown marks', () => {
-  const marked = site.pages.flatMap(searchEntries).filter(({ text }) => /!\[|\]\(|\*\*/.test(text));
+  const marked = site.pages.flatMap(searchEntries).filter(({ text }) => MARKS.test(text));
 
   expect(marked).toEqual([]);
 });
@@ -53,7 +58,18 @@ test('every route an API key may use has its own section', () => {
   expect(missing).toEqual([]);
 });
 
-test('every network has a page with its limits and every page is in the menu once', () => {
+test('every network in the code has a page with its limits', () => {
+  const documented = [...NETWORKS.map(({ id }) => id), ...BUILT_IN_ANOTHER_PAGE];
+
+  expect(documented.toSorted()).toEqual(manifests.map(({ id }) => id).toSorted());
+  for (const { path } of NETWORKS) expect(markdownOf(path)).toContain('| What | Limit |');
+});
+
+test('a misspelled directive stops the build', () => {
+  expect(() => expandNetworks('{{limit:x_com}}')).toThrow('Unknown directive {{limit:x_com}}.');
+});
+
+test('every page written by hand is in the menu once', () => {
   const written = readdirSync(join(ROOT, 'apps/docs/content'), {
     recursive: true,
     encoding: 'utf8',
@@ -66,12 +82,43 @@ test('every network has a page with its limits and every page is in the menu onc
   expect(written.filter((path) => !paths.includes(path))).toEqual([]);
 });
 
+test('an imported row may take a queue slot instead of a time', () => {
+  const [, importing = ''] = markdownOf('api/posts').split('## Import posts');
+
+  expect(importing).toMatch(/`rows\[\]\.schedule\.mode` \| [^|]*queue[^|]* \| required/);
+  expect(importing).toMatch(/`rows\[\]\.schedule\.scheduleLocal` \| [^|]* \| optional/);
+});
+
+test('the Markdown copies hold plain characters and links that work from anywhere', () => {
+  const copies = [...site.files].filter(([file]) => file.endsWith('.md')).map(([, text]) => text);
+  const relative = copies.flatMap((text) => text.match(/\]\((?!https?:|mailto:)[^)]*\)/g) ?? []);
+
+  expect(relative).toEqual([]);
+  expect(copies.filter((text) => /&(?:amp|lt|gt|quot);/.test(text))).toEqual([]);
+});
+
+test('code on a page is shown, never run', () => {
+  const page = {
+    path: 'x',
+    group: 'x',
+    title: 'x',
+    description: 'x',
+    source: 'x.md',
+    markdown: '```html\n<script>alert(1)</script>\n```',
+  };
+  const { html } = renderPage(page, { pages: new Set(), moved: new Map() });
+
+  expect(html).toContain('&lt;script&gt;');
+  expect(html).not.toContain('<script>');
+});
+
 test('no page loads or runs anything from another origin or inline', () => {
   const html = [...site.files].filter(([file]) => file.endsWith('.html')).map(([, text]) => text);
-  const risky =
-    /<script(?![^>]*\ssrc="\/)[^>]*>|\son[a-z]+="|\sstyle="|<(?:img|link|script|source)[^>]*\s(?:src|srcset)="(?!\/)/;
+  const inline = /<script(?![^>]*\ssrc=)|\son[a-z]+="|\sstyle="/;
+  const loaded =
+    /<(?:img|script|source|link(?![^>]*rel="canonical"))[^>]*\s(?:src|srcset|href)="(?!\/(?!\/))/;
 
-  expect(html.filter((text) => risky.test(text.replace(/<pre[\s\S]*?<\/pre>/g, '')))).toEqual([]);
+  expect(html.filter((text) => inline.test(text) || loaded.test(text))).toEqual([]);
 });
 
 test('the pictures the pages show are shipped by the build', () => {
@@ -113,6 +160,8 @@ test('the webhook sample takes a signed request and refuses a changed or an old 
   expect(check(headers(now), BODY, SECRET)).toBe(true);
   expect(check(headers(now), `${BODY} `, SECRET)).toBe(false);
   expect(check(headers(now - 3600), BODY, SECRET)).toBe(false);
+  expect(check({}, BODY, SECRET)).toBe(false);
+  expect(check({ 'webhook-id': 'evt_1' }, BODY, SECRET)).toBe(false);
 });
 
 test('the id sample gives the id the API uses', async () => {

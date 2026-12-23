@@ -1,3 +1,4 @@
+import { unescapeHtml } from './html/escape.ts';
 import { slugger } from './markdown/slug.ts';
 import { type Page, plain, urlOf } from './page.ts';
 
@@ -19,7 +20,7 @@ function textOf(markdown: string): string {
     .replace(/^\|[-|\s]+\|$/gm, '')
     .replace(/^(?:-|\d+\.) /gm, '')
     .replace(/[|#>]/g, ' ');
-  return plain(prose).slice(0, TEXT_MAX);
+  return unescapeHtml(plain(prose)).slice(0, TEXT_MAX);
 }
 
 export function searchEntries(page: Page): readonly Entry[] {

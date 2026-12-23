@@ -45,7 +45,9 @@ An agent sees a tool only when its key has the permission. Tools that write take
 
 ## Text from outside is marked
 
-Names, posts and media descriptions can be written by anyone, and a text could try to give your agent orders. Kronaut returns such texts as `{"untrusted": true, "source": …, "text": …}`, so the agent can treat them as data. An approval by a person stays the last check.
+A text in a post could try to give your agent orders. Kronaut returns channel display names, post titles, excerpts and previews, tags, image descriptions, signatures and templates as `{"untrusted": true, "source": …, "text": …}`, so the agent can treat them as data.
+
+The names of brands and groups and the handles of channels come without the mark, so treat them as data too. An approval by a person stays the last check.
 
 ## What has no tool
 

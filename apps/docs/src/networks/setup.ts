@@ -52,17 +52,28 @@ function section(title: string, lines: readonly string[]): string[] {
 export function setupMarkdown(manifest: ProviderManifest): string {
   const line = command(manifest.id, manifest.registration);
   const redirect = manifest.registration.kind === 'client_secret';
+  const hint = redirect
+    ? message('system_guide_command_hint')
+    : 'Run it in the folder with `compose.yaml`.';
   return [
     ...section(message('system_guide_caveats'), caveats(manifest)),
     ...section(message('system_guide_steps_title'), steps(manifest.id)),
     ...section(
       message('system_guide_callback'),
-      redirect ? ['```text', `${HOST}/v1/oauth/${manifest.id}/callback`, '```'] : [],
+      redirect
+        ? [
+            `Replace \`${new URL(HOST).host}\` with your own address here and in the steps above.`,
+            '',
+            '```text',
+            `${HOST}/v1/oauth/${manifest.id}/callback`,
+            '```',
+          ]
+        : [],
     ),
     ...section(message('system_guide_scopes'), scopes(manifest)),
     ...section(
       message('system_guide_command'),
-      line === null ? [] : ['Run it in the folder with `compose.yaml`.', '', '```sh', line, '```'],
+      line === null ? [] : [hint, '', '```sh', line, '```'],
     ),
   ].join('\n');
 }

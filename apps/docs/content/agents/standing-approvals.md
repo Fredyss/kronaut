@@ -15,7 +15,7 @@ You need the right to approve on that channel. When your own key gets it, the ru
 
 ## What it covers
 
-- Posts that this key wrote itself, on this channel, inside the window and under the daily cap.
+- Posts that this key wrote itself, on this channel, inside the window and under the daily cap. A post for several channels needs one on each of them.
 - The posts are scheduled for a time. The agent can't use it to publish at once or to repeat a post.
 
 **It doesn't look at the content.** Whatever the agent writes goes out, so start with one channel and a low cap.
@@ -30,6 +30,6 @@ You need the right to approve on that channel. When your own key gets it, the ru
 
 ## Take it back
 
-**Revoke** it on the same page or on the post. Every post still scheduled under it goes back to draft at once. The same happens when you revoke the key.
+**Revoke** it on the same page or on the post. Every post still scheduled under it goes back to draft at once. If a part of a thread is already live, the rest is blocked instead. The same happens when you revoke the key.
 
 You get a notification each time the approval is used, and when a post loses it.

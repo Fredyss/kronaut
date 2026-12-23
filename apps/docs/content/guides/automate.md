@@ -16,7 +16,7 @@ In the **Calendar**, select **Import CSV**. Each row becomes one post.
 
 A row without a date and a time takes the next free slot of each channel's queue. Kronaut checks the whole file before it imports anything and names the line of each problem. A file can hold up to 500 posts. **Download example CSV** gives you a file to start from.
 
-If your workspace needs approvals, the imported posts are sent for approval. Those without a date and a time get their queue slot when you schedule them after the approval.
+If your workspace needs approvals, the imported posts are sent for approval. Those without a date and a time get no queue slot then. After the approval, open each one and pick a time under **Schedule**; mind that **Publish now** is selected first.
 
 ## Turn a feed into posts
 
@@ -27,8 +27,8 @@ Under **Settings → Feeds**, add the address of an RSS or Atom feed, for exampl
 - An item with an image takes the image along where the network accepts it.
 - Items that were in the feed when you added it are not posted.
 
-A Pinterest or TikTok channel can only be in a feed that saves drafts.
+A Pinterest channel can only be in a feed that saves drafts. TikTok and YouTube channels can't be in a feed, because they take only video.
 
 ## Shorten links
 
-Under **Settings → Short links**, connect your account at Dub or Kutt. Then turn on **Shorten links** for each channel that should use it. Kronaut makes one short link per channel and adds UTM tags, so you can tell the clicks apart. If the service can't be reached, the post goes out with the original link.
+Under **Settings → Short links**, connect your account at Dub or Kutt. Then turn on **Shorten links** on the **Channels** page for each channel that should use it. Kronaut makes one short link per channel and adds UTM tags, so you can tell the clicks apart. If the service can't be reached, the post goes out with the original link.

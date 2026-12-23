@@ -14,7 +14,7 @@ In the **Calendar**, select **Create post**, or a free spot to start with that t
 
 ## Images and video
 
-A post has either images or one video.
+A post has either up to 10 images or one video.
 
 | | What you can upload |
 |---|---|

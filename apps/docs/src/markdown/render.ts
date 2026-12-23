@@ -53,7 +53,10 @@ export function renderPage(page: Page, map: LinkMap): Rendered {
     },
   });
   const html = (marked.parse(page.markdown, { async: false }) as string)
-    .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
+    .replaceAll(
+      '<table>',
+      '<div class="table" role="region" aria-label="Table" tabindex="0"><table>',
+    )
     .replaceAll('</table>', '</table></div>');
   return { html, headings, links };
 }

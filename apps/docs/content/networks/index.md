@@ -4,11 +4,11 @@ What each network takes, and what it needs before you can connect it.
 
 {{networks}}
 
-The numbers are the most a network takes through Kronaut. Kronaut itself takes images up to 8 MiB and videos up to 300 MB and 15 minutes. **Results** says whether Kronaut can read likes, views and similar numbers back.
+The numbers are the most a network takes through Kronaut. In the app and in a CSV file, a post takes up to 10 images; more only through the API or an agent. Kronaut itself takes images up to 8 MiB and videos up to 300 MB and 15 minutes. **Results** says whether Kronaut can read likes, views and similar numbers back.
 
 ## Before you connect
 
-Most networks want an app in their developer console. The person who runs the server registers it once, and then everyone in the workspace can connect channels. Each network's page has the steps.
+Most networks want an app in their developer console. The person who runs the server registers it once, and then owners and admins can connect channels. Each network's page has the steps.
 
 - **Nothing to register:** Mastodon.
 - **One command, no developer account:** Bluesky.

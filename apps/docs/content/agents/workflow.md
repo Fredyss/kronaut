@@ -16,7 +16,7 @@ Ask in plain words, for example:
 
 ## 3. It checks its work
 
-`validate_draft` says what a network would refuse. `preview_post` returns the text exactly as it would go out, with your signature.
+`validate_draft` says what a network would refuse. `preview_post` returns the text as it would go out, with your signature. Links are shown before Kronaut shortens them.
 
 ## 4. It asks you
 

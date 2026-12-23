@@ -13,7 +13,7 @@ const UPLOADABLE: Readonly<Record<string, string>> = {
   'image/png': 'PNG',
   'image/webp': 'WebP',
 };
-const NUMBER = new Intl.NumberFormat('en');
+export const NUMBER = new Intl.NumberFormat('en');
 const UPLOAD_IMAGE_BYTES = 8 * 1024 * 1024;
 const UPLOAD_VIDEO_BYTES = 300_000_000;
 const UPLOAD_VIDEO_MS = 900_000;

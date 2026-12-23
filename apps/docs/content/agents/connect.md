@@ -30,7 +30,7 @@ Name it after the agent and tick what it may do. For the whole job, from a draft
 | Cancel scheduled posts | take a scheduled post back |
 | See analytics | read the numbers |
 
-An agent sees only the tools its key allows. Under **Access**, you can limit the key to some brands and channels. You can also set a last day and a number of requests a minute.
+An agent sees only the tools its key allows. Under **Access**, you can limit the key to some brands and channels. You can also set a last day and a number of requests a minute. After the last day, posts the key had scheduled are blocked too.
 
 The key starts with `kro_` and is shown once. Put it in the app's configuration or a secret store, never in a chat.
 

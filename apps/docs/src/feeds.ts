@@ -1,5 +1,9 @@
+import { unescapeHtml } from './html/escape.ts';
+import { type LinkMap, resolveLink } from './markdown/links.ts';
 import { type Page, urlOf } from './page.ts';
 import { DOCS_URL } from './repo.ts';
+
+const LINK = /\]\(([^)\s]+)\)/g;
 
 function textUrl(page: Page): string {
   return `${DOCS_URL}/${page.path}.md`;
@@ -18,6 +22,11 @@ export function llmsIndex(pages: readonly Page[]): string {
   return `# Kronaut docs\n\n> Kronaut is a self-hostable social media scheduler. AI agents plan posts through MCP or a REST API, and a person approves what gets published.\n\n${groups.join('\n\n')}\n`;
 }
 
-export function markdownFile(page: Page): string {
-  return `# ${page.title}\n\n${page.description}\n\n${page.markdown.trim()}\n`;
+export function markdownFile(page: Page, map: LinkMap): string {
+  const text = page.markdown.trim().replace(LINK, (_, href: string) => {
+    const target = resolveLink(href, page.source, map);
+    if (target.startsWith('#')) return `](${DOCS_URL}${urlOf(page.path)}${target})`;
+    return `](${target.startsWith('/') ? DOCS_URL : ''}${target})`;
+  });
+  return `# ${page.title}\n\n${page.description}\n\n${unescapeHtml(text)}\n`;
 }

@@ -1,5 +1,5 @@
 import type { PostTypeSpec, ProviderManifest } from '@kronaut/core';
-import { duration, imageLimit, textLimit, videoLimit } from './format.ts';
+import { duration, imageLimit, NUMBER, textLimit, videoLimit } from './format.ts';
 
 const POST_TYPES: Readonly<Record<string, string>> = {
   post: 'Post',
@@ -19,7 +19,7 @@ function rows(spec: PostTypeSpec): [string, string][] {
     ['Links', spec.maxLinks === undefined ? null : `Up to ${spec.maxLinks}`],
     ['Images', imageLimit(spec.media)],
     ['Video', videoLimit(spec.media)],
-    ['Alt text', altText.supported ? `Up to ${altText.maxLength} characters` : null],
+    ['Alt text', altText.supported ? `Up to ${NUMBER.format(altText.maxLength)} characters` : null],
     ['Replies in a thread', spec.thread === undefined ? null : `Up to ${spec.thread.maxItems}`],
     ['First comment', spec.comment === undefined ? null : 'Yes'],
     ['"Made with AI" label', spec.media.aiLabel ? 'Sent to the network' : null],
@@ -39,8 +39,10 @@ export function limitsMarkdown(manifest: ProviderManifest): string {
 }
 
 function textCell(manifest: ProviderManifest): string {
-  const most = Math.max(...manifest.postTypes.map((spec) => spec.text[0]?.max ?? 0));
-  return new Intl.NumberFormat('en').format(most);
+  const limits = manifest.postTypes.flatMap((spec) => spec.text.slice(0, 1));
+  const [longest] = limits.toSorted((a, b) => b.max - a.max);
+  if (longest === undefined) return 'No';
+  return `${NUMBER.format(longest.max)}${longest.counting === 'utf8-bytes' ? ' bytes' : ''}`;
 }
 
 function imagesCell(manifest: ProviderManifest): string {

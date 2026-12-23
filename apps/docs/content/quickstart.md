@@ -7,9 +7,9 @@ You need a Kronaut you can sign in to. If you don't have one yet, [run it on you
 ## 1. Connect a channel
 
 1. Open **Channels** and select **Add channel**.
-2. Pick a network and select **Connect**. You sign in on the network and come back to Kronaut with the channel connected.
+2. Pick a network. You sign in there and come back to Kronaut with the channel connected. Bluesky, Mastodon and Telegram first ask for your handle, server or channel.
 
-Bluesky and Mastodon are the quickest, because neither needs a developer app of your own. A network marked **Not set up** has to be registered on the server first: see [Networks](/networks).
+Mastodon is ready at once. [Bluesky](/networks/bluesky#set-it-up) needs one command on the server first, and no developer account. A network marked **Not set up** has to be registered on the server first: see [Networks](/networks).
 
 ## 2. Write the post
 
@@ -26,7 +26,7 @@ Choose when it goes out:
 
 - **Publish now** sends it right away.
 - **Schedule** sends it on the day and at the time you pick.
-- **Add to queue** gives it the next free slot of each channel.
+- **Add to queue** gives it the next free slot of each channel, once the channel has a [weekly timetable](/guides/schedule#use-a-queue).
 
 If your workspace asks for approvals, select **Request approval** instead. The post goes out only after someone approves it. [How approvals work](/guides/approvals).
 

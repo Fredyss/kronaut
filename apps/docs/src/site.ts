@@ -48,11 +48,11 @@ export function buildSite(): Site {
     ['sitemap.xml', sitemap(pages)],
     ['robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${DOCS_URL}/sitemap.xml\n`],
     ['llms.txt', llmsIndex(pages)],
-    ['llms-full.txt', pages.map(markdownFile).join('\n')],
+    ['llms-full.txt', pages.map((page) => markdownFile(page, map)).join('\n')],
   ]);
   for (const [page, html] of rendered) {
     files.set(`${page.path}.html`, pageHtml(pages, page, html));
-    files.set(`${page.path}.md`, markdownFile(page));
+    files.set(`${page.path}.md`, markdownFile(page, map));
   }
   return { pages, rendered, files };
 }

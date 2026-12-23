@@ -12,4 +12,4 @@ These are Mastodon's usual limits. Kronaut reads the real ones from your server 
 
 ## Connect it
 
-Select **Connect Mastodon**, enter the name of your server, such as `mastodon.social`, and sign in there.
+Open **Channels → Add channel → Mastodon**. Enter the name of your server, such as `mastodon.social`, select **Connect Mastodon** and sign in there.

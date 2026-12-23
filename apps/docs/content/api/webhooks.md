@@ -74,10 +74,12 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 export function isFromKronaut(headers, rawBody, secret) {
   const id = headers['webhook-id'];
   const time = headers['webhook-timestamp'];
+  const signatures = headers['webhook-signature'];
+  if (!id || !time || !signatures) return false;
   if (Math.abs(Date.now() / 1000 - Number(time)) > 300) return false;
   const key = Buffer.from(secret.replace('whsec_', ''), 'base64');
   const expected = createHmac('sha256', key).update(`${id}.${time}.${rawBody}`).digest();
-  return headers['webhook-signature'].split(' ').some((part) => {
+  return signatures.split(' ').some((part) => {
     const given = Buffer.from(part.replace('v1,', ''), 'base64');
     return given.length === expected.length && timingSafeEqual(given, expected);
   });

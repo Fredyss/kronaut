@@ -23,7 +23,7 @@ Approving posts, connecting channels and changing settings need a signed-in pers
 
 ## Write safely
 
-- **`Idempotency-Key`:** routes that write need this header, with 8 to 128 letters, digits, `-` or `_`. Use a new value for each action. When you repeat a request with the same value within 24 hours, you get the first answer again and nothing happens twice. The same value with a different request gets `409 idempotency_key_reused`.
+- **`Idempotency-Key`:** routes that write need this header, with 8 to 128 letters, digits, `-` or `_`. Use a new value for each action. When you repeat a request with the same value within 24 hours (7 days through MCP), you get the first answer again and nothing happens twice. The same value with a different request gets `409 idempotency_key_reused`.
 - **`expectedVersion`:** routes that change a post want the `version` you last read. If someone changed the post since, you get `409 version_conflict`: read it again and decide again.
 
 ## Ids and times
@@ -61,6 +61,7 @@ An error has a code for your program and a message for people:
 | 401 | `unauthenticated` | The key is missing, wrong, expired or revoked, or the route is for people only. |
 | 403 | `forbidden`, `approval_required` | The key may not do this, or the post needs an approval first. |
 | 404 | `not_found` | It doesn't exist or the key can't reach it. |
+| 405 | `invalid_request` | The address exists, but not with this method. |
 | 409 | `conflict`, `version_conflict`, `not_editable`, `destination_live`, … | It isn't possible in the current state. Read it again. |
 | 413, 415 | `payload_too_large`, `unsupported_media_type` | The file or the body is too large or of the wrong kind. |
 | 422 | `unprocessable`, `preflight_failed` | The request is well formed but can't be done. `details` says why. |

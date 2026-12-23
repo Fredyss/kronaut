@@ -71,28 +71,38 @@ function noteOf(schema: Schema): string {
     first.description ?? schema.description ?? '',
     between(first.minimum, first.maximum, ''),
     between(first.minLength, first.maxLength, ' characters'),
-    between(first.minItems, first.maxItems, ' items'),
+    between(first.minItems, first.maxItems, ' items').replace(/ 1 items$/, ' 1 item'),
   ]
     .filter((part) => part !== '')
     .join('; ');
 }
 
+function merged(lists: readonly (readonly Field[])[]): Field[] {
+  const named = Map.groupBy(lists.flat(), ({ name }) => name);
+  return [...named.values()].map((same) => {
+    const [first] = same as [Field];
+    return {
+      name: first.name,
+      type: [...new Set(same.map(({ type }) => type))].join(' or '),
+      required: same.length === lists.length && same.every(({ required }) => required),
+      note: same.find(({ note }) => note !== '')?.note ?? '',
+    };
+  });
+}
+
 function children(schema: Schema, name: string): Field[] {
-  return present(schema).flatMap((option) => {
+  const lists = present(schema).map((option) => {
     if (option.type === 'array') return children(option.items ?? {}, `${name}[]`);
     return option.properties === undefined ? [] : fields(option, `${name}.`);
   });
+  return merged(lists.filter((list) => list.length > 0));
 }
 
 export function fields(schema: Schema, prefix = ''): Field[] {
   const required = new Set(schema.required ?? []);
-  const seen = new Map<string, Field>();
-  for (const [key, value] of Object.entries(schema.properties ?? {})) {
+  return Object.entries(schema.properties ?? {}).flatMap(([key, value]) => {
     const name = `${prefix}${key}`;
     const field = { name, type: typeOf(value), required: required.has(key), note: noteOf(value) };
-    for (const entry of [field, ...children(value, name)]) {
-      if (!seen.has(entry.name)) seen.set(entry.name, entry);
-    }
-  }
-  return [...seen.values()];
+    return [field, ...children(value, name)];
+  });
 }

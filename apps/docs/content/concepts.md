@@ -4,11 +4,11 @@ The few words that explain the rest: workspace, channel, post, destination and a
 
 ## Workspace
 
-The space one team works in, with its own channels, posts, members and settings. Nothing is shared between workspaces. An agency uses one workspace per client, or one workspace with a [brand](/guides/channels#group-channels-by-brand) per client.
+The space one team works in, with its own channels, posts, members and settings. Nothing is shared between workspaces. An agency uses one workspace with a [brand](/guides/channels#group-channels-by-brand) for each client.
 
 ## Channel
 
-One connected account, Page or board on a network. You connect it once, and Kronaut keeps its access encrypted. Agents and API keys never see it.
+One connected account, Page or server channel on a network. You connect it once, and Kronaut keeps its access encrypted. Agents and API keys never see it.
 
 ## Post and destination
 

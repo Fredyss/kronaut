@@ -6,13 +6,16 @@ Add accounts, keep them connected, and sort them by brand or group.
 
 Open **Channels**, select **Add channel** and pick the network. You sign in there and come back. Owners and admins can connect channels.
 
-- **Several at once:** Facebook, YouTube and a Discord bot can offer more than one account. Tick those Kronaut should post to.
+- **Several at once:** with Facebook you tick the Pages in Facebook's own window. With a Discord bot you tick the server's channels in Kronaut.
 - **Not set up:** the network has no app on this server yet. The server's operator [registers it once](/self-hosting/network-apps).
 - **Telegram:** channels are added by name, after you [set up a bot](/networks/telegram).
 
 ## Reconnect a channel
 
-Some networks end a connection after a while, or when you change your password there. Kronaut tells you before a known end date, and the channel then shows **Needs reconnecting**. Select **Reconnect** and sign in again. Scheduled posts stay where they are.
+Some networks end a connection after a while, or when you change your password there. Kronaut warns you before a known end date.
+
+- **Before it ends:** select **Add channel** and connect the same account again. The channel stays the same and the warning goes away.
+- **After it ended:** the channel shows **Needs reconnecting**. Select **Reconnect** and sign in again. Posts due in the meantime don't go out.
 
 LinkedIn is the one to remember: every connection lasts 60 days.
 
