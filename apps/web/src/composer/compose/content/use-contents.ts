@@ -82,7 +82,7 @@ export function useContents(
   if (shown !== active) setActive(shown);
   const target = shown !== null && contents.customized.has(shown) ? shown : null;
   const content = contentOf(contents, target) ?? contents.base;
-  const copies = useSeenBases(contents, mediaFor);
+  const copies = useSeenBases(contents);
   const edit: Edit = (change) => {
     if (target !== null) copies.see(target);
     setContents((current) => editContent(current, target, change));
