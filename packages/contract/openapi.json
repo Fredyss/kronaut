@@ -23121,6 +23121,124 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/posts/{postId}/short-links/clicks": {
+      "get": {
+        "description": "Each short link of a published destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.",
+        "operationId": "short_links.post_clicks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "postId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "links": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "clicks": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "destinationId": {
+                            "type": "string"
+                          },
+                          "longUrl": {
+                            "type": "string"
+                          },
+                          "readAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "shortUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "destinationId",
+                          "longUrl",
+                          "shortUrl",
+                          "clicks",
+                          "readAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "links"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "grant": []
+          }
+        ],
+        "summary": "Read the clicks on a post's short links",
+        "tags": [
+          "short-links"
+        ],
+        "x-kronaut-action": "analytics:read",
+        "x-kronaut-auth": [
+          "session",
+          "grant"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/posts/{postId}/tags": {
       "put": {
         "description": "Tags are internal and never published, so this works in any state, doesn't change the post's version and leaves an approval alone. At most 20 tags, each of this workspace (422 tag_unknown at the id). 404 for a deleted post.",

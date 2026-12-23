@@ -315,6 +315,7 @@ The approval events are written in the transaction that opens or decides the req
 | reconciliation: re-adds a missing `verify:<id>` job for every `verifying` row (no lower time bound); the verify job itself promotes outcomes a fenced-out finalize recorded (see [Verifier](#verifier)) | 10 min |
 | async poll (IG/Threads containers, LinkedIn `PUBLISH_REQUESTED`, TikTok status) | per the manifest |
 | analytics pull (`analytics_pull`, see [Analytics](#analytics)) | 15 min |
+| short link clicks (`short_link_clicks`, see [Short links](#short-links)) | 15 min |
 | account capabilities refresh (`account_capabilities_refresh`: Mastodon `/api/v2/instance`, once per host, for accounts whose limits are over 24 h old; a failing server keeps the old values) | daily |
 | media GC | hourly |
 | tenant-table retention purge (`notification_retention`, `credential_retention`: per workspace via `sweep_workspaces`; `credential_retention` also runs the per-provider `dataRetention` purge, ADR-0060) | daily |
@@ -438,11 +439,17 @@ Links in a scheduled post are shortened per channel through the workspace's shor
 - **Kutt base URL:** stored without `/api/v2`, which the adapter adds; `kutt.it` is refused with `422 base_url_invalid`.
 - **Swap:** before the claim, the publish job ensures the destination's links, outside any transaction, for at most 10 s, and only before the first claim of a destination whose snapshot has `shorten: true`. When the first claim writes `destination_items.rendered_text`, each long link with a `ready` row becomes its short URL; the claim reads `ready` rows only, and nothing is swapped without `shorten: true`. An item whose swapped text would break the post type's text limits (the validation preflight runs, compared with the long text) keeps its long links. Retries and send again reuse `rendered_text`.
 - **Fallback:** a link without a `ready` row, including one still `pending` at the first claim, is published as written, without UTM tags. Shortening never fails or blocks a post.
+- **Clicks:** each row also keeps the shortener's own total (`clicks`), when it was read (`clicks_read_at`) and when to read it next (`clicks_due_at`). There is no history, and a total not read yet is NULL, never 0.
+  - **When:** the `short_link_clicks` cron task (every 15 min) walks `sweep_workspaces` and reads the due `ready` links of `published` destinations, longest waiting first: at most 40 links and 60 s per workspace a run. A link is read hourly until its post has been out for 24 hours, every 6 hours until 7 days, then daily until GC removes the row.
+  - **Calls:** Dub `GET /links/info?linkId=` (`clicks`), which every plan has, unlike `GET /analytics`; Kutt `GET /api/v2/links/{id}/stats` (`visit_count`). An answer for another link id or without a whole count is `invalid_response`.
+  - **Failures:** the last total stays. `unauthorized`, `url_blocked`, `rate_limited`, `unavailable` and `timed_out` pause the workspace's due links for an hour, and the link that failed for longer (24 h for the first two, 2 h for the rest), so one bad link can't keep stopping the others. Any other kind postpones only that link, for 24 h. When the 60 s run out, the remaining links stay due.
+  - After a workspace changes to another shortener, links made on the old one are refused there and keep their last total.
 - **GC:** rows go 90 days after their destination reaches a final state (`published`, `failed`, `canceled`), in the daily `credential_retention` task; the links on the shortener stay.
 - **API:**
   - `GET|POST|PATCH|DELETE /v1/workspaces/:id/link-shortener` (`settings:write`, session only): read (`{shortener: … | null}`), connect (`201`; `409 conflict` when one exists), change the base URL, domain or key (`404` when none), remove (`204`). The response carries `provider`, `baseUrl`, `domain`, `hasKey`, `createdAt` and `updatedAt`, never the key.
   - `PUT /v1/workspaces/:id/channels/:channelId/shorten-links {shortenLinks}` (`settings:write`, session only), audited as `channel.shorten_links_updated`; the channel list shows `shortenLinks`.
   - `GET /v1/workspaces/:id/posts/:postId/short-links` (`posts:read`): per destination, whether its frozen revision is shortened, and each link's `longUrl`, `shortUrl`, `state` and `error` kind.
+  - `GET /v1/workspaces/:id/posts/:postId/short-links/clicks` (`analytics:read`, so clients don't see it): each ready link of a published destination, with its `longUrl`, `shortUrl`, `clicks` and `readAt`, both null before the first read.
 
 ## Analytics
 
