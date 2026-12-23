@@ -66,12 +66,18 @@ async function notifyEnded(trx: TenantDb, { workspaceId, grantId }: Ended): Prom
   }
 }
 
+// Neither step may hold up the other: a notice that keeps failing must not leave the posts scheduled.
 export async function settleEndedConnection(db: Database, ended: Ended): Promise<void> {
   const { workspaceId, grantId, endedBy } = ended;
-  if (endedBy === null) await db.withTenant(workspaceId, SYSTEM, (trx) => notifyEnded(trx, ended));
-  await db.withTenant(workspaceId, SYSTEM, (trx) =>
-    endCover(trx, enderOf(endedBy), workspaceId, { kind: 'grant', grantId }),
-  );
+  try {
+    if (endedBy === null) {
+      await db.withTenant(workspaceId, SYSTEM, (trx) => notifyEnded(trx, ended));
+    }
+  } finally {
+    await db.withTenant(workspaceId, SYSTEM, (trx) =>
+      endCover(trx, enderOf(endedBy), workspaceId, { kind: 'grant', grantId }),
+    );
+  }
 }
 
 export function connectionEndedTask({ db, logger }: ConnectionEndedDeps): Task {

@@ -111,7 +111,7 @@ async function createGrant(trx: TenantDb, r: Redeeming, row: CodeRow): Promise<s
       oauth_client_id: r.client.id,
       scopes: row.scopes,
       resource_scope: row.resource_scope,
-      oauth_redirect_host: new URL(row.redirect_uri).host,
+      oauth_redirect_origin: new URL(row.redirect_uri).origin,
       oauth_client_host: verifiedHost(r.client),
     })
     .returning('id')

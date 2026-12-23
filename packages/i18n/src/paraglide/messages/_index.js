@@ -5113,7 +5113,7 @@ export const notification_review_rejected = /** @type {((inputs: Notification_Re
 /**
 * | output |
 * | --- |
-* | "The connection of an app with your standing approval for {account} ended, so its posts there need an approval again" |
+* | "The connection of an app with a standing approval for {account} ended, so its posts there need an approval again" |
 *
 * @param {Notification_Standing_Agent_EndedInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

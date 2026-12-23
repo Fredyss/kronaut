@@ -58,6 +58,8 @@ export async function auditGrant(
     .execute();
 }
 
+// Every reason here ends the connection without a person disconnecting it, so revoked_by stays empty; the audit
+// event names the actor. The sweep reads revoked_by to tell the two apart.
 export async function revokeOAuthGrant(
   trx: TenantDb,
   event: GrantEvent,
@@ -67,7 +69,7 @@ export async function revokeOAuthGrant(
     .updateTable('access_grants')
     .set({
       revoked_at: sql`now()`,
-      revoked_by: event.actor.kind === 'user' ? event.actor.id : null,
+      revoked_by: null,
       updated_at: sql`now()`,
     })
     .where('workspace_id', '=', event.workspaceId)

@@ -109,7 +109,18 @@ export async function connectAgent(
   workspaceId: string,
   scopes: readonly string[] = [],
 ): Promise<Connection> {
-  const clientId = await registerAgent(app);
+  return await connectClient(app, cookie, workspaceId, {
+    clientId: await registerAgent(app),
+    scopes,
+  });
+}
+
+export async function connectClient(
+  app: Hono,
+  cookie: string,
+  workspaceId: string,
+  { clientId, scopes }: { readonly clientId: string; readonly scopes: readonly string[] },
+): Promise<Connection> {
   const { verifier, challenge } = pkce();
   const consent = await consentAt(app, cookie, workspaceId, {
     ...authorizeParams(clientId, workspaceId, challenge),

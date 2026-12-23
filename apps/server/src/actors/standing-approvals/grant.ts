@@ -23,7 +23,7 @@ export interface GrantInput {
 async function liveAgent(trx: TenantDb, workspaceId: string, grantId: string) {
   const agent = await trx
     .selectFrom('access_grants')
-    .select(['kind', 'sponsor_user_id', 'scopes', 'oauth_redirect_host'])
+    .select(['kind', 'sponsor_user_id', 'scopes', 'oauth_redirect_origin'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', grantId)
     .where(sql<boolean>`standing_agent_live(workspace_id, id)`)
@@ -35,7 +35,7 @@ async function liveAgent(trx: TenantDb, workspaceId: string, grantId: string) {
     throw unprocessable([{ path: 'body.grantId', code: 'cannot_schedule' }]);
   }
   // Without it nobody can show the granter where the app sent its sign-in (ADR-0101).
-  if (agent.kind === 'oauth' && agent.oauth_redirect_host === null) {
+  if (agent.kind === 'oauth' && agent.oauth_redirect_origin === null) {
     throw unprocessable([{ path: 'body.grantId', code: 'reconnect_first' }]);
   }
   return agent;
@@ -74,12 +74,33 @@ async function refuseLive(trx: TenantDb, { input, accountId, path }: ChannelGran
     .where('revoked_at', 'is', null)
     .executeTakeFirst();
   if (live !== undefined) {
-    throw new HttpError(
-      'conflict',
-      'This agent already has a standing approval on this channel. Revoke it before granting a new one.',
-      { details: [{ path, code: 'already_granted' }] },
-    );
+    throw alreadyGranted(path);
   }
+}
+
+const CHANNEL_DENIALS: ReadonlySet<string> = new Set(['out_of_scope', 'self_approval']);
+
+// The person picked several channels at once, so a refusal that is about one of them names it.
+function namingChannel(error: unknown, path: string): unknown {
+  if (!(error instanceof HttpError)) return error;
+  if (error.code === 'not_found') return unprocessable([{ path, code: 'not_found' }]);
+  const code = error.details?.[0]?.code;
+  if (error.code !== 'forbidden' || code === undefined || !CHANNEL_DENIALS.has(code)) return error;
+  return new HttpError(error.code, error.message, { details: [{ path, code }] });
+}
+
+function alreadyGranted(path: string): HttpError {
+  return new HttpError(
+    'conflict',
+    'This agent already has a standing approval on this channel. Revoke it before granting a new one.',
+    { details: [{ path, code: 'already_granted' }] },
+  );
+}
+
+function isLiveDuplicate(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { code, constraint } = error as { code?: unknown; constraint?: unknown };
+  return code === '23505' && constraint === 'ux_standing_live';
 }
 
 async function mayCover(trx: TenantDb, ctx: RequestContext, grant: ChannelGrant): Promise<string> {
@@ -165,7 +186,11 @@ export async function grantStanding(
   for (const { accountId, path } of channels) {
     const sponsorId = agent.sponsor_user_id;
     const channel = { input, accountId, path, sponsorId, start, providers };
-    granted.set(accountId, await grantChannel(trx, ctx, channel));
+    try {
+      granted.set(accountId, await grantChannel(trx, ctx, channel));
+    } catch (error) {
+      throw isLiveDuplicate(error) ? alreadyGranted(path) : namingChannel(error, path);
+    }
   }
   return input.accountIds.map((accountId) => granted.get(accountId) ?? '');
 }

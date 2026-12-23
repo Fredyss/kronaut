@@ -2,10 +2,10 @@ SET LOCAL lock_timeout = '5s';
 
 -- What the consent page showed about the app, kept so the person who grants a standing approval sees it too
 -- (ADR-0101). A connection made before this has no redirect host and must connect again first.
-ALTER TABLE access_grants ADD COLUMN oauth_redirect_host text, ADD COLUMN oauth_client_host text;
+ALTER TABLE access_grants ADD COLUMN oauth_redirect_origin text, ADD COLUMN oauth_client_host text;
 ALTER TABLE access_grants ADD CONSTRAINT ck_access_grants_oauth_hosts CHECK (
-  (kind = 'oauth' OR (oauth_redirect_host IS NULL AND oauth_client_host IS NULL))
-  AND length(oauth_redirect_host) BETWEEN 1 AND 2048 AND length(oauth_client_host) BETWEEN 1 AND 2048) NOT VALID;
+  (kind = 'oauth' OR (oauth_redirect_origin IS NULL AND oauth_client_host IS NULL))
+  AND length(oauth_redirect_origin) BETWEEN 1 AND 2048 AND length(oauth_client_host) BETWEEN 1 AND 2048) NOT VALID;
 ALTER TABLE access_grants VALIDATE CONSTRAINT ck_access_grants_oauth_hosts;
 
 -- With no live refresh token left the agent can't come back, so its connection has ended, swept or not (ADR-0088).
@@ -92,7 +92,7 @@ BEGIN
       RAISE EXCEPTION 'a standing approval needs a live API key or connection' USING ERRCODE = 'KR006';
     END IF;
     IF EXISTS (SELECT 1 FROM public.access_grants g WHERE g.workspace_id = NEW.workspace_id
-                  AND g.id = NEW.grant_id AND g.kind = 'oauth' AND g.oauth_redirect_host IS NULL) THEN
+                  AND g.id = NEW.grant_id AND g.kind = 'oauth' AND g.oauth_redirect_origin IS NULL) THEN
       RAISE EXCEPTION 'the connection has no recorded redirect host' USING ERRCODE = 'KR006';
     END IF;
     IF NOT public.standing_granter_qualifies(NEW.workspace_id, NEW.granted_by_user_id, NEW.social_account_id) THEN

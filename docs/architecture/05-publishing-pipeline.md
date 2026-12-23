@@ -328,7 +328,7 @@ Every run is recorded in `cron_runs`, and `worker_heartbeats` feed `/readyz`.
 
 ## When a connection ends
 
-A connected agent's standing approvals end with its connection ([ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)). Ending comes first: the transaction that revokes the grant and its tokens also queues one `connection_ended` job, and only that job touches posts. It tells the granter and the sponsor of each live standing approval, then takes the cover from every `scheduled` destination, in two transactions, so a failure in the second never repeats or loses the first. It is tried up to 10 times.
+A connected agent's standing approvals end with its connection ([ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)). Ending comes first: the transaction that revokes the grant and its tokens also queues one `connection_ended` job, and only that job touches posts. It tells the granter and the sponsor of each live standing approval, then takes the cover from every `scheduled` destination, in two transactions, so a failure in one never undoes or skips the other. It is tried up to 10 times.
 
 | Event | Connection | Notice that the agent ended | Posts scheduled under it |
 |---|---|---|---|

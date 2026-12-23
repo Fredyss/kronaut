@@ -37,7 +37,7 @@ export interface AccessGrants {
   name: string;
   oauth_client_host: string | null;
   oauth_client_id: string | null;
-  oauth_redirect_host: string | null;
+  oauth_redirect_origin: string | null;
   rate_limit_per_min: number | null;
   resource_scope: Generated<string>;
   revoked_at: Timestamp | null;

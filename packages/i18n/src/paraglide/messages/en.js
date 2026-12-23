@@ -1764,7 +1764,7 @@ export const notification_review_rejected = /** @type {(inputs: Notification_Rev
 };
 
 export const notification_standing_agent_ended = /** @type {(inputs: Notification_Standing_Agent_EndedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`The connection of an app with your standing approval for ${i?.account} ended, so its posts there need an approval again`)
+	return /** @type {LocalizedString} */ (`The connection of an app with a standing approval for ${i?.account} ended, so its posts there need an approval again`)
 };
 
 export const notification_standing_revoked = /** @type {(inputs: Notification_Standing_RevokedInputs) => LocalizedString} */ (i) => {

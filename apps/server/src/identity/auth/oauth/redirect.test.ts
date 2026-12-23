@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isLoopbackHost,
   isLoopbackRedirect,
   redirectMatches,
   validRedirectUri,
@@ -70,17 +69,5 @@ describe('redirectMatches', () => {
   it('flags a localhost redirect as loopback for the consent warning', () => {
     expect(isLoopbackRedirect('http://localhost:3118/callback')).toBe(true);
     expect(isLoopbackRedirect('https://localhost/callback')).toBe(false);
-  });
-});
-
-describe('isLoopbackHost', () => {
-  it.each([
-    ['127.0.0.1:51234', true],
-    ['[::1]:8080', true],
-    ['localhost', true],
-    ['chat.example.test', false],
-    ['localhost.example.test', false],
-  ])('%s -> %s', (host, expected) => {
-    expect(isLoopbackHost(host)).toBe(expected);
   });
 });

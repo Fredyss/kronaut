@@ -17,11 +17,6 @@ export function isLoopbackRedirect(uri: string): boolean {
   return url !== null && isLoopback(url);
 }
 
-export function isLoopbackHost(host: string): boolean {
-  const url = URL.parse(`http://${host}`);
-  return url !== null && isLoopback(url);
-}
-
 export function validRedirectUri(uri: string): boolean {
   const url = canonical(uri);
   return url !== null && (url.protocol === 'https:' || isLoopback(url));
