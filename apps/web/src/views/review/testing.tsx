@@ -1,0 +1,242 @@
+import { createApiClient } from '@kronaut/sdk';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { App, createApp } from '../../app.tsx';
+
+const DOC = {
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Spring sale' }] }],
+};
+
+interface State {
+  verifiedUntil: string | null;
+  decision: string | null;
+  comments: { id: string; body: string }[];
+  cookie: boolean;
+  reads: number;
+  requestId: string;
+  closed: boolean;
+  decideFails: boolean;
+  decideError: Response | null;
+  commentError: Response | null;
+  openFailures: number;
+  locked: boolean;
+  assetId: string;
+  policyAllows: boolean;
+  creatorRequested: boolean;
+  toleranceMin: number | null;
+  another: boolean;
+}
+
+function session(state: State) {
+  return {
+    inviteeName: 'Clara',
+    canComment: true,
+    canDecide: true,
+    language: null,
+    expiresAt: '2027-01-30T10:00:00Z',
+    locked: state.locked,
+    verifiedUntil: state.verifiedUntil,
+    postIds: ['pst_1'],
+  };
+}
+
+function video(reads: number, assetId: string) {
+  return {
+    id: assetId,
+    kind: 'video',
+    width: null,
+    height: null,
+    altText: 'Shop tour',
+    previewUrl: null,
+    playUrl: `https://media.example.test/v.mp4?exp=${reads}`,
+  };
+}
+
+function posts(state: State) {
+  state.reads += 1;
+  return {
+    items: [
+      {
+        id: 'pst_1',
+        scheduleLocal: '2027-01-10T09:30:00',
+        scheduleTz: 'Europe/Bratislava',
+        destinations: [
+          {
+            id: 'dst_1',
+            channelName: 'Bakery',
+            network: 'bluesky',
+            publishType: 'post',
+            state: 'draft',
+            scheduledAt: null,
+            items: [{ role: 'main', doc: DOC, media: [video(state.reads, state.assetId)] }],
+          },
+        ],
+        approval: state.closed
+          ? null
+          : {
+              requestId: state.requestId,
+              note: `Read ${state.reads}`,
+              destinationIds: ['dst_1'],
+              policyAllows: state.policyAllows,
+              toleranceMin: state.toleranceMin,
+              creatorRequested: state.creatorRequested,
+              needsConsent: false,
+              creatorVoted: true,
+              yourDecision: state.decision,
+              warnings: {
+                complete: true,
+                hiddenCharacters: 0,
+                hiddenText: null,
+                textDirection: false,
+                links: [{ host: 'evil.example', typed: null, reasons: ['credentials'] }],
+                settings: true,
+              },
+            },
+      },
+    ],
+  };
+}
+
+function listed(state: State) {
+  const { items } = posts(state);
+  if (!state.another) return { items };
+  const copies = items.map((post) => ({
+    ...post,
+    id: 'pst_2',
+    approval: post.approval && { ...post.approval, requestId: 'apr_9', policyAllows: true },
+  }));
+  return { items: [...items, ...copies] };
+}
+
+function comment(id: string, body: string) {
+  return {
+    id,
+    postId: 'pst_1',
+    parentId: null,
+    body,
+    postVersion: 1,
+    author: { kind: 'reviewer', name: 'Clara', userId: null, reviewLinkId: 'rvl_1' },
+    verified: false,
+    createdAt: '2027-01-05T10:00:00Z',
+  };
+}
+
+function unauthenticated(): Response {
+  return Response.json(
+    { error: { code: 'unauthenticated', message: 'The review link is invalid.' } },
+    { status: 401 },
+  );
+}
+
+export function failure(status: number, code: string, detail?: string): Response {
+  const details = detail === undefined ? undefined : [{ path: 'authorization', code: detail }];
+  return Response.json({ error: { code, message: 'x', details } }, { status });
+}
+
+function decide(state: State, decision: string): Response {
+  if (state.decideError !== null) return state.decideError.clone();
+  if (state.decideFails) {
+    state.closed = true;
+    return Response.json({ error: { code: 'conflict', message: 'closed' } }, { status: 409 });
+  }
+  state.decision = decision;
+  state.closed = decision !== 'approve';
+  return Response.json({ state: state.closed ? 'rejected' : 'open' });
+}
+
+function open(state: State, body: unknown): Response {
+  if (state.openFailures > 0) {
+    state.openFailures -= 1;
+    return failure(503, 'unavailable');
+  }
+  state.cookie = (body as { token: string }).token === 'good-token';
+  return state.cookie ? new Response(null, { status: 204 }) : unauthenticated();
+}
+
+function addComment(state: State, body: unknown): Response {
+  if (state.commentError !== null) return state.commentError.clone();
+  const created = comment(`cmt_${state.comments.length + 1}`, (body as { body: string }).body);
+  state.comments.push(created);
+  return Response.json(created, { status: 201 });
+}
+
+function route(state: State, method: string, path: string, body: unknown): Response {
+  if (path === '/v1/review/open') return open(state, body);
+  if (!state.cookie) return unauthenticated();
+  if (path === '/v1/review/session') return Response.json(session(state));
+  if (path === '/v1/review/posts') return Response.json(listed(state));
+  if (path === '/v1/review/code') return new Response(null, { status: 204 });
+  if (path === '/v1/review/code/verify') {
+    if ((body as { code: string }).code !== '123456') {
+      return Response.json(
+        {
+          error: {
+            code: 'unprocessable',
+            message: 'x',
+            details: [{ path: 'body.code', code: 'invalid' }],
+          },
+        },
+        { status: 422 },
+      );
+    }
+    state.verifiedUntil = new Date(Date.now() + 3_600_000).toISOString();
+    return new Response(null, { status: 204 });
+  }
+  if (path === `/v1/review/approval-requests/${state.requestId}/decisions`) {
+    return decide(state, (body as { decision: string }).decision);
+  }
+  if (path === '/v1/review/posts/pst_1/comments' && method === 'POST') {
+    return addComment(state, body);
+  }
+  if (path === '/v1/review/posts/pst_1/comments') {
+    return Response.json({ items: state.comments, nextCursor: null });
+  }
+  return Response.json({ error: { code: 'not_found', message: path } }, { status: 404 });
+}
+
+export function start(entry: string) {
+  const state: State = {
+    verifiedUntil: null,
+    decision: null,
+    comments: [],
+    cookie: false,
+    reads: 0,
+    requestId: 'apr_1',
+    closed: false,
+    decideFails: false,
+    decideError: null,
+    commentError: null,
+    openFailures: 0,
+    locked: false,
+    assetId: 'media_1',
+    policyAllows: true,
+    creatorRequested: false,
+    toleranceMin: 0,
+    another: false,
+  };
+  const calls: string[] = [];
+  const client = createApiClient({
+    baseUrl: 'http://kronaut.test',
+    fetch: async (input) => {
+      const request = input as Request;
+      const path = new URL(request.url).pathname;
+      calls.push(`${request.method} ${path}`);
+      const text = await request.text();
+      return route(state, request.method, path, text === '' ? undefined : JSON.parse(text));
+    },
+  });
+  const history = createMemoryHistory({ initialEntries: [entry] });
+  const { router, queryClient } = createApp(client, history);
+  render(<App router={router} queryClient={queryClient} client={client} />);
+  return { router, calls, queryClient, state };
+}
+
+export async function verify(): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+  fireEvent.change(await screen.findByLabelText('Code from the email'), {
+    target: { value: '123456' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  await screen.findByText(/You can approve or reject until/);
+}

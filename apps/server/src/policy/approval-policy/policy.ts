@@ -20,7 +20,7 @@ export interface PolicyRow {
   readonly reschedule_tolerance_min: number;
 }
 
-const STRICTEST_POLICY: EffectivePolicy = {
+export const STRICTEST_POLICY: EffectivePolicy = {
   id: null,
   version: null,
   mode: 'required',

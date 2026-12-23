@@ -40,7 +40,21 @@
   "review_decided_request_changes": "U tohoto příspěvku jste požádali o úpravy.",
   "review_creator_voted": "Vaše schválení nepřidá další hlas: ten, kdo vám poslal tento odkaz, už příspěvek schválil.",
   "review_needs_consent": "Tento příspěvek míří do sítě, kde musí nastavení potvrdit člen týmu v aplikaci, takže ho tu nelze schválit. Komentovat ho ale můžete.",
-  "review_policy_off": "Tým pro tento příspěvek nezapnul schvalování přes odkaz, takže ho tady nemůžete schválit ani zamítnout.",
+  "review_policy_off": "Tento příspěvek přes tento odkaz nelze schválit ani zamítnout. Obraťte se na toho, kdo vám ho poslal.",
+  "review_creator_requested": "Vaše schválení by se tu nepočítalo: o schválení požádal ten, kdo vám poslal tento odkaz. Schválit ho musí někdo jiný z týmu. Pořád můžete požádat o úpravy nebo příspěvek zamítnout.",
+  "review_no_time_bound": "Tato žádost neurčuje čas zveřejnění. Tým ho vybere až po schválení.",
+  "review_may_move": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Tým ho může bez dalšího schválení posunout nejvýše o {count} minutu.",
+        "countPlural=few": "Tým ho může bez dalšího schválení posunout nejvýše o {count} minuty.",
+        "countPlural=many": "Tým ho může bez dalšího schválení posunout nejvýše o {count} minuty.",
+        "countPlural=*": "Tým ho může bez dalšího schválení posunout nejvýše o {count} minut."
+      }
+    }
+  ],
   "review_verify_to_decide": "Chcete-li schválit nebo zamítnout, nejdřív výše potvrďte svůj e-mail.",
   "review_decide_refused": "Vaše rozhodnutí se neuložilo: přes tento odkaz už o této žádosti nelze rozhodnout.",
   "review_decide_closed": "Tato žádost je už uzavřená nebo rozhodnutá.",

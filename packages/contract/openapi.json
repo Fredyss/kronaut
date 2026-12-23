@@ -1677,7 +1677,7 @@
     },
     "/v1/review/posts": {
       "get": {
-        "description": "Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
+        "description": "Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text with the channel's signature, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
         "operationId": "review.posts",
         "responses": {
           "200": {
@@ -1695,6 +1695,10 @@
                               {
                                 "additionalProperties": false,
                                 "properties": {
+                                  "creatorRequested": {
+                                    "description": "The link's creator, or a key they sponsor, opened this request and the policy doesn't let them approve it, so an approval here never counts (ADR-0090).",
+                                    "type": "boolean"
+                                  },
                                   "creatorVoted": {
                                     "description": "The link's creator already approved, in the app or through another of their links, so an approval here adds no vote (ADR-0090).",
                                     "type": "boolean"
@@ -1721,6 +1725,19 @@
                                   },
                                   "requestId": {
                                     "type": "string"
+                                  },
+                                  "toleranceMin": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many minutes the post may move from its scheduled time without a new approval; null when the request binds no time, and then the post's scheduleLocal is null too."
                                   },
                                   "warnings": {
                                     "anyOf": [
@@ -1831,6 +1848,8 @@
                                   "note",
                                   "destinationIds",
                                   "policyAllows",
+                                  "toleranceMin",
+                                  "creatorRequested",
                                   "needsConsent",
                                   "creatorVoted",
                                   "yourDecision",
@@ -2023,7 +2042,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "While an approval request is open, the time that request binds; null when it binds none."
                           },
                           "scheduleTz": {
                             "type": [

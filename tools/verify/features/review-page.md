@@ -9,7 +9,7 @@
 
 ## How a user gets there
 
-- The invite email links to `/review#<token>`. A member makes the link through `POST /v1/workspaces/<id>/review-links`; the member screen for it comes later.
+- The invite email links to `/review#<token>`. A member makes the link through `POST /v1/workspaces/<id>/review-links` or with **Share for review** in the calendar.
 
 ## Driving it
 

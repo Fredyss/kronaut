@@ -28,6 +28,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_Comments_FailedInputs */
 /** @typedef {{}} Review_Comments_MoreInputs */
 /** @typedef {{}} Review_Comments_TitleInputs */
+/** @typedef {{}} Review_Creator_RequestedInputs */
 /** @typedef {{}} Review_Creator_VotedInputs */
 /** @typedef {{}} Review_Decide_ClosedInputs */
 /** @typedef {{}} Review_Decide_Code_ExpiredInputs */
@@ -46,8 +47,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_LanguageInputs */
 /** @typedef {{}} Review_Load_FailedInputs */
 /** @typedef {{}} Review_LockedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Review_May_MoveInputs */
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
+/** @typedef {{}} Review_No_Time_BoundInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
@@ -480,6 +483,21 @@ export const review_comments_title = /** @type {((inputs?: Review_Comments_Title
 /**
 * | output |
 * | --- |
+* | "Your approval wouldn't count here: the person who sent you this link asked for the approval themselves. Someone else on the team has to approve. You can stil..." |
+*
+* @param {Review_Creator_RequestedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_creator_requested = /** @type {((inputs?: Review_Creator_RequestedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_Creator_RequestedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_creator_requested(inputs)
+	if (locale === "cs") return __cs.review_creator_requested(inputs)
+	return __en.review_creator_requested(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Your approval won't add a vote: the person who sent you this link has already approved this post." |
 *
 * @param {Review_Creator_VotedInputs} inputs
@@ -748,6 +766,22 @@ export const review_locked = /** @type {((inputs?: Review_LockedInputs, options?
 	return __en.review_locked(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "The team may move it by up to {count} minute without asking again." |
+* | * | "The team may move it by up to {count} minutes without asking again." |
+*
+* @param {Review_May_MoveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_may_move = /** @type {((inputs: Review_May_MoveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_May_MoveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_may_move(inputs)
+	if (locale === "cs") return __cs.review_may_move(inputs)
+	return __en.review_may_move(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "This post goes to a network where a team member has to confirm the settings in the app, so it can't be approved here. You can still comment." |
@@ -776,6 +810,21 @@ export const review_no_text = /** @type {((inputs?: Review_No_TextInputs, option
 	if (locale === "sk") return __sk.review_no_text(inputs)
 	if (locale === "cs") return __cs.review_no_text(inputs)
 	return __en.review_no_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This request sets no publishing time. The team picks one after the approval." |
+*
+* @param {Review_No_Time_BoundInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_no_time_bound = /** @type {((inputs?: Review_No_Time_BoundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_No_Time_BoundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_no_time_bound(inputs)
+	if (locale === "cs") return __cs.review_no_time_bound(inputs)
+	return __en.review_no_time_bound(inputs)
 });
 /**
 * | output |
@@ -810,7 +859,7 @@ export const review_opening = /** @type {((inputs?: Review_OpeningInputs, option
 /**
 * | output |
 * | --- |
-* | "The team hasn't turned on approving through a link for this post, so you can't approve or reject it here." |
+* | "This post can't be approved or rejected through this link. Ask the person who sent it to you." |
 *
 * @param {Review_Policy_OffInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

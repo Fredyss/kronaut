@@ -631,11 +631,11 @@ export const calendar_share_decide = /** @type {(inputs: Calendar_Share_DecideIn
 };
 
 export const calendar_share_decide_hint = /** @type {(inputs: Calendar_Share_Decide_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours.`)
+	return /** @type {LocalizedString} */ (`Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours. For posts you sent for approval yourself, it counts only if requesters can approve their own posts.`)
 };
 
 export const calendar_share_decide_off = /** @type {(inputs: Calendar_Share_Decide_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The approval rules don't allow deciding through a review link, so they can't approve or reject. An owner or admin can turn it on under Settings, Approvals.`)
+	return /** @type {LocalizedString} */ (`The approval rules don't allow deciding through a review link, so they can't approve or reject. An owner or admin can turn it on under Settings, Approvals. Posts already waiting for approval then need a new request.`)
 };
 
 export const calendar_share_decide_some = /** @type {(inputs: Calendar_Share_Decide_SomeInputs) => LocalizedString} */ () => {

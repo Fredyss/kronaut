@@ -75,21 +75,29 @@ function problemShown(
   return outcome;
 }
 
+function moveText(toleranceMin: number | null): string | null {
+  if (toleranceMin === null) return m.review_no_time_bound();
+  return toleranceMin === 0 ? null : m.review_may_move({ count: toleranceMin });
+}
+
+function canApprove(approval: ReviewApproval): boolean {
+  return !approval.needsConsent && !approval.creatorRequested;
+}
+
+function voteText(approval: ReviewApproval): string | null {
+  if (!approval.policyAllows) return approval.yourDecision === null ? m.review_policy_off() : null;
+  if (approval.needsConsent) return m.review_needs_consent();
+  if (approval.creatorRequested) return m.review_creator_requested();
+  return approval.creatorVoted ? m.review_creator_voted() : null;
+}
+
 function Notes({ approval }: { readonly approval: ReviewApproval }) {
-  return (
-    <>
-      {approval.note === null ? null : (
-        <Note text={m.review_approval_note({ note: approval.note })} />
-      )}
-      {approval.policyAllows ? null : <Note text={m.review_policy_off()} />}
-      {approval.policyAllows && approval.needsConsent ? (
-        <Note text={m.review_needs_consent()} />
-      ) : null}
-      {approval.policyAllows && approval.creatorVoted && !approval.needsConsent ? (
-        <Note text={m.review_creator_voted()} />
-      ) : null}
-    </>
-  );
+  const texts = [
+    approval.note === null ? null : m.review_approval_note({ note: approval.note }),
+    moveText(approval.toleranceMin),
+    voteText(approval),
+  ];
+  return texts.filter((text) => text !== null).map((text) => <Note key={text} text={text} />);
 }
 
 export function Decision({ approval, verified, locked, outcome, onOutcome }: DecisionProps) {
@@ -127,7 +135,7 @@ export function Decision({ approval, verified, locked, outcome, onOutcome }: Dec
           {verified ? null : <Note text={m.review_verify_to_decide()} />}
           <Choices
             disabled={!verified || decide.isPending}
-            approvable={!approval.needsConsent}
+            approvable={canApprove(approval)}
             onChoose={(choice) => decide.mutate(choice)}
           />
           {decide.isPending ? <Note text={m.review_deciding()} /> : null}

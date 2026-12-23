@@ -26,6 +26,7 @@
 /** @typedef {{}} Review_Comments_FailedInputs */
 /** @typedef {{}} Review_Comments_MoreInputs */
 /** @typedef {{}} Review_Comments_TitleInputs */
+/** @typedef {{}} Review_Creator_RequestedInputs */
 /** @typedef {{}} Review_Creator_VotedInputs */
 /** @typedef {{}} Review_Decide_ClosedInputs */
 /** @typedef {{}} Review_Decide_Code_ExpiredInputs */
@@ -44,8 +45,10 @@
 /** @typedef {{}} Review_LanguageInputs */
 /** @typedef {{}} Review_Load_FailedInputs */
 /** @typedef {{}} Review_LockedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Review_May_MoveInputs */
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
+/** @typedef {{}} Review_No_Time_BoundInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
@@ -178,6 +181,10 @@ export const review_comments_title = /** @type {(inputs: Review_Comments_TitleIn
 	return /** @type {LocalizedString} */ (`Komentáře`)
 };
 
+export const review_creator_requested = /** @type {(inputs: Review_Creator_RequestedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše schválení by se tu nepočítalo: o schválení požádal ten, kdo vám poslal tento odkaz. Schválit ho musí někdo jiný z týmu. Pořád můžete požádat o úpravy nebo příspěvek zamítnout.`)
+};
+
 export const review_creator_voted = /** @type {(inputs: Review_Creator_VotedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vaše schválení nepřidá další hlas: ten, kdo vám poslal tento odkaz, už příspěvek schválil.`)
 };
@@ -250,12 +257,24 @@ export const review_locked = /** @type {(inputs: Review_LockedInputs) => Localiz
 	return /** @type {LocalizedString} */ (`Příliš mnoho chybných kódů: přes tento odkaz už nelze schvalovat ani zamítat. Číst a komentovat můžete dál.`)
 };
 
+export const review_may_move = /** @type {(inputs: Review_May_MoveInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Tým ho může bez dalšího schválení posunout nejvýše o ${i?.count} minutu.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Tým ho může bez dalšího schválení posunout nejvýše o ${i?.count} minuty.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Tým ho může bez dalšího schválení posunout nejvýše o ${i?.count} minuty.`);
+	return /** @type {LocalizedString} */ (`Tým ho může bez dalšího schválení posunout nejvýše o ${i?.count} minut.`)
+};
+
 export const review_needs_consent = /** @type {(inputs: Review_Needs_ConsentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tento příspěvek míří do sítě, kde musí nastavení potvrdit člen týmu v aplikaci, takže ho tu nelze schválit. Komentovat ho ale můžete.`)
 };
 
 export const review_no_text = /** @type {(inputs: Review_No_TextInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Bez textu`)
+};
+
+export const review_no_time_bound = /** @type {(inputs: Review_No_Time_BoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tato žádost neurčuje čas zveřejnění. Tým ho vybere až po schválení.`)
 };
 
 export const review_open_failed = /** @type {(inputs: Review_Open_FailedInputs) => LocalizedString} */ () => {
@@ -267,7 +286,7 @@ export const review_opening = /** @type {(inputs: Review_OpeningInputs) => Local
 };
 
 export const review_policy_off = /** @type {(inputs: Review_Policy_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tým pro tento příspěvek nezapnul schvalování přes odkaz, takže ho tady nemůžete schválit ani zamítnout.`)
+	return /** @type {LocalizedString} */ (`Tento příspěvek přes tento odkaz nelze schválit ani zamítnout. Obraťte se na toho, kdo vám ho poslal.`)
 };
 
 export const review_post_count = /** @type {(inputs: Review_Post_CountInputs) => LocalizedString} */ (i) => {

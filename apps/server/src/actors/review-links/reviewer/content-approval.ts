@@ -2,19 +2,27 @@ import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { RequestContext } from '../../../base/http/request.ts';
+import { plainLocal } from '../../../base/http/time.ts';
 import { linkFacts } from '../../../infrastructure/review-link/facts.ts';
 import { consentSchemaOf } from '../../../policy/approval-policy/consent/consent-settings.ts';
-import { postPolicies } from '../../../policy/approval-policy/policy.ts';
+import {
+  type EffectivePolicy,
+  postPolicies,
+  STRICTEST_POLICY,
+} from '../../../policy/approval-policy/policy.ts';
 import {
   isCreatorVote,
   linkVoteCounts,
   reviewersAllowed,
+  selfApprovalAllowed,
 } from '../../../policy/approval-policy/reviewer-vote/reviewer-vote.ts';
 import {
   loadRequestTexts,
+  type RequestTexts,
   ReviewerWarningsSchema,
   reviewerWarnings,
 } from '../../../records/frozen-content/warnings.ts';
+import { requesterSponsor, requestingUser } from '../../../steps/approvals/requester.ts';
 import type { ReviewerDecideDeps } from './decide.ts';
 import { actingReviewer } from './session.ts';
 
@@ -26,6 +34,19 @@ export const ReviewRequestSchema = z.object({
     .boolean()
     .describe(
       'Whether the approval policy lets a reviewer decide this request: it has to allow it now and have allowed it when the request was opened (ADR-0090).',
+    ),
+  toleranceMin: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .describe(
+      "How many minutes the post may move from its scheduled time without a new approval; null when the request binds no time, and then the post's scheduleLocal is null too.",
+    ),
+  creatorRequested: z
+    .boolean()
+    .describe(
+      "The link's creator, or a key they sponsor, opened this request and the policy doesn't let them approve it, so an approval here never counts (ADR-0090).",
     ),
   needsConsent: z
     .boolean()
@@ -45,10 +66,18 @@ export const ReviewRequestSchema = z.object({
 
 type ReviewRequest = z.input<typeof ReviewRequestSchema>;
 
+export interface OpenRequest {
+  readonly shown: ReviewRequest;
+  readonly slot: { readonly local: string | null; readonly tz: string | null };
+  readonly signatures: ReadonlyMap<string, unknown>;
+}
+
 function openRequests(trx: TenantDb, workspaceId: string, postIds: readonly string[]) {
   return trx
     .selectFrom('approval_requests')
     .select(['id', 'post_id', 'note', 'policy_snapshot'])
+    .select(['requested_by_user_id', 'requested_by_grant_id'])
+    .select(requesterSponsor)
     .where('workspace_id', '=', workspaceId)
     .where('post_id', 'in', postIds)
     .where('state', '=', 'open')
@@ -63,7 +92,8 @@ function requestDestinations(trx: TenantDb, workspaceId: string, requestIds: rea
         .onRef('d.workspace_id', '=', 'ard.workspace_id')
         .onRef('d.id', '=', 'ard.destination_id'),
     )
-    .select(['ard.request_id', 'd.id', 'd.provider'])
+    .select(['ard.request_id', 'd.id', 'd.provider', 'ard.frozen_signature'])
+    .select(['ard.shown_local', 'ard.shown_tz', 'ard.tolerance_min'])
     .where('ard.workspace_id', '=', workspaceId)
     .where('ard.request_id', 'in', requestIds)
     .execute();
@@ -102,12 +132,47 @@ function yourDecision(rows: readonly DecisionRow[], voter: Voter): ReviewRequest
   return own === undefined ? null : ReviewRequestSchema.shape.yourDecision.parse(own.decision);
 }
 
+type RequestRow = Awaited<ReturnType<typeof openRequests>>[number];
+type RequestedRow = Awaited<ReturnType<typeof requestDestinations>>[number];
+
+interface Known {
+  readonly voter: Voter;
+  readonly deps: ReviewerDecideDeps;
+  readonly policy: EffectivePolicy;
+  readonly own: readonly RequestedRow[];
+  readonly cast: readonly DecisionRow[];
+  readonly texts: RequestTexts | undefined;
+}
+
+function openRequest(request: RequestRow, known: Known): OpenRequest {
+  const { voter, deps, policy, own, cast, texts } = known;
+  const { policy_snapshot: snapshot } = request;
+  const slot = own.find((d) => d.shown_local !== null);
+  return {
+    shown: {
+      requestId: encodePublicId('approvalRequest', request.id),
+      note: request.note,
+      destinationIds: own.map((d) => encodePublicId('destination', d.id)),
+      policyAllows: reviewersAllowed(policy, snapshot),
+      toleranceMin: slot?.tolerance_min ?? null,
+      creatorRequested:
+        requestingUser(request) === voter.creatorId && !selfApprovalAllowed(policy, snapshot),
+      needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
+      creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
+      yourDecision: yourDecision(cast, voter),
+      warnings: texts === undefined ? null : reviewerWarnings(texts),
+    },
+    slot: { local: plainLocal(slot?.shown_local ?? null), tz: slot?.shown_tz ?? null },
+    signatures: new Map(own.map((d) => [d.id, d.frozen_signature])),
+  };
+}
+
 export async function loadOpenRequests(
   trx: TenantDb,
   ctx: RequestContext,
   deps: ReviewerDecideDeps,
   postIds: readonly string[],
-): Promise<Map<string, ReviewRequest>> {
+): Promise<Map<string, OpenRequest>> {
   const requests = await openRequests(trx, actingReviewer(ctx).workspaceId, postIds);
   if (requests.length === 0) return new Map();
   const reviewer = actingReviewer(ctx);
@@ -128,24 +193,16 @@ export async function loadOpenRequests(
   );
   const texts = await loadRequestTexts(trx, voter.workspaceId, ids);
   return new Map(
-    requests.map((request) => {
-      const own = destinations.filter((d) => d.request_id === request.id);
-      const read = texts.get(request.id);
-      const policy = policies.get(request.post_id);
-      const cast = votes.filter((row) => row.request_id === request.id);
-      return [
-        request.post_id,
-        {
-          requestId: encodePublicId('approvalRequest', request.id),
-          note: request.note,
-          destinationIds: own.map((d) => encodePublicId('destination', d.id)),
-          policyAllows: policy !== undefined && reviewersAllowed(policy, request.policy_snapshot),
-          needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
-          creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
-          yourDecision: yourDecision(cast, voter),
-          warnings: read === undefined ? null : reviewerWarnings(read),
-        },
-      ];
-    }),
+    requests.map((request) => [
+      request.post_id,
+      openRequest(request, {
+        voter,
+        deps,
+        policy: policies.get(request.post_id) ?? STRICTEST_POLICY,
+        own: destinations.filter((d) => d.request_id === request.id),
+        cast: votes.filter((row) => row.request_id === request.id),
+        texts: texts.get(request.id),
+      }),
+    ]),
   );
 }

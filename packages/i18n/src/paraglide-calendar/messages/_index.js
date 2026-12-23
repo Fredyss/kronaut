@@ -1834,7 +1834,7 @@ export const calendar_share_decide = /** @type {((inputs?: Calendar_Share_Decide
 /**
 * | output |
 * | --- |
-* | "Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours." |
+* | "Needs your right to approve these posts. They confirm with a code we email them, and their approval counts as yours. For posts you sent for approval yourself..." |
 *
 * @param {Calendar_Share_Decide_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1849,7 +1849,7 @@ export const calendar_share_decide_hint = /** @type {((inputs?: Calendar_Share_D
 /**
 * | output |
 * | --- |
-* | "The approval rules don't allow deciding through a review link, so they can't approve or reject. An owner or admin can turn it on under Settings, Approvals." |
+* | "The approval rules don't allow deciding through a review link, so they can't approve or reject. An owner or admin can turn it on under Settings, Approvals. P..." |
 *
 * @param {Calendar_Share_Decide_OffInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

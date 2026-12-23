@@ -31,6 +31,10 @@ function snapshotAllows(snapshot: unknown, flag: string): boolean {
   );
 }
 
+export function selfApprovalAllowed(policy: EffectivePolicy, snapshot: unknown): boolean {
+  return policy.allowSelfApproval && snapshotAllows(snapshot, 'allow_self_approval');
+}
+
 export function reviewersAllowed(policy: EffectivePolicy, snapshot: unknown): boolean {
   return policy.allowReviewerLinks && snapshotAllows(snapshot, 'allow_reviewer_links');
 }

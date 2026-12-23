@@ -745,6 +745,10 @@ export type ReviewPostsResponses = {
         items: Array<{
             approval: {
                 /**
+                 * The link's creator, or a key they sponsor, opened this request and the policy doesn't let them approve it, so an approval here never counts (ADR-0090).
+                 */
+                creatorRequested: boolean;
+                /**
                  * The link's creator already approved, in the app or through another of their links, so an approval here adds no vote (ADR-0090).
                  */
                 creatorVoted: boolean;
@@ -759,6 +763,10 @@ export type ReviewPostsResponses = {
                  */
                 policyAllows: boolean;
                 requestId: string;
+                /**
+                 * How many minutes the post may move from its scheduled time without a new approval; null when the request binds no time, and then the post's scheduleLocal is null too.
+                 */
+                toleranceMin: number | null;
                 /**
                  * What to look at in the frozen content before deciding. A warning never blocks an approval.
                  */
@@ -830,6 +838,9 @@ export type ReviewPostsResponses = {
                 state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             }>;
             id: string;
+            /**
+             * While an approval request is open, the time that request binds; null when it binds none.
+             */
             scheduleLocal: string | null;
             scheduleTz: string | null;
         }>;

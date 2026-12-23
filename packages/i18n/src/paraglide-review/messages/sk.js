@@ -26,6 +26,7 @@
 /** @typedef {{}} Review_Comments_FailedInputs */
 /** @typedef {{}} Review_Comments_MoreInputs */
 /** @typedef {{}} Review_Comments_TitleInputs */
+/** @typedef {{}} Review_Creator_RequestedInputs */
 /** @typedef {{}} Review_Creator_VotedInputs */
 /** @typedef {{}} Review_Decide_ClosedInputs */
 /** @typedef {{}} Review_Decide_Code_ExpiredInputs */
@@ -44,8 +45,10 @@
 /** @typedef {{}} Review_LanguageInputs */
 /** @typedef {{}} Review_Load_FailedInputs */
 /** @typedef {{}} Review_LockedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Review_May_MoveInputs */
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
+/** @typedef {{}} Review_No_Time_BoundInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
@@ -178,6 +181,10 @@ export const review_comments_title = /** @type {(inputs: Review_Comments_TitleIn
 	return /** @type {LocalizedString} */ (`Komentáre`)
 };
 
+export const review_creator_requested = /** @type {(inputs: Review_Creator_RequestedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše schválenie by sa tu nepočítalo: o schválenie požiadal ten, kto vám poslal tento odkaz. Schváliť ho musí niekto iný z tímu. Stále môžete požiadať o úpravy alebo príspevok zamietnuť.`)
+};
+
 export const review_creator_voted = /** @type {(inputs: Review_Creator_VotedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vaše schválenie nepridá ďalší hlas: ten, kto vám poslal tento odkaz, už príspevok schválil.`)
 };
@@ -250,12 +257,24 @@ export const review_locked = /** @type {(inputs: Review_LockedInputs) => Localiz
 	return /** @type {LocalizedString} */ (`Príliš veľa nesprávnych kódov: cez tento odkaz už nemožno schvaľovať ani zamietať. Čítať a komentovať môžete ďalej.`)
 };
 
+export const review_may_move = /** @type {(inputs: Review_May_MoveInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Tím ho môže bez ďalšieho schválenia posunúť najviac o ${i?.count} minútu.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Tím ho môže bez ďalšieho schválenia posunúť najviac o ${i?.count} minúty.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Tím ho môže bez ďalšieho schválenia posunúť najviac o ${i?.count} minúty.`);
+	return /** @type {LocalizedString} */ (`Tím ho môže bez ďalšieho schválenia posunúť najviac o ${i?.count} minút.`)
+};
+
 export const review_needs_consent = /** @type {(inputs: Review_Needs_ConsentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tento príspevok ide do siete, kde musí nastavenia potvrdiť člen tímu v aplikácii, takže ho tu nemožno schváliť. Komentovať ho však môžete.`)
 };
 
 export const review_no_text = /** @type {(inputs: Review_No_TextInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Bez textu`)
+};
+
+export const review_no_time_bound = /** @type {(inputs: Review_No_Time_BoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Táto žiadosť neurčuje čas zverejnenia. Tím ho vyberie až po schválení.`)
 };
 
 export const review_open_failed = /** @type {(inputs: Review_Open_FailedInputs) => LocalizedString} */ () => {
@@ -267,7 +286,7 @@ export const review_opening = /** @type {(inputs: Review_OpeningInputs) => Local
 };
 
 export const review_policy_off = /** @type {(inputs: Review_Policy_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Tím pre tento príspevok nezapol schvaľovanie cez odkaz, takže ho tu nemôžete schváliť ani zamietnuť.`)
+	return /** @type {LocalizedString} */ (`Tento príspevok cez tento odkaz nemožno schváliť ani zamietnuť. Obráťte sa na toho, kto vám ho poslal.`)
 };
 
 export const review_post_count = /** @type {(inputs: Review_Post_CountInputs) => LocalizedString} */ (i) => {

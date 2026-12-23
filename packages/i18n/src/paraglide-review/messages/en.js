@@ -26,6 +26,7 @@
 /** @typedef {{}} Review_Comments_FailedInputs */
 /** @typedef {{}} Review_Comments_MoreInputs */
 /** @typedef {{}} Review_Comments_TitleInputs */
+/** @typedef {{}} Review_Creator_RequestedInputs */
 /** @typedef {{}} Review_Creator_VotedInputs */
 /** @typedef {{}} Review_Decide_ClosedInputs */
 /** @typedef {{}} Review_Decide_Code_ExpiredInputs */
@@ -44,8 +45,10 @@
 /** @typedef {{}} Review_LanguageInputs */
 /** @typedef {{}} Review_Load_FailedInputs */
 /** @typedef {{}} Review_LockedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Review_May_MoveInputs */
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
+/** @typedef {{}} Review_No_Time_BoundInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
 /** @typedef {{}} Review_Policy_OffInputs */
@@ -178,6 +181,10 @@ export const review_comments_title = /** @type {(inputs: Review_Comments_TitleIn
 	return /** @type {LocalizedString} */ (`Comments`)
 };
 
+export const review_creator_requested = /** @type {(inputs: Review_Creator_RequestedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your approval wouldn't count here: the person who sent you this link asked for the approval themselves. Someone else on the team has to approve. You can still ask for changes or reject.`)
+};
+
 export const review_creator_voted = /** @type {(inputs: Review_Creator_VotedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your approval won't add a vote: the person who sent you this link has already approved this post.`)
 };
@@ -250,12 +257,22 @@ export const review_locked = /** @type {(inputs: Review_LockedInputs) => Localiz
 	return /** @type {LocalizedString} */ (`Too many wrong codes: this link can no longer approve or reject. You can still read and comment.`)
 };
 
+export const review_may_move = /** @type {(inputs: Review_May_MoveInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`The team may move it by up to ${i?.count} minute without asking again.`);
+	return /** @type {LocalizedString} */ (`The team may move it by up to ${i?.count} minutes without asking again.`)
+};
+
 export const review_needs_consent = /** @type {(inputs: Review_Needs_ConsentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This post goes to a network where a team member has to confirm the settings in the app, so it can't be approved here. You can still comment.`)
 };
 
 export const review_no_text = /** @type {(inputs: Review_No_TextInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No text`)
+};
+
+export const review_no_time_bound = /** @type {(inputs: Review_No_Time_BoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This request sets no publishing time. The team picks one after the approval.`)
 };
 
 export const review_open_failed = /** @type {(inputs: Review_Open_FailedInputs) => LocalizedString} */ () => {
@@ -267,7 +284,7 @@ export const review_opening = /** @type {(inputs: Review_OpeningInputs) => Local
 };
 
 export const review_policy_off = /** @type {(inputs: Review_Policy_OffInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The team hasn't turned on approving through a link for this post, so you can't approve or reject it here.`)
+	return /** @type {LocalizedString} */ (`This post can't be approved or rejected through this link. Ask the person who sent it to you.`)
 };
 
 export const review_post_count = /** @type {(inputs: Review_Post_CountInputs) => LocalizedString} */ (i) => {
