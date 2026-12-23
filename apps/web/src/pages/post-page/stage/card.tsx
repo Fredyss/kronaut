@@ -61,7 +61,9 @@ export function PostCard({ version, assets, loading }: CardProps) {
   const reel = reelOf(version, assets);
   if (reel !== null) {
     const label = main?.media[0]?.altText?.trim() || m.media_video({ position: 1 });
-    return <Reel version={version} asset={reel} label={label} title={title} below={text} />;
+    return (
+      <Reel key={reel.id} version={version} asset={reel} label={label} title={title} below={text} />
+    );
   }
   const pieces =
     main === undefined ? null : <Pieces item={main} assets={assets} loading={loading} />;

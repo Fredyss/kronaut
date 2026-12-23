@@ -92,6 +92,30 @@ describe('post stage', () => {
     );
   });
 
+  it('plays the video the post holds now, also when it was shown before', async () => {
+    const reel = destinationOf('dest_1', 'instagram', { publishType: 'reel' });
+    let shown = 'vid_1';
+    const page = openPage('/posts/post_1', () => ({
+      [`${WS}/posts`]: { items: [], truncated: false },
+      [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
+        ...withMedia([shown, shown]),
+        destinations: [reel],
+      }),
+      [`${WS}/posts/post_1/approval-requests`]: { items: [requestOf('post_1')] },
+      [`${WS}/posts/post_1/preflight`]: PREFLIGHT,
+      ...asset('vid_1', 'video'),
+      ...asset('vid_2', 'video'),
+      ...CHANNELS(channelOf('instagram')),
+    }));
+    const source = async (id: string) => (await screen.findByLabelText(id)).getAttribute('src');
+    expect(await source('vid_1')).toBe('https://media.test/vid_1.mp4');
+    for (const id of ['vid_2', 'vid_1', 'vid_2']) {
+      shown = id;
+      await page.queryClient.invalidateQueries();
+      expect(await source(id)).toBe(`https://media.test/${id}.mp4`);
+    }
+  });
+
   it('says so when the video can no longer play', async () => {
     mount(withMedia(['vid_1', null]), asset('vid_1', 'video', { playUrl: null }));
     expect(await screen.findByText('1 video')).toBeDefined();

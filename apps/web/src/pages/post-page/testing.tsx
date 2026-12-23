@@ -141,5 +141,10 @@ export function openPage(path: string, answers: (call: PageCall) => Answers) {
     createMemoryHistory({ initialEntries: [path] }),
   );
   render(<App router={router} queryClient={queryClient} client={client} />);
-  return { router, calls, writes: () => calls.filter((call) => call.method !== 'GET') };
+  return {
+    router,
+    queryClient,
+    calls,
+    writes: () => calls.filter((call) => call.method !== 'GET'),
+  };
 }
