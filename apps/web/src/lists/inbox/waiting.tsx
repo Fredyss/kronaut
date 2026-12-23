@@ -3,16 +3,17 @@ import { Link } from '@tanstack/react-router';
 import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../i18n/inbox.ts';
 import { waitingPostsQuery } from '../../records/posts/waiting.ts';
+import type { InboxSearch } from './search.ts';
 
 interface WaitingPostsProps {
   readonly workspaceId: string;
-  readonly brand: string | undefined;
+  readonly filter: InboxSearch;
 }
 
-export function WaitingPosts({ workspaceId, brand }: WaitingPostsProps) {
+export function WaitingPosts({ workspaceId, filter }: WaitingPostsProps) {
   const client = useApiClient();
   const { items = [], truncated } =
-    useQuery(waitingPostsQuery(client, workspaceId, brand)).data ?? {};
+    useQuery(waitingPostsQuery(client, workspaceId, filter)).data ?? {};
   const [first] = items;
   if (first === undefined) return null;
   const count = { count: items.length };

@@ -26,7 +26,7 @@ export interface Queue {
 export function useQueue(workspaceId: string, enabled: boolean): Queue {
   const client = useApiClient();
   const [brand, setBrand] = useState<string | undefined>();
-  const list = useQuery({ ...waitingPostsQuery(client, workspaceId, brand), enabled });
+  const list = useQuery({ ...waitingPostsQuery(client, workspaceId, { brand }), enabled });
   return {
     items: list.data?.items,
     failed: list.isError,
@@ -68,7 +68,7 @@ export function useDecided({ workspaceId, post, queue, add }: DecidedInput) {
       toast([decidedText(last), status].filter((line) => line !== null).join(' '));
       return;
     }
-    const { queryKey } = waitingPostsQuery(client, workspaceId, brand);
+    const { queryKey } = waitingPostsQuery(client, workspaceId, { brand });
     const list = queryClient.getQueryState(queryKey);
     const after = (list?.data?.items ?? []).map((item) => item.id);
     const whole = list?.status === 'success' && !list.isInvalidated && !list.data?.truncated;
