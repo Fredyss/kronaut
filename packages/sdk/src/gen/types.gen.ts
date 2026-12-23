@@ -2713,11 +2713,11 @@ export type GroupsAddChannelResponses = {
 
 export type GroupsAddChannelResponse = GroupsAddChannelResponses[keyof GroupsAddChannelResponses];
 
-export type GroupsSetChannelSettingsData = {
+export type GroupsUpdateChannelSettingsData = {
     body: {
         settings: {
             [key: string]: unknown;
-        } | null;
+        };
     };
     headers: {
         'Idempotency-Key': string;
@@ -2731,16 +2731,16 @@ export type GroupsSetChannelSettingsData = {
     url: '/v1/workspaces/{workspaceId}/groups/{groupId}/channels/{channelId}/settings';
 };
 
-export type GroupsSetChannelSettingsErrors = {
+export type GroupsUpdateChannelSettingsErrors = {
     /**
      * Error
      */
     default: ApiError;
 };
 
-export type GroupsSetChannelSettingsError = GroupsSetChannelSettingsErrors[keyof GroupsSetChannelSettingsErrors];
+export type GroupsUpdateChannelSettingsError = GroupsUpdateChannelSettingsErrors[keyof GroupsUpdateChannelSettingsErrors];
 
-export type GroupsSetChannelSettingsResponses = {
+export type GroupsUpdateChannelSettingsResponses = {
     /**
      * OK
      */
@@ -2758,7 +2758,7 @@ export type GroupsSetChannelSettingsResponses = {
     };
 };
 
-export type GroupsSetChannelSettingsResponse = GroupsSetChannelSettingsResponses[keyof GroupsSetChannelSettingsResponses];
+export type GroupsUpdateChannelSettingsResponse = GroupsUpdateChannelSettingsResponses[keyof GroupsUpdateChannelSettingsResponses];
 
 export type GroupsSetSavedTextData = {
     body: {

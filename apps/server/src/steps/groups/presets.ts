@@ -16,8 +16,9 @@ export async function setSavedText(
   ref: GroupRef,
   value: string | null,
 ): Promise<GroupRow> {
-  const current = await lockGroup(trx, ref);
+  // The text is locked before the group, in the order a text delete takes them, so the two can't deadlock.
   const savedTextId = value === null ? null : await requireSavedText(trx, ref.workspaceId, value);
+  const current = await lockGroup(trx, ref);
   if (savedTextId === current.saved_text_id) return await readGroup(trx, ref);
   await trx
     .updateTable('account_groups')
@@ -37,7 +38,8 @@ function refusedSettings(details: readonly IssueDetail[]): HttpError {
   return new HttpError('unprocessable', 'The channel settings could not be saved.', { details });
 }
 
-function presetSettings(providers: ProviderRegistry, provider: string, sent: Settings): Settings {
+// null clears a field, so only the other fields are checked against the provider's schema.
+function checkedChange(providers: ProviderRegistry, provider: string, sent: Settings): Settings {
   const fields = Object.keys(sent);
   if (fields.length === 0) return {};
   const manifest = providers.get(provider)?.manifest;
@@ -48,7 +50,8 @@ function presetSettings(providers: ProviderRegistry, provider: string, sent: Set
       refused.map((field) => ({ path: `body.settings.${field}`, code: 'unsupported' })),
     );
   }
-  const parsed = manifest.settings.safeParse(sent);
+  const set = Object.fromEntries(Object.entries(sent).filter(([, value]) => value !== null));
+  const parsed = manifest.settings.safeParse(set);
   if (!parsed.success) {
     throw refusedSettings(
       parsed.error.issues.map((issue) => ({
@@ -58,7 +61,14 @@ function presetSettings(providers: ProviderRegistry, provider: string, sent: Set
     );
   }
   const values = parsed.data as Settings;
-  return Object.fromEntries(fields.map((field) => [field, values[field]]));
+  return Object.fromEntries(
+    fields.map((field) => [field, Object.hasOwn(set, field) ? values[field] : null]),
+  );
+}
+
+function merged(stored: Settings, change: Settings): Settings {
+  const next = { ...stored, ...change };
+  return Object.fromEntries(Object.entries(next).filter(([, value]) => value !== null));
 }
 
 interface SettingsChange {
@@ -67,7 +77,7 @@ interface SettingsChange {
   readonly settings: Settings;
 }
 
-export async function setChannelSettings(
+export async function updateChannelSettings(
   trx: TenantDb,
   ctx: RequestContext,
   { ref, providers, settings }: SettingsChange,
@@ -82,14 +92,15 @@ export async function setChannelSettings(
     .forNoKeyUpdate()
     .executeTakeFirst();
   if (member === undefined) throw new HttpError('not_found', 'The channel is not in this group.');
-  const next = presetSettings(providers, provider, settings);
-  if (canonicalJson(next) === canonicalJson(member.settings ?? {})) {
+  const stored = (member.settings ?? {}) as Settings;
+  const change = checkedChange(providers, provider, settings);
+  const next = merged(stored, change);
+  if (canonicalJson(next) === canonicalJson(stored)) {
     return await readGroup(trx, ref);
   }
-  const fields = Object.keys(next);
   await trx
     .updateTable('account_group_members')
-    .set({ settings: fields.length === 0 ? null : JSON.stringify(next) })
+    .set({ settings: Object.keys(next).length === 0 ? null : JSON.stringify(next) })
     .where('workspace_id', '=', ref.workspaceId)
     .where('group_id', '=', ref.groupId)
     .where('social_account_id', '=', ref.accountId)
@@ -98,7 +109,7 @@ export async function setChannelSettings(
     ref,
     action: 'account_group.channel_settings_updated',
     accountIds: [ref.accountId],
-    args: { fields },
+    args: { fields: Object.keys(change) },
   });
   return await readGroup(trx, ref);
 }

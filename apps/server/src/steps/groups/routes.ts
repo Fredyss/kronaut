@@ -1,5 +1,6 @@
 import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
+import { grantLacks } from '../../base/http/grant-scopes.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
@@ -30,7 +31,7 @@ const groupListRoute = defineRoute({
   response: z.object({ items: z.array(GroupSchema) }),
   summary: 'List account groups',
   description:
-    "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. savedTextId is the saved text a new post for the group starts with, and channelSettings the network settings it starts with. Groups never grant access.",
+    "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. savedTextId (null for a key without posts:read) and channelSettings are the group's preset for new posts; the server never applies them, so a client copies the text and settings into the draft. Groups never grant access.",
   tags: ['groups'],
 });
 
@@ -136,7 +137,9 @@ export function groupRoutes({ providers }: { readonly providers: ProviderRegistr
       const workspaceId = pathId('workspace', params.workspaceId);
       const scope = ctx.readScope('groups:read', workspaceId).filter();
       const rows = await ctx.tenant((trx) => listGroups(trx, workspaceId, scope));
-      return { body: { items: rows.map(groupDto) } };
+      const hideText = grantLacks(ctx.principal, 'posts:read');
+      const shown = hideText ? rows.map((row) => ({ ...row, saved_text_id: null })) : rows;
+      return { body: { items: shown.map(groupDto) } };
     }),
     bindRoute(groupCreateRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);

@@ -1,4 +1,4 @@
-import { groupsSetChannelSettings, groupsSetSavedText } from '@kronaut/sdk';
+import { groupsSetSavedText, groupsUpdateChannelSettings } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import type { QueryKey } from '@tanstack/react-query';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
@@ -49,7 +49,7 @@ export function useGroupChannelSettings(workspaceId: string, groupId: string, ch
         path: { workspaceId, groupId, channelId },
         body: { settings },
       }),
-      route: (client, keyed) => groupsSetChannelSettings({ client, ...keyed }),
+      route: (client, keyed) => groupsUpdateChannelSettings({ client, ...keyed }),
     },
     {
       refresh: () => [groupsKey(workspaceId)],

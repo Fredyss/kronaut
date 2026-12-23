@@ -49,10 +49,10 @@ function setText(group: GroupDto, savedTextId: string | null, auth = ownerAuth) 
 function setSettings(
   group: GroupDto,
   channelId: string,
-  settings: Record<string, unknown> | null,
+  settings: Record<string, unknown>,
   auth = ownerAuth,
 ) {
-  return call('PUT', `groups/${group.id}/channels/${channelId}/settings`, auth, { settings });
+  return call('PATCH', `groups/${group.id}/channels/${channelId}/settings`, auth, { settings });
 }
 
 async function read(group: GroupDto, auth = ownerAuth): Promise<GroupDto | undefined> {
@@ -120,16 +120,17 @@ describe('group starter text', () => {
 });
 
 describe('group channel settings', () => {
-  it('replaces and clears the settings, auditing the field names once per change', async () => {
+  it('changes only the settings sent, clears one with null, and audits each change once', async () => {
     const group = await newGroup('Settings');
     await join(group, pinterest, youtube);
     const steps = [
-      { privacy: 'unlisted', madeForKids: false },
-      { madeForKids: false, privacy: 'unlisted' },
-      { madeForKids: true },
+      [{ privacy: 'unlisted' }, { privacy: 'unlisted' }],
+      [{ madeForKids: true }, { privacy: 'unlisted', madeForKids: true }],
+      [{ madeForKids: true }, { privacy: 'unlisted', madeForKids: true }],
+      [{ privacy: null }, { madeForKids: true }],
     ];
-    for (const settings of steps) {
-      const response = await setSettings(group, youtube, settings);
+    for (const [sent, settings] of steps) {
+      const response = await setSettings(group, youtube, sent ?? {});
       expect(response.status).toBe(200);
       expect(((await response.json()) as GroupDto).channelSettings).toEqual([
         { channelId: youtube, settings },
@@ -140,15 +141,16 @@ describe('group channel settings', () => {
       { channelId: pinterest, settings: { boardId: '42' } },
       { channelId: youtube, settings: { madeForKids: true } },
     ]);
-    expect((await setSettings(group, pinterest, null)).status).toBe(200);
-    expect((await setSettings(group, youtube, {})).status).toBe(200);
+    expect((await setSettings(group, pinterest, { boardId: null })).status).toBe(200);
+    expect((await setSettings(group, youtube, { madeForKids: null })).status).toBe(200);
     expect((await read(group))?.channelSettings).toEqual([]);
     expect((await presetAudits(group)).map(([, args]) => args)).toEqual([
-      { fields: ['privacy', 'madeForKids'] },
+      { fields: ['privacy'] },
       { fields: ['madeForKids'] },
+      { fields: ['privacy'] },
       { fields: ['boardId'] },
-      { fields: [] },
-      { fields: [] },
+      { fields: ['boardId'] },
+      { fields: ['madeForKids'] },
     ]);
   });
 
@@ -191,6 +193,29 @@ describe('group preset access', () => {
       channelIds: [youtube],
       channelSettings: [{ channelId: youtube, settings: { madeForKids: true } }],
     });
+  });
+
+  it('keeps two changes made at the same time', async () => {
+    const group = await newGroup('Parallel preset');
+    await join(group, youtube);
+    const responses = await Promise.all([
+      setSettings(group, youtube, { privacy: 'private' }),
+      setSettings(group, youtube, { madeForKids: true }),
+    ]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect((await read(group))?.channelSettings).toEqual([
+      { channelId: youtube, settings: { privacy: 'private', madeForKids: true } },
+    ]);
+  });
+
+  it('hides the starter text from a grant without posts:read', async () => {
+    const group = await newGroup('Hidden starter');
+    const text = await savedText('Hidden starter text');
+    expect((await setText(group, text)).status).toBe(200);
+    const blind = await insertGrant({ scopes: ['groups:read'] });
+    const reader = await insertGrant({ scopes: ['groups:read', 'posts:read'] });
+    expect((await read(group, blind))?.savedTextId).toBeNull();
+    expect((await read(group, reader))?.savedTextId).toBe(text);
   });
 
   it('refuses preset writes from grants and from members without groups:write', async () => {

@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
 import { channel } from '../../composer/compose/testing.tsx';
+import { presetSettings } from '../../records/groups/presets.ts';
 import type { Group } from '../../records/groups/queries.ts';
 import { GroupSettingsPage } from './groups-page.tsx';
 
@@ -57,7 +58,7 @@ async function openPreset({ group = {}, texts = TEXTS, refuse }: Setup = {}) {
             ...stored,
             channelSettings: [
               ...stored.channelSettings.filter((entry) => entry.channelId !== channelId),
-              { channelId, settings: body.settings },
+              { channelId, settings: { ...presetSettings(stored, channelId), ...body.settings } },
             ],
           };
     return Response.json(stored);
@@ -123,12 +124,12 @@ describe('group preset dialog', () => {
 
   it('offers settings only for member channels that have some', async () => {
     const { dialog } = await openPreset();
-    expect(await dialog.findByRole('group', { name: 'Pins' })).toBeDefined();
+    expect(await dialog.findByRole('group', { name: 'Pins Pinterest' })).toBeDefined();
     expect(dialog.getAllByRole('group').length).toBe(3);
-    expect(dialog.queryByRole('group', { name: 'Outside' })).toBeNull();
+    expect(dialog.queryByRole('group', { name: 'Outside YouTube' })).toBeNull();
   });
 
-  it('changes one setting and keeps the channel’s others', async () => {
+  it('sends only the changed setting, so it can’t undo a change the page has not seen', async () => {
     const { dialog, writes } = await openPreset();
     await pick(dialog, 'Board', '42');
     await pick(dialog, 'Visibility', 'unlisted');
@@ -137,8 +138,8 @@ describe('group preset dialog', () => {
     expect(writes).toEqual([
       ['channels/acct_pins/settings', { settings: { boardId: '42' } }],
       ['channels/acct_tube/settings', { settings: { privacy: 'unlisted' } }],
-      ['channels/acct_tube/settings', { settings: { privacy: 'unlisted', madeForKids: false } }],
       ['channels/acct_tube/settings', { settings: { madeForKids: false } }],
+      ['channels/acct_tube/settings', { settings: { privacy: null } }],
     ]);
   });
 
@@ -152,7 +153,7 @@ describe('group preset dialog', () => {
     await waitFor(() => expect(writes.length).toBe(2));
     expect(writes.map(([, body]) => body)).toEqual([
       { settings: { silent: true } },
-      { settings: {} },
+      { settings: { silent: null } },
     ]);
   });
 

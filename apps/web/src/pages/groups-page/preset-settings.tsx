@@ -14,7 +14,7 @@ interface FieldsProps {
   readonly channel: Channel;
   readonly settings: PresetSettings;
   readonly pending: boolean;
-  onSet(field: string, value: string | boolean | undefined): void;
+  onSet(field: string, value: string | boolean | null): void;
 }
 
 interface ChoiceProps {
@@ -66,7 +66,7 @@ function PinterestFields({ channel, settings, pending, onSet }: FieldsProps) {
       value={value}
       options={options}
       pending={pending}
-      onPick={(boardId) => onSet('boardId', boardId || undefined)}
+      onPick={(boardId) => onSet('boardId', boardId || null)}
     />
   );
 }
@@ -90,7 +90,7 @@ function YoutubeFields({ settings, pending, onSet }: FieldsProps) {
           { value: 'private', label: settingsText.settings_group_preset_private() },
         ]}
         pending={pending}
-        onPick={(privacy) => onSet('privacy', privacy || undefined)}
+        onPick={(privacy) => onSet('privacy', privacy || null)}
       />
       <Choice
         label={settingsText.settings_group_preset_audience()}
@@ -100,7 +100,7 @@ function YoutubeFields({ settings, pending, onSet }: FieldsProps) {
           { value: 'not_kids', label: settingsText.settings_group_preset_not_kids() },
         ]}
         pending={pending}
-        onPick={(audience) => onSet('madeForKids', AUDIENCE_VALUES[audience])}
+        onPick={(audience) => onSet('madeForKids', AUDIENCE_VALUES[audience] ?? null)}
       />
     </>
   );
@@ -140,13 +140,13 @@ function DiscordFields({ settings, pending, onSet }: FieldsProps) {
         label={settingsText.settings_group_preset_silent()}
         checked={settings.silent === true}
         pending={pending}
-        onToggle={(on) => onSet('silent', on || undefined)}
+        onToggle={(on) => onSet('silent', on || null)}
       />
       <Toggle
         label={settingsText.settings_group_preset_ping_everyone()}
         checked={settings.pingEveryone === true}
         pending={pending}
-        onToggle={(on) => onSet('pingEveryone', on || undefined)}
+        onToggle={(on) => onSet('pingEveryone', on || null)}
       />
     </>
   );
@@ -176,7 +176,7 @@ export function ChannelPreset({ workspaceId, group, channel }: ChannelPresetProp
   const settings = presetSettings(group, channel.id);
   return (
     <fieldset className="flex flex-col gap-3 rounded-xl bg-secondary p-4">
-      <legend className="sr-only">{channel.displayName}</legend>
+      <legend className="sr-only">{`${channel.displayName} ${providerUi(channel.provider).name()}`}</legend>
       <p aria-hidden="true" className="text-sm">
         {channel.displayName}{' '}
         <span className="text-muted-foreground">{providerUi(channel.provider).name()}</span>
@@ -185,10 +185,7 @@ export function ChannelPreset({ workspaceId, group, channel }: ChannelPresetProp
         channel={channel}
         settings={settings}
         pending={save.isPending}
-        onSet={(field, value) => {
-          const { [field]: _replaced, ...others } = settings;
-          save.mutate(value === undefined ? others : { ...others, [field]: value });
-        }}
+        onSet={(field, value) => save.mutate({ [field]: value })}
       />
     </fieldset>
   );

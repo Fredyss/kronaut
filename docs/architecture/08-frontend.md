@@ -125,7 +125,7 @@
     - The composer's limits and preview count it per channel. On a channel's tab, an "Add signature" checkbox with the text's name turns it off for that channel; it's shown only when the channel has one.
     - The composer always shows the channel's current signature, because saving freezes again.
     - On the post page and in its preview, a draft shows the channel's current signature. A frozen post or a post under review shows the one it was frozen with, so an approver sees what will publish.
-    - Deleting a saved text says how many channels lose it.
+    - Deleting a saved text says that groups lose it as their starter text, and how many channels lose it as their signature.
 - **Post page:** the post as the network shows it, large, beside a column with everything about it; below `lg` the column comes under the post.
   - **The post:** one channel at a time, with a switch between them. A canceled channel is left out while others remain. The whole thread, each reply and the first comment follow under their own labels, in a customized version too, because an approval covers all of it.
   - **The column:** the time in large type, Edit while the post can be edited, Stats, Duplicate and Delete once a destination is published, the approval request, each destination with its state, settings, signature, short links and own version (which starts open while an approval request is open), then the series, counts, tags, the evergreen switch and the comments. While a request is open it also shows what the server's checks found.

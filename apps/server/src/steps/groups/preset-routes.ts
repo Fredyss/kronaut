@@ -12,7 +12,7 @@ import {
   memberRef,
   PATH,
 } from './dto.ts';
-import { setChannelSettings, setSavedText } from './presets.ts';
+import { setSavedText, updateChannelSettings } from './presets.ts';
 
 const savedTextRoute = defineRoute({
   id: 'groups.set_saved_text',
@@ -26,23 +26,23 @@ const savedTextRoute = defineRoute({
   idempotency: true,
   summary: "Set an account group's starter text",
   description:
-    'A saved text that a new post for the group starts with, or null for none. An unknown saved text is 422 not_found. Existing posts are not changed. Owners and admins only.',
+    'The saved text kept as the start of new posts for the group, or null for none. The server never applies it to a post: a client copies it into the draft. An unknown saved text is 422 not_found. Existing posts are not changed. Owners and admins only.',
   tags: ['groups'],
 });
 
 const channelSettingsRoute = defineRoute({
-  id: 'groups.set_channel_settings',
-  method: 'PUT',
+  id: 'groups.update_channel_settings',
+  method: 'PATCH',
   path: `${MEMBER_PATH}/settings`,
   auth: 'session',
   action: 'groups:write',
   params: MemberParams,
-  body: z.strictObject({ settings: z.record(z.string(), z.unknown()).nullable() }),
+  body: z.strictObject({ settings: z.record(z.string(), z.unknown()) }),
   response: GroupSchema,
   idempotency: true,
-  summary: "Set a channel's settings in an account group",
+  summary: "Change a channel's settings in an account group",
   description:
-    'The network settings a new post for the group starts with on this channel; they replace the stored ones, and null or {} clears them. Only settings that suit every post are taken: Pinterest boardId, YouTube privacy and madeForKids, Discord silent and pingEveryone. Any other setting is 422 unsupported. A channel outside the group is 404, and removing a channel drops its settings. Existing posts are not changed. Owners and admins only.',
+    'The network settings kept for new posts on this channel. Only the fields sent change, and null clears one. The server never applies them to a post: a client copies them into the draft. Only settings that suit every post are taken: Pinterest boardId, YouTube privacy and madeForKids, Discord silent and pingEveryone. Any other setting is 422 unsupported. A channel outside the group is 404, and removing a channel drops its settings. Existing posts are not changed. Owners and admins only.',
   tags: ['groups'],
 });
 
@@ -57,8 +57,8 @@ export function presetRoutes(providers: ProviderRegistry): BoundRoute[] {
     bindRoute(channelSettingsRoute, async ({ params, body }, ctx) => {
       const ref = memberRef(params);
       ctx.authorize('groups:write', { workspaceId: ref.workspaceId });
-      const change = { ref, providers, settings: body.settings ?? {} };
-      const row = await ctx.tenant((trx) => setChannelSettings(trx, ctx, change));
+      const change = { ref, providers, settings: body.settings };
+      const row = await ctx.tenant((trx) => updateChannelSettings(trx, ctx, change));
       return { body: groupDto(row) };
     }),
   ];
