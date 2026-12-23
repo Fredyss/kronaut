@@ -11,7 +11,7 @@
 | retry_wait | draft, publishing, blocked, failed, canceled |
 | publishing | published, retry_wait, verifying, unconfirmed, failed, blocked, canceled (only if no `public_send_at`) |
 | verifying | published, retry_wait, unconfirmed, failed |
-| unconfirmed | published (verified/manual), scheduled ("send again", with an explicit duplicate acknowledgement), canceled. **Never back to publishing** |
+| unconfirmed | published (verified/manual), scheduled ("send again", with a person's explicit duplicate acknowledgement), canceled. **Never back to publishing** |
 | blocked | scheduled, draft, failed, canceled |
 | failed | scheduled, draft, canceled |
 | awaiting_manual | published (user marks as done), canceled |
