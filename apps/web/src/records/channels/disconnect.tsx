@@ -7,6 +7,7 @@ import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
+import { m as channelsText } from '../../i18n/channels.ts';
 import { type Channel, channelsQuery } from './queries.ts';
 
 export function useDisconnect(workspaceId: string) {
@@ -17,7 +18,7 @@ export function useDisconnect(workspaceId: string) {
       await channelsDisconnect({ client, path: { workspaceId, channelId: channel.id } });
     },
     onSuccess: async (_data, channel) => {
-      toast(m.channels_disconnected({ name: channel.displayName }));
+      toast(channelsText.channels_disconnected({ name: channel.displayName }));
       await queryClient.invalidateQueries({
         queryKey: channelsQuery(client, workspaceId).queryKey,
       });
@@ -50,14 +51,14 @@ export function DisconnectConfirm(props: ConfirmProps) {
       }}
       className="flex basis-full flex-col gap-3 rounded-lg border border-destructive/40 p-3 text-sm"
     >
-      <legend className="sr-only">{m.channels_disconnect()}</legend>
-      <p>{m.channels_disconnect_body({ name })}</p>
+      <legend className="sr-only">{channelsText.channels_disconnect()}</legend>
+      <p>{channelsText.channels_disconnect_body({ name })}</p>
       {ui.disconnectNote === undefined ? null : (
         <p className="text-muted-foreground">{ui.disconnectNote()}</p>
       )}
       {dataRetentionDays === null ? null : (
         <p className="text-muted-foreground">
-          {m.channels_disconnect_data({ count: dataRetentionDays })}
+          {channelsText.channels_disconnect_data({ count: dataRetentionDays })}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -68,7 +69,7 @@ export function DisconnectConfirm(props: ConfirmProps) {
           disabled={pending}
           onClick={onConfirm}
         >
-          {m.channels_disconnect_confirm()}
+          {channelsText.channels_disconnect_confirm()}
         </Button>
         <Button size="sm" variant="ghost" onClick={onClose}>
           {m.inbox_cancel()}
