@@ -1,5 +1,6 @@
 export * from './canonical.ts';
 export * from './content-hash.ts';
+export * from './content-warnings.ts';
 export * from './count.ts';
 export * from './doc-error.ts';
 export * from './jcs.ts';

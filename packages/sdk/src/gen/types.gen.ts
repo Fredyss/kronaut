@@ -755,6 +755,48 @@ export type ReviewPostsResponses = {
                 needsConsent: boolean;
                 note: string | null;
                 requestId: string;
+                /**
+                 * What to look at in the frozen content before deciding. A warning never blocks an approval.
+                 */
+                warnings: {
+                    /**
+                     * False when the frozen content of a destination could not be read, so these warnings miss it.
+                     */
+                    complete: boolean;
+                    /**
+                     * How many characters of the text a reader cannot see.
+                     */
+                    hiddenCharacters: number;
+                    /**
+                     * The text spelled in invisible tag characters, when there is any.
+                     */
+                    hiddenText: string | null;
+                    /**
+                     * Every host the content links to, the suspicious ones first.
+                     */
+                    links: Array<{
+                        /**
+                         * The host the link leads to, in its ASCII form.
+                         */
+                        host: string;
+                        /**
+                         * Why the link looks suspicious; empty when nothing about it does.
+                         */
+                        reasons: Array<'credentials' | 'ip_address' | 'lookalike' | 'encoded' | 'masked' | 'malformed'>;
+                        /**
+                         * The host as written in the text, when it differs from host.
+                         */
+                        typed: string | null;
+                    }>;
+                    /**
+                     * Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls.
+                     */
+                    settings: boolean;
+                    /**
+                     * Whether control characters can show the text in another order than it is written.
+                     */
+                    textDirection: boolean;
+                } | null;
                 yourDecision: 'approve' | 'reject' | 'request_changes' | null;
             } | null;
             destinations: Array<{
@@ -1409,6 +1451,44 @@ export type ApprovalsDecideResponses = {
         resolvedAt: string | null;
         state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
         voidReason: 'content_changed' | 'destinations_changed' | 'schedule_changed' | 'policy_changed' | 'post_deleted' | null;
+        /**
+         * What to look at in the frozen content before deciding; null once the request is closed. A warning never blocks an approval.
+         */
+        warnings: {
+            /**
+             * False when the frozen content of a destination could not be read, so these warnings miss it.
+             */
+            complete: boolean;
+            /**
+             * How many characters of the text a reader cannot see.
+             */
+            hiddenCharacters: number;
+            /**
+             * The text spelled in invisible tag characters, when there is any.
+             */
+            hiddenText: string | null;
+            /**
+             * Every host the content links to, the suspicious ones first.
+             */
+            links: Array<{
+                /**
+                 * The host the link leads to, in its ASCII form.
+                 */
+                host: string;
+                /**
+                 * Why the link looks suspicious; empty when nothing about it does.
+                 */
+                reasons: Array<'credentials' | 'ip_address' | 'lookalike' | 'encoded' | 'masked' | 'malformed'>;
+                /**
+                 * The host as written in the text, when it differs from host.
+                 */
+                typed: string | null;
+            }>;
+            /**
+             * Whether control characters can show the text in another order than it is written.
+             */
+            textDirection: boolean;
+        } | null;
     };
 };
 
@@ -1473,6 +1553,44 @@ export type ApprovalsWithdrawResponses = {
         resolvedAt: string | null;
         state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
         voidReason: 'content_changed' | 'destinations_changed' | 'schedule_changed' | 'policy_changed' | 'post_deleted' | null;
+        /**
+         * What to look at in the frozen content before deciding; null once the request is closed. A warning never blocks an approval.
+         */
+        warnings: {
+            /**
+             * False when the frozen content of a destination could not be read, so these warnings miss it.
+             */
+            complete: boolean;
+            /**
+             * How many characters of the text a reader cannot see.
+             */
+            hiddenCharacters: number;
+            /**
+             * The text spelled in invisible tag characters, when there is any.
+             */
+            hiddenText: string | null;
+            /**
+             * Every host the content links to, the suspicious ones first.
+             */
+            links: Array<{
+                /**
+                 * The host the link leads to, in its ASCII form.
+                 */
+                host: string;
+                /**
+                 * Why the link looks suspicious; empty when nothing about it does.
+                 */
+                reasons: Array<'credentials' | 'ip_address' | 'lookalike' | 'encoded' | 'masked' | 'malformed'>;
+                /**
+                 * The host as written in the text, when it differs from host.
+                 */
+                typed: string | null;
+            }>;
+            /**
+             * Whether control characters can show the text in another order than it is written.
+             */
+            textDirection: boolean;
+        } | null;
     };
 };
 
@@ -4278,6 +4396,44 @@ export type PostsApprovalRequestsResponses = {
             resolvedAt: string | null;
             state: 'open' | 'approved' | 'rejected' | 'voided' | 'withdrawn' | 'revoked';
             voidReason: 'content_changed' | 'destinations_changed' | 'schedule_changed' | 'policy_changed' | 'post_deleted' | null;
+            /**
+             * What to look at in the frozen content before deciding; null once the request is closed. A warning never blocks an approval.
+             */
+            warnings: {
+                /**
+                 * False when the frozen content of a destination could not be read, so these warnings miss it.
+                 */
+                complete: boolean;
+                /**
+                 * How many characters of the text a reader cannot see.
+                 */
+                hiddenCharacters: number;
+                /**
+                 * The text spelled in invisible tag characters, when there is any.
+                 */
+                hiddenText: string | null;
+                /**
+                 * Every host the content links to, the suspicious ones first.
+                 */
+                links: Array<{
+                    /**
+                     * The host the link leads to, in its ASCII form.
+                     */
+                    host: string;
+                    /**
+                     * Why the link looks suspicious; empty when nothing about it does.
+                     */
+                    reasons: Array<'credentials' | 'ip_address' | 'lookalike' | 'encoded' | 'masked' | 'malformed'>;
+                    /**
+                     * The host as written in the text, when it differs from host.
+                     */
+                    typed: string | null;
+                }>;
+                /**
+                 * Whether control characters can show the text in another order than it is written.
+                 */
+                textDirection: boolean;
+            } | null;
         }>;
     };
 };

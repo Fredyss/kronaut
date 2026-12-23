@@ -34,20 +34,25 @@ export interface XUrl {
   readonly end: number;
 }
 
-function unbalanced(url: string, closer: string): boolean {
-  const opener = CLOSERS[closer];
-  if (opener === undefined) return false;
-  return url.split(closer).length > url.split(opener).length;
+function countOf(text: string, char: string): number {
+  return text.split(char).length - 1;
 }
 
 function trimTail(url: string): string {
-  let trimmed = url;
-  for (;;) {
-    const last = trimmed.at(-1) ?? '';
-    if (TRAILING_PUNCTUATION.test(last) || unbalanced(trimmed, last))
-      trimmed = trimmed.slice(0, -1);
-    else return trimmed;
+  const surplus = new Map(
+    Object.entries(CLOSERS).map(([closer, opener]) => [
+      closer,
+      countOf(url, closer) - countOf(url, opener),
+    ]),
+  );
+  let end = url.length;
+  for (; end > 0; end -= 1) {
+    const last = url[end - 1] ?? '';
+    const extra = surplus.get(last) ?? 0;
+    if (extra > 0) surplus.set(last, extra - 1);
+    else if (!TRAILING_PUNCTUATION.test(last)) break;
   }
+  return url.slice(0, end);
 }
 
 function asciiTld(host: string): string | undefined {
@@ -60,9 +65,13 @@ function asciiTld(host: string): string | undefined {
   }
 }
 
+export function hasKnownTld(host: string): boolean {
+  return KNOWN_TLDS.has(asciiTld(host) ?? '');
+}
+
 function linked([, schemeHost, bare]: RegExpExecArray, url: string): boolean {
   if (bare !== undefined && /^www\./i.test(bare)) return true;
-  if (!KNOWN_TLDS.has(asciiTld(schemeHost ?? bare ?? '') ?? '')) return false;
+  if (!hasKnownTld(schemeHost ?? bare ?? '')) return false;
   const countryOnly = bare !== undefined && /^[^.]+\.(?!co$|tv$)[a-z]{2}$/i.test(bare);
   return !countryOnly || /^(?::\d{1,5})?\//.test(url.slice(bare.length));
 }

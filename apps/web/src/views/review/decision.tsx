@@ -2,6 +2,7 @@ import { reviewDecide } from '@kronaut/sdk';
 import { Button } from '@kronaut/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
+import { ContentWarnings } from '../../base/ui/content-warnings.tsx';
 import { m } from '../../i18n/review.ts';
 import { type Choice, isProblem, type Outcome, outcomeText, problemOf } from './outcome.ts';
 import { type ReviewApproval, refreshReview } from './reviewer-queries.ts';
@@ -105,6 +106,7 @@ export function Decision({ approval, verified, locked, outcome, onOutcome }: Dec
     <section className="flex flex-col gap-2 rounded-md border p-3">
       <h3 className="font-medium text-sm">{m.review_approval_title()}</h3>
       <Notes approval={approval} />
+      {approval.warnings === null ? null : <ContentWarnings warnings={approval.warnings} />}
       {decided === null ? null : (
         <p role="status" className="text-sm">
           {outcomeText({ requestId: approval.requestId, kind: decided })}

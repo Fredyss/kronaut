@@ -86,6 +86,14 @@ function posts(state: State) {
               needsConsent: false,
               creatorVoted: true,
               yourDecision: state.decision,
+              warnings: {
+                complete: true,
+                hiddenCharacters: 0,
+                hiddenText: null,
+                textDirection: false,
+                links: [{ host: 'evil.example', typed: null, reasons: ['credentials'] }],
+                settings: true,
+              },
             },
       },
     ],
@@ -235,6 +243,7 @@ describe('the review page', () => {
     expect(screen.getByText('Bakery')).toBeDefined();
     expect(screen.getByText(/Europe\/Bratislava/)).toBeDefined();
     expect(screen.getByText(/already approved this post/)).toBeDefined();
+    expect(screen.getByRole('note').textContent).toContain('evil.example');
     expect(screen.getByRole('button', { name: 'Approve' }).hasAttribute('disabled')).toBe(true);
   });
 
