@@ -89,6 +89,12 @@ export type RouteHandler<R extends Route> = (
   ctx: RequestContext,
 ) => Promise<RouteResult<R>>;
 
+// Runs before the route's transaction, so an outside call holds no connection; what it returns runs inside.
+export type RoutePreparation<R extends Route> = (
+  input: RouteInput<R>,
+  ctx: RequestContext,
+) => Promise<() => Promise<RouteResult<R>>>;
+
 export type Challenge = string | ((origin: string, path: string) => string);
 
 export type ErrorShape = 'api' | 'oauth';
@@ -96,6 +102,7 @@ export type ErrorShape = 'api' | 'oauth';
 export interface BoundRoute<R extends Route = Route> {
   readonly route: R;
   readonly handler: RouteHandler<R>;
+  readonly prepare?: RoutePreparation<R>;
   readonly sameHost?: boolean;
   readonly challenge?: Challenge;
   readonly errorShape?: ErrorShape;
@@ -119,4 +126,12 @@ export function bindRoute<R extends Route>(
     ...(options.challenge === undefined ? {} : { challenge: options.challenge }),
     ...(options.errorShape === 'oauth' ? { errorShape: 'oauth' as const } : {}),
   };
+}
+
+export function bindPreparedRoute<R extends Route>(
+  route: R,
+  prepare: RoutePreparation<R>,
+): BoundRoute<R> {
+  const handler: RouteHandler<R> = async (input, ctx) => await (await prepare(input, ctx))();
+  return { ...bindRoute(route, handler), prepare };
 }

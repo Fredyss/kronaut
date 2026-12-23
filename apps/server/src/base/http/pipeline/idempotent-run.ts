@@ -1,12 +1,15 @@
 import type { Database } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
 import type { TenantTarget } from '../caller/bind.ts';
+import type { Turns } from '../turns.ts';
 import { type Execution, execute, type Outcome } from './execute.ts';
 import {
   completeIdempotency,
+  findReplay,
   IDEMPOTENCY_HEADER,
   type IdempotencySlot,
   idempotencyKey,
+  type Replay,
   requestHash,
   reserveIdempotency,
 } from './idempotency.ts';
@@ -15,6 +18,7 @@ import type { SlotQueue } from './slot-queue.ts';
 export interface IdempotentRun {
   readonly db: Database;
   readonly slots: SlotQueue;
+  readonly outsideCalls: Turns;
   readonly request: Request;
   readonly url: URL;
   readonly raw: Uint8Array;
@@ -41,7 +45,33 @@ export async function executeIdempotent(run: IdempotentRun): Promise<Settled> {
     key,
   };
   const hash = requestHash(bound.id, url.pathname, url.search.slice(1), run.raw);
-  return await run.slots(slot, () => reserveAndRun(run, target, slot, hash));
+  return await run.slots(slot, async () => {
+    const prepared = await prepare(run, target, slot, hash);
+    return 'kind' in prepared
+      ? replayed(prepared)
+      : await reserveAndRun({ ...run, execution: prepared }, target, slot, hash);
+  });
+}
+
+function replayed({ status, body }: Replay): Settled {
+  return { replayed: true, status, body: body === null ? undefined : body };
+}
+
+async function prepare(
+  { db, now, execution, outsideCalls }: IdempotentRun,
+  target: TenantTarget,
+  slot: IdempotencySlot,
+  hash: Buffer,
+): Promise<Execution | Replay> {
+  const { bound, input, ctx } = execution;
+  const ready = bound.prepare;
+  if (ready === undefined) return execution;
+  const replay = await db.withTenant(target.workspaceId, target.actor, (trx) =>
+    findReplay(trx, slot, hash, now),
+  );
+  if (replay !== null) return replay;
+  const finish = await outsideCalls(target.workspaceId, () => ready(input, ctx));
+  return { ...execution, bound: { ...bound, handler: finish } };
 }
 
 async function reserveAndRun(
@@ -61,10 +91,7 @@ async function reserveAndRun(
         now,
         retentionMs: run.idempotencyRetentionMs,
       });
-      if (reservation.kind === 'replay') {
-        const body = reservation.body === null ? undefined : reservation.body;
-        return { replayed: true, status: reservation.status, body };
-      }
+      if (reservation.kind === 'replay') return replayed(reservation);
       execution.state.shared = trx;
       try {
         const done = await execute(execution);
