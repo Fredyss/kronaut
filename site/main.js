@@ -69,46 +69,69 @@ addEventListener('resize', () => {
   paint(painted);
 });
 
-let touched = false;
-
-function setApproved(on) {
-  hero.classList.toggle('clear', on);
-  card.classList.toggle('done', on);
-  byId('state').textContent = on ? 'Approved' : 'Waiting for approval';
-  byId('approve').textContent = on ? 'Undo' : 'Approve';
+function lightUp() {
+  hero.classList.add('dark-again');
+  hero.classList.remove('clear');
+  hero.getBoundingClientRect();
+  hero.classList.remove('dark-again');
+  hero.classList.add('clear');
 }
 
 byId('approve').addEventListener('click', () => {
-  touched = true;
-  setApproved(!hero.classList.contains('clear'));
+  const on = card.classList.toggle('done');
+  byId('state').textContent = on ? 'Approved' : 'Waiting for approval';
+  byId('approve').textContent = on ? 'Undo' : 'Approve';
+  if (on) lightUp();
 });
-setTimeout(() => {
-  if (!touched) setApproved(true);
-}, 1800);
+setTimeout(lightUp, 900);
 
-function playWhenSeen() {
-  const seen = new IntersectionObserver(
-    (entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) {
-          target.pause();
-          continue;
-        }
-        if (!target.src) target.src = target.dataset.src;
-        target.play().catch(() => {});
-      }
-    },
-    { threshold: 0.25 },
-  );
-  for (const video of document.querySelectorAll('video[data-src]')) seen.observe(video);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stopped = new WeakSet();
+
+function play(video) {
+  if (!video.src) video.src = video.dataset.src;
+  video.play().catch(() => {});
 }
 
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  addEventListener('load', playWhenSeen);
+function addSwitch(video) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'play';
+  const show = () => {
+    button.classList.toggle('on', !stopped.has(video));
+    const verb = stopped.has(video) ? 'Play' : 'Pause';
+    button.setAttribute('aria-label', `${verb} ${video.getAttribute('aria-label')}`);
+  };
+  button.addEventListener('click', () => {
+    if (stopped.delete(video)) play(video);
+    else {
+      stopped.add(video);
+      video.pause();
+    }
+    show();
+  });
+  if (still) stopped.add(video);
+  show();
+  video.after(button);
 }
+
+const seen = new IntersectionObserver(
+  (entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) target.pause();
+      else if (!stopped.has(target)) play(target);
+    }
+  },
+  { threshold: 0.25 },
+);
+const videos = document.querySelectorAll('video[data-src]');
+for (const video of videos) addSwitch(video);
+addEventListener('load', () => {
+  for (const video of videos) seen.observe(video);
+});
 
 const CAPTIONS = [
-  'Posts, reels and every brand share one calendar. Drag one to another day to move it.',
+  'Posts, reels and every brand share one calendar. Drag a scheduled post to another day to move it.',
   'The post sits next to the decision, so you always see what you are approving.',
   'Write once, then adjust the text for each network and check the preview.',
 ];
@@ -126,19 +149,30 @@ function showTab(shown) {
   byId('cap').textContent = CAPTIONS[shown];
 }
 
-const STEPS = { ArrowRight: 1, ArrowLeft: tabs.length - 1 };
+const TARGETS = {
+  ArrowRight: (n) => (n + 1) % tabs.length,
+  ArrowLeft: (n) => (n + tabs.length - 1) % tabs.length,
+  Home: () => 0,
+  End: () => tabs.length - 1,
+};
 tabs.forEach((tab, n) => {
   tab.tabIndex = n === 0 ? 0 : -1;
   tab.addEventListener('click', () => showTab(n));
-  tab.addEventListener('keydown', ({ key }) => {
-    const step = STEPS[key];
-    if (step === undefined) return;
-    const next = (n + step) % tabs.length;
+  tab.addEventListener('keydown', (event) => {
+    const next = TARGETS[event.key]?.(n);
+    if (next === undefined) return;
+    event.preventDefault();
     showTab(next);
     tabs[next].focus();
   });
 });
 
-for (const link of document.querySelectorAll('.menu a')) {
-  link.addEventListener('click', () => link.closest('details').removeAttribute('open'));
-}
+const menu = document.querySelector('.menu');
+addEventListener('click', ({ target }) => {
+  if (target.closest('.menu a') || !menu.contains(target)) menu.open = false;
+});
+addEventListener('keydown', ({ key }) => {
+  if (key !== 'Escape' || !menu.open) return;
+  menu.open = false;
+  menu.querySelector('summary').focus();
+});

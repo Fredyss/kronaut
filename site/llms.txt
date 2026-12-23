@@ -2,9 +2,9 @@
 
 > A social media scheduler for working with AI agents. The agent plans, writes and schedules posts through a REST API or MCP. A person approves what gets published. Open source under AGPL-3.0.
 
-- By default every post waits for a person. A trusted agent can get a standing approval for chosen channels and a time window.
+- By default every post an agent writes waits for a person. A trusted agent can get a standing approval for chosen channels and a time window.
 - It runs on your own server with Docker Compose and Postgres, or as a private instance that we run for you.
-- Networks: Instagram, Facebook, Threads, LinkedIn, YouTube, X, TikTok, Pinterest, Bluesky, Mastodon, Discord and Telegram. They open one by one during the pilot.
+- Networks: Instagram, Facebook, Threads, LinkedIn, YouTube, X, TikTok, Pinterest, Bluesky, Mastodon, Discord and Telegram. Kronaut is in an early pilot: all twelve are built, they open one by one, and none is marked live yet. TikTok keeps posts private until it has checked the app.
 - Pilot prices: Personal EUR 49 a month, Agency EUR 99 a month, self-hosted free.
 
 ## Links
