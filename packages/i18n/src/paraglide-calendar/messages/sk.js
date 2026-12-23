@@ -5,8 +5,17 @@
 /** @typedef {{ channel: NonNullable<unknown>, state: NonNullable<unknown> }} Calendar_Channel_StateInputs */
 /** @typedef {{ time: NonNullable<unknown>, channel: NonNullable<unknown>, state: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_LabelInputs */
 /** @typedef {{ time: NonNullable<unknown>, channels: NonNullable<unknown>, text: NonNullable<unknown> }} Calendar_Chip_Label_MixedInputs */
+/** @typedef {{ label: NonNullable<unknown>, note: NonNullable<unknown> }} Calendar_Chip_NoteInputs */
 /** @typedef {{ label: NonNullable<unknown>, tags: NonNullable<unknown> }} Calendar_Chip_TagsInputs */
+/** @typedef {{}} Calendar_CloseInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Calendar_Close_ToInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Calendar_Copy_BodyInputs */
+/** @typedef {{}} Calendar_Copy_CancelInputs */
+/** @typedef {{}} Calendar_Copy_HintInputs */
+/** @typedef {{}} Calendar_Copy_TitleInputs */
 /** @typedef {{}} Calendar_Create_PostInputs */
+/** @typedef {{}} Calendar_CustomizedInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Calendar_Customized_ForInputs */
 /** @typedef {{}} Calendar_Day_EmptyInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Calendar_Draft_UpdatedInputs */
 /** @typedef {{}} Calendar_DraftsInputs */
@@ -181,12 +190,48 @@ export const calendar_chip_label_mixed = /** @type {(inputs: Calendar_Chip_Label
 	return /** @type {LocalizedString} */ (`${i?.time}, ${i?.channels}: ${i?.text}`)
 };
 
+export const calendar_chip_note = /** @type {(inputs: Calendar_Chip_NoteInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.label}. ${i?.note}`)
+};
+
 export const calendar_chip_tags = /** @type {(inputs: Calendar_Chip_TagsInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.label}. Štítky: ${i?.tags}`)
 };
 
+export const calendar_close = /** @type {(inputs: Calendar_CloseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Blízko iného príspevku`)
+};
+
+export const calendar_close_to = /** @type {(inputs: Calendar_Close_ToInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Menej než pol hodiny od iného príspevku v tom istom kanáli: ${i?.channels}`)
+};
+
+export const calendar_copy_body = /** @type {(inputs: Calendar_Copy_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Uverejnený príspevok sa nedá presunúť. Môžete vytvoriť jeho kópiu na ${i?.when} a pred naplánovaním ju upraviť.`)
+};
+
+export const calendar_copy_cancel = /** @type {(inputs: Calendar_Copy_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušiť`)
+};
+
+export const calendar_copy_hint = /** @type {(inputs: Calendar_Copy_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento príspevok je už uverejnený. Klávesom Shift so šípkami si vyberiete deň pre jeho kópiu, najskôr dnešný.`)
+};
+
+export const calendar_copy_title = /** @type {(inputs: Calendar_Copy_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Duplikovať príspevok?`)
+};
+
 export const calendar_create_post = /** @type {(inputs: Calendar_Create_PostInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vytvoriť príspevok`)
+};
+
+export const calendar_customized = /** @type {(inputs: Calendar_CustomizedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prispôsobené`)
+};
+
+export const calendar_customized_for = /** @type {(inputs: Calendar_Customized_ForInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Prispôsobené pre: ${i?.channels}`)
 };
 
 export const calendar_day_empty = /** @type {(inputs: Calendar_Day_EmptyInputs) => LocalizedString} */ () => {

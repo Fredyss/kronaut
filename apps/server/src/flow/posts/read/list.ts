@@ -57,6 +57,18 @@ async function loadDestinations(trx: TenantDb, workspaceId: string, ids: readonl
       'last_error_code',
       'standing_approval_id',
     ])
+    .select((eb) =>
+      eb
+        .exists(
+          eb
+            .selectFrom('post_variants as v')
+            .select('v.id')
+            .whereRef('v.workspace_id', '=', 'post_destinations.workspace_id')
+            .whereRef('v.id', '=', 'post_destinations.variant_id')
+            .where('v.is_default', '=', false),
+        )
+        .as('customized'),
+    )
     .where('workspace_id', '=', workspaceId)
     .where('post_id', 'in', ids)
     .orderBy('created_at')
@@ -103,6 +115,7 @@ function summaryOf(
       nextPartAt: iso(nextPartAt(d)),
       remoteUrl: d.remote_url,
       lastErrorCode: d.last_error_code,
+      customized: Boolean(d.customized),
       standingApprovalId:
         d.standing_approval_id === null
           ? null

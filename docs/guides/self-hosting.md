@@ -4,6 +4,8 @@ From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.m
 
 Replace `example.com` with your own domain throughout.
 
+To serve a website and docs from the same server, read [Website and docs](website-and-docs.md) before you choose the app's hostname.
+
 ## 1. Requirements
 
 - A Linux host (amd64 or arm64) with Docker Engine and Docker Compose v2 or later ([install Docker Engine](https://docs.docker.com/engine/install/), which includes Compose). Run the commands as a user in the `docker` group: `sudo usermod -aG docker "$USER"`, then sign out and in again. `docker compose version` and `docker ps` must both work without `sudo`.
@@ -12,6 +14,22 @@ Replace `example.com` with your own domain throughout.
 - About 1.5 GB of free RAM: the stack idles at about 350 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
 - About 10 GB of free disk for the image build, plus room for your media and backups.
 - `git`, `openssl` and a POSIX `sh` on the host.
+
+### Firewall (recommended)
+
+Kronaut needs no incoming port, so close everything except your SSH access. Also stop containers from reaching services that run on the server itself, such as SSH: Docker's internal networks cut a container off from the internet, not from the host. With `ufw`, on Debian or Ubuntu:
+
+```sh
+sudo ufw default deny incoming
+sudo ufw allow 22/tcp   # your SSH port
+sudo ufw prepend deny in from 172.16.0.0/12
+sudo ufw prepend deny in from 192.168.0.0/16
+sudo ufw enable
+```
+
+- The two ranges are the ones Docker takes its networks from by default. If you reach the server from an address in one of them, for example over a home network or a VPN, leave that line out or you lock yourself out. Keep your SSH session open and try a second one before you close it.
+- If something else on the server serves visitors, allow its ports too, for example `sudo ufw allow 443/tcp`. If one of its containers must reach a service on the host, allow that first.
+- Check with `sudo ufw status numbered`: the two `DENY` lines come before the `ALLOW` lines.
 
 ## 2. Install
 

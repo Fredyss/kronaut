@@ -152,6 +152,7 @@ describe('posts.list', () => {
     );
     expect(Object.keys(item?.destinations[0] ?? {}).sort()).toEqual([
       'accountId',
+      'customized',
       'id',
       'lastErrorCode',
       'provider',
@@ -162,6 +163,25 @@ describe('posts.list', () => {
       'standingApprovalId',
       'state',
     ]);
+  });
+
+  it('says which destinations have their own version', async () => {
+    const created = await create(ownerAuth, {
+      items: [{ doc: doc('Spoločný text') }],
+      variants: [{ items: [{ doc: doc('Vlastný text') }] }],
+      destinations: [
+        { accountId: accountA, publishType: 'post' },
+        { accountId: accountB, publishType: 'post', variant: 0 },
+      ],
+    });
+    const listed = (await (await list('unscheduled=true')).json()) as ListResponse;
+    const found = listed.items.find((item) => item.id === created.id);
+    expect(new Map(found?.destinations.map((d) => [d.accountId, d.customized]))).toEqual(
+      new Map([
+        [accountA, false],
+        [accountB, true],
+      ]),
+    );
   });
 
   it('lists unscheduled drafts and refuses a range over 42 days', async () => {

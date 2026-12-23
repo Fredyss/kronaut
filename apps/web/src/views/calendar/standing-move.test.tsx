@@ -50,6 +50,7 @@ function destination(
     publishedAt: state === 'published' ? AT : null,
     remoteUrl: null,
     lastErrorCode: null,
+    customized: false,
     standingApprovalId,
   };
 }

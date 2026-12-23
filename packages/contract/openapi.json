@@ -13390,6 +13390,10 @@
                                 "accountId": {
                                   "type": "string"
                                 },
+                                "customized": {
+                                  "description": "True when this destination has its own version instead of the shared content.",
+                                  "type": "boolean"
+                                },
                                 "id": {
                                   "type": "string"
                                 },
@@ -13482,7 +13486,8 @@
                                 "nextPartAt",
                                 "remoteUrl",
                                 "lastErrorCode",
-                                "standingApprovalId"
+                                "standingApprovalId",
+                                "customized"
                               ],
                               "type": "object"
                             },

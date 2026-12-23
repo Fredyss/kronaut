@@ -44,6 +44,7 @@ function destination(id: string, scheduledAt: string): PostSummary['destinations
     nextPartAt: null,
     remoteUrl: null,
     lastErrorCode: null,
+    customized: false,
     standingApprovalId: null,
   };
 }

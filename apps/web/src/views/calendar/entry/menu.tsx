@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { m } from '../../../base/locale/i18n.ts';
+import type { SlotSearch } from '../../../composer/compose/search.ts';
 import { m as calendarText } from '../../../i18n/calendar.ts';
 import { ANALYTICS_ROLES } from '../../../records/analytics/roles.ts';
 import {
@@ -29,7 +30,7 @@ export type EntryDialog = 'preview' | 'delete';
 export interface EntryActions {
   readonly role: string;
   show(dialog: EntryDialog, post: PostSummary): void;
-  duplicate(post: PostSummary): void;
+  duplicate(post: PostSummary, slot?: SlotSearch): void;
   edit(post: PostSummary): void;
   share(postIds: readonly string[], onShared?: () => void): void;
 }
