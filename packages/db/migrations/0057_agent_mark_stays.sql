@@ -2,18 +2,28 @@ SET LOCAL lock_timeout = '5s';
 SET LOCAL app.actor = 'system';
 
 -- A publish claim reads post_destinations before it locks a post, so waiting for one table while holding the other
--- could deadlock with it. Each try takes both or neither.
+-- could deadlock with it. Each try waits for one table while holding neither, then takes the other at once or lets go.
+-- The tables take turns, because Postgres cancels an autovacuum only for a session that waits for it.
 -- In a DO block, because the CI schema job runs migrations outside a transaction, where a plain LOCK TABLE fails.
 DO $$
-DECLARE give_up_at timestamptz := clock_timestamp() + interval '5 seconds';
+DECLARE
+  give_up_at timestamptz := clock_timestamp() + interval '10 seconds';
+  posts_first boolean := true;
 BEGIN
   LOOP
     BEGIN
-      LOCK TABLE posts, post_destinations IN ACCESS EXCLUSIVE MODE NOWAIT;
+      IF posts_first THEN
+        LOCK TABLE posts IN ACCESS EXCLUSIVE MODE;
+        LOCK TABLE post_destinations IN ACCESS EXCLUSIVE MODE NOWAIT;
+      ELSE
+        LOCK TABLE post_destinations IN ACCESS EXCLUSIVE MODE;
+        LOCK TABLE posts IN ACCESS EXCLUSIVE MODE NOWAIT;
+      END IF;
       RETURN;
     EXCEPTION WHEN lock_not_available THEN
       IF clock_timestamp() > give_up_at THEN RAISE; END IF;
     END;
+    posts_first := NOT posts_first;
     PERFORM pg_sleep(0.05);
   END LOOP;
 END $$;
