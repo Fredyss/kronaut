@@ -5,7 +5,7 @@ import { writeResourceAudit } from '../../access/audit/write.ts';
 import { requireChannel } from '../../access/channels/channel-ref.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
-import { endCover } from '../../flow/posts/schedule/standing-end.ts';
+import { endCover, requestEnder } from '../../flow/posts/schedule/standing-end.ts';
 import { standingParties } from '../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../records/notifications/write.ts';
 
@@ -61,7 +61,8 @@ export async function revokeStanding(
   if (userId === undefined) throw new HttpError('internal', 'The route needs a session.');
   // Posts are locked before the standing approval, the order scheduling and the claim use. A post the
   // key schedules while this runs is voided at its claim, which sees the revoke.
-  await endCover(trx, ctx, workspaceId, { kind: 'standing', standingId: id });
+  const by = await requestEnder(trx, workspaceId, ctx);
+  await endCover(trx, by, workspaceId, { kind: 'standing', standingId: id });
   const updated = await trx
     .updateTable('standing_approvals')
     .set({ revoked_at: sql<Date>`now()`, revoked_by_user_id: userId })

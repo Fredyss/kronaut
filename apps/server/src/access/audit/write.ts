@@ -65,7 +65,7 @@ export async function auditActor(trx: TenantDb, workspaceId: string, caller: Aud
   throw new HttpError('internal', 'No actor is bound to this request.');
 }
 
-export type AuditActor = Awaited<ReturnType<typeof auditActor>>;
+export type AuditActor = Awaited<ReturnType<typeof auditActor | typeof workerActor>>;
 
 export interface PolicyBasis {
   readonly version: number | null;
