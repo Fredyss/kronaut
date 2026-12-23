@@ -11,7 +11,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 - **Built since:** review links with an email code, comments and decisions ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)); TikTok with a person's consent ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)).
 - **Being built:** sign-in with a second factor ([ADR-0098](../adr/0098-second-factor-sign-in.md), #350), starting with attempt limits.
 - **Decided, not built:** the audit seal job ([ADR-0015](../adr/0015-insert-only-audit-log.md), #352), the credential broker ([ADR-0095](../adr/0095-credential-broker.md), #354), signed publishing on top of it ([ADR-0096](../adr/0096-signed-publishing.md), #355), the merge gate for agent work ([ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md), #357) and entitlements ([ADR-0019](../adr/0019-entitlements-boundary.md), #359).
-- **Proposed:** a built-in assistant that only proposes drafts ([ADR-0099](../adr/0099-built-in-assistant-drafts-only.md), #356). Nothing is built until the ADR's status is Accepted.
+- **Decided, not built:** a built-in assistant that only proposes drafts ([ADR-0099](../adr/0099-built-in-assistant-drafts-only.md), [PRD-011](../specs/PRD-011-built-in-assistant.md), #356).
 - **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187), TikTok; webhooks, API keys and MCP; MCP OAuth sign-in for chat apps (ADR-0088), where whether Meta Muse can connect is still unchecked. Every provider stays `experimental` until it has run live.
 - **Phase 2 still open:** Reddit, LinkedIn Page, Google Business Profile; AI; the audit seal job.
 
