@@ -137,7 +137,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0080](0080-checked-code-structure-rules.md) | Checked code structure rules: tiers, declared feature imports, 25 files per folder, size limits, package boundaries |
 | [0081](0081-fresh-session-review-and-public-route-snapshot.md) | Every PR is reviewed in a fresh session; public routes are a committed snapshot |
 | [0083](0083-goal-driven-planning.md) | Goal-driven planning: the goal is a file, a maintainer's `goal` issue is the intake, the committed spec is the contract (amends the planning flow of 0071); its line on merging into `main` amended by 0102, not in effect yet |
-| [0102](0102-what-claude-may-merge-into-main.md) | What Claude may merge into `main`: a short list of open paths, small and cleanly reviewed changes only, everything else the maintainer's; in effect only once Claude has its own GitHub identity and GitHub enforces the list (amends 0071, 0083) |
+| [0102](0102-what-claude-may-merge-into-main.md) | What Claude may merge into `main`: a short list of open paths, five conditions that a script checks, everything else the maintainer's; in effect only once Claude has its own GitHub identity and GitHub enforces the list (amends 0071, 0083) |
 
 ## Defaults
 
