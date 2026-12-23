@@ -1,0 +1,392 @@
+# PRD-012: Workspace export, workspace deletion and erasing a person
+
+Status: draft
+Owner: Frederik Schlentc
+Date: 2026-12-23
+
+## Goal
+
+This covers [#358](https://github.com/Fredyss/kronaut/issues/358). Today nobody can take their data out of Kronaut or have it removed. Only the columns and the `deletion_receipts` table exist.
+
+After this PRD:
+
+- an owner downloads their workspace as a zip that holds nothing from another workspace;
+- an owner deletes a workspace, can take that back for 7 days, and then it is gone, with a receipt;
+- a person is erased, and the audit log keeps only their bare id.
+
+It matters before Kronaut hosts anyone else's data. The first self-hosted release doesn't wait for it.
+
+## Scope
+
+**In:**
+
+- An export of one workspace: its data as JSON, and its media files.
+- Deleting a workspace: the request, 7 days to undo, the final delete, the receipt.
+- Erasing a person who has an account, by themselves or by the operator.
+- Erasing a reviewer: someone outside the workspace whose address a review link holds.
+- Commands for the operator, also to repeat a deletion after a restore.
+- Security test `TEN-03`.
+
+**Out (non-goals):**
+
+- Importing an export into another server. The [backup](../guides/self-hosting.md) moves a whole server; the export is a copy for the owner.
+- A file with one person's data over all workspaces.
+- Removing posts from the networks. What was published stays there, and the app says so before a deletion.
+- Making and removing members. That is ADR-0106's work; it can reuse the steps of [Erasing a person](#erasing-a-person).
+- Ending a subscription. No billing exists yet; Phase 3 must end it before the organization row goes.
+- The legal check of what happens to audit rows. It stays open in [Licensing](../architecture/12-licensing.md) and blocks the hosted launch, not this build. Until then the [ADR default](../adr/README.md#defaults) holds: they go with the workspace.
+
+## Terms
+
+The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
+
+- **Workspace export:** a zip with one workspace's data and media, made for an owner and kept for 3 days.
+- **Grace period:** the 7 days after an owner asks to delete a workspace. Nothing in it works, and an owner can still take the deletion back.
+- **Deletion receipt:** the lasting record that a workspace, an organization or a person was removed: an id, two times and counts, never a name.
+- **Erased person:** someone whose personal data was removed. What they made stays, without their name.
+
+## Who may do what
+
+| Action | Who | Also needs |
+| --- | --- | --- |
+| Make, see and download an export | owner of the workspace | confirming within the last 10 minutes, for making and for downloading |
+| Delete a workspace | owner | the same, and typing the workspace's name |
+| Undo a deletion | any owner of it | nothing more: it stops something |
+| Erase oneself | the person | confirming within 10 minutes, and typing their address |
+| Erase a reviewer | owner or admin | confirming within 10 minutes |
+| Delete or keep a workspace, erase a person, from the command line | the operator | `--yes`; without it the command only says what it would do |
+
+- **Two new actions**, `workspace:export` and `workspace:delete`, join `NEVER_GRANTABLE_ACTIONS`. The admin role loses them the way it loses `billing:manage`. No API key, agent or reviewer can have them, and all routes are `session` only.
+- **Confirming** uses `POST /v1/auth/reauthenticate`, so it follows PRD-009 to the authenticator code without a change here. The check compares the session's `reauthenticatedAt` with 10 minutes and answers 403 `forbidden` with the detail `reauth_required`, as approving does with 12 hours. It is one helper, which step 4 of [ADR-0098](../adr/0098-second-factor-sign-in.md) takes over.
+- **Erasing a reviewer** uses the existing `settings:write`.
+
+## Exporting a workspace
+
+1. The owner opens Settings → Workspace data and presses "Make an export". The page says what goes in and that it holds personal data of members and reviewers.
+2. A job builds the zip. The page shows its state. One export per workspace is made at a time.
+3. When it is ready, every owner gets an email with a link to the page, never to the file. So a second owner learns of it too. Without mail set up the page is the only sign.
+4. "Download" asks to confirm, then the browser downloads the file.
+5. The file is deleted after 3 days, or earlier with "Delete now". The list keeps the row for 30 days.
+
+### What the zip holds
+
+```text
+manifest.json              format, version, workspace id, time, row count per file, media that were missing
+data/<table>.json          one JSON array per table, one row per line
+media/<media id>.<ext>     the stored master of each file
+```
+
+- **Names are those of the schema**, and ids are the raw uuids, so rows can be joined. `format` is `kronaut-workspace-export` and `version` starts at 1. A dropped or renamed column raises it; a new one doesn't.
+- **All data files show one moment.** They are read in one read-only transaction at `REPEATABLE READ`. `withTenant` has no such option today, so slice 1 adds one.
+- **Media are copied after that transaction.** A file that was removed meanwhile is listed under `missing` in the manifest, and the export still succeeds.
+- **Text in the zip isn't translated,** because it holds data only. The guide explains the layout.
+
+### Every table is in or out on purpose
+
+One list names every table and column as exported or left out with a reason. A database test compares it with `information_schema`, so a table or column added later fails the test until someone decides.
+
+| Left out | Why |
+| --- | --- |
+| `account_credentials`, `grant_tokens`, `oauth_codes`, `review_sessions`, and in other tables every column with a ciphertext, nonce, wrapped key or token hash | secrets |
+| `idempotency_keys` | stored answers, gone within days |
+| `publish_attempts.worker_id`, `provider_state` of destinations and their items, leases, claim ids | internal state; `provider_state` can hold a network's upload handle |
+| `media_imports`, `media_renditions`, `account_metric_pulls`, `destination_metric_pulls` | work in progress, or made again from the master |
+| `notifications`, `webhook_events`, `webhook_deliveries`, `channel_incidents` | copies of what other tables say, or belonging to one member |
+| `audit_events.ip_prefix`, `ua_hash`, `idempotency_key`, and `audit_seals` | technical traces of persons, and hashes that need them |
+| `workspace_exports` | says nothing about the work |
+| Everything without a `workspace_id` | belongs to the server, except the first three below |
+
+Four tables don't follow the usual tenant rule and still give rows, each with its own filter:
+
+- `workspaces`: the one row. `organizations`: id and name only.
+- `users`: only id, name and email of the current members, through `workspace_member_profiles()`, into `data/members.json` with their role.
+- `provider_apps`: **only rows whose `workspace_id` is this workspace.** RLS also shows the server's own apps here, so the query must filter itself. Without the secret columns.
+
+A webhook's address and a feed's address are exported as they are, since an owner sees both in the app.
+
+### The file
+
+- It is written to `<data dir>/exports/<export id>.zip.part` with mode 0600 and renamed when complete. The folder lies next to `media/`, so the nightly backup doesn't copy it.
+- Its path comes from the export's id in the database, never from a request or a job.
+- Before it starts, the job adds up the media sizes and stops with `no_space` if less than that plus 1 GiB is free.
+- Media are stored and JSON is deflated.
+
+### Every outcome of an export
+
+States: `queued`, `running`, `ready`, `failed`, `expired`.
+
+| Event | Effect | What the owner sees |
+| --- | --- | --- |
+| Request, none queued or running | row `queued`, job added in the same transaction, `workspace.export_requested` in the audit log | "Being made" |
+| Request while one is queued or running, also two at once | nothing new; a partial unique index decides | 409 `conflict` |
+| The job finishes | `ready`, size and expiry stored, email queued | "Ready", size and end date |
+| The job fails with an error | the part file is deleted, tried again up to 3 times from the start | still "Being made" |
+| The third try fails | `failed` with `internal` | "Failed", with a button to try again |
+| Too little disk space | `failed` with `no_space`, no retry | "The server has too little space" |
+| The process dies in the middle | the job queue runs the job again, which deletes the part file first | still "Being made" |
+| A row stays `running` for 24 hours | the hourly cleanup sets `failed` with `timed_out` | "Failed" |
+| The job runs again after `ready`, `expired` or `failed` | nothing | nothing |
+| The payload names an export of another workspace | nothing is found under RLS, nothing is written, one log line | nothing |
+| The owner loses the role while it runs | it finishes; the download checks the role | 403 for them |
+| Deletion is requested while it is queued or running | the deletion is refused | 409 `conflict` |
+| 3 days after `ready`, or "Delete now" | the file goes first, then `expired` | "Expired" |
+| Download of anything but `ready` | none | 404 |
+| Row is `ready` but the file is gone, for example after a restore | `expired` | 404 |
+| A file without a row, or with one that isn't `ready` or `running` | the hourly cleanup deletes it | nothing |
+
+## Deleting a workspace
+
+1. The owner presses "Delete workspace" in Settings → Workspace data. The dialog says what happens, offers an export first, and asks for the workspace's name.
+2. The request sets `deletion_requested_at`, writes `workspace.deletion_requested`, and queues the job that stops the posts. From that commit on the workspace is closed.
+3. Every owner gets an email with the workspace's name, the date it will be removed and how to undo it. It is the last email about it, because afterwards the addresses are no longer linked to the workspace.
+4. For 7 days, an owner who signs in sees the workspace as "Will be deleted on …" with "Keep it". Members don't see it at all.
+5. After 7 days it is removed, and a receipt is written.
+
+A person left without any workspace sees a page that says so, with sign-out and their account settings. Today the web app reads `workspaces[0]` in 28 places and has no such page.
+
+### What a closed workspace does
+
+| Part | During the grace period |
+| --- | --- |
+| Members, API keys, agents | refused as if they weren't members: `bindUserIn` and `bindGrantIn` return nothing |
+| Review links | refused the same way in `bindReviewer`; making a review session is refused too |
+| `scheduled` and `retry_wait` destinations | go to `canceled/workspace_deleted` |
+| `publishing` destinations | `cancel_requested_at` is set, so they stop after the current step, as with a normal cancel |
+| `verifying` destinations | checked to the end, because that sends nothing |
+| Drafts, and what is blocked, failed, unconfirmed or waiting for a person | stay as they are; none of them goes out by itself |
+| The claim | checks the workspace first and cancels with `workspace_deleted`, so nothing slips out before the job reaches it |
+| Series, evergreen, feeds, time zone recompute, metrics, emails, webhooks | skipped |
+| Token refresh, network data rules (ADR-0057, ADR-0060), retention, media cleanup | go on, so an undo finds working channels and no deadline is missed |
+
+`sweepCron` and each direct loop over `sweeps.workspaces` must say whether they `skip` or `visit` a closed workspace. The parameter has no default, so a new cron task has to choose. The webhook sweep joins `workspaces` instead.
+
+**Undo** clears the date, writes `workspace.deletion_undone` and opens the workspace. Keys, agents and links work again. Canceled posts stay canceled and can go back to draft; the page says how many. Series, evergreen posts and feeds go on from their next time. Nothing is published late because of an undo.
+
+### The final delete
+
+An hourly job, `workspace_deletion`, takes each workspace whose grace period is over. Every step can run again, and each one first locks the workspace row and checks the date again.
+
+1. **Channels.** Each one that isn't disconnected yet becomes `disconnected` with the reason `workspace_deleted`, through `markDisconnected` and `enqueueRevoke`, so its token is revoked at the networks that support it.
+2. **Wait.** The job goes on only when the last channel was disconnected at least 2 hours ago. The 8 tries of `revoke_credential` fit in that time. A network that is down longer doesn't stop the deletion: the token is deleted here and runs out there.
+3. **Files.** Media masters, renditions, unfinished uploads and exports are deleted from the disk. Media keys are built from the workspace's id, so no other workspace shares one. The rows still exist, so a crash here loses no key.
+4. **Audit rows**, in batches of 10,000, through `purge_workspace_audit`.
+5. **The rest**, in one transaction, through `delete_workspace`: remaining audit rows and seals, the workspace row with everything that hangs on it, the organization if this was its last workspace, and the receipts.
+
+`DELETE FROM workspaces` was tried on the schema at `d428789` as `kronaut_app`, with posts, destinations, approvals, comments and media in the workspace: the cascade runs and leaves only the audit rows. Slice 2 turns that into a test that fills every tenant table.
+
+### Every outcome of a deletion
+
+| Event | Effect |
+| --- | --- |
+| Wrong name typed | 422 `unprocessable`, nothing changes |
+| Requested twice | the second gets 404, as the workspace is already closed |
+| A post is being sent at the moment of the request | the step in progress finishes and is recorded; the rest stops. The dialog says so |
+| The stop job fails or dies | tried again; the claim keeps every post from going out meanwhile |
+| Undo within 7 days, by the database's clock | the workspace opens |
+| Undo while the stop job runs | both lock the workspace row. After an undo the job stops at its next post |
+| Undo after 7 days | 409 `conflict`: files may already be gone. A trigger enforces it, not only the route |
+| Undo and the final job at the same moment | the trigger allows only one of them, by the same clock |
+| The final job dies at any step | the next hour starts at step 1 and finds less to do |
+| A file can't be deleted | that workspace waits for the next hour, `cron_runs` shows the failure, others go on |
+| `delete_workspace` is called too early | it raises an error and changes nothing |
+| Publishing is paused for the server | no final delete. It waits for the operator |
+| The server is restored from a backup made during a grace period | the 7 days start again at `restore-complete`, since the backup can't know about a later undo |
+| The server is restored from a backup made before the request | the workspace is back. See [Backups](#backups-and-restores) |
+| The only owner is erased during the grace period | the deletion goes on; nobody can undo it but the operator |
+
+**Operator commands:** `kronaut workspace delete <workspace id>` starts the same 7 days, for a workspace whose owner is gone and after a restore. `kronaut workspace keep <workspace id>` undoes it.
+
+## Erasing a person
+
+In Settings → Account, "Erase my account" shows what will happen: which workspaces the person leaves, and how many scheduled posts, series and feeds of theirs will stop. The operator does the same with `kronaut user erase <email or user id>`.
+
+**Refused while the person is the only owner of a workspace that isn't being deleted:** 409 `conflict`, naming those workspaces. They make someone else owner or delete the workspace first.
+
+It happens at once and can't be undone. One function, `erase_person`, does all of it in one transaction:
+
+| Data | What happens |
+| --- | --- |
+| `users`: email, name, password, authenticator seed and counters, time zone | set to null; the language goes back to `en`; `erased_at` is set. The row stays, since what the person made points to it |
+| `sessions`, recovery codes, passkeys | deleted |
+| `memberships`, `access_scopes`, `notifications`, open `oauth_codes` | deleted |
+| API keys and agents they sponsor, and standing approvals they gave or that belong to those keys | revoked |
+| `security_events` | deleted; one `user.erased` without details is added |
+| `comments.author_name` on their comments | set to null. It holds a copy of the name |
+| Audit rows | kept with the bare id, as the issue asks; `ip_prefix` and `ua_hash` of theirs are set to null now instead of after 90 days. Seals don't cover those two. Each workspace they leave gets one `member.erased` |
+| Posts, comments, decisions, approvals, review links they made | stay, with the bare id. They belong to the workspace |
+| `deletion_receipts` | one row of kind `user` |
+
+- **What they scheduled or own** behaves as when a member loses access today: a destination ends as `blocked/policy_denied` at its time, one scheduled under a standing approval goes back to draft, a series and a feed pause with `owner_lost`, an evergreen post leaves the pool. Colleagues see it in Needs action and can take it over.
+- **In the app** they appear as "Erased person" wherever a name was shown.
+- **Their address is free again.** A new account with it is a new person with a new id.
+- **Instance admins:** the command reminds the operator to take the address out of `KRONAUT_INSTANCE_ADMINS`.
+- **No email** confirms it, since the address is gone. The page or the command does.
+- **Text people typed** isn't searched. A name inside a post, comment or note stays until someone edits it. The dialog says so.
+
+A test lists every column that points to `users` or can hold a person's data, each with what erasing does to it. A new one fails the test until someone decides, as with the export. The columns of PRD-009 join it.
+
+### Every outcome of an erasure
+
+| Event | Effect |
+| --- | --- |
+| Two owners of one workspace erase themselves at once | the function locks the workspaces in id order before it counts owners. The second is refused |
+| Run again for an erased person | nothing changes, no second receipt. The route can't be reached, as the session is gone |
+| The answer is lost | the person is signed out; signing in fails as for an unknown address |
+| A sign-in or password change runs beside it | both lock the user row, so no session outlives the erasure |
+| An email or job for them is still queued | it finds no address and ends |
+| An export of a workspace they were in exists | it still holds their name, for 3 days at most |
+| It fails in the middle | nothing changed; try again |
+
+## Erasing a reviewer
+
+A review link holds the address and name of someone without an account. In Settings → Review links, "Erase this reviewer" covers every link to that address in the workspace. Another workspace that invited the same person does it for itself, since each one decides about its own data. There is no operator command: the database lets only an acting member revoke a link.
+
+1. Links still open are revoked as with "Revoke", so their approvals on open requests stop counting. An owner or admin reaches every link of the workspace, so none is skipped.
+2. In the same transaction `erase_reviewer` replaces the address by `erased-<link id>@erased.invalid` in `review_links`, `comments` and `approval_decisions`, removes the names, and deletes their review sessions.
+
+The decision itself stays with its time and link id, so the log still shows that a reviewer approved. The placeholder keeps the CHECKs and the "one person, one vote" index valid: one address with several links gets the placeholder of its oldest link everywhere. `trg_review_link_guard` and the update guard of `approval_decisions` get one exception each: from a real address to such a placeholder, with no other column changed, except the invitee's name on the link. A placeholder can't be typed into a new link.
+
+An export made before still holds the address, for 3 days at most. Running it again finds nothing and changes nothing. Erasing a reviewer writes `reviewer.erased` with the link ids and no address, and no receipt, because `deletion_receipts` has no such kind and the audit row says the same.
+
+## Backups and restores
+
+- **A backup still holds what was erased** until it rotates out: up to 4 weeks with the default 7 daily and 4 weekly archives. The dialogs and Operations say so.
+- **A restore can bring erased data back.** So every deletion also writes one log line with kind, id and time, outside the database. `kronaut deletions list [--since <date>]` prints the receipts. Before a restore the operator saves that list, or takes it from the logs, and afterwards runs `workspace delete` and `user erase` for each id that is back. `restore-complete` prints this as a reminder.
+- **Reviewers have no receipt.** Their log line holds the workspace and link ids, and an owner or admin repeats it in the app.
+
+## Data
+
+Each slice adds one migration with the next free number.
+
+**Slice 1:** `workspace_exports (workspace_id, id, requested_by_user_id, state, error_code, bytes, created_at, started_at, finished_at, expires_at)`, with the usual tenant key, RLS and grants, CHECKs on `state` and `error_code`, and a unique index on `workspace_id` where the state is `queued` or `running`. `ID_PREFIXES` gains `workspaceExport: 'wexp'`.
+
+**Slices 2 to 4** need functions that [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) doesn't list. **ADR-0107 has to be accepted first**, in its own PR. It amends ADR-0056 and [ADR-0015](../adr/0015-insert-only-audit-log.md) with this list:
+
+| Function | Role | Does | Guards itself with |
+| --- | --- | --- | --- |
+| `auth_user_deleting_workspaces(p_user)` | app | id, name and date of closed workspaces the person owns | returns rows only for the acting user |
+| `sweep_deletable_workspaces(p_limit)` | app | ids whose grace period is over | the sweep rules; empty while paused |
+| `purge_workspace_audit(p_workspace, p_limit)` | app | deletes up to 10,000 audit rows of one workspace | grace period over, not paused |
+| `delete_workspace(p_workspace)` | app | step 5 of the final delete, counts included | the same, and no channel still connected |
+| `erase_person(p_user, p_surface)` | app | the table under [Erasing a person](#erasing-a-person); `p_surface` is `ui` or `cli`, for the audit rows | the acting user is that person; the command acts as them, as `reset-password` does today |
+| `erase_reviewer(p_email_normalized)` | app | step 2 of [Erasing a reviewer](#erasing-a-reviewer) | the current workspace only, no open link left |
+
+Further changes in slice 2:
+
+- **The app loses `DELETE` on `workspaces`.** Today one injected statement could remove a workspace. Afterwards the database itself keeps the 7 days.
+- **A trigger on `workspaces`** lets `deletion_requested_at` change only from null to `now()`, or back to null within 7 days. Without it the app could date a request back.
+- **`instance_mark_restored()`** sets `deletion_requested_at` to `now()` where it is set. PRD-009 changes the same function, so the later migration keeps both.
+- **`auth_lookup_grant_token` and `auth_lookup_review_link` stay as they are**; the binding refuses.
+
+The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change with each migration.
+
+**Receipt counts** are numbers only: posts, media files, channels, members and audit rows for a workspace; workspaces for an organization; workspaces left and keys revoked for a person.
+
+## Interfaces
+
+| Route | Action | Answer |
+| --- | --- | --- |
+| `GET /v1/workspaces/:workspaceId/exports` | `workspace:export` | the exports of the last 30 days |
+| `POST /v1/workspaces/:workspaceId/exports` | `workspace:export` | 202 with the export; 409 while one is being made |
+| `GET /v1/workspaces/:workspaceId/exports/:exportId/file` | `workspace:export` | the zip; 404 unless `ready` |
+| `DELETE /v1/workspaces/:workspaceId/exports/:exportId` | `workspace:export` | 204; 409 while it is being made |
+| `POST /v1/workspaces/:workspaceId/deletion` | `workspace:delete` | `{name}` → `{deleteAfter}`; 422 for a wrong name; 409 while an export is being made |
+| `GET /v1/me` | `self` | plus `deletingWorkspaces: [{id, name, deleteAfter}]`, for owners |
+| `POST /v1/me/deleting-workspaces/:deletingWorkspaceId/keep` | `self` | 204; 404 unless they own it; 409 after 7 days |
+| `GET /v1/me/erasure` | `self` | what erasing would do, and which workspaces block it |
+| `POST /v1/me/erasure` | `self` | `{email}` → 204 and the session cookie cleared; 422 for a wrong address; 409 as the only owner |
+| `POST /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | 204 |
+
+- **Keeping a workspace is a `self` route** because the caller is no longer bound to the closed workspace, and `registry.ts` allows no `:workspaceId` on such a route. The handler checks that they own it.
+- **The zip needs a new response encoding.** `ResponseEncoding` in `packages/contract` knows `json` and `text`. Slice 1 adds `zip`: a stream with its length, `Content-Type: application/zip`, `Content-Disposition: attachment` and `Cache-Control: no-store`. A download writes `workspace.export_downloaded` before the first byte.
+- **The page builds the link through the SDK and lets the browser open it,** so a large file never sits in memory. The download dialog always asks for the password first, so the link doesn't end in an error page.
+- **None of these routes is idempotent.** A repeat is harmless or refused, as the tables say.
+- **Every writing route** gets its entry in `apps/server/src/access/audit/coverage.test.ts`.
+- **Mail:** a new job `workspace_notice` with ids only (`workspaceId`, `userId`, `notice`) for `export_ready` and `deletion_requested`. The texts live in `packages/i18n/messages/mail/`, the commands' texts in `messages/cli/`, each in en, sk and cs.
+
+**Where the code goes:** `actors/workspace-export/`, `actors/workspace-deletion/` and `actors/erasure/`, all tier 1, because they read or stop everything below. [Scheduling flow](../architecture/14-scheduling-flow.md) lists the new folders. The check that a workspace is open belongs in the binding in `base/http/caller/principal.ts`.
+
+## Permissions and security
+
+- **TEN-03 `worker_export_isolation`.** Two workspaces hold the same kinds of rows with different ids, texts and files, plus a server app and an own app each. The test passes when:
+  1. the export of A holds no id, text or file content of B, and no server app;
+  2. that is also so when both exports run at the same time;
+  3. a job that names workspace A and an export of B writes nothing;
+  4. an owner of B gets 404 for A's export, and an admin of A gets 403.
+- **`WAITING` in `tools/lint/security-tests.ts` loses TEN-03 in slice 1**, in the change that adds this test. `pnpm check` fails otherwise.
+- **SEC-01** puts its canaries through an export: sealed tokens, webhook secrets, the shortener's key, token hashes.
+- **An export is the easiest way to steal a workspace.** That is why it needs an owner who just confirmed, tells every owner, lives 3 days and is in the audit log twice.
+- **Deleting is the easiest way to hurt one.** That is why it waits, tells every owner, and one owner can undo what another started.
+- **An injection that can set the acting user** could call `erase_person` for them. It can already change that person's row today, so this adds harm but no new way in. ADR-0107 records it.
+- **When the broker of ADR-0095 is there,** revoking tokens and deleting sealed columns go through it. Steps 1 and 2 of the final delete call the same functions as disconnecting does, so they move with it.
+
+## Slices
+
+`docs/**`, `tools/lint/**` and `identity/auth/**` are closed to factory agents, and each slice needs at least one of them. So there are no TASK files: an interactive session builds each slice as its own PR into `main`. Slice 1 needs no ADR and can start at once. Slices 2 to 4 wait for ADR-0107. Each slice changes the GDPR lines in [Operations](../architecture/11-operations.md), so that they name as built only what is built.
+
+**Slice 1: the export.** Done when:
+
+1. An owner makes, downloads and deletes an export. An admin, a key and an agent can't.
+2. TEN-03 passes as described and has left `WAITING`.
+3. Every table and column is classified, and adding one without a decision fails a test.
+4. Every row of the export table behaves as written, also a kill in the middle of the job.
+5. A zip over 4 GiB opens in common tools, and memory stays flat while it is made and downloaded.
+6. The page works with `pnpm verify`, in light and dark and at phone width.
+
+**Slice 2: deleting a workspace.** Done when:
+
+1. From the request on, no member, key, agent or reviewer gets in, and no destination is sent, also when the stop job never runs.
+2. An undo on day 6 opens the workspace with working channels, and publishes nothing by itself.
+3. After 7 days no table with a `workspace_id` holds a row of it, its files are gone from the disk, another workspace of the same organization is unchanged, and the receipt has the right counts. The test fills every tenant table and fails for one it doesn't know.
+4. The last workspace takes its organization with it, with a second receipt.
+5. The app role can neither delete a workspace directly, nor date a request back, nor undo after 7 days.
+6. Every row of the deletion table behaves as written, with the job killed after each step.
+7. A person without a workspace gets a page, not an error.
+8. The three commands work: `workspace delete`, `workspace keep`, `deletions list`.
+
+**Slice 3: erasing a person.** Done when:
+
+1. After it, no table holds their address, name, IP prefix or a secret of theirs, and audit rows still hold the id. The test searches all text and JSON columns for the values.
+2. The only owner of an open workspace is refused, also when two owners try at once.
+3. Their keys and agents stop at once, their scheduled posts don't go out, and colleagues see why.
+4. The same address can make a new account that sees nothing of the old one.
+5. Every row of the erasure table behaves as written.
+
+**Slice 4: erasing a reviewer.** Done when:
+
+1. No table of the workspace holds the address or name, also with several links to one address.
+2. A published post still shows that a reviewer approved it, and an unpublished one lost that approval.
+3. The same address in another workspace stays.
+4. No other change to a decision or to a link's invitee is possible than before.
+
+## Rollout
+
+- No flag and no new setting. The 3 days, 7 days and 2 hours are constants.
+- Each slice updates [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), Operations and [Self-hosting](../guides/self-hosting.md) for what it adds.
+- **Going back to an older version** after slice 2: that version ignores a closed workspace in most places and would publish for it only what was scheduled again, since the rest is canceled. Its final delete doesn't run. Operations says to undo or finish deletions first.
+
+## Technology
+
+- **Zip:** [`yazl`](https://www.npmjs.com/package/yazl) 3.3.1, MIT, with one dependency, `buffer-crc32` (MIT). It writes streams and switches to ZIP64 on its own. Checked on npm on 2026-12-23. `archiver` 8.0.0 brings nine dependencies. `client-zip` 2.6.0 has none and can deflate too, but it is made for the browser; it is the fallback if the licence or audit gate refuses `yazl`, whose last release is from November 2024. No zip library is installed today.
+- Everything else is there: the job queue, `withTenant`, the local media store, the mailer.
+
+## What comes next
+
+- The legal check on audit rows before the hosted launch. If it says they must stay for a time, only `purge_workspace_audit` and the receipt change, through a new ADR.
+- Phase 3 ends the subscription before `delete_workspace` removes the organization.
+
+## Decisions
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Do audit rows go with a workspace? | yes, the documented default | data minimisation; the legal check stays open |
+| Does an undo bring scheduled posts back? | no, they stay canceled | a post must not go out on a plan nobody looked at again |
+| When are channels disconnected? | after the 7 days | an undo would otherwise need every channel connected again |
+| Files before or after the rows? | before | the rows are the only list of the files |
+| Are posts of an erased person deleted? | no | they belong to the workspace |
+| Can an owner erase another member's account? | no | the person may be in other workspaces. An owner removes them from theirs (ADR-0106) |
+| Is the zip encrypted? | no | media lie on the same disk as plain files, and a password would have to be shown and kept. It lives 3 days |
+
+## Open questions
+
+None that block slice 1. Accepting ADR-0107 decides slices 2 to 4.
