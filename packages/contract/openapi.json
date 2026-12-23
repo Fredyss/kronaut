@@ -2685,7 +2685,7 @@
     },
     "/v1/workspaces/{workspaceId}/agent-auth/connected": {
       "get": {
-        "description": "The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "description": "The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `redirectHost` is where the app received its sign-in, null for a connection made before it was recorded; `loopback` says it is the person's own device, and `verifiedHost` is null for an app that registered itself. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.",
         "operationId": "agent_auth.connected_list",
         "parameters": [
           {
@@ -2767,6 +2767,15 @@
                               }
                             ]
                           },
+                          "loopback": {
+                            "type": "boolean"
+                          },
+                          "redirectHost": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "resourceScope": {
                             "enum": [
                               "workspace",
@@ -2788,11 +2797,20 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "verifiedHost": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "id",
                           "clientName",
+                          "verifiedHost",
+                          "redirectHost",
+                          "loopback",
                           "sponsorId",
                           "sponsorName",
                           "scopes",
@@ -2843,7 +2861,7 @@
     },
     "/v1/workspaces/{workspaceId}/agent-auth/connected/{grantId}/revoke": {
       "post": {
-        "description": "Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "description": "Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Posts it scheduled under a standing approval lose that cover right after, not in this call. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. Owners and admins with access to the whole workspace only, signed in; never an API key.",
         "operationId": "agent_auth.connected_revoke",
         "parameters": [
           {
@@ -26687,7 +26705,7 @@
     },
     "/v1/workspaces/{workspaceId}/standing-approvals": {
       "get": {
-        "description": "Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).",
+        "description": "Newest first, at most 200, or all with live=true (one for each agent and channel). Filter by channel or by agent (an API key or a connected agent); live=true leaves out revoked ones, and those whose agent has ended (`agent.ended`: revoked, expired or disconnected) once no waiting post uses them. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).",
         "operationId": "standing_approvals.list",
         "parameters": [
           {
@@ -26738,6 +26756,30 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "agent": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "ended": {
+                                "type": "boolean"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "api_key",
+                                  "oauth"
+                                ],
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "kind",
+                              "ended"
+                            ],
+                            "type": "object"
+                          },
                           "channelId": {
                             "type": "string"
                           },
@@ -26785,6 +26827,7 @@
                         "required": [
                           "id",
                           "grantId",
+                          "agent",
                           "channelId",
                           "grantedBy",
                           "windowStart",
@@ -26835,7 +26878,7 @@
         ]
       },
       "post": {
-        "description": "Posts this API key writes for this channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most 90 days from now; the daily cap (default 3, at most 20) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the key's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A key that already has a live one on the channel is 409: revoke it first. It can't be changed. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).",
+        "description": "One for each channel in `channelIds`, all with this window and cap, answered in that order; if one channel is refused, none is granted, and the detail path names it (403 out_of_scope or self_approval, 422 not_found, and the codes below). Posts this agent (an API key or a connected agent) writes for the channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most 90 days from now; the daily cap (default 3, at most 20) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the agent's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A connected agent without `posts:schedule` is 422 cannot_schedule, and one whose redirect host was never recorded is 422 reconnect_first. An agent that already has one on the channel is 409 already_granted: revoke it first. It can't be changed. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).",
         "operationId": "standing_approvals.grant",
         "parameters": [
           {
@@ -26863,8 +26906,13 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "channelId": {
-                    "type": "string"
+                  "channelIds": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "type": "array"
                   },
                   "dailyCap": {
                     "maximum": 20,
@@ -26887,7 +26935,7 @@
                 },
                 "required": [
                   "grantId",
-                  "channelId",
+                  "channelIds",
                   "windowEnd"
                 ],
                 "type": "object"
@@ -26903,62 +26951,99 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "channelId": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": "string"
-                    },
-                    "dailyCap": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
-                    },
-                    "grantId": {
-                      "type": "string"
-                    },
-                    "grantedBy": {
-                      "type": "string"
-                    },
-                    "id": {
-                      "type": "string"
-                    },
-                    "revokedAt": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "revokedBy": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "used": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
-                    },
-                    "windowEnd": {
-                      "type": "string"
-                    },
-                    "windowStart": {
-                      "type": "string"
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "agent": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "ended": {
+                                "type": "boolean"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "api_key",
+                                  "oauth"
+                                ],
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "kind",
+                              "ended"
+                            ],
+                            "type": "object"
+                          },
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "dailyCap": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "grantId": {
+                            "type": "string"
+                          },
+                          "grantedBy": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "revokedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "revokedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "used": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "windowEnd": {
+                            "type": "string"
+                          },
+                          "windowStart": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "grantId",
+                          "agent",
+                          "channelId",
+                          "grantedBy",
+                          "windowStart",
+                          "windowEnd",
+                          "dailyCap",
+                          "createdAt",
+                          "revokedAt",
+                          "revokedBy",
+                          "used"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
-                    "id",
-                    "grantId",
-                    "channelId",
-                    "grantedBy",
-                    "windowStart",
-                    "windowEnd",
-                    "dailyCap",
-                    "createdAt",
-                    "revokedAt",
-                    "revokedBy",
-                    "used"
+                    "items"
                   ],
                   "type": "object"
                 }
@@ -26982,7 +27067,7 @@
             "session": []
           }
         ],
-        "summary": "Grant a standing approval",
+        "summary": "Grant standing approvals",
         "tags": [
           "standing-approvals"
         ],
@@ -26994,7 +27079,7 @@
     },
     "/v1/workspaces/{workspaceId}/standing-approvals/{standingApprovalId}/revoke": {
       "post": {
-        "description": "Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the key's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).",
+        "description": "Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the agent's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).",
         "operationId": "standing_approvals.revoke",
         "parameters": [
           {
