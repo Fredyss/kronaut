@@ -102,6 +102,30 @@ section {
   object-fit: cover;
   display: block;
 }
+.play {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+.play::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 0 auto;
+  background: #fff;
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+.play.on::before {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+}
 .reels figure::after {
   content: "";
   position: absolute;

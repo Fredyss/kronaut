@@ -166,6 +166,8 @@ With the setting off, an instance behind Access keeps today's behaviour, and cha
 
 ## 4. Start
 
+In `infra/compose`:
+
 ```sh
 docker compose build
 docker compose up -d
@@ -244,8 +246,8 @@ Kronaut connects Facebook Pages, not personal profiles. One login can add severa
 
 Kronaut posts to a member's personal LinkedIn profile, not to a LinkedIn Page. Each member connects their own profile. It needs no partner approval.
 
-- **Posts:** text, 1 image, or 2–20 JPEG or PNG images of up to 8 MB, with optional alt text.
-- **Reconnecting:** LinkedIn gives these apps no refresh tokens, so every connection lasts 60 days. Kronaut sends an expiring notice 7 days ahead; the member then reconnects LinkedIn from Channels.
+- **Posts:** text, 1 image, 2–20 JPEG or PNG images of up to 8 MB, with optional alt text, or one video.
+- **Reconnecting:** LinkedIn gives these apps no refresh tokens, so every connection lasts 60 days. Kronaut sends an expiring notice 7 days ahead; the member then connects the same profile again with **Add channel**, or with **Reconnect** once it has ended.
 - **Unconfirmed posts:** Kronaut can't read LinkedIn posts back. If LinkedIn's answer to a send gets lost, the post is marked unconfirmed rather than sent twice; check the profile before sending it again.
 
 ### YouTube
@@ -257,7 +259,7 @@ Kronaut uploads videos to the YouTube channels of the Google account that connec
 
 ### Pinterest
 
-Kronaut publishes image Pins to the boards of the Pinterest account that connects. Each post is one JPEG or PNG image of up to 8 MB, and needs a board.
+Kronaut publishes Pins to the boards of the Pinterest account that connects: one JPEG or PNG image of up to 8 MB, a carousel of 2–5 images, or one video. Each post needs a board.
 
 - **Trial access:** a new app starts on Trial, where every Pin it creates is visible only to you. Apply for Standard access (Pinterest asks for a screen recording of the connect flow) before you publish for real.
 - **Business accounts:** for apps registered on or after 2026-09-14, Pinterest may refuse personal (non-business) accounts unless it has authorized the app; such a connect or post fails with "business account required".
@@ -267,7 +269,7 @@ Kronaut publishes image Pins to the boards of the Pinterest account that connect
 
 ### X
 
-Kronaut posts to the X account that connects: text, up to 4 JPEG, PNG or WebP images (5 MB each, with alt text) or one video of up to 20 minutes, and reply chains. GIFs aren't supported yet.
+Kronaut posts to the X account that connects: text, up to 4 JPEG, PNG or WebP images (5 MB each, with alt text) or one video of up to 15 minutes, and reply chains. GIFs aren't supported yet.
 
 - **Scopes:** if the person who connects removes one of the permissions Kronaut asks for, the connect fails.
 - **Credits:** the X API is paid per use. Buy credits in the developer console before you publish: a post costs $0.015, or $0.20 when it contains a link (checked 2026-11-23). The composer shows the cost of each X destination before you schedule. When the balance reaches zero, X blocks every request: each X post fails and says so. Buy credits, then send the failed posts again.
@@ -278,7 +280,7 @@ Kronaut posts to the X account that connects: text, up to 4 JPEG, PNG or WebP im
 
 Kronaut posts to Discord server channels through a webhook. The person who connects picks a server and a text channel in Discord's dialog, and each channel becomes its own Kronaut channel. No bot is needed.
 
-- **Posts:** text up to 2,000 characters and up to 10 JPEG, PNG, GIF, WebP or MP4 files of up to 20 MiB each, 25 MiB together. Forum and media channels aren't supported.
+- **Posts:** text up to 2,000 characters and up to 10 JPEG, PNG, WebP or MP4 files of up to 20 MiB each, 25 MiB together. Forum and media channels aren't supported.
 - **Disconnecting** deletes Kronaut's webhook from the channel. Connecting the same channel again creates a new webhook; delete the old one under the channel's Integrations settings if it is still listed.
 - **Unconfirmed posts:** if Discord's answer to a send gets lost, the post is marked unconfirmed rather than sent twice; check the channel before sending it again.
 
@@ -297,14 +299,14 @@ Kronaut posts to Discord server channels through a webhook. The person who conne
 Telegram has no server app. Each workspace brings its own bot: an owner or admin creates it with @BotFather and pastes its token under **Settings → Own apps**, where the steps are shown. Then anyone who can connect channels adds a channel by its `@username`, once the bot is an admin there with the right to post messages.
 
 - **Bot token:** treat it like a password: anyone with it can post as the bot in every channel it administers.
-- **Posts:** text up to 4,096 characters, or one photo, one video or an album of up to 10 with a 1,024-character caption. JPEG or PNG photos up to 10 MB. Videos go as the MP4 that Kronaut converts each upload into, up to 50 MB after conversion; the whole send is up to 50 MB too. Channels only, not groups.
+- **Posts:** text up to 4,096 characters, or one photo, one video or an album of up to 10 with a 1,024-character caption. JPEG or PNG photos up to 8 MiB. Videos go as the MP4 that Kronaut converts each upload into, up to 50 MB after conversion; the whole send is up to 50 MB too. Channels only, not groups.
 - **Upload time:** a media send uploads everything in one request and may run up to about 8 minutes on a slow uplink (Kronaut allows 1 Mbit/s).
 - **Unconfirmed posts:** Kronaut can't read a channel back. If Telegram's answer to a send gets lost, the post is marked unconfirmed rather than sent twice; check the channel before sending it again. **Restarting or upgrading Kronaut while a Telegram media upload is running** cuts it off after 30 s and also ends the post unconfirmed, so upgrade when no large Telegram post is due.
 - **Disconnecting** stops Kronaut posting to that channel. Remove the bot from the channel in Telegram, or revoke its token with @BotFather.
 
 ## 6. Backups, upgrades and logs
 
-The `backup` service starts with the stack and makes an encrypted archive every night, once the [Backup key](#backup-key) is set.
+Run the commands in this section from `infra/compose`. The `backup` service starts with the stack and makes an encrypted archive every night, once the [Backup key](#backup-key) is set.
 
 - **Another backup directory:** `init-secrets.sh` prepares only the default, `data/backups`. If you point `KRONAUT_BACKUP_DIR` in `.env` elsewhere, create that directory and give it to the container user: `sudo chown 65532:65532 <directory>`. A path that doesn't exist yet would be created by Docker as root, and every backup would fail with `EACCES`.
 - **Nightly backup:** runs at `KRONAUT_BACKUP_TIME` (default `03:30`) in `KRONAUT_BACKUP_TIMEZONE` (default `UTC`), both set in `.env`. At startup it runs one at once if the newest archive is older than 24 h. It keeps one archive for each of the last 7 days plus one from each of the 4 weeks before them, about a month back, and deletes the rest. Work folders left by an interrupted backup (`.kronaut-export-*`) are removed too. Other files in `data/backups/` are left alone.
@@ -363,6 +365,8 @@ The `backup` service starts with the stack and makes an encrypted archive every 
   ```
 
 ## 7. Troubleshooting
+
+Run the commands in this section on the server, from `infra/compose`, unless it says otherwise.
 
 - **`dependency failed to start: container kronaut-app-1 is unhealthy`, or `app` keeps restarting:** run `docker compose logs app` and read the last line with `"level":60`. Fix the cause, then run `docker compose up -d`.
   - A message that starts with a variable name, such as `KRONAUT_PUBLIC_URL`: that value in `.env` is wrong.

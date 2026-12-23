@@ -14,6 +14,7 @@ import {
   insertAccount,
   owner,
   ownerAuth,
+  ownerId,
   SYSTEM,
   startPosts,
   stopPosts,
@@ -83,13 +84,25 @@ function internal(postId: string | null): string {
   return decodePublicId('post', postId ?? '') ?? '';
 }
 
+function auditsOf(postId: string | null) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('audit_events')
+      .select(['action', 'actor_kind', 'actor_id', 'surface', 'decision', 'args_summary'])
+      .select(sql<boolean>`request_id is not null`.as('has_request'))
+      .where('post_id', '=', internal(postId))
+      .execute(),
+  );
+}
+
 async function counts() {
   const result = await owner.withActor(SYSTEM, (trx) =>
-    sql<{ posts: number; requests: number; jobs: number; events: number }>`
+    sql<{ posts: number; requests: number; jobs: number; events: number; audits: number }>`
       select (select count(*)::int from posts where workspace_id = ${workspaceId}) as posts,
              (select count(*)::int from approval_requests where workspace_id = ${workspaceId}) as requests,
              (select count(*)::int from graphile_worker.jobs) as jobs,
-             (select count(*)::int from webhook_events where workspace_id = ${workspaceId}) as events
+             (select count(*)::int from webhook_events where workspace_id = ${workspaceId}) as events,
+             (select count(*)::int from audit_events where workspace_id = ${workspaceId}) as audits
     `.execute(trx),
   );
   return result.rows[0];
@@ -142,6 +155,20 @@ describe('CSV import', () => {
     expect(await destinationsOf(c?.postId ?? null)).toMatchObject([
       { origin: 'import', state: 'scheduled', scheduled_tz: TZ },
     ]);
+    const by = {
+      actor_kind: 'user',
+      actor_id: ownerId,
+      surface: 'ui',
+      decision: 'allow',
+      has_request: true,
+    };
+    const action = 'destination.scheduled';
+    expect(await auditsOf(a?.postId ?? null)).toEqual([
+      { ...by, action, args_summary: { mode: 'instant', approval_source: 'exempt' } },
+    ]);
+    expect(await auditsOf(c?.postId ?? null)).toEqual([
+      { ...by, action, args_summary: { mode: 'queue', approval_source: 'exempt' } },
+    ]);
   });
 
   it('gives queue rows the slots in CSV order', async () => {
@@ -153,7 +180,7 @@ describe('CSV import', () => {
     expect(String(first?.scheduled_local) < String(second?.scheduled_local)).toBe(true);
   });
 
-  it('checks an import without leaving posts, requests, jobs or events', async () => {
+  it('checks an import without leaving posts, requests, jobs, events or audit rows', async () => {
     const before = await counts();
     const response = await checkCall({ rows: [row(accountA, at(120)), row(queued, QUEUE)] });
     expect(response.status).toBe(200);
@@ -229,6 +256,9 @@ describe('CSV import', () => {
     ]);
     expect(await requestDestinationsOf(rows[1]?.postId ?? null)).toEqual([
       { state: 'open', schedule_bound: false, shown_local: null, shown_tz: null },
+    ]);
+    expect(await auditsOf(rows[0]?.postId ?? null)).toMatchObject([
+      { action: 'post.approval_requested', actor_id: ownerId, surface: 'ui' },
     ]);
   });
 

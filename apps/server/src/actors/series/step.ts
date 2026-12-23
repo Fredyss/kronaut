@@ -12,7 +12,7 @@ import {
   openTurn,
   takeTurn,
 } from '../../flow/posts/owner/turn.ts';
-import { closeRequest } from '../../steps/approvals/locked.ts';
+import { voidMissedRequest } from '../../steps/approvals/missed.ts';
 import {
   latestOccurrence,
   type Occurrence,
@@ -69,8 +69,7 @@ async function advancePast(trx: TenantDb, turn: Turn): Promise<StepOutcome> {
   const { row, env } = turn;
   const { position, next } = nextFuture(turn);
   if (turn.latest.publish_summary === 'in_review') {
-    const voided = { state: 'voided', reason: 'schedule_changed' } as const;
-    await closeRequest(trx, env.workspaceId, { postId: turn.latest.id }, voided);
+    await voidMissedRequest(trx, { workspaceId: env.workspaceId, postId: turn.latest.id });
   }
   if (next === null) return await end(trx, env, row, endReason(row, position));
   await clonePost(

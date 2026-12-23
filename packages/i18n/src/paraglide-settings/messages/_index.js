@@ -131,8 +131,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Password_CurrentInputs */
 /** @typedef {{}} Settings_Password_FailedInputs */
 /** @typedef {{}} Settings_Password_IncorrectInputs */
+/** @typedef {{}} Settings_Password_Or_Code_IncorrectInputs */
 /** @typedef {{}} Settings_Password_RepeatInputs */
-/** @typedef {{}} Settings_Password_Two_FactorInputs */
 /** @typedef {{}} Settings_Policy_TitleInputs */
 /** @typedef {{}} Settings_Preferences_TitleInputs */
 /** @typedef {{}} Settings_Profile_TitleInputs */
@@ -2254,6 +2254,21 @@ export const settings_password_incorrect = /** @type {((inputs?: Settings_Passwo
 /**
 * | output |
 * | --- |
+* | "The current password or the code is incorrect." |
+*
+* @param {Settings_Password_Or_Code_IncorrectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_password_or_code_incorrect = /** @type {((inputs?: Settings_Password_Or_Code_IncorrectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_Or_Code_IncorrectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_password_or_code_incorrect(inputs)
+	if (locale === "cs") return __cs.settings_password_or_code_incorrect(inputs)
+	return __en.settings_password_or_code_incorrect(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Repeat new password" |
 *
 * @param {Settings_Password_RepeatInputs} inputs
@@ -2265,21 +2280,6 @@ export const settings_password_repeat = /** @type {((inputs?: Settings_Password_
 	if (locale === "sk") return __sk.settings_password_repeat(inputs)
 	if (locale === "cs") return __cs.settings_password_repeat(inputs)
 	return __en.settings_password_repeat(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Changing the password isn't available yet for accounts with two-factor sign-in." |
-*
-* @param {Settings_Password_Two_FactorInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const settings_password_two_factor = /** @type {((inputs?: Settings_Password_Two_FactorInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Password_Two_FactorInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.settings_password_two_factor(inputs)
-	if (locale === "cs") return __cs.settings_password_two_factor(inputs)
-	return __en.settings_password_two_factor(inputs)
 });
 /**
 * | output |

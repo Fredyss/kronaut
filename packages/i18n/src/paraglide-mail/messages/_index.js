@@ -1,10 +1,18 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Codes_Off_Notice_BodyInputs */
+/** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
+/** @typedef {{}} Codes_Off_Notice_SubjectInputs */
+/** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
+/** @typedef {{}} Meta_Status_NoneInputs */
+/** @typedef {{}} Meta_Status_ReceivedInputs */
+/** @typedef {{}} Meta_Status_UnknownInputs */
 /** @typedef {{}} Password_Notice_BodyInputs */
 /** @typedef {{}} Password_Notice_ExpectedInputs */
 /** @typedef {{}} Password_Notice_SubjectInputs */
@@ -16,9 +24,73 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
 /** @typedef {{}} Review_Invite_PrivateInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
+/** @typedef {{}} Wrong_Codes_Notice_BodyInputs */
+/** @typedef {{}} Wrong_Codes_Notice_ExpectedInputs */
+/** @typedef {{}} Wrong_Codes_Notice_SubjectInputs */
+/** @typedef {{}} Wrong_Codes_Notice_UnexpectedInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | output |
+* | --- |
+* | "After 100 wrong codes in a row, Kronaut switched off that kind of sign-in code for your account." |
+*
+* @param {Codes_Off_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_off_notice_body = /** @type {((inputs?: Codes_Off_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Off_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_off_notice_body(inputs)
+	if (locale === "cs") return __cs.codes_off_notice_body(inputs)
+	return __en.codes_off_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "To switch it back on, sign in with the other kind: a code from your authenticator app or a recovery code. If neither works, ask the person who runs this Kron..." |
+*
+* @param {Codes_Off_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_off_notice_expected = /** @type {((inputs?: Codes_Off_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Off_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_off_notice_expected(inputs)
+	if (locale === "cs") return __cs.codes_off_notice_expected(inputs)
+	return __en.codes_off_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sign-in codes were switched off on your Kronaut account" |
+*
+* @param {Codes_Off_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_off_notice_subject = /** @type {((inputs?: Codes_Off_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Off_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_off_notice_subject(inputs)
+	if (locale === "cs") return __cs.codes_off_notice_subject(inputs)
+	return __en.codes_off_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't si..." |
+*
+* @param {Codes_Off_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_off_notice_unexpected = /** @type {((inputs?: Codes_Off_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Off_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_off_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.codes_off_notice_unexpected(inputs)
+	return __en.codes_off_notice_unexpected(inputs)
+});
 /**
 * | output |
 * | --- |
@@ -78,6 +150,67 @@ export const email_post = /** @type {((inputs: Email_PostInputs, options?: { loc
 	if (locale === "sk") return __sk.email_post(inputs)
 	if (locale === "cs") return __cs.email_post(inputs)
 	return __en.email_post(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "Done. Kronaut deleted the data of {count} channel." |
+* | * | "Done. Kronaut deleted the data of {count} channels." |
+*
+* @param {Meta_Status_CompletedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const meta_status_completed = /** @type {((inputs: Meta_Status_CompletedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_CompletedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.meta_status_completed(inputs)
+	if (locale === "cs") return __cs.meta_status_completed(inputs)
+	return __en.meta_status_completed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut found no channel linked to this Meta account. A channel connected before this feature existed can't be matched: its workspace owner can disconnect it..." |
+*
+* @param {Meta_Status_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const meta_status_none = /** @type {((inputs?: Meta_Status_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.meta_status_none(inputs)
+	if (locale === "cs") return __cs.meta_status_none(inputs)
+	return __en.meta_status_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut received your request and is deleting your data." |
+*
+* @param {Meta_Status_ReceivedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const meta_status_received = /** @type {((inputs?: Meta_Status_ReceivedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_ReceivedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.meta_status_received(inputs)
+	if (locale === "cs") return __cs.meta_status_received(inputs)
+	return __en.meta_status_received(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Unknown confirmation code." |
+*
+* @param {Meta_Status_UnknownInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const meta_status_unknown = /** @type {((inputs?: Meta_Status_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Meta_Status_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.meta_status_unknown(inputs)
+	if (locale === "cs") return __cs.meta_status_unknown(inputs)
+	return __en.meta_status_unknown(inputs)
 });
 /**
 * | output |
@@ -243,4 +376,64 @@ export const review_invite_subject = /** @type {((inputs: Review_Invite_SubjectI
 	if (locale === "sk") return __sk.review_invite_subject(inputs)
 	if (locale === "cs") return __cs.review_invite_subject(inputs)
 	return __en.review_invite_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Someone entered your Kronaut password correctly and then a wrong sign-in code five times in a row." |
+*
+* @param {Wrong_Codes_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const wrong_codes_notice_body = /** @type {((inputs?: Wrong_Codes_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Wrong_Codes_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.wrong_codes_notice_body(inputs)
+	if (locale === "cs") return __cs.wrong_codes_notice_body(inputs)
+	return __en.wrong_codes_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If that was you, you don't need to do anything. Check that the clock on your phone is right." |
+*
+* @param {Wrong_Codes_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const wrong_codes_notice_expected = /** @type {((inputs?: Wrong_Codes_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Wrong_Codes_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.wrong_codes_notice_expected(inputs)
+	if (locale === "cs") return __cs.wrong_codes_notice_expected(inputs)
+	return __en.wrong_codes_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Wrong sign-in codes on your Kronaut account" |
+*
+* @param {Wrong_Codes_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const wrong_codes_notice_subject = /** @type {((inputs?: Wrong_Codes_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Wrong_Codes_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.wrong_codes_notice_subject(inputs)
+	if (locale === "cs") return __cs.wrong_codes_notice_subject(inputs)
+	return __en.wrong_codes_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone knows your password. Change it in your account settings right away, or ask the person who runs this Kronaut for a password reset link." |
+*
+* @param {Wrong_Codes_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const wrong_codes_notice_unexpected = /** @type {((inputs?: Wrong_Codes_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Wrong_Codes_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.wrong_codes_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.wrong_codes_notice_unexpected(inputs)
+	return __en.wrong_codes_notice_unexpected(inputs)
 });

@@ -1,17 +1,11 @@
-import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import { auditActor } from '../../../access/audit/write.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { ALT_TEXT_MAX } from '../dto.ts';
 import { MediaError } from '../errors.ts';
+import { type AssetTarget, auditMedia } from '../media-audit.ts';
 import { referenced } from './library.ts';
-
-export interface AssetTarget {
-  readonly workspaceId: string;
-  readonly mediaId: string;
-}
 
 async function lockAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {
   const row = await trx
@@ -27,28 +21,6 @@ async function lockAsset(trx: TenantDb, { workspaceId, mediaId }: AssetTarget) {
     .executeTakeFirst();
   if (row === undefined) throw new MediaError('not_found', 'media asset not found');
   return row;
-}
-
-export async function auditMedia(
-  trx: TenantDb,
-  ctx: RequestContext,
-  { workspaceId, mediaId }: AssetTarget,
-  action: string,
-): Promise<void> {
-  const actor = await auditActor(trx, workspaceId, ctx);
-  await trx
-    .insertInto('audit_events')
-    .values({
-      workspace_id: workspaceId,
-      ...actor,
-      action,
-      resource_kind: 'media_asset',
-      resource_id: mediaId,
-      outcome: 'ok',
-      correlation_id: randomUUID(),
-      request_id: ctx.requestId,
-    })
-    .execute();
 }
 
 export function normalizeAltText(value: string | null): string | null {

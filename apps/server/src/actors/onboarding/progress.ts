@@ -82,7 +82,7 @@ export async function readProgress(
               .select(sql`1`.as('one'))
               .whereRef('e.workspace_id', '=', 'p.workspace_id')
               .whereRef('e.post_id', '=', 'p.id')
-              .where('e.action', '=', 'destination.scheduled')
+              .where('e.action', 'in', ['destination.scheduled', 'destination.rescheduled'])
               .where(sql<boolean>`e.args_summary ->> 'approval_source' = 'standing'`),
           ),
         ]),

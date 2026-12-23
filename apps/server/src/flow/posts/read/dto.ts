@@ -115,6 +115,10 @@ export const PostSummarySchema = PostSchema.pick({
       remoteUrl: true,
       lastErrorCode: true,
       standingApprovalId: true,
+    }).extend({
+      customized: z
+        .boolean()
+        .describe('True when this destination has its own version instead of the shared content.'),
     }),
   ),
 });

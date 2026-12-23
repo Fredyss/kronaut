@@ -721,7 +721,7 @@
     },
     "/v1/auth/login": {
       "post": {
-        "description": "Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same.",
+        "description": "Wrong passwords slow the next attempt down, per account and client address and per account: 429 `rate_limited` with `Retry-After`, at most a minute, without checking the password. An email that no account has is treated the same. A right password on an account with a second factor opens no session: the answer is `code_required` with a challenge for `POST /v1/auth/login/code`, good for 5 minutes. `methods` names the kinds of code that work now; it is empty when only the operator can help.",
         "operationId": "auth.login",
         "requestBody": {
           "content": {
@@ -754,13 +754,134 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "const": "signed_in",
+                          "type": "string"
+                        },
+                        "userId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "userId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "challenge": {
+                          "type": "string"
+                        },
+                        "methods": {
+                          "items": {
+                            "enum": [
+                              "totp",
+                              "recovery_code"
+                            ],
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "status": {
+                          "const": "code_required",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "challenge",
+                        "methods"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Sign in with email and password",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      }
+    },
+    "/v1/auth/login/code": {
+      "post": {
+        "description": "Takes the challenge of `POST /v1/auth/login` and a code from the authenticator app or a recovery code. Each code works once. A wrong one is 422 at `body.code` with `incorrect`. Wrong codes in a row, counted per account and kind, make the next one wait (429 with `Retry-After`, at most a minute); after 100 that kind answers 422 `switched_off` until the person signs in with the other kind. 401 when the challenge has expired, or the password or the second factor has changed since.",
+        "operationId": "auth.login_code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "challenge": {
+                    "maxLength": 512,
+                    "type": "string"
+                  },
+                  "code": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "method": {
+                    "enum": [
+                      "totp",
+                      "recovery_code"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "challenge",
+                  "method",
+                  "code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "status": {
+                      "const": "signed_in",
+                      "type": "string"
+                    },
                     "userId": {
                       "type": "string"
                     }
                   },
                   "required": [
+                    "status",
                     "userId"
                   ],
                   "type": "object"
@@ -781,7 +902,7 @@
           }
         },
         "security": [],
-        "summary": "Sign in with email and password",
+        "summary": "Finish signing in with a code",
         "tags": [
           "auth"
         ],
@@ -879,13 +1000,17 @@
     },
     "/v1/auth/password/change": {
       "post": {
-        "description": "Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. Accounts with two-factor sign-in are refused (422 `two_factor_unavailable`) until a second-factor check exists. A wrong current password is 422 and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).",
+        "description": "Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).",
         "operationId": "auth.password_change",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "properties": {
+                  "code": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
                   "currentPassword": {
                     "maxLength": 1024,
                     "minLength": 1,
@@ -938,13 +1063,17 @@
     },
     "/v1/auth/reauthenticate": {
       "post": {
-        "description": "Refreshes the session's re-authentication time, which approving needs within the last 12 h. The session token stays the same. Five wrong passwords since the last confirmation revoke the session.",
+        "description": "Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session.",
         "operationId": "auth.reauthenticate",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "properties": {
+                  "code": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
                   "password": {
                     "maxLength": 1024,
                     "minLength": 1,
@@ -1024,6 +1153,23 @@
                     "instanceAdminsConfigured": {
                       "type": "boolean"
                     },
+                    "secondFactor": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "totp": {
+                          "enum": [
+                            "on",
+                            "off",
+                            "none"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "totp"
+                      ],
+                      "type": "object"
+                    },
                     "sourceUrl": {
                       "type": "string"
                     },
@@ -1087,6 +1233,7 @@
                   },
                   "required": [
                     "user",
+                    "secondFactor",
                     "instanceAdmin",
                     "instanceAdminsConfigured",
                     "sourceUrl",
@@ -13353,6 +13500,10 @@
                                 "accountId": {
                                   "type": "string"
                                 },
+                                "customized": {
+                                  "description": "True when this destination has its own version instead of the shared content.",
+                                  "type": "boolean"
+                                },
                                 "id": {
                                   "type": "string"
                                 },
@@ -13431,7 +13582,8 @@
                                 "publishedAt",
                                 "remoteUrl",
                                 "lastErrorCode",
-                                "standingApprovalId"
+                                "standingApprovalId",
+                                "customized"
                               ],
                               "type": "object"
                             },

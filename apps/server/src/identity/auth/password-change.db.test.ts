@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -6,7 +5,6 @@ import {
   type Auth,
   app,
   BASE,
-  CLI,
   createUser,
   errorOf,
   login,
@@ -155,7 +153,7 @@ describe('POST /v1/auth/password/change', () => {
 
     const last = await changePassword(auth, WRONG);
     expect(last.status).toBe(401);
-    expect((await errorOf(last)).message).toBe('Too many incorrect passwords: sign in again.');
+    expect((await errorOf(last)).message).toBe('Too many failed attempts: sign in again.');
     expect(await sessionsOf(id)).toEqual([]);
     expect(await meStatus(auth)).toBe(401);
     expect((await signIn('guesser', PASSWORD)).status).toBe(200);
@@ -171,36 +169,6 @@ describe('POST /v1/auth/password/change', () => {
     });
     expect(await eventsOf(id)).toEqual([]);
     expect((await signIn('weak', PASSWORD)).status).toBe(200);
-  });
-
-  it('refuses an account with two-factor sign-in', async () => {
-    const { id, auth } = await member('second-factor');
-    const [session] = await sessionsOf(id);
-    await owner.withActor(CLI, (trx) =>
-      trx
-        .updateTable('users')
-        .set({
-          totp_secret_ciphertext: randomBytes(32),
-          totp_nonce: randomBytes(12),
-          totp_wrapped_dek: randomBytes(40),
-          totp_kek_version: 1,
-        })
-        .where('id', '=', id)
-        .execute(),
-    );
-    const response = await changePassword(auth, PASSWORD);
-    expect(response.status).toBe(422);
-    expect(await errorOf(response)).toMatchObject({
-      code: 'unprocessable',
-      details: [{ path: 'body.currentPassword', code: 'two_factor_unavailable' }],
-    });
-    expect(await eventsOf(id)).toEqual([
-      {
-        kind: 'auth.reauth_failed',
-        detail: { session: session?.id, reason: 'two_factor_unavailable' },
-      },
-    ]);
-    expect(await meStatus(auth)).toBe(200);
   });
 
   it('never logs a password', async () => {

@@ -14,5 +14,28 @@
   "password_notice_subject": "Vaše heslo do Kronautu sa zmenilo",
   "password_notice_body": "Heslo k vášmu účtu v Kronaute sa zmenilo a na ostatných zariadeniach ste boli odhlásení.",
   "password_notice_expected": "Ak ste to boli vy, nemusíte robiť nič.",
-  "password_notice_unexpected": "Ak ste to neboli vy, hneď požiadajte prevádzkovateľa tohto Kronautu o odkaz na obnovenie hesla."
+  "password_notice_unexpected": "Ak ste to neboli vy, hneď požiadajte prevádzkovateľa tohto Kronautu o odkaz na obnovenie hesla.",
+  "meta_status_received": "Kronaut prijal vašu žiadosť a maže vaše údaje.",
+  "meta_status_completed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Hotovo. Kronaut vymazal údaje z {count} kanála.",
+        "countPlural=few": "Hotovo. Kronaut vymazal údaje z {count} kanálov.",
+        "countPlural=many": "Hotovo. Kronaut vymazal údaje z {count} kanála.",
+        "countPlural=*": "Hotovo. Kronaut vymazal údaje z {count} kanálov."
+      }
+    }
+  ],
+  "meta_status_none": "Kronaut nenašiel žiadny kanál prepojený s týmto účtom Meta. Kanál pripojený pred zavedením tejto funkcie sa nedá priradiť: vlastník pracovného priestoru ho môže odpojiť alebo raz znova pripojiť.",
+  "meta_status_unknown": "Neznámy potvrdzovací kód.",
+  "wrong_codes_notice_subject": "Nesprávne prihlasovacie kódy k vášmu účtu Kronaut",
+  "wrong_codes_notice_body": "Niekto zadal správne heslo k vášmu účtu Kronaut a potom päťkrát za sebou nesprávny prihlasovací kód.",
+  "wrong_codes_notice_expected": "Ak ste to boli vy, nemusíte robiť nič. Skontrolujte, či má váš telefón správny čas.",
+  "wrong_codes_notice_unexpected": "Ak ste to neboli vy, niekto pozná vaše heslo. Hneď si ho zmeňte v nastaveniach účtu alebo požiadajte správcu tohto Kronautu o odkaz na nové heslo.",
+  "codes_off_notice_subject": "Prihlasovacie kódy k vášmu účtu Kronaut sú vypnuté",
+  "codes_off_notice_body": "Po 100 nesprávnych kódoch za sebou Kronaut tento druh prihlasovacieho kódu pre váš účet vypol.",
+  "codes_off_notice_expected": "Znova ho zapnete, keď sa prihlásite druhým spôsobom: kódom z overovacej aplikácie alebo záložným kódom. Ak nefunguje ani jeden, obráťte sa na správcu tohto Kronautu.",
+  "codes_off_notice_unexpected": "Ak ste to neboli vy, niekto pozná vaše heslo. Najprv sa prihláste druhým druhom kódu a potom si v nastaveniach účtu zmeňte heslo. Ak sa prihlásiť nedá, hneď požiadajte o pomoc správcu tohto Kronautu."
 }

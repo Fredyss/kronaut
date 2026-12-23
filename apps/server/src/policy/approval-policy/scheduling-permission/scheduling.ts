@@ -1,11 +1,12 @@
 import type { ApprovalStatus, Decision, DenyCode, Schedule } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { ContentProof } from '../content-proof.ts';
+import { type EffectivePolicy, postPolicy } from '../policy.ts';
 import { type Binding, type BindingTarget, loadBindings } from './bindings.ts';
 import { decideSchedule, type SchedulingActor, type SchedulingScope } from './decide.ts';
 import { withinApprovedSchedule } from './slot.ts';
 import { standingCover } from './standing.ts';
-import { approvalStatus } from './status.ts';
+import { statusUnder } from './status.ts';
 
 export interface Denied {
   readonly kind: 'denied';
@@ -17,6 +18,7 @@ export interface Standing {
   readonly actor: SchedulingActor;
   readonly scope: SchedulingScope;
   readonly policy: ApprovalStatus;
+  readonly effective: EffectivePolicy;
 }
 
 export type BeforeFreeze = Denied | Standing;
@@ -69,11 +71,12 @@ export async function checkBeforeFreeze(
   actor: SchedulingActor,
   scope: SchedulingScope,
 ): Promise<BeforeFreeze> {
-  const policy = await approvalStatus(trx, scope.workspaceId, scope.postId, null);
+  const effective = await postPolicy(trx, scope.workspaceId, scope.postId);
+  const policy = statusUnder(effective);
   const decision = decideSchedule(actor, scope, policy);
   if (decision.kind === 'deny') return denied(decision);
   const kind = decision.kind === 'require_approval' ? 'needs_approval' : 'allowed';
-  return { kind, actor, scope, policy };
+  return { kind, actor, scope, policy, effective };
 }
 
 async function resolveApproval(

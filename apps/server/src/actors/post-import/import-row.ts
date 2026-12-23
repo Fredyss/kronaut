@@ -14,7 +14,10 @@ import { scheduleLocked } from '../../flow/posts/schedule/schedule.ts';
 import type { ImportRowBody, RowOutcome, RowSchedule } from './input.ts';
 
 export interface ImportEnv {
-  readonly ctx: Pick<RequestContext, 'principal' | 'accessScope' | 'now' | 'authorize' | 'via'>;
+  readonly ctx: Pick<
+    RequestContext,
+    'principal' | 'accessScope' | 'now' | 'authorize' | 'via' | 'requestId'
+  >;
   readonly providers: ProviderRegistry;
   readonly workspaceId: string;
 }
@@ -38,7 +41,10 @@ async function scheduleRow(trx: TenantDb, turn: RowTurn, schedule: RowSchedule) 
   const body = { ...schedule, expectedVersion: locked.version };
   await scheduleLocked(
     trx,
-    { providers, now: ctx.now, workspaceId, locked, permission, via: ctx.via, body },
+    {
+      ...{ providers, now: ctx.now, workspaceId, locked, permission, body },
+      ...{ via: ctx.via, requestId: ctx.requestId },
+    },
     rows,
   );
 }
