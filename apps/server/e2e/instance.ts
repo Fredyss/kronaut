@@ -74,7 +74,8 @@ async function boot(
 ): Promise<{ server: StartedServer; baseUrl: string; setupLink: string }> {
   const logger = pino({ level: process.env.E2E_LOG === undefined ? 'silent' : 'info' });
   const env = { KRONAUT_KEK_1: randomBytes(32).toString('base64') };
-  const settings = config(test, await freePort(), await freePort(), dataDir);
+  const mediaPort = await freePort();
+  const settings = config(test, await freePort(), mediaPort, dataDir);
   await installQueue(test);
   const setupLink = await seed({
     test,
@@ -83,11 +84,14 @@ async function boot(
     env,
     logger,
   });
-  const server = await startServer(settings, {
+  const options = {
     logger,
     env,
-    onFailure: (err) => logger.error({ err }, 'server failed'),
-  });
+    onFailure: (err: unknown) => logger.error({ err }, 'server failed'),
+  };
+  const media = await startServer({ ...settings, role: 'media', port: mediaPort }, options);
+  const api = await startServer(settings, options);
+  const server = { ...api, stop: async () => void (await Promise.all([api.stop(), media.stop()])) };
   return { server, baseUrl: settings.publicUrl.origin, setupLink };
 }
 

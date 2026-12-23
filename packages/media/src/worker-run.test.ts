@@ -17,13 +17,12 @@ describe('runImageWorker', () => {
   });
 
   it('refuses past the queue limit, and never lets one lane hold up the other', async () => {
-    const limited = { ...ENDLESS, lane: 'brand', timeoutMs: 600, maxWaiting: 1 } as const;
+    const limited = { ...ENDLESS, lane: 'brand', timeoutMs: 1500, maxWaiting: 1 } as const;
     const held = [runImageWorker(limited), runImageWorker(limited)];
     const settled = Promise.allSettled(held);
     await expect(runImageWorker(limited)).rejects.toBeInstanceOf(ImageWorkersBusyError);
-    const started = performance.now();
-    expect(await runImageWorker({ ...QUICK, lane: 'upload' })).toBe('done');
-    expect(performance.now() - started).toBeLessThan(600);
+    const uploaded = runImageWorker({ ...QUICK, lane: 'upload' });
+    expect(await Promise.race([uploaded, settled])).toBe('done');
     await settled;
   });
 });

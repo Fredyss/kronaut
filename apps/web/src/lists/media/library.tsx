@@ -1,12 +1,16 @@
 import { Button, Segmented } from '@kronaut/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as mediaText } from '../../i18n/media.ts';
 import { AssetPanel } from './panel.tsx';
 import { type LibraryKind, libraryQuery } from './queries.ts';
 import { MediaTile } from './tile.tsx';
+
+const MakeDialog = lazy(async () => ({
+  default: (await import('./brand-image/make-dialog.tsx')).MakeDialog,
+}));
 
 const FILTERS = [
   { value: 'all', label: () => mediaText.media_filter_all() },
@@ -47,17 +51,28 @@ function EmptyState({ filtered }: { readonly filtered: boolean }) {
   );
 }
 
-export function MediaLibrary({ workspaceId }: { readonly workspaceId: string }) {
+interface MediaLibraryProps {
+  readonly workspaceId: string;
+  readonly canMake: boolean;
+}
+
+export function MediaLibrary({ workspaceId, canMake }: MediaLibraryProps) {
   const client = useApiClient();
   const [kind, setKind] = useState<LibraryKind | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [making, setMaking] = useState<{ readonly basedOn: string | null } | null>(null);
   const library = useInfiniteQuery(libraryQuery(client, workspaceId, kind));
   const items = library.data?.pages.flatMap((page) => page.items);
   const open = items?.find((item) => item.id === openId) ?? null;
   return (
     <>
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <KindFilter kind={kind} onChange={setKind} />
+        {canMake ? (
+          <Button size="sm" onClick={() => setMaking({ basedOn: null })}>
+            {mediaText.media_brand_make()}
+          </Button>
+        ) : null}
       </div>
       {library.isError ? (
         <p role="alert" className="text-destructive text-sm">
@@ -84,7 +99,33 @@ export function MediaLibrary({ workspaceId }: { readonly workspaceId: string }) 
         </Button>
       ) : null}
       {open === null ? null : (
-        <AssetPanel workspaceId={workspaceId} asset={open} onClose={() => setOpenId(null)} />
+        <AssetPanel
+          workspaceId={workspaceId}
+          asset={open}
+          onClose={() => setOpenId(null)}
+          onMakeAgain={
+            canMake && open.brandImage
+              ? () => {
+                  setOpenId(null);
+                  setMaking({ basedOn: open.id });
+                }
+              : null
+          }
+        />
+      )}
+      {making === null ? null : (
+        <Suspense>
+          <MakeDialog
+            workspaceId={workspaceId}
+            basedOn={making.basedOn}
+            onMade={(mediaId) => {
+              setMaking(null);
+              if (kind === 'video') setKind(null);
+              setOpenId(mediaId);
+            }}
+            onClose={() => setMaking(null)}
+          />
+        </Suspense>
       )}
     </>
   );

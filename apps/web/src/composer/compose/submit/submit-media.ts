@@ -1,6 +1,6 @@
 import { type Client, mediaUpload } from '@kronaut/sdk';
+import { toBase64 } from '../../../base/api/file-bytes.ts';
 import { distinctImages } from '../content/contents.ts';
-import { toBase64 } from '../media/media.ts';
 import type { ComposeImage, ComposeInput } from './compose-input.ts';
 import {
   type FailedImage,

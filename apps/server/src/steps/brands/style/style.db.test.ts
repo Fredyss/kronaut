@@ -189,6 +189,14 @@ describe('saving a brand style', () => {
       'a control character in the tone',
       { tone: { description: 'a\u0007', use: [], avoid: [], samples: [] } },
     ],
+    [
+      'half of an emoji in a tone text',
+      { tone: { description: 'a\ud83d', use: [], avoid: [], samples: [] } },
+    ],
+    [
+      'half of an emoji in a tone word',
+      { tone: { description: '', use: ['\ude00'], avoid: [], samples: [] } },
+    ],
   ])('refuses %s', async (_name, change) => {
     const brandId = await newBrand();
     const logo = await newLogo(brandId);

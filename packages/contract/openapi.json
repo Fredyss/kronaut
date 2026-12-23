@@ -5231,16 +5231,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "maxLength": 255,
-              "minLength": 1,
-              "type": "string"
-            }
           }
         ],
         "requestBody": {
@@ -5888,7 +5878,7 @@
                               "avoid": {
                                 "items": {
                                   "maxLength": 40,
-                                  "pattern": "^\\P{Cc}*$",
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                                   "type": "string"
                                 },
                                 "maxItems": 40,
@@ -5896,13 +5886,13 @@
                               },
                               "description": {
                                 "maxLength": 1000,
-                                "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                                 "type": "string"
                               },
                               "samples": {
                                 "items": {
                                   "maxLength": 800,
-                                  "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                                   "type": "string"
                                 },
                                 "maxItems": 5,
@@ -5911,7 +5901,7 @@
                               "use": {
                                 "items": {
                                   "maxLength": 40,
-                                  "pattern": "^\\P{Cc}*$",
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                                   "type": "string"
                                 },
                                 "maxItems": 40,
@@ -6594,7 +6584,7 @@
                       "avoid": {
                         "items": {
                           "maxLength": 40,
-                          "pattern": "^\\P{Cc}*$",
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                           "type": "string"
                         },
                         "maxItems": 40,
@@ -6602,13 +6592,13 @@
                       },
                       "description": {
                         "maxLength": 1000,
-                        "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                        "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                         "type": "string"
                       },
                       "samples": {
                         "items": {
                           "maxLength": 800,
-                          "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                           "type": "string"
                         },
                         "maxItems": 5,
@@ -6617,7 +6607,7 @@
                       "use": {
                         "items": {
                           "maxLength": 40,
-                          "pattern": "^\\P{Cc}*$",
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                           "type": "string"
                         },
                         "maxItems": 40,
@@ -6798,7 +6788,7 @@
                         "avoid": {
                           "items": {
                             "maxLength": 40,
-                            "pattern": "^\\P{Cc}*$",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                             "type": "string"
                           },
                           "maxItems": 40,
@@ -6806,13 +6796,13 @@
                         },
                         "description": {
                           "maxLength": 1000,
-                          "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                           "type": "string"
                         },
                         "samples": {
                           "items": {
                             "maxLength": 800,
-                            "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                             "type": "string"
                           },
                           "maxItems": 5,
@@ -6821,7 +6811,7 @@
                         "use": {
                           "items": {
                             "maxLength": 40,
-                            "pattern": "^\\P{Cc}*$",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                             "type": "string"
                           },
                           "maxItems": 40,
@@ -10648,7 +10638,7 @@
     },
     "/v1/workspaces/{workspaceId}/media": {
       "get": {
-        "description": "The workspace's library assets that are ready or processing, not deleted and not a duplicate, newest first, optionally of one kind (image or video). limit 1–100, default 50; pass nextCursor as cursor for the next page. usageCount is the number of posts that use the asset; previewUrl is a signed URL of the image, or of a video's poster, valid for an hour.",
+        "description": "The workspace's library assets that are ready or processing, not deleted and not a duplicate, newest first, optionally of one kind (image or video). limit 1–100, default 50; pass nextCursor as cursor for the next page. usageCount is the number of posts that use the asset; brandImage says that it was made from a layout, so brand_images.get can read how; previewUrl is a signed URL of the image, or of a video's poster, valid for an hour.",
         "operationId": "media.list",
         "parameters": [
           {
@@ -10707,6 +10697,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "brandImage": {
+                            "type": "boolean"
                           },
                           "bytes": {
                             "anyOf": [
@@ -10873,7 +10866,8 @@
                           "rejectedReason",
                           "duplicateOf",
                           "previewUrl",
-                          "usageCount"
+                          "usageCount",
+                          "brandImage"
                         ],
                         "type": "object"
                       },

@@ -1706,9 +1706,6 @@ export type BrandImagesPreviewData = {
             [key: string]: string;
         };
     };
-    headers: {
-        'Idempotency-Key': string;
-    };
     path: {
         workspaceId: string;
     };
@@ -3293,6 +3290,7 @@ export type MediaListResponses = {
         items: Array<{
             aiGenerated: boolean;
             altText: string | null;
+            brandImage: boolean;
             bytes: number | null;
             createdAt: string;
             duplicateOf: string | null;

@@ -8,11 +8,11 @@ const SAMPLE_MAX = 800;
 const SAMPLES_MAX = 5;
 
 const Colour = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const Paragraph = z.string().regex(/^[^\p{Cc}]*(\n[^\p{Cc}]*)*$/u);
+const Paragraph = z.string().regex(/^[^\p{Cc}\p{Cs}]*(\n[^\p{Cc}\p{Cs}]*)*$/u);
 const Word = z
   .string()
   .max(WORD_MAX)
-  .regex(/^\P{Cc}*$/u);
+  .regex(/^[^\p{Cc}\p{Cs}]*$/u);
 
 function idsOf<Id extends string>(entries: readonly { readonly id: Id }[]): [Id, ...Id[]] {
   const [first, ...rest] = entries.map((entry) => entry.id);

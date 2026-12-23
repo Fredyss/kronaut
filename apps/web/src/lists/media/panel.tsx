@@ -12,6 +12,7 @@ import { type AssetActions, useAssetActions } from './use-asset-actions.ts';
 interface PanelProps {
   readonly workspaceId: string;
   readonly asset: LibraryAsset;
+  readonly onMakeAgain: (() => void) | null;
   onClose(): void;
 }
 
@@ -76,7 +77,7 @@ function useDialogFocus(panel: RefObject<HTMLDivElement | null>, onClose: () => 
   }, [onClose]);
 }
 
-export function AssetPanel({ workspaceId, asset, onClose }: PanelProps) {
+export function AssetPanel({ workspaceId, asset, onMakeAgain, onClose }: PanelProps) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const actions = useAssetActions(workspaceId, asset.id, onClose);
@@ -103,8 +104,13 @@ export function AssetPanel({ workspaceId, asset, onClose }: PanelProps) {
           </Button>
         </div>
         <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground">
-          <Preview asset={asset} iconClassName="size-12" alt={asset.altText ?? ''} />
+          <Preview asset={asset} iconClassName="size-12" alt={asset.altText ?? ''} whole />
         </div>
+        {onMakeAgain === null ? null : (
+          <Button size="sm" variant="outline" className="self-start" onClick={onMakeAgain}>
+            {mediaText.media_brand_again()}
+          </Button>
+        )}
         <Details asset={asset} />
         <AltTextForm key={asset.altText ?? ''} asset={asset} actions={actions} />
         <AiLabel asset={asset} actions={actions} />

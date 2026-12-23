@@ -123,6 +123,25 @@ describe('a text too long that ends inside accents', () => {
   });
 });
 
+describe('a text too long in letters with several accents', () => {
+  it('says how much fits in whole letters, close to the most that do', async () => {
+    const letter = 'k\u0308\u030c';
+    const base = { layout: 'headline', format: 'square' } as const;
+    const styled = { ...(await look()), textFont: 'source-serif-4' };
+    const text = (letters: number) => letter.repeat(letters);
+    const refusal = drawBrandImage(
+      await job({ ...base, look: styled, texts: { headline: 'A', text: text(60) } }),
+    ).then(
+      () => null,
+      (error: { problem: { fits: number } }) => error.problem.fits,
+    );
+    const fits = await refusal;
+    expect(fits).not.toBeNull();
+    expect((fits ?? 0) % 3).toBe(0);
+    expect(fits).toBeGreaterThan(60);
+  });
+});
+
 describe('a photo with transparent parts', () => {
   it('is measured as it is seen, so the text over it stays readable', async () => {
     const request = await job({

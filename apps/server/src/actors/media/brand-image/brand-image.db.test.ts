@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Auth } from '../../../base/http/testing.ts';
 import { picture, styleBody } from '../../../steps/brands/style/testing.ts';
@@ -276,6 +277,16 @@ describe('the AI label', () => {
   });
 });
 
+describe('the media library', () => {
+  it('says which images were made from a layout', async () => {
+    const [plain, made] = [await photo(), await make({ texts: { headline: 'Told apart' } })];
+    const listed = await media.call(media.a, 'GET', 'media', {});
+    const { items } = (await listed.json()) as { items: { id: string; brandImage: boolean }[] };
+    const flags = new Map(items.map((item) => [item.id, item.brandImage]));
+    expect([flags.get(plain.id), flags.get(made.id)]).toEqual([false, true]);
+  });
+});
+
 describe('the preview', () => {
   it('draws an unsaved look with a placeholder photo and stores nothing', async () => {
     const library = async () => {
@@ -298,6 +309,10 @@ describe('the preview', () => {
       image: { format: 'jpeg', width: 1080, height: 1350 },
     });
     expect(await library()).toBe(before);
+    const kept = await owner.withActor({ kind: 'cli' }, (trx) =>
+      sql`select key from idempotency_keys where response_body ? 'dataBase64'`.execute(trx),
+    );
+    expect(kept.rows).toEqual([]);
   });
 
   it('is closed to keys', async () => {

@@ -45,6 +45,7 @@ const imagePreviewRoute = defineRoute({
   params: WorkspaceParams,
   body: PreviewBody,
   response: PreviewSchema,
+  idempotency: false,
   summary: 'Preview a brand image',
   description:
     'Draws like brand_images.make and stores nothing. look replaces the saved style, to try one before it is saved. A photo that the layout needs and the request leaves out is drawn as a placeholder.',
