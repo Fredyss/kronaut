@@ -63,7 +63,7 @@ Without a key or a model, the settings page says that the operator has to set it
 1. A member opens "Write with the assistant", next to "New post" in the calendar.
 2. They write the brief, pick 1 to 10 channels, up to 4 images, and how many posts they want, 1 to 7. In one request, posts times channels is at most 20, so that the answer fits: 7 posts for 2 channels, or 2 posts for 10. The page offers only numbers of posts that fit the brand with the most channels, and says why.
 3. The page groups the channels by brand and sends one request per brand, plus one for the channels without a brand. So "3 posts" for two brands gives three for each. The page says so before sending. It keeps at most 3 requests open and starts the next one when one ends; the brands still waiting are shown as waiting.
-4. Proposals appear per brand as each answer arrives. One failed brand doesn't hide the others, and can be tried again alone.
+4. Proposals appear per brand as each answer arrives. One failed brand doesn't hide the others, and can be asked again alone: the same request, or after `too_much` one with fewer posts for that brand.
 5. A proposal shows its text, the texts that differ per channel, the alt texts, the suggested time, and its [warnings](#checks-on-the-answer).
 6. "Open in composer" fills the composer with it. The proposals stay on the page behind, so the person can open the next one after saving.
 7. Leaving the page loses proposals that weren't saved, and brands still waiting aren't asked. The page says so before it closes.
@@ -225,7 +225,8 @@ An **assistant run**, here just run, is one call to the model for one brand. It 
 | The AI company answers another 5xx | `failed` | full amount stays | 200 `failed`, `busy` |
 | An image can't be read or made smaller, or the 90 s pass before the call | `failed` | back to before | 200 `failed`, `image` for the first, `busy` for the second |
 | Provably nothing was sent: the name didn't resolve, or egress refused the first address | `failed` | back to before | 200 `failed`, `busy` |
-| Any other network error, an unreadable answer, an unexpected exception, or 90 s passed | `failed` | full amount stays | 200 `failed`, `busy` |
+| Any other network error, an unreadable answer, or an unexpected exception | `failed` | full amount stays | 200 `failed`, `busy` |
+| 90 s passed after the call began | `failed` | full amount stays | 200 `failed`, `too_much`, because the same request would likely be too slow again |
 | Our own database fails after the AI company answered | stays `running`; counts as `failed` after 10 minutes | full amount stays | 500 `internal` |
 | The assistant was turned off, or the member lost a right, during the call | as the AI company answered | as above | the error of that check |
 | The person closes the page | goes on and ends as above | as above | nobody reads it |
@@ -237,7 +238,7 @@ The server never calls the model a second time by itself. A refused or unusable 
 
 ### Every outcome of a resend
 
-The page makes one key per brand and brief. It sends the same key again only when it got no answer.
+The page makes one key per brand and brief. It sends the same key again only when it got no answer, a 409 `conflict`, or a 429 as above.
 
 | The run with that key | Same request | Another request |
 | --- | --- | --- |
@@ -246,7 +247,7 @@ The page makes one key per brand and brief. It sends the same key again only whe
 | `done`, or `failed` by an outcome above, at most 15 minutes ago | the same answer again, no cost | 409 `idempotency_key_reused` |
 | ended longer ago, or `running` for over 10 minutes | 409 `idempotency_key_reused`; the page starts over with a new key | the same |
 
-"Try again" after an answer that says `failed` is a new key, and a new cost. Steps 1 to 3 run for a resend too. So no answer is given out after the assistant was turned off, or to a member who lost their role or one of the channels.
+Asking again after an answer that says `failed` is a new key, and a new cost. Steps 1 to 3 run for a resend too. So no answer is given out after the assistant was turned off, or to a member who lost their role or one of the channels.
 
 The same three checks run once more before a first answer goes out, because 90 seconds may have passed. They read the session, the membership, the scope and the opt-in from the database again; the values bound when the request began don't count. If one fails, the run still ends and its cost counts, and the page gets that check's error.
 
@@ -307,7 +308,7 @@ Notes for the build:
 
 A wrong model or cap stops the start with a clear message. A key without any model starts, logs a warning, and counts as not configured; that can happen only until the comparison sets a default. Settings → System shows instance admins the model, the month's sum and the cap.
 
-**In Docker,** `compose.yaml` doesn't change. A missing secret file stops the container that names it, and an upgrade doesn't run `init-secrets.sh`, so a new secret there would stop instances that don't even want the assistant. Instead a second file, `compose.assistant.yaml`, adds the `ai_api_key` secret and the three settings to `app`, as `compose.sites.yaml` does for the websites. An operator who wants the assistant writes the key to `secrets/ai_api_key`, reruns `init-secrets.sh` for its owner and mode, and adds the file to `COMPOSE_FILE` in `.env`. CI checks the two files together.
+**In Docker,** `compose.yaml` doesn't change. A missing secret file stops the container that names it, and an upgrade doesn't run `init-secrets.sh`, so a new secret there would stop instances that don't even want the assistant. Instead a second file, `compose.assistant.yaml`, adds the `ai_api_key` secret and the three settings to `app`, as `compose.sites.yaml` does for the websites. An operator who wants the assistant writes the key to `secrets/ai_api_key`, reruns `init-secrets.sh` for its owner and mode, and sets `COMPOSE_FILE=compose.yaml:compose.assistant.yaml` in `.env`, or adds the file to that line when the websites already use it. The guide repeats that Docker then no longer reads a `compose.override.yaml` by itself. CI checks it with `compose.yaml` alone, and all three together.
 
 ## Modules
 
@@ -324,7 +325,7 @@ Each module below hides one hard thing behind a small interface. The names are t
 
 - **The order of calls** is `find`, `gather`, `most`, `begin`, then the images and the model, then `end`. `find` comes first, so a resend gets its answer even if an image was deleted since. `begin` looks the key up again under the lock. Only `ask` knows this order.
 - **`context` is the only door for data.** No other file of the feature reads workspace data for the model. Image bytes are opened later, but only through the references it returned. It keeps the member's request and the untrusted material in separate parts, as [the request is built](#how-the-request-is-built).
-- **One list of kinds.** One server file holds the kinds of data, the version number and the type of the context, keyed by kind. `GET /assistant` returns the kinds, and the settings page has a label for each, typed so that a missing one fails the type check. A page left open during an upgrade can still get a kind it has no label for. It then doesn't offer to turn the assistant on, and asks for a reload. So a new kind can't be sent without standing on the screen.
+- **One list of kinds.** One server file holds the kinds of data, the version number and the type of the context, keyed by kind. `GET /assistant` returns the kinds, and the settings page has a label for each, typed so that a missing one fails the type check. A page left open during an upgrade can still get a kind it has no label for. Or it knows the kinds, but the list says something new about one of them. So the web app holds the version number that its labels describe, and sends that number when someone opts in. A test keeps the two numbers equal in the code. When the number differs from the server's `dataVersion`, the page doesn't offer to turn the assistant on and asks for a reload. So a new kind can't be sent without standing on the screen.
 - **`model` is the one real seam,** with two adapters: the AI company's and a fake. The rows of the outcome table about what the AI company answers belong to the first and are tested on it with a fake `fetch` and recorded answers. Everything else is tested through the routes with the fake model, which records the prompt it got. One test runs both together. A second AI company would be a third adapter.
 - **No other new seams.** The database is the real one in tests, as everywhere here.
 
@@ -389,7 +390,7 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 1. Without a key, without a model, or without an opt-in, `on` is false. A restricted editor sees the same `on` as others, and a viewer gets `mayAsk: false`. Only an owner or admin can opt in, and never an API key.
 2. After a change of the company or the data version in a test, a workspace with an old opt-in is off until someone confirms again. A change of the model keeps it on.
 3. The database refuses a token, a standing approval and any scope beyond `posts:draft` for an `internal_ai` grant.
-4. The page lists exactly the kinds in the code's data list, in all three languages. With a kind it doesn't know, it offers no opt-in and asks for a reload.
+4. The page lists exactly the kinds in the code's data list, in all three languages. When the server's data version isn't the one its labels describe, also with the same kinds, it offers no opt-in and asks for a reload.
 5. An instance whose `secrets/` has no `ai_api_key` upgrades with the three commands of the self-hosting guide and starts.
 
 **Slice 2: asking.** The two asking routes, the prompt, the model client, the cap, runs and their clean-up. Done when:
@@ -404,7 +405,7 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 8. A member removed during a call gets no answer.
 9. A request refused by a limit or the cap opens no image.
 10. A member over the daily limit is refused while others go on, and so is a workspace.
-11. 7 posts for 3 channels answer 400, and make no run. A cut-off answer says `too_much`.
+11. 7 posts for 3 channels answer 400, and make no run. A cut-off answer and a call that runs into the 90 seconds both say `too_much`.
 
 **Slice 3: saving.** The `assistant` flag, the grant, and who hears about a failure. Done when:
 
