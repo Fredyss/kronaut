@@ -18,6 +18,7 @@ import {
   effective,
   reset,
 } from './contents.ts';
+import { useSeenBases } from './copies/copies.ts';
 import { itemSupport, itemsState, postTypeFor } from './items.ts';
 import { useSettings } from './use-settings.ts';
 import { useSignatures } from './use-signatures.ts';
@@ -81,7 +82,11 @@ export function useContents(
   if (shown !== active) setActive(shown);
   const target = shown !== null && contents.customized.has(shown) ? shown : null;
   const content = contentOf(contents, target) ?? contents.base;
-  const edit: Edit = (change) => setContents((current) => editContent(current, target, change));
+  const copies = useSeenBases(contents);
+  const edit: Edit = (change) => {
+    if (target !== null) copies.see(target);
+    setContents((current) => editContent(current, target, change));
+  };
 
   const media = useContentMedia(content, edit, setContents, videos);
   const scope = list.filter((channel) =>
@@ -99,9 +104,13 @@ export function useContents(
     editing: shown === null || target !== null,
     doc: content.doc,
     setDoc: (doc: Doc) => edit((c) => ({ ...c, doc })),
-    customize: (channelId: string) => setContents((current) => customize(current, channelId)),
+    customize: (channelId: string) => {
+      copies.see(channelId);
+      setContents((current) => customize(current, channelId));
+    },
     reset: (channelId: string) => setContents((current) => reset(current, channelId)),
     media,
+    behind: tabs.filter((channel) => copies.behind(channel.id)),
     items: itemsState(content, edit, support),
     videos: videos.entries,
     mediaFor,

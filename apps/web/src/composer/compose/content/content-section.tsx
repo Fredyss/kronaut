@@ -7,6 +7,7 @@ import { channelHint } from '../channels/channel-picker.tsx';
 import { loadTextLimits } from '../load.ts';
 import { MediaSection } from '../media/media-section.tsx';
 import { type ContentTab, ContentTabs, tabId } from './content-tabs.tsx';
+import { CopyNote } from './copies/copy-note.tsx';
 import { DiscordSettings } from './discord-settings.tsx';
 import type { PostEditorHandle } from './editor.tsx';
 import { ItemActions, ItemsSection, MainOnlyNotes } from './items-section.tsx';
@@ -129,6 +130,7 @@ export function ContentSection(props: ContentSectionProps) {
               focused.current = null;
             }}
           />
+          <CopyNote state={state} />
           <SignatureToggle state={state} channel={channel} pending={pending} />
         </div>
         {editing ? <MediaSection fileId={fileId} media={state.media} pending={pending} /> : null}

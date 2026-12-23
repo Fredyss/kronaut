@@ -149,6 +149,7 @@
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Issue_Reply_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Limit_ChannelInputs */
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
@@ -1143,6 +1144,10 @@ export const compose_limit_channel = /** @type {(inputs: Compose_Limit_ChannelIn
 
 export const compose_limit_forbidden = /** @type {(inputs: Compose_Limit_ForbiddenInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Pro ${i?.channel} text nesmí obsahovat ${i?.chars}`)
+};
+
+export const compose_limit_near = /** @type {(inputs: Compose_Limit_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Text se blíží limitu pro ${i?.channels}.`)
 };
 
 export const compose_limit_too_long = /** @type {(inputs: Compose_Limit_Too_LongInputs) => LocalizedString} */ (i) => {

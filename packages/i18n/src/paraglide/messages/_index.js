@@ -151,6 +151,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Issue_Reply_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Limit_ChannelInputs */
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
@@ -2778,6 +2779,21 @@ export const compose_limit_forbidden = /** @type {((inputs: Compose_Limit_Forbid
 	if (locale === "sk") return __sk.compose_limit_forbidden(inputs)
 	if (locale === "cs") return __cs.compose_limit_forbidden(inputs)
 	return __en.compose_limit_forbidden(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Close to the text limit for {channels}." |
+*
+* @param {Compose_Limit_NearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_limit_near = /** @type {((inputs: Compose_Limit_NearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Limit_NearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_limit_near(inputs)
+	if (locale === "cs") return __cs.compose_limit_near(inputs)
+	return __en.compose_limit_near(inputs)
 });
 /**
 * | output |

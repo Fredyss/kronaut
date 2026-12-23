@@ -244,6 +244,7 @@
   "compose_x_cost_rates": "X API pricing: {price} per post, {linkPrice} for a post with a link.",
   "compose_duplicate_text": "{channels} would post the same text. {network} forbids identical posts across several accounts, so vary the text for each.",
   "compose_preview_title": "Preview",
+  "compose_limit_near": "Close to the text limit for {channels}.",
   "compose_limit_too_long": "Too long for {channel} ({count}/{max})",
   "compose_limit_forbidden": "The text for {channel} can't contain {chars}",
   "compose_limit_too_many_links": [

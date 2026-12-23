@@ -256,6 +256,7 @@
   "compose_x_cost_rates": "Ceny X API: {price} za príspevok, {linkPrice} za príspevok s odkazom.",
   "compose_duplicate_text": "Kanály {channels} by uverejnili rovnaký text. Sieť {network} zakazuje rovnaké príspevky na viacerých účtoch, preto text pre každý kanál obmeňte.",
   "compose_preview_title": "Náhľad",
+  "compose_limit_near": "Text sa blíži k limitu pre {channels}.",
   "compose_limit_too_long": "Pre {channel} je text príliš dlhý ({count}/{max})",
   "compose_limit_forbidden": "Pre {channel} text nesmie obsahovať {chars}",
   "compose_limit_too_many_links": [

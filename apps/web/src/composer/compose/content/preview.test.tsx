@@ -37,6 +37,7 @@ const CHANNELS = [
   channel('acct_bsky', 'bluesky', 'Ada on Bluesky'),
   channel('acct_li', 'linkedin', 'Ada on LinkedIn'),
   channel('acct_th', 'threads', 'Ada on Threads'),
+  channel('acct_tg', 'telegram', 'Ada on Telegram'),
   {
     ...channel('acct_ig', 'instagram', 'Ada on Instagram'),
     handle: '@ada',
@@ -163,6 +164,34 @@ describe('composer previews', () => {
     const threads = await card('Ada on Threads');
     await waitFor(() => expect(within(threads).getAllByRole('img')).toHaveLength(4));
     expect(within(threads).getByText('+2')).toBeDefined();
+  });
+
+  it('shows a Telegram message with its photos in one bubble', async () => {
+    start();
+    await select('Ada on Telegram');
+    write(paragraph('Doors at nine'));
+    expect(textOf(await card('Ada on Telegram'))).toBe('Doors at nine');
+    pickFiles([jpeg('door.jpg'), jpeg('stage.jpg')]);
+    const telegram = await card('Ada on Telegram');
+    await waitFor(() => expect(within(telegram).getAllByRole('img')).toHaveLength(2));
+    expect(textOf(telegram)).toBe('Doors at nine');
+  });
+
+  it('shows the replies a channel publishes under its card, and leaves out empty ones', async () => {
+    start();
+    await select('Ada on Bluesky', 'Ada on LinkedIn');
+    write(paragraph('Main'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add reply' }));
+    await card('Ada on Bluesky');
+    const shown = () => screen.queryByText('And one more thing', { selector: 'li p' });
+    expect(shown()).toBeNull();
+    fireEvent.change(await screen.findByLabelText('Reply 1'), {
+      target: { value: JSON.stringify(paragraph('And one more thing')) },
+    });
+    expect(shown()?.closest('li')?.textContent).toContain('Reply 1And one more thing');
+    switchTo('Ada on LinkedIn (LinkedIn)');
+    await card('Ada on LinkedIn');
+    expect(shown()).toBeNull();
   });
 
   it('crops the first Instagram image to the allowed aspect range', async () => {
