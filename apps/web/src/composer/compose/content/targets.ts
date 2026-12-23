@@ -1,7 +1,9 @@
-import { appendSignature } from '@kronaut/compose/text';
+import { appendSignature, toPlainText } from '@kronaut/compose/text';
+import { m as composeText } from '../../../i18n/compose.ts';
 import type { PreviewTarget } from '../preview/preview.tsx';
+import type { PreviewReply } from '../preview/replies.tsx';
 import { effective } from './contents.ts';
-import { itemDocs } from './items.ts';
+import { type ItemDoc, itemDocs, postTypeFor, takesItem } from './items.ts';
 import type { LimitTarget } from './text-limits.tsx';
 import type { ContentsState } from './use-contents.ts';
 
@@ -26,14 +28,26 @@ export function limitTargets(state: ContentsState): LimitTarget[] {
   });
 }
 
+function toReply({ item, doc }: ItemDoc): PreviewReply {
+  const label =
+    item.kind === 'comment'
+      ? composeText.compose_comment_label()
+      : composeText.compose_reply_label({ position: item.position });
+  return { label, text: toPlainText(doc) };
+}
+
 export function previewTargets(state: ContentsState): PreviewTarget[] {
-  return limitTargets(state).flatMap(({ channel, doc, shown }) => {
+  return limitTargets(state).flatMap(({ channel, doc, media, shown, items: all }) => {
     const choice = state.choiceOf(channel);
     if (!shown || choice.kind !== 'ok') return [];
     const { images } = effective(state.contents, channel.id);
     const entry = videoOf(state, channel.id);
     const video = entry?.url ?? null;
     const poster = entry?.poster ?? null;
-    return [{ channel, doc, images, video, poster, publishType: choice.publishType }];
+    const postType = postTypeFor(channel, media);
+    const replies = all
+      .filter(({ item }) => postType !== undefined && takesItem(postType, item))
+      .map(toReply);
+    return [{ channel, doc, images, video, poster, publishType: choice.publishType, replies }];
   });
 }

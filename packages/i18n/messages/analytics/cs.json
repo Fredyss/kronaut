@@ -48,5 +48,53 @@
   "stats_top_title": "Nejúspěšnější příspěvky",
   "stats_post": "Příspěvek",
   "stats_published_at": "Zveřejněno",
-  "stats_open_post": "Otevřít příspěvek"
+  "stats_open_post": "Otevřít příspěvek",
+  "stats_empty_filtered": "V tomto období těmto filtrům nic neodpovídá.",
+  "stats_channel_filter": "Filtrovat podle kanálu",
+  "stats_channel_filter_all": "Všechny kanály",
+  "stats_channel_filter_gone": "Vybraný kanál",
+  "stats_type_filter": "Filtrovat podle typu příspěvku",
+  "stats_type_filter_all": "Všechny typy příspěvků",
+  "stats_type": [
+    {
+      "declarations": ["input type"],
+      "selectors": ["type"],
+      "match": {
+        "type=post": "Příspěvek",
+        "type=image": "Obrázek",
+        "type=carousel": "Karusel",
+        "type=reel": "Reel",
+        "type=video": "Video",
+        "type=pin": "Pin",
+        "type=message": "Zpráva",
+        "type=media": "Zpráva s médii",
+        "type=*": "{type}"
+      }
+    }
+  ],
+  "stats_trend_title": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=week": "Výsledky podle týdne zveřejnění",
+        "unit=*": "Výsledky podle dne zveřejnění"
+      }
+    }
+  ],
+  "stats_trend_note": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=week": "Každý sloupec sčítá nejnovější čísla toho, co se tehdy zveřejnilo. Novějším příspěvkům čísla ještě rostou: Kronaut je načítá nejvýše 30 dní. První sloupec může zahrnovat méně než sedm dní.",
+        "unit=*": "Každý sloupec sčítá nejnovější čísla toho, co se tehdy zveřejnilo. Novějším příspěvkům čísla ještě rostou: Kronaut je načítá nejvýše 30 dní."
+      }
+    }
+  ],
+  "stats_trend_gap": "Něco se zveřejnilo, ale číslo chybí: ještě se nenačetlo, nebo ho síť neuvádí.",
+  "stats_trend_none": "Za toto období čísla chybí: ještě se nenačetla, nebo je sítě neuvádějí.",
+  "stats_trend_nothing": "Nic se nezveřejnilo",
+  "stats_trend_span": "{from} – {to}",
+  "stats_trend_when": "Datum zveřejnění"
 }

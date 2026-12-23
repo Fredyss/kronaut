@@ -21,6 +21,11 @@ export interface ClientMetadata {
   readonly redirectUris: readonly string[];
 }
 
+// Only a metadata document's address proves whose app it is; a registered client picks its own name (ADR-0088).
+export function verifiedHost(client: Pick<OAuthClient, 'clientId' | 'registration'>) {
+  return client.registration === 'metadata_document' ? new URL(client.clientId).host : null;
+}
+
 interface ClientRow {
   id: string;
   client_id: string;

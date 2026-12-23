@@ -5,6 +5,7 @@ export interface ShortenerReply {
   readonly body?: unknown;
   readonly error?: Error;
   readonly hang?: boolean;
+  readonly before?: () => Promise<void>;
 }
 
 export interface SeenCall {
@@ -67,6 +68,7 @@ export function shortenerServer(): ShortenerServer {
       });
       const reply = pending.shift();
       if (reply === undefined) throw new Error('no reply is scripted');
+      await reply.before?.();
       if (reply.hang === true) return await aborted(init?.signal);
       if (reply.error !== undefined) throw reply.error;
       return response(String(url), reply);
