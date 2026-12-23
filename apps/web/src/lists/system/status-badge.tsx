@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export type Tone = 'ok' | 'neutral' | 'warn' | 'bad';
 
 const TONES: Readonly<Record<Tone, string>> = {
-  ok: 'bg-secondary text-secondary-foreground',
+  ok: 'inline-flex items-center gap-1.5 bg-secondary text-secondary-foreground before:size-1.5 before:rounded-full before:bg-approved',
   neutral: 'bg-muted text-muted-foreground',
   warn: 'border border-destructive/50 text-destructive',
   bad: 'bg-destructive text-white',

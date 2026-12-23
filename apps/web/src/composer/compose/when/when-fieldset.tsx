@@ -41,7 +41,7 @@ function NoteField({ note, pending }: { readonly note: NoteState; readonly pendi
         disabled={pending}
         rows={2}
         onChange={(event) => note.set(event.currentTarget.value)}
-        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring"
+        className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
       />
     </div>
   );

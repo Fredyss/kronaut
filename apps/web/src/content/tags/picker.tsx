@@ -204,7 +204,7 @@ function TagInput(props: TagPickerProps) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+        className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
       />
       {shown ? <Options id={listId} options={options} active={active} onPick={pick} /> : null}
       {full ? (

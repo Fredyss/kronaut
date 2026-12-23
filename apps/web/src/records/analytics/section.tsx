@@ -118,7 +118,7 @@ export function AnalyticsSection({ workspaceId, post, channels, format, readable
   return (
     <section
       id={ANALYTICS_ID}
-      className="flex scroll-mt-4 flex-col gap-3 rounded-xl border p-4 text-sm"
+      className="flex scroll-mt-4 flex-col gap-3 rounded-xl border bg-card p-4 text-sm"
     >
       <h2 className="font-medium">{m.analytics_title()}</h2>
       <ul className="flex flex-col gap-3">

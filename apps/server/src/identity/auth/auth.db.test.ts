@@ -8,6 +8,7 @@ import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHttpApp, deriveHttpKeys, type HttpDeps } from '../../base/http/pipeline/kernel.ts';
+import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
 import { authenticate } from './authenticate.ts';
 import { hashPassword } from './password.ts';
@@ -35,6 +36,7 @@ beforeAll(async () => {
   test = await startTestDatabase();
   db = createDatabase({ connectionString: test.appUrl });
   root = createDatabase({ connectionString: test.ownerUrl });
+  await installJobQueue(test.ownerUrl, root);
   const hash = await hashPassword(PASSWORD);
   userId = await db.withActor(SYSTEM, async (trx) => {
     const result = await sql<{ id: string }>`

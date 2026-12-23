@@ -5,6 +5,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from './migrate.ts';
 import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
+import { POSTGRES_IMAGE } from './testing.ts';
 
 const TEST_DIR = join(import.meta.dirname, '..', 'test');
 const LOCK_KEY = 0x6b726f6e617574n.toString();
@@ -70,7 +71,7 @@ const ALL = [
 let container: StartedPostgreSqlContainer;
 
 beforeAll(async () => {
-  container = await new PostgreSqlContainer('postgres:17-alpine').start();
+  container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
 });
 
 afterAll(async () => {

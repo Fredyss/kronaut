@@ -1,4 +1,4 @@
-import { Button, cn } from '@kronaut/ui';
+import { Button, Segmented } from '@kronaut/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
@@ -8,11 +8,11 @@ import { AssetPanel } from './panel.tsx';
 import { type LibraryKind, libraryQuery } from './queries.ts';
 import { MediaTile } from './tile.tsx';
 
-const FILTERS: readonly { readonly kind: LibraryKind | null; readonly label: () => string }[] = [
-  { kind: null, label: () => mediaText.media_filter_all() },
-  { kind: 'image', label: () => mediaText.media_filter_images() },
-  { kind: 'video', label: () => mediaText.media_filter_videos() },
-];
+const FILTERS = [
+  { value: 'all', label: () => mediaText.media_filter_all() },
+  { value: 'image', label: () => mediaText.media_filter_images() },
+  { value: 'video', label: () => mediaText.media_filter_videos() },
+] as const;
 
 function KindFilter({
   kind,
@@ -22,21 +22,15 @@ function KindFilter({
   onChange(kind: LibraryKind | null): void;
 }) {
   return (
-    <fieldset className="flex gap-1 rounded-lg border p-1">
-      <legend className="sr-only">{mediaText.media_filter_label()}</legend>
-      {FILTERS.map((filter) => (
-        <Button
-          key={filter.kind ?? 'all'}
-          size="sm"
-          variant={filter.kind === kind ? 'secondary' : 'ghost'}
-          aria-pressed={filter.kind === kind}
-          className={cn(filter.kind === kind && 'font-semibold')}
-          onClick={() => onChange(filter.kind)}
-        >
-          {filter.label()}
-        </Button>
-      ))}
-    </fieldset>
+    <Segmented
+      label={mediaText.media_filter_label()}
+      segments={FILTERS.map(({ value, label }) => ({
+        value,
+        label: label(),
+        pressed: value === (kind ?? 'all'),
+      }))}
+      onPick={(value) => onChange(value === 'all' ? null : value)}
+    />
   );
 }
 
@@ -62,7 +56,9 @@ export function MediaLibrary({ workspaceId }: { readonly workspaceId: string }) 
   const open = items?.find((item) => item.id === openId) ?? null;
   return (
     <>
-      <KindFilter kind={kind} onChange={setKind} />
+      <div>
+        <KindFilter kind={kind} onChange={setKind} />
+      </div>
       {library.isError ? (
         <p role="alert" className="text-destructive text-sm">
           {m.error_generic()}

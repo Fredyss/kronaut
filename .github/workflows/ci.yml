@@ -122,7 +122,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:17.12-alpine3.23@sha256:57a828ad76b719bbed499fc30f71754bbe37d78c8c4c990a1a2096380b8d7ca5
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres

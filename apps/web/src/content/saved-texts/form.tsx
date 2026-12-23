@@ -13,7 +13,7 @@ import { m as settingsText } from '../../i18n/settings.ts';
 import { SAVED_TEXT_MAX, SAVED_TEXT_NAME_MAX } from './saved-texts.ts';
 
 const TEXT_AREA =
-  'min-h-32 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring';
+  'min-h-32 w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring';
 
 export interface Draft {
   readonly name: string;

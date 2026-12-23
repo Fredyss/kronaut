@@ -171,7 +171,7 @@ function GuardedForm({ workspaceId, role, at, tz, post }: GuardedFormProps) {
 }
 
 function BackLink({ post }: { readonly post: string | undefined }) {
-  const className = buttonVariants({ variant: 'ghost', size: 'sm', className: 'self-start' });
+  const className = buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-3 self-start' });
   return post === undefined ? (
     <Link to="/" className={className}>
       {composeText.compose_back()}

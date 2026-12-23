@@ -6,6 +6,7 @@ import { Temporal } from 'temporal-polyfill';
 import { useApiClient } from '../../base/api/client.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { ChannelAvatar } from '../../base/providers/icon.tsx';
 import { providerUi } from '../../base/providers/ui.ts';
 import { preloadEditor } from '../../composer/compose/load.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
@@ -45,24 +46,13 @@ function channelHint(channel: Channel, locale: string): string | null {
 
 function ChannelRow({ channel, locale }: { readonly channel: Channel; readonly locale: string }) {
   const provider = providerUi(channel.provider);
-  const initial = Array.from(channel.displayName.trim())[0]?.toLocaleUpperCase(locale) ?? '?';
   const hint = channelHint(channel, locale);
   return (
     <Link
       to="/channels"
       className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <span className="relative shrink-0" aria-hidden="true">
-        <span className="flex size-8 items-center justify-center rounded-full bg-muted font-medium text-sm">
-          {initial}
-        </span>
-        <span
-          className={cn(
-            'absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-background',
-            provider.badge,
-          )}
-        />
-      </span>
+      <ChannelAvatar provider={channel.provider} name={channel.displayName} locale={locale} />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm">{channel.displayName}</span>
         <span className="truncate text-muted-foreground text-xs">{provider.name()}</span>

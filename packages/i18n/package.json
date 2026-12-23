@@ -7,6 +7,7 @@
   "imports": {
     "#paraglide/*": "./src/paraglide/*",
     "#paraglide-cli/*": "./src/paraglide-cli/*",
+    "#paraglide-mail/*": "./src/paraglide-mail/*",
     "#paraglide-compose/*": "./src/paraglide-compose/*",
     "#paraglide-calendar/*": "./src/paraglide-calendar/*",
     "#paraglide-media/*": "./src/paraglide-media/*",
@@ -23,6 +24,9 @@
     "./messages/en": "./src/paraglide/messages/en.js",
     "./messages/sk": "./src/paraglide/messages/sk.js",
     "./messages/cs": "./src/paraglide/messages/cs.js",
+    "./mail/messages/en": "./src/paraglide-mail/messages/en.js",
+    "./mail/messages/sk": "./src/paraglide-mail/messages/sk.js",
+    "./mail/messages/cs": "./src/paraglide-mail/messages/cs.js",
     "./compose/messages/en": "./src/paraglide-compose/messages/en.js",
     "./compose/messages/sk": "./src/paraglide-compose/messages/sk.js",
     "./compose/messages/cs": "./src/paraglide-compose/messages/cs.js",

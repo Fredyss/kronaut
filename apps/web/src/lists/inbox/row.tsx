@@ -61,7 +61,7 @@ export function InboxRow({ workspaceId, item, formats }: RowProps) {
   const headingId = useId();
   const reconnect = item.state === 'blocked' && item.reason !== null && RECONNECT.has(item.reason);
   return (
-    <li className="flex flex-col gap-3 rounded-xl border p-4">
+    <li className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <h2 id={headingId} className="min-w-0 font-medium">
         <Link
           to="/posts/$postId"

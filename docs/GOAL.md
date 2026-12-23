@@ -14,7 +14,7 @@ Business owners and anyone else who wants their posts planned without learning t
 2. **It works live.** A network counts only once it has published live from a fresh app registration. Shipped but untested is not done.
 3. **Approval doesn't slow a trusted agent down.** A human can approve once for a key, a channel and a time window, instead of once per post.
 4. **The brand is defined once, not prompted each time.** Logo, colours, fonts, tone and layouts are stored data. A post made for a brand follows them exactly; the logo and layout are placed by code, never drawn by a model.
-5. **A beginner gets a good result.** Kronaut suggests the way to the best result, including which outside tool fits a job, and offers ready versions to pick from.
+5. **A beginner gets a good result.** Kronaut suggests the way to the best result, including which outside tool fits a job, and offers ready versions to pick from. Its own assistant only proposes drafts ([ADR-0099](adr/0099-built-in-assistant-drafts-only.md)).
 
 ## Done for the first release
 
@@ -49,7 +49,6 @@ Proof runs use test accounts only, never a production account.
 
 ## Open decisions
 
-These belong to the maintainer and block the outcome they name:
+This belongs to the maintainer and blocks the outcome it names:
 
 - **Outcome 4:** what a brand's style holds and how an image is put together from it.
-- **Outcome 5:** whether Kronaut gets an assistant of its own. [ADR-0039](adr/0039-server-side-ai-has-zero-tools.md) allows one that returns drafts only; anything more needs a new ADR.

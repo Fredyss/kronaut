@@ -1,3 +1,6 @@
+import * as csMail from '@kronaut/i18n/mail/messages/cs';
+import * as enMail from '@kronaut/i18n/mail/messages/en';
+import * as skMail from '@kronaut/i18n/mail/messages/sk';
 import * as cs from '@kronaut/i18n/messages/cs';
 import * as en from '@kronaut/i18n/messages/en';
 import * as sk from '@kronaut/i18n/messages/sk';
@@ -8,6 +11,8 @@ import { buildNotificationEmail, type EmailItem } from './email-message.ts';
 const BASE = 'https://app.example.com';
 const MANAGE = `${BASE}/settings/notifications`;
 const CATALOGS = { en, sk, cs } as const;
+const MAIL = { en: enMail, sk: skMail, cs: csMail } as const;
+const LOCALES = ['en', 'sk', 'cs'] as const;
 
 const POST: EmailItem = {
   kind: 'destination.failed',
@@ -42,7 +47,9 @@ function accountIn(kind: string, messages: (typeof CATALOGS)[keyof typeof CATALO
 }
 
 describe('buildNotificationEmail', () => {
-  for (const [locale, messages] of Object.entries(CATALOGS)) {
+  for (const locale of LOCALES) {
+    const messages = CATALOGS[locale];
+    const mail = MAIL[locale];
     for (const kind of NOTIFICATION_KINDS) {
       it(`writes ${kind} in ${locale}`, () => {
         const channel = kind.startsWith('channel.');
@@ -51,10 +58,10 @@ describe('buildNotificationEmail', () => {
         expect(email.subject).toContain(accountIn(kind, messages));
         expect(email.text.startsWith(`${email.subject}\n\n`)).toBe(true);
         expect(email.text).toContain(
-          `-- \n${messages.email_footer({ workspace: 'Acme' })}\n${messages.email_manage({ url: MANAGE })}\n`,
+          `-- \n${mail.email_footer({ workspace: 'Acme' })}\n${mail.email_manage({ url: MANAGE })}\n`,
         );
         expect(email.text).toContain(
-          messages.email_open({ url: channel ? `${BASE}/channels` : `${BASE}/posts/pst_abc` }),
+          mail.email_open({ url: channel ? `${BASE}/channels` : `${BASE}/posts/pst_abc` }),
         );
       });
     }
@@ -67,9 +74,9 @@ describe('buildNotificationEmail', () => {
       `${[
         en.notification_failed({ account: 'Shop' }),
         en.reason_permanent_error({}),
-        en.email_post({ excerpt: 'Ahoj svet' }),
-        en.email_open({ url: `${BASE}/posts/pst_abc` }),
-        `-- \n${en.email_footer({ workspace: 'Acme' })}\n${en.email_manage({ url: MANAGE })}`,
+        enMail.email_post({ excerpt: 'Ahoj svet' }),
+        enMail.email_open({ url: `${BASE}/posts/pst_abc` }),
+        `-- \n${enMail.email_footer({ workspace: 'Acme' })}\n${enMail.email_manage({ url: MANAGE })}`,
       ].join('\n\n')}\n`,
     );
   });
@@ -77,7 +84,7 @@ describe('buildNotificationEmail', () => {
   it('omits the excerpt and links the inbox when the post is not visible', () => {
     const email = build({ ...POST, excerpt: null });
     expect(email.text).not.toContain('Ahoj svet');
-    expect(email.text).not.toContain(en.email_post({ excerpt: '' }).trim());
+    expect(email.text).not.toContain(enMail.email_post({ excerpt: '' }).trim());
     expect(email.text).toContain(`${BASE}/inbox`);
     expect(email.text).not.toContain('/posts/');
   });
@@ -93,11 +100,11 @@ describe('buildNotificationEmail', () => {
   });
 
   it('links the email settings in every locale', () => {
-    expect(en.email_manage({ url: MANAGE })).toBe(`Choose which emails you get: ${MANAGE}`);
-    for (const [locale, messages] of Object.entries(CATALOGS)) {
+    expect(enMail.email_manage({ url: MANAGE })).toBe(`Choose which emails you get: ${MANAGE}`);
+    for (const [locale, mail] of Object.entries(MAIL)) {
       const footer = build(POST, locale).text.split('\n\n').at(-1);
-      expect(footer?.trimEnd().split('\n').at(-1)).toBe(messages.email_manage({ url: MANAGE }));
-      expect(messages.email_manage({ url: MANAGE })).toContain(MANAGE);
+      expect(footer?.trimEnd().split('\n').at(-1)).toBe(mail.email_manage({ url: MANAGE }));
+      expect(mail.email_manage({ url: MANAGE })).toContain(MANAGE);
     }
   });
 

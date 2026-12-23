@@ -4,6 +4,9 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import pg from 'pg';
 import { migrate } from './migrate.ts';
 
+export const POSTGRES_IMAGE =
+  'postgres:17.12-alpine3.23@sha256:57a828ad76b719bbed499fc30f71754bbe37d78c8c4c990a1a2096380b8d7ca5';
+
 export interface TestDatabase {
   ownerUrl: string;
   appUrl: string;
@@ -36,7 +39,7 @@ async function stopContainer(container: StartedPostgreSqlContainer): Promise<voi
 }
 
 export async function startTestDatabase(): Promise<TestDatabase> {
-  const container = await new PostgreSqlContainer('postgres:17-alpine').start();
+  const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
   try {
     const ownerUrl = container.getConnectionUri();
     await migrate({ connectionString: ownerUrl });

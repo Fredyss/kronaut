@@ -49,9 +49,9 @@ export function MediaTile({ asset, onOpen }: TileProps) {
         type="button"
         aria-label={label}
         onClick={onOpen}
-        className="flex w-full flex-col gap-2 rounded-xl border p-2 text-left text-muted-foreground hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex w-full flex-col overflow-hidden rounded-xl bg-card text-left text-muted-foreground hover:bg-accent dark:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-muted">
+        <span className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-muted">
           <Preview asset={asset} iconClassName="size-10" />
           <span className="absolute top-2 left-2 flex flex-wrap gap-1">
             {asset.aiGenerated ? <AiBadge /> : null}
@@ -60,7 +60,7 @@ export function MediaTile({ asset, onOpen }: TileProps) {
             )}
           </span>
         </span>
-        <span className="flex flex-col px-1 text-xs">
+        <span className="flex flex-col px-3 py-2.5 text-xs">
           <span className="font-medium text-foreground">{kindLabel(asset)}</span>
           <span>{date}</span>
         </span>

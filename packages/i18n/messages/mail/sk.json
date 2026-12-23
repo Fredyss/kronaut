@@ -1,0 +1,18 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "email_post": "Príspevok: {excerpt}",
+  "email_open": "Otvoriť v Kronaute: {url}",
+  "email_footer": "Tento e-mail vám posielame, lebo patríte do pracovného priestoru {workspace} v Kronaute.",
+  "email_manage": "Vyberte si, ktoré e-maily chcete dostávať: {url}",
+  "review_invite_subject": "Príspevky z {workspace} čakajú na vašu kontrolu",
+  "review_invite_body": "Pracovný priestor {workspace} vás v Kronaute žiada o kontrolu príspevkov. Účet na to nepotrebujete.",
+  "review_invite_open": "Otvoriť kontrolu: {url}",
+  "review_invite_private": "Tento e-mail nikomu nepreposielajte: kto má odkaz, môže si tieto príspevky prečítať.",
+  "review_code_subject": "Váš kód na kontrolu pre {workspace}",
+  "review_code_body": "Zadajte tento kód, ak chcete príspevky schváliť alebo zamietnuť: {code}",
+  "review_code_expiry": "Kód platí 10 minút. Ak ste oň nežiadali, tento e-mail ignorujte.",
+  "password_notice_subject": "Vaše heslo do Kronautu sa zmenilo",
+  "password_notice_body": "Heslo k vášmu účtu v Kronaute sa zmenilo a na ostatných zariadeniach ste boli odhlásení.",
+  "password_notice_expected": "Ak ste to boli vy, nemusíte robiť nič.",
+  "password_notice_unexpected": "Ak ste to neboli vy, hneď požiadajte prevádzkovateľa tohto Kronautu o odkaz na obnovenie hesla."
+}

@@ -75,7 +75,7 @@ export function OnboardingChecklist({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-sm"
+      className="flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-1">

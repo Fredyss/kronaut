@@ -1,3 +1,6 @@
+import * as csMail from '@kronaut/i18n/mail/messages/cs';
+import * as enMail from '@kronaut/i18n/mail/messages/en';
+import * as skMail from '@kronaut/i18n/mail/messages/sk';
 import * as cs from '@kronaut/i18n/messages/cs';
 import * as en from '@kronaut/i18n/messages/en';
 import * as sk from '@kronaut/i18n/messages/sk';
@@ -10,6 +13,7 @@ import {
 import type { NotificationDto } from './list.ts';
 
 const CATALOGS = { en, sk, cs } as const;
+const MAIL = { en: enMail, sk: skMail, cs: csMail } as const;
 
 const MANAGE_PATH = '/settings/notifications';
 
@@ -30,8 +34,8 @@ export interface EmailContent {
   readonly text: string;
 }
 
-function catalogFor(locale: string) {
-  return Object.hasOwn(CATALOGS, locale) ? CATALOGS[locale as keyof typeof CATALOGS] : en;
+function localeOf(locale: string): keyof typeof CATALOGS {
+  return Object.hasOwn(CATALOGS, locale) ? (locale as keyof typeof CATALOGS) : 'en';
 }
 
 function oneLine(value: string): string {
@@ -47,7 +51,9 @@ function notificationPath(item: EmailItem): string {
 }
 
 export function buildNotificationEmail(input: EmailInput): EmailContent {
-  const messages = catalogFor(input.locale);
+  const locale = localeOf(input.locale);
+  const messages = CATALOGS[locale];
+  const mail = MAIL[locale];
   const { item } = input;
   const account = item.accountLabel ?? providerName(messages, item.provider);
   const subject = oneLine(notificationLine(messages, item.kind, oneLine(account)));
@@ -57,12 +63,12 @@ export function buildNotificationEmail(input: EmailInput): EmailContent {
     ...(item.reason === null ? [] : [reasonLabel(messages, item.reason)]),
     ...(item.excerpt === null || item.excerpt === ''
       ? []
-      : [messages.email_post({ excerpt: item.excerpt })]),
-    messages.email_open({ url }),
+      : [mail.email_post({ excerpt: item.excerpt })]),
+    mail.email_open({ url }),
     [
       '-- ',
-      messages.email_footer({ workspace: oneLine(input.workspaceName) }),
-      messages.email_manage({ url: new URL(MANAGE_PATH, input.publicBaseUrl).toString() }),
+      mail.email_footer({ workspace: oneLine(input.workspaceName) }),
+      mail.email_manage({ url: new URL(MANAGE_PATH, input.publicBaseUrl).toString() }),
     ].join('\n'),
   ];
   return { subject, text: `${paragraphs.join('\n\n')}\n` };

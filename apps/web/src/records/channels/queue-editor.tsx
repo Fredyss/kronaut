@@ -77,7 +77,7 @@ function SlotRow({ row, set }: { readonly row: Row; set(row: Row | null): void }
         aria-label={m.compose_time()}
         value={row.time}
         onChange={(event) => set({ ...row, time: event.currentTarget.value })}
-        className="h-8 w-auto"
+        className="h-9 w-auto"
       />
       <Button type="button" size="sm" variant="ghost" onClick={() => set(null)}>
         {m.compose_image_remove()}
@@ -104,7 +104,7 @@ function QueueForm({ initial, ...props }: EditorProps & { readonly initial: Queu
     );
   return (
     <form
-      className="flex basis-full flex-col gap-3 rounded-lg border p-3 text-sm"
+      className="flex basis-full flex-col gap-3 rounded-lg border bg-card p-3 text-sm"
       onSubmit={(event) => {
         event.preventDefault();
         if (!save.isPending) save.mutate({ timezone: zone, slots });

@@ -6,6 +6,7 @@ minimumReleaseAge: 10080
 
 catalog:
   '@biomejs/biome': 2.6.9
+  '@fontsource-variable/geist': 5.3.1
   '@hey-api/openapi-ts': 0.99.0
   '@hono/node-server': 2.1.11
   '@inlang/paraglide-js': 3.2.2

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
-import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, storageKey } from '@kronaut/media';
 import { Decrypter, Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
 import { type RawBuilder, sql } from 'kysely';
@@ -24,7 +24,6 @@ import { type ExportResult, exportArchive } from './backup/export.ts';
 import { type ImportDeps, importArchive } from './backup/import.ts';
 import { type PgLauncher, type PgTools, spawnPgTools } from './backup/pg-tools.ts';
 
-const IMAGE = 'postgres:17-alpine';
 const SYSTEM: Actor = { kind: 'system' };
 const NOW = Temporal.Instant.from('2026-10-23T09:30:00Z');
 const BAD_KEY = `${'cd'.repeat(32)}.png`;
@@ -47,7 +46,7 @@ const dockerLauncher: PgLauncher = (tool, args, dbname) => [
     ...dockerArgs,
     '-e',
     'PGPASSWORD',
-    IMAGE,
+    POSTGRES_IMAGE,
     tool,
     ...args,
     ...(dbname === undefined ? [] : ['--dbname', dockerHost(dbname)]),
@@ -64,7 +63,7 @@ async function psql(url: string, command: string): Promise<void> {
       ...dockerArgs,
       '-e',
       'PGPASSWORD',
-      IMAGE,
+      POSTGRES_IMAGE,
       'psql',
       dockerHost(target.toString()),
       '-c',
@@ -75,7 +74,7 @@ async function psql(url: string, command: string): Promise<void> {
 }
 
 async function dumpToSql(dump: Buffer): Promise<string> {
-  const child = spawn('docker', [...dockerArgs, IMAGE, 'pg_restore', '--file=-'], {
+  const child = spawn('docker', [...dockerArgs, POSTGRES_IMAGE, 'pg_restore', '--file=-'], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
   const chunks: Buffer[] = [];
