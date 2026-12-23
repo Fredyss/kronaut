@@ -110,6 +110,15 @@ describe('the assistant settings page', () => {
     expect(turnOn()).not.toBeNull();
   });
 
+  it.each([
+    ['an owner whose page is out of date', { dataVersion: SHOWN_LIST.dataVersion + 1 }, 'owner'],
+    ['an editor, who may not confirm', {}, 'editor'],
+  ])('only says it is off after the list changed to %s', async (_who, change, role) => {
+    open({ ...ON, on: false, ...change }, role);
+    expect((await screen.findByRole('status')).textContent).toBe(en.settings_assistant_off({}));
+    expect(turnOn()).toBeNull();
+  });
+
   it('says that the operator has to set it up, and still lets an old opt-in be taken back', async () => {
     open({ ...ON, configured: false, on: false });
     expect((await screen.findByRole('status')).textContent).toBe(

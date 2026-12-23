@@ -48,21 +48,31 @@ ALTER TABLE access_grants ADD CONSTRAINT ck_access_grants_assistant_scopes
   CHECK (kind <> 'internal_ai' OR scopes = ARRAY['posts:draft']::text[]) NOT VALID;
 ALTER TABLE access_grants VALIDATE CONSTRAINT ck_access_grants_assistant_scopes;
 
+-- Asks for a grant that may hold a token rather than for the assistant's: a grant that this
+-- statement or another transaction is still inserting isn't visible here, and would slip through.
 CREATE FUNCTION trg_grant_token_kind_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.access_grants g
-              WHERE g.workspace_id = NEW.workspace_id AND g.id = NEW.grant_id AND g.kind = 'internal_ai') THEN
-    RAISE EXCEPTION 'the assistant''s grant takes no token' USING ERRCODE = 'KR006';
+  PERFORM 1 FROM public.access_grants g
+    WHERE g.workspace_id = NEW.workspace_id AND g.id = NEW.grant_id AND g.kind <> 'internal_ai'
+    FOR KEY SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'a token needs an existing grant other than the assistant''s' USING ERRCODE = 'KR006';
   END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER trg_grant_token_kind_guard BEFORE INSERT OR UPDATE OF workspace_id, grant_id ON grant_tokens
   FOR EACH ROW EXECUTE FUNCTION trg_grant_token_kind_guard();
 
--- Otherwise a key that already holds a token could become the assistant's grant.
-CREATE FUNCTION trg_access_grant_kind_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+-- Otherwise a key that already holds a token could become the assistant's grant, or hand it its id.
+CREATE FUNCTION trg_access_grant_identity_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  RAISE EXCEPTION 'the kind of a grant never changes' USING ERRCODE = 'KR005';
+  IF (NEW.workspace_id, NEW.id, NEW.kind) IS DISTINCT FROM (OLD.workspace_id, OLD.id, OLD.kind) THEN
+    RAISE EXCEPTION 'the workspace, id and kind of a grant never change' USING ERRCODE = 'KR005';
+  END IF;
+  IF OLD.kind = 'internal_ai' AND OLD.revoked_at IS NOT NULL AND NEW.revoked_at IS NULL THEN
+    RAISE EXCEPTION 'a revoked grant of the assistant stays revoked' USING ERRCODE = 'KR005';
+  END IF;
+  RETURN NEW;
 END $$;
-CREATE TRIGGER trg_access_grant_kind_guard BEFORE UPDATE OF kind ON access_grants
-  FOR EACH ROW WHEN (NEW.kind IS DISTINCT FROM OLD.kind) EXECUTE FUNCTION trg_access_grant_kind_guard();
+CREATE TRIGGER trg_access_grant_identity_guard BEFORE UPDATE OF workspace_id, id, kind, revoked_at ON access_grants
+  FOR EACH ROW EXECUTE FUNCTION trg_access_grant_identity_guard();

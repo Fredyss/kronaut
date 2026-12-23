@@ -167,7 +167,7 @@
   - **Opt-in:** it names the AI company and the version of the list of data kinds (`actors/assistant/data-list.ts`). When either changes in the code, every older opt-in stops counting until someone confirms again. The settings page sends the company and version its own labels describe, and the server answers 409 when they aren't the current ones, so nobody agrees to a list they didn't see. Turning it on and off writes `assistant.enabled` and `assistant.disabled` with the company and version.
   - **Access:** both routes take a session only, never an API key or an agent.
   - **Key:** it comes from the environment or a secret file like the SMTP password, and is never returned, stored in the database or logged.
-  - **Grant:** the database holds an `internal_ai` grant to exactly `posts:draft`, and refuses it a token and a standing approval.
+  - **Grant:** the database holds an `internal_ai` grant to exactly `posts:draft`, and refuses it a token and a standing approval. Once revoked, it stays revoked. No grant can change its kind or id, so a key that has a token can't become the assistant's grant.
 
 ## Also
 

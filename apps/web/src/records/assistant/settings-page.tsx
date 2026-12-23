@@ -13,15 +13,15 @@ interface StatusProps {
   readonly status: AssistantStatus;
 }
 
-function StatusLine({ status }: StatusProps) {
+function StatusLine({ status, mayConfirm }: StatusProps & { readonly mayConfirm: boolean }) {
   const format = useFormat(null);
   const when = status.enabledAt === null ? '' : format(status.enabledAt);
   const text = () => {
     if (!status.configured) return settingsText.settings_assistant_not_configured();
     if (status.on) return settingsText.settings_assistant_on_since({ when });
-    return status.enabledAt === null
-      ? settingsText.settings_assistant_off()
-      : settingsText.settings_assistant_changed({ when });
+    return status.enabledAt !== null && mayConfirm && describesList(status)
+      ? settingsText.settings_assistant_changed({ when })
+      : settingsText.settings_assistant_off();
   };
   return (
     <p role="status" className="text-sm">
@@ -126,7 +126,7 @@ function AssistantSettings({ workspaceId, role }: { workspaceId: string; role: s
   }
   return (
     <>
-      <StatusLine status={status.data} />
+      <StatusLine status={status.data} mayConfirm={isManager(role)} />
       {describesList(status.data) ? (
         <>
           <SentList status={status.data} />
