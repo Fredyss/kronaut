@@ -217,7 +217,9 @@ function codeRefusal(result: Exclude<CodeResult, { kind: 'signed_in' }>): HttpEr
 
 function bindLoginCode(deps: AuthDeps) {
   return bindRoute(loginCodeRoute, async ({ body }, ctx) => {
-    const verified = verifyToken(CHALLENGE, deps.keys.challenge, body.challenge, ctx.now);
+    const verify = (now: Temporal.Instant) =>
+      verifyToken(CHALLENGE, deps.keys.challenge, body.challenge, now);
+    const verified = verify(ctx.now);
     if (verified === null) throw codeRefusal({ kind: 'stale' });
     const { userId, binding } = verified;
     const typed: TypedCode = { kind: body.method, code: body.code };
@@ -225,11 +227,13 @@ function bindLoginCode(deps: AuthDeps) {
       { kind: 'user', id: userId },
       async (trx): Promise<CodeResult> => {
         const account = await lockAccount(trx, userId);
+        const locked = underLock(deps, ctx);
         if (account === null || account.seed === null) return { kind: 'stale' };
+        if (verify(locked.now) === null) return { kind: 'stale' };
         if (!constantTimeEqual(await accountBinding(trx, account), binding)) {
           return { kind: 'stale' };
         }
-        return await judgeCode(trx, deps, underLock(deps, ctx), { account, typed });
+        return await judgeCode(trx, deps, locked, { account, typed });
       },
     );
     if (result.kind !== 'signed_in') throw codeRefusal(result);

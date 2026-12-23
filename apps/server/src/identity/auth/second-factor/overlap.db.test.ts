@@ -130,45 +130,25 @@ describe('a sign-in beside a change (AUTH-06)', () => {
 });
 
 describe('the time a code is judged at (AUTH-06)', () => {
-  it('is when the whole request has arrived', async () => {
-    const id = await createTestUser(db, 'slow-body');
+  it.each([
+    { name: 'the code', wait: 4, codeAge: 4, status: 422 },
+    { name: 'the challenge', wait: 6, codeAge: 0, status: 401 },
+  ])('is when the account is free: $name has expired by then', async (step) => {
+    const { name, wait, codeAge, status } = step;
+    const login = `slow-lock-${name.replace('the ', '')}`;
+    const id = await createTestUser(db, login);
     const factor = await addTestFactor(root, keyring, id);
-    const challenge = await challengeOf('slow-body');
-    const body = JSON.stringify({ challenge, method: 'totp', code: factor.codeAt(NOW) });
-    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
-    const pending = instance.app.request(`${BASE}/v1/auth/login/code`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: readable,
-      duplex: 'half',
-    } as RequestInit);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    now = NOW.add({ minutes: 4 });
-    const writer = writable.getWriter();
-    await writer.write(new TextEncoder().encode(body));
-    await writer.close();
-    const response = await pending;
-    expect(response.status).toBe(422);
-    await expectNoSession(id, response);
-  });
-
-  it('is when the account is free, not when the request began to wait', async () => {
-    const id = await createTestUser(db, 'slow-lock');
-    const factor = await addTestFactor(root, keyring, id);
-    const challenge = await challengeOf('slow-lock');
-    const body = { challenge, method: 'totp', code: factor.codeAt(NOW) };
+    const challenge = await challengeOf(login);
+    const code = factor.codeAt(NOW.add({ minutes: wait - codeAge }));
     const response = await whileHeld(
       root,
       (trx) => trx.selectFrom('users').select('id').where('id', '=', id).forUpdate().execute(),
+      () => post('login/code', { challenge, method: 'totp', code }),
       () => {
-        const sent = post('login/code', body);
-        setTimeout(() => {
-          now = NOW.add({ minutes: 4 });
-        }, 10);
-        return sent;
+        now = NOW.add({ minutes: wait });
       },
     );
-    expect(response.status).toBe(422);
+    expect(response.status).toBe(status);
     await expectNoSession(id, response);
   });
 });

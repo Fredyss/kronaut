@@ -238,30 +238,35 @@ describe('confirming in an open session with a second factor (AUTH-06)', () => {
     expect((await codeCounts(owner, id)).totp_failures).toBe(0);
   });
 
-  it('stamps a refused attempt with the time it was judged', async () => {
-    const who = await person('stamped');
-    const later = now.add({ minutes: 1 });
-    const response = await whileHeld(
-      owner,
-      async (trx) => {
-        await trx.selectFrom('users').select('id').where('id', '=', who.id).forUpdate().execute();
-        setTimeout(() => {
+  it.each([
+    { route: 'reauthenticate', status: 401, attempt: confirm },
+    { route: 'password/change', status: 422, attempt: changePassword },
+  ])(
+    'stamps an attempt $route refused with the time it was judged',
+    async ({ route, status, attempt }) => {
+      const who = await person(`stamped-${route.length}`);
+      const later = now.add({ minutes: 1 });
+      const response = await whileHeld(
+        owner,
+        (trx) =>
+          trx.selectFrom('users').select('id').where('id', '=', who.id).forUpdate().execute(),
+        () => attempt(who, wrongCode(who)),
+        () => {
           now = later;
-        }, 20);
-      },
-      () => confirm(who, wrongCode(who)),
-    );
-    expect(response.status).toBe(401);
-    const stamps = await owner.withActor(SYSTEM, (trx) =>
-      trx
-        .selectFrom('security_events')
-        .select('occurred_at')
-        .where('user_id', '=', who.id)
-        .where('kind', '=', 'auth.reauth_failed')
-        .execute(),
-    );
-    expect(stamps).toEqual([{ occurred_at: new Date(later.epochMilliseconds) }]);
-  });
+        },
+      );
+      expect(response.status).toBe(status);
+      const stamps = await owner.withActor(SYSTEM, (trx) =>
+        trx
+          .selectFrom('security_events')
+          .select('occurred_at')
+          .where('user_id', '=', who.id)
+          .where('kind', '=', 'auth.reauth_failed')
+          .execute(),
+      );
+      expect(stamps).toEqual([{ occurred_at: new Date(later.epochMilliseconds) }]);
+    },
+  );
 
   it('waits while the operator holds the row of the account', async () => {
     const who = await person('held');
