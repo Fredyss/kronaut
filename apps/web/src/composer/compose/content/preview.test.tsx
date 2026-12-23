@@ -194,6 +194,28 @@ describe('composer previews', () => {
     expect(shown()).toBeNull();
   });
 
+  it('shows the first comment only under a channel that posts one', async () => {
+    const comment = { text: IG_TEXT };
+    const withComment = CHANNELS.map((c) =>
+      c.id === 'acct_li' ? { ...c, postTypes: c.postTypes.map((t) => ({ ...t, comment })) } : c,
+    );
+    mount((call) =>
+      call.path.endsWith('/channels') ? Response.json({ items: withComment }) : undefined,
+    );
+    await select('Ada on LinkedIn', 'Ada on Bluesky');
+    write(paragraph('Main'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add first comment' }));
+    fireEvent.change(await screen.findByLabelText('First comment'), {
+      target: { value: JSON.stringify(paragraph('The link')) },
+    });
+    const shown = () => screen.queryByText('The link', { selector: 'li p' });
+    await card('Ada on Bluesky');
+    expect(shown()).toBeNull();
+    switchTo('Ada on LinkedIn (LinkedIn)');
+    await card('Ada on LinkedIn');
+    expect(shown()?.closest('li')?.textContent).toContain('First commentThe link');
+  });
+
   it('crops the first Instagram image to the allowed aspect range', async () => {
     start();
     await screen.findByLabelText('Text');

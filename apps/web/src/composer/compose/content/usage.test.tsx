@@ -43,6 +43,7 @@ describe('near the text limit', () => {
     await start(length);
     expect(await screen.findByText(`Bluesky ${length}/300`)).toBeDefined();
     expect(warning()).toBe('Close to the text limit for Bluesky.');
+    expect(screen.getByText(`Bluesky ${length}/300`).className).toContain('amber');
     expect(screen.getByText('Mastodon', { exact: false, selector: 'li' }).className).not.toContain(
       'amber',
     );

@@ -100,6 +100,8 @@ describe('a customized copy and the shared content', () => {
   it('counts a reply added to the shared content as a change', async () => {
     await customized();
     fireEvent.click(screen.getByRole('button', { name: 'Add reply' }));
+    await screen.findByLabelText('Reply 1');
+    expect(screen.queryByText(UNCHANGED)).toBeNull();
     await write('More', 'Reply 1');
     expect(screen.getByText(UNCHANGED)).toBeDefined();
   });

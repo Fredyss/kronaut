@@ -6,7 +6,7 @@ import { ProviderIcon } from '../../../base/providers/icon.tsx';
 const NEAR_RATIO = 0.9;
 const NEAR = 'text-amber-700 dark:text-amber-400';
 
-export interface UsageEntry {
+interface UsageEntry {
   readonly key: string;
   readonly provider: string;
   readonly label: string;

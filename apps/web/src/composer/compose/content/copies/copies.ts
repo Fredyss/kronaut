@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { docText } from '../../../../records/posts/doc.ts';
+import { docText, isBlank } from '../../../../records/posts/doc.ts';
 import { type Content, type Contents, effective } from '../contents.ts';
 
 function fingerprint({ doc, images, video, replies, comment }: Content): string {
@@ -7,14 +7,14 @@ function fingerprint({ doc, images, video, replies, comment }: Content): string 
     docText(doc),
     images.map(({ id, altText }) => [id, altText]),
     video === null ? null : [video.id, video.altText],
-    replies.map((reply) => docText(reply.doc)),
-    comment === null ? null : docText(comment.doc),
+    replies.filter(({ doc: reply }) => !isBlank(reply)).map((reply) => docText(reply.doc)),
+    comment === null || isBlank(comment.doc) ? null : docText(comment.doc),
   ]);
 }
 
-export type SeenBases = ReadonlyMap<string, Content>;
+type SeenBases = ReadonlyMap<string, Content>;
 
-export function isBehind(contents: Contents, channelId: string, seen: Content): boolean {
+function isBehind(contents: Contents, channelId: string, seen: Content): boolean {
   if (!contents.customized.has(channelId)) return false;
   const base = fingerprint(contents.base);
   return base !== fingerprint(seen) && base !== fingerprint(effective(contents, channelId));
