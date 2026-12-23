@@ -114,13 +114,33 @@ async function reset({ id }: Person, password = CANARY): Promise<number> {
   return response.status;
 }
 
-async function work(using: Mailer | null = mailer): Promise<void> {
-  await runOnce({
-    connectionString: test.appUrl,
-    logger: jobLogger(logger),
-    noHandleSignals: true,
-    taskList: { [JOBS.securityNotice]: securityNoticeTask({ db, mailer: using, logger }) },
+async function settled(): Promise<{ due: boolean }> {
+  return await vi.waitFor(async () => {
+    const [state] = await asOwner(sql<{ locked: boolean; due: boolean }>`
+      select exists (select from graphile_worker._private_jobs where locked_at is not null)
+          or exists (select from graphile_worker._private_job_queues where locked_at is not null)
+             as locked,
+             exists (select from graphile_worker._private_jobs
+                      where run_at <= now() and attempts < max_attempts) as due
+    `);
+    if (state === undefined || state.locked) throw new Error('the job queue is still locked');
+    return state;
   });
+}
+
+async function work(using: Mailer | null = mailer): Promise<void> {
+  const taskList = { [JOBS.securityNotice]: securityNoticeTask({ db, mailer: using, logger }) };
+  let due = true;
+  // runOnce returns before graphile-worker has written the job's end and freed its queue
+  while (due) {
+    await runOnce({
+      connectionString: test.appUrl,
+      logger: jobLogger(logger),
+      noHandleSignals: true,
+      taskList,
+    });
+    ({ due } = await settled());
+  }
 }
 
 function notice(who: Person, ageHours = 0): SecurityNoticeJob {
@@ -240,12 +260,9 @@ describe('what becomes of a notice (AUTH-05)', () => {
     await enqueue(notice(who));
     results = ['transient'];
     await work();
-    // runOnce returns before graphile-worker's un-awaited failJob has written last_error
-    await vi.waitFor(async () => {
-      const [job] = await queued();
-      expect(job).toMatchObject({ attempts: 1, max_attempts: 10 });
-      expect(job?.last_error).toContain('waiting for a retry');
-    });
+    const [job] = await queued();
+    expect(job).toMatchObject({ attempts: 1, max_attempts: 10 });
+    expect(job?.last_error).toContain('waiting for a retry');
     await makeDue();
     await work();
     expect(sent).toHaveLength(2);
@@ -356,11 +373,8 @@ describe('what a notice gives away (SEC-01)', () => {
     expect(Object.keys(job?.payload ?? {}).sort()).toEqual(['notice', 'queuedAt', 'userId']);
     results = ['transient'];
     await work();
-    const failed = await vi.waitFor(async () => {
-      const rows = await queued();
-      expect(rows[0]?.last_error).toContain('waiting for a retry');
-      return rows;
-    });
+    const failed = await queued();
+    expect(failed[0]?.last_error).toContain('waiting for a retry');
     const seen = `${JSON.stringify([job, failed])}${lines.join('')}`;
     expect(lines.length).toBeGreaterThan(0);
     for (const secret of [PASSWORD, CANARY, who.email]) expect(seen).not.toContain(secret);
