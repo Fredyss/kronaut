@@ -141,6 +141,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Channels_Youtube_TermsInputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} Compose_Add_To_QueueInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
@@ -153,6 +154,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Issue_Reply_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Limit_ChannelInputs */
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
@@ -161,6 +163,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_PublishingInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Queue_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown>, tz: NonNullable<unknown> }} Compose_Queue_NextInputs */
+/** @typedef {{ position: NonNullable<unknown>, channels: NonNullable<unknown> }} Compose_Reply_NearInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_LongInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_Many_LinksInputs */
 /** @typedef {{}} Compose_Request_ApprovalInputs */
@@ -2644,6 +2647,21 @@ export const compose_add_to_queue = /** @type {((inputs?: Compose_Add_To_QueueIn
 /**
 * | output |
 * | --- |
+* | "The first comment is close to the text limit for {channels}." |
+*
+* @param {Compose_Comment_NearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_comment_near = /** @type {((inputs: Compose_Comment_NearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Comment_NearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_comment_near(inputs)
+	if (locale === "cs") return __cs.compose_comment_near(inputs)
+	return __en.compose_comment_near(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The first comment is too long for {channel} ({count}/{max})" |
 *
 * @param {Compose_Comment_Too_LongInputs} inputs
@@ -2824,6 +2842,21 @@ export const compose_limit_forbidden = /** @type {((inputs: Compose_Limit_Forbid
 /**
 * | output |
 * | --- |
+* | "Close to the text limit for {channels}." |
+*
+* @param {Compose_Limit_NearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_limit_near = /** @type {((inputs: Compose_Limit_NearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Limit_NearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_limit_near(inputs)
+	if (locale === "cs") return __cs.compose_limit_near(inputs)
+	return __en.compose_limit_near(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Too long for {channel} ({count}/{max})" |
 *
 * @param {Compose_Limit_Too_LongInputs} inputs
@@ -2941,6 +2974,21 @@ export const compose_queue_next = /** @type {((inputs: Compose_Queue_NextInputs,
 	if (locale === "sk") return __sk.compose_queue_next(inputs)
 	if (locale === "cs") return __cs.compose_queue_next(inputs)
 	return __en.compose_queue_next(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Reply {position} is close to the text limit for {channels}." |
+*
+* @param {Compose_Reply_NearInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_reply_near = /** @type {((inputs: Compose_Reply_NearInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Reply_NearInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_reply_near(inputs)
+	if (locale === "cs") return __cs.compose_reply_near(inputs)
+	return __en.compose_reply_near(inputs)
 });
 /**
 * | output |
