@@ -80,7 +80,12 @@ function resolve(authority: string): string | null {
 }
 
 function clean(host: string): string {
-  return host.replace(IGNORED, '').toLowerCase().replace(/\.$/, '').slice(0, TYPED_MAX);
+  return host
+    .replace(IGNORED, '')
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .slice(0, TYPED_MAX)
+    .toWellFormed();
 }
 
 function trimSentence(text: string): string {

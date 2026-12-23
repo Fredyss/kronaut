@@ -148,6 +148,15 @@ describe('warnings on an approval request', () => {
     });
   });
 
+  it('never block the first of two approvals, even for a host cut inside an emoji', async () => {
+    await setPolicy({ mode: 'required', required_approvals: 2, allow_self_approval: false });
+    const post = await sent(withText(`https://${'a'.repeat(252)}😀`));
+    const after = await decided(await openRequestOf(post), 'approve', approver.auth);
+    await setPolicy({ mode: 'required', required_approvals: 1, allow_self_approval: false });
+    expect(after.state).toBe('open');
+    expect(after.warnings?.links).toHaveLength(1);
+  });
+
   it('never block the approval, and end with the request', async () => {
     const request = await openRequestOf(await sent(withText('https://bank.sk@evil.example')));
     expect(request.warnings?.links[0]?.reasons).toEqual(['credentials']);

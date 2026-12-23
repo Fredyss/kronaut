@@ -271,6 +271,11 @@ describe('links beside other text', () => {
 });
 
 describe('hostile text', () => {
+  it('never cuts a long host in the middle of a character', () => {
+    const [link] = links(`https://${'a'.repeat(252)}😀`);
+    expect([link?.host.isWellFormed(), link?.typed?.isWellFormed() ?? true]).toEqual([true, true]);
+  });
+
   const LENGTH = 60_000;
   it.each([
     ['closers after a bare host', `evil.com/${')'.repeat(LENGTH)}`],
