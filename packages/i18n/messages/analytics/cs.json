@@ -48,5 +48,44 @@
   "stats_top_title": "Nejúspěšnější příspěvky",
   "stats_post": "Příspěvek",
   "stats_published_at": "Zveřejněno",
-  "stats_open_post": "Otevřít příspěvek"
+  "stats_open_post": "Otevřít příspěvek",
+  "stats_empty_filtered": "V tomto období těmto filtrům nic neodpovídá.",
+  "stats_channel_filter": "Filtrovat podle kanálu",
+  "stats_channel_filter_all": "Všechny kanály",
+  "stats_channel_filter_gone": "Vybraný kanál",
+  "stats_type_filter": "Filtrovat podle typu příspěvku",
+  "stats_type_filter_all": "Všechny typy příspěvků",
+  "stats_type": [
+    {
+      "declarations": ["input type"],
+      "selectors": ["type"],
+      "match": {
+        "type=post": "Příspěvek",
+        "type=image": "Obrázek",
+        "type=carousel": "Karusel",
+        "type=reel": "Reel",
+        "type=video": "Video",
+        "type=pin": "Pin",
+        "type=message": "Zpráva",
+        "type=media": "Zpráva s médii",
+        "type=*": "{type}"
+      }
+    }
+  ],
+  "stats_trend_title": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=week": "Výsledky podle týdne zveřejnění",
+        "unit=*": "Výsledky podle dne zveřejnění"
+      }
+    }
+  ],
+  "stats_trend_note": "Každý sloupec sčítá nejnovější čísla toho, co se tehdy zveřejnilo. Novějším příspěvkům čísla ještě rostou: Kronaut je načítá nejvýše 30 dní.",
+  "stats_trend_gap": "Něco se zveřejnilo, ale žádná síť toto číslo neuvedla.",
+  "stats_trend_none": "Toto číslo v daném období neuvedla žádná síť.",
+  "stats_trend_nothing": "Nic se nezveřejnilo",
+  "stats_trend_span": "{from} – {to}",
+  "stats_trend_when": "Datum zveřejnění"
 }

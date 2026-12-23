@@ -44,5 +44,44 @@
   "stats_top_title": "Top posts",
   "stats_post": "Post",
   "stats_published_at": "Published at",
-  "stats_open_post": "Open the post"
+  "stats_open_post": "Open the post",
+  "stats_empty_filtered": "Nothing matches these filters in this period.",
+  "stats_channel_filter": "Filter by channel",
+  "stats_channel_filter_all": "All channels",
+  "stats_channel_filter_gone": "Selected channel",
+  "stats_type_filter": "Filter by post type",
+  "stats_type_filter_all": "All post types",
+  "stats_type": [
+    {
+      "declarations": ["input type"],
+      "selectors": ["type"],
+      "match": {
+        "type=post": "Post",
+        "type=image": "Image",
+        "type=carousel": "Carousel",
+        "type=reel": "Reel",
+        "type=video": "Video",
+        "type=pin": "Pin",
+        "type=message": "Message",
+        "type=media": "Message with media",
+        "type=*": "{type}"
+      }
+    }
+  ],
+  "stats_trend_title": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=week": "Results by publish week",
+        "unit=*": "Results by publish day"
+      }
+    }
+  ],
+  "stats_trend_note": "Each bar adds up the latest numbers of what was published then. Newer posts are still growing: Kronaut reads their numbers for up to 30 days.",
+  "stats_trend_gap": "Something was published, but no network reported this number.",
+  "stats_trend_none": "No network reported this number in this period.",
+  "stats_trend_nothing": "Nothing published",
+  "stats_trend_span": "{from} – {to}",
+  "stats_trend_when": "Published on"
 }

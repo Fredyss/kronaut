@@ -1,5 +1,5 @@
 import { analyticsSummary, type Client } from '@kronaut/sdk';
-import { cn, Select } from '@kronaut/ui';
+import { cn } from '@kronaut/ui';
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { Temporal } from 'temporal-polyfill';
@@ -10,15 +10,15 @@ import { m } from '../../base/locale/i18n.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m as text } from '../../i18n/analytics.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
-import { BrandFilter } from '../../records/brands/brand-filter.tsx';
 import { channelsQuery } from '../../records/channels/queries.ts';
-import { GroupFilter } from '../../records/groups/group-filter.tsx';
 import { ChannelTable } from './channel-table.tsx';
 import { DayChart } from './day-chart.tsx';
 import { dailyCounts, rangeOf, type Summary } from './derive.ts';
+import { type FilterPatch, Filters } from './filters.tsx';
 import { Kpis } from './kpis.tsx';
-import { type AnalyticsSearch, analyticsSearch, DEFAULT_RANGE, RANGE_DAYS } from './search.ts';
+import { analyticsSearch, DEFAULT_RANGE, isFiltered } from './search.ts';
 import { TopPosts } from './top-posts.tsx';
+import { Trend } from './trend.tsx';
 
 const route = getRouteApi('/app/analytics');
 
@@ -27,6 +27,8 @@ interface SummaryQuery {
   readonly to: string;
   readonly brand?: string;
   readonly group?: string;
+  readonly channel?: string;
+  readonly publishType?: string;
 }
 
 function summaryQuery(client: Client, workspaceId: string, query: SummaryQuery) {
@@ -36,13 +38,13 @@ function summaryQuery(client: Client, workspaceId: string, query: SummaryQuery) 
   });
 }
 
-function Report({
-  summary,
-  workspaceId,
-}: {
+interface ReportProps {
   readonly summary: Summary;
   readonly workspaceId: string;
-}) {
+  readonly filtered: boolean;
+}
+
+function Report({ summary, workspaceId, filtered }: ReportProps) {
   const client = useApiClient();
   const channels = useQuery(channelsQuery(client, workspaceId)).data ?? [];
   const known = new Map(channels.map((channel) => [channel.id, channel.displayName]));
@@ -53,11 +55,16 @@ function Report({
     ]),
   );
   if (summary.totals.destinations === 0 && summary.channels.length === 0) {
-    return <p className="text-muted-foreground">{text.stats_empty()}</p>;
+    return (
+      <p className="text-muted-foreground">
+        {filtered ? text.stats_empty_filtered() : text.stats_empty()}
+      </p>
+    );
   }
   return (
     <>
       <Kpis summary={summary} />
+      <Trend summary={summary} />
       <DayChart counts={dailyCounts(summary)} />
       <ChannelTable channels={summary.channels} names={names} />
       <TopPosts posts={summary.topPosts} names={names} />
@@ -77,6 +84,8 @@ export function AnalyticsPage() {
     ...range,
     ...(search.brand === undefined ? {} : { brand: search.brand }),
     ...(search.group === undefined ? {} : { group: search.group }),
+    ...(search.channel === undefined ? {} : { channel: search.channel }),
+    ...(search.type === undefined ? {} : { publishType: search.type }),
   };
   const allowed = workspace !== undefined && ANALYTICS_ROLES.has(workspace.role);
   const summary = useQuery({
@@ -84,7 +93,7 @@ export function AnalyticsPage() {
     enabled: allowed,
     placeholderData: keepPreviousData,
   });
-  const choose = (patch: Partial<Record<keyof AnalyticsSearch, string | undefined>>) =>
+  const choose = (patch: FilterPatch) =>
     void navigate({ to: '/analytics', search: (prev) => analyticsSearch({ ...prev, ...patch }) });
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
@@ -97,27 +106,7 @@ export function AnalyticsPage() {
         </div>
         {workspace === undefined || !allowed ? null : (
           <div className="flex flex-wrap items-center gap-2">
-            <Select
-              aria-label={text.stats_range_label()}
-              value={String(days)}
-              onChange={(event) => choose({ days: event.currentTarget.value })}
-            >
-              {RANGE_DAYS.map((option) => (
-                <option key={option} value={option}>
-                  {text.stats_range_days({ count: option })}
-                </option>
-              ))}
-            </Select>
-            <BrandFilter
-              workspaceId={workspace.id}
-              brand={search.brand}
-              onChange={(brand) => choose({ brand })}
-            />
-            <GroupFilter
-              workspaceId={workspace.id}
-              group={search.group}
-              onChange={(group) => choose({ group })}
-            />
+            <Filters workspaceId={workspace.id} search={search} onChange={choose} />
             <span
               aria-hidden="true"
               className={cn(
@@ -133,7 +122,12 @@ export function AnalyticsPage() {
           </div>
         )}
       </header>
-      <Body workspace={workspace} allowed={allowed} summary={summary} />
+      <Body
+        workspace={workspace}
+        allowed={allowed}
+        filtered={isFiltered(search)}
+        summary={summary}
+      />
     </section>
   );
 }
@@ -141,6 +135,7 @@ export function AnalyticsPage() {
 interface BodyProps {
   readonly workspace: { readonly id: string } | undefined;
   readonly allowed: boolean;
+  readonly filtered: boolean;
   readonly summary: {
     readonly data: Summary | undefined;
     readonly isError: boolean;
@@ -148,7 +143,7 @@ interface BodyProps {
   };
 }
 
-function Body({ workspace, allowed, summary }: BodyProps) {
+function Body({ workspace, allowed, filtered, summary }: BodyProps) {
   if (workspace !== undefined && !allowed) {
     return <p className="text-muted-foreground">{text.stats_no_access()}</p>;
   }
@@ -168,7 +163,7 @@ function Body({ workspace, allowed, summary }: BodyProps) {
         aria-busy={stale}
         className={cn('flex flex-col gap-6 transition-opacity', stale && 'opacity-50')}
       >
-        <Report summary={summary.data} workspaceId={workspace.id} />
+        <Report summary={summary.data} workspaceId={workspace.id} filtered={filtered} />
       </div>
     </>
   );
