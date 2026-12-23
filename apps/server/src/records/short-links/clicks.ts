@@ -16,7 +16,7 @@ import type { Shortener } from './shortener.ts';
 import { loadShortener } from './store.ts';
 
 const TASK = 'short_link_clicks';
-const LINKS_PER_RUN = 40;
+const LINKS_PER_RUN = 30;
 const WORKSPACE_BUDGET_MS = 60_000;
 const PAUSE_HOURS = 1;
 const SYSTEM: Actor = { kind: 'system' };
@@ -28,20 +28,20 @@ export interface ClickDeps extends OpenDeps {
   readonly budgetMs?: number;
 }
 
-type Counts = Record<'read' | 'refused' | 'stopped' | 'failed', number>;
+type Counts = Record<'read' | 'postponed' | 'stopped' | 'failed', number>;
 
 interface FailurePlan {
   readonly stops: boolean;
   readonly linkHours: number;
 }
 
-// The failing link waits longer than the rest, so one link the shortener always rejects can't keep stopping the others.
+// A failure that may be one link's own never stops the run, and where a run does stop the failing link waits longest, so links that always fail can't keep the others unread.
 const FAILURES: Readonly<Record<ShortenerError, FailurePlan>> = {
   unauthorized: { stops: true, linkHours: 24 },
   url_blocked: { stops: true, linkHours: 24 },
   rate_limited: { stops: true, linkHours: 2 },
-  unavailable: { stops: true, linkHours: 2 },
-  timed_out: { stops: true, linkHours: 2 },
+  unavailable: { stops: false, linkHours: 6 },
+  timed_out: { stops: false, linkHours: 6 },
   refused: { stops: false, linkHours: 24 },
   conflict: { stops: false, linkHours: 24 },
   invalid_response: { stops: false, linkHours: 24 },
@@ -95,7 +95,7 @@ async function readLinks(
     const { stops, linkHours } = FAILURES[result.kind];
     await write(visit, (trx, scope) => deferLink(trx, scope, link, linkHours));
     if (stops) return await stop(visit, result.kind);
-    visit.counts.refused++;
+    visit.counts.postponed++;
   }
 }
 
@@ -115,6 +115,6 @@ async function visitWorkspace(deps: ClickDeps, counts: Counts, workspaceId: stri
 }
 
 export async function pullClicks(deps: ClickDeps): Promise<string> {
-  const counts: Counts = { read: 0, refused: 0, stopped: 0, failed: 0 };
+  const counts: Counts = { read: 0, postponed: 0, stopped: 0, failed: 0 };
   return await sweepCron(deps, TASK, counts, (id) => visitWorkspace(deps, counts, id));
 }

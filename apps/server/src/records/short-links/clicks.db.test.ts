@@ -1,5 +1,6 @@
 import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { EgressError } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
@@ -156,7 +157,7 @@ describe('the click count job', () => {
     await setLink('gone', { clicks_due_at: date(at.subtract({ hours: 2 })) });
     await setLink('kept', { clicks_due_at: date(at.subtract({ hours: 2 })) });
     server.reply({ status: 404 }, counted('kept', 9));
-    expect(await pull(at)).toMatchObject({ read: 1, refused: 1, stopped: 0 });
+    expect(await pull(at)).toMatchObject({ read: 1, postponed: 1, stopped: 0 });
     expect(await linkRow('gone')).toEqual({
       clicks: null,
       readAt: null,
@@ -168,7 +169,6 @@ describe('the click count job', () => {
   it.each([
     [401, 'unauthorized', 24],
     [429, 'rate_limited', 2],
-    [503, 'unavailable', 2],
   ])(
     'pauses every link after a %i, the failing one longest, and keeps the count',
     async (status, reason, hours) => {
@@ -196,6 +196,35 @@ describe('the click count job', () => {
       });
       expect(logs.join('')).toContain(reason);
       expect(logs.join('')).not.toContain(KEY);
+    },
+  );
+
+  it.each([
+    ['answers 503 for', { status: 503 }],
+    ['is too slow for', { error: new EgressError('timeout', 'slow') }],
+  ] as const)(
+    'keeps reading the other links while the shortener %s several older ones',
+    async (_name, failure) => {
+      const target = await publishOne('clicks-broken');
+      const start = hoursAfter(target, 1);
+      await connectDub();
+      const broken = ['b1', 'b2', 'b3', 'b4'];
+      await addLinks(target, ...broken, 'fine');
+      for (const id of broken) {
+        await setLink(id, { clicks_due_at: date(start.subtract({ hours: 1 })) });
+      }
+      await setLink('fine', { clicks_due_at: date(start) });
+      for (let hour = 0; hour < 13; hour++) {
+        const at = start.add({ hours: hour });
+        if (hour % 6 === 0) server.reply(...broken.map(() => failure));
+        server.reply(counted('fine', hour));
+        expect(await pull(at)).toMatchObject({
+          read: 1,
+          postponed: hour % 6 === 0 ? 4 : 0,
+          stopped: 0,
+        });
+        expect(await linkRow('fine')).toMatchObject({ clicks: String(hour), readAt: date(at) });
+      }
     },
   );
 
