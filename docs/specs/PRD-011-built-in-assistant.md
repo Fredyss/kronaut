@@ -48,7 +48,7 @@ The [Glossary](../../GLOSSARY.md) gains these in slice 1:
 
 The assistant works in a workspace when all of these hold:
 
-1. The operator has set a model key.
+1. The operator has set a model key, and a model is chosen: by the operator, or by the default in the code.
 2. An owner or admin has turned it on under Settings → Assistant.
 3. The company and the data list they said yes to are still the current ones.
 
@@ -60,7 +60,7 @@ The screen names the company (Anthropic), lists every kind of data under [What i
 
 The code holds one constant for the company and one version number for the data list. A yes stores both. A change to either makes every older yes invalid, so the assistant is off there until an owner or admin confirms the new list. Another model of the same company changes nothing.
 
-Without a model key, the settings page says that the operator has to set one, and nothing else in the app mentions the assistant. Turned off, members see no assistant button. Turning it off keeps saved drafts.
+Without a key or a model, the settings page says that the operator has to set it, and nothing else in the app mentions the assistant. Turned off, members see no assistant button. Turning it off keeps saved drafts.
 
 ### Asking for proposals
 
@@ -83,7 +83,7 @@ In the composer, "Rewrite for this network" on a channel's tab sends the post's 
 Text written for one brand must not reach a call for another.
 
 - **Channels:** the server reads each channel's brand itself. Channels of two brands, or with and without a brand, in one request answer 422 `brands_mixed`.
-- **A rewrite** also names the channels that the text is written for now. When any of them belongs to another brand than the target, or only one side has a brand, the server answers 422 `other_brand`. The composer doesn't offer the button then. For the text shared by all channels, those are all chosen channels, so in a post that spans brands the button appears only on a tab with its own text.
+- **A rewrite** also names the channels that the text is written for now. At least one is required. A text for a new post without channels names the target itself. When any of them belongs to another brand than the target, or only one side has a brand, the server answers 422 `other_brand`. The composer doesn't offer the button then. For the text shared by all channels, those are all chosen channels, so in a post that spans brands the button appears only on a tab with its own text.
 - **What a person types or pastes** into the brief is their own choice. The server can't tell where it came from.
 - **Saved texts** belong to the workspace, not to a brand. Only the signature of a chosen channel counts as brand data. Every other saved text is never sent, unless the person put it into the text themselves.
 - **Images** belong to the workspace too. The ones the person picked are sent, and no others.
@@ -111,14 +111,25 @@ This is the data list that the settings screen shows. A change to it is a new ve
 | The brand | name, language, website, approved domains | one brand |
 | Channels | display name, network, text limits, signature | the chosen ones |
 | Free times | the next free queue times of the chosen channels | 30 |
-| Recent posts | text of posts published on that brand's channels, or on the chosen channels when they have no brand | the newest 10, from the last 90 days, each cut at 1,500 characters |
+| Recent posts | published text, as [below](#which-recent-posts) | the newest 10, from the last 90 days, each cut at 1,500 characters |
 | Images | the picked ones, made smaller, without metadata | 4, longest side 1,024 px |
 
 A rewrite sends only the text, the brand and the target channel.
 
-**Never sent:** credentials, another workspace's or brand's data, and members' personal data. That means what Kronaut's own records hold about people: names, addresses, roles, who wrote or approved what, comments and review links. It doesn't mean names that stand in a brief or a post.
+### Which recent posts
 
-Everything passes the asking member's read rights first: a restricted member's request holds only recent posts and times of channels they may see.
+A channel can move to another brand, and one post can go to channels of several brands. So the channel's brand of today doesn't say whose text an old post holds. `post_destinations.brand_id_at_freeze` does: it holds the post's brand when it was scheduled, and is empty when its channels had no common brand.
+
+- **Writing for a brand:** only destinations published with exactly that brand at freeze.
+- **Writing for channels without a brand:** only destinations on the chosen channels with no brand at freeze, and only when the post has a single destination, or the workspace has no brand at all, archived ones included. Otherwise an empty value could also mean "several brands".
+
+The text is the one that was frozen for that destination, not the post's shared text or a later edit.
+
+### What is never sent
+
+Credentials, another workspace's or brand's data, and members' personal data. That means what Kronaut's own records hold about people: names, addresses, roles, who wrote or approved what, comments and review links. It doesn't mean names that stand in a brief or a post.
+
+Everything passes the asking member's read rights first: a restricted member's request holds only recent posts and times of channels they may see. Restricted members can't read the media library, so images from one of them answer 403 `forbidden`, as the media routes do, and the page offers them no images.
 
 ### How the request is built
 
@@ -155,17 +166,33 @@ The operator pays, so the cap is in US dollars, per calendar month in UTC, for t
 - plus 1,369 tokens per image, the vendor's formula for 1,024 × 1,024 px;
 - plus the full `max_tokens` of 12,000, which includes the model's thinking.
 
-It adds that amount to the month's sum in one conditional `UPDATE`, only if the result stays within the cap. Calls running side by side wait on that row, so together they can't pass it. No free room means no call.
+In one transaction it then:
 
-**After the call** the sum is corrected to what the vendor says it used. When the vendor doesn't say, the full amount stays counted. If the vendor ever reports more than the reserved amount, the real number counts and an error is logged.
+1. makes the month's row with a sum of 0 if it doesn't exist (`ON CONFLICT DO NOTHING`), so the first call of a month meets the cap too;
+2. adds the amount in one conditional `UPDATE`, only if the result stays within the cap. Calls side by side wait on that row, so together they can't pass it;
+3. counts the member's runs, now that the row is locked, and gives up if they are over their limit;
+4. inserts the run, with the month it was reserved in.
+
+When any step fails, all of it is rolled back and no call is made.
+
+**After the call** the sum is corrected to what the vendor says it used. The correction goes to the month stored on the run, also when a new month has begun. When the vendor doesn't say, the full amount stays counted. If the vendor ever reports more than the reserved amount, the real number counts and an error is logged.
 
 At the prices of 2026-12-23 the largest possible call reserves about $0.52 on Opus 5.6, $0.26 on Sonnet 5.6 and $0.01 on Haiku 5.5. So the cap may stop calls that much early.
 
 Prices stand in the code per allowed model, each with its source and date. A model without a price can't be configured. When the vendor raises a price, the sum is wrong until an update. That, and a restored backup that forgets later spending, is why the guide tells the operator to set a limit in the vendor's own console too.
 
-**One person can't use up the month in a minute:** at most 3 calls of one member run at once, and 30 an hour. Both answer 429 `rate_limited`.
+**One person can't use up the month in a minute:** in one workspace at most 3 calls of one member run at once, and 30 start within an hour. Both are counted from `assistant_runs`. Both answer 429 `rate_limited`.
 
 ## Every outcome of a call
+
+The asking routes check in this order. Each step ends the request when it fails:
+
+1. the body's schema;
+2. session, role, and the member's scope on every channel named;
+3. the workspace's yes;
+4. the key: a known one is answered from its run ([resend](#every-outcome-of-a-resend)), before any limit, so an answer already paid for is never refused for lack of money;
+5. brands, images and length;
+6. the member's limits and the cap.
 
 A **run** is one call for one brand. It has the member's `Idempotency-Key`, and starts in the same transaction that reserves the money. The model is called outside any transaction.
 
@@ -173,7 +200,7 @@ A **run** is one call for one brand. It has the member's `Idempotency-Key`, and 
 | --- | --- | --- | --- |
 | The body doesn't fit its schema | none | unchanged | 400 `invalid_request` |
 | Not turned on, no key, or a stale yes | none | unchanged | 422 `assistant_off` at `workspace` |
-| `brands_mixed`, `other_brand`, `too_long`, unknown channel or image | none | unchanged | 422 at that field |
+| `brands_mixed`, `other_brand`, `too_long`, unknown channel or image | none | unchanged | 422 at that field; 403 for a channel out of scope, or images from a restricted member |
 | No room under the cap | none | unchanged | 422 `cap_reached` at `workspace` |
 | 3 running, or 30 an hour | none | unchanged | 429 `rate_limited` |
 | A usable answer | `done`, holds the answer | real cost | 200 `proposed` |
@@ -184,8 +211,10 @@ A **run** is one call for one brand. It has the member's `Idempotency-Key`, and 
 | Vendor answers 429, or 529 for overload | `failed` | back to before | 200 `failed`, `busy` |
 | Vendor answers another 4xx | `failed` | back to before | 200 `failed`, `not_working`; an error log |
 | Vendor answers another 5xx | `failed` | full amount stays | 200 `failed`, `busy` |
-| No connection was made | `failed` | back to before | 200 `failed`, `busy` |
-| Connection lost after sending, an unreadable answer, or 90 s passed | `failed` | full amount stays | 200 `failed`, `busy` |
+| Provably nothing was sent: the name didn't resolve, or egress refused the address | `failed` | back to before | 200 `failed`, `busy` |
+| Any other network error, an unreadable answer, an unexpected exception, or 90 s passed | `failed` | full amount stays | 200 `failed`, `busy` |
+| Our own database fails after the vendor answered | stays `running`; counts as `failed` after 10 minutes | full amount stays | 500 `internal` |
+| The assistant was turned off, or the member lost a right, during the call | as the vendor answered | as above | the error of that check |
 | The person closes the page | goes on and ends as above | as above | nobody reads it |
 | The server stops during the call | stays `running`; counts as `failed` after 10 minutes | full amount stays | none |
 
@@ -202,7 +231,9 @@ The page makes one key per brand and brief. It sends the same key again only whe
 | `done`, or `failed` by an outcome above, at most 15 minutes ago | the same answer again, no cost | 409 `idempotency_key_reused` |
 | ended longer ago, or `running` for over 10 minutes | 409 `idempotency_key_reused`; the page starts over with a new key | the same |
 
-"Try again" after an answer that says `failed` is a new key, and a new cost. A resend checks the session, the role and the workspace's yes like a first request. So an answer isn't given out after the assistant was turned off.
+"Try again" after an answer that says `failed` is a new key, and a new cost. Steps 1 to 3 run for a resend too. So no answer is given out after the assistant was turned off, or to a member who lost their role or one of the channels.
+
+The same three checks run once more before a first answer goes out, because 90 seconds may have passed. If one fails, the run still ends and its cost counts, and the page gets that check's error.
 
 Two requests with one new key at the same moment: the unique index lets one run start; the other gets the row for `running`.
 
@@ -213,9 +244,9 @@ A save uses the existing keyed save of the composer. `assistant` is part of the 
 One migration in slice 1, with the next free number. Merging this PRD approves it.
 
 - **`assistant_settings`**, one row per workspace: `company`, `data_version`, `enabled_by_user_id`, `enabled_at`. Turning it off deletes the row; the audit log keeps the history.
-- **`assistant_runs`**: `user_id`, `idempotency_key`, `request_hash`, `state` (`running`, `done`, `failed`), `answer jsonb`, `reserved_micro_usd` and `cost_micro_usd` (`bigint`), `model`, `created_at`, `ended_at`. Unique on `(workspace_id, user_id, idempotency_key)`. It never holds the prompt or the brief.
+- **`assistant_runs`**: `user_id`, `idempotency_key`, `request_hash`, `state` (`running`, `done`, `failed`), `answer jsonb`, `month`, `reserved_micro_usd` and `cost_micro_usd` (`bigint`), `model`, `created_at`, `ended_at`. Unique on `(workspace_id, user_id, idempotency_key)`. It never holds the prompt or the brief.
 - Both have `tenant_isolation` like every tenant table. The app gets `SELECT`, `INSERT`, `UPDATE` and `DELETE`.
-- **`access_grants`:** a CHECK that an `internal_ai` grant has exactly the scope `posts:draft`, added `NOT VALID` and then validated. A partial unique index on `(workspace_id, sponsor_user_id)` for `internal_ai` grants that aren't revoked.
+- **`access_grants`:** a CHECK that an `internal_ai` grant has exactly the scope `posts:draft`, added `NOT VALID` and then validated. No code makes such grants yet; two db tests insert one with `posts:read` (`grants.db.test.ts`, `onboarding.db.test.ts`) and change with it. A partial unique index on `(workspace_id, sponsor_user_id)` for `internal_ai` grants that aren't revoked.
 - **`grant_tokens`:** a trigger refuses a token for an `internal_ai` grant. `standing_approvals` already refuses every grant that isn't an API key (migration 0047).
 - **The month's sum** is a row in `rate_buckets` with the key `app:assistant:<year>-<month>`: `tokens` is the sum in millionths of a dollar and `capacity` the cap when last used, or 0 without one. `blocked_until` is set to the end of the month, only so that the purge of idle rows can't drop it before. This needs no new global table, so ADR-0056 stays as it is.
 
@@ -229,11 +260,11 @@ All under `/v1/workspaces/:workspaceId`, session only.
 
 | Route | Action | Body → answer |
 | --- | --- | --- |
-| `GET /assistant` | `ai:generate` | → `{configured, on, company, dataVersion, enabledAt}`. `on` is true only when all three conditions hold |
-| `PUT /assistant` | `settings:write` | `{on: true, company, dataVersion}` or `{on: false}` → as `GET`. 409 `conflict` when company or version aren't the current ones: the page is old and must show the new list. 422 `not_configured` when there is no model key |
+| `GET /assistant` | `channels:read` | → `{configured, on, mayAsk, company, dataVersion, enabledAt}`. `on` is true only when all three conditions hold. `mayAsk` says whether the caller's role holds `ai:generate`; the app shows the assistant only when both are true |
+| `PUT /assistant` | `settings:write` | `{on: true, company, dataVersion}` or `{on: false}` → as `GET`. 409 `conflict` when company or version aren't the current ones: the page is old and must show the new list. 422 `not_configured` at `body.on` when there is no key or no model |
 | `POST /assistant/proposals` | `ai:generate` | `{brief, channelIds, mediaIds, posts}` → an answer |
 | `POST /assistant/rewrites` | `ai:generate` | `{text, writtenForChannelIds, channelId}` → an answer |
-| `POST /posts`, `PATCH /posts/:postId` | as today | plus optional `assistant: true`. From an API key or agent: 422 `session_only` at `body.assistant` |
+| `POST /posts`, `PATCH /posts/:postId` | as today | plus optional `assistant: true`. From an API key or agent: 403 `forbidden`, as for `consent` |
 
 An answer is one of:
 
@@ -242,6 +273,7 @@ An answer is one of:
 
 Notes for the build:
 
+- `GET /assistant` can't use `ai:generate`: outside the read actions, a restricted member is refused when no channel is named. It uses `channels:read` through `ctx.readScope`, which lets them in. The two asking routes authorize `ai:generate` with every channel named in the request, `writtenForChannelIds` included.
 - The two asking routes set `idempotency: false` and read the `Idempotency-Key` header themselves; without one they answer 428 `idempotency_key_required`. The shared mechanism runs a route in one transaction and forgets a failed attempt, which would hold a connection for 90 seconds and forget money already spent.
 - Hashtags stand in the text, where the network expects them.
 - `suggestedAt` is one of the free times offered, or null.
@@ -258,7 +290,7 @@ Notes for the build:
 | `KRONAUT_AI_MODEL` | one of the models with a price in the code. The default comes from the [comparison](#the-model-comparison) |
 | `KRONAUT_AI_MONTHLY_CAP_USD` | whole dollars; unset means no cap; 0 stops every call |
 
-A wrong model or cap stops the start with a clear message. The compose file gets an `ai_api_key` secret, created empty by `init-secrets.sh`. Settings → System shows instance admins the model, the month's sum and the cap.
+A wrong model or cap stops the start with a clear message. A key without any model starts, logs a warning, and counts as not configured; that can happen only until the comparison sets a default. The compose file gets an `ai_api_key` secret, created empty by `init-secrets.sh`. Settings → System shows instance admins the model, the month's sum and the cap.
 
 ## Permissions and security
 
@@ -266,7 +298,7 @@ A wrong model or cap stops the start with a clear message. The compose file gets
 - **Prompts and answers are never logged**, also not in an error. The SDK's own log is off. A log line holds the run's id, model, token counts, outcome and duration. SEC-01 covers it with a canary in the brief, a draft and the answer.
 - **Egress:** the SDK gets its `fetch` from `packages/egress`, with `api.anthropic.com` as the only allowed host. The code sets the address and the key itself, so an environment variable meant for the SDK can't redirect the call.
 - **A planted instruction** can at worst put bad text in front of a person. INJ-01 runs its corpus through recent posts, a text to rewrite, a channel name and a signature.
-- **Audit:** `assistant.enabled` and `assistant.disabled` with company and version; `assistant.asked` with the run's id, brand and number of channels, never text. A save writes the events of any save, with the assistant's grant as actor and the member as its sponsor.
+- **Audit:** `assistant.enabled` and `assistant.disabled` with company and version; `assistant.asked` with the run's id, brand and number of channels, never text. A save with the flag writes `assistant.saved` with the member as actor and the post, its version and the grant's id. Audit rows take their actor from the request, so the other events of a save name the member too; the post itself names the grant. Making the grant writes no event of its own.
 - **Leaving:** when a member leaves, their grant can do nothing, since every save checks the member first. Their drafts stay.
 - **Plans:** ADR-0019's check for AI has no code yet (#359). When that module comes, its check goes in front of the cap in the two asking routes. Self-hosted stays unlimited.
 
@@ -291,7 +323,7 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 
 **Slice 1: turning it on.** Migration, configuration, `GET` and `PUT /assistant`, the settings page. Done when:
 
-1. Without a key, or without a yes, `on` is false. Only an owner or admin can say yes, and never an API key.
+1. Without a key, without a model, or without a yes, `on` is false. A restricted editor sees the same `on` as others, and a viewer gets `mayAsk: false`. Only an owner or admin can say yes, and never an API key.
 2. After a change of the company or the data version in a test, a workspace with an old yes is off until someone confirms again. A change of the model keeps it on.
 3. The database refuses a token, a standing approval and any scope beyond `posts:draft` for an `internal_ai` grant.
 4. The page lists exactly the kinds in the code's data list, in all three languages.
@@ -299,19 +331,20 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 **Slice 2: asking.** The two asking routes, the prompt, the vendor client, the cap, runs and their clean-up. Done when:
 
 1. Every row of both outcome tables behaves as written, with a fake vendor behind the egress client.
-2. Twenty requests at once under a cap with room for three make exactly three calls.
-3. No request to the fake vendor holds data of two brands, of another workspace, or anything a restricted member can't read. The test plants a canary in each kind of data.
+2. Twenty requests at once, from ten members in two workspaces, under a cap with room for three, make exactly three calls, and the other 17 answer `cap_reached`. The same holds when they are the first of the month. A cap below one reservation lets none through. One member's fourth call at once is refused with plenty of room.
+3. No request to the fake vendor holds data of two brands, of another workspace, or anything a restricted member can't read. The test plants a canary in each kind of data, also in a post of a channel that later moved to another brand or out of every brand, and in a post that went to two brands.
 4. An API key and an OAuth grant with `ai:generate` are refused on every assistant route.
 5. The INJ-01 corpus and SEC-01 pass as described above.
-6. A lost connection, a stopped server and a late vendor answer never lower the month's sum.
+6. A lost connection, a stopped server and a late vendor answer never lower the month's sum. A call that ends in the next month corrects the month it started in.
+7. A resend gets its answer with the cap full, and none after the member lost a channel.
 
 **Slice 3: saving.** The `assistant` flag, the grant, and who hears about a failure. Done when:
 
 1. A post saved with the flag can't be scheduled unapproved under policy `none`, also after the member rewrote it all.
 2. A save outside the member's role or resource scope is refused, and makes neither post nor grant.
 3. Two first saves at once make one grant.
-4. The member who saved is told when the post fails, once, also when they are an owner.
-5. An API key sending the flag gets 422, and no MCP tool shows it.
+4. The member who made a post with the flag is told when it fails, once, also when they are an owner. A rewrite saved into a post that someone else made tells that post's author, as any edit does today.
+5. An API key sending the flag gets 403, and no MCP tool shows it.
 6. Everything written after the content in the same save names the member again.
 
 **Slice 4: brief and proposals in the app.** Done when:
