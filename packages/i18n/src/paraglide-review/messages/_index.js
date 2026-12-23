@@ -39,6 +39,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Review_Decided_RejectInputs */
 /** @typedef {{}} Review_Decided_Request_ChangesInputs */
 /** @typedef {{}} Review_DecidingInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Review_DelayInputs */
 /** @typedef {{}} Review_EmptyInputs */
 /** @typedef {{}} Review_First_CommentInputs */
 /** @typedef {{ name: NonNullable<unknown>, date: NonNullable<unknown> }} Review_GreetingInputs */
@@ -640,6 +641,21 @@ export const review_deciding = /** @type {((inputs?: Review_DecidingInputs, opti
 	if (locale === "sk") return __sk.review_deciding(inputs)
 	if (locale === "cs") return __cs.review_deciding(inputs)
 	return __en.review_deciding(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{time} after the part before" |
+*
+* @param {Review_DelayInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const review_delay = /** @type {((inputs: Review_DelayInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Review_DelayInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.review_delay(inputs)
+	if (locale === "cs") return __cs.review_delay(inputs)
+	return __en.review_delay(inputs)
 });
 /**
 * | output |

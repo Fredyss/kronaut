@@ -26,6 +26,7 @@
   "review_unscheduled": "Zatím nenaplánováno",
   "review_reply": "Odpověď",
   "review_first_comment": "První komentář",
+  "review_delay": "{time} po předchozí části",
   "review_no_text": "Bez textu",
   "review_video": "Video",
   "review_video_unavailable": "Toto video tu nelze přehrát.",

@@ -97,6 +97,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
+/** @typedef {{}} Compose_Refused_Delayed_PartsInputs */
 /** @typedef {{}} Compose_Refused_Item_OrderInputs */
 /** @typedef {{}} Compose_Refused_Many_VideosInputs */
 /** @typedef {{}} Compose_Refused_Media_UnavailableInputs */
@@ -1593,6 +1594,21 @@ export const compose_refused_channel_unavailable = /** @type {((inputs?: Compose
 	if (locale === "sk") return __sk.compose_refused_channel_unavailable(inputs)
 	if (locale === "cs") return __cs.compose_refused_channel_unavailable(inputs)
 	return __en.compose_refused_channel_unavailable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This post can't be edited here because a reply or the first comment has a delay, which the composer can't show yet." |
+*
+* @param {Compose_Refused_Delayed_PartsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_refused_delayed_parts = /** @type {((inputs?: Compose_Refused_Delayed_PartsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Refused_Delayed_PartsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_refused_delayed_parts(inputs)
+	if (locale === "cs") return __cs.compose_refused_delayed_parts(inputs)
+	return __en.compose_refused_delayed_parts(inputs)
 });
 /**
 * | output |

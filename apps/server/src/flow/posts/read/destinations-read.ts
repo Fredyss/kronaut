@@ -38,6 +38,7 @@ function destinationRows(trx: TenantDb, workspaceId: string, postId: string) {
       'd.scheduled_at',
       'd.remote_url',
       'd.published_at',
+      'd.run_at',
       'd.frozen_at',
       'd.last_error_code',
       'd.skip_signature',
@@ -53,6 +54,16 @@ function destinationRows(trx: TenantDb, workspaceId: string, postId: string) {
     .orderBy('a.id')
     .orderBy('d.publish_type')
     .execute();
+}
+
+const PART_TO_SEND: ReadonlySet<string> = new Set(['scheduled', 'retry_wait']);
+
+export function nextPartAt(d: {
+  readonly state: string;
+  readonly published_at: Date | null;
+  readonly run_at: Date | null;
+}): Date | null {
+  return d.published_at !== null && PART_TO_SEND.has(d.state) ? d.run_at : null;
 }
 
 export async function loadDestinations(
@@ -76,6 +87,7 @@ export async function loadDestinations(
     scheduledAt: iso(d.scheduled_at),
     remoteUrl: d.remote_url,
     publishedAt: iso(d.published_at),
+    nextPartAt: iso(nextPartAt(d)),
     frozenAt: iso(d.frozen_at),
     lastErrorCode: d.last_error_code,
     skipSignature: d.skip_signature,

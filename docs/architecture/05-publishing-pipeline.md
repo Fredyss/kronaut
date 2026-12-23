@@ -24,12 +24,12 @@
 - queued = scheduled ∧ `run_at ≤ now`
 - needs action = unconfirmed ∪ failed ∪ blocked ∪ awaiting_manual
 
-**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migration `0009_reply_chains`, are the list):
+**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0058_part_delays`, are the list):
 
 | State | Reasons |
 |---|---|
 | `draft` | `approval_voided`, `unscheduled`, `rejected` |
-| `retry_wait` | `transient_error`, `rate_limited`, `interrupted_safe`, `provider_processing`, `absent_verified`, `auth_refreshed`, `chain_next` |
+| `retry_wait` | `transient_error`, `rate_limited`, `interrupted_safe`, `provider_processing`, `absent_verified`, `auth_refreshed`, `chain_next`, `part_waiting` |
 | `verifying` | `ambiguous_response`, `interrupted_after_send`, `provider_processing`, `late_finalize` |
 | `unconfirmed` | `ambiguous_response`, `interrupted_after_send`, `verify_inconclusive`, `verify_window_elapsed` |
 | `failed` | `permanent_error`, `attempts_exhausted`, `late_window_exceeded`, `media_processing_timeout`, `rate_limit_beyond_deadline`, `async_give_up`, `thread_incomplete` |
@@ -61,6 +61,8 @@
      |---|---|
      | `instance_state.publishing_paused` | no-op: the job ends and the row stays put |
      | `delivery_mode = 'reminder'` | `awaiting_manual` |
+     | past the late limit (`deadline_at`), before the main item is live or once a delayed part is involved (see [Delays](#delays)) | `failed/late_window_exceeded`; `failed/thread_incomplete` once the main item is live |
+     | bound to a request, live, and the part was due more than 7 days after `published_at` ([ADR-0104](../adr/0104-replies-and-comments-can-wait.md)) | `blocked/policy_denied` |
      | account `needs_reauth` / `disconnected` / `disabled` | `blocked/account_needs_reauth` / `account_disconnected` / `account_disabled` |
      | bound to a standing approval (`standing_approval_id` set) and its cover no longer holds, or the key may no longer schedule ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)) | `draft/approval_voided`; `blocked/policy_denied` once the main item is live ([ADR-0085](../adr/0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md)) |
      | `authorize()` is not allow | `blocked/policy_denied` |
@@ -202,7 +204,7 @@ A channel may have one saved text as its signature. It's added when the post is 
 
 ## Reply chains
 
-The engine publishes a destination's items one at a time, in position order, one claim and one `publish` call each, with `retry_wait/chain_next` between items ([ADR-0055](../adr/0055-reply-chains-and-first-comment.md)). Every `destination_item` has its own state:
+The engine publishes a destination's items one at a time, in position order, one claim and one `publish` call each, with `retry_wait/chain_next` between items, or `retry_wait/part_waiting` before an item with a delay ([ADR-0055](../adr/0055-reply-chains-and-first-comment.md), [ADR-0104](../adr/0104-replies-and-comments-can-wait.md)). Every `destination_item` has its own state:
 
 - `pending | sending | confirmed | unconfirmed | failed | skipped`
 - Resume continues from the last confirmed item and never re-sends a confirmed part.
@@ -210,11 +212,31 @@ The engine publishes a destination's items one at a time, in position order, one
 - A later item that fails moves the destination to `failed/thread_incomplete`; it keeps the main post's link, and send again resumes from the first unconfirmed item.
 - Each claim sends one item, with `publish_attempts.item_position` set and only that item marked `sending` at its write-ahead. `input.items` holds that item, `input.chain` the confirmed items before it (`{position, role, remoteId, anchor}`), and `input.state` the destination's `provider_state`. A `comment` item takes its step effects from `comment.steps`.
 - A confirmed item records its `remote_id`, `remote_url`, `anchor`, `reply_to_remote_id` (the previous confirmed item's remote id; null for `main`) and the destination's `provider_state`, which is then reset to `{}`. Confirming `main` sets the destination's `remote_id`, `remote_url` and `published_at`; later items never overwrite them.
-- While items are left, the destination goes to `retry_wait/chain_next` with `run_at = now` and `attempt_count = 0`, and is enqueued at once; the next claim is counted, so each item gets at most 6 sends. A `pending` item's give-up clock starts at that item's latest counted attempt. After the last item it goes to `published`. A late confirmation on an `unconfirmed` destination confirms the item and leaves the destination `unconfirmed`, since `unconfirmed → retry_wait` is not a transition.
-- Once `main` is confirmed, neither the claim's late check nor `deadline_at` in retry planning (publish, verify, reaper) applies: the rest of the chain runs past the deadline.
+- While items are left, the destination goes to `retry_wait/chain_next` with `run_at = now` and `attempt_count = 0`, and is enqueued at once (an item with a delay waits first, see [Delays](#delays)); the next claim is counted, so each item gets at most 6 sends. A `pending` item's give-up clock starts at that item's latest counted attempt. After the last item it goes to `published`. A late confirmation on an `unconfirmed` destination confirms the item and leaves the destination `unconfirmed`, since `unconfirmed → retry_wait` is not a transition.
+- Once `main` is confirmed, neither the claim's late check nor `deadline_at` in retry planning (publish, verify, reaper) applies until the first delayed item: the chain up to there runs past the deadline.
 - Any `failed` outcome on a later item, including `attempts_exhausted` and a claim-time failure such as `preflight_invalid`, marks that item `failed` and gives `failed/thread_incomplete`; the items after it stay `pending`. The `destination.failed` payload then carries `failed_item_position`. Everything else plans as for a single post.
-- A destination with a `confirmed` item is live. Unschedule, and an edit that would thaw or remove it, answer 409 `destination_live`, so progress is never discarded and main is never re-sent; cancel still stops the rest of the chain. Marking it published by hand turns its open items `skipped` and keeps the main post's `published_at`.
+- A destination with a `confirmed` item is live. Unschedule, and an edit that would thaw or remove it, answer 409 `destination_live`, so progress is never discarded and main is never re-sent; cancel still stops the rest of the chain, for the whole post or for one destination in `scheduled` or `retry_wait`. Marking it published by hand turns its open items `skipped` and keeps the main post's `published_at`.
 - A cancel after the main item is live stops the chain. An item already past its public step settles first. If that item ends `unconfirmed`, the destination goes to `unconfirmed` and its later items stay `pending` until the user resolves it. Otherwise the destination ends `canceled/user_canceled`, keeps the main post's link, and its pending items become `skipped`.
+
+### Delays
+
+An item other than `main` may wait 1 to 1440 minutes after the part before it (`delayMinutes`, at most 1440 in one list; [ADR-0104](../adr/0104-replies-and-comments-can-wait.md)). The delay is in the snapshot, in the content hash when it is set, and in `destination_items.delay_minutes` from the first claim.
+
+When an item is confirmed and another is left:
+
+| Next item | Destination | `run_at` | `deadline_at` |
+|---|---|---|---|
+| has a delay | `retry_wait/part_waiting` | confirmed + delay | `run_at` + 6 h |
+| no delay, but an item between `main` and it had one | `retry_wait/chain_next` | now | now + 6 h |
+| no delay up to here | `retry_wait/chain_next` | now | unchanged, and not checked |
+
+- **Only items that go out count.** A `skipped` item and its delay are ignored.
+- **The account stays free while a part waits,** since only `publishing` holds it. `attempt_count` starts at 0 for each part.
+- **Late limit:** from the first delayed item on, the claim's late check and `deadline_at` in retry planning apply again. A retry keeps the item's `deadline_at`. Past it the item is not sent: `failed/thread_incomplete`.
+- **What stops a waiting part:** a cancel, and a revoke of its standing approval or key, end it in that request. Everything the claim checks (scheduler, key, policy, channel) is checked again when the part is due.
+- **The same while the part before is being sent:** the destination isn't waiting yet, so the transaction that confirms that part looks for a cancel, a revoke and a scheduler or sponsor who is no longer a member, and then moves on from `retry_wait` to `canceled/user_canceled` or `blocked/policy_denied`. The next item is never enqueued.
+- **Send again on a live destination:** when a person calls it, `scheduled_*` and the post's own schedule keep the main post's time; only `run_at` and `deadline_at` move. A person's approval covers the rest for 7 days after `published_at`, whatever the approved slot; later it is 422 `preflight_failed` with `rest_too_late`. A key's call keeps the approved slot, and the 7 days as well. The first open part goes out at the chosen time without its own delay; later parts keep theirs. `trg_dest_rest_approval` holds the 7 days in the database.
+- **Reminders:** a destination published by hand can't wait, so a delay on a part its network takes fails preflight with `delay_needs_automatic`.
 
 ## Partial success
 
@@ -330,7 +352,7 @@ Every run is recorded in `cron_runs`, and `worker_heartbeats` feed `/readyz`.
 - Store wall time + IANA tz + derived UTC + `tzdb_version`.
 - DST gap → move forward; overlap → earlier offset (`tz_resolution` recorded).
 - **tzdata updates**: the wall time is the truth, the UTC instant is derived.
-  - The hourly `tz_recompute` cron task walks `sweep_workspaces`. Inside `withTenant()` it re-resolves every `scheduled` destination whose `tzdb_version` differs from the running process's `process.versions.tz`.
+  - The hourly `tz_recompute` cron task walks `sweep_workspaces`. Inside `withTenant()` it re-resolves every `scheduled` destination that isn't live yet and whose `tzdb_version` differs from the running process's `process.versions.tz`.
   - It applies the same gap and overlap rules, and moves `scheduled_at`, `run_at` and `deadline_at` by the same delta. It then stamps `tz_resolution` and the new `tzdb_version`, and re-enqueues the publish job at the new instant.
   - Rows that are already sending or verifying are never touched. The approval stays valid, because it binds the wall time and zone (ADR-0011).
 - The UI always shows the resolved instant and zone.
@@ -461,9 +483,9 @@ Kronaut keeps the counts each network reports for what it published, and a daily
   - post: `likes`, `reposts`, `replies`, `quotes`, `comments`, `shares`, `reactions`, `bookmarks`, `views`, `reach` (unique accounts reached, as the network estimates it), `saves` (Pinterest saves to a board), `link_clicks` (clicks through to the post's link);
   - account: `followers` (Mastodon, Bluesky, Instagram, Threads, YouTube subscribers, Pinterest and X; a Facebook Page's `followers_count` needs `pages_read_user_content`, which Kronaut doesn't request).
   - Each provider maps only what its API documents (Mastodon favourites → `likes`, reblogs → `reposts`; Facebook reactions summary and Discord reaction counts → `reactions`). A metric a provider never reports is absent, not NULL; a metric it reports but left out of this response is NULL.
-- **What is pulled:** each `published` destination with a `remote_id` on an `active` channel whose manifest has `capabilities.analytics`. For a thread, only the first item. Pulls happen 1 h, 6 h, 24 h, 3 days, 7 days and 30 days after `published_at`, then stop. A provider may set its own offsets in the manifest's `analytics.pullHours` (ADR-0068); X pulls 1, 7 and 29 days after publishing.
+- **What is pulled:** each destination whose main post is live (`published_at` and `remote_id` set, whatever became of its later parts) on an `active` channel whose manifest has `capabilities.analytics`. For a thread, only the first item. Pulls happen 1 h, 6 h, 24 h, 3 days, 7 days and 30 days after `published_at`, then stop. A provider may set its own offsets in the manifest's `analytics.pullHours` (ADR-0068); X pulls 1, 7 and 29 days after publishing.
 - **Pulling:** the `analytics_pull` cron task (every 15 min) walks `sweep_workspaces` and, inside `withTenant()`, loads the due rows of `destination_metric_pulls` (up to 25 per channel and 100 per workspace) and the channels' credentials. It calls the network outside any transaction, one `analytics` call per channel (Bluesky up to 25 posts a request; Mastodon at most 20 single reads per channel per run, to stay inside the server's per-IP budget; a post left unread stays due without using an attempt), then writes each channel's results in its own `withTenant()`: a `post_metric_snapshots` row for each metric whose value differs from the latest one, and `next_pull_at` moved to the first step still ahead, so steps missed during downtime aren't pulled one after another.
-  - The pull row is created when a destination becomes `published` through finalize or verify; marking a post published by hand doesn't create one.
+  - The pull row is created when finalize or verify confirms the main post, so a thread whose parts still wait is measured from its publish time; marking a post published by hand doesn't create one.
   - **Followers:** every `active` channel whose provider has `accountMetrics` is read once per UTC day (`account_metric_pulls.checked_on`, up to 50 channels per workspace per run), independent of post pulls; a provider's `analytics.followersEveryDays` stretches that to once every that many UTC days (X: 7). An `account_daily_metrics` row is written only when the count changed. When the read also returns a `profile`, the channel's name, handle and profile URL are overwritten, only while it is still `active`. A `transient` failure retries on the next runs, up to 3 times a day; `rate_limited` waits until the reset time (at least 15 min and at most 3 h ahead, `account_metric_pulls.retry_after`) and `credits_depleted` 24 h; any other failure marks the channel checked for the day.
 - **Failures:**
   - `rate_limited` stops that channel for this run and moves its rows to the reset time (at least 15 min and at most 3 h ahead).

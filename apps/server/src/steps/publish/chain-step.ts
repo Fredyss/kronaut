@@ -1,9 +1,9 @@
-import type { StateReason } from '@kronaut/core';
+import { lateLimitOf, type StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import type { DestinationJob } from '../../infrastructure/jobs/jobs.ts';
-import { chainBefore, currentItem, type ItemRow, jsonb, selectItems } from './chain.ts';
+import { chainBefore, currentItem, type ItemRow, isTimed, jsonb, selectItems } from './chain.ts';
 import type { Plan } from './plan.ts';
 
 export interface ChainStep {
@@ -26,7 +26,12 @@ function selectDestination(trx: TenantDb, job: DestinationJob) {
 
 type DestinationRow = Awaited<ReturnType<typeof selectDestination>>;
 
-function continued(planned: Plan, dest: DestinationRow): Plan {
+function continued(
+  planned: Plan,
+  dest: DestinationRow,
+  rows: readonly ItemRow[],
+  next: ItemRow,
+): Plan {
   // unconfirmed -> retry_wait is not a transition; a late confirmation there leaves the chain for send again.
   if (dest.state === 'unconfirmed') {
     return {
@@ -35,11 +40,18 @@ function continued(planned: Plan, dest: DestinationRow): Plan {
       outcome: planned.outcome,
     };
   }
+  const now = Temporal.Instant.fromEpochMilliseconds(dest.now.getTime());
+  const { outcome } = planned;
+  if (!isTimed(rows, next.position)) {
+    return { state: 'retry_wait', reason: 'chain_next', outcome, runAt: now };
+  }
+  const runAt = now.add({ minutes: next.delay_minutes ?? 0 });
   return {
     state: 'retry_wait',
-    reason: 'chain_next',
-    outcome: planned.outcome,
-    runAt: Temporal.Instant.fromEpochMilliseconds(dest.now.getTime()),
+    reason: next.delay_minutes === null ? 'chain_next' : 'part_waiting',
+    outcome,
+    runAt,
+    deadlineAt: lateLimitOf(runAt),
   };
 }
 
@@ -90,11 +102,13 @@ export async function chainStep(
     providerState: dest.provider_state,
   };
   if (planned.state === 'published') {
-    const more =
-      item !== undefined &&
-      rows.some((row) => row.position > item.position && row.state === 'pending');
-    const plan = more ? continued(planned, dest) : planned;
-    return { ...base, plan, confirm: planned, hold: more && plan.state === 'unconfirmed' };
+    const next =
+      item === undefined
+        ? undefined
+        : rows.find((row) => row.position > item.position && row.state === 'pending');
+    const plan = next === undefined ? planned : continued(planned, dest, rows, next);
+    const hold = next !== undefined && plan.state === 'unconfirmed';
+    return { ...base, plan, confirm: planned, hold };
   }
   const later = laterItem(item);
   if (planned.state === 'failed' && later !== undefined) {

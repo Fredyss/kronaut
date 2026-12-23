@@ -1,4 +1,4 @@
-import type { DestinationState, StateReason } from '@kronaut/core';
+import { type DestinationState, dueTimeOf, type StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
@@ -8,6 +8,7 @@ import {
   type ClaimCover,
   claimCover,
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
+import { withinRestWindow } from '../../../policy/approval-policy/scheduling-permission/rest-window.ts';
 import { readFrozen } from '../../../records/frozen-content/read.ts';
 import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
 import { currentLaterItem, failedReason, failLaterItem } from '../chain-step.ts';
@@ -79,13 +80,17 @@ function fail(scope: ClaimScope, code: string, message: string | null = null) {
   });
 }
 
+function instant(date: Date): Temporal.Instant {
+  return Temporal.Instant.fromEpochMilliseconds(date.getTime());
+}
+
 function claimStanding(scope: ClaimScope) {
   const { dest } = scope;
   if (dest.standing_approval_id === null || dest.scheduled_at === null) return null;
   return {
     standingId: dest.standing_approval_id,
     grantId: dest.scheduled_by_grant_id,
-    scheduledAt: Temporal.Instant.fromEpochMilliseconds(dest.scheduled_at.getTime()),
+    scheduledAt: instant(dest.scheduled_at),
   };
 }
 
@@ -96,10 +101,16 @@ async function voidStanding(scope: ClaimScope, standingId: string): Promise<Clai
   return { kind: 'settled', state: await endDestinationCover(trx, destination, cause) };
 }
 
+function pastRestWindow({ dest, deadlineAt }: ClaimScope): boolean {
+  if (dest.approval_request_id === null || dest.published_at === null) return false;
+  return !withinRestWindow(dueTimeOf(instant(deadlineAt)), instant(dest.published_at));
+}
+
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {
   const { trx, job, dest } = scope;
   if (dest.delivery_mode === 'reminder') return settle(scope, 'awaiting_manual', null);
-  if (dest.late && !dest.main_confirmed) return settle(scope, 'failed', 'late_window_exceeded');
+  if (dest.late && scope.lateLimit) return settle(scope, 'failed', 'late_window_exceeded');
+  if (pastRestWindow(scope)) return settle(scope, 'blocked', 'policy_denied');
 
   const account = await selectAccount(trx, job.workspaceId, dest.social_account_id);
   const accountBlock = ACCOUNT_BLOCKS[account.status];

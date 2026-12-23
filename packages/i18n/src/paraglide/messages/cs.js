@@ -194,6 +194,7 @@
 /** @typedef {{}} Destination_State_CanceledInputs */
 /** @typedef {{}} Destination_State_DraftInputs */
 /** @typedef {{}} Destination_State_FailedInputs */
+/** @typedef {{}} Destination_State_Part_WaitingInputs */
 /** @typedef {{}} Destination_State_PublishedInputs */
 /** @typedef {{}} Destination_State_PublishingInputs */
 /** @typedef {{}} Destination_State_Retry_WaitInputs */
@@ -238,6 +239,9 @@
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
+/** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -260,6 +264,7 @@
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
@@ -1333,6 +1338,10 @@ export const destination_state_failed = /** @type {(inputs: Destination_State_Fa
 	return /** @type {LocalizedString} */ (`Selhal`)
 };
 
+export const destination_state_part_waiting = /** @type {(inputs: Destination_State_Part_WaitingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zveřejněný, další část teprve přijde`)
+};
+
 export const destination_state_published = /** @type {(inputs: Destination_State_PublishedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zveřejněný`)
 };
@@ -1514,6 +1523,18 @@ export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_Depleted
 	return /** @type {LocalizedString} */ (`Vaší aplikaci X došly kredity API, takže Kronaut nemůže zveřejňovat na žádný kanál X. Dokupte kredity v konzoli pro vývojáře X a pak příspěvek odešlete znovu.`)
 };
 
+export const issue_delay_needs_automatic = /** @type {(inputs: Issue_Delay_Needs_AutomaticInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvek, který zveřejňujete ručně, nemůže mít odpověď ani první komentář se zpožděním.`)
+};
+
+export const issue_delay_not_allowed = /** @type {(inputs: Issue_Delay_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zpoždění může mít jen odpověď nebo první komentář, ne hlavní příspěvek.`)
+};
+
+export const issue_delays_too_long = /** @type {(inputs: Issue_Delays_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zpoždění dávají dohromady víc než 24 hodin.`)
+};
+
 export const issue_file_too_large = /** @type {(inputs: Issue_File_Too_LargeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Soubor s obrázkem je příliš velký.`)
 };
@@ -1600,6 +1621,10 @@ export const issue_repeat_manual_only = /** @type {(inputs: Issue_Repeat_Manual_
 
 export const issue_resolution_too_high = /** @type {(inputs: Issue_Resolution_Too_HighInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Rozlišení videa je pro tuto síť příliš vysoké.`)
+};
+
+export const issue_rest_too_late = /** @type {(inputs: Issue_Rest_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Schválení platí pro zbytek jen 7 dní od zveřejnění příspěvku. Zrušte zbytek a napište ho ručně.`)
 };
 
 export const issue_setting_required = /** @type {(inputs: Issue_Setting_RequiredInputs) => LocalizedString} */ () => {

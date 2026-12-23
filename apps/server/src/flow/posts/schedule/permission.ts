@@ -53,7 +53,8 @@ export function granted(verdict: SchedulingVerdict, onDenied: OnDenied = denyErr
     case 'allowed':
       return verdict;
     case 'outside_approved_schedule':
-      throw unprocessable([{ path: 'body.scheduleLocal', code: 'outside_approved_schedule' }]);
+    case 'rest_too_late':
+      throw unprocessable([{ path: 'body.scheduleLocal', code: verdict.kind }]);
     case 'needs_approval':
       throw new HttpError('approval_required', NEEDS_APPROVAL[verdict.reason]);
     case 'denied':

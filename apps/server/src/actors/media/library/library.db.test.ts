@@ -89,6 +89,7 @@ async function postUsing(asset: { id: string }): Promise<string> {
       role: 'main',
       doc: { type: 'doc', content: [{ type: 'paragraph' }] },
       media: [{ assetId: uuidOf(asset), altText: null }],
+      delayMinutes: null,
     };
     await insertVariant(trx, { workspaceId: a.workspaceId, postId }, true, [item]);
     return postId;

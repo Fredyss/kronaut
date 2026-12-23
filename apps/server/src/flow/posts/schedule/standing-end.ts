@@ -7,6 +7,7 @@ import {
   type LockedDestination,
   lockCurrent,
   lockDestinations,
+  partsWait,
 } from '../../../access/post-access/locks.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
@@ -24,7 +25,8 @@ export interface CoverEnd {
   readonly rows: readonly LockedDestination[];
 }
 
-// Retrying destinations keep their binding until the claim, which checks the cover again and voids it there.
+// A live post's open parts stop with the revoke (ADR-0104). A destination that retries its main post
+// keeps its binding until the claim, which checks the cover again and voids it there.
 async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet<string>) {
   if (ids.size === 0) return [];
   const rows = await trx
@@ -32,7 +34,12 @@ async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet
     .select('post_id')
     .distinct()
     .where('workspace_id', '=', workspaceId)
-    .where('state', '=', 'scheduled')
+    .where((eb) =>
+      eb.or([
+        eb('state', '=', 'scheduled'),
+        eb.and([eb('state', '=', 'retry_wait'), eb('published_at', 'is not', null)]),
+      ]),
+    )
     .where('standing_approval_id', 'in', [...ids])
     .orderBy('post_id')
     .execute();
@@ -88,7 +95,7 @@ export async function endCover(
     const rows = await lockDestinations(trx, workspaceId, postId);
     const ended = rows.filter(
       (row) =>
-        row.state === 'scheduled' &&
+        (row.state === 'scheduled' || partsWait(row)) &&
         row.standing_approval_id !== null &&
         ids.has(row.standing_approval_id),
     );

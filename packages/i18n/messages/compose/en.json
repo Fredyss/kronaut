@@ -102,6 +102,7 @@
   "compose_edit_series_note": "The series schedules this draft at that time.",
   "compose_refused_publish_type": "This post can't be edited because its publish type isn't the one the composer would choose.",
   "compose_refused_rich_content": "This post can't be edited because its text has formatting the composer can't show.",
+  "compose_refused_delayed_parts": "This post can't be edited here because a reply or the first comment has a delay, which the composer can't show yet.",
   "compose_tabs_label": "Content for each channel",
   "compose_tab_all": "All channels",
   "compose_customize": "Customize for {channel}",

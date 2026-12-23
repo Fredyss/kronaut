@@ -33,6 +33,7 @@ const ItemSnapshotSchema = z.object({
   doc: z.unknown(),
   docSchemaV: z.number().int().positive(),
   media: z.array(MediaSnapshotSchema).max(35),
+  delayMinutes: z.number().int().min(1).max(1440).optional(),
 });
 
 const VariantSnapshotSchema = z.object({
@@ -149,6 +150,7 @@ export function contentHashInput(resolved: ResolvedDestination): ContentHashInpu
           alt: m.altText,
           ai: m.aiGenerated,
         })),
+        delayMinutes: item.delayMinutes,
       }),
     ),
     settings: destination.settings,

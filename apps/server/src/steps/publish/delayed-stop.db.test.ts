@@ -1,0 +1,252 @@
+import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { sweepDue } from './sweeps.ts';
+import {
+  allowParts,
+  approveByPerson,
+  makeDue,
+  member,
+  partStates,
+  reply,
+  revoke,
+  row,
+  scheduleByKey,
+  waiting,
+} from './testing/delayed.ts';
+import type { FakeHook } from './testing/fake.ts';
+import {
+  audits,
+  CLI,
+  createUser,
+  deps,
+  fake,
+  owner,
+  publish,
+  queuedRunAt,
+  SYSTEM,
+  seed,
+  setPaused,
+  startHarness,
+  stopHarness,
+  updateDestination,
+  workspaceId,
+} from './testing/harness.ts';
+import type { Seeded } from './testing.ts';
+
+let test: TestDatabase;
+let users = 0;
+
+beforeAll(async () => {
+  test = await startTestDatabase();
+  await startHarness(test, 'ws-delayed-stop');
+});
+
+afterAll(async () => {
+  await stopHarness();
+  await test?.stop();
+});
+
+beforeEach(async () => {
+  allowParts();
+  await setPolicy('none');
+});
+
+afterEach(() => {
+  fake.configureChain({});
+});
+
+const BLOCKED = { state: 'blocked', state_reason: 'policy_denied' };
+
+function setPolicy(mode: 'none' | 'required', approvals = 1) {
+  return owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('approval_policies')
+      .set({ mode, required_approvals: approvals, allow_self_approval: true })
+      .where('workspace_id', '=', workspaceId)
+      .where('brand_id', 'is', null)
+      .execute(),
+  );
+}
+
+async function editor(): Promise<string> {
+  const id = await createUser(`editor-${users++}`);
+  await member(id, 'editor');
+  return id;
+}
+
+async function sendWhile(seeded: Seeded, during: FakeHook): Promise<void> {
+  fake.script({ kind: 'publish', remoteId: `m-${seeded.destinationId}`, afterPublic: during });
+  await publish(seeded);
+  expect((await partStates(seeded))[0]).toBe('confirmed');
+}
+
+async function whenDue(seeded: Seeded) {
+  expect((await row(seeded)).state_reason).toBe('part_waiting');
+  const start = fake.calls.length;
+  await makeDue(seeded);
+  await publish(seeded);
+  return { ...(await row(seeded)), sent: fake.calls.length - start };
+}
+
+describe('a stop that comes while the part before is being sent', () => {
+  it('drops the rest when a person cancels', async () => {
+    const seeded = await seed({ items: [reply('later', 30)] });
+    await sendWhile(seeded, async () => {
+      await updateDestination(seeded, sql`cancel_requested_at = now()`);
+    });
+    expect(await row(seeded)).toMatchObject({ state: 'canceled', state_reason: 'user_canceled' });
+    expect(await partStates(seeded)).toEqual(['confirmed', 'skipped']);
+    expect(await queuedRunAt(seeded)).toBeUndefined();
+    expect((await audits(seeded)).map((entry) => entry.action)).toEqual(['destination.canceled']);
+  });
+
+  it.each(['standing', 'key'] as const)('blocks the rest when the %s is revoked', async (what) => {
+    const seeded = await seed({ items: [reply('later', 30)] });
+    const key = await scheduleByKey(seeded, { standing: true });
+    await sendWhile(seeded, () => revoke(what, key));
+    expect(await row(seeded)).toMatchObject({ ...BLOCKED, standing_approval_id: key.standingId });
+    expect(await queuedRunAt(seeded)).toBeUndefined();
+    expect((await audits(seeded)).map((entry) => entry.action)).toEqual(['destination.blocked']);
+  });
+
+  it('blocks the rest when the member who scheduled it is removed', async () => {
+    const schedulerId = await editor();
+    const seeded = await seed({ items: [reply('later', 30)], schedulerId });
+    await sendWhile(seeded, () => member(schedulerId, null));
+    expect(await row(seeded)).toMatchObject(BLOCKED);
+    expect(await partStates(seeded)).toEqual(['confirmed', 'pending']);
+    expect(await queuedRunAt(seeded)).toBeUndefined();
+  });
+
+  it.each([true, false])(
+    'blocks it when the sponsor is removed, standing: %s',
+    async (standing) => {
+      const sponsorId = await editor();
+      const seeded = await seed({ items: [reply('later', 30)] });
+      if (!standing) await approveByPerson(seeded);
+      await scheduleByKey(seeded, { standing, sponsorId });
+      await sendWhile(seeded, () => member(sponsorId, null));
+      expect(await row(seeded)).toMatchObject(BLOCKED);
+      expect(await queuedRunAt(seeded)).toBeUndefined();
+    },
+  );
+
+  it('keeps the rest waiting when the member only loses the right to schedule', async () => {
+    const schedulerId = await editor();
+    const seeded = await seed({ items: [reply('later', 30)], schedulerId });
+    await sendWhile(seeded, () => member(schedulerId, 'viewer'));
+    expect(await whenDue(seeded)).toMatchObject({ ...BLOCKED, sent: 0 });
+  });
+
+  it('keeps it waiting when the key of a post a person approved is revoked', async () => {
+    const seeded = await seed({ items: [reply('later', 30)] });
+    await approveByPerson(seeded);
+    const key = await scheduleByKey(seeded, { standing: false });
+    await sendWhile(seeded, () => revoke('key', key));
+    expect(await whenDue(seeded)).toMatchObject({ ...BLOCKED, sent: 0 });
+  });
+});
+
+describe('a change while a part waits is found when it is due', () => {
+  it.each([true, false])('sponsor may no longer schedule, standing: %s', async (standing) => {
+    const sponsorId = await editor();
+    const seeded = await waiting();
+    if (!standing) await approveByPerson(seeded);
+    await scheduleByKey(seeded, { standing, sponsorId });
+    await member(sponsorId, 'viewer');
+    expect(await whenDue(seeded)).toMatchObject({ ...BLOCKED, sent: 0 });
+  });
+
+  it('scheduler removed', async () => {
+    const schedulerId = await editor();
+    const seeded = await waiting(30, schedulerId);
+    await member(schedulerId, null);
+    expect(await whenDue(seeded)).toMatchObject({ ...BLOCKED, sent: 0 });
+  });
+
+  it('key expired under a standing approval', async () => {
+    const seeded = await waiting();
+    const { keyId } = await scheduleByKey(seeded, { standing: true });
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update access_grants set created_at = now() - interval '2 days',
+                expires_at = now() - interval '1 hour' where id = ${keyId}`.execute(trx);
+    });
+    expect(await whenDue(seeded)).toMatchObject({ ...BLOCKED, sent: 0 });
+  });
+
+  it('standing window over: the part still goes out', async () => {
+    const seeded = await waiting();
+    const { standingId } = await scheduleByKey(seeded, { standing: true });
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update standing_approvals set created_at = now() - interval '2 hours',
+                window_start = now() - interval '2 hours', window_end = now()
+                where id = ${standingId}`.execute(trx);
+    });
+    expect(await whenDue(seeded)).toMatchObject({ state: 'published', sent: 1 });
+  });
+
+  it('stricter rules: only a part a person approved still goes out', async () => {
+    const schedulerId = await editor();
+    const approved = await waiting(30, schedulerId);
+    await approveByPerson(approved);
+    const plain = await waiting(30, schedulerId);
+    const standing = await waiting();
+    await scheduleByKey(standing, { standing: true });
+    await setPolicy('required', 2);
+    expect(await whenDue(approved)).toMatchObject({ state: 'published', sent: 1 });
+    expect(await whenDue(plain)).toMatchObject({ ...BLOCKED, sent: 0 });
+    expect(await whenDue(standing)).toMatchObject({ ...BLOCKED, sent: 0 });
+  });
+
+  it.each([
+    ['needs_reauth', 'account_needs_reauth'],
+    ['disconnected', 'account_disconnected'],
+  ])('channel %s', async (status, reason) => {
+    const seeded = await waiting();
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await sql`update social_accounts set status = ${status} where id = ${seeded.accountId}`.execute(
+        trx,
+      );
+    });
+    expect(await whenDue(seeded)).toMatchObject({
+      state: 'blocked',
+      state_reason: reason,
+      sent: 0,
+    });
+  });
+
+  it('main post deleted on the network', async () => {
+    const seeded = await waiting();
+    fake.script({
+      kind: 'fail',
+      at: 'before_public',
+      error: { kind: 'permanent', code: 'parent_missing' },
+    });
+    expect(await whenDue(seeded)).toMatchObject({
+      state: 'failed',
+      state_reason: 'thread_incomplete',
+    });
+  });
+
+  it('restore quarantine', async () => {
+    const seeded = await waiting();
+    await setPaused(true);
+    try {
+      await makeDue(seeded);
+      await owner.withActor(CLI, (trx) =>
+        sql`update instance_state set paused_reason = 'restore_quarantine'`.execute(trx),
+      );
+      await sweepDue(deps);
+      expect(await row(seeded)).toMatchObject({
+        state: 'blocked',
+        state_reason: 'restore_quarantine',
+      });
+    } finally {
+      await setPaused(false);
+    }
+  });
+});

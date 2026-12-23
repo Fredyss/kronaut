@@ -95,6 +95,7 @@
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
+/** @typedef {{}} Compose_Refused_Delayed_PartsInputs */
 /** @typedef {{}} Compose_Refused_Item_OrderInputs */
 /** @typedef {{}} Compose_Refused_Many_VideosInputs */
 /** @typedef {{}} Compose_Refused_Media_UnavailableInputs */
@@ -546,6 +547,10 @@ export const compose_refused_channel_twice = /** @type {(inputs: Compose_Refused
 
 export const compose_refused_channel_unavailable = /** @type {(inputs: Compose_Refused_Channel_UnavailableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Příspěvek nejde upravit, protože jeden z jeho kanálů není dostupný.`)
+};
+
+export const compose_refused_delayed_parts = /** @type {(inputs: Compose_Refused_Delayed_PartsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Příspěvek tu nejde upravit, protože odpověď nebo první komentář má zpoždění, které editor zatím neumí zobrazit.`)
 };
 
 export const compose_refused_item_order = /** @type {(inputs: Compose_Refused_Item_OrderInputs) => LocalizedString} */ () => {

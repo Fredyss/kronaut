@@ -1,6 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@kronaut/ui';
 import { useEffect } from 'react';
+import { useLocale } from '../../base/locale/context.ts';
 import { useWallFormat } from '../../base/locale/format.ts';
+import { minutesText } from '../../base/locale/minutes.ts';
 import { providerUi } from '../../base/providers/ui.ts';
 import { m } from '../../i18n/review.ts';
 import { docParagraphs } from '../../records/posts/doc.ts';
@@ -17,12 +19,18 @@ const ROLE_LABEL: Readonly<Record<ReviewItem['role'], (() => string) | null>> = 
 };
 
 function ItemView({ item }: { readonly item: ReviewItem }) {
+  const { locale } = useLocale();
   const label = ROLE_LABEL[item.role];
   const paragraphs = docParagraphs(item.doc).filter((paragraph) => paragraph.text !== '');
   return (
     <div className="flex flex-col gap-2">
       {label === null ? null : (
-        <p className="font-medium text-muted-foreground text-xs">{label()}</p>
+        <div className="flex flex-wrap gap-x-2 text-muted-foreground text-xs">
+          <p className="font-medium">{label()}</p>
+          {item.delayMinutes == null ? null : (
+            <p>{m.review_delay({ time: minutesText(locale, item.delayMinutes) })}</p>
+          )}
+        </div>
       )}
       {paragraphs.length === 0 && item.media.length === 0 ? (
         <p className="text-muted-foreground text-sm italic">{m.review_no_text()}</p>
@@ -38,7 +46,7 @@ function ItemView({ item }: { readonly item: ReviewItem }) {
   );
 }
 
-function DestinationView({ destination }: { readonly destination: ReviewDestination }) {
+export function DestinationView({ destination }: { readonly destination: ReviewDestination }) {
   const network = providerUi(destination.network);
   return (
     <section className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0">

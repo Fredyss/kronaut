@@ -79,7 +79,6 @@ function rankedDue(trx: TenantDb, workspaceId: string, now: Date) {
     .where('p.workspace_id', '=', workspaceId)
     .where('p.next_pull_at', 'is not', null)
     .where('p.next_pull_at', '<=', now)
-    .where('d.state', '=', 'published')
     .where('d.remote_id', 'is not', null)
     .where('d.published_at', 'is not', null)
     .where('a.status', '=', 'active');

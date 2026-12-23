@@ -8,7 +8,11 @@ export const BUSY: ReadonlySet<string> = new Set(['publishing', 'verifying', 're
 
 export interface Pollable {
   readonly publishSummary: string;
-  readonly destinations: readonly { readonly state: string; readonly scheduledAt: string | null }[];
+  readonly destinations: readonly {
+    readonly state: string;
+    readonly scheduledAt: string | null;
+    readonly nextPartAt: string | null;
+  }[];
 }
 
 export function pollDelay(post: Pollable | undefined, now: number): number | false {
@@ -16,9 +20,10 @@ export function pollDelay(post: Pollable | undefined, now: number): number | fal
   if (post.publishSummary !== 'scheduled' && post.publishSummary !== 'in_progress') return false;
   let delay = Number.POSITIVE_INFINITY;
   for (const d of post.destinations) {
-    if (BUSY.has(d.state)) return POLL_MS;
-    if (d.state !== 'scheduled' || d.scheduledAt === null) continue;
-    delay = Math.min(delay, Date.parse(d.scheduledAt) - DUE_SOON_MS - now);
+    if (BUSY.has(d.state) && d.nextPartAt == null) return POLL_MS;
+    const due = d.nextPartAt ?? (d.state === 'scheduled' ? d.scheduledAt : null);
+    if (due === null) continue;
+    delay = Math.min(delay, Date.parse(due) - DUE_SOON_MS - now);
   }
   if (delay === Number.POSITIVE_INFINITY) return false;
   return Math.min(Math.max(delay, POLL_MS), MAX_WAIT_MS);
@@ -49,6 +54,12 @@ export function stateLabel(state: Destination['state']): string {
     case 'canceled':
       return m.destination_state_canceled();
   }
+}
+
+export function destinationLabel(destination: Pick<Destination, 'state' | 'nextPartAt'>): string {
+  return destination.nextPartAt == null
+    ? stateLabel(destination.state)
+    : m.destination_state_part_waiting();
 }
 
 export function httpsUrl(value: string | null): string | null {

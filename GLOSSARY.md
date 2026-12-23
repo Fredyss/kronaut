@@ -4,6 +4,14 @@
 
 **Destination:** one post on one channel. A post has a destination for each channel it goes to; each destination is scheduled, published, failed or canceled on its own.
 
+**Part:** the main post, a reply or the first comment of one destination. Parts go out one after another. Avoid: item in user-facing text (the code's word).
+
+**Live:** a destination whose main post is on the network, also while later parts are still to come. It is published once its last part is out.
+
+**Delay:** how long a reply or the first comment waits after the part before it is live. It is approved with the text. Not a time on the clock, and not a post that runs late.
+
+**Waiting part:** a part of a live destination that isn't out yet because its delay is still running. Cancel, or a lost right, stops it like a scheduled post; the live post stays.
+
 **Campaign:** in agent tools, one post with its destinations across channels. Not a series of posts.
 
 **Channel:** one connected account, page or board on a social network that posts are published to.

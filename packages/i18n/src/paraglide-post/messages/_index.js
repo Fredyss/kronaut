@@ -59,6 +59,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Fact_TitleInputs */
 /** @typedef {{}} Fact_UnlistedInputs */
 /** @typedef {{}} Fact_VisibilityInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Item_DelayInputs */
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Media_AltInputs */
@@ -79,6 +80,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Queue_FailedInputs */
 /** @typedef {{}} Queue_TitleInputs */
 /** @typedef {{}} Queue_TruncatedInputs */
+/** @typedef {{}} Rest_CancelInputs */
+/** @typedef {{}} Rest_Cancel_BodyInputs */
+/** @typedef {{}} Rest_Cancel_KeepInputs */
+/** @typedef {{}} Rest_Cancel_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Rest_NextInputs */
 /** @typedef {{}} Video_PauseInputs */
 /** @typedef {{}} Video_PlayInputs */
 /** @typedef {{}} Video_PositionInputs */
@@ -961,6 +967,21 @@ export const fact_visibility = /** @type {((inputs?: Fact_VisibilityInputs, opti
 /**
 * | output |
 * | --- |
+* | "{time} after the part before" |
+*
+* @param {Item_DelayInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const item_delay = /** @type {((inputs: Item_DelayInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Item_DelayInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.item_delay(inputs)
+	if (locale === "cs") return __cs.item_delay(inputs)
+	return __en.item_delay(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "First comment" |
 *
 * @param {Item_First_CommentInputs} inputs
@@ -1258,6 +1279,81 @@ export const queue_truncated = /** @type {((inputs?: Queue_TruncatedInputs, opti
 	if (locale === "sk") return __sk.queue_truncated(inputs)
 	if (locale === "cs") return __cs.queue_truncated(inputs)
 	return __en.queue_truncated(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cancel the rest" |
+*
+* @param {Rest_CancelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const rest_cancel = /** @type {((inputs?: Rest_CancelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Rest_CancelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.rest_cancel(inputs)
+	if (locale === "cs") return __cs.rest_cancel(inputs)
+	return __en.rest_cancel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The live post stays. Replies and the first comment that haven't gone out yet won't be sent." |
+*
+* @param {Rest_Cancel_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const rest_cancel_body = /** @type {((inputs?: Rest_Cancel_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Rest_Cancel_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.rest_cancel_body(inputs)
+	if (locale === "cs") return __cs.rest_cancel_body(inputs)
+	return __en.rest_cancel_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep it" |
+*
+* @param {Rest_Cancel_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const rest_cancel_keep = /** @type {((inputs?: Rest_Cancel_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Rest_Cancel_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.rest_cancel_keep(inputs)
+	if (locale === "cs") return __cs.rest_cancel_keep(inputs)
+	return __en.rest_cancel_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cancel what is still to be sent?" |
+*
+* @param {Rest_Cancel_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const rest_cancel_title = /** @type {((inputs?: Rest_Cancel_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Rest_Cancel_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.rest_cancel_title(inputs)
+	if (locale === "cs") return __cs.rest_cancel_title(inputs)
+	return __en.rest_cancel_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Next part {when}" |
+*
+* @param {Rest_NextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const rest_next = /** @type {((inputs: Rest_NextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Rest_NextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.rest_next(inputs)
+	if (locale === "cs") return __cs.rest_next(inputs)
+	return __en.rest_next(inputs)
 });
 /**
 * | output |

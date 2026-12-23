@@ -40,7 +40,7 @@ const sendAgainRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Send a destination again',
-  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate. ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
+  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate. When the main post is live, the first open part goes out at the chosen time and later ones keep their delays; from a session that doesn't move the post's scheduled time, and a person's approval covers it for 7 days after the main post went live (then 422 rest_too_late). ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
   tags: ['destinations'],
 });
 

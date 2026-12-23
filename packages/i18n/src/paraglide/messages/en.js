@@ -194,6 +194,7 @@
 /** @typedef {{}} Destination_State_CanceledInputs */
 /** @typedef {{}} Destination_State_DraftInputs */
 /** @typedef {{}} Destination_State_FailedInputs */
+/** @typedef {{}} Destination_State_Part_WaitingInputs */
 /** @typedef {{}} Destination_State_PublishedInputs */
 /** @typedef {{}} Destination_State_PublishingInputs */
 /** @typedef {{}} Destination_State_Retry_WaitInputs */
@@ -238,6 +239,9 @@
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
+/** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -260,6 +264,7 @@
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
@@ -1317,6 +1322,10 @@ export const destination_state_failed = /** @type {(inputs: Destination_State_Fa
 	return /** @type {LocalizedString} */ (`Failed`)
 };
 
+export const destination_state_part_waiting = /** @type {(inputs: Destination_State_Part_WaitingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Live, next part to come`)
+};
+
 export const destination_state_published = /** @type {(inputs: Destination_State_PublishedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Published`)
 };
@@ -1496,6 +1505,18 @@ export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_Depleted
 	return /** @type {LocalizedString} */ (`Your X app has run out of API credits, so Kronaut can't post to any X channel. Buy credits in the X developer console, then send the post again.`)
 };
 
+export const issue_delay_needs_automatic = /** @type {(inputs: Issue_Delay_Needs_AutomaticInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A post you publish by hand can't have a reply or first comment with a delay.`)
+};
+
+export const issue_delay_not_allowed = /** @type {(inputs: Issue_Delay_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The main post can't have a delay, only a reply or the first comment.`)
+};
+
+export const issue_delays_too_long = /** @type {(inputs: Issue_Delays_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The delays add up to more than 24 hours.`)
+};
+
 export const issue_file_too_large = /** @type {(inputs: Issue_File_Too_LargeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`An image file is too large.`)
 };
@@ -1582,6 +1603,10 @@ export const issue_repeat_manual_only = /** @type {(inputs: Issue_Repeat_Manual_
 
 export const issue_resolution_too_high = /** @type {(inputs: Issue_Resolution_Too_HighInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The video's resolution is too high for this network.`)
+};
+
+export const issue_rest_too_late = /** @type {(inputs: Issue_Rest_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand.`)
 };
 
 export const issue_setting_required = /** @type {(inputs: Issue_Setting_RequiredInputs) => LocalizedString} */ () => {

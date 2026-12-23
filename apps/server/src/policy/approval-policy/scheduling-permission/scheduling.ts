@@ -1,8 +1,10 @@
 import type { ApprovalStatus, Decision, DenyCode, Schedule } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import type { Temporal } from 'temporal-polyfill';
 import type { ContentProof } from '../content-proof.ts';
 import { type Binding, type BindingTarget, loadBindings } from './bindings.ts';
 import { decideSchedule, type SchedulingActor, type SchedulingScope } from './decide.ts';
+import { withinRestWindow } from './rest-window.ts';
 import { withinApprovedSchedule } from './slot.ts';
 import { standingCover } from './standing.ts';
 import { approvalStatus } from './status.ts';
@@ -27,8 +29,14 @@ export interface FrozenContent {
   readonly agentAuthored: boolean;
 }
 
+export interface LivePost {
+  readonly publishedAt: Temporal.Instant;
+  readonly planned: Pick<Schedule, 'local' | 'tz'>;
+}
+
 export interface SchedulingTarget extends BindingTarget {
   readonly accountId: string;
+  readonly live: LivePost | null;
 }
 
 export interface AfterFreezeInput {
@@ -47,7 +55,7 @@ export type SchedulingVerdict =
       readonly standing: ReadonlyMap<string, string>;
     }
   | { readonly kind: 'needs_approval'; readonly reason: 'policy' | 'agent_content' }
-  | { readonly kind: 'outside_approved_schedule' }
+  | { readonly kind: 'outside_approved_schedule' | 'rest_too_late' }
   | Denied;
 
 interface Resolved {
@@ -55,8 +63,14 @@ interface Resolved {
   readonly bindings: ReadonlyMap<string, Binding>;
 }
 
+type Unresolved = Extract<
+  SchedulingVerdict,
+  { kind: 'outside_approved_schedule' | 'rest_too_late' }
+>;
+
 const NONE: ReadonlyMap<string, string> = new Map();
-const OUTSIDE: SchedulingVerdict = { kind: 'outside_approved_schedule' };
+const OUTSIDE: Unresolved = { kind: 'outside_approved_schedule' };
+const REST_TOO_LATE: Unresolved = { kind: 'rest_too_late' };
 const NEEDS_POLICY: SchedulingVerdict = { kind: 'needs_approval', reason: 'policy' };
 const NEEDS_AGENT: SchedulingVerdict = { kind: 'needs_approval', reason: 'agent_content' };
 
@@ -76,21 +90,38 @@ export async function checkBeforeFreeze(
   return { kind, actor, scope, policy };
 }
 
+function restTooLate(input: AfterFreezeInput, { id, live }: SchedulingTarget): boolean {
+  const at = input.schedules.get(id)?.at;
+  if (live === null || at === undefined) return false;
+  return !withinRestWindow(at, live.publishedAt);
+}
+
+// The main post went out in its slot, so a person may pick another time for the rest; a key may not (ADR-0104).
+function insideSlot(input: AfterFreezeInput, target: SchedulingTarget, binding: Binding): boolean {
+  if (binding.slot === null) return true;
+  const person = input.before.actor.principal.kind === 'user';
+  const schedule =
+    person && target.live !== null ? target.live.planned : input.schedules.get(target.id);
+  return schedule !== undefined && withinApprovedSchedule(schedule, binding.slot);
+}
+
 async function resolveApproval(
   trx: TenantDb,
   input: AfterFreezeInput,
-): Promise<Resolved | undefined> {
+): Promise<Resolved | Unresolved> {
   const { before } = input;
   const { workspaceId, postId } = before.scope;
   const loaded = await loadBindings(trx, { workspaceId, postId, targets: input.targets });
   const matched = input.frozen.every((f) => loaded.get(f.id)?.contentHash.equals(f.proof.hash));
   if (!matched) return { approval: before.policy, bindings: new Map() };
-  const outside = [...loaded].some(([id, { slot }]) => {
-    const schedule = input.schedules.get(id);
-    return slot !== null && (schedule === undefined || !withinApprovedSchedule(schedule, slot));
+  const bound = input.targets.flatMap((target) => {
+    const binding = loaded.get(target.id);
+    return binding === undefined ? [] : [{ target, binding }];
   });
+  if (bound.some(({ target }) => restTooLate(input, target))) return REST_TOO_LATE;
+  const outside = bound.some(({ target, binding }) => !insideSlot(input, target, binding));
   if (outside && before.policy === 'exempt') return { approval: 'exempt', bindings: new Map() };
-  if (outside) return undefined;
+  if (outside) return OUTSIDE;
   return { approval: 'approved', bindings: loaded };
 }
 
@@ -122,11 +153,11 @@ export async function checkAfterFreeze(
   input: AfterFreezeInput,
 ): Promise<SchedulingVerdict> {
   const resolved = await resolveApproval(trx, input);
-  if (resolved?.approval !== 'approved') {
+  if ('kind' in resolved || resolved.approval !== 'approved') {
     const covered = await underStanding(trx, input);
     if (covered !== undefined) return covered;
   }
-  if (resolved === undefined) return OUTSIDE;
+  if ('kind' in resolved) return resolved;
   const decision = decideSchedule(input.before.actor, input.before.scope, resolved.approval);
   if (decision.kind === 'deny') return denied(decision);
   if (decision.kind === 'require_approval') return NEEDS_POLICY;

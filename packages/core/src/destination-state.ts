@@ -1,3 +1,5 @@
+import type { Temporal } from 'temporal-polyfill';
+
 export const DESTINATION_STATES = [
   'draft',
   'scheduled',
@@ -14,7 +16,15 @@ export const DESTINATION_STATES = [
 
 export type DestinationState = (typeof DESTINATION_STATES)[number];
 
-export const PUBLISH_DEADLINE_MS = 6 * 3600 * 1000;
+const LATE_LIMIT = { hours: 6 };
+
+export function lateLimitOf(due: Temporal.Instant): Temporal.Instant {
+  return due.add(LATE_LIMIT);
+}
+
+export function dueTimeOf(lateLimit: Temporal.Instant): Temporal.Instant {
+  return lateLimit.subtract(LATE_LIMIT);
+}
 
 export const DESTINATION_TRANSITIONS: Readonly<
   Record<DestinationState, readonly DestinationState[]>
@@ -54,6 +64,7 @@ const REASONS_BY_STATE = {
     'absent_verified',
     'auth_refreshed',
     'chain_next',
+    'part_waiting',
   ],
   verifying: [
     'ambiguous_response',

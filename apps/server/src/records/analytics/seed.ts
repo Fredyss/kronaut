@@ -50,7 +50,6 @@ export async function seedPulls(
         ])
         .where('workspace_id', '=', ref.workspaceId)
         .where('id', '=', ref.id)
-        .where('state', '=', 'published')
         .where('published_at', 'is not', null)
         .where('remote_id', 'is not', null),
     )

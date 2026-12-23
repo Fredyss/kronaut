@@ -196,6 +196,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Destination_State_CanceledInputs */
 /** @typedef {{}} Destination_State_DraftInputs */
 /** @typedef {{}} Destination_State_FailedInputs */
+/** @typedef {{}} Destination_State_Part_WaitingInputs */
 /** @typedef {{}} Destination_State_PublishedInputs */
 /** @typedef {{}} Destination_State_PublishingInputs */
 /** @typedef {{}} Destination_State_Retry_WaitInputs */
@@ -240,6 +241,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
+/** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -262,6 +266,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
@@ -3459,6 +3464,21 @@ export const destination_state_failed = /** @type {((inputs?: Destination_State_
 /**
 * | output |
 * | --- |
+* | "Live, next part to come" |
+*
+* @param {Destination_State_Part_WaitingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const destination_state_part_waiting = /** @type {((inputs?: Destination_State_Part_WaitingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Destination_State_Part_WaitingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.destination_state_part_waiting(inputs)
+	if (locale === "cs") return __cs.destination_state_part_waiting(inputs)
+	return __en.destination_state_part_waiting(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Published" |
 *
 * @param {Destination_State_PublishedInputs} inputs
@@ -4121,6 +4141,51 @@ export const issue_credits_depleted = /** @type {((inputs?: Issue_Credits_Deplet
 /**
 * | output |
 * | --- |
+* | "A post you publish by hand can't have a reply or first comment with a delay." |
+*
+* @param {Issue_Delay_Needs_AutomaticInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delay_needs_automatic = /** @type {((inputs?: Issue_Delay_Needs_AutomaticInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delay_Needs_AutomaticInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delay_needs_automatic(inputs)
+	if (locale === "cs") return __cs.issue_delay_needs_automatic(inputs)
+	return __en.issue_delay_needs_automatic(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The main post can't have a delay, only a reply or the first comment." |
+*
+* @param {Issue_Delay_Not_AllowedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delay_not_allowed = /** @type {((inputs?: Issue_Delay_Not_AllowedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delay_Not_AllowedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delay_not_allowed(inputs)
+	if (locale === "cs") return __cs.issue_delay_not_allowed(inputs)
+	return __en.issue_delay_not_allowed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The delays add up to more than 24 hours." |
+*
+* @param {Issue_Delays_Too_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delays_too_long = /** @type {((inputs?: Issue_Delays_Too_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delays_Too_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delays_too_long(inputs)
+	if (locale === "cs") return __cs.issue_delays_too_long(inputs)
+	return __en.issue_delays_too_long(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "An image file is too large." |
 *
 * @param {Issue_File_Too_LargeInputs} inputs
@@ -4447,6 +4512,21 @@ export const issue_resolution_too_high = /** @type {((inputs?: Issue_Resolution_
 	if (locale === "sk") return __sk.issue_resolution_too_high(inputs)
 	if (locale === "cs") return __cs.issue_resolution_too_high(inputs)
 	return __en.issue_resolution_too_high(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand." |
+*
+* @param {Issue_Rest_Too_LateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_rest_too_late = /** @type {((inputs?: Issue_Rest_Too_LateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Rest_Too_LateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_rest_too_late(inputs)
+	if (locale === "cs") return __cs.issue_rest_too_late(inputs)
+	return __en.issue_rest_too_late(inputs)
 });
 /**
 * | output |

@@ -57,6 +57,7 @@
 /** @typedef {{}} Fact_TitleInputs */
 /** @typedef {{}} Fact_UnlistedInputs */
 /** @typedef {{}} Fact_VisibilityInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Item_DelayInputs */
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
 /** @typedef {{ text: NonNullable<unknown> }} Media_AltInputs */
@@ -77,6 +78,11 @@
 /** @typedef {{}} Queue_FailedInputs */
 /** @typedef {{}} Queue_TitleInputs */
 /** @typedef {{}} Queue_TruncatedInputs */
+/** @typedef {{}} Rest_CancelInputs */
+/** @typedef {{}} Rest_Cancel_BodyInputs */
+/** @typedef {{}} Rest_Cancel_KeepInputs */
+/** @typedef {{}} Rest_Cancel_TitleInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Rest_NextInputs */
 /** @typedef {{}} Video_PauseInputs */
 /** @typedef {{}} Video_PlayInputs */
 /** @typedef {{}} Video_PositionInputs */
@@ -321,6 +327,10 @@ export const fact_visibility = /** @type {(inputs: Fact_VisibilityInputs) => Loc
 	return /** @type {LocalizedString} */ (`Viditeľnosť`)
 };
 
+export const item_delay = /** @type {(inputs: Item_DelayInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.time} po predchádzajúcej časti`)
+};
+
 export const item_first_comment = /** @type {(inputs: Item_First_CommentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Prvý komentár`)
 };
@@ -403,6 +413,26 @@ export const queue_title = /** @type {(inputs: Queue_TitleInputs) => LocalizedSt
 
 export const queue_truncated = /** @type {(inputs: Queue_TruncatedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zoznam je plný. Na schválenie čaká viac príspevkov, ako ukazuje.`)
+};
+
+export const rest_cancel = /** @type {(inputs: Rest_CancelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušiť zvyšok`)
+};
+
+export const rest_cancel_body = /** @type {(inputs: Rest_Cancel_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uverejnený príspevok zostane. Odpovede a prvý komentár, ktoré ešte nevyšli, sa už neodošlú.`)
+};
+
+export const rest_cancel_keep = /** @type {(inputs: Rest_Cancel_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ponechať`)
+};
+
+export const rest_cancel_title = /** @type {(inputs: Rest_Cancel_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušiť to, čo sa ešte neodoslalo?`)
+};
+
+export const rest_next = /** @type {(inputs: Rest_NextInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Ďalšia časť: ${i?.when}`)
 };
 
 export const video_pause = /** @type {(inputs: Video_PauseInputs) => LocalizedString} */ () => {

@@ -13,6 +13,7 @@ const ReviewItemSchema = z.object({
   role: z.enum(['main', 'thread', 'comment']),
   doc: z.record(z.string(), z.unknown()),
   media: z.array(ReviewMediaSchema),
+  delayMinutes: z.number().int().positive().nullable(),
 });
 
 const ReviewDestinationSchema = z.object({
@@ -39,6 +40,7 @@ interface LooseItem {
   readonly role: string;
   readonly doc: unknown;
   readonly media: readonly ReviewMedia[];
+  readonly delayMinutes: number | null;
 }
 
 export interface ReviewContentDeps extends ReviewerDecideDeps {
@@ -83,6 +85,7 @@ function loadItems(trx: TenantDb, workspaceId: string, postIds: readonly string[
       join.onRef('v.workspace_id', '=', 'i.workspace_id').onRef('v.id', '=', 'i.variant_id'),
     )
     .select(['i.id', 'i.post_id', 'i.variant_id', 'v.is_default', 'i.role', 'i.doc'])
+    .select('i.delay_minutes')
     .where('i.workspace_id', '=', workspaceId)
     .where('i.post_id', 'in', postIds)
     .orderBy('i.position')
@@ -104,7 +107,12 @@ function itemsFor(
         ? item.post_id === destination.post_id && item.is_default
         : item.variant_id === own,
     )
-    .map((item) => ({ role: item.role, doc: item.doc, media: media.get(item.id) ?? [] }));
+    .map((item) => ({
+      role: item.role,
+      doc: item.doc,
+      media: media.get(item.id) ?? [],
+      delayMinutes: item.delay_minutes,
+    }));
 }
 
 // Media URLs are signed only here, after the cookie lookup found the link live, and die within minutes, so a revoked link stops showing media soon after.

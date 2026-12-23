@@ -10,6 +10,7 @@ import { seedPulls } from '../../records/analytics/seed.ts';
 import { type ChainStep, chainStep, settleChainItems } from './chain-step.ts';
 import { type CredentialFence, flagAccount, flagApp } from './incidents.ts';
 import type { Plan, SideEffect } from './plan.ts';
+import { stopWaitingPart } from './stop-waiting.ts';
 import {
   auditTransition,
   type DestinationRef,
@@ -59,8 +60,9 @@ function destinationSet(step: ChainStep): DestinationUpdate {
     set.resolution = planned.resolution ?? 'api';
     if (planned.resolution === 'verified') set.verified_at = sql<Date>`now()`;
   }
-  if (planned.reason === 'chain_next') set.attempt_count = 0;
+  if (planned.reason === 'chain_next' || planned.reason === 'part_waiting') set.attempt_count = 0;
   if (planned.runAt !== undefined) set.run_at = toDate(planned.runAt);
+  if (planned.deadlineAt !== undefined) set.deadline_at = toDate(planned.deadlineAt);
   if (planned.lastError !== undefined) {
     set.last_error_code = planned.lastError.code;
     set.last_error_message = planned.lastError.message;
@@ -87,10 +89,14 @@ export async function applyPlan(
   const next = step.plan;
   await transition(trx, ref, { state: next.state, reason: next.reason, set: destinationSet(step) });
   await settleChainItems(trx, context.job, step);
-  if (step.hold) return;
-  await auditTransition(trx, ref, next, context.attemptId);
-  if (next.state === 'published' && context.firstPullHours !== null)
+  if (step.confirm !== undefined && context.firstPullHours !== null)
     await seedPulls(trx, ref, context.firstPullHours);
+  if (step.hold) return;
+  if (next.reason === 'part_waiting') {
+    const waiting = { ...ref, version: ref.version + 1 };
+    if (await stopWaitingPart(trx, waiting, context.attemptId)) return;
+  }
+  await auditTransition(trx, ref, next, context.attemptId);
   if (next.sideEffect !== undefined) await applySideEffect(trx, context, next.sideEffect);
   await enqueueNext(trx, context.job, next);
 }
