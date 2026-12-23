@@ -186,7 +186,9 @@
 /** @typedef {{}} Settings_Short_Links_Api_KeyInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_InvalidInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_KeepInputs */
+/** @typedef {{}} Settings_Short_Links_Api_Key_Keep_Base_UrlInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_MissingInputs */
+/** @typedef {{}} Settings_Short_Links_Api_Key_RequiredInputs */
 /** @typedef {{}} Settings_Short_Links_Api_Key_SetInputs */
 /** @typedef {{}} Settings_Short_Links_Base_UrlInputs */
 /** @typedef {{}} Settings_Short_Links_Base_Url_HintInputs */
@@ -1143,8 +1145,16 @@ export const settings_short_links_api_key_keep = /** @type {(inputs: Settings_Sh
 	return /** @type {LocalizedString} */ (`Leave empty to keep the current key.`)
 };
 
+export const settings_short_links_api_key_keep_base_url = /** @type {(inputs: Settings_Short_Links_Api_Key_Keep_Base_UrlInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leave empty to keep the current key. If you change the base URL, enter the key again.`)
+};
+
 export const settings_short_links_api_key_missing = /** @type {(inputs: Settings_Short_Links_Api_Key_MissingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No API key`)
+};
+
+export const settings_short_links_api_key_required = /** @type {(inputs: Settings_Short_Links_Api_Key_RequiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Enter the API key again to use the new base URL.`)
 };
 
 export const settings_short_links_api_key_set = /** @type {(inputs: Settings_Short_Links_Api_Key_SetInputs) => LocalizedString} */ () => {

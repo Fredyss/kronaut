@@ -4,6 +4,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 
 afterEach(cleanup);
 
@@ -76,6 +77,11 @@ const PAGES = [
   '/settings/api-keys',
   '/settings/system',
 ];
+
+warmUp(async () => {
+  mount('/settings/tags', me('owner', { instanceAdmin: false, instanceAdminsConfigured: false }));
+  await screen.findByText(startsWithSentence, {}, COLD);
+});
 
 describe('instance admins hint', () => {
   for (const role of ['owner', 'admin']) {
