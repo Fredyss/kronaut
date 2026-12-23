@@ -77,7 +77,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0026](0026-principal-types.md) | Principal types |
 | [0027](0027-frozen-scope-vocabulary.md) | Frozen scope vocabulary; amended by 0084 (a live standing approval counts as approved for `posts:schedule`); amended by 0096 (passkey sign-offs) |
 | [0028](0028-roles-and-the-approval-flag.md) | Roles and the approval flag; extended by 0090 (who may make a deciding review link); amended by 0096 (passkey sign-offs); amended by 0098 (second-factor sign-in); amended by 0106 (team invites) |
-| [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089 |
+| [0029](0029-single-authorization-function.md) | Single authorization function; how a handler uses a workspace-wide read is set by 0089; which decisions are audited is narrowed by 0103 |
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086; amended by 0105 (brand images) |
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools; amended by 0099 (a built-in assistant that only proposes drafts) |
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070 |
@@ -99,6 +99,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0097](0097-localhost-is-a-loopback-redirect.md) | An `http://localhost` redirect URI is a loopback redirect like `127.0.0.1` and `[::1]`, port ignored, loopback warning at consent (amends 0088) |
 | [0098](0098-second-factor-sign-in.md) | People sign in with a passkey, or a password plus a second factor; mandatory for whoever can publish, approve or change settings; sign-in passkeys are separate from sign-off passkeys; recent authentication for changes that give lasting access (amends 0028, 0056, 0084, 0090, 0095, 0096); amended by 0106 (team invites) |
 | [0099](0099-built-in-assistant-drafts-only.md) | A built-in assistant proposes posts with zero tools; a person saves them, they count as agent content; off by default, one operator model key per instance (amends 0039); its first known limit is closed by 0100 |
+| [0103](0103-the-audit-log-records-what-went-through.md) | The audit log records changes; a refused action writes no row and a read needs none (amends 0029) |
 | [0106](0106-team-members-join-by-invite.md) | Team members join by a mailed one-time invite, with their second factor set up first; admins manage members who cannot approve, only owners give owner, admin and approval rights; removing someone revokes what acts in their name (amends 0028, 0056, 0084, 0090, 0098, 0101) |
 
 ## Providers & product
