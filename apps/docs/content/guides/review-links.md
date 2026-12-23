@@ -22,7 +22,7 @@ Only the posts you picked: the text, the media, the channel names, the planned t
 
 To approve or reject, they ask for a 6-digit code by email. It works for 10 minutes, and one code lets them decide for 12 hours. After five wrong codes the link can no longer approve, but it can still be read.
 
-**Their approval counts as yours.** If you already approved the post, theirs doesn't add a second vote. For a post that you or your API key sent for approval, it counts only when **Requesters can approve their own posts** is on.
+**Their approval counts as yours.** If you already approved the post, theirs doesn't add a second vote. For a post that you or your API key sent for approval, it counts only when **Requesters can approve their own posts** was on at that time and still is.
 
 A TikTok post can't be approved through a link, because someone in the workspace has to confirm TikTok's own settings.
 
