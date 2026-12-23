@@ -103,4 +103,54 @@ describe('the brand style page while something is under way', () => {
     await waitFor(() => expect(bodies(SAVE)).toHaveLength(2));
     expect(bodies(SAVE)[1]).toMatchObject({ expectedVersion: 4, colours: { main: '#445566' } });
   });
+
+  it('sends an unconfirmed save again only once a logo has finished uploading', async () => {
+    const upload = held();
+    mountStyle({
+      answers: { [LOGOS]: upload.answer, [SAVE]: () => refusal(503, 'unavailable') },
+    });
+    await changeAndSave('#112233');
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    await waitFor(() => expect(again).toHaveProperty('disabled', false));
+    await pickLogo(FILE);
+    await waitFor(() => expect(again).toHaveProperty('disabled', true));
+  });
+
+  it('keeps asking when the upload is refused while the person decides', async () => {
+    const upload = held();
+    const { router } = mountStyle({ answers: { [LOGOS]: upload.answer } });
+    await save();
+    await pickLogo(FILE);
+    await screen.findByRole('button', { name: 'Uploading…' });
+    leave();
+    await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    upload.give(refusal(413, 'payload_too_large'));
+    expect(await screen.findByText('The logo is larger than 2 MB.')).toBeDefined();
+    expect(router.state.location.pathname).toBe(PAGE);
+  });
+
+  it('drops the conflict once the other version turns out to be its own save', async () => {
+    const own = { ...STYLE, version: 4, colours: { ...STYLE.colours, main: '#112233' } };
+    let saves = 0;
+    const { bodies, change } = mountStyle({
+      answers: {
+        [SAVE]: () => {
+          saves += 1;
+          if (saves === 1) return refusal(503, 'unavailable');
+          change(own);
+          return refusal(409, 'version_conflict');
+        },
+      },
+    });
+    await changeAndSave('#112233');
+    await screen.findByRole('button', { name: 'Try again' });
+    await waitFor(async () => expect(await save()).toHaveProperty('disabled', false));
+    await changeAndSave('#445566');
+    await waitFor(() => expect(bodies(SAVE)).toHaveLength(2));
+    await waitFor(async () => expect(await save()).toHaveProperty('disabled', false));
+    expect(screen.queryByRole('button', { name: 'Load the saved style' })).toBeNull();
+    fireEvent.click(await save());
+    await waitFor(() => expect(bodies(SAVE)).toHaveLength(3));
+    expect(bodies(SAVE)[2]).toMatchObject({ expectedVersion: 4, colours: { main: '#445566' } });
+  });
 });

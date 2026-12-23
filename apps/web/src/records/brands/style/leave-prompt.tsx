@@ -1,6 +1,6 @@
 import { Button, Modal } from '@kronaut/ui';
 import { useBlocker } from '@tanstack/react-router';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { m as settingsText } from '../../../i18n/settings.ts';
 
 interface LeavePromptProps {
@@ -9,7 +9,8 @@ interface LeavePromptProps {
 }
 
 // Signed out, nothing can be saved any more, so the way to the sign-in page stays open. A leave
-// during a save waits for its answer: a success goes on, a failure asks.
+// during a save waits for its answer: a success goes on, a failure asks. Changes that end in another
+// way, such as a refused upload, never answer for the person.
 export function LeavePrompt({ dirty, saving }: LeavePromptProps) {
   const titleId = useId();
   const bodyId = useId();
@@ -19,11 +20,13 @@ export function LeavePrompt({ dirty, saving }: LeavePromptProps) {
     withResolver: true,
   });
   const { status, proceed } = blocker;
-  const settled = !dirty && !saving;
+  const waited = useRef(false);
   useEffect(() => {
-    if (status === 'blocked' && settled) proceed();
-  }, [status, settled, proceed]);
-  if (blocker.status !== 'blocked' || settled || saving) return null;
+    if (status !== 'blocked') waited.current = false;
+    else if (dirty) waited.current ||= saving;
+    else if (waited.current) proceed();
+  }, [status, dirty, saving, proceed]);
+  if (blocker.status !== 'blocked' || saving) return null;
   return (
     <Modal labelledBy={titleId} describedBy={bodyId} onCancel={blocker.reset}>
       <div className="flex flex-col gap-4">

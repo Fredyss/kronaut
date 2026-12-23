@@ -1,7 +1,7 @@
 import { Button, Modal } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { Icon } from '../../../base/ui/icon.tsx';
@@ -39,9 +39,13 @@ function DialogBody({ workspaceId, basedOn, onMade, onClose }: MakeDialogProps) 
   });
   const styles = useQuery(brandStylesQuery(client, workspaceId));
   const note = useQuery(noteQuery(client, workspaceId, basedOn));
-  const read = brands.isFetchedAfterMount && styles.isFetchedAfterMount;
-  if (!read || brands.data === undefined || styles.data === undefined || note.data === undefined) {
-    return <LoadState failed={brands.isError || styles.isError || note.isError} />;
+  const [ready, setReady] = useState(false);
+  const reads = [brands, styles];
+  // Once the form is there, a later read that fails takes nothing away from it.
+  if (!ready && reads.every((read) => read.isFetchedAfterMount && read.isSuccess)) setReady(true);
+  const failed = note.isError || reads.some((read) => read.isFetchedAfterMount && read.isError);
+  if (!ready || brands.data === undefined || styles.data === undefined || note.data === undefined) {
+    return <LoadState failed={failed} />;
   }
   const { items, catalogue } = styles.data;
   const styled = activeBrands(brands.data).filter(({ id }) =>

@@ -36,17 +36,20 @@ function unreadableOf(
   return names.length === 0 ? null : new Intl.ListFormat(locale).format(names);
 }
 
-function SaveFailure({
-  save,
-  onReload,
-}: {
+interface SaveFailureProps {
   readonly save: ReturnType<typeof useSaveStyle>;
+  readonly version: number;
+  readonly uploading: boolean;
   onReload(): void;
-}) {
+}
+
+function SaveFailure({ save, version, uploading, onReload }: SaveFailureProps) {
   const { failure } = save;
   if (failure === null || failure.class === 'reauth') return null;
-  if (failure.class === 'ambiguous') return <Unconfirmed write={save} />;
+  if (failure.class === 'ambiguous') return <Unconfirmed write={save} blocked={uploading} />;
   const conflict = failure.class === 'changed' && failure.code === 'version_conflict';
+  // The refused save met this form's own earlier one, and the draft has moved on to its version.
+  if (conflict && save.variables?.expectedVersion !== version) return null;
   return (
     <div role="alert" className="flex flex-col items-start gap-2 text-destructive text-sm">
       <p>{failure.text}</p>
@@ -139,7 +142,12 @@ export function StyleForm(props: StyleFormProps) {
           />
           <ToneFields tone={draft} problems={problems} onChange={change} />
           <div className="flex flex-col items-start gap-3">
-            <SaveFailure save={save} onReload={onReload} />
+            <SaveFailure
+              save={save}
+              version={draft.version}
+              uploading={upload.uploading !== null}
+              onReload={onReload}
+            />
             {problems.logo && dirty ? (
               <p className="text-muted-foreground text-sm">
                 {settingsText.settings_style_logo_missing()}

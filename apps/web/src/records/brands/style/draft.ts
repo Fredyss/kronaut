@@ -97,6 +97,11 @@ export function wordsOf(text: string): string[] {
   return [...new Set(words.filter((word) => word !== ''))];
 }
 
+function samplesOf({ samples }: StyleDraft): string[] {
+  const texts = samples.map((sample) => cleaned(sample.text));
+  return [...new Set(texts.filter((text) => text !== ''))];
+}
+
 function wordsProblem(text: string): boolean {
   const words = wordsOf(text);
   return words.length > WORDS_MAX || words.some((word) => word.length > WORD_MAX);
@@ -134,7 +139,7 @@ export function bodyOf(draft: StyleDraft): StyleBody {
       description: cleaned(draft.description),
       use: wordsOf(draft.use),
       avoid: wordsOf(draft.avoid),
-      samples: draft.samples.map((sample) => cleaned(sample.text)).filter((text) => text !== ''),
+      samples: samplesOf(draft),
     },
   };
 }

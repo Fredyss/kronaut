@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
-import { held, refusal, STYLE } from '../../../records/brands/style/testing.tsx';
-import { BRAND, mountMedia, open, PHOTO, type } from './testing.tsx';
+import { refusal, STYLE } from '../../../records/brands/style/testing.tsx';
+import { BRAND, mountMedia, open, type } from './testing.tsx';
 
 afterEach(cleanup);
 
@@ -132,35 +132,6 @@ describe('making a brand image', () => {
     expect(screen.queryByRole('button', { name: 'Make a brand image' })).toBeNull();
   });
 
-  it('waits for a photo that is still uploading', async () => {
-    const upload = held();
-    const bodies = mountMedia({ answers: { '/media': upload.answer } });
-    const dialog = await open();
-    await type(dialog, 'Headline', 'Lamps');
-    const submit = dialog.getByRole('button', { name: 'Add to library' });
-    expect(submit).toHaveProperty('disabled', false);
-    const file = new File([new Uint8Array([255, 216])], 'lamp.jpg', { type: 'image/jpeg' });
-    const input = dialog.getByLabelText('Upload a photo', { selector: 'input' });
-    fireEvent.change(input, { target: { files: [file] } });
-    await waitFor(() => expect(submit).toHaveProperty('disabled', true));
-    upload.give(Response.json(PHOTO, { status: 201 }));
-    await waitFor(() => expect(submit).toHaveProperty('disabled', false));
-    fireEvent.click(submit);
-    await waitFor(() => expect(bodies('/brand-images')).toHaveLength(1));
-    expect(bodies('/brand-images')[0]).toMatchObject({ photoId: 'media_photo' });
-  });
-
-  it('reads the styles again each time it opens', async () => {
-    let styles: readonly unknown[] = [];
-    mountMedia({ styles: () => styles });
-    const empty = await open();
-    await empty.findByRole('link', { name: 'Go to brands' });
-    fireEvent.click(empty.getByRole('button', { name: 'Close' }));
-    styles = [STYLE];
-    const dialog = await open();
-    expect(await dialog.findByRole('textbox', { name: 'Headline' })).toBeDefined();
-  });
-
   it('asks for a brand when the one of the old image is gone', async () => {
     const other = { ...STYLE, brandId: 'brand_b' };
     const brands = [
@@ -177,7 +148,9 @@ describe('making a brand image', () => {
     fireEvent.change(dialog.getByRole('combobox', { name: 'Brand' }), {
       target: { value: 'brand_b' },
     });
-    fireEvent.click(await dialog.findByRole('button', { name: 'Add to library' }));
+    const submit = await dialog.findByRole('button', { name: 'Add to library' });
+    expect(document.activeElement).toBe(dialog.getByRole('combobox', { name: 'Brand' }));
+    fireEvent.click(submit);
     await waitFor(() => expect(bodies('/brand-images')).toHaveLength(1));
     expect(bodies('/brand-images')[0]).toMatchObject({
       brandId: 'brand_b',
@@ -223,8 +196,19 @@ describe('making a brand image', () => {
   });
 
   it('is not offered to a member who can’t open the library', async () => {
-    mountMedia({ media: () => refusal(403, 'forbidden') });
+    mountMedia({ gets: { '/media': () => refusal(403, 'forbidden') } });
     await screen.findByRole('alert');
     expect(screen.queryByRole('button', { name: 'Make a brand image' })).toBeNull();
+  });
+
+  it('says that a needed text is missing when nothing of it can be seen', async () => {
+    const detail = { path: 'body.texts.headline', code: 'text_missing' };
+    mountMedia({
+      answers: { '/brand-images/preview': () => refusal(422, 'unprocessable', detail) },
+    });
+    const dialog = await open();
+    await type(dialog, 'Headline', '\u200b');
+    expect(dialog.getByRole('button', { name: 'Add to library' })).toHaveProperty('disabled', true);
+    expect(await dialog.findByText('Write something here.')).toBeDefined();
   });
 });

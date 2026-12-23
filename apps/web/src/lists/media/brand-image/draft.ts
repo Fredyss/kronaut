@@ -91,15 +91,21 @@ export function bodyOf(draft: ImageDraft, { style, layout, background }: Setup):
   };
 }
 
-// Counted as the server does: whole characters, with any run of spaces as one.
+// Counted as the server does: whole characters, any run of spaces as one, and none that draw nothing.
+const SPACES = /[\s\u0085]+/gu;
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Co}\p{Default_Ignorable_Code_Point}]/gu;
+
 export function lengthOf(text: string): number {
-  return [...text.normalize('NFC').replace(/\s+/gu, ' ').trim()].length;
+  const seen = text.replaceAll('\uFEFF', '').replace(SPACES, ' ').replace(INVISIBLE, '');
+  const drawn = seen.replace(/ +/gu, ' ').normalize('NFC').trim();
+  return [...drawn].length;
 }
 
 export function isComplete(body: ImageBody, { layout }: Setup): boolean {
   const texts = layout.texts.every(({ id, required, maxLength }) => {
     const text = body.texts[id];
-    return text === undefined ? !required : lengthOf(text) <= maxLength;
+    const length = text === undefined ? 0 : lengthOf(text);
+    return length <= maxLength && (length > 0 || !required);
   });
   return texts && (layout.photo !== 'required' || body.photoId !== undefined);
 }

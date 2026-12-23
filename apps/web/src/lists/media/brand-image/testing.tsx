@@ -54,7 +54,7 @@ const NOTE = {
 
 interface Setup {
   readonly role?: string;
-  readonly media?: () => Response;
+  readonly gets?: Readonly<Record<string, () => Response | Promise<Response> | null>>;
   readonly styles?: () => readonly unknown[];
   readonly brands?: readonly unknown[];
   readonly answers?: Readonly<Record<string, () => Response | Promise<Response>>>;
@@ -64,7 +64,7 @@ export function mountMedia({
   role = 'editor',
   styles = () => [STYLE],
   brands = [BRAND],
-  media,
+  gets = {},
   answers = {},
 }: Setup = {}) {
   const sent: { route: string; body: unknown }[] = [];
@@ -83,7 +83,8 @@ export function mountMedia({
     '/media/media_new/usage': () => ({ items: [] }),
   };
   const read = (path: string) => {
-    if (path === '/media' && media !== undefined) return media();
+    const given = gets[path]?.() ?? null;
+    if (given !== null) return given;
     const answer = reads[path];
     return answer === undefined ? refusal(404, 'not_found') : Response.json(answer());
   };

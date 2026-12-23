@@ -69,15 +69,19 @@ function PreviewSide({
 interface LostBrandProps {
   readonly brands: ImageFormProps['brands'];
   onPick(brandId: string): void;
+  onCancel(): void;
 }
 
-function LostBrand({ brands, onPick }: LostBrandProps) {
+function LostBrand({ brands, onPick, onCancel }: LostBrandProps) {
   return (
     <div className="flex flex-col gap-4">
       <p role="status" className="text-sm">
         {mediaText.media_brand_gone()}
       </p>
       <BrandChoice brands={brands} value={null} onPick={onPick} />
+      <Button type="button" variant="ghost" className="self-end" onClick={onCancel}>
+        {m.inbox_cancel()}
+      </Button>
     </div>
   );
 }
@@ -112,10 +116,13 @@ function useImageForm({ workspaceId, note, setupOf, onMade }: ImageFormProps) {
 export function ImageForm(props: ImageFormProps) {
   const { workspaceId, brands, catalogue, note, onCancel } = props;
   const { draft, setup, body, make, preview, problem, change, upload } = useImageForm(props);
+  const [brandAsked, setBrandAsked] = useState(false);
   if (setup === null || body === null) {
-    return (
-      <LostBrand brands={brands} onPick={(brandId) => change({ brandId, background: null })} />
-    );
+    const pick = (brandId: string) => {
+      setBrandAsked(true);
+      change({ brandId, background: null });
+    };
+    return <LostBrand brands={brands} onPick={pick} onCancel={onCancel} />;
   }
   const { layout } = setup;
   const waiting = make.isPending || upload.uploading;
@@ -135,6 +142,7 @@ export function ImageForm(props: ImageFormProps) {
             setup={setup}
             brands={brands}
             formats={catalogue.formats}
+            brandAsked={brandAsked}
             onChange={change}
           />
           <TextFields
@@ -161,7 +169,7 @@ export function ImageForm(props: ImageFormProps) {
       {note?.agentWords === true ? (
         <p className="text-muted-foreground text-sm">{mediaText.media_brand_agent_words()}</p>
       ) : null}
-      <Unconfirmed write={make} />
+      <Unconfirmed write={make} blocked={upload.uploading} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
           {m.inbox_cancel()}
