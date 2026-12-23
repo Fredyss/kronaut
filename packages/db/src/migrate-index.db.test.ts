@@ -1,0 +1,116 @@
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { migrate } from './migrate.ts';
+import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
+import { POSTGRES_IMAGE } from './testing.ts';
+
+const INDEX = 'ix_notifications_unemailed';
+const BUILD = `create index concurrently ${INDEX} on notifications (workspace_id, created_at)
+  where emailed_at is null`;
+
+let container: StartedPostgreSqlContainer;
+
+async function beforeTheIndex(name: string): Promise<string> {
+  const url = await createDatabaseIn(container, name);
+  await recordThrough(url, 2);
+  return url;
+}
+
+async function openSnapshot(url: string): Promise<pg.Client> {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  await client.query('begin isolation level repeatable read');
+  await client.query('select 1');
+  return client;
+}
+
+async function indexState(url: string): Promise<readonly boolean[]> {
+  const rows = await query<{ valid: boolean }>(
+    url,
+    `select indisvalid as valid from pg_index where indexrelid = to_regclass('public.${INDEX}')`,
+  );
+  return rows.map((row) => row.valid);
+}
+
+beforeAll(async () => {
+  container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
+}, 180_000);
+
+afterAll(async () => {
+  await container?.stop();
+});
+
+describe('migrate with an index built concurrently', () => {
+  it('waits for an older transaction longer than the 3s lock_timeout', async () => {
+    const url = await beforeTheIndex('index_waits');
+    const backup = await openSnapshot(url);
+    let settled = false;
+    const lines: string[] = [];
+    const log = (line: string) => lines.push(line);
+    const pending = migrate({ connectionString: url, log }).finally(() => {
+      settled = true;
+    });
+    pending.catch(() => {});
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+      expect(settled).toBe(false);
+      expect(lines.at(-1)).toMatch(
+        /0003_notification_email_index; this waits for open transactions/,
+      );
+      await backup.query('commit');
+    } finally {
+      await backup.end();
+    }
+    expect((await pending).applied[0]).toBe('0003_notification_email_index');
+    expect(await indexState(url)).toEqual([true]);
+  });
+
+  it('replaces the invalid index an interrupted build left behind', async () => {
+    const url = await beforeTheIndex('index_invalid');
+    const backup = await openSnapshot(url);
+    const builder = new pg.Client({ connectionString: url });
+    await builder.connect();
+    try {
+      await builder.query("set lock_timeout = '200ms'");
+      await expect(builder.query(BUILD)).rejects.toThrow(/lock timeout/);
+    } finally {
+      await builder.end();
+      await backup.end();
+    }
+    expect(await indexState(url)).toEqual([false]);
+
+    expect((await migrate({ connectionString: url })).applied[0]).toBe(
+      '0003_notification_email_index',
+    );
+    expect(await indexState(url)).toEqual([true]);
+  });
+
+  it('goes on when the index was finished but never recorded', async () => {
+    const url = await beforeTheIndex('index_unrecorded');
+    await query(url, BUILD);
+
+    expect((await migrate({ connectionString: url })).applied[0]).toBe(
+      '0003_notification_email_index',
+    );
+    expect(await indexState(url)).toEqual([true]);
+  });
+
+  it('keeps the 3s lock_timeout for the steps after an index build', async () => {
+    const url = await beforeTheIndex('index_then_table');
+    const reader = new pg.Client({ connectionString: url });
+    await reader.connect();
+    try {
+      await reader.query('begin');
+      await reader.query('lock table memberships in access share mode');
+      await expect(migrate({ connectionString: url })).rejects.toThrow(/lock timeout/);
+    } finally {
+      await reader.end();
+    }
+    const rows = await query<{ last: number }>(
+      url,
+      'select max(version) as last from kronaut_meta.migrations',
+    );
+    expect(rows[0]?.last).toBe(4);
+  });
+});

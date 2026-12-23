@@ -19,7 +19,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0005](0005-uuidv7-internally-prefixed-ids-at-the-api.md) | UUIDv7 internally, prefixed ids at the API |
 | [0006](0006-text-with-check-constraints-instead-of-enums.md) | Text with CHECK constraints instead of enums |
 | [0023](0023-tenant-scoped-media-storage-keys.md) | Tenant-scoped media storage keys |
-| [0024](0024-expand-deploy-contract-migrations.md) | Expand, deploy, contract migrations |
+| [0024](0024-expand-deploy-contract-migrations.md) | Expand, deploy, contract migrations; amended by 0110 (index builds wait for open transactions) |
 | [0041](0041-phase-0-ships-the-full-v1-schema.md) | Phase 0 ships the full v1 schema |
 | [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048, then 0056: read [0056](0056-least-privilege-global-tables-third-revision.md). Its `provider_apps` grants are partly superseded by 0067 |
 | [0046](0046-job-queue-schema-owned-by-the-migration-role.md) | Job queue schema owned by the migration role |
@@ -28,6 +28,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0092](0092-oauth-codes-are-a-tenant-table.md) | `oauth_codes` is a tenant table under `tenant_isolation`; `oauth_clients` stays instance-wide; six OAuth definer functions join the entry points (amends 0056, 0088) |
 | [0093](0093-media-imports-sweep.md) | `sweep_media_imports` is an allowlisted entry point: stale and expired media imports for the hourly media GC, ids only, paused with publishing (amends 0056) |
 | [0094](0094-provider-apps-workspace-column-grants.md) | The app role may update only the health, client-secret and bot-token columns and `bot_username` of `provider_apps`; row rules unchanged (amends 0056, 0067, 0075); amended by 0095 (the credential broker) |
+| [0110](0110-index-builds-wait-for-open-transactions.md) | A `CONCURRENTLY` migration waits for open transactions instead of failing after 3 s, and rebuilds an index an earlier run left behind (amends 0024); proposed |
 
 ## Content & approval
 

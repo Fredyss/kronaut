@@ -14,6 +14,9 @@ const LOCK_POLL_MS = 200;
 const NON_CODE =
   /--[^\n]*|\/\*[\s\S]*?\*\/|\b[eE]'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"|\$([A-Za-z_][A-Za-z0-9_]*)?\$[\s\S]*?\$\1\$/g;
 const CONCURRENTLY = /\bconcurrently\b/i;
+const CREATE_INDEX = /^create\s+(?:unique\s+)?index\b/i;
+const BUILT_INDEX =
+  /^create\s+(?:unique\s+)?index\s+concurrently\s+(?:if\s+not\s+exists\s+)?(?!(?:on|if)\b)([a-z_][a-z0-9_]*)\s+on\b/i;
 const TRANSACTION_CONTROL = /^(begin|start\s+transaction|commit|rollback|abort)\b/i;
 
 const BOOKKEEPING_DDL = `
@@ -42,6 +45,7 @@ export interface Migration {
   sql: string;
   sha256: string;
   transactional: boolean;
+  builtIndex: string | null;
 }
 
 function statementsOf(sql: string): string[] {
@@ -50,6 +54,17 @@ function statementsOf(sql: string): string[] {
     .split(';')
     .map((statement) => statement.trim())
     .filter((statement) => statement !== '');
+}
+
+function builtIndexOf(label: string, statement: string): string | null {
+  if (!CREATE_INDEX.test(statement)) return null;
+  const name = BUILT_INDEX.exec(statement)?.[1];
+  if (name === undefined) {
+    throw new Error(
+      `migration ${label}: CREATE INDEX CONCURRENTLY needs a plain, unquoted index name`,
+    );
+  }
+  return name;
 }
 
 async function readMigration(version: number, name: string, file: string): Promise<Migration> {
@@ -72,6 +87,7 @@ async function readMigration(version: number, name: string, file: string): Promi
     sql,
     sha256: createHash('sha256').update(sql).digest('hex'),
     transactional: !concurrent,
+    builtIndex: concurrent ? builtIndexOf(label, statements[0] ?? '') : null,
   };
 }
 
@@ -149,6 +165,25 @@ async function acquireLock(client: pg.Client): Promise<void> {
   }
 }
 
+// A concurrent build waits for every older transaction, such as a running backup, without blocking
+// reads or writes. Cut short, or finished by a server whose runner had died, it leaves an index the
+// next run would trip over.
+async function applyConcurrent(client: pg.Client, migration: Migration): Promise<void> {
+  await client.query('set lock_timeout = 0');
+  if (migration.builtIndex !== null) {
+    await client.query(`drop index concurrently if exists ${migration.builtIndex}`);
+  }
+  await client.query(migration.sql);
+  await client.query(`set lock_timeout = '${LOCK_TIMEOUT}'`);
+}
+
+async function record(client: pg.Client, migration: Migration): Promise<void> {
+  await client.query(
+    'insert into kronaut_meta.migrations (version, name, sha256) values ($1, $2, $3)',
+    [migration.version, migration.name, migration.sha256],
+  );
+}
+
 async function applyPending(
   client: pg.Client,
   migrations: readonly Migration[],
@@ -158,14 +193,19 @@ async function applyPending(
   const applied: string[] = [];
   for (const migration of migrations) {
     if (recorded.has(migration.version)) continue;
-    log(`applying ${migration.label}`);
-    if (migration.transactional) await client.query('begin');
-    await client.query(migration.sql);
-    await client.query(
-      'insert into kronaut_meta.migrations (version, name, sha256) values ($1, $2, $3)',
-      [migration.version, migration.name, migration.sha256],
-    );
-    if (migration.transactional) await client.query('commit');
+    if (migration.transactional) {
+      log(`applying ${migration.label}`);
+      await client.query('begin');
+      await client.query(migration.sql);
+      await record(client, migration);
+      await client.query('commit');
+    } else {
+      log(
+        `applying ${migration.label}; this waits for open transactions, such as a running backup`,
+      );
+      await applyConcurrent(client, migration);
+      await record(client, migration);
+    }
     applied.push(migration.label);
   }
   return applied;
