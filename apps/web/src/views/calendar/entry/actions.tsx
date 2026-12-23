@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { lazy, type ReactNode, Suspense, useMemo, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
+import type { SlotSearch } from '../../../composer/compose/search.ts';
 import type { PostSummary } from '../../../records/posts/queries.ts';
 import { type EntryActions, EntryActionsContext, type EntryDialog } from './menu.tsx';
 
@@ -37,19 +38,25 @@ export function EntryActionsProvider({ workspaceId, role, children }: ProviderPr
   const navigate = useNavigate();
   const [shown, setShown] = useState<Shown | null>(null);
   const actions = useMemo<EntryActions>(() => {
-    const open = (postId: string) =>
+    const open = (postId: string, slot: SlotSearch = {}) =>
       navigate({
         to: '/',
-        search: (current) => ({ ...current, compose: postId }),
+        search: (current) => ({ ...current, compose: postId, ...slot }),
         state: { composeHere: true },
         resetScroll: false,
       });
     return {
       role,
       show: (dialog, post) => setShown({ dialog, post }),
-      duplicate: (post) => {
+      duplicate: (post, slot) => {
         void load().then((module) =>
-          module.duplicatePost({ client, queryClient, workspaceId, postId: post.id, open }),
+          module.duplicatePost({
+            client,
+            queryClient,
+            workspaceId,
+            postId: post.id,
+            open: (copyId) => open(copyId, slot),
+          }),
         );
       },
       edit: (post) => void open(post.id),

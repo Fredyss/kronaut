@@ -3886,6 +3886,10 @@ export type PostsListResponses = {
             } | null;
             destinations: Array<{
                 accountId: string;
+                /**
+                 * True when this destination has its own version instead of the shared content.
+                 */
+                customized: boolean;
                 id: string;
                 lastErrorCode: string | null;
                 provider: string;

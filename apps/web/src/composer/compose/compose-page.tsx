@@ -148,6 +148,8 @@ export interface EditFormProps {
   readonly workspaceId: string;
   readonly role: string;
   readonly postId: string;
+  readonly at?: string | undefined;
+  readonly tz?: string | undefined;
   readonly onDone?: ComposeStart['onDone'];
   readonly onDirtyChange?: ComposeFormProps['onDirtyChange'];
   readonly onPendingChange?: ComposeFormProps['onPendingChange'];
