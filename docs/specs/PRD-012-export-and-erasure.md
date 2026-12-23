@@ -110,7 +110,7 @@ A webhook's address and a feed's address are exported as they are, since an owne
 - A run ends itself after 3 hours, before the job queue would release its lock at 4 hours.
 - The jobs use their own queue, `workspace-export`, one at a time, so exports never take more than one worker slot from publishing.
 - Its path comes from the export's id in the database, never from a request or a job.
-- Before it starts, the job adds up the media sizes and stops with `no_space` if less than that plus 1 GiB is free.
+- Before it starts, the job deletes older part files of this export, adds up the media sizes and stops with `no_space` if less than that plus 1 GiB is free.
 - Media are stored and JSON is deflated.
 
 ### Every outcome of an export
@@ -125,9 +125,9 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | The job fails with an error | the part file is deleted, tried again up to 3 times from the start | still "Being made" |
 | The third try fails | `failed` with `internal` | "Failed", with a button to try again |
 | Too little disk space | `failed` with `no_space`, no retry | "The server has too little space" |
-| The process dies in the middle | the job queue runs the job again with a new run id; the cleanup deletes the old part file | still "Being made" |
+| The process dies in the middle | the job queue runs the job again with a new run id, which first deletes the old part file | still "Being made" |
 | A run reaches 3 hours | `failed` with `timed_out`, no retry | "Failed" |
-| A row is `queued` or `running` but no job for it is left | the hourly cleanup sets `failed` with `timed_out`, so it can't block exports or the deletion for good | "Failed" |
+| A row is `queued` or `running` but no job for it can still run: none is left, or its tries are used up and nothing holds it | the hourly cleanup sets `failed` with `timed_out`, so it can't block exports or the deletion for good | "Failed" |
 | Two runs of one export overlap | each has its own part file; the run whose id no longer stands on the row deletes its file and ends | nothing |
 | A job finishes after its row became `failed` | only a `running` row with this run's id can become `ready`, so the file is deleted | stays "Failed" |
 | The job runs again after `ready`, `expired` or `failed` | nothing | nothing |
@@ -193,7 +193,7 @@ An hourly job, `workspace_deletion`, takes each workspace whose grace period is 
 | A series, evergreen or feed run is under way at the request | it finishes before the request commits, or sees the closed workspace and changes nothing. Never `owner_lost` |
 | Undo after a stop job that never ran | the same: the undo cancels everything that was still `scheduled` or `retry_wait`, so no old plan comes back to life |
 | Undo within 7 days, by the database's clock | the workspace opens |
-| Undo while the stop job runs | both lock the workspace row, so one waits for the other. The undo cancels what is left in its own transaction, and the job then finds nothing to do |
+| Undo while the stop job runs | both lock the workspace row, so one waits for the other. The undo cancels what is left in its own transaction, and the job ends when it holds the lock and `deletion_requested_at` is null. So it never cancels what an owner planned after the undo |
 | Undo after 7 days | 409 `conflict`: files may already be gone. A trigger enforces it, not only the route |
 | Undo and the final job at the same moment | the trigger and the job both compare with `clock_timestamp()` once they hold the row lock, not with `now()`, which is the start of the transaction. So an undo that waited for the lock past the 7 days is refused |
 | The final job dies at any step | the next hour starts at step 1 and finds less to do |
@@ -264,9 +264,9 @@ An export made before still holds the address, for 3 days at most. Running it ag
 ## Backups and restores
 
 - **A backup still holds what was erased** until it rotates out: up to 4 weeks with the default 7 daily and 4 weekly archives. The dialogs and Operations say so.
-- **A restore can bring erased data back,** and container logs don't outlive an upgrade. So every deletion request, undo, final deletion and erasure appends one line to `<data dir>/deletions.jsonl`: kind, ids and time, never a name or address. The line is written and synced before the commit, so a crash can leave a line too many but never one too few. If it can't be written, the action fails.
-- **The nightly backup copies that file** as it is next to the archives, where rotation leaves it alone. So it survives the loss of the database and of the data volume.
-- **`kronaut deletions list [--since <date>] [--file <path>]`** prints the receipts and the workspaces still in their grace period. With a file it prints what the file says was deleted and the database still has. After a restore the operator runs it with the copy next to the archives, then `workspace delete` and `user erase` for each id. `restore-complete` prints this as a reminder.
+- **A restore can bring erased data back,** and container logs don't outlive an upgrade. So every deletion request, undo, final deletion and erasure appends one line to `<data dir>/deletions.jsonl`: kind, ids and time, never a name or address. The line is written and synced before the commit, and a second one confirms it after the commit. So a crash can leave a line without its confirmation, but never miss a deletion. If the first line can't be written, the action fails.
+- **The nightly backup adds the file's new lines to a copy** next to the archives, where rotation leaves it alone. It only ever adds lines, so an empty file on a new data volume can't wipe the copy. The copy is for the loss of the data volume. Deletions since the last nightly run are then not recorded anywhere, and Operations says so.
+- **`kronaut deletions list [--since <date>] [--file <path>]`** prints the receipts and the workspaces still in their grace period. It also reads the file and prints what the file says was deleted and the database still has. A line without its confirmation is shown as "unconfirmed, check first", and an unconfirmed undo never hides a request. By default it reads the live file, because after a restore only that one knows the deletions made since the archive. `--file` is for the copy, when the data volume is lost. After a restore the operator runs it, then `workspace delete` and `user erase` for each id. `restore-complete` prints this as a reminder.
 - **Reviewers have no receipt.** Their line in the file holds the workspace and link ids, and an owner or admin repeats it in the app.
 
 ## Data
@@ -293,7 +293,7 @@ Further changes in slice 2:
 - **The app loses `DELETE` on `workspaces`.** Today one injected statement could remove a workspace. Afterwards the database itself keeps the 7 days.
 - **A trigger on `workspaces`** lets `deletion_requested_at` change only from null to `now()`, or back to null within 7 days by `clock_timestamp()`. Without it the app could date a request back. A caller other than the app role may also move a set date to `now()`; the next point needs that.
 - **`instance_mark_restored()`** sets `deletion_requested_at` to `now()` where it is set. `import` runs it in the same transaction as the restore, so a refusal here would undo the whole restore. PRD-009 changes the same function, so the later migration keeps both.
-- **`workspaces.deletion_audit_rows`** (`bigint NOT NULL DEFAULT 0`) is that counter. Only the function may write it, an undo finds it at 0, and the receipt adds it to the rows `delete_workspace` still removes.
+- **`workspaces.deletion_audit_rows`** (`bigint NOT NULL DEFAULT 0`) is that counter. Only the function may write it, and the receipt adds it to the rows `delete_workspace` still removes.
 - **`sweep_due_webhook_deliveries`** leaves out closed workspaces.
 - **`auth_lookup_grant_token` and `auth_lookup_review_link` stay as they are**; the binding refuses.
 
@@ -314,6 +314,7 @@ The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change 
 | `POST /v1/me/deleting-workspaces/:deletingWorkspaceId/keep` | `self` | 204; 404 unless they own it; 409 after 7 days |
 | `GET /v1/me/erasure` | `self` | what erasing would do, and which workspaces block it |
 | `POST /v1/me/erasure` | `self` | `{email}` → 204 and the session cookie cleared; 422 for a wrong address; 409 as the only owner |
+| `GET /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | the links to that address and the scheduled posts that rest on an approval through them |
 | `POST /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | 204 |
 
 - **Keeping a workspace is a `self` route** because the caller is no longer bound to the closed workspace, and `registry.ts` allows no `:workspaceId` on such a route. The handler checks that they own it.
@@ -361,7 +362,7 @@ The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change 
 5. The app role can neither delete a workspace directly, nor date a request back, nor undo after 7 days.
 6. Every row of the deletion table behaves as written, with the job killed after each step. That includes importing a backup made during a grace period.
 7. A person without a workspace gets a page, not an error.
-8. The three commands work: `workspace delete`, `workspace keep`, `deletions list`. After a restore the last one, given the file, names a workspace that is back.
+8. The three commands work: `workspace delete`, `workspace keep`, `deletions list`. After a restore the last one names a workspace that is back, also when it was deleted after the last archive was made. A nightly run with an empty live file leaves the copy as it was.
 
 **Slice 3: erasing a person.** Done when:
 
