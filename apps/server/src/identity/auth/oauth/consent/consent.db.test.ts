@@ -29,6 +29,7 @@ import { mcpResource } from '../tokens.ts';
 
 const CLI = { kind: 'cli' } as const;
 const DOCUMENT_ID = 'https://agent.example.test/oauth/client.json';
+const KEPT_DOCUMENT_ID = 'https://kept.example.test/oauth/client.json';
 
 let test: TestDatabase;
 let root: Database;
@@ -273,23 +274,27 @@ describe('consent submit', () => {
   });
 
   it('keeps the verified host of a metadata document client on its connection', async () => {
-    documentBody = { client_id: DOCUMENT_ID, client_name: 'Doc agent', redirect_uris: [REDIRECT] };
+    documentBody = {
+      client_id: KEPT_DOCUMENT_ID,
+      client_name: 'Kept agent',
+      redirect_uris: [REDIRECT],
+    };
     const { verifier, challenge } = pkce();
-    const query = authorizeParams(DOCUMENT_ID, workspaceId, challenge);
+    const query = authorizeParams(KEPT_DOCUMENT_ID, workspaceId, challenge);
     const { redirectUrl } = (await (await consentAs('owner', { ...query, scopes: [] })).json()) as {
       redirectUrl: string;
     };
-    const fields = { clientId: DOCUMENT_ID, code: redirectCode(redirectUrl), verifier };
+    const fields = { clientId: KEPT_DOCUMENT_ID, code: redirectCode(redirectUrl), verifier };
     expect((await redeemAt(app, fields)).status).toBe(200);
     const kept = await root.withActor({ kind: 'system' }, (trx) =>
       trx
         .selectFrom('access_grants')
         .select(['oauth_client_host', 'oauth_redirect_origin'])
-        .where('name', '=', 'Doc agent')
+        .where('name', '=', 'Kept agent')
         .executeTakeFirstOrThrow(),
     );
     expect(kept).toEqual({
-      oauth_client_host: 'agent.example.test',
+      oauth_client_host: 'kept.example.test',
       oauth_redirect_origin: 'https://chat.example.test',
     });
   });
