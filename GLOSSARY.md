@@ -34,7 +34,13 @@
 
 **Reviewer:** the person a review link was sent to. A reviewer has no account, never edits a post, and approves only when the link and the approval policy allow it.
 
-**Step-up:** signing in again with your password before approving, when your last sign-in is more than 12 hours old.
+**Step-up:** confirming with your password before approving, when your last sign-in is more than 12 hours old or used a recovery code. With a second factor it also takes a code from the authenticator app.
+
+**Second factor:** what a person proves besides their password: a code from an authenticator app, or a recovery code.
+
+**Recovery code:** one of ten codes, each good for one sign-in without the authenticator app.
+
+**Setup link:** a one-time link that lets an account without a second factor add its first one.
 
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 

@@ -114,6 +114,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'identity/auth/reauth.db.test.ts': {
     'auth.reauthenticate': 'auth.reauthenticated',
   },
+  'identity/auth/second-factor/sign-in-code.db.test.ts': {
+    'auth.login_code': 'auth.login_succeeded',
+  },
   'identity/webhooks/endpoints/endpoints.db.test.ts': {
     'webhooks.create': 'webhook_endpoint.created',
     'webhooks.delete': 'webhook_endpoint.deleted',

@@ -4,6 +4,7 @@ import type { TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import type { z } from 'zod';
+import type { OpenedWith } from '../../identity/auth/session.ts';
 import type { ReadAction, ReadScope, ResourceFor } from './read-scope.ts';
 
 type Parsed<S> = S extends z.ZodType ? z.output<S> : undefined;
@@ -18,6 +19,7 @@ export interface SessionInfo {
   readonly sessionId: string;
   readonly userId: string;
   readonly reauthenticatedAt: Temporal.Instant;
+  readonly openedWith: OpenedWith;
 }
 
 export interface CookieOptions {

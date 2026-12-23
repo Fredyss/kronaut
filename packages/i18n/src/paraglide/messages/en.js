@@ -18,8 +18,10 @@
 /** @typedef {{}} Approval_Outside_ScheduleInputs */
 /** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
 /** @typedef {{}} Approval_Reauth_BodyInputs */
+/** @typedef {{}} Approval_Reauth_Body_CodeInputs */
 /** @typedef {{}} Approval_Reauth_ConfirmInputs */
 /** @typedef {{}} Approval_Reauth_FailedInputs */
+/** @typedef {{}} Approval_Reauth_Failed_CodeInputs */
 /** @typedef {{}} Approval_Reauth_TitleInputs */
 /** @typedef {{}} Approval_RejectInputs */
 /** @typedef {{}} Approval_Request_AgainInputs */
@@ -274,6 +276,20 @@
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Code_App_HintInputs */
+/** @typedef {{}} Login_Code_App_OffInputs */
+/** @typedef {{}} Login_Code_App_Off_SessionInputs */
+/** @typedef {{}} Login_Code_BackInputs */
+/** @typedef {{}} Login_Code_ExpiredInputs */
+/** @typedef {{}} Login_Code_IncorrectInputs */
+/** @typedef {{}} Login_Code_LabelInputs */
+/** @typedef {{}} Login_Code_NoneInputs */
+/** @typedef {{}} Login_Code_Recovery_HintInputs */
+/** @typedef {{}} Login_Code_Recovery_IncorrectInputs */
+/** @typedef {{}} Login_Code_Recovery_LabelInputs */
+/** @typedef {{}} Login_Code_TitleInputs */
+/** @typedef {{}} Login_Code_Use_AppInputs */
+/** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
@@ -282,10 +298,6 @@
 /** @typedef {{}} Login_SubmittingInputs */
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
-/** @typedef {{}} Meta_Status_NoneInputs */
-/** @typedef {{}} Meta_Status_ReceivedInputs */
-/** @typedef {{}} Meta_Status_UnknownInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -600,12 +612,20 @@ export const approval_reauth_body = /** @type {(inputs: Approval_Reauth_BodyInpu
 	return /** @type {LocalizedString} */ (`Deciding an approval needs your password again every 12 hours.`)
 };
 
+export const approval_reauth_body_code = /** @type {(inputs: Approval_Reauth_Body_CodeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Confirm with your password and a code from your authenticator app. A recovery code doesn't work here.`)
+};
+
 export const approval_reauth_confirm = /** @type {(inputs: Approval_Reauth_ConfirmInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Confirm`)
 };
 
 export const approval_reauth_failed = /** @type {(inputs: Approval_Reauth_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That didn't work. Check the password: too many wrong tries sign you out.`)
+};
+
+export const approval_reauth_failed_code = /** @type {(inputs: Approval_Reauth_Failed_CodeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`That didn't work. Check the password and the code: too many wrong tries sign you out.`)
 };
 
 export const approval_reauth_title = /** @type {(inputs: Approval_Reauth_TitleInputs) => LocalizedString} */ () => {
@@ -1641,6 +1661,62 @@ export const locale_sk = /** @type {(inputs: Locale_SkInputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Slovenčina`)
 };
 
+export const login_code_app_hint = /** @type {(inputs: Login_Code_App_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open your authenticator app and enter the 6-digit code for Kronaut.`)
+};
+
+export const login_code_app_off = /** @type {(inputs: Login_Code_App_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Codes from your authenticator app are switched off after too many wrong ones. Signing in with a recovery code switches them back on.`)
+};
+
+export const login_code_app_off_session = /** @type {(inputs: Login_Code_App_Off_SessionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Codes from your authenticator app are switched off after too many wrong ones. Sign out, then sign in with a recovery code to switch them back on.`)
+};
+
+export const login_code_back = /** @type {(inputs: Login_Code_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Back to the password`)
+};
+
+export const login_code_expired = /** @type {(inputs: Login_Code_ExpiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The sign-in has expired. Enter your password again.`)
+};
+
+export const login_code_incorrect = /** @type {(inputs: Login_Code_IncorrectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`That code didn't work. Enter the one your app shows now.`)
+};
+
+export const login_code_label = /** @type {(inputs: Login_Code_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Authenticator code`)
+};
+
+export const login_code_none = /** @type {(inputs: Login_Code_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You can't sign in with a code right now. Ask the person who runs this Kronaut for help.`)
+};
+
+export const login_code_recovery_hint = /** @type {(inputs: Login_Code_Recovery_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Enter one of the recovery codes you saved. Each works once.`)
+};
+
+export const login_code_recovery_incorrect = /** @type {(inputs: Login_Code_Recovery_IncorrectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`That recovery code didn't work. Check it or use another one.`)
+};
+
+export const login_code_recovery_label = /** @type {(inputs: Login_Code_Recovery_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Recovery code`)
+};
+
+export const login_code_title = /** @type {(inputs: Login_Code_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Enter your code`)
+};
+
+export const login_code_use_app = /** @type {(inputs: Login_Code_Use_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Use the authenticator app instead`)
+};
+
+export const login_code_use_recovery = /** @type {(inputs: Login_Code_Use_RecoveryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Use a recovery code instead`)
+};
+
 export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Email`)
 };
@@ -1671,24 +1747,6 @@ export const login_subtitle = /** @type {(inputs: Login_SubtitleInputs) => Local
 
 export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sign in`)
-};
-
-export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Done. Kronaut deleted the data of ${i?.count} channel.`);
-	return /** @type {LocalizedString} */ (`Done. Kronaut deleted the data of ${i?.count} channels.`)
-};
-
-export const meta_status_none = /** @type {(inputs: Meta_Status_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut found no channel linked to this Meta account. A channel connected before this feature existed can't be matched: its workspace owner can disconnect it, or reconnect it once.`)
-};
-
-export const meta_status_received = /** @type {(inputs: Meta_Status_ReceivedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut received your request and is deleting your data.`)
-};
-
-export const meta_status_unknown = /** @type {(inputs: Meta_Status_UnknownInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Unknown confirmation code.`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {
