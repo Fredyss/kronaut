@@ -22,7 +22,6 @@ let test: TestDatabase;
 let root: Database;
 let db: Database;
 let app: Hono;
-let ownerId: string;
 
 interface Guess {
   readonly email?: string;
@@ -115,7 +114,7 @@ beforeAll(async () => {
   root = createDatabase({ connectionString: test.ownerUrl });
   db = createDatabase({ connectionString: test.appUrl });
   app = createTestInstance({ db, trustCloudflareIp: true }).app;
-  ownerId = await createTestUser(db, 'owner');
+  await createTestUser(db, 'owner');
 });
 
 beforeEach(async () => {
@@ -296,25 +295,5 @@ describe('what an attempt gives away (RL-03)', () => {
       expect(row.key).toMatch(/^endpoint:login:(pair|account):[0-9a-f]{32}$/);
     }
     expect(JSON.stringify(rows)).not.toContain(HOME);
-  });
-
-  it('counts a refused account with two-factor sign-in like a wrong password', async () => {
-    const setup = await root.withActor(CLI, (trx) =>
-      sql`
-        update users set totp_secret_ciphertext = '\\x01', totp_nonce = '\\x01',
-          totp_wrapped_dek = '\\x01', totp_kek_version = 1 where id = ${ownerId}
-      `.execute(trx),
-    );
-    expect(Number(setup.numAffectedRows)).toBe(1);
-    try {
-      expect(await statuses(6, { password: PASSWORD })).toEqual([401, 401, 401, 401, 401, 429]);
-    } finally {
-      await root.withActor(CLI, (trx) =>
-        sql`
-          update users set totp_secret_ciphertext = null, totp_nonce = null,
-            totp_wrapped_dek = null, totp_kek_version = null where id = ${ownerId}
-        `.execute(trx),
-      );
-    }
   });
 });

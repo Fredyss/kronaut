@@ -10,13 +10,12 @@ import { pino } from 'pino';
 import { DEFAULT_SOURCE_URL, type ServerConfig } from '../src/base/config/config.ts';
 import { installJobQueue } from '../src/infrastructure/jobs/job-queue.ts';
 import { type StartedServer, startServer } from '../src/start.ts';
-import { seed } from './seed.ts';
+import { type Seeded, seed } from './seed.ts';
 
 const WEB_DIR = resolve(import.meta.dirname, '../../web/dist/web');
 
-export interface Instance {
+export interface Instance extends Seeded {
   readonly baseUrl: string;
-  readonly setupLink: string;
   readonly stop: () => Promise<void>;
 }
 
@@ -71,12 +70,12 @@ function config(
 async function boot(
   test: TestDatabase,
   dataDir: string,
-): Promise<{ server: StartedServer; baseUrl: string; setupLink: string }> {
+): Promise<Seeded & { server: StartedServer; baseUrl: string }> {
   const logger = pino({ level: process.env.E2E_LOG === undefined ? 'silent' : 'info' });
   const env = { KRONAUT_KEK_1: randomBytes(32).toString('base64') };
   const settings = config(test, await freePort(), await freePort(), dataDir);
   await installQueue(test);
-  const setupLink = await seed({
+  const seeded = await seed({
     test,
     secret: settings.secret,
     publicUrl: settings.publicUrl,
@@ -88,7 +87,7 @@ async function boot(
     env,
     onFailure: (err) => logger.error({ err }, 'server failed'),
   });
-  return { server, baseUrl: settings.publicUrl.origin, setupLink };
+  return { server, baseUrl: settings.publicUrl.origin, ...seeded };
 }
 
 export async function startInstance(): Promise<Instance> {
@@ -108,6 +107,7 @@ export async function startInstance(): Promise<Instance> {
   return {
     baseUrl: booted.baseUrl,
     setupLink: booted.setupLink,
+    coded: booted.coded,
     stop: async () => {
       try {
         await booted.server.stop();

@@ -83,6 +83,7 @@ export let accountA: string;
 export let accountB: string;
 let appId: string;
 let grantKey: Uint8Array;
+export let recoveryKey: Uint8Array;
 export let readyMedia: string;
 export let processingMedia: string;
 
@@ -219,6 +220,7 @@ export async function startPosts(
   });
   app = instance.app;
   grantKey = instance.deps.keys.grant;
+  recoveryKey = instance.deps.keys.recoveryCode;
 
   ownerId = await createUser('owner');
   const viewerId = await createUser('viewer');
