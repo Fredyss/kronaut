@@ -104,7 +104,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 3. **When the broker is down,** Settings → System says so, and connecting a channel or saving a key answers 503 `unavailable`.
 4. **Scheduling a part that may already be live asks a person first,** however it is scheduled. See [Send again](#send-again).
 
-`workspace.tidy` runs daily for each workspace, called by the app's retention job. It empties a webhook's previous secret once its 24 hours are over, deletes `short_links` after 90 days, expired `channel_connects`, and send records as [Erasure](#erasure) says.
+`workspace.tidy` runs daily for each workspace, called by the app's retention job. It empties a webhook's previous secret once its 24 hours are over, deletes `short_links` after 90 days, expired `channel_connects`, prepared repeats whose `send_id` is no longer the open one, and send records as [Erasure](#erasure) says.
 
 ## Guarded columns and tables
 
@@ -241,7 +241,7 @@ Then it sets the record to `open` with a new `send_id`, and as before writes `pu
 - **Only a person in a session can confirm.** An API key or connected agent that sends the field gets 403, the same way as with consent (ADR-0087), and MCP tools don't offer it. Series, evergreen pools and feeds never set it. The destination waits for a person.
 - With a person's confirmation, the app stores the record's `send_id` in a new column, `post_destinations.repeat_send_id`, in the transaction that schedules. The worker passes it to `publish.run`.
 - The broker opens the record again only if it is `open` with exactly that `send_id` and no run for it is alive. The new send has a new id, so one confirmation repeats one send.
-- Unscheduling, cancelling, returning to draft and an edit empty `repeat_send_id`. So do a backup import, `instance_mark_restored()` and the move to `restore_quarantine`, since the repeat may have gone out after the backup was made. A reschedule with the same content hash keeps it.
+- Unscheduling, cancelling, returning to draft and an edit empty `repeat_send_id`. So do a backup import, `instance_mark_restored()` and the move to `restore_quarantine`, since the repeat may have gone out after the backup was made. Moving the time of a destination that is still scheduled keeps it when the content hash stays the same. Scheduling one that has ended asks again.
 
 ADR-0108 decides this, and #355 replaces it with a sign-off.
 
@@ -316,6 +316,7 @@ The first matching line counts for each part. An attempt without an `item_positi
 | --- | --- |
 | The part is `confirmed`, or it is the main post of a published destination with a remote id | `confirmed` with its id, link and anchor |
 | The part is `sending` or `unconfirmed`, or it is the current part of a destination that is `verifying` or `unconfirmed` | `open` |
+| Before the newest attempt with a `public_send_at` there is another one that didn't end `permanent`, `rate_limited` or `retry_not_sent` | `open`, `repeated` |
 | The destination waits in `retry_wait` because a check found the post absent | `ready`, `absent` |
 | The newest attempt with a `public_send_at` ended `permanent`, `rate_limited` or `retry_not_sent` | `ready`, `refused` |
 | Any other attempt with a `public_send_at` | `open` |
@@ -503,7 +504,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 
 1. Every row of the tables for [sends](#every-outcome-of-a-send), [checks](#every-outcome-of-a-check), [refreshes](#refreshing-tokens) and the [upgrade](#publishing-during-the-upgrade) behaves as written.
 2. The whole [reliability matrix](../reference/reliability-tests.md) passes against the broker, with a kill of the worker and of the broker before and after the write-ahead commit. No case sends twice.
-3. The migration is tested with a part that was checked at least once, and with an old worker still running. A check of an `open` part finds its working state again afterwards, and a person can confirm and repeat it once.
+3. The migration is tested with a part that was checked at least once, and with an old worker still running. A check of an `open` part finds its working state again afterwards, and a person can confirm and repeat it once. A part whose first send was unclear and whose second was refused comes out as `open`, and a key can't schedule it.
 4. Scheduling a part that may be live asks for the confirmation on every route that schedules. For each such route and MCP tool, a test shows that a key and a connected agent can't give it.
 5. Tests as a misbehaving app: a destination deleted and made again on another channel, one that names another provider, two runs at once with one attempt id, a media file changed before and between two reads, an old confirmation after a restore, a slow check that ends after a repeat, a repeat that dies before its write-ahead, a repeat that is still processing over two runs, and a refused repeat, after which a key's schedule sends nothing. Several videos at once stay under the memory cap. None sends a second time or opens a secret for another network.
 6. If the live proof is already done, it is repeated.
