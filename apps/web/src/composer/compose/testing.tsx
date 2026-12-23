@@ -52,7 +52,9 @@ const PREVIEWS: Record<string, string> = {
   linkedin: 'pro-feed',
   mastodon: 'short-feed',
   pinterest: 'media-grid',
+  telegram: 'chat',
   threads: 'short-feed',
+  tiktok: 'vertical-video',
   youtube: 'pro-feed',
 };
 

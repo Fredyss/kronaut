@@ -370,7 +370,7 @@ Folders of one tier may not import each other ([Scheduling flow](../architecture
 - **An export is the easiest way to steal a workspace.** That is why it needs an owner who just confirmed, tells every owner, lives 3 days and is in the audit log twice.
 - **Deleting is the easiest way to hurt one.** That is why it waits, tells every owner, and one owner can undo what another started.
 - **An injection that can set the acting user** could call `erase_person` for them. It can already change that person's row today, so this adds harm but no new way in. ADR-0107 records it.
-- **When the broker of ADR-0095 is there,** revoking tokens and deleting sealed columns go through it. Steps 1 and 2 of the final delete call the same functions as disconnecting does, so they move with it.
+- **When the broker of ADR-0095 is there,** revoking tokens and deleting sealed columns go through it. Steps 1 and 2 of the final delete call the same functions as disconnecting does, so they move with it. An erased person's authenticator secret then goes through the daily purge of [ADR-0109](../adr/0109-the-brokers-global-tables.md).
 
 ## Slices
 
