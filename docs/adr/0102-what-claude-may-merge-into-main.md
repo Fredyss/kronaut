@@ -15,12 +15,14 @@ Claude may merge a pull request into `main` only when every condition below hold
 
 | Area | Open to Claude | Except |
 |---|---|---|
-| Docs | `docs/architecture/02-repo-layout.md`, `docs/architecture/09-roadmap.md` | |
-| Web screens, under `apps/web/src/` | `actions/notifications/**`, `content/tags/**`, `lists/system/**`, `pages/analytics-page/**`, `pages/shell/**`, `records/analytics/**`, `records/onboarding/**`, `records/theme/**`, `views/comments/**` | `lists/system/provider-apps/**`, `lists/system/status.ts`, `pages/shell/app-shell.tsx`, `records/analytics/roles.ts` |
+| Docs | `docs/architecture/09-roadmap.md` | |
+| Web screens, under `apps/web/src/` | `actions/notifications/**`, `content/tags/**`, `lists/system/**`, `pages/analytics-page/**`, `pages/shell/**`, `records/analytics/**`, `records/onboarding/**`, `views/comments/**` | `lists/system/provider-apps/**`, `lists/system/status.ts`, `pages/shell/app-shell.tsx`, `records/analytics/roles.ts` |
 | Texts | `packages/i18n/messages/analytics/**`, `packages/i18n/src/paraglide-analytics/**` | |
 | New tests | a new `*.test.ts` or `*.test.tsx` file anywhere | under a one-way-door path of ADR-0071 or `packages/db/**` |
 
-**2. It is one of four kinds,** named in the PR body: a bug fix, tests, docs, or work whose spec the maintainer merged. It changes at most 400 lines, added and removed, test files aside; only work with a merged spec may be larger. The reviewer confirms the kind; if it disagrees, the PR is the maintainer's.
+A PR that deletes an existing test file, or removes lines from one, is the maintainer's, in the open folders too.
+
+**2. It is one of four kinds,** named in the PR body: a bug fix, tests, docs, or work whose spec the maintainer merged. It changes at most 400 lines, added and removed, test files aside; only work with a merged spec may be larger. A PR whose kind is wrong can't get `OK` from the reviewer.
 
 **3. Every CI check is green** on the head commit, no review thread is open, and the branch contains the newest `main`. When `main` moves, the branch is updated, and the update gets fresh checks and a fresh review.
 
@@ -39,22 +41,21 @@ Claude may merge a pull request into `main` only when every condition below hold
 | Public pages and links | `apps/server/src/base/http/**`, `apps/server/src/actors/review-links/**`, `apps/server/src/infrastructure/review-link/**`, `apps/web/src/views/review/**` |
 | Every database change | `packages/db/**` |
 | What gets published, where and when | `apps/server/src/steps/publish/**`, `apps/server/src/flow/**`, `packages/{providers,compose,media}/**`, `apps/web/src/composer/**`, `apps/web/src/views/calendar/**`, `apps/web/src/base/locale/**` (it sets the time zone a post is planned in) |
-| Parts that sign-in, approval and review screens share | `packages/ui/**`, `apps/web/src/base/{api,ui}/**`, `apps/web/src/styles.css` |
+| Parts that sign-in, approval and review screens share | `packages/ui/**`, `apps/web/src/records/theme/**`, `apps/web/src/base/{api,ui}/**`, `apps/web/src/styles.css` |
 | Setup, dependencies, checks and Claude's settings | every one-way-door path of ADR-0071 not named above, `.factory/**`, `apps/server/e2e/**` |
 
-**GitHub holds it, not Claude's judgment:**
-- **A required status on `main`, `kronaut/merge`.** It is `success` when a script finds all five conditions met, or when the maintainer approved the head commit. The script comes from `main`, never from the PR, and passes only a PR whose base is `main`.
-- **A pass doesn't outlive its reasons.** The script runs again on every push to the PR or to `main`, and on every review, thread, PR body or base change, and takes its `success` back when a condition no longer holds. `main` also requires resolved threads by itself. Only one PR at a time holds a `success` from the script, so two of Claude's PRs can't each pass alone and break `main` together.
-- **No Claude session can set that status.** The script runs in a workflow on `main`, under a third GitHub App whose key only that workflow can read, and the ruleset accepts the status from that App alone. The reviewer App gives the verdict of condition 4 and nothing more.
-- **`.github/CODEOWNERS` keeps ADR-0071's list and doesn't grow.** The `feature/*` gate reads the same file, so a longer list would make task PRs wait too. `main` asks for the owner's approval of those paths as well, and every push dismisses an earlier approval, so an approval always covers the commit that merges.
-- **The maintainer is never locked out.** GitHub lets nobody approve their own PR, so the maintainer's account alone may bypass the `main` ruleset, through a pull request. No App may.
-- **Claude only turns on auto-merge.** GitHub merges, so the record shows which merges were Claude's.
+**GitHub holds it, not Claude's judgment.** How is designed in [issue 357](https://github.com/Fredyss/kronaut/issues/357), in its own reviewed PR. Whatever the design, these must be true:
+- A script from `main` checks the conditions, and `main` accepts its result as a required status. No Claude session can set that status or read the key behind it.
+- A pass covers one commit and the `main` it was checked against. When a condition stops holding or `main` moves, the PR can't merge on the old pass.
+- Every other PR needs the maintainer's approval of the commit that merges, except the maintainer's own.
+- The maintainer can turn it off without a merge, and turning it off also stops PRs that already passed.
+- The gate for `feature/*` doesn't change, `.github/CODEOWNERS` included.
+- The record shows which merges were Claude's.
 
 **When it starts.** All of these must hold first. Until then the maintainer merges every PR into `main`:
-1. Claude works under its own GitHub identity, and no Claude session, in the cloud or on a laptop, can approve or merge as the maintainer. Creating the Apps isn't enough while a session still acts through the maintainer's account.
-2. The reviewer App and the rulesets are live, and `kronaut/merge` is required. At first it passes only on the maintainer's approval.
-3. A trial PR on the list shows that the script would pass it, and one that touches a single file off the list shows that it waits.
-4. The maintainer merges the change that lets the script pass a PR on its own. From then on a repository variable that only the maintainer can change turns it off at once, without a merge. Turned off, the script passes nothing on its own and takes back what it passed.
+1. Claude works under its own GitHub identity, and no Claude session, in the cloud or on a laptop, can approve, merge or bypass a rule as the maintainer. Creating a GitHub App isn't enough while a session still acts through the maintainer's account.
+2. The design is live, and trial PRs show each line above, a PR that touches a single file off the list included.
+3. The maintainer merges the change that turns it on.
 
 ## Why
 
