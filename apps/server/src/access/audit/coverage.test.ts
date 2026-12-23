@@ -56,6 +56,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'evergreen.mark': 'evergreen.marked',
     'evergreen.unmark': 'evergreen.unmarked',
   },
+  'actors/media/brand-image/brand-image.db.test.ts': {
+    'brand_images.make': 'media.brand_image_made',
+  },
   'actors/media/library/library.db.test.ts': {
     'media.clear_ai': 'media.ai_cleared',
     'media.delete': 'media.deleted',
@@ -134,6 +137,10 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'brands.create': 'brand.created',
     'brands.update': 'brand.updated',
   },
+  'steps/brands/style/style.db.test.ts': {
+    'brands.logo_add': 'brand.logo_added',
+    'brands.style_save': 'brand.style_updated',
+  },
   'steps/groups/groups.db.test.ts': {
     'groups.add_channel': 'account_group.channel_added',
     'groups.create': 'account_group.created',
@@ -160,6 +167,7 @@ const NOT_RECORDED: Readonly<Record<string, string>> = {
   'agent_auth.register': 'registers a client that can do nothing until a person connects it',
   'auth.logout': "ends only the caller's own session",
   'auth.me_update': "changes only the caller's own name or language",
+  'brand_images.preview': 'draws a picture and stores nothing',
   'channels.connect_start': 'connects nothing; at most it registers the app of a new server',
   'channels.selection_cancel': 'drops a pending choice before any channel exists',
   'mcp.endpoint': 'runs other routes, which record their own writes',

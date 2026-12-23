@@ -23,6 +23,13 @@
   - The calendar's CSV import uses this route from the browser: one import per distinct link in the file, one at a time, then it sends the rows with the asset ids ([CSV import](05-publishing-pipeline.md#csv-import)).
   - Queue `media-import` runs one at a time across the instance, apart from the conversions. The worker runs 4 jobs at once, so imports and conversions always leave 2 slots free. All workspaces share this queue, so a hosted service needs per-workspace fairness first.
   - GC fails an import that waited 7 days, or that is still fetching 24 h after its last claim, and removes finished rows after 7 days.
+- **Brand images** (ADR-0105): `POST …/brand-images` fills a layout with a brand's style, texts and photo, and stores a JPEG as a normal library image. `packages/media/src/brand-image/` holds the layouts and takes one request; nothing outside it knows how a layout is drawn.
+  - Text becomes outlines (`opentype.js`) in an SVG that Kronaut builds from numbers, rectangles and gradients only, and sharp draws it. No text ever reaches the SVG as text, and nothing is loaded from a file or the network while drawing.
+  - The same request always gives the same bytes. Each layout has a version, raised when its look changes; images made before keep theirs.
+  - Over a photo, each text is measured against the pixels behind it, and just enough of the brand's colour is laid over them for WCAG AA.
+  - One worker draws, apart from the two for uploads, and a drawing stops after 20 seconds. `base/http/turns.ts` lets a workspace make 3 images at once and the server 4, and preview 4 and 12; more is 503 at once.
+  - The fonts are in `packages/media/fonts/`, unmodified, with source, hash and licence recorded ([Licensing](12-licensing.md)).
+- **Brand logos** aren't library assets. PNG or WebP up to 2 MiB, decoded and drawn anew as PNG with the transparent border cut off, and served only through a signed URL. One that no style uses is removed by `media_gc` once it is a day old and the style hasn't changed for a day, the file after the row, and a brand holds at most 20 of them.
 - **Masters and renditions:**
   - Masters are immutable once ready and identified by sha256, which approval hashes reference.
   - Per-provider renditions (resize, transcode, crop in per-mille) are derived and cached.

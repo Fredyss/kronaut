@@ -31,7 +31,7 @@ Open **Settings → API keys** and select **Create API key**.
   | See posts | connect at all, check and preview drafts, read the result |
   | See channels, See brands, See groups | find where it can post |
   | Create and edit drafts | write and change drafts |
-  | Upload media, See media | add an image or a video from a link and get its id back |
+  | Upload media, See media | add an image or a video from a link and get its id back; make an image from one of your brand's layouts, for a key with access to the whole workspace |
   | Submit posts for approval | ask you to approve |
   | Schedule posts | schedule a post you approved |
   | Cancel scheduled posts | take a scheduled post back |
@@ -129,8 +129,8 @@ Ask it in plain words, for example: "Draft a post for my Bluesky channel about o
 
 What it does, tool by tool:
 
-1. `list_channels` and `get_brand_context`: where it can post, and your signatures and templates.
-2. `draft_campaign`: one draft with a destination on each channel. `add_media_from_url` first when the post has an image or a video; the link must be `https`.
+1. `list_channels` and `get_brand_context`: where it can post, your signatures and templates, and each brand's style.
+2. `draft_campaign`: one draft with a destination on each channel. `add_media_from_url` first when the post has an image or a video; the link must be `https`. `make_brand_image` when it should be an image in your brand's style. A post with such an image always needs your approval, or a standing one, even if you add the image to it yourself.
 3. `validate_draft` and `preview_post`: what each network would refuse, and the text as it would go out.
 4. `request_approval`, with the time it should go out.
 

@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
@@ -71,7 +73,7 @@ export function createTestInstance({
   keys = deriveHttpKeys(randomBytes(32)),
   keyring = createKeyring(new Map([[1, randomBytes(32)]])),
   providers = createProviderRegistry([], [], () => ({}) as HttpClient),
-  store = createLocalStore(NOWHERE),
+  store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`)),
   logger = pino({ level: 'silent' }),
   clock = () => Temporal.Now.instant(),
   signer = createMediaSigner({

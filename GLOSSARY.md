@@ -8,7 +8,13 @@
 
 **Channel:** one connected account, page or board on a social network that posts are published to.
 
-**Brand:** a group of channels for one client or product, which can have its own approval policy.
+**Brand:** a group of channels for one client or product, which can have its own approval policy and its own style.
+
+**Brand style:** how a brand looks and sounds: its logo, colours, fonts and tone, and the layouts it uses. A brand has at most one.
+
+**Layout:** a ready arrangement of logo, texts and photo that Kronaut ships and fills with a brand's style. Avoid: template, which is a kind of saved text.
+
+**Brand image:** an image Kronaut made from a layout and a brand's style. It never changes; another one is made instead.
 
 **Saved text:** a signature or template a member writes once and reuses, optionally added automatically to posts on chosen channels.
 
@@ -38,7 +44,7 @@
 
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
-**Agent-written content:** a post an agent wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
+**Agent-written content:** a post an agent wrote or changed, or that uses a brand image with an agent's words, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
 
 **Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
 

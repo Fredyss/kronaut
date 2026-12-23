@@ -68,6 +68,33 @@ const PARTS: Readonly<Record<string, unknown>> = {
       { id: 'st_other', name: 'Other', doc: doc('Elsewhere'), channelCount: 2 },
     ],
   },
+  'brands.styles': {
+    items: [
+      {
+        brandId: 'brand_a',
+        version: 2,
+        colours: { main: '#111111', accent: '#ff0000', light: '#ffffff', dark: '#000000' },
+        headingFont: 'geist',
+        textFont: 'inter',
+        logos: { onLight: null, onDark: null },
+        layouts: ['photo'],
+        backgrounds: ['main', 'light', 'dark'],
+        tone: { description: 'Plain.', use: ['hi', 'you'], avoid: [], samples: ['We ship.'] },
+      },
+    ],
+    catalogue: {
+      layouts: [
+        {
+          id: 'photo',
+          photo: 'required',
+          texts: [{ id: 'label', required: false, maxLength: 40 }],
+        },
+      ],
+      formats: [{ id: 'square', width: 1080, height: 1080 }],
+      headingFonts: [{ id: 'geist', name: 'Geist' }],
+      textFonts: [],
+    },
+  },
 };
 
 const LIST_POSTS_DESCRIPTION =
@@ -111,6 +138,7 @@ const ORDER = [
   'unschedule_post',
   'list_media',
   'get_channel_metrics',
+  'make_brand_image',
 ];
 
 const QUERY_TOOLS = ['list_posts', 'list_media', 'get_channel_metrics'];
@@ -160,10 +188,10 @@ describe('mcp tools/list', () => {
       expect(other.inputSchema.properties ?? {}).not.toHaveProperty('query');
   });
 
-  it('lists list_media and get_channel_metrics last, read-only, with their query keys', async () => {
+  it('lists list_media and get_channel_metrics together, read-only, with their query keys', async () => {
     const client = await connected(() => forbidden);
     const { tools: listed } = await client.listTools();
-    expect(listed.map((tool) => tool.name).slice(-2)).toEqual(QUERY_TOOLS.slice(1));
+    expect(listed.map((tool) => tool.name).slice(-3, -1)).toEqual(QUERY_TOOLS.slice(1));
     const text = { type: 'string' };
     for (const [name, description, ids, queryProperties] of [
       [
@@ -202,6 +230,7 @@ describe('mcp tools/list', () => {
       'schedule_approved_post',
       'reschedule_post',
       'unschedule_post',
+      'make_brand_image',
     ]);
   });
 
@@ -243,6 +272,19 @@ describe('mcp tools/list', () => {
             { id: 'ch_2', provider: 'bluesky', displayName: text('Name ch_2', 'provider') },
           ],
           signatures: [{ id: 'st_sig', text: text('Cheers', 'post'), channelIds: ['ch_1'] }],
+          style: {
+            colours: { main: '#111111', accent: '#ff0000', light: '#ffffff', dark: '#000000' },
+            headingFont: 'geist',
+            textFont: 'inter',
+            layouts: ['photo'],
+            backgrounds: ['main', 'light', 'dark'],
+            tone: {
+              description: text('Plain.', 'brand'),
+              use: text('hi\nyou', 'brand'),
+              avoid: text('', 'brand'),
+              samples: [text('We ship.', 'brand')],
+            },
+          },
         },
         { id: 'brand_old', name: 'Old', archived: true, channels: [], signatures: [] },
       ],
@@ -251,6 +293,16 @@ describe('mcp tools/list', () => {
         signatures: [{ id: 'st_other', text: text('Elsewhere', 'post'), channelIds: ['ch_3'] }],
       },
       templates: [{ id: 'st_tpl', text: text('Hello', 'post') }],
+      imageOptions: {
+        layouts: [
+          {
+            id: 'photo',
+            photo: 'required',
+            texts: [{ id: 'label', required: false, maxLength: 40 }],
+          },
+        ],
+        formats: [{ id: 'square', width: 1080, height: 1080 }],
+      },
       omitted: [],
     });
   });
@@ -266,7 +318,7 @@ describe('mcp tools/list', () => {
         { id: 'brand_old', name: 'Old', archived: true },
       ],
       unbranded: {},
-      omitted: ['channels', 'savedTexts'],
+      omitted: ['channels', 'savedTexts', 'styles'],
     });
   });
 

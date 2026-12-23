@@ -8,6 +8,7 @@ import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
 import { mcpRoutes } from './actors/mcp/routes.ts';
 import type { MediaSigner } from './actors/media/access.ts';
+import { brandImageRoutes } from './actors/media/brand-image/routes.ts';
 import { importRoutes } from './actors/media/import/import-routes.ts';
 import { libraryRoutes } from './actors/media/library/library-routes.ts';
 import { assetPreviews } from './actors/media/preview.ts';
@@ -49,6 +50,7 @@ import { notificationRoutes } from './records/notifications/routes.ts';
 import { shortLinkRoutes } from './records/short-links/routes.ts';
 import { approvalRoutes } from './steps/approvals/routes.ts';
 import { brandRoutes } from './steps/brands/routes.ts';
+import { BRAND_BODY_LIMITS, styleRoutes } from './steps/brands/style/routes.ts';
 import { groupRoutes } from './steps/groups/routes.ts';
 import { queueRoutes } from './steps/queue/routes.ts';
 import { savedTextRoutes } from './steps/saved-texts/routes.ts';
@@ -57,6 +59,7 @@ import { tagRoutes } from './steps/tags/routes.ts';
 export const API_BODY_LIMITS: Readonly<Record<string, number>> = {
   ...MEDIA_BODY_LIMITS,
   ...META_BODY_LIMITS,
+  ...BRAND_BODY_LIMITS,
 };
 
 export const API_SIGN_IN: Pick<HttpDeps, 'authenticate' | 'guardSession'> = {
@@ -129,6 +132,8 @@ export function apiRoutes({
     ...evergreenRoutes(),
     ...tagRoutes(),
     ...brandRoutes(),
+    ...styleRoutes({ store, signer }),
+    ...brandImageRoutes({ store }),
     ...groupRoutes(),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),

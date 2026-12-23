@@ -79,19 +79,31 @@ export async function prepareImage(input: PrepareImageInput): Promise<PreparedIm
   };
 }
 
-export function grantAiLock(aiGenerated: boolean) {
-  return sql<boolean>`(${aiGenerated} AND app_actor_id('grant') IS NOT NULL)`;
+export function drawnImage(master: Uint8Array, name: string): PreparedImage {
+  const digest = sha256(master);
+  return {
+    master,
+    image: sniffMaster(master, 'jpeg'),
+    sha256: digest,
+    sourceSha256: digest,
+    originalName: originalName(name),
+  };
+}
+
+export function grantAiLock(aiGenerated: boolean, aiLocked = false) {
+  return sql<boolean>`(${aiLocked} OR (${aiGenerated} AND app_actor_id('grant') IS NOT NULL))`;
 }
 
 export interface IngestTarget {
   readonly workspaceId: string;
   readonly aiGenerated: boolean;
+  readonly aiLocked?: boolean;
 }
 
 export async function ingestImage(
   trx: TenantDb,
   store: MediaStore,
-  { workspaceId, aiGenerated }: IngestTarget,
+  { workspaceId, aiGenerated, aiLocked = false }: IngestTarget,
   prepared: PreparedImage,
 ): Promise<MediaAssetDto> {
   const { master, image, sha256: digest } = prepared;
@@ -118,7 +130,7 @@ export async function ingestImage(
       height: image.height,
       original_name: prepared.originalName,
       ai_generated: aiGenerated,
-      ai_locked: grantAiLock(aiGenerated),
+      ai_locked: grantAiLock(aiGenerated, aiLocked),
       uploaded_by_user_id: sql<string | null>`app_actor_id('user')`,
       uploaded_by_grant_id: sql<string | null>`app_actor_id('grant')`,
     })
@@ -141,7 +153,7 @@ export async function ingestImage(
       deleted_at: null,
       original_purged_at: null,
       ai_generated: existing.ai_generated || aiGenerated,
-      ai_locked: sql<boolean>`ai_locked OR ${grantAiLock(aiGenerated)}`,
+      ai_locked: sql<boolean>`ai_locked OR ${grantAiLock(aiGenerated, aiLocked)}`,
       updated_at: sql<Date>`now()`,
     })
     .where('workspace_id', '=', workspaceId)

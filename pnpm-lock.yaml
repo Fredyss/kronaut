@@ -306,6 +306,9 @@ catalogs:
     nodemailer:
       specifier: 10.6.2
       version: 10.6.2
+    opentype.js:
+      specifier: 2.0.2
+      version: 2.0.2
     oxlint:
       specifier: 1.97.0
       version: 1.97.0
@@ -650,6 +653,9 @@ importers:
 
   packages/media:
     dependencies:
+      opentype.js:
+        specifier: 'catalog:'
+        version: 2.0.2
       sharp:
         specifier: 'catalog:'
         version: 0.35.6(@types/node@24.19.4)
@@ -3304,6 +3310,10 @@ packages:
   open@11.0.0:
     resolution: {integrity: sha512-smsWv2LzFjP03xmvFoJ331ss6h+jixfA4UUV/Bsiyuu4YJPfN+FIQGOIiv4w9/+MoHkfkJ22UIaQWRVFRfH6Vw==}
     engines: {node: '>=20'}
+
+  opentype.js@2.0.2:
+    resolution: {integrity: sha512-LliKRkSHBh8+muxnIv+d+C09WDH8KOJWttdsbRDpekgfSet0KkhbVVFPci+W8D+ijV52VhPvTipL+6FuYL0F+w==}
+    hasBin: true
 
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
@@ -6204,6 +6214,8 @@ snapshots:
       is-inside-container: 1.0.0
       powershell-utils: 0.1.0
       wsl-utils: 0.3.1
+
+  opentype.js@2.0.2: {}
 
   orderedmap@2.1.1: {}
 
