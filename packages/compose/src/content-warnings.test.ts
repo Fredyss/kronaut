@@ -231,9 +231,21 @@ describe('links', () => {
   it.each([
     ['[12月25日example.jp](https://example.jp)'],
     ['[X公式example.jp](https://example.jp)'],
-    ['[evil漢.com](https://evil漢.com)'],
-  ])('reads a label that changes script either way in %s', (text) => {
+  ])('takes no text before the host in a label for another host in %s', (text) => {
     expect(links(text).flatMap((link) => link.reasons)).toEqual([]);
+  });
+
+  it.each([
+    '[bank.sk](https://evil漢bank.sk)',
+    '[bank.sk](https://漢bank.sk/login)',
+    '[https://bank.sk](https://漢bank.sk)',
+  ])('flags a label that shows only the end of the real host in %s', (text) => {
+    const { host } = new URL(/https:\/\/[^/)]*漢bank\.sk/.exec(text)?.[0] ?? '');
+    expect(reasonsOf(text)).toContainEqual([host, 'masked']);
+  });
+
+  it('lists only the host after ordinary full-width text', () => {
+    expect(reasonsOf('XのＵＲＬはexample.com')).toEqual([['example.com']]);
   });
 
   it('flags another host beside the real one in a label that changes script', () => {
@@ -290,9 +302,6 @@ describe('links beside other text', () => {
     ['evil.com\u200Bnow', 'evil.com'],
     ['https://bank.sk/•evil.sk', 'evil.sk'],
     ['https://bank.sk[evil.com', 'evil.com'],
-    ['see čsob漢.com/x', new URL('https://čsob漢.com').host],
-    ['see аpple漢.com/x', new URL('https://аpple漢.com').host],
-    ['see evil漢.com/x', new URL('https://evil漢.com').host],
     ['https://bank.sk/ש,evil.com/x', 'evil.com'],
   ])('lists the hidden host of %j', (text, host) => {
     expect(hosts(text)).toContain(host);

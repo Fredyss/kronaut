@@ -45,7 +45,6 @@ const HOST_NEXT = /^@[\p{L}\p{N}[]/u;
 const PATH_NEXT = /^(?:\/|:\d|[?#][\p{L}\p{N}])/u;
 const PORT = /:\d*$/;
 const HOST_RUN = /[\p{L}\p{M}\p{N}_.\u{3002}\u{FF0E}\u{FF61}-]+/gu;
-const STARTS_LATIN_LIKE = new RegExp(`^[${TWIN_SCRIPTS}\\d]`, 'u');
 const DOT = /[.\u{3002}\u{FF0E}\u{FF61}]/u;
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 const MASKED =
@@ -215,12 +214,11 @@ function hostsLinkedByX(text: string): string[] {
     .map((url) => url.slice(0, cutAt(url, /[/?#:]/)));
 }
 
-// Networks disagree on whether an invisible character or a change of script ends a link, so hosts are read both ways.
+// Networks disagree on whether an invisible character ends a link, so hosts are read both ways.
 function bareHosts(text: string): string[] {
   const readings = [text.replace(IGNORED, ''), text.replace(IGNORED, ' ')];
   return [...new Set(readings)].flatMap((reading) => [
     ...hostsInWords(reading.replace(SCRIPT_CHANGE, ' ')),
-    ...hostsInWords(reading).filter((host) => STARTS_LATIN_LIKE.test(host)),
     ...hostsLinkedByX(reading),
   ]);
 }
@@ -229,21 +227,11 @@ function withoutWww(host: string): string {
   return host.replace(/^www\./, '');
 }
 
-// The two readings of a host that changes script share its end, so either may be the one the label means.
-function isOtherReading(a: string, b: string): boolean {
-  const end = (host: string) => host.replace(SCRIPT_CHANGE, ' ').split(' ').at(-1);
-  return end(a) === b || end(b) === a;
-}
-
 function maskedHosts(text: string): LinkHost[] {
   return [...text.matchAll(MASKED)].flatMap(([, label = '', url = '']) => {
     const target = readUrl(url);
-    const name = ({ typed, host }: LinkHost) => withoutWww(typed ?? host);
-    const differs = plainHosts(label.replace(ESCAPED, '$1')).some(
-      (shown) =>
-        withoutWww(shown.host) !== withoutWww(target.host) &&
-        !isOtherReading(name(shown), name(target)),
-    );
+    const shown = plainHosts(label.replace(ESCAPED, '$1')).map(({ host }) => withoutWww(host));
+    const differs = shown.some((host) => host !== withoutWww(target.host));
     return differs ? [{ ...target, reasons: ['masked' as const] }] : [];
   });
 }
