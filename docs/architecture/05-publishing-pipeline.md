@@ -332,7 +332,7 @@ A connected agent's standing approvals end with its connection ([ADR-0101](../ad
 
 | Event | Connection | Notice that the agent ended | Posts scheduled under it |
 |---|---|---|---|
-| a person disconnects it | revoked, by that person | none: a person decided it | the job, audited as that person |
+| a person disconnects it | revoked, by that person | none: a person decided it | the job, audited as that person, with the worker as the surface |
 | the app gives up its refresh token (`client_revoked`) | revoked | once per live standing approval | the job, audited as the worker |
 | a refresh token or a sign-in code is used twice (`refresh_reused`, `code_reused`) | revoked | once per live standing approval | the job, audited as the worker |
 | the same person allows the same client again (`replaced`) | revoked; the new one starts with none | once per live standing approval | the job, audited as the worker |

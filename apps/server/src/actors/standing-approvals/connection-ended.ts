@@ -3,7 +3,8 @@ import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
-import { type CoverEnder, endCover } from '../../flow/posts/schedule/standing-end.ts';
+import { workerActor } from '../../access/audit/write.ts';
+import { endCover } from '../../flow/posts/schedule/standing-end.ts';
 import { notifyStanding } from '../../records/notifications/write.ts';
 
 const SYSTEM = { kind: 'system' } as const;
@@ -20,14 +21,6 @@ type Ended = z.output<typeof PayloadSchema>;
 export interface ConnectionEndedDeps {
   readonly db: Database;
   readonly logger: Logger;
-}
-
-function enderOf(endedBy: string | null): CoverEnder {
-  const actor =
-    endedBy === null
-      ? ({ actor_kind: 'system', actor_id: null, surface: 'worker' } as const)
-      : ({ actor_kind: 'user', actor_id: endedBy, surface: 'ui' } as const);
-  return { actor, requestId: REQUEST_ID };
 }
 
 // Nobody asked for this end, so the people behind each live standing approval hear of it even with nothing scheduled.
@@ -74,9 +67,14 @@ export async function settleEndedConnection(db: Database, ended: Ended): Promise
       await db.withTenant(workspaceId, SYSTEM, (trx) => notifyEnded(trx, ended));
     }
   } finally {
-    await db.withTenant(workspaceId, SYSTEM, (trx) =>
-      endCover(trx, enderOf(endedBy), workspaceId, { kind: 'grant', grantId }),
-    );
+    const ender = endedBy === null ? SYSTEM : ({ kind: 'user', id: endedBy } as const);
+    await db.withTenant(workspaceId, SYSTEM, async (trx) => {
+      const actor = await workerActor(trx, workspaceId, ender);
+      await endCover(trx, { actor, requestId: REQUEST_ID }, workspaceId, {
+        kind: 'grant',
+        grantId,
+      });
+    });
   }
 }
 

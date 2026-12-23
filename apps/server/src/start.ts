@@ -9,7 +9,7 @@ import type { Mailer } from '@kronaut/egress/smtp';
 import { createLocalStore, deriveMediaSigningKey } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
-import { type Runner, run } from 'graphile-worker';
+import { type Runner, run, type Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -41,6 +41,9 @@ import { flagAccount } from './steps/publish/incidents.ts';
 import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
 import { publishDeps, publishTask } from './steps/publish/task.ts';
 import { verifyTask } from './steps/publish/verify/verify.ts';
+
+// The feed check runs from the cron list; nothing queues refresh_credential.
+type WorkerJob = Exclude<(typeof JOBS)[keyof typeof JOBS], 'rss' | 'refresh_credential'>;
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
@@ -197,7 +200,7 @@ async function startWorker(boot: Boot): Promise<void> {
       [JOBS.shortLinks]: shortLinksTask(publishing),
       [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
       [JOBS.securityNotice]: securityNoticeTask({ db, mailer: state.mailer, logger }),
-    },
+    } satisfies Record<WorkerJob, Task>,
     parsedCronItems: cronItems(email !== null),
   });
   state.runner = jobs;

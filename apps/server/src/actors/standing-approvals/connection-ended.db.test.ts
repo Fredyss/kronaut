@@ -89,7 +89,7 @@ describe('when a connection ends', () => {
     const destination = await destinationOf(post);
     expect(destination).toMatchObject({ state: 'draft', state_reason: 'approval_voided' });
     expect(await voidedBy(destination.id)).toEqual([
-      { actor_kind: 'user', actor_id: ownerId, surface: 'ui' },
+      { actor_kind: 'user', actor_id: ownerId, surface: 'worker' },
     ]);
     expect(await notificationsFor(ownerId, 'standing_approval.voided', post)).toHaveLength(1);
     expect(await endedNotices(standings)).toEqual([]);
