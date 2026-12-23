@@ -81,7 +81,7 @@ afterEach(async () => {
   });
 });
 
-function deps(budgetMs = 2000) {
+function deps(budgetMs = 2000, jobBudgetMs = 2000) {
   return publishDeps({
     db,
     providers,
@@ -90,7 +90,7 @@ function deps(budgetMs = 2000) {
     logger: pino({ level: 'silent' }),
     workerId: 'short-links-test',
     publicBaseUrl: BASE,
-    shortLinks: { http: server, budgetMs },
+    shortLinks: { http: server, budgetMs, jobBudgetMs },
   });
 }
 
@@ -138,8 +138,8 @@ async function shortJob(id: string) {
   return result.rows[0];
 }
 
-function runJob(id: string) {
-  return shortLinksTask(deps())({ workspaceId, id }, {} as JobHelpers);
+function runJob(id: string, jobBudgetMs?: number) {
+  return shortLinksTask(deps(undefined, jobBudgetMs))({ workspaceId, id }, {} as JobHelpers);
 }
 
 function links(id: string) {
@@ -271,6 +271,21 @@ describe('the short links job', () => {
     expect(await links(id)).toMatchObject([
       { state: 'failed', error_code: 'unavailable', attempts: 3 },
     ]);
+  });
+
+  it('ends a run at its time limit and finishes the other links in the next one', async () => {
+    await connectDub();
+    const { id } = await destination(await scheduled(await draftWith(TEXT)));
+    server.reply({ hang: true });
+    await expect(runJob(id, 50)).rejects.toThrow('2 short links are waiting for a retry');
+    expect(server.calls).toHaveLength(1);
+    const rows = await links(id);
+    expect(rows.map((row) => row.state)).toEqual(['pending', 'pending']);
+    expect(rows.map((row) => row.attempts).sort()).toEqual([0, 1]);
+
+    server.reply({ body: dubLink('aaa', TARGET_A) }, { body: dubLink('bbb', TARGET_B) });
+    await runJob(id);
+    expect((await links(id)).map((row) => row.state)).toEqual(['ready', 'ready']);
   });
 });
 
