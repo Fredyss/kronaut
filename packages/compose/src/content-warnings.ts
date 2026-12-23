@@ -38,32 +38,45 @@ const HIDDEN =
   /(?![\n\t])[\p{Cc}\p{Default_Ignorable_Code_Point}\u{2028}\u{2029}\u{2800}\u{FFF9}-\u{FFFB}]/gu;
 const TAG_BASE = 0xe0000;
 
-function hiddenIn(text: string): string[] {
-  const rest = text
-    .replace(LEGITIMATE, '')
-    .replace(DIRECTION_CONTROL, '')
-    .replace(DIRECTION_MARK, '');
-  return rest.match(HIDDEN) ?? [];
+function withoutLegitimate(text: string): string {
+  return text.replace(LEGITIMATE, '').replace(DIRECTION_CONTROL, '').replace(DIRECTION_MARK, '');
+}
+
+// Channels share most of a post and differ in a line such as the signature, so a line several texts hold counts once.
+function hiddenIn(texts: readonly string[]): string[] {
+  const most = new Map<string, number>();
+  const kept: string[] = [];
+  for (const text of texts) {
+    const here = new Map<string, number>();
+    for (const line of withoutLegitimate(text).split('\n')) {
+      const times = (here.get(line) ?? 0) + 1;
+      here.set(line, times);
+      if (times <= (most.get(line) ?? 0)) continue;
+      most.set(line, times);
+      kept.push(line);
+    }
+  }
+  return kept.flatMap((line) => line.match(HIDDEN) ?? []);
 }
 
 // Tag characters mirror ASCII, so an instruction written in them can be shown to the approver.
-function decodeTags(hidden: readonly string[]): string | null {
-  const decoded = hidden
+function decodeTags(text: string): string {
+  const decoded = (withoutLegitimate(text).match(HIDDEN) ?? [])
     .map((char) => (char.codePointAt(0) ?? 0) - TAG_BASE)
     .filter((code) => code >= 0x20 && code <= 0x7e)
     .map((code) => String.fromCodePoint(code))
     .join('');
-  return decoded.trim() === '' ? null : decoded;
+  return decoded.trim() === '' ? '' : decoded;
 }
 
 export function contentWarnings(texts: readonly string[]): ContentWarnings {
   const distinct = [
     ...new Set(texts.map((text) => text.replaceAll(/\r\n?/g, '\n').normalize('NFC'))),
   ];
-  const hidden = distinct.flatMap(hiddenIn);
+  const instructions = [...new Set(distinct.map(decodeTags))].filter((decoded) => decoded !== '');
   return {
-    hiddenCharacters: hidden.length,
-    hiddenText: decodeTags(hidden),
+    hiddenCharacters: hiddenIn(distinct).length,
+    hiddenText: instructions.length === 0 ? null : instructions.join(' '),
     textDirection: distinct.some((text) => text.search(DIRECTION_CONTROL) !== -1),
     links: findHosts(distinct),
   };

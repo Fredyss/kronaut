@@ -132,6 +132,22 @@ describe('warnings on an approval request', () => {
     expect(warnings?.links.map((link) => link.host)).toEqual(['podpis.sk']);
   });
 
+  it('count hidden text once when channels differ only in their signature', async () => {
+    const [first, second] = [await savedText('Podpis A'), await savedText('Podpis B')];
+    await sign(first.id);
+    await sign(second.id, accountB);
+    const warnings = await warningsOf({
+      items: [{ doc: doc('he\u200Bllo') }],
+      destinations: [
+        { accountId: accountA, publishType: 'post' },
+        { accountId: accountB, publishType: 'post' },
+      ],
+    });
+    await sign(null);
+    await sign(null, accountB);
+    expect(warnings?.hiddenCharacters).toBe(1);
+  });
+
   it('say so when a destination cannot be read, and keep what the others hold', async () => {
     const post = await sent({
       items: [{ doc: doc('https://bank.sk') }],
