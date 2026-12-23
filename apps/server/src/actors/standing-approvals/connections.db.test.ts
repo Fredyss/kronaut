@@ -109,7 +109,7 @@ describe('granting to a connected agent', () => {
           kind: 'internal_ai',
           name: 'Assistant',
           sponsor_user_id: ownerId,
-          scopes: ['posts:schedule'],
+          scopes: ['posts:draft'],
         })
         .returning('id')
         .executeTakeFirstOrThrow(),
