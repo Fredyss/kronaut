@@ -1,0 +1,166 @@
+.who-is {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.who-is img {
+  border-radius: 50%;
+}
+
+.hero {
+  --cols: 12;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-auto-rows: calc(100vw / var(--cols));
+  background: var(--night);
+  color: #fff;
+  overflow: hidden;
+}
+.t {
+  position: relative;
+  overflow: hidden;
+  background: #17171a;
+}
+.t img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) brightness(0.5);
+}
+.hero.clear .t img {
+  filter: none;
+}
+.say {
+  grid-column: 1 / 7;
+  grid-row: 2 / 6;
+  z-index: 2;
+  background: #fff;
+  color: var(--ink);
+  padding: clamp(24px, 2.2vw, 40px) var(--gut);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+.say h1 {
+  font-size: clamp(40px, 4.75vw, 96px);
+  line-height: 0.98;
+}
+.say p {
+  font-size: clamp(17px, 1.3vw, 23px);
+  line-height: 1.42;
+  color: var(--soft);
+  max-width: 62ch;
+}
+.say h1 span {
+  display: block;
+  text-wrap: balance;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.card {
+  grid-column: 9 / 12;
+  grid-row: 2 / 6;
+  z-index: 2;
+  position: relative;
+  overflow: hidden;
+  background: #111113;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.card video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 35% 0 0;
+  z-index: 1;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.82) 70%);
+}
+.card div {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  padding: clamp(14px, 1.4vw, 24px);
+  display: grid;
+  gap: 10px;
+}
+.card p {
+  font-size: clamp(16px, 1.3vw, 21px);
+  line-height: 1.3;
+  font-weight: 550;
+}
+.state {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.state::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wait);
+}
+.card.done .btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.card.done .state::before {
+  background: var(--ok);
+}
+@media (min-width: 621px) and (max-width: 1240px) {
+  .hero {
+    --cols: 8;
+    grid-auto-rows: max(12.5vw, 104px);
+  }
+  .say {
+    grid-column: 1 / 6;
+  }
+  .say h1 {
+    font-size: clamp(40px, 5.7vw, 70px);
+  }
+  .say .row {
+    gap: 8px;
+  }
+  .card {
+    grid-column: 6 / 9;
+  }
+}
+@media (max-width: 620px) {
+  .hero {
+    --cols: 4;
+    grid-auto-rows: max(25vw, 96px);
+  }
+  .say {
+    grid-column: 1 / 5;
+    grid-row: 2 / 7;
+  }
+  .say h1 {
+    font-size: clamp(38px, 10.9vw, 72px);
+  }
+  .card {
+    grid-column: 1 / 4;
+    grid-row: 8 / 13;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .t img {
+    transition: filter 0.4s var(--d);
+  }
+}
