@@ -19,11 +19,11 @@ The audit log (`audit_events`) says what changed in a workspace and who changed 
 
 Sign-ins, failed ones included, are not part of this: they go to `security_events`, as before. The rest of ADR-0029 stands.
 
-**Known gaps on this date,** to be closed to match this record. The list may not be complete: a change found without a row, or without its reason, is a gap too.
+**Known gaps on this date,** to be closed to match this record. The list may not be complete: a change found without its row, or a row found without its policy version, is a gap too.
 
 - The worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it.
 - It writes none when it moves scheduled times after a time zone rule changes.
-- It writes none when it marks a channel as needing a new sign-in, or a provider app as misconfigured, after the network refuses the credentials.
+- It writes none when it marks a channel as needing a new sign-in, or a provider app as misconfigured.
 - Taking a stopped destination back to draft (`destination.returned_to_draft`) is recorded, but without the policy version.
 
 ## Why
