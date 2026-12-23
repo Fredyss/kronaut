@@ -38,7 +38,7 @@
   - IG `is_ai_generated`, TikTok `is_aigc`, X `made_with_ai`, YouTube `containsSyntheticMedia`.
   - The flag is sticky for agent-generated media.
   - In the composer each image is a tile marked "+ ALT" until it has alt text, and "AI" once it carries the AI label. Pressing a tile opens its alt text, AI label, order and Remove below the tiles; pressing it again closes them. The last image added opens by itself.
-  - Compose sets it per image as `aiGenerated` on the upload. The flag lives on the deduplicated `media_assets` row, so an upload can set it but never clear it; clearing belongs to the media library.
+  - Compose sets it per image as `aiGenerated` on the upload. The label belongs to the image, so ticking or clearing it in one version of a post does the same in every version that uses the image; alt text and order stay per version. The flag lives on the deduplicated `media_assets` row, so an upload can set it but never clear it; clearing belongs to the media library.
   - Of the shipped networks Instagram takes it (`is_ai_generated` on the single image, the carousel parent and the Reel), and so do Facebook Reels (`is_ai_generated` on `finish`). Threads, Facebook photo posts, Bluesky, Mastodon and LinkedIn have no such field (checked 2026-10-27; Threads re-checked 2026-10-28 against the `POST /{threads-user-id}/threads` reference). Telegram lists neither alt text nor an AI label ([provider facts](../reference/provider-facts.md), checked 2026-12-01).
 - **Media library** (`/media`):
   - A grid of thumbnails, newest first, with an All / Images / Videos filter, loaded in pages.
