@@ -243,6 +243,19 @@ afterAll(async () => {
   await test?.stop();
 });
 
+async function audited(action: string, names: readonly string[]) {
+  const ids = names.map((name) => accounts[name] ?? '');
+  const rows = await root.withActor(CLI, (trx) =>
+    trx
+      .selectFrom('audit_events')
+      .select('resource_id')
+      .where('action', '=', action)
+      .where('resource_id', 'in', ids)
+      .execute(),
+  );
+  return rows.map((row) => row.resource_id).sort();
+}
+
 async function requestDeletion(signed: string): Promise<string> {
   const response = await callback('facebook/deletion', signed);
   return ((await response.json()) as { confirmation_code: string }).confirmation_code;
@@ -257,7 +270,7 @@ describe('meta data deletion', () => {
     expect(body.url).toBe(`${BASE}/v1/meta/deletion/${body.confirmation_code}`);
   });
 
-  it('refuses a wrong secret, a bad algorithm, a malformed body or an unknown network', async () => {
+  it('refuses a wrong secret, a bad algorithm, a malformed body or an unknown network (HOOK-01)', async () => {
     const refused = [
       await callback('facebook/deletion', sign(payload(), 'not-the-secret')),
       await callback('facebook/deletion', sign(payload(), IG_SECRET)),
@@ -285,7 +298,7 @@ describe('meta data deletion', () => {
     expect(huge.status).toBe(413);
   });
 
-  it('returns the same code for a replayed request', async () => {
+  it('returns the same code for a replayed request (HOOK-01)', async () => {
     const signed = sign(payload(), FB_SECRET);
     const code = await requestDeletion(signed);
     expect(await requestDeletion(signed)).toBe(code);
@@ -323,15 +336,7 @@ describe('meta data deletion', () => {
       subject_id: null,
       matched: 2,
     });
-    const audits = await root.withActor(CLI, (trx) =>
-      trx
-        .selectFrom('audit_events')
-        .select('resource_id')
-        .where('action', '=', 'channel.data_deleted')
-        .where('resource_id', 'in', [accounts.fbA ?? '', accounts.fbB ?? '', accounts.other ?? ''])
-        .execute(),
-    );
-    expect(audits.map((row) => row.resource_id).sort()).toEqual(
+    expect(await audited('channel.data_deleted', ['fbA', 'fbB', 'other'])).toEqual(
       [accounts.fbA, accounts.fbB].sort(),
     );
     expect(await status(code)).toBe('Done. Kronaut deleted the data of 2 channels.');
@@ -372,6 +377,7 @@ describe('meta data deletion', () => {
         .execute(),
     );
     expect(incidents).toEqual([{ kind: 'auth_revoked' }]);
+    expect(await audited('channel.deauthorized', ['ig', 'other'])).toEqual([accounts.ig]);
   });
 
   it('accepts a misconfigured app and matches a Threads channel by account id', async () => {
@@ -442,7 +448,7 @@ describe('meta data deletion', () => {
     expect(response.status).toBe(204);
   });
 
-  it('queues no work for a replay of a completed request', async () => {
+  it('queues no work for a replay of a completed request (HOOK-01)', async () => {
     const signed = sign(payload({ user_id: '404' }), IG_SECRET);
     expect((await callback('instagram/deauthorize', signed)).status).toBe(204);
     const { id } = await requestRow('instagram', 'deauthorize', signed);

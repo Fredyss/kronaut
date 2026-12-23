@@ -185,7 +185,7 @@ describe('mcp tools', () => {
     expect(codeOf(missing)).toBe('idempotency_key_required');
   });
 
-  it('refuses to schedule a post that is not approved', async () => {
+  it('refuses to schedule a post that is not approved (APR-03)', async () => {
     const drafted = await callTool(agent, 'draft_campaign', {
       body: draft(),
       idempotencyKey: randomUUID(),

@@ -78,7 +78,7 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
 }
 
 describe('reencodeImage', () => {
-  it('drops EXIF GPS, XMP and comments from a JPEG', async () => {
+  it('drops EXIF GPS, XMP and comments from a JPEG (FILE-01)', async () => {
     const tagged = await solid(32, 16)
       .jpeg()
       .withExif({

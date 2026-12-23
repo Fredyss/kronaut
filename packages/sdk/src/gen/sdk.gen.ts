@@ -2377,7 +2377,7 @@ export const webhooksDelete = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Change, disable or enable a webhook endpoint
  *
- * Disabling stops new deliveries, and the endpoint's waiting ones end as dead. Enabling clears the failure count. An endpoint that has failed every delivery for 5 days is disabled with reason `failing`. Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).
+ * Disabling stops new deliveries, and the endpoint's waiting ones end as dead. Enabling clears the failure count. An endpoint that has failed every delivery for 5 days is disabled with reason `failing`. The response leaves out the URL, which can carry a token, because it is kept for replays; `webhooks.list` returns it. Owners and admins only, signed in; never an API key. The URL is an `https` link of up to 2048 characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most 200 characters (422 description_invalid).
  */
 export const webhooksUpdate = <ThrowOnError extends boolean = true>(options: Options<WebhooksUpdateData, ThrowOnError>): RequestResult<WebhooksUpdateResponses, WebhooksUpdateErrors, ThrowOnError> => (options.client ?? client).patch<WebhooksUpdateResponses, WebhooksUpdateErrors, ThrowOnError>({
     security: [{

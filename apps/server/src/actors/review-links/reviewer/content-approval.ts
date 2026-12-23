@@ -9,8 +9,9 @@ import {
   linkVoteCounts,
 } from '../../../policy/approval-policy/reviewer-vote/reviewer-vote.ts';
 import {
-  loadRequestWarnings,
+  loadRequestTexts,
   ReviewerWarningsSchema,
+  reviewerWarnings,
 } from '../../../records/frozen-content/warnings.ts';
 import type { ReviewerDecideDeps } from './decide.ts';
 import { actingReviewer } from './session.ts';
@@ -113,10 +114,11 @@ export async function loadOpenRequests(
   const ids = requests.map((request) => request.id);
   const destinations = await requestDestinations(trx, voter.workspaceId, ids);
   const votes = await decisions(trx, voter, ids);
-  const warnings = await loadRequestWarnings(trx, voter.workspaceId, ids);
+  const texts = await loadRequestTexts(trx, voter.workspaceId, ids);
   return new Map(
     requests.map((request) => {
       const own = destinations.filter((d) => d.request_id === request.id);
+      const read = texts.get(request.id);
       const cast = votes.filter((row) => row.request_id === request.id);
       return [
         request.post_id,
@@ -127,7 +129,7 @@ export async function loadOpenRequests(
           needsConsent: own.some((d) => consentSchemaOf(deps.providers, d.provider) !== undefined),
           creatorVoted: cast.some((row) => isCreatorVote(row, voter)),
           yourDecision: yourDecision(cast, voter),
-          warnings: warnings.get(request.id)?.reviewer ?? null,
+          warnings: read === undefined ? null : reviewerWarnings(read),
         },
       ];
     }),

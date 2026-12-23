@@ -173,7 +173,7 @@ describe('verifier', () => {
     ]);
   });
 
-  it('leaves a destination unconfirmed when the provider cannot verify', async () => {
+  it('leaves a destination unconfirmed when the provider cannot verify (PUB-01)', async () => {
     fake.configure(fakeVerifyDefaults);
     const seeded = await ambiguous();
     const checks = fake.checks.length;
@@ -394,7 +394,7 @@ describe('verifier', () => {
     expect((await verifyRunAt(seeded))?.getTime()).toBe(row.run_at?.getTime());
   });
 
-  it('refuses a public step from a verifier and counts the check as inconclusive', async () => {
+  it('refuses a public step from a verifier and counts the check as inconclusive (PUB-01)', async () => {
     const seeded = await ambiguous();
     const [sent] = await attempts(seeded);
     fake.scriptVerify({ kind: 'public_step' });

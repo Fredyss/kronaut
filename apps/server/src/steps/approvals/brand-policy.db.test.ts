@@ -128,7 +128,7 @@ describe('a post across brands', () => {
     expect(await decided(allowed, 'approve', ownerAuth)).toMatchObject({ state: 'approved' });
   });
 
-  it('blocks an exempt destination at claim once its channel moves to a stricter brand', async () => {
+  it('blocks an exempt destination at claim once its channel moves to a stricter brand (APR-05)', async () => {
     const post = await scheduled(
       await create(ownerAuth, {
         items: [{ doc: doc('Exempt') }],

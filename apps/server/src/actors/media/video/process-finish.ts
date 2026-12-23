@@ -144,7 +144,9 @@ async function markReady(trx: TenantDb, job: MediaJob, video: ProcessedVideo): P
       mime: 'image/webp',
       bytes: video.poster.bytes,
     })
-    .onConflict((oc) => oc.doNothing())
+    .onConflict((oc) =>
+      oc.columns(['workspace_id', 'media_asset_id', 'transform_hash']).doNothing(),
+    )
     .execute();
 }
 

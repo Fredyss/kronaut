@@ -22,6 +22,7 @@ import {
   stopPosts,
   TZ,
 } from '../../flow/posts/testing.ts';
+import { join, leave, newGroup, pickedPost } from '../groups/testing.ts';
 import type { ApprovalRequestDto } from './dto.ts';
 import {
   addMember,
@@ -90,8 +91,8 @@ async function expectOutside(response: Response): Promise<void> {
   });
 }
 
-describe('scheduling under a required policy', () => {
-  it('refuses a post without an approval', async () => {
+describe('scheduling under a required policy (APR-01)', () => {
+  it('refuses a post without an approval (APR-03)', async () => {
     await expectApprovalRequired(
       await scheduleCall(await create(ownerAuth, draft()), { mode: 'asap' }),
     );
@@ -220,8 +221,37 @@ describe('scheduling under a required policy', () => {
   });
 });
 
+describe('a post picked through a group', () => {
+  it('needs an approval like any other post (APR-03)', async () => {
+    const group = await newGroup('Unapproved');
+    await join(group, accountA, accountB);
+    const post = await pickedPost([accountA, group.id], [accountB, group.id]);
+    await expectApprovalRequired(await scheduleCall(post, { mode: 'asap' }));
+    expect((await destinationsOf(post)).map((row) => row.state)).toEqual(['draft', 'draft']);
+  });
+
+  it('publishes to the channels that were approved, whatever joins or leaves the group later (APR-04)', async () => {
+    const group = await newGroup('Snapshot at approval');
+    await join(group, accountA);
+    const post = await requested(await pickedPost([accountA, group.id]));
+    const request = await decided(await openRequestOf(post), 'approve', approver.auth);
+    await join(group, accountB);
+    await leave(group, accountA);
+
+    const response = await scheduleCall(await fresh(post), { mode: 'asap' });
+    expect(response.status).toBe(200);
+    const scheduled = (await response.json()) as PostDto;
+    expect(scheduled.destinations.map((d) => [d.accountId, d.state])).toEqual([
+      [accountA, 'scheduled'],
+    ]);
+    expect((await destinationsOf(post)).map((row) => row.approval_request_id)).toEqual([
+      decodePublicId('approvalRequest', request.id),
+    ]);
+  });
+});
+
 describe('rescheduling a bound destination', () => {
-  it('keeps the binding within the tolerance and refuses a time outside it', async () => {
+  it('keeps the binding within the tolerance and refuses a time outside it (APR-03)', async () => {
     const shown = inMinutes(24 * 60);
     const [approvedPost, request] = await approved({
       schedule: { scheduleLocal: shown, scheduleTz: TZ },
@@ -255,7 +285,7 @@ describe('rescheduling a bound destination', () => {
 });
 
 describe('who may schedule', () => {
-  it('refuses agent-written content under an exempt policy', async () => {
+  it('refuses agent-written content under an exempt policy (AUTHZ-05)', async () => {
     await setPolicy({ mode: 'none' });
     const key = await insertGrant({ scopes: ['posts:read', 'posts:draft'] });
     const post = await create(key, draft());
