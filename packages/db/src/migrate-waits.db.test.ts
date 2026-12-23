@@ -111,6 +111,18 @@ describe('what migrate waits for', () => {
     expect(rows).toEqual([{ on: 'workspaces' }]);
   });
 
+  it('does not take a finished index for its own after its file was changed to another name', async () => {
+    const url = await beforeTheIndex('index_renamed');
+    await migrate({ connectionString: url });
+    await query(
+      url,
+      `delete from kronaut_meta.migrations where version = 3;
+       update kronaut_meta.index_builds set index_name = 'ix_before_the_edit' where version = 3`,
+    );
+    await expect(migrate({ connectionString: url })).rejects.toThrow(/already exists/);
+    expect(await indexState(url)).toEqual([true]);
+  });
+
   it('keeps the 3s lock_timeout for the steps after an index build', async () => {
     const url = await beforeTheIndex('index_then_table');
     const reader = new pg.Client({ connectionString: url });

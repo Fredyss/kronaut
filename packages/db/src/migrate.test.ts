@@ -99,6 +99,7 @@ describe('loadMigrations concurrently rule', () => {
   it.each([
     'create index concurrently on t (c);',
     'create index concurrently if not exists on t (c);',
+    'create index concurrently if not exists i on t (c);',
     'create unique index concurrently "Mixed" on t (c);',
   ])('rejects an index the runner could not name to clear it: %s', async (sql) => {
     await add('0002_a.sql', sql);
@@ -107,8 +108,8 @@ describe('loadMigrations concurrently rule', () => {
     );
   });
 
-  it('rejects a concurrent drop that could not run twice', async () => {
-    await add('0002_a.sql', 'drop index concurrently i;');
+  it.each(['i', '"I"'])('rejects a concurrent drop that could not run twice: %s', async (name) => {
+    await add('0002_a.sql', `drop index concurrently ${name};`);
     await expect(loadMigrations(baseline, migrations)).rejects.toThrow(
       /migration 0002_a: DROP INDEX CONCURRENTLY needs IF EXISTS/,
     );
@@ -117,7 +118,7 @@ describe('loadMigrations concurrently rule', () => {
   it.each([
     ['create index concurrently i on t (c);', 'i'],
     ['CREATE UNIQUE INDEX CONCURRENTLY u_2 ON t (c);', 'u_2'],
-    ['create index concurrently if not exists i on t (c);', 'i'],
+    ['DROP INDEX CONCURRENTLY\n  IF EXISTS i;', null],
     ['drop index concurrently if exists i;', null],
     ['create index i on t (c);', null],
   ])('knows which index %s builds', async (sql, name) => {

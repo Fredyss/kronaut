@@ -16,8 +16,9 @@ const NON_CODE =
 const CONCURRENTLY = /\bconcurrently\b/i;
 const CREATE_INDEX = /^create\s+(?:unique\s+)?index\b/i;
 const INDEX_NAME =
-  /^create\s+(?:unique\s+)?index\s+concurrently\s+(?:if\s+not\s+exists\s+)?(?!(?:on|if)\b)([a-z_][a-z0-9_]*)\s+on\b/i;
-const DROP_WITHOUT_CHECK = /^drop\s+index\s+concurrently\s+(?!if\s+exists\b)/i;
+  /^create\s+(?:unique\s+)?index\s+concurrently\s+(?!(?:on|if)\b)([a-z_][a-z0-9_]*)\s+on\b/i;
+const DROP_INDEX = /^drop\s+index\b/i;
+const REPEATABLE_DROP = /^drop\s+index\s+concurrently\s+if\s+exists\b/i;
 const TRANSACTION_CONTROL = /^(begin|start\s+transaction|commit|rollback|abort)\b/i;
 
 const BOOKKEEPING_DDL = `
@@ -30,6 +31,7 @@ create table if not exists kronaut_meta.migrations (
 );
 create table if not exists kronaut_meta.index_builds (
   version integer primary key,
+  index_name text not null,
   started_at timestamptz not null default now()
 );
 `;
@@ -62,14 +64,14 @@ function statementsOf(sql: string): string[] {
 }
 
 function builtIndexOf(label: string, statement: string): string | null {
-  if (DROP_WITHOUT_CHECK.test(statement)) {
+  if (DROP_INDEX.test(statement) && !REPEATABLE_DROP.test(statement)) {
     throw new Error(`migration ${label}: DROP INDEX CONCURRENTLY needs IF EXISTS`);
   }
   if (!CREATE_INDEX.test(statement)) return null;
   const name = INDEX_NAME.exec(statement)?.[1];
   if (name === undefined) {
     throw new Error(
-      `migration ${label}: CREATE INDEX CONCURRENTLY needs a plain, unquoted index name`,
+      `migration ${label}: CREATE INDEX CONCURRENTLY needs a plain, unquoted index name and no IF NOT EXISTS`,
     );
   }
   return name;
@@ -179,7 +181,8 @@ async function acquireLock(client: pg.Client, log: (msg: string) => void): Promi
 // any other index of that name belongs to someone else, and Postgres then refuses the build.
 async function clearLeftover(client: pg.Client, version: number, index: string): Promise<void> {
   const { rows } = await client.query<{ started: boolean; valid: boolean | null }>(
-    `select exists (select from kronaut_meta.index_builds where version = $1) as started,
+    `select exists (select from kronaut_meta.index_builds
+                     where version = $1 and index_name = $2) as started,
             (select i.indisvalid from pg_index i join pg_class c on c.oid = i.indexrelid
               where c.oid = to_regclass($2) and c.relkind = 'i') as valid`,
     [version, index],
@@ -188,8 +191,9 @@ async function clearLeftover(client: pg.Client, version: number, index: string):
   if (valid === true && !started) return;
   if (valid !== null) await client.query(`drop index concurrently if exists ${index}`);
   await client.query(
-    'insert into kronaut_meta.index_builds (version) values ($1) on conflict do nothing',
-    [version],
+    `insert into kronaut_meta.index_builds (version, index_name) values ($1, $2)
+     on conflict (version) do update set index_name = excluded.index_name, started_at = now()`,
+    [version, index],
   );
 }
 
