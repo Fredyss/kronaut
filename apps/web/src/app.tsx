@@ -80,10 +80,10 @@ const reviewRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/review.tsx'), 'ReviewPage'),
 });
 
-export interface OpenedPage {
+type OpenedPage = {
   readonly context: RouterContext;
   readonly location: ParsedLocation;
-}
+};
 
 async function signedIn({ context, location }: OpenedPage): Promise<void> {
   try {
