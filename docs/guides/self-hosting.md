@@ -1,20 +1,22 @@
 # Self-hosting Kronaut
 
-Phase 0 guide. The stack runs five containers: `app` (`--role=all`), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port. Cloudflare Tunnel is the only way in.
+From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.md) takes it from there. Follow the sections in order. The stack runs five containers: `app` (`--role=all`), `media` (`--role=media`), `postgres`, `cloudflared` and `backup` (nightly archives). Two one-shot containers run beside them: `migrate`, and `cli` for operator commands. Nothing publishes a port. Cloudflare Tunnel is the only way in.
 
 Replace `example.com` with your own domain throughout.
 
 ## 1. Requirements
 
-- A Linux host (amd64 or arm64) with Docker Engine and Docker Compose v2. Run the commands as a user in the `docker` group.
+- A Linux host (amd64 or arm64) with Docker Engine and Docker Compose v2 or later ([install Docker Engine](https://docs.docker.com/engine/install/), which includes Compose). Run the commands as a user in the `docker` group: `sudo usermod -aG docker "$USER"`, then sign out and in again. `docker compose version` and `docker ps` must both work without `sudo`.
+- `sudo` for a few steps on files that belong to the container users: backing up `secrets/`, copying archives and importing one.
 - A domain on Cloudflare. The free plan is enough, and so is Cloudflare One (Zero Trust) on its free tier.
-- About 1.5 GB of free RAM: the stack idles under 250 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
+- About 1.5 GB of free RAM: the stack idles at about 350 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
+- About 10 GB of free disk for the image build, plus room for your media and backups.
 - `git`, `openssl` and a POSIX `sh` on the host.
 
 ## 2. Install
 
 ```sh
-git clone <your clone URL of the Kronaut repository> kronaut
+git clone https://github.com/Fredyss/kronaut.git kronaut
 cd kronaut/infra/compose
 sh init-secrets.sh
 cp .env.example .env
@@ -23,12 +25,35 @@ cp .env.example .env
 - **`init-secrets.sh`:**
   - Writes every missing file in `secrets/` at the repository root and never overwrites an existing one. It creates the Postgres superuser, app login and operator login passwords, the matching database URLs, `instance_id`, `kronaut_secret`, the first KEK (`kek_1`) and an empty `backup_recipient`.
   - Then sets each file to mode `0400`, owned by the one container user that reads it. Files named `postgres_*` go to uid 70 (the Postgres image), and all others go to uid 65532 (the Kronaut and cloudflared images). On Linux the script does this through a short-lived `alpine` container, so you don't need `sudo`. On macOS it only sets the mode.
-  - Afterwards you can no longer read the files as your own user. That is intended.
+  - On Linux it also creates `data/backups` at the repository root and gives it to uid 65532, because the `backup` and `cli` containers write there.
+  - Afterwards you can no longer read or overwrite the files in `secrets/` as your own user. That is intended. To replace one, delete it with `rm -f`, write it again and rerun the script.
   - Rerunning the script is safe. It fixes the owner and mode of files you added by hand, such as the tunnel token.
-- **`.env`:** set `KRONAUT_PUBLIC_URL` and `KRONAUT_MEDIA_URL` now. The two Access values come from step 3.
-- **Back up `secrets/` somewhere safe.** The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). On Linux, read the directory with `sudo`, because its files belong to the container users.
+- **`.env`:** set `KRONAUT_PUBLIC_URL` and `KRONAUT_MEDIA_URL` now, and put your email in `KRONAUT_INSTANCE_ADMINS`, which opens the setup guides that [§5](#5-provider-apps) needs. The two Access values come from step 3.
+- **Changing `.env` later:** run `docker compose up -d` afterwards. `docker compose restart` keeps the old values.
+- **Back up `secrets/` and `.env` somewhere safe,** once you have finished step 3. The KEKs and `kronaut_secret` are not part of any backup archive (see [Operations](../architecture/11-operations.md)). Reading them on Linux takes `sudo`, because they belong to the container users:
 
-Run every `docker compose` command below from `infra/compose`.
+  ```sh
+  (umask 077; sudo tar -C ../.. -cz secrets infra/compose/.env > ~/kronaut-secrets.tgz)
+  ```
+
+  Move that file off the server and delete it here. Anyone who has it can read your channel tokens.
+
+Run every command below from `infra/compose`, unless it says otherwise.
+
+### Backup key
+
+Without this key the nightly backup makes no archive and logs an error instead.
+
+1. On another machine, install [age](https://github.com/FiloSottile/age#installation) and run `age-keygen -o kronaut-identity.txt`. Keep that file there, somewhere safe: it is the only thing that opens the archives, and the server never needs it except during an import.
+2. The command prints a public key that starts with `age1`. Put it on the server and fix its owner:
+
+   ```sh
+   rm -f ../../secrets/backup_recipient
+   (umask 077; echo 'age1…' > ../../secrets/backup_recipient)
+   sh init-secrets.sh
+   ```
+
+   If the stack is already running, restart the service afterwards: `docker compose restart backup`.
 
 ## 3. Cloudflare
 
@@ -48,7 +73,8 @@ These are the dashboard names as of 2026-10-24. Sources:
 3. Save the token and fix its owner:
 
    ```sh
-   (umask 077; cat > ../../secrets/cloudflared_token)   # paste the token, then Ctrl-D
+   rm -f ../../secrets/cloudflared_token
+   (umask 077; cat > ../../secrets/cloudflared_token)   # paste the token, press Enter, then Ctrl-D
    sh init-secrets.sh
    ```
 
@@ -75,6 +101,8 @@ These are the dashboard names as of 2026-10-24. Sources:
 With both set, the app also verifies the `Cf-Access-Jwt-Assertion` header on every request. The exceptions are `/healthz`, `/readyz`, `GET /oauth/*` and `/v1/meta/*`, plus the agent sign-in paths when `ACCESS_EXEMPT_AGENT_AUTH=true` ([Chat apps](#chat-apps-oauth-sign-in), [Security](../architecture/06-security.md)).
 
 ### Machine access (scripts and MCP clients)
+
+Come back to this part after [step 4](#4-start): the API key comes from a running Kronaut.
 
 A script or an MCP client can't log in to Access, so it sends a Cloudflare service token to pass Access and a Kronaut API key to authenticate. Checked against these pages on 2026-11-28:
 
@@ -120,10 +148,12 @@ With the setting off, an instance behind Access keeps today's behaviour, and cha
 ## 4. Start
 
 ```sh
-docker compose up -d --build
+docker compose build
+docker compose up -d
 docker compose ps
 ```
 
+- **Build first:** the first build compiles ffmpeg and takes several minutes. All Kronaut containers share the one image it makes, so on a new server `up` before `build` reports `pull access denied for kronaut`.
 - **Startup order:** `migrate` applies the schema and exits with 0, then `app` starts, then `cloudflared` starts once `app` is healthy. In `docker compose ps`, `app` and `media` show `(healthy)`.
 - **Health from inside the network:**
 
@@ -139,14 +169,29 @@ docker compose ps
   ```
 
   It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. `kronaut user reset-password <email>` issues a new one.
-- **Instance health page (optional):** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` and restart. Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides. It is off while the variable is empty.
-- **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then restart.
+- **Instance health page:** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` if you left it empty in step 2, and run `docker compose up -d`. Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides. It is off while the variable is empty.
+- **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then run `docker compose up -d`.
+
+### Notification email (optional)
+
+Kronaut can email in-app notifications, such as approval requests, through your own SMTP server.
+
+1. In `.env`, set `KRONAUT_SMTP_HOST`, `KRONAUT_SMTP_FROM` and, if the server needs a login, `KRONAUT_SMTP_USER`. The comments there explain the port and TLS settings.
+2. With a login, put its password in the secret file:
+
+   ```sh
+   rm -f ../../secrets/smtp_password
+   (umask 077; cat > ../../secrets/smtp_password)   # paste the password, press Enter, then Ctrl-D
+   sh init-secrets.sh
+   ```
+
+3. Apply both: `docker compose up -d --force-recreate app`.
 
 ## 5. Provider apps
 
-Each network needs an app in its developer console before anyone can connect a channel. Put your email in `KRONAUT_INSTANCE_ADMINS` (§4), then open **Settings → System → Network apps**: each network there has a guide with the console steps, this server's callback URL, the permissions Kronaut asks for, the caveats with the date they were checked, and the exact register command to copy.
+Each network needs an app in its developer console before anyone can connect a channel. Open **Settings → System → Network apps**: each network there has a guide with the console steps, this server's callback URL, the permissions Kronaut asks for, the caveats with the date they were checked, and the exact register command to copy.
 
-Registration stays on the command line, so secrets never pass through the browser. Export the secret in the environment variable the command names, then run it in the folder with `compose.yaml`; commands that read stdin need `-T`:
+Registration stays on the command line, so secrets never pass through the browser. Export the secret in the environment variable the command names, then run it from `infra/compose`; commands that read stdin need `-T`:
 
 ```sh
 printf '%s' "$INSTAGRAM_APP_SECRET" | docker compose run --rm -T cli kronaut provider-app register instagram --client-id <instagram app id>
@@ -162,6 +207,8 @@ docker compose run --rm cli kronaut provider-app register bluesky
 ```
 
 Bluesky needs no developer app, but `KRONAUT_PUBLIC_URL` must be public HTTPS with no port number. Its key commands are in [Operations](../architecture/11-operations.md). The sections below cover what each network does once connected.
+
+**Next:** with one network registered, continue with [Connect an agent](connect-an-agent.md): connect a channel, create an API key and let the agent write its first post.
 
 ### Meta analytics
 
@@ -238,27 +285,9 @@ Telegram has no server app. Each workspace brings its own bot: an owner or admin
 
 ## 6. Backups, upgrades and logs
 
-The `backup` service starts with the stack and makes an encrypted archive every night. Set up the backup recipient and the backup dir below before the first `docker compose up`; until the recipient is set, the service logs an error at each scheduled time and makes no archive.
+The `backup` service starts with the stack and makes an encrypted archive every night, once the [Backup key](#backup-key) is set.
 
-- **Backup recipient (once):**
-  - Generate an age identity on another machine (`age-keygen -o kronaut-identity.txt`) and keep it there. The host that exports never holds the identity.
-  - Put its `age1…` public key on the host and fix the owner:
-
-    ```sh
-    rm ../../secrets/backup_recipient
-    (umask 077; echo 'age1…' > ../../secrets/backup_recipient)
-    sh init-secrets.sh
-    ```
-
-    If the stack is already running, restart the service afterwards: `docker compose restart backup`.
-
-- **Backup dir (once, Linux):** the `backup` and `cli` containers write as uid 65532 into `data/backups` at the repository root.
-
-  ```sh
-  mkdir -p ../../data/backups
-  docker run --rm -v "$PWD/../../data/backups:/b" alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 chown 65532:65532 /b
-  ```
-
+- **Another backup directory:** `init-secrets.sh` prepares only the default, `data/backups`. If you point `KRONAUT_BACKUP_DIR` in `.env` elsewhere, create that directory and give it to the container user: `sudo chown 65532:65532 <directory>`. A path that doesn't exist yet would be created by Docker as root, and every backup would fail with `EACCES`.
 - **Nightly backup:** runs at `KRONAUT_BACKUP_TIME` (default `03:30`) in `KRONAUT_BACKUP_TIMEZONE` (default `UTC`), both set in `.env`. At startup it runs one at once if the newest archive is older than 24 h. It keeps one archive for each of the last 7 days plus one from each of the 4 weeks before them, about a month back, and deletes the rest. Work folders left by an interrupted backup (`.kronaut-export-*`) are removed too. Other files in `data/backups/` are left alone.
 - **Check the last run:**
 
@@ -268,6 +297,7 @@ The `backup` service starts with the stack and makes an encrypted archive every 
   ```
 
   `{"ok":true,"at":"…","file":"kronaut-….age"}` means the last attempt worked; `"ok":false` carries an `error`. A failed run is retried after 1 h, at most twice.
+  - On the very first start the backup can run before `app` has finished starting. It then says `the instance has never started; start the server once, then export` and succeeds at the retry. To check the setup at once, make a manual backup: the path it prints is the proof, since only the nightly service writes `last-backup.json`.
 - **Manual backup:**
 
   ```sh
@@ -275,18 +305,32 @@ The `backup` service starts with the stack and makes an encrypted archive every 
   ```
 
   It prints the archive path and rotates like the nightly run. `kronaut export --out /backup/<file>.age` still writes a single archive without rotation.
-- **Copy archives off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from cron.
-- **Import:** only into a fresh stack with the old `secrets/` restored. Put the archive and, briefly, the identity file into `data/backups/`, then:
+- **Copy archives off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from root's cron, since only uid 65532 and root can read them.
+- **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, go to `kronaut/infra/compose` and unpack the copy from step 2:
 
   ```sh
+  sudo tar -C ../.. -xzf /path/to/kronaut-secrets.tgz
+  sudo chown "$(id -u):$(id -g)" ../../secrets .env
+  sh init-secrets.sh
+  ```
+
+  If the restored `.env` sets another `KRONAUT_BACKUP_DIR`, prepare that directory as above and use it instead of `../../data/backups` in the commands below.
+
+  Then put the archive and, briefly, the identity file into `data/backups/` and import:
+
+  ```sh
+  sudo install -o 65532 -g 65532 -m 0600 /path/to/<file>.age /path/to/kronaut-identity.txt ../../data/backups/
+  docker compose build
   docker compose up -d postgres
   docker compose run --rm cli kronaut import /backup/<file>.age --identity /backup/kronaut-identity.txt
-  rm ../../data/backups/kronaut-identity.txt
+  sudo rm ../../data/backups/kronaut-identity.txt
   docker compose up -d
   ```
 
+  Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
+
   The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
-- **Upgrade:** `git pull`, then `docker compose up -d --build`. `migrate` runs automatically before the new `app` starts.
+- **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts.
 - **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.
 
@@ -301,13 +345,18 @@ The `backup` service starts with the stack and makes an encrypted archive every 
 
 ## 7. Troubleshooting
 
+- **`dependency failed to start: container kronaut-app-1 is unhealthy`, or `app` keeps restarting:** run `docker compose logs app` and read the last line with `"level":60`. Fix the cause, then run `docker compose up -d`.
+  - A message that starts with a variable name, such as `KRONAUT_PUBLIC_URL`: that value in `.env` is wrong.
+  - `Access certs request failed`, or an error that names `<team>.cloudflareaccess.com`: the app reads your team's keys from there when it starts. Check `ACCESS_TEAM_DOMAIN` in `.env`, and that the server can reach the internet and resolve names.
+- **`Permission denied` when you write a file in `secrets/`:** the file belongs to a container user already. Delete it with `rm -f`, write it again and rerun `sh init-secrets.sh`.
+- **`backup` logs `EACCES`:** `data/backups` doesn't belong to uid 65532. Rerun `sh init-secrets.sh`, then `docker compose restart backup`. The script doesn't touch a directory you set in `KRONAUT_BACKUP_DIR`; for that one see [§6](#6-backups-upgrades-and-logs).
 - **A plain 403 from the app** (not the Cloudflare login page):
   - The Access assertion was missing or invalid. The reason is logged at warn level in `docker compose logs app`.
   - Check that `ACCESS_AUD` is the AUD of the app application (not of the bypass one) and that `ACCESS_TEAM_DOMAIN` matches **Zero Trust > Settings**.
   - A request that reaches the app without passing Access, for example through a route that isn't covered by the Access application, also gets this 403.
 - **A provider can't fetch `/oauth/…`:** the bypass application is missing, or its path doesn't match. Test with `curl -i https://kronaut.example.com/oauth/bluesky/oauth-client-metadata.json` from a machine that isn't logged in to Access.
 - **The tunnel is down:**
-  - Run `docker compose logs cloudflared`. "Provided Tunnel token is not valid" means the token file is wrong: rewrite it as in step 3 and rerun `init-secrets.sh`.
+  - Run `docker compose logs cloudflared`. "Provided Tunnel token is not valid" means the token file is wrong: rewrite it as in step 3, rerun `init-secrets.sh`, then run `docker compose restart cloudflared`.
   - Check that the route Service URLs are exactly `http://app:3000` and `http://media:3000`.
   - `cloudflared` waits for `app` to be healthy, so check `docker compose ps` first.
 - **`migrate` fails:** run `docker compose logs migrate`.
