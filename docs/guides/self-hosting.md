@@ -4,6 +4,8 @@ From an empty server to a running Kronaut; [Connect an agent](connect-an-agent.m
 
 Replace `example.com` with your own domain throughout.
 
+To serve a website and docs from the same server, read [Website and docs](website-and-docs.md) before you choose the app's hostname.
+
 ## 1. Requirements
 
 - A Linux host (amd64 or arm64) with Docker Engine and Docker Compose v2 or later ([install Docker Engine](https://docs.docker.com/engine/install/), which includes Compose). Run the commands as a user in the `docker` group: `sudo usermod -aG docker "$USER"`, then sign out and in again. `docker compose version` and `docker ps` must both work without `sudo`.
