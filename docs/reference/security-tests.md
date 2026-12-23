@@ -62,3 +62,4 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
 - **Rate limits:**
   - `RL-01 per_principal_limits` (XFF ignored; a bucket per API key with its own `rate_limit_per_min`, 429 with `Retry-After`, refill over time, sessions unlimited)
   - `RL-02 public_ip_limits` (one bucket per client address and route family, so login can't starve OAuth or the Meta callbacks; probes excluded; `CF-Connecting-IP` only behind the Access gate; no per-IP bucket on a non-public socket address; IPv6 by /64; no raw address stored)
+  - `RL-03 login_attempt_limits` (wrong passwords slow the next attempt per email and address and per email alone; the right password is refused during a wait; one address can't hold up another; parallel guesses are counted one by one; an unknown email gets the same answers; no email or address stored)

@@ -28,6 +28,7 @@ export interface HttpKeys {
   readonly oauthPending: Uint8Array;
   readonly metaSubject: Uint8Array;
   readonly rateIp: Uint8Array;
+  readonly loginAttempt: Uint8Array;
 }
 
 export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
@@ -39,6 +40,7 @@ export function deriveHttpKeys(secret: Uint8Array): HttpKeys {
     oauthPending: purposeKey(secret, 'oauth-pending/v1'),
     metaSubject: purposeKey(secret, 'meta-subject/v1'),
     rateIp: purposeKey(secret, 'rate-ip/v1'),
+    loginAttempt: purposeKey(secret, 'login-attempt/v1'),
   };
 }
 
