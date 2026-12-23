@@ -38,7 +38,7 @@
 
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
-**Agent-written content:** content an agent wrote or changed. A post with it always needs a person's approval before it's scheduled, even after a person edits it.
+**Agent-written content:** a post an agent wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
 
 **Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
 

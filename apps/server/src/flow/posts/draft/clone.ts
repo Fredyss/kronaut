@@ -66,7 +66,7 @@ async function loadSource(trx: TenantDb, input: CloneInput) {
   const destinations = await trx
     .selectFrom('post_destinations')
     .select(['social_account_id', 'publish_type', 'delivery_mode', 'settings', 'variant_id'])
-    .select(['skip_signature', 'agent_content'])
+    .select('skip_signature')
     .where('workspace_id', '=', workspaceId)
     .where('post_id', '=', postId)
     .$if(accountId !== undefined, (qb) => qb.where('social_account_id', '=', accountId as string))
@@ -116,11 +116,6 @@ function bodyOf(source: Source) {
   };
 }
 
-// Agent-written content stays agent-written in the copy, so it still needs an approval.
-function tainted(source: Source): boolean {
-  return source.post.agent_dirty || source.destinations.some((d) => d.agent_content);
-}
-
 function scheduleOf(at: CloneInput['at']) {
   if (at === null) return { schedule_mode: 'unscheduled' } as const;
   return {
@@ -159,7 +154,7 @@ export async function clonePost(
       campaign_id: post.campaign_id,
       ...scheduleOf(input.at),
       series_id: input.seriesId,
-      agent_dirty: tainted(source),
+      agent_dirty: post.agent_dirty,
       other_key_edited: otherKeyWrote(post, owner.owner_grant_id),
     },
     ignoreGroupPicks: true,

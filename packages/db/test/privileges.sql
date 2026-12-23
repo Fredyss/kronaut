@@ -650,8 +650,8 @@ SELECT set_config('app.actor', 'user:' || :U1, false);
 INSERT INTO public.post_revisions (workspace_id, post_id, post_version, snapshot, snapshot_v, content_hash,
                                    content_hash_v, reason)
   VALUES (:B1, :P1, 1, '{}', 1, decode(repeat('ab', 32), 'hex'), 1, 'checkpoint');
-SELECT pg_temp.must('TEN-04 shadowed posts: a human revision inherits the real taint and clears the real flag',
-  (SELECT r.agent_tainted AND NOT p.agent_dirty FROM public.post_revisions r
+SELECT pg_temp.must('TEN-04 shadowed posts: a human revision inherits the real taint and keeps the real flag',
+  (SELECT r.agent_tainted AND p.agent_dirty FROM public.post_revisions r
      JOIN public.posts p ON p.workspace_id = r.workspace_id AND p.id = r.post_id WHERE r.post_id = :P1));
 INSERT INTO public.revision_destinations (workspace_id, post_id, post_version, social_account_id, publish_type,
                                           variant_id, content_hash)

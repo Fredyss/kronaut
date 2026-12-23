@@ -112,6 +112,7 @@ function ownRecent(accountId: string, since: Date) {
             and (d.scheduled_at > ${since} or d.published_at > ${since}))))`;
 }
 
+// Locks the post too, so a key's edit can't land between the copy's reads of its text and of its agent mark.
 export function eligiblePool(trx: TenantDb, scope: ChannelScope, limit: number) {
   const { accountId } = scope;
   const since = toDate(scope.now.subtract({ hours: REUSE_DAYS * 24 }));
@@ -133,7 +134,7 @@ export function eligiblePool(trx: TenantDb, scope: ChannelScope, limit: number) 
     .orderBy('p.created_at')
     .orderBy('p.id')
     .limit(limit)
-    .forUpdate('e')
+    .forUpdate(['e', 'p'])
     .skipLocked()
     .execute();
 }

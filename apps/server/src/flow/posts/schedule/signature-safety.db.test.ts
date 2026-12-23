@@ -142,7 +142,7 @@ describe('agent authorship across a signature change', () => {
     await expectRefused(await asap(patched), patched);
   });
 
-  it('clears when the owner edits the text', async () => {
+  it('survives the owner rewriting the text', async () => {
     const post = await rejectedAgentPost(await insertGrant({ scopes: AGENT_SCOPES }));
     await sign((await savedText('Podpis')).id);
     const edited = await ok(
@@ -151,7 +151,7 @@ describe('agent authorship across a signature change', () => {
         items: [{ doc: doc('Prepísané') }],
       }),
     );
-    expect((await asap(edited)).status).toBe(200);
+    await expectRefused(await asap(edited), edited);
   });
 
   it('counts a grant turning the signature off as agent-authored', async () => {
