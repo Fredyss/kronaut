@@ -4,6 +4,7 @@
 
 - The workspace approval rule in settings: posts need approval, how many approvals, whether requesters can approve their own posts, and the tolerance for later edits.
 - A request from the composer (**Request approval**) or from a draft's post page.
+- The warnings an approver sees while a request is open: hidden characters, direction controls, suspicious links, and the list of every host the content links to.
 - The decision on the post page: Approve, Reject, Request changes, or Withdraw for your own request.
 
 ## How a user gets there
@@ -15,6 +16,7 @@
 
 - Turns the rule on with self-approval allowed.
 - Schedules a post with a reply through **Request approval** and sees the request open.
+- Sees the warnings for the hidden character and the deceptive link in its text.
 - Sees the reply on the post page before deciding.
 - Approves it on the post page and sees it approved.
 - Its teardown turns the rule off again. The teardown runs after a failed step too.

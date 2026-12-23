@@ -501,6 +501,19 @@
 /** @typedef {{}} Tiktok_UnreachableInputs */
 /** @typedef {{}} Tiktok_Your_BrandInputs */
 /** @typedef {{}} Tiktok_Your_Brand_HintInputs */
+/** @typedef {{}} Warning_DirectionInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Warning_HiddenInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Warning_Hidden_TextInputs */
+/** @typedef {{}} Warning_IncompleteInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_CredentialsInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_EncodedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_Ip_AddressInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_LookalikeInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MalformedInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Warning_Link_MaskedInputs */
+/** @typedef {{}} Warning_LinksInputs */
+/** @typedef {{}} Warning_SettingsInputs */
+/** @typedef {{}} Warning_TitleInputs */
 /** @typedef {{}} Workspace_LabelInputs */
 /** @typedef {{}} Write_RetryInputs */
 /** @typedef {{}} Write_Retry_SafeInputs */
@@ -2581,6 +2594,61 @@ export const tiktok_your_brand = /** @type {(inputs: Tiktok_Your_BrandInputs) =>
 
 export const tiktok_your_brand_hint = /** @type {(inputs: Tiktok_Your_Brand_HintInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`You're promoting yourself or your own business.`)
+};
+
+export const warning_direction = /** @type {(inputs: Warning_DirectionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hidden marks change the order in which the text is shown. It may read differently from how it is written.`)
+};
+
+export const warning_hidden = /** @type {(inputs: Warning_HiddenInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`The text has ${i?.count} character you can't see.`);
+	if (countPlural === "other") return /** @type {LocalizedString} */ (`The text has ${i?.count} characters you can't see.`);
+	return /** @type {LocalizedString} */ ("warning_hidden");
+};
+
+export const warning_hidden_text = /** @type {(inputs: Warning_Hidden_TextInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`They spell out: ${i?.text}`)
+};
+
+export const warning_incomplete = /** @type {(inputs: Warning_IncompleteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Part of the content couldn't be checked. Read it carefully.`)
+};
+
+export const warning_link_credentials = /** @type {(inputs: Warning_Link_CredentialsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: the address starts with another name, but leads here.`)
+};
+
+export const warning_link_encoded = /** @type {(inputs: Warning_Link_EncodedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: the address is written in code and may show as a different name.`)
+};
+
+export const warning_link_ip_address = /** @type {(inputs: Warning_Link_Ip_AddressInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: the link leads to a numeric address instead of a site name.`)
+};
+
+export const warning_link_lookalike = /** @type {(inputs: Warning_Link_LookalikeInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: the address uses characters that look like other letters.`)
+};
+
+export const warning_link_malformed = /** @type {(inputs: Warning_Link_MalformedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: the address is written incorrectly and may lead somewhere else.`)
+};
+
+export const warning_link_masked = /** @type {(inputs: Warning_Link_MaskedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.host}: the link text names a different site.`)
+};
+
+export const warning_links = /** @type {(inputs: Warning_LinksInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Links lead to:`)
+};
+
+export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.`)
+};
+
+export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Check this before you decide`)
 };
 
 export const workspace_label = /** @type {(inputs: Workspace_LabelInputs) => LocalizedString} */ () => {

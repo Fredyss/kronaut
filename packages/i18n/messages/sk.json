@@ -789,5 +789,29 @@
   "tiktok_branded_link": "Zásady pre značkový obsah",
   "tiktok_processing": "Po odoslaní môže trvať niekoľko minút, kým TikTok video spracuje a zobrazí v profile.",
   "tiktok_approver_picks": "Nastavenia TikToku vyberie schvaľovateľ pri schválení.",
-  "tiktok_approver_chose": "Nastavenia TikToku pochádzajú zo schválenia."
+  "tiktok_approver_chose": "Nastavenia TikToku pochádzajú zo schválenia.",
+  "warning_title": "Skontrolujte pred rozhodnutím",
+  "warning_hidden": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "V texte je {count} znak, ktorý nevidno.",
+        "countPlural=few": "V texte sú {count} znaky, ktoré nevidno.",
+        "countPlural=many": "V texte je {count} znaku, ktorý nevidno.",
+        "countPlural=other": "V texte je {count} znakov, ktoré nevidno."
+      }
+    }
+  ],
+  "warning_hidden_text": "Je v nich napísané: {text}",
+  "warning_direction": "Skryté značky menia poradie, v akom sa text zobrazuje. Môže sa čítať inak, než je napísaný.",
+  "warning_link_credentials": "{host}: adresa sa začína iným názvom, ale vedie sem.",
+  "warning_link_ip_address": "{host}: odkaz vedie na číselnú adresu namiesto názvu stránky.",
+  "warning_link_lookalike": "{host}: adresa obsahuje znaky, ktoré sa podobajú na iné písmená.",
+  "warning_link_encoded": "{host}: adresa je zapísaná v kóde a môže sa zobraziť ako iný názov.",
+  "warning_link_masked": "{host}: text odkazu uvádza inú stránku.",
+  "warning_link_malformed": "{host}: adresa je zapísaná nesprávne a môže viesť inam.",
+  "warning_incomplete": "Časť obsahu sa nepodarilo skontrolovať. Prečítajte si ho pozorne.",
+  "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
+  "warning_links": "Odkazy vedú na:"
 }
