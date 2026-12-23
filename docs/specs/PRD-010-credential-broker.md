@@ -12,7 +12,7 @@ When it is done:
 
 - the app can't read a stored secret;
 - the app can't point one at another host, provider app or account;
-- a send that may have reached a network is repeated only after someone confirmed that it may be there twice;
+- a send that may have reached a network is repeated only after a person confirmed that it may be there twice;
 - what a person sees and does stays the same, apart from the [four changes](#what-people-notice) below.
 
 Not needed for the first release. It is the base for signed publishing (#355).
@@ -69,7 +69,8 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 - **Code:** a new top tier `broker/` in `apps/server/src`, with the feature folders `credentials`, `channels`, `publish`, `links`, `webhooks`, `meta` and `authenticator`. The typed action list and the client live in the base folder `base/broker/`. Features import only the client. Only `start.ts` and `actors/cli` import `broker/`, and only `broker/credentials` and `actors/cli` import `@kronaut/credentials` (checked in `tools/lint`).
 - **Socket:** `/run/kronaut-broker/broker.sock` on a volume that only `app` and `broker` mount. One connection carries one action: one line of JSON in, one line out, at most 1 MiB each, both checked against the action's Zod schema. It is no HTTP server, so no route can appear on it.
 - **Unknown action or unknown field:** refused, nothing done.
-- **Media:** the broker mounts `/data` read-only for uploads. Networks that fetch media by link get links the app signed and passed along, since the signing key comes from `KRONAUT_SECRET`, which the broker doesn't have. The broker accepts only links on `KRONAUT_MEDIA_URL`.
+- **Media:** the broker mounts `/data` read-only for uploads. Networks that fetch media by link get links the app signed and passed along, since the signing key comes from `KRONAUT_SECRET`, which the broker doesn't have. A link must have exactly the origin of `KRONAUT_MEDIA_URL`, and its path must name the storage key of that media item.
+- **Uploads match the content:** the broker opens files only through the store in `packages/media`. It checks the size before it reads and the SHA-256 from the frozen content before its first call; a file that differs ends the run as `snapshot_invalid`.
 - **Never inside a transaction:** the app doesn't call the broker while it holds a database transaction, because the broker may need the same rows. The client throws when it is called inside `withTenant` or `withActor`.
 - **Jobs stay in the app.** The broker has no queue and no cron. The app's sweeps find work and name it by id.
 - **Audit and events:** when the broker changes a row, it writes the audit entry, notification and webhook event of that change in the same transaction, as the app does today. The app passes who asked.
@@ -93,14 +94,15 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 - Every action except `ping`, `meta.verify` and `totp.*` names a workspace, and the broker works under `tenant_isolation` for it. `totp.*` names a person.
 - **Deadlines:** every action has one, 30 seconds by default. `credential.refresh`, `revoke` and the connect actions have 90, since a refresh may wait a minute for another one, and `publish.run` has 30 minutes for the whole run. Client and broker both hold it. At the deadline the client closes the connection and answers "unknown". Slice 4 checks the 30 minutes against the largest allowed video.
 - **Not a use of a secret:** the public OAuth documents (`/oauth/:provider/:name`, Bluesky's client metadata and keys). They need only `client_id` and `public_jwk`, so from slice 3 on the app builds them from those columns alone, also while the broker is down.
-- Error texts from a network pass through as today, cut to the same lengths. The secret canary runs over every answer and every broker log line.
+- **The network comes from the channel.** For every action the broker takes the provider, its code and its host list only from `social_accounts.provider`, and `provider_apps.provider` must be the same. A destination that names another provider is refused as `snapshot_invalid`. A foreign key on workspace, channel and provider holds it in the database too.
+- **Nothing secret in an answer:** before the broker answers, logs or writes a column the app can read, it removes every secret it opened or received in that action, as plain text, URL-encoded and in base64. That covers authorization codes, PKCE verifiers and upload session links. An error text that held one becomes a fixed code. The only exceptions are the copy-once secrets in the table above and the `state` inside a connect link. Otherwise texts pass through as today, cut to the same lengths.
 
 ### What people notice
 
 1. **A changed webhook URL gets a new signing secret.** `PATCH …/webhooks/:webhookId` answers 422 when `url` differs. A new route `POST …/webhooks/:webhookId/change-url` takes the URL and returns the secret once, like rotating, and like rotating it has no idempotency key. The old secret and a previous one end at once.
 2. **A changed shortener address asks for the API key again.** Without `apiKey` in the same request, a changed `baseUrl` answers 422 at `body.apiKey`.
 3. **When the broker is down,** Settings → System says so, and connecting a channel or saving a key answers 503 `unavailable`.
-4. **Scheduling a part that may already be live asks first,** on every way to schedule and not only on "Send again". See [Send again](#send-again).
+4. **Scheduling a part that may already be live asks a person first,** however it is scheduled. See [Send again](#send-again).
 
 `workspace.tidy` runs daily for each workspace, called by the app's retention job. It empties a webhook's previous secret once its 24 hours are over, deletes `short_links` after 90 days, expired `channel_connects`, and send records as [Erasure](#erasure) says.
 
@@ -123,7 +125,7 @@ The rule comes from ADR-0095: what the broker reads to decide which secret is us
 
 - **"Is a secret set?"** `provider_apps` gains `has_client_secret` and `has_bot_token`, generated by the database from the sealed columns, so the flag can't differ from the value. In the other tables a row means a secret is set.
 - **`updated_at`** is written by the existing triggers and is no steering column.
-- **Not trusted instead of guarded:** `post_destinations.provider_state`, `remote_id`, `destination_items.*` and the results in `publish_attempts` stay the app's working copies. The broker decides nothing from them; it reads its send record. The one exception is a destination without a record, which only an [upgrade](#publishing-during-the-upgrade) leaves behind.
+- **Not trusted instead of guarded:** `post_destinations.provider_state`, `remote_id`, `destination_items.*` and the results in `publish_attempts` stay the app's working copies. The broker decides nothing from them; it reads its send record. A destination without a record has never been sent: the [upgrade](#publishing-during-the-upgrade) writes one for everything older.
 - **Inputs, not guarded:** the ids in an action. The app may name any channel, destination or webhook of the workspace. It can't change what that id leads to.
 
 ### Every outcome of a change to a guarded value
@@ -190,8 +192,8 @@ One attempt:
 
 1. The worker calls `ping`. Without an answer it claims nothing and tries again in a minute; no attempt is counted.
 2. It claims as today and calls `publish.run` with the destination, the attempt and the signed media links.
-3. The broker loads channel, app and frozen content. A hash that doesn't match the destination's ends the run as `snapshot_invalid`, as today.
-4. On the first run it makes the short links that are still missing, for at most 10 seconds, falling back to the long link as today. Then it stores each part's final text in the send record. Later runs of the same content use that text. The claim no longer writes `destination_items.rendered_text`; whatever shows the sent text reads the record.
+3. The broker makes a random `run_id` for the call, and refuses it when a run for this destination is alive. It loads channel, app and frozen content. A hash that doesn't match the destination's ends the run as `snapshot_invalid`, as today.
+4. On the first run it makes the short links that are still missing, for at most 10 seconds, falling back to the long link as today. Then it stores each part's final text, settings and media list in the send record. Later runs of the same content use them. The claim no longer writes `destination_items.rendered_text`; whatever shows the sent text reads the record.
 5. It runs the provider's steps. Before each `public` step it takes the [write-ahead transaction](#the-write-ahead-transaction).
 6. It records the result, then answers. The worker writes the destination's next state.
 
@@ -201,7 +203,7 @@ The worker renews the lease while it waits, at most until the action's deadline.
 
 `destination_sends` is a tenant table with one row for each part of a destination, the main post and every thread item or comment:
 
-`workspace_id, destination_id, position` (key), `social_account_id`, `content_hash`, `frozen_at`, `rendered_text`, `rendered_sha256`, `provider_state`, `state`, `basis`, `refusal`, `send_id`, `attempt_id`, `opened_at`, `settled_at`, `remote_id`, `remote_url`, `anchor`.
+`workspace_id, destination_id, position` (key), `social_account_id`, `provider`, `publish_type`, `settings`, `media` (ids and SHA-256), `content_hash`, `frozen_at`, `rendered_text`, `rendered_sha256`, `provider_state`, `state`, `basis`, `refusal`, `run_id`, `send_id`, `attempt_id`, `opened_at`, `settled_at`, `remote_id`, `remote_url`, `anchor`.
 
 | State | Meaning | May a `public` step start? |
 | --- | --- | --- |
@@ -210,8 +212,9 @@ The worker renews the lease while it waits, at most until the action's deadline.
 | `confirmed` | it is live | never |
 
 - `basis` says why a row is `ready`: `new`, `refused` or `absent`. `refusal` keeps the error's kind, code, message and retry time, so a retry can be planned from the record alone.
-- **One run at a time writes:** a run puts its `attempt_id` on a `ready` row when it starts, and on an `open` one only when it repeats that send. Each later write of that run, working state included, needs the same `attempt_id`, and after a send the same `send_id`. A run that was replaced writes nothing more and ends before its next step.
+- **One run at a time writes:** a run puts its `run_id` on a `ready` row when it starts, and on an `open` one only when it repeats that send. Each later write of that run, working state included, needs the same `run_id`, and after a send the same `send_id`. The app picks the attempt id, so that never serves as proof. Only one run per destination is alive at a time.
 - **It has no foreign key to the destination,** only to the workspace. Deleting a post and making it again under the same id doesn't make its record forget.
+- **It belongs to one channel.** When the destination names another channel, provider or type than the record, an `open` or `confirmed` record, or a `ready` one with the basis `absent`, refuses every send and every check, and stays as it is. A `ready` one with `new` or `refused` takes over the new channel, with new text and empty working state, in one write.
 - **Only the broker's own evidence makes an `open` row `ready` again:** a clear refusal (`permanent`, or `transient` and `rate_limited` for an answer on the call's refusal list), or a check that found the post absent under the manifest's `verify` rules. The app's `Witnessed` types stay, and the broker's answer becomes one of their sources.
 - **The network's working state** (upload sessions, container ids, record keys) moves here from `post_destinations.provider_state`. It is cleared when a part is confirmed, when the content changes, and, on a `ready` row, when the destination is scheduled anew.
 - **A chain** sends a part only when the record of the part before it is `confirmed`, and replies to the id in that record.
@@ -222,8 +225,8 @@ It replaces the one of ADR-0008 and keeps its checks. In one transaction the bro
 
 - the destination is `publishing`, this attempt holds it, the lease is live and nobody asked to cancel;
 - the instance isn't paused;
-- the channel is `active` and belongs to this destination, and its provider app is `active`;
-- the record is `ready`, or was opened by this same run, or a repeat is allowed (below).
+- the channel is `active`, belongs to this destination and is the one in the record, and its provider app is `active`;
+- the record is `ready`, or this same run opened its present `send_id`, or a repeat is allowed (below).
 
 Then it sets the record to `open` with a new `send_id`, and as before writes `publish_attempts.public_send_at` and the item's `sending`. The step starts after the commit.
 
@@ -231,10 +234,11 @@ Then it sets the record to `open` with a new `send_id`, and as before writes `pu
 
 **A part may be live when its send record is `open`.** The app reads that from the record, no longer from the state of the item.
 
-- Every way to schedule a destination with such a part needs `acknowledgeDuplicate`: "Send again", as today, and scheduling, rescheduling or retrying after an edit too. Without it the answer is 422 `duplicate_risk`, as today.
-- With it, the app stores the record's `send_id` in a new column, `post_destinations.repeat_send_id`, in the transaction that schedules. The worker passes it to `publish.run`.
+- Every way to schedule a destination with such a part needs `acknowledgeDuplicate`, or answers 422 `duplicate_risk`.
+- **Only a person in a session can confirm.** An API key or connected agent that sends the field gets 403, the same way as with consent (ADR-0087), and MCP tools don't offer it. Series, evergreen pools and feeds never set it. The destination waits for a person.
+- With a person's confirmation, the app stores the record's `send_id` in a new column, `post_destinations.repeat_send_id`, in the transaction that schedules. The worker passes it to `publish.run`.
 - The broker opens the record again only if it is `open` with exactly that `send_id` and no run for it is alive. The new send has a new id, so one confirmation repeats one send.
-- Unscheduling, cancelling, returning to draft and an edit empty `repeat_send_id`. A reschedule with the same content hash keeps it.
+- Unscheduling, cancelling, returning to draft and an edit empty `repeat_send_id`. So do a backup import, `instance_mark_restored()` and the move to `restore_quarantine`, since the repeat may have gone out after the backup was made. A reschedule with the same content hash keeps it.
 
 ADR-0108 decides this, and #355 replaces it with a sign-off.
 
@@ -262,11 +266,14 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | The run reaches its deadline | before a `public` step `ready`, after one `open` | the worker closes the connection, stops renewing the lease and reads the record |
 | The broker accepts the call and never answers | whatever it wrote | the same, by the worker's own clock |
 | The broker is told to stop | it takes no new action ("not started"), ends each run before its next `public` step, and finishes and records a send that has started | `retry_wait` or the result. A send still unfinished when the grace period ends stays `open` |
-| A replaced run is still alive when the next attempt starts | its writes are refused | the new run goes on with the state it read |
+| The next attempt starts while an earlier run is alive | the earlier run's; the new call writes nothing | `running`: `retry_wait` for a minute, not counted. The earlier run has lost its connection, so it ends at its next step or records its send |
 | The broker dies before the write-ahead commit | `ready` | `retry_wait`, safe |
 | The broker dies after it | stays `open` | `verifying` |
 | Writing the result fails after several tries | stays `open` | `unknown`, so `verifying`. The broker logs the network's id for the post |
-| `publish.run` twice for one attempt | the first opens, the second finds `open` | one send |
+| `publish.run` twice, one after the other or at once, also with the same attempt id | the first one's | the second gets `running` while the first is alive, and finds `open`, `ready` or `confirmed` afterwards |
+| The destination was deleted and made again on another channel | unchanged, unless `ready` with `new` or `refused` | `snapshot_invalid`; nothing is sent |
+| The destination names another provider than its channel | unchanged | `snapshot_invalid`; no secret is opened |
+| A key or agent tries to confirm the repeat | unchanged | 403 |
 | The content changed since the last send, record `ready` | new text and empty working state | sends the new content |
 | The content changed, record `open` | unchanged | `unknown`, unless the confirmed `send_id` is passed; then it sends the new content |
 | A repeat with the right `send_id` | `open` with a new `send_id` | sends once |
@@ -274,17 +281,18 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 | A repeat fails before its `public` step | stays `open` with the old `send_id` | retried with the same confirmation; scheduling it by hand asks again |
 | A person marks it published by hand | stays `open` | published by hand; nothing is ever sent for it |
 | The post is deleted during a send | the result is recorded | nothing left to update |
-| A restored backup | as the backup held it | the instance is paused and past-due destinations are quarantined ([ADR-0020](../adr/0020-restore-quarantine-and-instance-fencing.md)). `open` rows are checked, never sent |
+| A restored backup | as the backup held it | every `repeat_send_id` is emptied, the instance is paused and past-due destinations are quarantined ([ADR-0020](../adr/0020-restore-quarantine-and-instance-fencing.md)). `open` rows are checked, never sent |
 
 ### Every outcome of a check
 
-`publish.check` never starts a `public` step. It compares with the text, media and working state in the record, not with the destination's present content.
+`publish.check` never starts a `public` step. It uses only the channel, provider, type, text, settings, media and working state in the record, not the destination's present content.
 
 | Event | Send record | What the app does |
 | --- | --- | --- |
 | Found, and the destination still has the content that was sent | `confirmed` | published |
 | Found, but the destination has other content by now | stays `open` | `unconfirmed`, never published: the older version is live, and sending the new one needs the confirmation |
 | Absent, where the manifest's rules allow that conclusion | `ready`, `absent` | retry |
+| The destination names another channel, provider or type than the record | unchanged, nothing is asked | `unconfirmed` |
 | Not clear, or the check itself failed | stays `open` | asks again until the window ends, then `unconfirmed` |
 | The run that sent it is still alive in the broker | stays `open` | asks again later |
 | No credential or no active channel | stays `open` | as today, `unconfirmed` once the window ends |
@@ -292,7 +300,7 @@ ADR-0108 decides this, and #355 replaces it with a sign-off.
 
 ### Publishing during the upgrade
 
-The upgrade stops the app first ([Rollout](#rollout)), so nothing is being sent when slice 4's migration copies the state:
+The upgrade stops the app first ([Rollout](#rollout)). In one transaction, slice 4's migration locks `post_destinations`, `destination_items` and `publish_attempts`, writes the records, and takes away the app's right to write `publish_attempts.public_send_at`. A worker of the old version that is still running then fails before its next send. From then on a missing record means `new`, and nothing reads the old columns to judge a send.
 
 The first matching line counts for each part. An attempt without an `item_position` belongs to the main post. Only attempts of the kind `publish` count, because each check is an attempt too:
 
@@ -305,11 +313,9 @@ The first matching line counts for each part. An attempt without an `item_positi
 | Any other attempt with a `public_send_at` | `open` |
 | No attempt with a `public_send_at` | `ready`, `new` |
 
-- The working state goes to the current part's record. The final text and its hash are copied from `destination_items`, so nothing is rendered a second time.
+- The working state goes to the current part's record if that is `open`. A `ready` part starts fresh, so no upload link from before the upgrade is used for a send. The final text and its hash are copied from `destination_items`, so nothing is rendered a second time.
 - A destination that was sent again and not yet published when the app stopped comes out as `open` without a confirmation. It is checked, never sent, and the person is asked once more.
 - An attempt's `verify_absent` proves nothing by itself, because some networks' checks can't rule a post out.
-
-If a destination has no record later on, because the app ran during the migration, the broker looks at the old columns once. Any sign of a send makes the record `open` or `confirmed`, never `ready`.
 
 ## Connecting a channel
 
@@ -331,6 +337,8 @@ If a destination has no record later on, because the app ran during the migratio
 | The picker is expired, used, discarded or another person's | not found, as today |
 | The picked account wasn't offered | refused, the row stays until it expires |
 | The same callback twice at once | one connects, the other gets `state_invalid` |
+
+**What this can't stop:** while the app is compromised, it decides who is told to open which link, so a channel connected in that time may end up in another workspace. The guide says to reconnect or revoke such channels. #355 decides whether a connect gets bound to a signed statement or to a page the broker serves.
 
 **Disconnecting:** the app queues the revoke job first, to run a minute later, then calls `disconnect`. `revoke` does nothing for a channel that isn't disconnected, and keeps today's rule for a grant that other channels share. If the call fails, the job finds an active channel and ends.
 
@@ -414,21 +422,22 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | --- | --- |
 | 1 | role `kronaut_broker` |
 | 3 | `channel_connects`; `has_client_secret`, `has_bot_token`; the broker's policy and guard on `provider_apps` |
-| 4 | `destination_sends`, `post_destinations.repeat_send_id`, the copy of running sends |
+| 4 | `destination_sends`, `post_destinations.repeat_send_id`, the foreign key from destination to channel and provider (`NOT VALID`, then validated), the copy of running sends |
 | 5 | `user_totp_seeds`, `users.totp_seed_id`, the copy of the secrets; `auth_login_lookup`, `second_factor_clear` and `purge_instance_retention` know the new place |
 | 6 | takes the app's rights away as the table under [Guarded columns](#guarded-columns-and-tables) says; empties `post_destinations.provider_state` and the old authenticator columns |
 
-- Every slice adds the grants its actions need. Slices 1 to 5 take nothing away from the app.
+- Every slice adds the grants its actions need. Slices 1 to 5 take nothing away from the app, except the write to `public_send_at` in slice 4.
 - The old columns are dropped in a later release.
 - `backup import` creates the new role like the other two, and empties `channel_connects`.
 
 ## Running it
 
 - **Container `broker`:** hardened like the others, networks `db` and a new `broker_egress`, no published port. Secrets: `broker_database_url` and `kek_*`, nothing else. It gets the public and media URLs as settings.
+- **Socket volume:** read-only in `app`, since connecting needs no write there; slice 1 proves that in a test. So the app can't replace the socket. The broker sets mode 0600, follows no link, and refuses to start if something other than a socket is in the way.
 - **Image:** contains `/run/kronaut-broker`, owned by the container user, so the shared volume starts with the right owner.
 - **`init-secrets.sh`** makes three files from one new password, also on an existing instance, where it keeps what is there: `postgres_broker_password` for the Postgres container's user, `broker_login_password` and `broker_database_url` for Kronaut's user. The script gives `postgres_*` files to Postgres alone, so `migrate` couldn't read that one.
 - **The login:** a fresh database gets it from `postgres-init`. On an existing one that script doesn't run again, so `migrate`, which has the owner login, creates the login or sets its password from `broker_login_password`. Only `migrate` mounts that file.
-- **Stopping:** the grace period is the app's 35 seconds. At start the broker removes a socket file that a crash left behind, since the volume outlives the container.
+- **Stopping:** the grace period is the app's 35 seconds. At start the broker removes a socket that a crash left behind, and only a socket, since the volume outlives the container.
 - **Order:** `app` starts after `broker` is healthy, and `broker` after `migrate`.
 - **Development and tests:** `pnpm dev` starts both. The test instance runs the broker in the same process behind the same client and schemas, but under its own database role, so a missing grant fails a test.
 - **Several KEKs** work as today; rotation keeps ADR-0021's rules. The `cli` container keeps its KEK for operator commands and backup import.
@@ -447,11 +456,12 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 - **Every network call goes through `packages/egress`,** with each provider's host list.
 - **Logs:** action name, ids, duration and result code. Never inputs or answers.
 - **The app's container has no `kek_*` after slice 6.** The app refuses to start if one is set, so an old compose file is noticed.
-- **After the upgrade** the guide tells the operator that existing backups and secrets stay valid, and how to rotate a KEK for those who want to.
+- **What was written before the upgrade is kept as it is.** So the guide says: if the app may have been compromised earlier, rotating the KEK isn't enough. Reconnect the channels, enter shortener keys and provider app secrets again, and create the webhooks anew. For everyone else existing secrets and backups stay valid. After slice 6, `kronaut broker-review` lists webhook hosts, shortener addresses and provider apps for the operator to look over.
+- **Remote ids for analytics** come from a `confirmed` send record, found by the destination's id. The app can't pass one in. A post marked published by hand has none, as today.
 
 ### What waits for #355
 
-Until ADR-0096 is built, the broker takes these from the app's tables: the content of a post, its schedule, its approval, the policy, and which of the workspace's channels it goes to. It checks that the content matches the destination's hash, not that a person allowed it. "Send again" belongs here too (ADR-0108). The Security chapter says the same in slice 6, so nobody reads more into the broker than it does.
+Until ADR-0096 is built, the broker takes these from the app's tables: the content of a post, its schedule, its approval, the policy, and which of the workspace's channels it goes to. It checks that the content matches the destination's hash, not that a person allowed it. For networks that fetch media by link, the app still serves those bytes. "Send again" belongs here too (ADR-0108). The Security chapter says the same in slice 6, so nobody reads more into the broker than it does.
 
 ## Slices
 
@@ -460,7 +470,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 **Slice 1: the process.** Role, login, container, socket, client, `ping`, the page in Settings → System, the lint and compose rules. Done when:
 
 1. A fresh instance and an upgraded one both start with six long-running containers, and the app reaches the broker.
-2. The compose check fails when `app`, `media`, `backup` or `cloudflared` mounts the broker's database URL, when anything but `migrate` mounts `broker_login_password`, when anything but `app` and `broker` mounts the socket volume, or when the broker mounts another login or `KRONAUT_SECRET`.
+2. The compose check fails when `app`, `media`, `backup` or `cloudflared` mounts the broker's database URL, when anything but `migrate` mounts `broker_login_password`, when anything but `app` and `broker` mounts the socket volume, when `app` mounts it writable or the broker mounts `/data` writable, or when the broker mounts another login or `KRONAUT_SECRET`.
 3. An unknown action, an unknown field and a line over 1 MiB are refused.
 4. A call inside a transaction throws.
 5. With the broker stopped, the app serves everything that needs no secret and says what is wrong. A broker that accepts a call and never answers ends in the deadline, and one that crashed starts again on the same volume.
@@ -484,9 +494,10 @@ An interactive session builds each slice as its own PR into `main` in this order
 
 1. Every row of the tables for [sends](#every-outcome-of-a-send), [checks](#every-outcome-of-a-check), [refreshes](#refreshing-tokens) and the [upgrade](#publishing-during-the-upgrade) behaves as written.
 2. The whole [reliability matrix](../reference/reliability-tests.md) passes against the broker, with a kill of the worker and of the broker before and after the write-ahead commit. No case sends twice.
-3. The migration is tested with a part that was checked at least once, and a provider finds its working state again afterwards.
-4. Scheduling a part that may be live asks for the confirmation on every route and MCP tool that schedules.
-5. If the live proof is already done, it is repeated.
+3. The migration is tested with a part that was checked at least once, and with an old worker still running. A check of an `open` part finds its working state again afterwards.
+4. Scheduling a part that may be live asks for the confirmation on every route that schedules. For each such route and MCP tool, a test shows that a key and a connected agent can't give it.
+5. Tests as a misbehaving app: a destination deleted and made again on another channel, one that names another provider, two runs at once with one attempt id, a changed media file, and an old confirmation after a restore. None sends a second time or opens a secret for another network.
+6. If the live proof is already done, it is repeated.
 
 **Slice 5: authenticator codes.** Done when:
 
@@ -501,7 +512,8 @@ An interactive session builds each slice as its own PR into `main` in this order
 4. The secret canary passes over every answer and log line of both processes.
 5. Only `broker/credentials` and `actors/cli` import `@kronaut/credentials`.
 6. The memory budget in the docs matches the measurement.
-7. ADR-0095's "Enforced by" list, without the `doctor` check that comes with #355, exists as checks in CI.
+7. `kronaut broker-review` lists every webhook host, shortener address and provider app, without a secret.
+8. ADR-0095's "Enforced by" list, without the `doctor` check that comes with #355, exists as checks in CI.
 
 ## Rollout
 
@@ -515,7 +527,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 
 - **Database tests** for every row of every outcome table, through the routes or the worker with the real broker behind them.
 - **TEN-04** gets the exact list for `kronaut_broker` and the smaller one for `kronaut_app`. TEN-05 shows that the broker may run no definer function.
-- **New ids** in [Security tests](../reference/security-tests.md), each added with the slice that tests it: `SEC-06 broker_only_reader`, `SEC-07 broker_fixed_destination`, `SEC-08 broker_answers_canary`, `PUB-03 send_record_no_repeat`.
+- **New ids** in [Security tests](../reference/security-tests.md), each added with the slice that tests it. `SEC-08` uses a fake network that echoes the URL, headers and body it got in its errors and in every field of a good answer: `SEC-06 broker_only_reader`, `SEC-07 broker_fixed_destination`, `SEC-08 broker_answers_canary`, `PUB-03 send_record_no_repeat`.
 - **Compose:** a test reads `compose.yaml` and holds the mount rules of ADR-0095.
 - **Real sockets:** one test starts both processes and publishes to a fake network, with each of them killed at each step.
 - **Playwright:** connecting a channel and publishing, as today, now through both processes.
@@ -537,7 +549,8 @@ No new package. The socket uses `node:net`, the schemas Zod.
 | `has_*` flags are generated columns | They can't disagree with the value |
 | A new secret on a changed webhook URL, with no overlap | ADR-0095's rule. An overlap would use the old secret with the new host |
 | The app's rights go last, in one slice | Code that still uses an old path shows up in the slices before, not as a broken instance |
-| "May be live" is read from the send record on every way to schedule | One warning in one place would be skipped by editing the post first |
+| "May be live" is read from the send record on every way to schedule | One rule for all of them, judged by the part that knows |
+| The upgrade writes every record at once, with no later look at old columns | A fallback would trust what the app writes for as long as it exists |
 | A `ping` before each claim | Otherwise an outage would use up a post's six attempts |
 
 ## Open questions

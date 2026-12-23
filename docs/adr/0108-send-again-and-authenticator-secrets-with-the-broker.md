@@ -11,8 +11,9 @@
 
 **1. "Send again" keeps working until signed publishing exists.**
 
-- Until [ADR-0096](0096-signed-publishing.md) enforces sign-offs, the broker accepts the app's request to repeat a send whose outcome is unknown. The request comes from scheduling the destination again with the duplicate warning confirmed, which today only "Send again" asks for.
-- The request names the one send it repeats. It works once, and only when that send is no longer running in the broker.
+- Until [ADR-0096](0096-signed-publishing.md) enforces sign-offs, the broker accepts the app's request to repeat a send whose outcome is unknown. It is made when someone schedules the destination again and confirms the duplicate warning.
+- Only a person in a session may confirm. An API key, a connected agent, the assistant, a series, an evergreen pool and a feed can't; their destination waits for a person. The broker can't check this itself until ADR-0096, the app does.
+- The request names the one send it repeats. It works once, only when that send is no longer running in the broker, and not after a restore.
 - Nothing else repeats such a send: no retry, no worker, no restart and no reaper. For those, ADR-0095's sentence holds as written.
 - This ends when ADR-0096 enforces sign-offs. From then on a repeat needs a new sign-off, as that ADR says.
 
