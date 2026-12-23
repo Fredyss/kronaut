@@ -14,7 +14,7 @@ import { saveImage } from './save.ts';
 
 const PATH = '/v1/workspaces/:workspaceId/brand-images';
 
-const making = createTurns({ total: 4, perWorkspace: 3 });
+const making = createTurns({ total: 2, perWorkspace: 2 });
 const previewing = createTurns({ total: 12, perWorkspace: 4 });
 
 const WorkspaceParams = z.object({ workspaceId: z.string() });

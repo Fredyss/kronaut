@@ -25,7 +25,7 @@ export const BRAND_BODY_LIMITS: Readonly<Record<string, number>> = {
   [LOGO_ROUTE_ID]: 3 * 1024 * 1024,
 };
 
-const uploading = createTurns({ total: 2, perWorkspace: 2 });
+const uploading = createTurns({ total: 1, perWorkspace: 1 });
 
 const BrandParams = z.object({ workspaceId: z.string(), brandId: z.string() });
 

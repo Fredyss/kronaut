@@ -154,7 +154,7 @@ A brand with images can't be deleted from the database, because that would take 
 
 - **Logos and photos** are decoded in a worker thread by the same code as every upload, with the same limits, and never served as they came.
 - **Texts** become outlines by the font's own shapes. The drawing holds only paths, rectangles, gradients and pictures that Kronaut made itself, so no text can be read as markup or load anything.
-- **Drawing** runs one at a time in a worker of its own, apart from uploads, and stops after 20 seconds. A workspace makes at most 3 images at once and the server 4; more is refused at once, never queued. Previews: 4 and 12. Logo uploads: 2.
+- **Drawing** runs one at a time in a worker of its own, apart from uploads, and stops after 20 seconds. The server makes at most 2 images at once and takes 1 logo; more is refused at once, never queued. Previews: 4 for a workspace, 12 for the server.
 - **Colours, fonts and layouts** come from fixed lists or a strict pattern.
 - **The tone** reaches an agent only as marked, untrusted text.
 - **The fonts** ship with Kronaut and are checked against recorded hashes. Nobody can upload one.

@@ -14,7 +14,7 @@ export function createTurns({ total, perWorkspace }: TurnLimits): Turns {
   return async (workspaceId, task) => {
     const own = running.get(workspaceId) ?? 0;
     if (all >= total || own >= perWorkspace) {
-      throw new HttpError('unavailable', 'Too many images are being made; try again shortly.');
+      throw new HttpError('unavailable', 'Too many images are being processed; try again shortly.');
     }
     all += 1;
     running.set(workspaceId, own + 1);

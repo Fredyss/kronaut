@@ -27,7 +27,7 @@
   - Text becomes outlines (`opentype.js`) in an SVG that Kronaut builds from numbers, rectangles and gradients only, and sharp draws it. No text ever reaches the SVG as text, and nothing is loaded from a file or the network while drawing.
   - The same request always gives the same bytes. Each layout has a version, raised when its look changes; images made before keep theirs.
   - Over a photo, each text is measured against the pixels behind it, and just enough of the brand's colour is laid over them for WCAG AA.
-  - One worker draws, apart from the two for uploads, and a drawing stops after 20 seconds. `base/http/turns.ts` lets a workspace make 3 images at once and the server 4, and preview 4 and 12; more is 503 at once.
+  - One worker draws, apart from the two for uploads, and a drawing stops after 20 seconds. `base/http/turns.ts` lets the server make 2 images at once and preview 12, 4 of them for one workspace; more is 503 at once.
   - The fonts are in `packages/media/fonts/`, unmodified, with source, hash and licence recorded ([Licensing](12-licensing.md)).
 - **Brand logos** aren't library assets. PNG or WebP up to 2 MiB, decoded and drawn anew as PNG with the transparent border cut off, and served only through a signed URL. One that no style uses is removed by `media_gc` once it is a day old and the style hasn't changed for a day, the file after the row, and a brand holds at most 20 of them.
 - **Masters and renditions:**
