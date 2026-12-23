@@ -9,7 +9,7 @@ import type { Mailer } from '@kronaut/egress/smtp';
 import { createLocalStore, deriveMediaSigningKey, type MediaStore } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
-import { type Runner, run, type TaskList } from 'graphile-worker';
+import { type Runner, run, type Task, type TaskList } from 'graphile-worker';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
@@ -19,6 +19,7 @@ import { createMediaServer } from './actors/media/server.ts';
 import { type Staging, stagingIn } from './actors/media/staging.ts';
 import { mediaProcessTask } from './actors/media/video/process.ts';
 import { metaLifecycleTask } from './actors/meta/lifecycle.ts';
+import { connectionEndedTask } from './actors/standing-approvals/connection-ended.ts';
 import { exportFilesIn } from './actors/workspace-export/files.ts';
 import { workspaceExportTask } from './actors/workspace-export/run.ts';
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
@@ -44,6 +45,9 @@ import { flagAccount } from './steps/publish/incidents.ts';
 import { shortLinksTask } from './steps/publish/shorten/ensure.ts';
 import { publishDeps, publishTask } from './steps/publish/task.ts';
 import { verifyTask } from './steps/publish/verify/verify.ts';
+
+// The feed check runs from the cron list; nothing queues refresh_credential.
+type WorkerJob = Exclude<(typeof JOBS)[keyof typeof JOBS], 'rss' | 'refresh_credential'>;
 
 const APP_VERSION = (
   JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
@@ -156,10 +160,11 @@ function workerTasks(boot: Boot, { publishing, store, staging, email }: WorkerPa
     [JOBS.mediaImport]: mediaImportTask({ db, store, staging, http, logger }),
     [JOBS.metaLifecycle]: metaLifecycleTask({ db, logger }),
     [JOBS.shortLinks]: shortLinksTask(publishing),
+    [JOBS.connectionEnded]: connectionEndedTask({ db, logger }),
     [JOBS.securityNotice]: securityNoticeTask({ db, mailer: email?.mailer ?? null, logger }),
     [JOBS.workspaceExport]: workspaceExportTask({ db, store, files, logger, now: clock }),
     [JOBS.workspaceNotice]: workspaceNoticeTask({ db, email, logger }),
-  };
+  } satisfies Record<WorkerJob, Task>;
 }
 
 async function startWorker(boot: Boot): Promise<void> {

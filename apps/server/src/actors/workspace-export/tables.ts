@@ -67,8 +67,8 @@ const ORGANIZATION: readonly ExportedTable[] = [
   ),
   exported(
     'access_grants',
-    `workspace_id id kind name sponsor_user_id oauth_client_id scopes resource_scope
-     rate_limit_per_min expires_at revoked_at revoked_by last_used_at created_at updated_at`,
+    `workspace_id id kind name sponsor_user_id oauth_client_id oauth_redirect_origin
+     oauth_client_host scopes resource_scope rate_limit_per_min expires_at revoked_at revoked_by last_used_at created_at updated_at`,
   ),
   exported(
     'standing_approvals',
