@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -6,7 +5,6 @@ import {
   type Auth,
   app,
   BASE,
-  CLI,
   create,
   draft,
   errorOf,
@@ -149,32 +147,10 @@ describe('reauthenticating', () => {
 
     const last = await reauthenticate(member.auth, WRONG);
     expect(last.status).toBe(401);
-    expect((await errorOf(last)).message).toBe('Too many incorrect passwords: sign in again.');
+    expect((await errorOf(last)).message).toBe('Too many failed attempts: sign in again.');
     expect(await sessionOf(member.id)).toBeUndefined();
     const next = await app.request(`${BASE}/v1/me`, { headers: { cookie: cookieOf(member.auth) } });
     expect(next.status).toBe(401);
-  });
-
-  it('refuses an account with two-factor sign-in', async () => {
-    const member = await staleMember('totp');
-    await owner.withActor(CLI, (trx) =>
-      trx
-        .updateTable('users')
-        .set({
-          totp_secret_ciphertext: randomBytes(32),
-          totp_nonce: randomBytes(12),
-          totp_wrapped_dek: randomBytes(40),
-          totp_kek_version: 1,
-        })
-        .where('id', '=', member.id)
-        .execute(),
-    );
-    const response = await reauthenticate(member.auth, PASSWORD);
-    expect(response.status).toBe(401);
-    expect((await errorOf(response)).code).toBe('unauthenticated');
-    expect((await eventsOf(member.id)).map((e) => e.detail)).toEqual([
-      expect.objectContaining({ reason: 'two_factor_unavailable' }),
-    ]);
   });
 
   it('never logs the password', async () => {

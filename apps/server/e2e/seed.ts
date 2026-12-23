@@ -9,6 +9,7 @@ import { registerMetadataApp } from '../src/actors/cli/provider-apps.ts';
 import { createOwner } from '../src/actors/cli/users.ts';
 import type { Env } from '../src/base/config/config.ts';
 import { purposeKey } from '../src/base/crypto/crypto.ts';
+import { type CodedSecrets, seedCodedPerson } from './coded-person.ts';
 import { CHANNEL, OWNER, TIME_ZONE } from './env.ts';
 
 export interface SeedInput {
@@ -19,20 +20,18 @@ export interface SeedInput {
   readonly logger: Logger;
 }
 
-export async function seed({ test, secret, publicUrl, env, logger }: SeedInput): Promise<string> {
+export interface Seeded {
+  readonly setupLink: string;
+  readonly coded: CodedSecrets;
+}
+
+export async function seed({ test, secret, publicUrl, env, logger }: SeedInput): Promise<Seeded> {
   const db = createDatabase({ connectionString: test.appUrl });
   const operator = createDatabase({ connectionString: test.operatorUrl });
   try {
-    const owner = await createOwner(
-      {
-        db,
-        resetKey: purposeKey(secret, 'reset-token/v1'),
-        publicUrl,
-        now: Temporal.Now.instant(),
-        logger,
-      },
-      { ...OWNER, timezone: TIME_ZONE },
-    );
+    const resetKey = purposeKey(secret, 'reset-token/v1');
+    const users = { db, resetKey, publicUrl, now: Temporal.Now.instant(), logger };
+    const owner = await createOwner(users, { ...OWNER, timezone: TIME_ZONE });
     const providerAppId = await registerMetadataApp({ db: operator, logger }, 'bluesky', publicUrl);
     await db.withTenant(owner.workspaceId, { kind: 'user', id: owner.userId }, (trx) =>
       persistConnection(trx, keyringFromEnv(env), {
@@ -53,7 +52,8 @@ export async function seed({ test, secret, publicUrl, env, logger }: SeedInput):
         },
       }),
     );
-    return owner.link;
+    const coded = await seedCodedPerson(users, test.ownerUrl, env);
+    return { setupLink: owner.link, coded };
   } finally {
     await operator.destroy();
     await db.destroy();

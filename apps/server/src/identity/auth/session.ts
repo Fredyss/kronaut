@@ -10,6 +10,8 @@ const SESSION_SLIDE_INTERVAL_MS = 60 * 60 * 1000;
 
 const SESSION_TOKEN = /^kro_sess_[A-Za-z0-9_-]{43}$/;
 
+export type OpenedWith = 'password' | 'totp' | 'recovery_code' | 'passkey';
+
 export interface CreatedSession {
   readonly sessionId: string;
   readonly token: string;
@@ -22,6 +24,15 @@ export interface SessionRecord {
   readonly expiresAt: Temporal.Instant;
   readonly idleExpiresAt: Temporal.Instant;
   readonly reauthenticatedAt: Temporal.Instant;
+  readonly openedWith: OpenedWith;
+}
+
+interface NewSession {
+  readonly userId: string;
+  readonly now: Temporal.Instant;
+  readonly openedWith: OpenedWith;
+  readonly reauthenticatedAt: Temporal.Instant;
+  readonly enrolUntil: Temporal.Instant | null;
 }
 
 interface SessionRow {
@@ -30,6 +41,7 @@ interface SessionRow {
   expires_at: Date;
   idle_expires_at: Date;
   reauthenticated_at: Date;
+  opened_with: OpenedWith;
 }
 
 function instant(date: Date): Temporal.Instant {
@@ -51,8 +63,7 @@ function hashSessionToken(key: Uint8Array, token: string): Buffer {
 export async function createSession(
   db: TenantDb,
   key: Uint8Array,
-  userId: string,
-  now: Temporal.Instant,
+  { userId, now, openedWith, reauthenticatedAt, enrolUntil }: NewSession,
 ): Promise<CreatedSession> {
   const token = randomToken(TOKEN_PREFIX.session);
   const expiresAt = now.add({ milliseconds: SESSION_ABSOLUTE_MS });
@@ -63,7 +74,9 @@ export async function createSession(
       user_id: userId,
       expires_at: expiresAt.toString(),
       idle_expires_at: now.add({ milliseconds: SESSION_IDLE_MS }).toString(),
-      reauthenticated_at: now.toString(),
+      reauthenticated_at: reauthenticatedAt.toString(),
+      opened_with: openedWith,
+      enrol_until: enrolUntil?.toString() ?? null,
     })
     .returning('id')
     .executeTakeFirstOrThrow();
@@ -88,6 +101,7 @@ export async function findSession(
     expiresAt: instant(row.expires_at),
     idleExpiresAt: instant(row.idle_expires_at),
     reauthenticatedAt: instant(row.reauthenticated_at),
+    openedWith: row.opened_with,
   };
 }
 

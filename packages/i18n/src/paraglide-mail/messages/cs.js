@@ -1,8 +1,16 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Codes_Off_Notice_BodyInputs */
+/** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
+/** @typedef {{}} Codes_Off_Notice_SubjectInputs */
+/** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
+/** @typedef {{}} Meta_Status_NoneInputs */
+/** @typedef {{}} Meta_Status_ReceivedInputs */
+/** @typedef {{}} Meta_Status_UnknownInputs */
 /** @typedef {{}} Password_Notice_BodyInputs */
 /** @typedef {{}} Password_Notice_ExpectedInputs */
 /** @typedef {{}} Password_Notice_SubjectInputs */
@@ -14,7 +22,28 @@
 /** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
 /** @typedef {{}} Review_Invite_PrivateInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
+/** @typedef {{}} Wrong_Codes_Notice_BodyInputs */
+/** @typedef {{}} Wrong_Codes_Notice_ExpectedInputs */
+/** @typedef {{}} Wrong_Codes_Notice_SubjectInputs */
+/** @typedef {{}} Wrong_Codes_Notice_UnexpectedInputs */
+import * as __paraglideRegistry from "../registry.js"
 
+
+export const codes_off_notice_body = /** @type {(inputs: Codes_Off_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Po 100 nesprávných kódech za sebou Kronaut tento druh přihlašovacího kódu pro váš účet vypnul.`)
+};
+
+export const codes_off_notice_expected = /** @type {(inputs: Codes_Off_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Znovu ho zapnete, když se přihlásíte druhým způsobem: kódem z ověřovací aplikace nebo záložním kódem. Pokud nefunguje ani jeden, obraťte se na správce tohoto Kronautu.`)
+};
+
+export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Přihlašovací kódy k vašemu účtu Kronaut jsou vypnuté`)
+};
+
+export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, někdo zná vaše heslo. Nejdřív se přihlaste druhým druhem kódu a pak si v nastavení účtu změňte heslo. Pokud se přihlásit nejde, hned požádejte o pomoc správce tohoto Kronautu.`)
+};
 
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Tento e-mail vám posíláme, protože patříte do pracovního prostoru ${i?.workspace} v Kronautu.`)
@@ -30,6 +59,26 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Příspěvek: ${i?.excerpt}`)
+};
+
+export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálu.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálů.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálu.`);
+	return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálů.`)
+};
+
+export const meta_status_none = /** @type {(inputs: Meta_Status_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut nenašel žádný kanál propojený s tímto účtem Meta. Kanál připojený před zavedením této funkce nelze přiřadit: vlastník pracovního prostoru ho může odpojit nebo jednou znovu připojit.`)
+};
+
+export const meta_status_received = /** @type {(inputs: Meta_Status_ReceivedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kronaut přijal vaši žádost a maže vaše údaje.`)
+};
+
+export const meta_status_unknown = /** @type {(inputs: Meta_Status_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Neznámý potvrzovací kód.`)
 };
 
 export const password_notice_body = /** @type {(inputs: Password_Notice_BodyInputs) => LocalizedString} */ () => {
@@ -74,4 +123,20 @@ export const review_invite_private = /** @type {(inputs: Review_Invite_PrivateIn
 
 export const review_invite_subject = /** @type {(inputs: Review_Invite_SubjectInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Příspěvky z ${i?.workspace} čekají na vaši kontrolu`)
+};
+
+export const wrong_codes_notice_body = /** @type {(inputs: Wrong_Codes_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Někdo zadal správné heslo k vašemu účtu Kronaut a potom pětkrát za sebou nesprávný přihlašovací kód.`)
+};
+
+export const wrong_codes_notice_expected = /** @type {(inputs: Wrong_Codes_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to byli vy, nemusíte dělat nic. Zkontrolujte, jestli má váš telefon správný čas.`)
+};
+
+export const wrong_codes_notice_subject = /** @type {(inputs: Wrong_Codes_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nesprávné přihlašovací kódy k vašemu účtu Kronaut`)
+};
+
+export const wrong_codes_notice_unexpected = /** @type {(inputs: Wrong_Codes_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste to nebyli vy, někdo zná vaše heslo. Hned si ho změňte v nastavení účtu, nebo požádejte správce tohoto Kronautu o odkaz na nové heslo.`)
 };

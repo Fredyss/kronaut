@@ -59,16 +59,29 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'actors/media/brand-image/brand-image.db.test.ts': {
     'brand_images.make': 'media.brand_image_made',
   },
+  'actors/media/import/import.db.test.ts': {
+    'media.import_create': 'media.restored',
+  },
   'actors/media/library/library.db.test.ts': {
     'media.clear_ai': 'media.ai_cleared',
     'media.delete': 'media.deleted',
   },
+  'actors/media/media-audit.db.test.ts': {
+    'media.upload': 'media.restored',
+  },
   'actors/media/media.db.test.ts': {
     'media.mark_ai': 'media.ai_marked',
+  },
+  'actors/media/video/process.db.test.ts': {
+    'media.video_complete': 'media.restored',
+    'media.video_upload': 'media.ai_marked',
   },
   'actors/meta/meta.db.test.ts': {
     'meta.deauthorize': 'channel.deauthorized',
     'meta.deletion': 'channel.data_deleted',
+  },
+  'actors/post-import/post-import.db.test.ts': {
+    'posts.import': 'destination.scheduled',
   },
   'actors/review-links/review-links.db.test.ts': {
     'review_links.create': 'review_link.created',
@@ -101,6 +114,15 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'flow/posts/schedule/cancel.db.test.ts': {
     'posts.cancel': 'destination.canceled',
   },
+  'flow/posts/schedule/post-audit.db.test.ts': {
+    'approvals.decide': 'post.approval_decided',
+    'approvals.withdraw': 'post.approval_withdrawn',
+    'posts.request_approval': 'post.approval_requested',
+    'posts.reschedule': 'destination.rescheduled',
+    'posts.schedule': 'destination.scheduled',
+    'posts.unschedule': 'destination.unscheduled',
+    'posts.update': 'post.updated',
+  },
   'flow/posts/schedule/signature.db.test.ts': {
     'channels.set_signature': 'channel.signature_updated',
   },
@@ -116,6 +138,9 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   'identity/auth/reauth.db.test.ts': {
     'auth.reauthenticate': 'auth.reauthenticated',
+  },
+  'identity/auth/second-factor/sign-in-code.db.test.ts': {
+    'auth.login_code': 'auth.login_succeeded',
   },
   'identity/webhooks/endpoints/endpoints.db.test.ts': {
     'webhooks.create': 'webhook_endpoint.created',
@@ -172,25 +197,10 @@ const NOT_RECORDED: Readonly<Record<string, string>> = {
   'channels.selection_cancel': 'drops a pending choice before any channel exists',
   'mcp.endpoint': 'runs other routes, which record their own writes',
   'media.video_part': 'is one part of a file that is not in the library yet',
-  'media.video_upload': 'starts a file that is not in the library yet',
   'notifications.mark_read': "changes only the caller's own inbox",
   'notifications.preferences_update': "changes only the caller's own mails",
   'posts.create': 'writes a draft, whose row keeps who made it',
   'posts.import_check': 'checks a file and saves no post',
-};
-
-const GAPS: Readonly<Record<string, string>> = {
-  'approvals.decide': 'https://github.com/Fredyss/kronaut/issues/362',
-  'approvals.withdraw': 'https://github.com/Fredyss/kronaut/issues/362',
-  'media.import_create': 'https://github.com/Fredyss/kronaut/issues/369',
-  'media.upload': 'https://github.com/Fredyss/kronaut/issues/369',
-  'media.video_complete': 'https://github.com/Fredyss/kronaut/issues/369',
-  'posts.import': 'https://github.com/Fredyss/kronaut/issues/362',
-  'posts.request_approval': 'https://github.com/Fredyss/kronaut/issues/362',
-  'posts.reschedule': 'https://github.com/Fredyss/kronaut/issues/362',
-  'posts.schedule': 'https://github.com/Fredyss/kronaut/issues/362',
-  'posts.unschedule': 'https://github.com/Fredyss/kronaut/issues/362',
-  'posts.update': 'https://github.com/Fredyss/kronaut/issues/362',
 };
 
 const WRITING_GETS = ['channels.connect_callback'];
@@ -210,7 +220,6 @@ describe('audit_coverage of every writing route (AUD-01)', () => {
     const listed = [
       ...Object.values(RECORDED).flatMap((routes) => Object.keys(routes)),
       ...Object.keys(NOT_RECORDED),
-      ...Object.keys(GAPS),
     ];
     expect(listed.toSorted()).toEqual(writingRoutes().toSorted());
   });

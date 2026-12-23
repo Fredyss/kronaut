@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { ALT_TEXT_MAX, type MediaAssetDto } from '../dto.ts';
 import { drawnImage, ingestImage } from '../ingest.ts';
-import { auditMedia } from '../library/library-edit.ts';
+import { recorderOf, recordMedia } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
 import type { Gathered } from './gather.ts';
 import { refused } from './problems.ts';
@@ -67,7 +67,8 @@ export async function saveImage(
   const agentWords = await agentWordsOf(trx, workspaceId, basedOn);
   const label = await labelOf(trx, workspaceId, photoId);
   const prepared = drawnImage(image.bytes, `${brand.slug}-${layout}-${format}.jpg`);
-  const asset = await ingestImage(trx, store, { workspaceId, ...label }, prepared);
+  const recorder = await recorderOf(trx, workspaceId, ctx);
+  const asset = await ingestImage(trx, store, { workspaceId, ...label, recorder }, prepared);
   const mediaId = internalId('media', asset.id);
   await trx
     .insertInto('brand_images')
@@ -91,7 +92,7 @@ export async function saveImage(
       }),
     )
     .execute();
-  await auditMedia(trx, ctx, { workspaceId, mediaId }, 'media.brand_image_made');
+  await recordMedia(trx, recorder, { workspaceId, mediaId }, 'media.brand_image_made');
   if (asset.altText !== null) return asset;
   const altText = altTextOf(image);
   await trx

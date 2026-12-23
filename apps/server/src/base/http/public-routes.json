@@ -10,6 +10,7 @@
   "POST /v1/agent-auth/revoke",
   "POST /v1/agent-auth/token",
   "POST /v1/auth/login",
+  "POST /v1/auth/login/code",
   "POST /v1/auth/password",
   "POST /v1/meta/:provider/deauthorize",
   "POST /v1/meta/:provider/deletion",

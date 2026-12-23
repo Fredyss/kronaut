@@ -3,6 +3,7 @@ import type { UserPrincipal } from '@kronaut/core';
 import { toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { writePostAudit } from '../../access/audit/write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
@@ -112,7 +113,17 @@ export function decideRoutes(deps: DecideRouteDeps): BoundRoute[] {
         await recordApprovalConsents(trx, consented, user.userId, consents);
         await settle(trx, deciding, body.decision);
         const reader = { workspaceId, viewer: ctx.principal, providers: deps.providers };
-        return await readRequest(trx, reader, requestId);
+        const result = await readRequest(trx, reader, requestId);
+        await writePostAudit(trx, {
+          ctx,
+          post: { workspaceId, postId: locked.id },
+          action: 'post.approval_decided',
+          postVersion: request.post_version,
+          policy,
+          approvalRequestId: requestId,
+          args: { decision: body.decision, state: result.state },
+        });
+        return result;
       });
       return { body: request };
     }),
