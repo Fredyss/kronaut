@@ -81,8 +81,8 @@ describe('saving a feed', () => {
   it('runs the first check and marks every item seen, so nothing old is posted', async () => {
     feeds.reply({ body: rssOf(entries('old', 3)), headers: { etag: '"v1"' } });
     const feed = await createdFeed({ channelIds: [queued], mode: 'queue' });
+    expect(await feedRow(feed.id)).toMatchObject({ url: FEED_URL });
     expect(feed).toMatchObject({
-      url: FEED_URL,
       name: 'Blog',
       channelIds: [queued],
       mode: 'queue',
@@ -165,6 +165,31 @@ describe('saving a feed', () => {
     expect((await errorOf(response)).code).toBe('rss_feed_limit');
   });
 
+  it('SEC-02 rss_feed_url_secret: saves the URL without returning it or keeping it for replays', async () => {
+    const tokens = ['CANARY_created_feed_token', 'CANARY_changed_feed_token'] as const;
+    const urls = tokens.map((token) => `${FEED_URL}?token=${token}`);
+    feeds.reply({ body: rssOf([]) });
+    const body = { url: urls[0], name: 'Blog', channelIds: [accountA], mode: 'draft' };
+    const created = await feedCall('POST', '', body);
+    expect(created.status).toBe(201);
+    const feed = (await created.json()) as { id: string };
+    expect(feed).not.toHaveProperty('url');
+    feeds.reply({ body: rssOf([]) });
+    const changed = await feedCall('PATCH', `/${feed.id}`, { url: urls[1] });
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).not.toHaveProperty('url');
+    expect(await feedRow(feed.id)).toMatchObject({ url: urls[1] });
+    const kept = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('idempotency_keys')
+        .select('response_body')
+        .where('resource_id', '=', feedId(feed.id))
+        .execute(),
+    );
+    expect(kept).toHaveLength(2);
+    for (const token of tokens) expect(JSON.stringify(kept)).not.toContain(token);
+  });
+
   it('is for owners and admins in a session only', async () => {
     const body = { url: FEED_URL, name: 'Blog', channelIds: [accountA], mode: 'draft' };
     expect((await call('POST', 'rss-feeds', viewerAuth, body)).status).toBe(403);
@@ -233,9 +258,9 @@ describe('changing a feed', () => {
     const response = await feedCall('PATCH', `/${feed.id}`, { url: moved, template: '{link}' });
     expect(await response.json()).toMatchObject({
       name: 'Concurrent',
-      url: moved,
       template: '{link}',
     });
+    expect(await feedRow(feed.id)).toMatchObject({ url: moved });
   });
 
   it('saves the whole form without fetching again or marking new items seen', async () => {
@@ -244,7 +269,8 @@ describe('changing a feed', () => {
     const before = feeds.requests.length;
     const body = { url: FEED_URL, name: 'Renamed', channelIds: [accountA], mode: 'draft' };
     const response = await feedCall('PATCH', `/${feed.id}`, body);
-    expect(await response.json()).toMatchObject({ url: FEED_URL, name: 'Renamed' });
+    expect(await response.json()).toMatchObject({ name: 'Renamed' });
+    expect(await feedRow(feed.id)).toMatchObject({ url: FEED_URL });
     expect(feeds.requests.length).toBe(before);
     expect(await itemRows(feed.id)).toEqual([]);
   });

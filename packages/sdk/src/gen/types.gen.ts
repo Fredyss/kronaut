@@ -6430,7 +6430,6 @@ export type RssFeedsCreateResponses = {
         state: 'active' | 'paused';
         template: string;
         updatedAt: string;
-        url: string;
     };
 };
 
@@ -6512,7 +6511,6 @@ export type RssFeedsUpdateResponses = {
         state: 'active' | 'paused';
         template: string;
         updatedAt: string;
-        url: string;
     };
 };
 

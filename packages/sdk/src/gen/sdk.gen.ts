@@ -2015,7 +2015,7 @@ export const rssFeedsList = <ThrowOnError extends boolean = true>(options: Optio
 /**
  * Add an RSS feed
  *
- * Each new item of an RSS 2.0 or Atom feed becomes a post on the feed's channels: the next free queue slot in queue mode, a draft in draft mode. The caller becomes the owner, re-authorized on every item. The URL is an `https` link of up to 2048 characters without credentials (422 url_invalid); the name has 1–100 characters (422 name_invalid); the template is plain text of up to 1000 characters with {title}, {link} and {summary} (422 template_invalid). Every channel must be able to post text alone or text with one image (422 channel_unsupported) and, in queue mode, have queue slots (422 queue_empty). A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. The template defaults to "{title} {link}". At most 20 feeds per workspace (409 rss_feed_limit). Owners and admins only.
+ * Each new item of an RSS 2.0 or Atom feed becomes a post on the feed's channels: the next free queue slot in queue mode, a draft in draft mode. The caller becomes the owner, re-authorized on every item. The URL is an `https` link of up to 2048 characters without credentials (422 url_invalid); the name has 1–100 characters (422 name_invalid); the template is plain text of up to 1000 characters with {title}, {link} and {summary} (422 template_invalid). Every channel must be able to post text alone or text with one image (422 channel_unsupported) and, in queue mode, have queue slots (422 queue_empty). A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. The response leaves out the URL, which can hold a token, because it is kept for replays; `rss_feeds.list` returns it. The template defaults to "{title} {link}". At most 20 feeds per workspace (409 rss_feed_limit). Owners and admins only.
  */
 export const rssFeedsCreate = <ThrowOnError extends boolean = true>(options: Options<RssFeedsCreateData, ThrowOnError>): RequestResult<RssFeedsCreateResponses, RssFeedsCreateErrors, ThrowOnError> => (options.client ?? client).post<RssFeedsCreateResponses, RssFeedsCreateErrors, ThrowOnError>({
     security: [{
@@ -2049,7 +2049,7 @@ export const rssFeedsDelete = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Change, pause or resume an RSS feed
  *
- * The fields follow the same rules as when adding a feed; the caller becomes the owner. A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. `paused` pauses or resumes the feed; a resumed feed posts what it missed, at most 5 items per check. Owners and admins only.
+ * The fields follow the same rules as when adding a feed; the caller becomes the owner. A new URL is fetched at once (422 feed_unreachable or feed_invalid), and every item it lists is marked seen, so nothing old is posted. `paused` pauses or resumes the feed; a resumed feed posts what it missed, at most 5 items per check. The response leaves out the URL, which can hold a token, because it is kept for replays; `rss_feeds.list` returns it. Owners and admins only.
  */
 export const rssFeedsUpdate = <ThrowOnError extends boolean = true>(options: Options<RssFeedsUpdateData, ThrowOnError>): RequestResult<RssFeedsUpdateResponses, RssFeedsUpdateErrors, ThrowOnError> => (options.client ?? client).patch<RssFeedsUpdateResponses, RssFeedsUpdateErrors, ThrowOnError>({
     security: [{
