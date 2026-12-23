@@ -1,3 +1,4 @@
+import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PostDto } from '../../../flow/posts/read/dto.ts';
@@ -32,7 +33,6 @@ import {
 import {
   allowReviewers,
   asReviewer,
-  auditActionsOf,
   type Made,
   makeLink,
   opened,
@@ -122,7 +122,21 @@ describe('a reviewer deciding', () => {
     );
     expect(row).toMatchObject({ approver_kind: 'reviewer', reviewer_email_normalized: s.email });
     expect(row.otp_verified_at).toBeInstanceOf(Date);
-    expect((await auditActionsOf(s.link)).at(-1)?.action).toBe('review_link.decided');
+    const audit = await owner.withActor(CLI, (trx) =>
+      trx
+        .selectFrom('audit_events')
+        .select(['action', 'decision', 'policy_version', 'args_summary', 'request_id'])
+        .where('approval_request_id', '=', decodePublicId('approvalRequest', s.request.id))
+        .where('actor_kind', '=', 'reviewer')
+        .executeTakeFirstOrThrow(),
+    );
+    expect(audit).toEqual({
+      action: 'review_link.decided',
+      decision: 'allow',
+      policy_version: expect.any(Number),
+      args_summary: { decision: 'approve' },
+      request_id: expect.any(String),
+    });
   });
 
   it('rejects, and decides a request only once', async () => {

@@ -6,6 +6,12 @@ export const OWNER = {
   workspace: 'Smoke Studio',
 } as const;
 
+export const CODED_PERSON = {
+  email: 'coded@kronaut.test',
+  name: 'Cody Coded',
+  workspace: 'Coded Studio',
+} as const;
+
 export const CHANNEL = {
   handle: 'smoke.bsky.social',
   displayName: 'Smoke Bluesky',
@@ -15,7 +21,9 @@ export const TIME_ZONE = 'Europe/Bratislava';
 
 export const AUTH_FILE = join(import.meta.dirname, '.auth', 'owner.json');
 
-export function fromEnv(name: 'E2E_BASE_URL' | 'E2E_SETUP_LINK'): string {
+type EnvName = 'E2E_BASE_URL' | 'E2E_SETUP_LINK' | 'E2E_CODED_PASSWORD' | 'E2E_CODED_TOTP_SEED';
+
+export function fromEnv(name: EnvName): string {
   const value = process.env[name];
   if (value === undefined || value === '') {
     throw new Error(`${name} is not set; run the specs through playwright.config.ts`);

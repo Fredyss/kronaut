@@ -51,7 +51,7 @@
   "settings_password_current": "Current password",
   "settings_password_repeat": "Repeat new password",
   "settings_password_incorrect": "The current password is incorrect.",
-  "settings_password_two_factor": "Changing the password isn't available yet for accounts with two-factor sign-in.",
+  "settings_password_or_code_incorrect": "The current password or the code is incorrect.",
   "settings_password_changed": "Password changed. Other devices were signed out.",
   "settings_password_failed": "Your password wasn't changed. Try again.",
   "settings_system_title": "System",

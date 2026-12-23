@@ -53,7 +53,7 @@
   "settings_password_current": "Súčasné heslo",
   "settings_password_repeat": "Zopakujte nové heslo",
   "settings_password_incorrect": "Súčasné heslo nie je správne.",
-  "settings_password_two_factor": "Pri účtoch s dvojstupňovým prihlásením zatiaľ nie je zmena hesla dostupná.",
+  "settings_password_or_code_incorrect": "Súčasné heslo alebo kód nie je správny.",
   "settings_password_changed": "Heslo je zmenené. Ostatné zariadenia boli odhlásené.",
   "settings_password_failed": "Heslo sa nezmenilo. Skúste to znova.",
   "settings_system_title": "Systém",

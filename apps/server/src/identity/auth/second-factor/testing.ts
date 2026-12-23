@@ -1,0 +1,84 @@
+import { randomBytes } from 'node:crypto';
+import type { Keyring } from '@kronaut/credentials';
+import type { Database } from '@kronaut/db';
+import type { Temporal } from 'temporal-polyfill';
+import { sealTotpSeed } from '../../../infrastructure/credentials/totp-seed.ts';
+import type { CodeKind } from './account.ts';
+import { recoveryCodeHash } from './recovery-code.ts';
+import { stepAt, totpCode } from './totp.ts';
+
+const CLI = { kind: 'cli' } as const;
+const SEED_BYTES = 20;
+
+export interface TestFactor {
+  readonly seed: Buffer;
+  codeAt(now: Temporal.Instant, steps?: number): string;
+}
+
+export async function addTestFactor(
+  owner: Database,
+  keyring: Keyring,
+  userId: string,
+  event = 'user.second_factor_added',
+): Promise<TestFactor> {
+  const seed = randomBytes(SEED_BYTES);
+  const sealed = sealTotpSeed(keyring, userId, seed);
+  await owner.withActor(CLI, async (trx) => {
+    await trx
+      .updateTable('users')
+      .set({
+        totp_secret_ciphertext: sealed.ciphertext,
+        totp_nonce: sealed.nonce,
+        totp_wrapped_dek: sealed.wrappedDek,
+        totp_kek_version: sealed.kekVersion,
+        totp_last_step: null,
+      })
+      .where('id', '=', userId)
+      .execute();
+    await trx.insertInto('security_events').values({ user_id: userId, kind: event }).execute();
+  });
+  return { seed, codeAt: (now, steps = 0) => totpCode(seed, stepAt(now) + steps) };
+}
+
+export async function addTestRecoveryCode(
+  owner: Database,
+  key: Uint8Array,
+  userId: string,
+  code: string,
+): Promise<void> {
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .insertInto('user_recovery_codes')
+      .values({ user_id: userId, code_hash: recoveryCodeHash(key, userId, code) })
+      .execute(),
+  );
+}
+
+export async function setWrongCodes(
+  owner: Database,
+  userId: string,
+  kind: CodeKind,
+  count: number,
+): Promise<void> {
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('users')
+      .set(kind === 'totp' ? { totp_failures: count } : { recovery_failures: count })
+      .where('id', '=', userId)
+      .execute(),
+  );
+}
+
+export function codeCounts(owner: Database, userId: string) {
+  return owner.withActor(CLI, (trx) =>
+    trx
+      .selectFrom('users')
+      .select(['totp_failures', 'recovery_failures'])
+      .select((eb) => [
+        eb('totp_off_at', 'is not', null).as('totp_off'),
+        eb('recovery_off_at', 'is not', null).as('recovery_off'),
+      ])
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow(),
+  );
+}

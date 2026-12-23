@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { encodePublicId } from '@kronaut/core';
+import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
@@ -13,9 +14,10 @@ import { whileHeld } from '../../testing/lock-wait.ts';
 import { authenticate } from './authenticate.ts';
 import { hashPassword } from './password.ts';
 import { issueResetToken } from './reset-token.ts';
-import { authRoutes } from './routes.ts';
+import { type AuthDeps, authRoutes } from './routes.ts';
 import { SESSION_COOKIE } from './session.ts';
 import { guardSession } from './session-guard.ts';
+import { signInRoutes } from './sign-in.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const NOW = Temporal.Now.instant();
@@ -27,7 +29,7 @@ let test: TestDatabase;
 let db: Database;
 let root: Database;
 let app: Hono;
-let deps: HttpDeps;
+let deps: HttpDeps & AuthDeps;
 let resetKey: Uint8Array;
 let userId: string;
 let workspaceId: string;
@@ -60,9 +62,10 @@ beforeAll(async () => {
     readiness: async () => true,
     authenticate,
     guardSession,
+    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
   };
   resetKey = deps.keys.reset;
-  app = createHttpApp(deps, authRoutes(deps));
+  app = createHttpApp(deps, [...authRoutes(deps), ...signInRoutes(deps)]);
 });
 
 afterAll(async () => {
@@ -88,7 +91,10 @@ describe('session self routes', () => {
   it('signs in, reads the account and signs out', async () => {
     const signedIn = await login();
     expect(signedIn.status).toBe(200);
-    expect(await signedIn.json()).toEqual({ userId: encodePublicId('user', userId) });
+    expect(await signedIn.json()).toEqual({
+      status: 'signed_in',
+      userId: encodePublicId('user', userId),
+    });
     const cookie = sessionCookie(signedIn);
 
     const me = await app.request(`${BASE}/v1/me`, { headers: { cookie } });
@@ -97,6 +103,7 @@ describe('session self routes', () => {
       user: { id: encodePublicId('user', userId), displayName: 'Self', email: EMAIL, locale: 'en' },
       instanceAdmin: false,
       instanceAdminsConfigured: false,
+      secondFactor: { totp: 'none' },
       sourceUrl: 'https://github.com/Fredyss/kronaut',
       workspaces: [
         {
@@ -251,31 +258,6 @@ describe('signing in', () => {
       error: { code: 'unauthenticated', message: 'The email or password is incorrect.' },
     });
     expect(await loginFailures(null)).toEqual([{ detail: { reason: 'invalid_credentials' } }]);
-  });
-
-  it('refuses the right password on an account with two-factor sign-in', async () => {
-    const user = await createResetUser('second-factor');
-    await root.withActor(SYSTEM, (trx) =>
-      trx
-        .updateTable('users')
-        .set({
-          totp_secret_ciphertext: randomBytes(32),
-          totp_nonce: randomBytes(12),
-          totp_wrapped_dek: randomBytes(40),
-          totp_kek_version: 1,
-        })
-        .where('id', '=', user.id)
-        .execute(),
-    );
-    const response = await login(PASSWORD, 'second-factor@example.test');
-    expect(response.status).toBe(401);
-    expect(response.headers.getSetCookie()).toEqual([]);
-    expect(await response.json()).toMatchObject({
-      error: { code: 'unauthenticated', message: 'The email or password is incorrect.' },
-    });
-    expect(await loginFailures(user.id)).toEqual([
-      { detail: { reason: 'two_factor_unavailable' } },
-    ]);
   });
 });
 

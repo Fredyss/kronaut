@@ -34,7 +34,7 @@ export const ACCOUNT_LIMIT: Limit = { firstWait: 100, windowSeconds: 60 * 60, sl
 const MAX_WAIT_SECONDS = 60;
 const KEY_HEX = 32;
 
-export function waitAfter({ firstWait }: Limit, count: number): number {
+export function waitAfter({ firstWait }: Pick<Limit, 'firstWait'>, count: number): number {
   return count < firstWait ? 0 : Math.min(MAX_WAIT_SECONDS, 2 ** (count - firstWait + 1));
 }
 

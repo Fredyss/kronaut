@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
@@ -10,6 +11,7 @@ import { createHttpApp, deriveHttpKeys } from '../../base/http/pipeline/kernel.t
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { authRoutes } from '../../identity/auth/routes.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
+import { signInRoutes } from '../../identity/auth/sign-in.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { release, restoreComplete } from './instance.ts';
 import { createOwner, resetPassword, type UserCommandDeps } from './users.ts';
@@ -45,8 +47,9 @@ beforeAll(async () => {
     readiness: async () => true,
     authenticate,
     guardSession,
+    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
   };
-  app = createHttpApp(httpDeps, authRoutes(httpDeps));
+  app = createHttpApp(httpDeps, [...authRoutes(httpDeps), ...signInRoutes(httpDeps)]);
 });
 
 afterAll(async () => {

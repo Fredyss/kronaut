@@ -1,5 +1,10 @@
 import type { TenantDb } from '@kronaut/db';
 
+export interface PolicySource {
+  readonly id: string;
+  readonly version: number;
+}
+
 export interface EffectivePolicy {
   readonly id: string | null;
   readonly version: number | null;
@@ -8,6 +13,7 @@ export interface EffectivePolicy {
   readonly allowSelfApproval: boolean;
   readonly allowReviewerLinks: boolean;
   readonly rescheduleToleranceMin: number;
+  readonly sources: readonly PolicySource[];
 }
 
 export interface PolicyRow {
@@ -28,6 +34,7 @@ export const STRICTEST_POLICY: EffectivePolicy = {
   allowSelfApproval: false,
   allowReviewerLinks: false,
   rescheduleToleranceMin: 0,
+  sources: [],
 };
 
 export function policyOf(row: PolicyRow | undefined): EffectivePolicy {
@@ -40,6 +47,7 @@ export function policyOf(row: PolicyRow | undefined): EffectivePolicy {
     allowSelfApproval: row.allow_self_approval,
     allowReviewerLinks: row.allow_reviewer_links,
     rescheduleToleranceMin: row.reschedule_tolerance_min,
+    sources: [{ id: row.id, version: row.version }],
   };
 }
 
@@ -51,6 +59,7 @@ function combined(sources: readonly EffectivePolicy[]): EffectivePolicy {
   const required = sources.filter((source) => source.mode === 'required');
   const counted = required.length > 0 ? required : sources;
   const ids = new Set(sources.map((source) => source.id));
+  const named = new Map(sources.flatMap((s) => s.sources).map((s) => [s.id, s]));
   const [only] = sources;
   const single = ids.size === 1 && only !== undefined;
   return {
@@ -61,6 +70,7 @@ function combined(sources: readonly EffectivePolicy[]): EffectivePolicy {
     allowSelfApproval: sources.every((source) => source.allowSelfApproval),
     allowReviewerLinks: sources.every((source) => source.allowReviewerLinks),
     rescheduleToleranceMin: Math.min(...sources.map((source) => source.rescheduleToleranceMin)),
+    sources: [...named.values()],
   };
 }
 

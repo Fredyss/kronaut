@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId } from '@kronaut/core';
+import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
@@ -14,6 +15,7 @@ import { hashPassword } from '../../../identity/auth/password.ts';
 import { authRoutes } from '../../../identity/auth/routes.ts';
 import { SESSION_COOKIE } from '../../../identity/auth/session.ts';
 import { guardSession } from '../../../identity/auth/session-guard.ts';
+import { signInRoutes } from '../../../identity/auth/sign-in.ts';
 import { HttpError } from '../errors.ts';
 import { bindRoute } from '../request.ts';
 import { createHttpApp, deriveHttpKeys } from './kernel.ts';
@@ -95,11 +97,13 @@ beforeAll(async () => {
     readiness: async () => true,
     authenticate,
     guardSession,
+    keyring: createKeyring(new Map([[1, randomBytes(32)]])),
   };
   const insertBrand = (slug: string) =>
     sql`insert into brands (workspace_id, name, slug) values (${workspaceId}, ${slug}, ${slug})`;
   app = createHttpApp(deps, [
     ...authRoutes(deps),
+    ...signInRoutes(deps),
     bindRoute(brandRoute, async ({ body }, ctx) => {
       runs += 1;
       await ctx.tenant((trx) => insertBrand(body.slug).execute(trx));

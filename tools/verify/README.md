@@ -21,7 +21,7 @@ pnpm verify:launch
   - broken: `state.json` can't be parsed.
 - Each launch keeps its session in `.verify/owner-<pid>.json` and removes only its own files when it stops, so a launch that stops late never removes another launch's state.
 - Ctrl-C stops the instance, also during boot. A second Ctrl-C exits at once.
-- The seed: one owner (`owner@kronaut.test`, sole member), one Bluesky channel. Nothing reaches a real network.
+- The seed: one owner (`owner@kronaut.test`, sole member), one Bluesky channel, and in a workspace of their own a person with an authenticator app (`coded@kronaut.test`). Nothing reaches a real network.
 
 ## Doctor
 

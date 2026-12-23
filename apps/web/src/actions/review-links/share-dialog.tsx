@@ -13,11 +13,11 @@ import {
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { browserTimeZone } from '../../base/locale/browser.ts';
 import { useLocale } from '../../base/locale/context.ts';
-import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { approvalPolicyQuery, reviewerApprovals } from '../../records/approval-policy/queries.ts';
 import { PasswordDialog } from '../../records/auth/password-dialog.tsx';
 import { useReauthenticate } from '../../records/auth/reauthenticate.ts';
+import type { Proof } from '../../records/auth/second-factor.ts';
 import { type FieldErrors, problemText, ShareFields } from './share-fields.tsx';
 import {
   type CreateBody,
@@ -106,8 +106,8 @@ function useCreate(workspaceId: string, onMade: (made: Made) => void) {
   const password = needsReauth(create.error)
     ? {
         pending: reauth.isPending,
-        error: reauth.error === null ? null : m.approval_reauth_failed(),
-        confirm: (value: string) =>
+        failed: reauth.error !== null,
+        confirm: (value: Proof) =>
           reauth.mutate(value, {
             onSuccess: () => {
               reauth.reset();
@@ -234,7 +234,7 @@ export function ShareDialog({ workspaceId, postIds, onClose, onShared }: ShareDi
       {form.password === null ? null : (
         <PasswordDialog
           pending={form.password.pending}
-          error={form.password.error}
+          failed={form.password.failed}
           onConfirm={form.password.confirm}
           onClose={form.password.close}
         />
