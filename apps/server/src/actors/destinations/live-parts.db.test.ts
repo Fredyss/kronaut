@@ -239,6 +239,9 @@ describe('sending the rest of a live post later', () => {
     };
     const unasked = await (await again(false))(auth);
     expect(unasked.status).toBe(422);
+    expect((await errorOf(unasked)).details).toContainEqual(
+      expect.objectContaining({ code: 'duplicate_risk' }),
+    );
     const send = await again(true);
     const refused = await send(auth);
     expect(refused.status).toBe(409);
