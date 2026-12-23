@@ -36,7 +36,7 @@ export const POSTER_TRANSFORM = createHash('sha256').update('poster:thumb_768:v1
 function lockProcessing(trx: TenantDb, job: MediaJob) {
   return trx
     .selectFrom('media_assets')
-    .select(['ai_generated', 'ai_locked', 'deleted_at'])
+    .select(['ai_generated', 'ai_locked', 'deleted_at', 'created_at'])
     .select(['uploaded_by_user_id', 'uploaded_by_grant_id'])
     .where('workspace_id', '=', job.workspaceId)
     .where('id', '=', job.id)
@@ -59,10 +59,12 @@ async function recordersOf(
   incoming: Processing,
 ): Promise<ReuploadRecorders> {
   const uploader = uploaderOf(incoming);
-  const marker = (await lastMarkedBy(trx, { workspaceId, mediaId: id })) ?? uploader;
+  const markedBy = incoming.ai_generated
+    ? await lastMarkedBy(trx, { workspaceId, mediaId: id }, incoming.created_at)
+    : undefined;
   return {
     restore: await workerRecorder(trx, workspaceId, uploader),
-    mark: await workerRecorder(trx, workspaceId, marker),
+    mark: await workerRecorder(trx, workspaceId, markedBy ?? uploader),
   };
 }
 

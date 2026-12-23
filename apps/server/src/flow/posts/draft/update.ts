@@ -19,6 +19,7 @@ import { postPolicy } from '../../../policy/approval-policy/policy.ts';
 import { closeRequest, type VoidReason } from '../../../steps/approvals/locked.ts';
 import type { PostRouteDeps, Resolving } from '../deps.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
+import { changedParts, type PostPart } from './changed-parts.ts';
 import {
   DestinationsInput,
   type ExistingDestination,
@@ -61,8 +62,6 @@ const postUpdateRoute = defineRoute({
 });
 
 type UpdateBody = z.output<typeof postUpdateRoute.body>;
-
-const EDIT_FIELDS = ['title', 'items', 'variants', 'destinations'] as const;
 
 interface Change {
   readonly body: UpdateBody;
@@ -126,7 +125,7 @@ async function auditEdit(
   trx: TenantDb,
   ctx: RequestContext,
   post: PostRef,
-  { body, version, voided }: Edited & Pick<Change, 'body'>,
+  { fields, version, voided }: Edited & { readonly fields: readonly PostPart[] },
 ): Promise<void> {
   await writePostAudit(trx, {
     ctx,
@@ -136,7 +135,7 @@ async function auditEdit(
     policy: await postPolicy(trx, post.workspaceId, post.postId),
     approvalRequestId: voided?.requestId,
     args: {
-      fields: EDIT_FIELDS.filter((field) => body[field] !== undefined),
+      fields,
       ...(voided === undefined ? {} : { void_reason: voided.reason }),
     },
   });
@@ -217,9 +216,11 @@ export function updateRoutes(deps: PostRouteDeps): BoundRoute[] {
 
         const change = { body, items, variants, existing, resolved };
         const target = { workspaceId, postId };
+        const before = await readPost(trx, workspaceId, postId, ctx.principal);
         const edited = await applyChange(trx, target, change);
-        await auditEdit(trx, ctx, target, { ...edited, body });
-        return await readPost(trx, workspaceId, postId, ctx.principal);
+        const after = await readPost(trx, workspaceId, postId, ctx.principal);
+        await auditEdit(trx, ctx, target, { ...edited, fields: changedParts(before, after) });
+        return after;
       });
       return { body: post };
     }),

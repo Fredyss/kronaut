@@ -138,6 +138,21 @@ describe('destinations.send_again', () => {
         args_summary: { fromState: 'failed', fromReason: 'permanent_error' },
       }),
     );
+    const requests = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('audit_events')
+        .select(['action', 'request_id'])
+        .where('resource_id', '=', target.destinationId)
+        .where('action', 'in', ['destination.scheduled', 'destination.resent'])
+        .where('request_id', 'is not', null)
+        .execute(),
+    );
+    const idsOf = (action: string) =>
+      requests.filter((row) => row.action === action).map((row) => row.request_id);
+    expect(idsOf('destination.resent')).toHaveLength(1);
+    expect(idsOf('destination.scheduled')).toEqual(
+      expect.arrayContaining(idsOf('destination.resent')),
+    );
   });
 
   it('refuses an unconfirmed destination without the duplicate acknowledgement', async () => {

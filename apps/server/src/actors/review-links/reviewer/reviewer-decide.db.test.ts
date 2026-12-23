@@ -124,7 +124,7 @@ describe('a reviewer deciding', () => {
     const audit = await owner.withActor(CLI, (trx) =>
       trx
         .selectFrom('audit_events')
-        .select(['action', 'decision', 'policy_version', 'args_summary'])
+        .select(['action', 'decision', 'policy_version', 'args_summary', 'request_id'])
         .where('approval_request_id', '=', decodePublicId('approvalRequest', s.request.id))
         .where('actor_kind', '=', 'reviewer')
         .executeTakeFirstOrThrow(),
@@ -134,6 +134,7 @@ describe('a reviewer deciding', () => {
       decision: 'allow',
       policy_version: expect.any(Number),
       args_summary: { decision: 'approve' },
+      request_id: expect.any(String),
     });
   });
 

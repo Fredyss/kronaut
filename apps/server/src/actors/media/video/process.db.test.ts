@@ -298,11 +298,11 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
     expect((await row(second.job.id)).duplicate_of_id).toBe(first.job.id);
     const by = { actor_kind: 'user', actor_id: b.userId, sponsor_user_id: null };
     expect(await mediaTrail(fx.db, b, first.job.id)).toEqual([
-      { action: 'media.ai_marked', ...by, surface: 'worker' },
-      { action: 'media.restored', ...by, surface: 'worker' },
+      { action: 'media.ai_marked', ...by, surface: 'worker', has_request: false },
+      { action: 'media.restored', ...by, surface: 'worker', has_request: false },
     ]);
     expect(await mediaTrail(fx.db, b, second.job.id)).toEqual([
-      { action: 'media.ai_marked', ...by, surface: 'ui' },
+      { action: 'media.ai_marked', ...by, surface: 'ui', has_request: true },
     ]);
   });
 
@@ -318,14 +318,14 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
     const second = await upload(b, data, false, { auth: key.auth });
     expect(await runMediaProcess(deps, second.job)).toBe('duplicate');
     expect((await mediaTrail(fx.db, b, first.job.id)).slice(1)).toEqual([
-      { action: 'media.restored', ...byKey, surface: 'worker' },
+      { action: 'media.restored', ...byKey, surface: 'worker', has_request: false },
     ]);
 
     const third = await upload(b, data);
     await send(b, 'POST', `media/${third.mediaId}/ai-generated`, { auth: key.auth });
     expect(await runMediaProcess(deps, third.job)).toBe('duplicate');
     expect((await mediaTrail(fx.db, b, first.job.id)).slice(2)).toEqual([
-      { action: 'media.ai_marked', ...byKey, surface: 'worker' },
+      { action: 'media.ai_marked', ...byKey, surface: 'worker', has_request: false },
     ]);
   });
 

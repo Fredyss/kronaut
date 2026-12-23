@@ -1,3 +1,4 @@
+import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -8,17 +9,19 @@ import {
   db,
   draft,
   insertGrant,
+  internal,
   owner,
   ownerAuth,
   ownerId,
   providers,
+  requested,
   SYSTEM,
   scheduleCall,
   startPosts,
   stopPosts,
   TZ,
 } from '../../flow/posts/testing.ts';
-import { setPolicy } from '../../steps/approvals/testing.ts';
+import { openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
 import { advanceSeries } from './advance.ts';
 
 const logger = pino({ level: 'silent' });
@@ -79,7 +82,9 @@ function trail(postId: string) {
     trx
       .selectFrom('audit_events')
       .select(['action', 'actor_kind', 'actor_id', 'sponsor_user_id', 'surface', 'tool'])
+      .select('request_id')
       .where('post_id', '=', postId)
+      .orderBy('occurred_at')
       .execute(),
   );
 }
@@ -94,6 +99,7 @@ describe('the audit log of a series step', () => {
         sponsor_user_id: null,
         surface: 'worker',
         tool: null,
+        request_id: null,
       },
     ]);
   });
@@ -115,6 +121,37 @@ describe('the audit log of a series step', () => {
         sponsor_user_id: ownerId,
         surface: 'worker',
         tool: null,
+        request_id: null,
+      },
+    ]);
+  });
+
+  it('names the system when a request ends because its time passed', async () => {
+    await setPolicy({ mode: 'required', allow_self_approval: true });
+    const schedule = { scheduleLocal: '2027-01-11T11:00', scheduleTz: TZ };
+    const created = await create(ownerAuth, draft());
+    const post = await requested(created, { schedule, repeat: { freq: 'daily' } });
+    const requestId = decodePublicId('approvalRequest', (await openRequestOf(post)).id);
+    now = Temporal.Instant.from('2027-01-11T10:00:00Z');
+    await advanceSeries({ db, logger, providers, now: () => now });
+    const rows = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('audit_events')
+        .select(['actor_kind', 'actor_id', 'surface', 'approval_request_id', 'post_version'])
+        .select(['args_summary', 'request_id'])
+        .where('post_id', '=', internal(post.id))
+        .where('action', '=', 'post.approval_voided')
+        .execute(),
+    );
+    expect(rows).toEqual([
+      {
+        actor_kind: 'system',
+        actor_id: null,
+        surface: 'worker',
+        approval_request_id: requestId,
+        post_version: post.version,
+        args_summary: { void_reason: 'schedule_changed' },
+        request_id: null,
       },
     ]);
   });

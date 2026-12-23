@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { callTool } from '../../../actors/mcp/testing.ts';
 import {
@@ -74,6 +75,7 @@ function trail(postId: string) {
       .selectFrom('audit_events')
       .select(['action', 'actor_kind', 'actor_id', 'surface', 'tool', 'post_version'])
       .select(['decision', 'policy_version', 'approval_request_id', 'args_summary', 'outcome'])
+      .select(sql<boolean>`request_id is not null`.as('has_request'))
       .where('post_id', '=', internal(postId))
       .orderBy('occurred_at')
       .orderBy('id')
@@ -88,7 +90,7 @@ async function last(post: PostDto) {
 function person(actorId: string) {
   return {
     ...{ actor_kind: 'user', actor_id: actorId, surface: 'ui', tool: null },
-    ...{ decision: 'allow', policy_version: 7, outcome: 'ok' },
+    ...{ decision: 'allow', policy_version: 7, outcome: 'ok', has_request: true },
   };
 }
 
@@ -126,6 +128,26 @@ describe('the audit log of an edit', () => {
       args_summary: { fields: ['title', 'items'] },
     });
     expect(JSON.stringify(row)).not.toContain('Tajný');
+  });
+
+  it('names only the parts that changed when every part is sent', async () => {
+    const [a, b] = [accountA, accountB].map((id) => ({ accountId: id, publishType: 'post' }));
+    const content = { title: 'Rovnaký', items: [{ doc: doc('Rovnaký text') }] };
+    const post = await create(ownerAuth, { ...content, destinations: [a] });
+    const fieldsOf = async () => (await last(post))?.args_summary;
+
+    const same = await edit(post, editor.auth, { ...content, destinations: [a] });
+    expect(await fieldsOf()).toEqual({ fields: [] });
+    const added = await edit(same, editor.auth, { ...content, destinations: [a, b] });
+    expect(await fieldsOf()).toEqual({ fields: ['destinations'] });
+    const own = await edit(added, editor.auth, {
+      ...content,
+      variants: [{ items: [{ doc: doc('Pre kanál B') }] }],
+      destinations: [a, { ...b, variant: 0 }],
+    });
+    expect(await fieldsOf()).toEqual({ fields: ['variants'] });
+    await edit(own, editor.auth, { ...content, destinations: [a, b] });
+    expect(await fieldsOf()).toEqual({ fields: ['variants'] });
   });
 
   it('names the approval request that the edit ended', async () => {
@@ -250,6 +272,7 @@ describe('the audit log of a schedule', () => {
       actor_kind: 'grant',
       surface: 'mcp',
       tool: 'schedule_approved_post',
+      has_request: true,
       policy_version: 7,
       approval_request_id: requestId,
       args_summary: { mode: 'instant', approval_source: 'request' },

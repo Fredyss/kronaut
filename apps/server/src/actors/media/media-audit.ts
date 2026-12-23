@@ -72,6 +72,7 @@ interface AssetFlags {
 export async function lastMarkedBy(
   trx: TenantDb,
   { workspaceId, mediaId }: AssetTarget,
+  since: Date,
 ): Promise<Actor | undefined> {
   const row = await trx
     .selectFrom('audit_events')
@@ -79,6 +80,7 @@ export async function lastMarkedBy(
     .where('workspace_id', '=', workspaceId)
     .where('resource_id', '=', mediaId)
     .where('action', '=', 'media.ai_marked')
+    .where('occurred_at', '>=', since)
     .orderBy('occurred_at', 'desc')
     .limit(1)
     .executeTakeFirst();

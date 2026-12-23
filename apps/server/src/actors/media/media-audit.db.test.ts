@@ -52,7 +52,7 @@ describe('the audit log of an image upload', () => {
     const original = await uploadAs(fx.auth(a), image);
     await remove(original);
     expect((await uploadAs(editor, image)).id).toBe(original.id);
-    const person = { actor_kind: 'user', sponsor_user_id: null, surface: 'ui' };
+    const person = { actor_kind: 'user', sponsor_user_id: null, surface: 'ui', has_request: true };
     expect(await trail(original)).toEqual([
       { ...person, action: 'media.deleted', actor_id: a.userId },
       { ...person, action: 'media.restored', actor_id: editorId },
@@ -81,6 +81,7 @@ describe('the audit log of an image upload', () => {
         actor_id: editorId,
         sponsor_user_id: null,
         surface: 'ui',
+        has_request: true,
       },
       {
         action: 'media.ai_marked',
@@ -88,6 +89,7 @@ describe('the audit log of an image upload', () => {
         actor_id: key.id,
         sponsor_user_id: a.userId,
         surface: 'api',
+        has_request: true,
       },
     ]);
   });

@@ -121,6 +121,7 @@ export function mediaTrail(db: Database, tenant: Tenant, asset: string) {
     trx
       .selectFrom('audit_events')
       .select(['action', 'actor_kind', 'actor_id', 'sponsor_user_id', 'surface'])
+      .select(sql<boolean>`request_id is not null`.as('has_request'))
       .where('resource_id', '=', asset)
       .orderBy('occurred_at')
       .orderBy('action')

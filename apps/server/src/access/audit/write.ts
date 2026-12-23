@@ -61,6 +61,7 @@ export async function auditActor(trx: TenantDb, workspaceId: string, caller: Aud
   if (principal?.kind === 'reviewer') {
     return { actor_kind: 'reviewer', actor_id: principal.reviewerId, surface: 'public_link' };
   }
+  if (via?.surface === 'worker') return { actor_kind: 'system', surface: 'worker' };
   throw new HttpError('internal', 'No actor is bound to this request.');
 }
 

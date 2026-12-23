@@ -89,6 +89,7 @@ function auditsOf(postId: string | null) {
     trx
       .selectFrom('audit_events')
       .select(['action', 'actor_kind', 'actor_id', 'surface', 'decision', 'args_summary'])
+      .select(sql<boolean>`request_id is not null`.as('has_request'))
       .where('post_id', '=', internal(postId))
       .execute(),
   );
@@ -154,7 +155,13 @@ describe('CSV import', () => {
     expect(await destinationsOf(c?.postId ?? null)).toMatchObject([
       { origin: 'import', state: 'scheduled', scheduled_tz: TZ },
     ]);
-    const by = { actor_kind: 'user', actor_id: ownerId, surface: 'ui', decision: 'allow' };
+    const by = {
+      actor_kind: 'user',
+      actor_id: ownerId,
+      surface: 'ui',
+      decision: 'allow',
+      has_request: true,
+    };
     const action = 'destination.scheduled';
     expect(await auditsOf(a?.postId ?? null)).toEqual([
       { ...by, action, args_summary: { mode: 'instant', approval_source: 'exempt' } },

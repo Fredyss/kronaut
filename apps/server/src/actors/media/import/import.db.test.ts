@@ -243,6 +243,7 @@ describe('running an import', () => {
         actor_id: grant.id,
         sponsor_user_id: a.userId,
         surface: 'worker',
+        has_request: false,
       },
     ]);
     expect(asset).toMatchObject({
@@ -265,9 +266,9 @@ describe('running an import', () => {
     expect(await runMediaImport(deps(scriptedHttp({ chunks: [image] })), job)).toBe('done');
     const by = { actor_kind: 'user', actor_id: b.userId, sponsor_user_id: null };
     expect(await mediaTrail(fx.db, b, uuidOf(original))).toEqual([
-      { action: 'media.deleted', ...by, surface: 'ui' },
-      { action: 'media.ai_marked', ...by, surface: 'worker' },
-      { action: 'media.restored', ...by, surface: 'worker' },
+      { action: 'media.deleted', ...by, surface: 'ui', has_request: true },
+      { action: 'media.ai_marked', ...by, surface: 'worker', has_request: false },
+      { action: 'media.restored', ...by, surface: 'worker', has_request: false },
     ]);
   });
 
