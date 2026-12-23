@@ -129,8 +129,8 @@
 /** @typedef {{}} Settings_Password_CurrentInputs */
 /** @typedef {{}} Settings_Password_FailedInputs */
 /** @typedef {{}} Settings_Password_IncorrectInputs */
+/** @typedef {{}} Settings_Password_Or_Code_IncorrectInputs */
 /** @typedef {{}} Settings_Password_RepeatInputs */
-/** @typedef {{}} Settings_Password_Two_FactorInputs */
 /** @typedef {{}} Settings_Policy_TitleInputs */
 /** @typedef {{}} Settings_Preferences_TitleInputs */
 /** @typedef {{}} Settings_Profile_TitleInputs */
@@ -917,12 +917,12 @@ export const settings_password_incorrect = /** @type {(inputs: Settings_Password
 	return /** @type {LocalizedString} */ (`Současné heslo není správné.`)
 };
 
-export const settings_password_repeat = /** @type {(inputs: Settings_Password_RepeatInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Zopakujte nové heslo`)
+export const settings_password_or_code_incorrect = /** @type {(inputs: Settings_Password_Or_Code_IncorrectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Současné heslo nebo kód není správný.`)
 };
 
-export const settings_password_two_factor = /** @type {(inputs: Settings_Password_Two_FactorInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`U účtů s dvoufázovým přihlášením zatím změna hesla není dostupná.`)
+export const settings_password_repeat = /** @type {(inputs: Settings_Password_RepeatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zopakujte nové heslo`)
 };
 
 export const settings_policy_title = /** @type {(inputs: Settings_Policy_TitleInputs) => LocalizedString} */ () => {

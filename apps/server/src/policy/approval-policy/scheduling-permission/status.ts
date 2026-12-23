@@ -1,6 +1,10 @@
 import type { ApprovalStatus } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { postPolicy } from '../policy.ts';
+import { type EffectivePolicy, postPolicy } from '../policy.ts';
+
+export function statusUnder(policy: EffectivePolicy): ApprovalStatus {
+  return policy.mode === 'none' ? 'exempt' : 'missing';
+}
 
 export async function approvalStatus(
   trx: TenantDb,
@@ -17,6 +21,5 @@ export async function approvalStatus(
       .executeTakeFirst();
     if (request?.state === 'approved') return 'approved';
   }
-  const policy = await postPolicy(trx, workspaceId, postId);
-  return policy.mode === 'none' ? 'exempt' : 'missing';
+  return statusUnder(await postPolicy(trx, workspaceId, postId));
 }

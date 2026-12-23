@@ -306,11 +306,48 @@ export type AuthLoginResponses = {
      * OK
      */
     200: {
+        status: 'signed_in';
         userId: string;
+    } | {
+        challenge: string;
+        methods: Array<'totp' | 'recovery_code'>;
+        status: 'code_required';
     };
 };
 
 export type AuthLoginResponse = AuthLoginResponses[keyof AuthLoginResponses];
+
+export type AuthLoginCodeData = {
+    body: {
+        challenge: string;
+        code: string;
+        method: 'totp' | 'recovery_code';
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/auth/login/code';
+};
+
+export type AuthLoginCodeErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AuthLoginCodeError = AuthLoginCodeErrors[keyof AuthLoginCodeErrors];
+
+export type AuthLoginCodeResponses = {
+    /**
+     * OK
+     */
+    200: {
+        status: 'signed_in';
+        userId: string;
+    };
+};
+
+export type AuthLoginCodeResponse = AuthLoginCodeResponses[keyof AuthLoginCodeResponses];
 
 export type AuthLogoutData = {
     body?: never;
@@ -367,6 +404,7 @@ export type AuthPasswordResetResponse = AuthPasswordResetResponses[keyof AuthPas
 
 export type AuthPasswordChangeData = {
     body: {
+        code?: string;
         currentPassword: string;
         newPassword: string;
     };
@@ -395,6 +433,7 @@ export type AuthPasswordChangeResponse = AuthPasswordChangeResponses[keyof AuthP
 
 export type AuthReauthenticateData = {
     body: {
+        code?: string;
         password: string;
     };
     path?: never;
@@ -445,6 +484,9 @@ export type AuthMeResponses = {
     200: {
         instanceAdmin: boolean;
         instanceAdminsConfigured: boolean;
+        secondFactor: {
+            totp: 'on' | 'off' | 'none';
+        };
         sourceUrl: string;
         user: {
             displayName: string | null;

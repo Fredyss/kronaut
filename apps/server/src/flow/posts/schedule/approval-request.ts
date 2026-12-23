@@ -2,6 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import type { Schedule } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { type AuditSource, writePostAudit } from '../../../access/audit/write.ts';
 import {
   bumpPost,
   type CurrentPost,
@@ -78,7 +79,7 @@ export interface RequestOpening {
   readonly acknowledgedCodes?: readonly string[] | undefined;
 }
 
-type Requester = Pick<RequestContext, 'principal' | 'now'>;
+type Requester = AuditSource & Pick<RequestContext, 'now'>;
 
 function requester(ctx: Requester) {
   const principal = ctx.principal;
@@ -160,6 +161,15 @@ export async function openApprovalRequest(
   const note = opening.note?.normalize('NFC') ?? null;
   const request = { workspaceId, postId, version, frozen, schedule, policy, note };
   const requestId = await insertRequest(trx, ctx, request);
+  await writePostAudit(trx, {
+    ctx,
+    post: { workspaceId, postId },
+    action: 'post.approval_requested',
+    postVersion: version,
+    policy,
+    approvalRequestId: requestId,
+    args: { schedule_bound: schedule !== null },
+  });
   await announce(trx, postApprovalRequestedEvent(workspaceId, { postId, requestId }));
   return requestId;
 }

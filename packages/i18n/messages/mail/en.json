@@ -14,5 +14,26 @@
   "password_notice_subject": "Your Kronaut password was changed",
   "password_notice_body": "The password for your Kronaut account was changed, and your other sessions were signed out.",
   "password_notice_expected": "If you did this, you don't need to do anything.",
-  "password_notice_unexpected": "If it wasn't you, ask the person who runs this Kronaut for a password reset link right away."
+  "password_notice_unexpected": "If it wasn't you, ask the person who runs this Kronaut for a password reset link right away.",
+  "meta_status_received": "Kronaut received your request and is deleting your data.",
+  "meta_status_completed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Done. Kronaut deleted the data of {count} channel.",
+        "countPlural=*": "Done. Kronaut deleted the data of {count} channels."
+      }
+    }
+  ],
+  "meta_status_none": "Kronaut found no channel linked to this Meta account. A channel connected before this feature existed can't be matched: its workspace owner can disconnect it, or reconnect it once.",
+  "meta_status_unknown": "Unknown confirmation code.",
+  "wrong_codes_notice_subject": "Wrong sign-in codes on your Kronaut account",
+  "wrong_codes_notice_body": "Someone entered your Kronaut password correctly and then a wrong sign-in code five times in a row.",
+  "wrong_codes_notice_expected": "If that was you, you don't need to do anything. Check that the clock on your phone is right.",
+  "wrong_codes_notice_unexpected": "If it wasn't you, someone knows your password. Change it in your account settings right away, or ask the person who runs this Kronaut for a password reset link.",
+  "codes_off_notice_subject": "Sign-in codes were switched off on your Kronaut account",
+  "codes_off_notice_body": "After 100 wrong codes in a row, Kronaut switched off that kind of sign-in code for your account.",
+  "codes_off_notice_expected": "To switch it back on, sign in with the other kind: a code from your authenticator app or a recovery code. If neither works, ask the person who runs this Kronaut.",
+  "codes_off_notice_unexpected": "If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away."
 }

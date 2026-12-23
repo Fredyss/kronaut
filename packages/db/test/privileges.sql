@@ -55,11 +55,14 @@ INSERT INTO expected_app VALUES
                     'UPDATE(client_secret_wrapped_dek),UPDATE(kek_version),UPDATE(last_verified_at),UPDATE(status)'),
   ('rate_buckets', 'INSERT,SELECT,UPDATE'),
   ('security_events', 'INSERT,SELECT'),
-  ('sessions', 'DELETE,INSERT,SELECT,UPDATE(idle_expires_at),UPDATE(reauthenticated_at)'),
+  ('sessions', 'DELETE,INSERT,SELECT,UPDATE(enrol_until),UPDATE(idle_expires_at),UPDATE(opened_with),'
+               'UPDATE(reauthenticated_at)'),
   ('usage_counters', 'INSERT,SELECT,UPDATE'),
+  ('user_recovery_codes', 'DELETE,INSERT,SELECT,UPDATE(used_at)'),
   ('users', 'SELECT,UPDATE(display_name),UPDATE(display_timezone),UPDATE(email),UPDATE(email_normalized),'
-            'UPDATE(erased_at),UPDATE(password_hash),UPDATE(totp_kek_version),UPDATE(totp_last_step),'
-            'UPDATE(totp_nonce),UPDATE(totp_secret_ciphertext),UPDATE(totp_wrapped_dek),UPDATE(ui_locale)'),
+            'UPDATE(erased_at),UPDATE(password_hash),UPDATE(recovery_failures),UPDATE(recovery_off_at),'
+            'UPDATE(totp_failures),UPDATE(totp_kek_version),UPDATE(totp_last_step),UPDATE(totp_nonce),'
+            'UPDATE(totp_off_at),UPDATE(totp_secret_ciphertext),UPDATE(totp_wrapped_dek),UPDATE(ui_locale)'),
   ('worker_heartbeats', 'INSERT,SELECT,UPDATE'),
   ('workspaces', 'DELETE,SELECT,UPDATE(default_language),UPDATE(deletion_requested_at),UPDATE(name),'
                  'UPDATE(slug),UPDATE(timezone)');
@@ -316,6 +319,8 @@ INSERT INTO sessions (id, token_hash, user_id, expires_at, idle_expires_at, reau
   ('00000000-0000-7000-8000-000000000502', decode(repeat('52', 32), 'hex'), :U2, now() + interval '1 day', now() + interval '1 hour', now()),
   ('00000000-0000-7000-8000-000000000503', decode(repeat('53', 32), 'hex'), :U1, now() - interval '1 minute', now() + interval '1 hour', now());
 INSERT INTO security_events (user_id, kind) VALUES (:U1, 'auth.login'), (:U2, 'auth.login');
+INSERT INTO user_recovery_codes (user_id, code_hash) VALUES
+  (:U1, decode(repeat('71', 32), 'hex')), (:U2, decode(repeat('72', 32), 'hex'));
 INSERT INTO meta_lifecycle_requests (provider, kind, request_hash, subject_hmac, confirmation_code, completed_at) VALUES
   ('facebook', 'deletion', decode(repeat('61', 32), 'hex'), decode(repeat('60', 32), 'hex'), repeat('A', 20), now() - interval '181 days'),
   ('threads', 'deletion', decode(repeat('62', 32), 'hex'), decode(repeat('60', 32), 'hex'), repeat('B', 20), now() - interval '179 days');
@@ -488,6 +493,13 @@ SELECT pg_temp.must_fail('AR-01 cannot create users directly', $$INSERT INTO use
 SELECT pg_temp.must_fail('AR-01 cannot delete users', $$DELETE FROM users$$, '42501');
 SELECT pg_temp.must_fail('AR-01 cannot create a session for another user',
   $$INSERT INTO sessions (token_hash, user_id, expires_at, idle_expires_at, reauthenticated_at) VALUES (decode(repeat('5f', 32), 'hex'), '00000000-0000-7000-8000-000000000002', now() + interval '1 day', now() + interval '1 hour', now())$$, '42501');
+SELECT pg_temp.must('AR-01 recovery codes: only own', (SELECT array_agg(DISTINCT user_id) FROM user_recovery_codes) = ARRAY[:U1]::uuid[]);
+WITH u AS (UPDATE user_recovery_codes SET used_at = now() WHERE user_id = :U2 RETURNING 1)
+SELECT pg_temp.must('AR-01 cannot use another user''s recovery code', count(*) = 0) FROM u;
+SELECT pg_temp.must_fail('AR-01 cannot add a recovery code to another user',
+  $$INSERT INTO user_recovery_codes (user_id, code_hash) VALUES ('00000000-0000-7000-8000-000000000002', decode(repeat('73', 32), 'hex'))$$, '42501');
+SELECT pg_temp.must_fail('AR-01 cannot change a stored recovery code',
+  $$UPDATE user_recovery_codes SET code_hash = decode(repeat('74', 32), 'hex')$$, '42501');
 SELECT pg_temp.must_fail('AR-01 cannot rewrite security events', $$UPDATE security_events SET kind = 'x.y'$$, '42501');
 SELECT pg_temp.must_fail('AR-01 cannot create workspaces directly',
   $$INSERT INTO workspaces (organization_id, name, slug, timezone) VALUES ('00000000-0000-7000-8000-0000000000a2', 'x', 'x', 'UTC')$$, '42501');
@@ -529,6 +541,7 @@ SELECT pg_temp.must_fail('auth: workspace picker refuses a null user',
   $$SELECT * FROM auth_user_workspaces(NULL)$$, 'KR006');
 SELECT pg_temp.must('auth: login lookup', (SELECT user_id FROM auth_login_lookup('b@x')) = :U2);
 SELECT pg_temp.must('auth: valid session', (SELECT user_id FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = :U2);
+SELECT pg_temp.must('auth: session tells how it was opened', (SELECT opened_with FROM auth_lookup_session(decode(repeat('52', 32), 'hex'))) = 'password');
 SELECT pg_temp.must('auth: expired session', NOT EXISTS (SELECT 1 FROM auth_lookup_session(decode(repeat('53', 32), 'hex'))));
 SELECT set_config('app.workspace_id', '', false);
 

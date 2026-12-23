@@ -15,7 +15,9 @@ import { mediaGetRoute } from '../routes.ts';
 import type { Staging } from '../staging.ts';
 import {
   asUser,
+  type MediaCall,
   type MediaDb,
+  mediaTrail,
   stagingUnder,
   startMediaDb,
   type Tenant,
@@ -107,16 +109,23 @@ async function send(
   tenant: Tenant,
   method: 'POST' | 'PUT',
   path: string,
-  body?: unknown,
+  options: MediaCall = {},
 ): Promise<unknown> {
-  const response = await fx.call(tenant, method, path, { body });
+  const response = await fx.call(tenant, method, path, options);
   expect(response.ok).toBe(true);
   return await response.json();
 }
 
-async function createUpload(tenant: Tenant, bytes: number, aiGenerated = false) {
+async function createUpload(
+  tenant: Tenant,
+  bytes: number,
+  aiGenerated = false,
+  as: Pick<MediaCall, 'auth'> = {},
+) {
   const body = { kind: 'video', bytes, mime: 'video/mp4', aiGenerated };
-  return videoUploadRoute.response.parse(await send(tenant, 'POST', 'media/uploads', body));
+  return videoUploadRoute.response.parse(
+    await send(tenant, 'POST', 'media/uploads', { ...as, body }),
+  );
 }
 
 function asOwner<T>(fn: Parameters<Database['withActor']>[1]) {
@@ -129,13 +138,18 @@ async function row(id: string): Promise<Row> {
   );
 }
 
-async function upload(tenant: Tenant, data: Uint8Array, aiGenerated = false): Promise<Upload> {
-  const { media } = await createUpload(tenant, data.byteLength, aiGenerated);
+async function upload(
+  tenant: Tenant,
+  data: Uint8Array,
+  aiGenerated = false,
+  as: Pick<MediaCall, 'auth'> = {},
+): Promise<Upload> {
+  const { media } = await createUpload(tenant, data.byteLength, aiGenerated, as);
   for (let part = 1; (part - 1) * VIDEO_PART_SIZE < data.byteLength; part++) {
     const chunk = data.subarray((part - 1) * VIDEO_PART_SIZE, part * VIDEO_PART_SIZE);
-    await send(tenant, 'PUT', `media/${media.id}/parts/${part}`, chunk);
+    await send(tenant, 'PUT', `media/${media.id}/parts/${part}`, { ...as, body: chunk });
   }
-  await send(tenant, 'POST', `media/${media.id}/complete`);
+  await send(tenant, 'POST', `media/${media.id}/complete`, as);
   const id = uuidOf(media);
   return {
     mediaId: media.id,
@@ -263,6 +277,7 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
       duplicate_of_id: first.job.id,
     });
     expect((await row(first.job.id)).state).toBe('ready');
+    expect(await mediaTrail(fx.db, a, first.job.id)).toEqual([]);
     await expectGone(second.key);
   });
 
@@ -281,6 +296,37 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
       ai_generated: true,
     });
     expect((await row(second.job.id)).duplicate_of_id).toBe(first.job.id);
+    const by = { actor_kind: 'user', actor_id: b.userId, sponsor_user_id: null };
+    expect(await mediaTrail(fx.db, b, first.job.id)).toEqual([
+      { action: 'media.ai_marked', ...by, surface: 'worker', has_request: false },
+      { action: 'media.restored', ...by, surface: 'worker', has_request: false },
+    ]);
+    expect(await mediaTrail(fx.db, b, second.job.id)).toEqual([
+      { action: 'media.ai_marked', ...by, surface: 'ui', has_request: true },
+    ]);
+  });
+
+  it('names the key that restores a video, and whoever marked it while it converted', async () => {
+    const data = await video('by-key', 4, 620);
+    const key = await fx.grant(b, ['media:write', 'media:read']);
+    const first = await upload(b, data);
+    expect(await runMediaProcess(deps, first.job)).toBe('ready');
+    const byKey = { actor_kind: 'grant', actor_id: key.id, sponsor_user_id: b.userId };
+    const remove = () => fx.call(b, 'DELETE', `media/${first.mediaId}`);
+
+    expect((await remove()).status).toBe(204);
+    const second = await upload(b, data, false, { auth: key.auth });
+    expect(await runMediaProcess(deps, second.job)).toBe('duplicate');
+    expect((await mediaTrail(fx.db, b, first.job.id)).slice(1)).toEqual([
+      { action: 'media.restored', ...byKey, surface: 'worker', has_request: false },
+    ]);
+
+    const third = await upload(b, data);
+    await send(b, 'POST', `media/${third.mediaId}/ai-generated`, { auth: key.auth });
+    expect(await runMediaProcess(deps, third.job)).toBe('duplicate');
+    expect((await mediaTrail(fx.db, b, first.job.id)).slice(2)).toEqual([
+      { action: 'media.ai_marked', ...byKey, surface: 'worker', has_request: false },
+    ]);
   });
 
   it('retries a tool failure until the last attempt, then rejects', async () => {

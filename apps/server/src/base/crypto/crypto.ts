@@ -9,13 +9,16 @@ export type KeyPurpose =
   | 'oauth-pending/v1'
   | 'meta-subject/v1'
   | 'rate-ip/v1'
-  | 'login-attempt/v1';
+  | 'login-attempt/v1'
+  | 'sign-in-challenge/v1'
+  | 'recovery-code/v1';
 
 export const TOKEN_PREFIX = {
   session: 'kro_sess_',
   review: 'kro_rvw_',
   reviewSession: 'kro_rvs_',
   reset: 'kro_rst_',
+  challenge: 'kro_chl_',
 } as const;
 
 const KEY_BYTES = 32;
