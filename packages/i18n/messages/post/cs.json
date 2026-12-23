@@ -110,5 +110,15 @@
         "countPlural=*": "{count} videí"
       }
     }
-  ]
+  ],
+  "post_schedule_asap": "Co nejdřív",
+  "post_schedule_none": "Nenaplánovaný",
+  "post_schedule_at": "Naplánovaný na {when}",
+  "post_schedule_at_tz": "Naplánovaný na {when} ({tz})",
+  "post_published_at": "Zveřejněno {when}",
+  "post_copy_link": "Kopírovat odkaz",
+  "post_link_copied": "Odkaz je zkopírovaný.",
+  "post_link_copy_failed": "Odkaz se nepodařilo zkopírovat.",
+  "post_customized": "Text upravený pro tento kanál",
+  "post_signature": "Podpis: {text}"
 }

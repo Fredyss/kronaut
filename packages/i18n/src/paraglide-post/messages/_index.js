@@ -75,6 +75,16 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Note_From_KeyInputs */
 /** @typedef {{}} Note_From_MemberInputs */
 /** @typedef {{}} Note_From_YouInputs */
+/** @typedef {{}} Post_Copy_LinkInputs */
+/** @typedef {{}} Post_CustomizedInputs */
+/** @typedef {{}} Post_Link_CopiedInputs */
+/** @typedef {{}} Post_Link_Copy_FailedInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
+/** @typedef {{}} Post_Schedule_AsapInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
+/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
+/** @typedef {{}} Post_Schedule_NoneInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Queue_All_DoneInputs */
 /** @typedef {{}} Queue_EmptyInputs */
 /** @typedef {{}} Queue_FailedInputs */
@@ -1204,6 +1214,156 @@ export const note_from_you = /** @type {((inputs?: Note_From_YouInputs, options?
 	if (locale === "sk") return __sk.note_from_you(inputs)
 	if (locale === "cs") return __cs.note_from_you(inputs)
 	return __en.note_from_you(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy link" |
+*
+* @param {Post_Copy_LinkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_copy_link = /** @type {((inputs?: Post_Copy_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Copy_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_copy_link(inputs)
+	if (locale === "cs") return __cs.post_copy_link(inputs)
+	return __en.post_copy_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Text customized for this channel" |
+*
+* @param {Post_CustomizedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_customized = /** @type {((inputs?: Post_CustomizedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_CustomizedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_customized(inputs)
+	if (locale === "cs") return __cs.post_customized(inputs)
+	return __en.post_customized(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Link copied." |
+*
+* @param {Post_Link_CopiedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_link_copied = /** @type {((inputs?: Post_Link_CopiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Link_CopiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_link_copied(inputs)
+	if (locale === "cs") return __cs.post_link_copied(inputs)
+	return __en.post_link_copied(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Couldn't copy the link." |
+*
+* @param {Post_Link_Copy_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_link_copy_failed = /** @type {((inputs?: Post_Link_Copy_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Link_Copy_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_link_copy_failed(inputs)
+	if (locale === "cs") return __cs.post_link_copy_failed(inputs)
+	return __en.post_link_copy_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Published {when}" |
+*
+* @param {Post_Published_AtInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_published_at = /** @type {((inputs: Post_Published_AtInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Published_AtInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_published_at(inputs)
+	if (locale === "cs") return __cs.post_published_at(inputs)
+	return __en.post_published_at(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "As soon as possible" |
+*
+* @param {Post_Schedule_AsapInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_schedule_asap = /** @type {((inputs?: Post_Schedule_AsapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_AsapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_schedule_asap(inputs)
+	if (locale === "cs") return __cs.post_schedule_asap(inputs)
+	return __en.post_schedule_asap(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Scheduled for {when}" |
+*
+* @param {Post_Schedule_AtInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_schedule_at = /** @type {((inputs: Post_Schedule_AtInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_AtInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_schedule_at(inputs)
+	if (locale === "cs") return __cs.post_schedule_at(inputs)
+	return __en.post_schedule_at(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Scheduled for {when} ({tz})" |
+*
+* @param {Post_Schedule_At_TzInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_schedule_at_tz = /** @type {((inputs: Post_Schedule_At_TzInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_At_TzInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_schedule_at_tz(inputs)
+	if (locale === "cs") return __cs.post_schedule_at_tz(inputs)
+	return __en.post_schedule_at_tz(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not scheduled" |
+*
+* @param {Post_Schedule_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_schedule_none = /** @type {((inputs?: Post_Schedule_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_schedule_none(inputs)
+	if (locale === "cs") return __cs.post_schedule_none(inputs)
+	return __en.post_schedule_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Signature: {text}" |
+*
+* @param {Post_SignatureInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const post_signature = /** @type {((inputs: Post_SignatureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_SignatureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.post_signature(inputs)
+	if (locale === "cs") return __cs.post_signature(inputs)
+	return __en.post_signature(inputs)
 });
 /**
 * | output |

@@ -321,16 +321,8 @@
   "destination_state_blocked": "Blocked",
   "destination_state_awaiting_manual": "Waiting for you to post it",
   "destination_state_canceled": "Canceled",
-  "post_schedule_asap": "As soon as possible",
-  "post_schedule_none": "Not scheduled",
-  "post_schedule_at": "Scheduled for {when}",
-  "post_schedule_at_tz": "Scheduled for {when} ({tz})",
-  "post_published_at": "Published {when}",
   "post_scheduled_at": "Due {when}",
   "post_view": "View post",
-  "post_copy_link": "Copy link",
-  "post_link_copied": "Link copied.",
-  "post_link_copy_failed": "Couldn't copy the link.",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -342,7 +334,6 @@
     }
   ],
   "post_destinations_title": "Channels",
-  "post_customized": "Text customized for this channel",
   "nav_inbox": "Needs action",
   "inbox_badge": [
     {
@@ -652,7 +643,6 @@
   "channels_signature_none": "None",
   "channels_signature_named": "Signature: {name}",
   "channels_signature_saved": "Signature saved",
-  "post_signature": "Signature: {text}",
   "channels_shorten_links": "Shorten links",
   "channels_shorten_links_on": "Links on this channel will be shortened",
   "channels_shorten_links_off": "Links on this channel won't be shortened",

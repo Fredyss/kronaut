@@ -335,16 +335,8 @@
   "destination_state_blocked": "Zablokovaný",
   "destination_state_awaiting_manual": "Čaká, kým ho uverejníte vy",
   "destination_state_canceled": "Zrušený",
-  "post_schedule_asap": "Čo najskôr",
-  "post_schedule_none": "Nenaplánovaný",
-  "post_schedule_at": "Naplánovaný na {when}",
-  "post_schedule_at_tz": "Naplánovaný na {when} ({tz})",
-  "post_published_at": "Uverejnené {when}",
   "post_scheduled_at": "Termín: {when}",
   "post_view": "Zobraziť príspevok",
-  "post_copy_link": "Kopírovať odkaz",
-  "post_link_copied": "Odkaz je skopírovaný.",
-  "post_link_copy_failed": "Odkaz sa nepodarilo skopírovať.",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -358,7 +350,6 @@
     }
   ],
   "post_destinations_title": "Kanály",
-  "post_customized": "Text upravený pre tento kanál",
   "nav_inbox": "Na riešenie",
   "inbox_badge": [
     {
@@ -685,7 +676,6 @@
   "channels_signature_none": "Žiadny",
   "channels_signature_named": "Podpis: {name}",
   "channels_signature_saved": "Podpis sa uložil",
-  "post_signature": "Podpis: {text}",
   "channels_shorten_links": "Skracovať odkazy",
   "channels_shorten_links_on": "Odkazy v tomto kanáli sa budú skracovať",
   "channels_shorten_links_off": "Odkazy v tomto kanáli sa nebudú skracovať",

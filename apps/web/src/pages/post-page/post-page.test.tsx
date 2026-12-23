@@ -388,9 +388,9 @@ describe('copy link', () => {
     ['cs', 'Kopírovat odkaz', 'Odkaz je zkopírovaný.', 'Odkaz se nepodařilo zkopírovat.'],
   ])('has the three messages in %s', async (locale, label, copied, failed) => {
     const catalogs: Record<string, () => Promise<unknown>> = {
-      en: () => import('@kronaut/i18n/messages/en'),
-      sk: () => import('@kronaut/i18n/messages/sk'),
-      cs: () => import('@kronaut/i18n/messages/cs'),
+      en: () => import('@kronaut/i18n/post/messages/en'),
+      sk: () => import('@kronaut/i18n/post/messages/sk'),
+      cs: () => import('@kronaut/i18n/post/messages/cs'),
     };
     const catalog = (await catalogs[locale]?.()) as Catalog;
     expect(catalog.post_copy_link?.({})).toBe(label);

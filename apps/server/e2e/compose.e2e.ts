@@ -1,6 +1,7 @@
 import * as calendarEn from '@kronaut/i18n/calendar/messages/en';
 import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
+import * as postEn from '@kronaut/i18n/post/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, test } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
@@ -193,7 +194,7 @@ test('adds a channel signature to the preview and the scheduled post', async ({ 
   await page.getByRole('button', { name: en.compose_schedule({}) }).click();
   await expect(page).toHaveURL(/\/posts\/[^/]+$/);
   await expect(page.getByRole('article')).toContainText(SIGNED_TEXT);
-  await expect(page.getByText(en.post_signature({ text: SIGNED_TEXT }))).toBeVisible();
+  await expect(page.getByText(postEn.post_signature({ text: SIGNED_TEXT }))).toBeVisible();
 
   await page.goto(appUrl('/channels'));
   await signature.selectOption({ label: en.channels_signature_none({}) });

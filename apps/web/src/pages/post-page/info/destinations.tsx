@@ -50,7 +50,7 @@ function Times({ destination, shared }: Pick<RowProps, 'destination' | 'shared'>
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground text-sm">
       {publishedAt === null ? null : (
-        <span>{m.post_published_at({ when: shared.format(publishedAt) })}</span>
+        <span>{postText.post_published_at({ when: shared.format(publishedAt) })}</span>
       )}
       {publishedAt !== null || scheduledAt === null ? null : (
         <span>{m.post_scheduled_at({ when: shared.format(scheduledAt) })}</span>
@@ -98,7 +98,9 @@ function OwnVersion({
 }) {
   return (
     <details className="text-sm" open={deciding}>
-      <summary className="cursor-pointer text-muted-foreground">{m.post_customized()}</summary>
+      <summary className="cursor-pointer text-muted-foreground">
+        {postText.post_customized()}
+      </summary>
       <div className="mt-2 flex flex-col gap-3 rounded-lg bg-secondary p-3 [&_img]:max-h-40 [&_video]:max-h-40">
         <Parts items={items} assets={shared.assets} loading={shared.loading} />
       </div>
@@ -128,7 +130,7 @@ function DestinationRow(props: RowProps) {
       <Facts destination={destination} channel={channel} />
       {signature === null ? null : (
         <p className="whitespace-pre-wrap break-words text-muted-foreground text-sm">
-          {m.post_signature({ text: signature })}
+          {postText.post_signature({ text: signature })}
         </p>
       )}
       {shortLinks}

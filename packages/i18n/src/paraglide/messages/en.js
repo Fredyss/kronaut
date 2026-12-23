@@ -340,8 +340,6 @@
 /** @typedef {{}} Post_Action_DuplicateInputs */
 /** @typedef {{}} Post_Action_EditInputs */
 /** @typedef {{}} Post_Action_StatsInputs */
-/** @typedef {{}} Post_Copy_LinkInputs */
-/** @typedef {{}} Post_CustomizedInputs */
 /** @typedef {{}} Post_Delete_BodyInputs */
 /** @typedef {{}} Post_Delete_ConfirmInputs */
 /** @typedef {{}} Post_Delete_ForbiddenInputs */
@@ -358,22 +356,14 @@
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
-/** @typedef {{}} Post_Link_CopiedInputs */
-/** @typedef {{}} Post_Link_Copy_FailedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
-/** @typedef {{}} Post_Schedule_AsapInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
-/** @typedef {{}} Post_Schedule_NoneInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
 /** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
 /** @typedef {{}} Post_Short_Link_PendingInputs */
 /** @typedef {{}} Post_Short_Links_TitleInputs */
-/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -1927,14 +1917,6 @@ export const post_action_stats = /** @type {(inputs: Post_Action_StatsInputs) =>
 	return /** @type {LocalizedString} */ (`Stats`)
 };
 
-export const post_copy_link = /** @type {(inputs: Post_Copy_LinkInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Copy link`)
-};
-
-export const post_customized = /** @type {(inputs: Post_CustomizedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Text customized for this channel`)
-};
-
 export const post_delete_body = /** @type {(inputs: Post_Delete_BodyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`It leaves the calendar and every list. Scheduled channels are canceled.`)
 };
@@ -2005,14 +1987,6 @@ export const post_images = /** @type {(inputs: Post_ImagesInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`${i?.count} images`)
 };
 
-export const post_link_copied = /** @type {(inputs: Post_Link_CopiedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Link copied.`)
-};
-
-export const post_link_copy_failed = /** @type {(inputs: Post_Link_Copy_FailedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Couldn't copy the link.`)
-};
-
 export const post_new_title = /** @type {(inputs: Post_New_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`New post`)
 };
@@ -2027,26 +2001,6 @@ export const post_preview_empty = /** @type {(inputs: Post_Preview_EmptyInputs) 
 
 export const post_preview_title = /** @type {(inputs: Post_Preview_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Post preview`)
-};
-
-export const post_published_at = /** @type {(inputs: Post_Published_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Published ${i?.when}`)
-};
-
-export const post_schedule_asap = /** @type {(inputs: Post_Schedule_AsapInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`As soon as possible`)
-};
-
-export const post_schedule_at = /** @type {(inputs: Post_Schedule_AtInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Scheduled for ${i?.when}`)
-};
-
-export const post_schedule_at_tz = /** @type {(inputs: Post_Schedule_At_TzInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Scheduled for ${i?.when} (${i?.tz})`)
-};
-
-export const post_schedule_none = /** @type {(inputs: Post_Schedule_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Not scheduled`)
 };
 
 export const post_scheduled_at = /** @type {(inputs: Post_Scheduled_AtInputs) => LocalizedString} */ (i) => {
@@ -2071,10 +2025,6 @@ export const post_short_link_pending = /** @type {(inputs: Post_Short_Link_Pendi
 
 export const post_short_links_title = /** @type {(inputs: Post_Short_Links_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Short links`)
-};
-
-export const post_signature = /** @type {(inputs: Post_SignatureInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Signature: ${i?.text}`)
 };
 
 export const post_summary_canceled = /** @type {(inputs: Post_Summary_CanceledInputs) => LocalizedString} */ () => {

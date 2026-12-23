@@ -73,6 +73,16 @@
 /** @typedef {{}} Note_From_KeyInputs */
 /** @typedef {{}} Note_From_MemberInputs */
 /** @typedef {{}} Note_From_YouInputs */
+/** @typedef {{}} Post_Copy_LinkInputs */
+/** @typedef {{}} Post_CustomizedInputs */
+/** @typedef {{}} Post_Link_CopiedInputs */
+/** @typedef {{}} Post_Link_Copy_FailedInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
+/** @typedef {{}} Post_Schedule_AsapInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
+/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
+/** @typedef {{}} Post_Schedule_NoneInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Queue_All_DoneInputs */
 /** @typedef {{}} Queue_EmptyInputs */
 /** @typedef {{}} Queue_FailedInputs */
@@ -389,6 +399,46 @@ export const note_from_member = /** @type {(inputs: Note_From_MemberInputs) => L
 
 export const note_from_you = /** @type {(inputs: Note_From_YouInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your note`)
+};
+
+export const post_copy_link = /** @type {(inputs: Post_Copy_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copy link`)
+};
+
+export const post_customized = /** @type {(inputs: Post_CustomizedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text customized for this channel`)
+};
+
+export const post_link_copied = /** @type {(inputs: Post_Link_CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Link copied.`)
+};
+
+export const post_link_copy_failed = /** @type {(inputs: Post_Link_Copy_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Couldn't copy the link.`)
+};
+
+export const post_published_at = /** @type {(inputs: Post_Published_AtInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Published ${i?.when}`)
+};
+
+export const post_schedule_asap = /** @type {(inputs: Post_Schedule_AsapInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`As soon as possible`)
+};
+
+export const post_schedule_at = /** @type {(inputs: Post_Schedule_AtInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Scheduled for ${i?.when}`)
+};
+
+export const post_schedule_at_tz = /** @type {(inputs: Post_Schedule_At_TzInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Scheduled for ${i?.when} (${i?.tz})`)
+};
+
+export const post_schedule_none = /** @type {(inputs: Post_Schedule_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not scheduled`)
+};
+
+export const post_signature = /** @type {(inputs: Post_SignatureInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Signature: ${i?.text}`)
 };
 
 export const queue_all_done = /** @type {(inputs: Queue_All_DoneInputs) => LocalizedString} */ () => {

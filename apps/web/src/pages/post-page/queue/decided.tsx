@@ -27,8 +27,8 @@ function useScheduledText() {
   const wall = useWallFormat();
   return ({ scheduleLocal, scheduleTz }: Post) =>
     scheduleLocal === null || scheduleTz === null
-      ? m.post_schedule_asap()
-      : m.post_schedule_at_tz({ when: wall(scheduleLocal), tz: scheduleTz });
+      ? postText.post_schedule_asap()
+      : postText.post_schedule_at_tz({ when: wall(scheduleLocal), tz: scheduleTz });
 }
 
 function Mark({ decision, status }: { decision: Decided['decision']; status: DecidedStatus }) {

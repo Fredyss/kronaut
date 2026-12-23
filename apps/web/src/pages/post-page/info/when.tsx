@@ -3,6 +3,7 @@ import { browserTimeZone } from '../../../base/locale/browser.ts';
 import { useLocale } from '../../../base/locale/context.ts';
 import { useFormat, useWallFormat } from '../../../base/locale/format.ts';
 import { m } from '../../../base/locale/i18n.ts';
+import { m as postText } from '../../../i18n/post.ts';
 import type { Post } from '../../../records/posts/queries.ts';
 
 interface BoundSlot {
@@ -34,13 +35,13 @@ function useLine(post: Post, settled: boolean, slot: BoundSlot | null): string {
   const wall = useWallFormat();
   if (slot !== null) return m.approval_bound({ when: wall(slot.local), tz: slot.tz });
   const published = settled ? first(post.destinations.map((d) => d.publishedAt)) : null;
-  if (published !== null) return m.post_published_at({ when: format(published) });
-  if (post.scheduleMode === 'asap') return m.post_schedule_asap();
+  if (published !== null) return postText.post_published_at({ when: format(published) });
+  if (post.scheduleMode === 'asap') return postText.post_schedule_asap();
   const at = first(post.destinations.map((d) => d.scheduledAt));
-  if (at === null) return m.post_schedule_none();
+  if (at === null) return postText.post_schedule_none();
   return post.scheduleTz === null
-    ? m.post_schedule_at({ when: format(at) })
-    : m.post_schedule_at_tz({ when: format(at), tz: post.scheduleTz });
+    ? postText.post_schedule_at({ when: format(at) })
+    : postText.post_schedule_at_tz({ when: format(at), tz: post.scheduleTz });
 }
 
 function useBig(zone: string) {
