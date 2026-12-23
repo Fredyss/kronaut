@@ -5,6 +5,7 @@ import { DEFAULT_SOURCE_URL } from '../../base/config/config.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from './email.ts';
 import { recordEvent, requireSession } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
@@ -172,6 +173,9 @@ function bindPasswordReset(deps: AuthDeps) {
       if (!replaced) throw new HttpError('invalid_request', INVALID_RESET_LINK);
       await revokeAllSessions(trx, userId);
       await recordEvent(trx, ctx, { kind: 'user.password_reset', userId, detail: {} });
+      if (user.password_hash === null) return;
+      const queuedAt = ctx.now.toString();
+      await enqueueSecurityNotice(trx, { userId, notice: 'password_changed', queuedAt });
     });
     return { body: undefined };
   });

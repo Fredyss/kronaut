@@ -12,6 +12,7 @@ export const JOBS = {
   metaLifecycle: 'meta_lifecycle',
   rss: 'rss',
   shortLinks: 'short_links',
+  securityNotice: 'security_notice',
 } as const;
 
 export interface DestinationJob {
@@ -188,5 +189,42 @@ export async function enqueueShortLinks(trx: TenantDb, destination: DestinationJ
       max_attempts := ${SHORT_LINK_ATTEMPTS},
       job_key := ${shortLinksJobKey(destination.id)},
       job_key_mode := 'replace')
+  `.execute(trx);
+}
+
+export interface SecurityNoticeJob {
+  readonly userId: string;
+  readonly notice: 'password_changed';
+  readonly queuedAt: string;
+}
+
+const SECURITY_NOTICE_ATTEMPTS = 10;
+const SECURITY_NOTICE_QUEUE = 'security-notice';
+
+function securityNoticePayload({ userId, notice, queuedAt }: SecurityNoticeJob): string {
+  return JSON.stringify({ userId, notice, queuedAt });
+}
+
+export async function enqueueSecurityNotice(trx: TenantDb, job: SecurityNoticeJob): Promise<void> {
+  await sql`
+    select graphile_worker.add_job(${JOBS.securityNotice}, ${securityNoticePayload(job)}::json,
+      queue_name := ${SECURITY_NOTICE_QUEUE},
+      max_attempts := ${SECURITY_NOTICE_ATTEMPTS},
+      job_key := ${`security-notice:${job.userId}`},
+      job_key_mode := 'replace')
+  `.execute(trx);
+}
+
+// No job key: a deferred notice must never replace a newer one that is waiting.
+export async function deferSecurityNotice(
+  trx: TenantDb,
+  job: SecurityNoticeJob,
+  runAt: Temporal.Instant,
+): Promise<void> {
+  await sql`
+    select graphile_worker.add_job(${JOBS.securityNotice}, ${securityNoticePayload(job)}::json,
+      queue_name := ${SECURITY_NOTICE_QUEUE},
+      run_at := ${runAt.toString()}::timestamptz,
+      max_attempts := ${SECURITY_NOTICE_ATTEMPTS})
   `.execute(trx);
 }

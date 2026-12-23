@@ -320,6 +320,10 @@
 /** @typedef {{}} Notifications_TitleInputs */
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
+/** @typedef {{}} Password_Notice_BodyInputs */
+/** @typedef {{}} Password_Notice_ExpectedInputs */
+/** @typedef {{}} Password_Notice_SubjectInputs */
+/** @typedef {{}} Password_Notice_UnexpectedInputs */
 /** @typedef {{}} Password_Too_LongInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
@@ -1839,6 +1843,22 @@ export const password_min_length = /** @type {(inputs: Password_Min_LengthInputs
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Use at least ${i?.count} character.`);
 	return /** @type {LocalizedString} */ (`Use at least ${i?.count} characters.`)
+};
+
+export const password_notice_body = /** @type {(inputs: Password_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The password for your Kronaut account was changed, and your other sessions were signed out.`)
+};
+
+export const password_notice_expected = /** @type {(inputs: Password_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you did this, you don't need to do anything.`)
+};
+
+export const password_notice_subject = /** @type {(inputs: Password_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your Kronaut password was changed`)
+};
+
+export const password_notice_unexpected = /** @type {(inputs: Password_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If it wasn't you, ask the person who runs this Kronaut for a password reset link right away.`)
 };
 
 export const password_too_long = /** @type {(inputs: Password_Too_LongInputs) => LocalizedString} */ () => {

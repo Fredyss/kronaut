@@ -10,6 +10,7 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../base/http/request.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
 import { recordEvent, requireSession } from './events.ts';
 import { checkPassword, hashPassword } from './password.ts';
 import {
@@ -78,6 +79,11 @@ async function setPassword(
     kind: 'user.password_changed',
     userId: session.userId,
     detail: {},
+  });
+  await enqueueSecurityNotice(trx, {
+    userId: session.userId,
+    notice: 'password_changed',
+    queuedAt: ctx.now.toString(),
   });
 }
 
