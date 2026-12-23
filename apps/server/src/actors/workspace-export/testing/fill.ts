@@ -46,7 +46,12 @@ const DOMAINS: Readonly<Record<string, unknown>> = { iana_tz: 'Europe/Prague', b
 
 const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   account_daily_metrics: { metric: 'followers' },
-  access_grants: { oauth_client_id: null, scopes: ['posts:read'] },
+  access_grants: {
+    oauth_client_id: null,
+    oauth_redirect_origin: null,
+    oauth_client_host: null,
+    scopes: ['posts:read'],
+  },
   access_scopes: { grant_id: null, location_id: null, social_account_id: null },
   approval_decisions: { review_link_id: null, reviewer_email_normalized: null },
   approval_policies: { stages: 1 },

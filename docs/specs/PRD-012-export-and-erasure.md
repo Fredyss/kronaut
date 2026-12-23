@@ -70,7 +70,7 @@ The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 2. A job builds the zip. The page shows its state. One export per workspace is made at a time.
 3. When it is ready, every owner gets an email with a link to the page, never to the file. So a second owner learns of it too. Without mail set up the page is the only sign.
 4. "Download" asks to confirm, then the browser downloads the file.
-5. The file is deleted after 3 days, or earlier with "Delete now". The list keeps the row for 30 days.
+5. The file is deleted after 3 days, or earlier: with "Delete now", when a newer export is ready, or when a channel's data has to be wiped. The list keeps the row for 30 days.
 
 ### What the zip holds
 
@@ -143,7 +143,7 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | The payload names an export of another workspace | nothing is found under RLS, nothing is written, one log line | nothing |
 | The owner loses the role while it runs | it finishes; the download checks the role | 403 for them |
 | Deletion is requested while it is queued or running | the deletion is refused | 409 `conflict` |
-| 3 days after `ready`, or "Delete now" | the file goes first, then `expired` | "Expired" |
+| 3 days after `ready`, "Delete now", or a newer `ready` export | the file goes first, then `expired` | "Expired" |
 | Download of anything but `ready` | none | 404 |
 | Row is `ready` but the file is gone, for example after a restore | `expired` | 404 |
 | A file without a row, or one that is neither the zip of a `ready` row nor the part file of its current run | the hourly cleanup deletes it | nothing |
@@ -285,7 +285,7 @@ An export made before still holds the address, for 3 days at most. Running it ag
 
 Each slice adds one migration with the next free number.
 
-**Slice 1:** `workspace_exports (workspace_id, id, requested_by_user_id, state, run_id, error_code, bytes, created_at, started_at, finished_at, expires_at)`, with the usual tenant key, RLS and grants, CHECKs on `state` and `error_code`, and a unique index on `workspace_id` where the state is `queued` or `running`. `ID_PREFIXES` gains `workspaceExport: 'wexp'`.
+**Slice 1:** `workspace_exports (workspace_id, id, requested_by_user_id, state, run_id, outdated, error_code, bytes, created_at, started_at, finished_at, expires_at)`, with the usual tenant key, RLS and grants, CHECKs on `state` and `error_code`, and a unique index on `workspace_id` where the state is `queued` or `running`. `ID_PREFIXES` gains `workspaceExport: 'wexp'`.
 
 **Slices 2 to 4** need functions that [ADR-0056](../adr/0056-least-privilege-global-tables-third-revision.md) doesn't list. **ADR-0107 has to be accepted first**, in its own PR. It amends ADR-0056 and [ADR-0015](../adr/0015-insert-only-audit-log.md) with this list, and ADR-0040 in one point below:
 
