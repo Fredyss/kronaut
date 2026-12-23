@@ -17,7 +17,7 @@ export interface ClickScope {
 const FRESH_HOURS = 24;
 const RECENT_HOURS = 7 * 24;
 
-export function nextRead(publishedAt: Temporal.Instant, now: Temporal.Instant): Temporal.Instant {
+function nextRead(publishedAt: Temporal.Instant, now: Temporal.Instant): Temporal.Instant {
   const age = now.since(publishedAt).total('hours');
   if (age < FRESH_HOURS) return now.add({ hours: 1 });
   return now.add({ hours: age < RECENT_HOURS ? 6 : 24 });
