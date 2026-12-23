@@ -90,7 +90,7 @@ export function AssetPanel({ workspaceId, asset, onClose }: PanelProps) {
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto border-l bg-background p-6 shadow-lg outline-none"
+        className="flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto border-l bg-card p-6 shadow-lg outline-none"
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id={titleId} className="font-semibold text-xl tracking-tight">

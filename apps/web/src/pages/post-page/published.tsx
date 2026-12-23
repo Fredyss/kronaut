@@ -57,7 +57,7 @@ export function PublishedView({ workspaceId, post, role, time, content }: Publis
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
-        <article className="flex flex-col gap-3 rounded-xl border p-4">{content}</article>
+        <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">{content}</article>
         <Suspense fallback={null}>
           <PostPreview workspaceId={workspaceId} post={post} stacked />
         </Suspense>

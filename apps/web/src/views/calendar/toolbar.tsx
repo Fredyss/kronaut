@@ -1,6 +1,5 @@
-import { buttonVariants, cn } from '@kronaut/ui';
+import { buttonVariants, Segmented } from '@kronaut/ui';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
 import type { Temporal } from 'temporal-polyfill';
 import { ImportButton } from '../../actions/post-import/import-button.tsx';
 import type { Formats } from '../../base/locale/formats.ts';
@@ -63,48 +62,7 @@ function stepLabels(view: CalendarView): readonly [string, string] {
   return [calendarText.calendar_previous_week(), calendarText.calendar_next_week()];
 }
 
-const ICON_BUTTON = buttonVariants({ variant: 'ghost', size: 'icon', className: 'size-8' });
-
-interface Segment {
-  readonly view: CalendarView;
-  readonly label: string;
-  readonly pressed: boolean;
-  readonly icon?: ReactNode;
-}
-
-function Segmented({
-  label,
-  segments,
-  onPick,
-}: {
-  readonly label: string;
-  readonly segments: readonly Segment[];
-  onPick(view: CalendarView): void;
-}) {
-  return (
-    <fieldset className="inline-flex min-w-0 rounded-md border bg-muted p-0.5">
-      <legend className="sr-only">{label}</legend>
-      {segments.map((segment) => (
-        <button
-          key={segment.label}
-          type="button"
-          aria-pressed={segment.pressed}
-          aria-label={segment.icon === undefined ? undefined : segment.label}
-          title={segment.icon === undefined ? undefined : segment.label}
-          onClick={() => onPick(segment.view)}
-          className={cn(
-            'inline-flex h-7 items-center rounded-sm px-2.5 text-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
-            segment.pressed
-              ? 'bg-background font-medium text-foreground shadow-xs'
-              : 'text-muted-foreground',
-          )}
-        >
-          {segment.icon ?? segment.label}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
+const ICON_BUTTON = buttonVariants({ variant: 'ghost', size: 'icon', className: 'size-9' });
 
 interface ToolbarProps {
   readonly view: CalendarView;
@@ -142,7 +100,7 @@ export function CalendarToolbar(props: ToolbarProps) {
           <ChevronLeft />
         </Link>
         <p className="min-w-0 px-1 text-center">
-          <span className="block font-medium text-sm">
+          <span className="block font-semibold text-base tracking-tight">
             {rangeLabel(view, current, range, formats)}
           </span>
           <span className="block text-muted-foreground text-xs">
@@ -175,7 +133,7 @@ export function CalendarToolbar(props: ToolbarProps) {
           label={calendarText.calendar_views()}
           onPick={pick}
           segments={GRID_VIEWS.map((option) => ({
-            view: option,
+            value: option,
             label: viewLabel(option),
             pressed: option === view,
           }))}
@@ -185,13 +143,13 @@ export function CalendarToolbar(props: ToolbarProps) {
           onPick={pick}
           segments={[
             {
-              view: listed ? 'week' : view,
+              value: listed ? 'week' : view,
               label: calendarText.calendar_layout_grid(),
               pressed: !listed,
               icon: <GridIcon />,
             },
             {
-              view: 'list',
+              value: 'list',
               label: calendarText.calendar_view_list(),
               pressed: listed,
               icon: <ListIcon />,

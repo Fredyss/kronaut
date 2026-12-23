@@ -168,7 +168,7 @@ function YoutubeFieldset({ channel, settings, state, pending }: YoutubeFieldsetP
   const set = (field: string, value: unknown) =>
     state.setSettings(channel.id, withField(settings, field, value));
   return (
-    <fieldset className="flex flex-col gap-4 rounded-md border p-4">
+    <fieldset className="flex flex-col gap-4 rounded-md border bg-card p-4">
       <legend className="px-1 font-medium text-sm">{providerUi(channel.provider).name()}</legend>
       <TitleField
         value={fields.title}

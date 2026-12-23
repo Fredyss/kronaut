@@ -2,6 +2,7 @@ import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
+import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   BASE,
@@ -27,10 +28,12 @@ interface Guess {
   readonly email?: string;
   readonly password?: string;
   readonly ip?: string | null;
+  readonly on?: Hono;
 }
 
-async function login({ email = OWNER, password = 'wrong password', ip = HOME }: Guess = {}) {
-  return await app.request(`${BASE}/v1/auth/login`, {
+async function login(guess: Guess = {}) {
+  const { email = OWNER, password = 'wrong password', ip = HOME, on = app } = guess;
+  return await on.request(`${BASE}/v1/auth/login`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -66,6 +69,27 @@ async function accountAt(count: number): Promise<void> {
   const set = await root.withActor(CLI, (trx) =>
     sql`
       update rate_buckets set tokens = ${count} where key like 'endpoint:login:account:%'
+    `.execute(trx),
+  );
+  expect(Number(set.numAffectedRows)).toBe(1);
+}
+
+function counters() {
+  return root.withActor(CLI, (trx) =>
+    trx
+      .selectFrom('rate_buckets')
+      .selectAll()
+      .where('key', 'like', 'endpoint:login:%')
+      .orderBy('key')
+      .execute(),
+  );
+}
+
+async function waitFor(counter: 'pair' | 'account', seconds: number): Promise<void> {
+  const set = await root.withActor(CLI, (trx) =>
+    sql`
+      update rate_buckets set blocked_until = now() + make_interval(secs => ${seconds})
+      where key like ${`endpoint:login:${counter}:%`}
     `.execute(trx),
   );
   expect(Number(set.numAffectedRows)).toBe(1);
@@ -204,7 +228,54 @@ describe('sign-in attempts on one account (RL-03)', () => {
   });
 });
 
+describe('attempts that never reach the count (RL-03)', () => {
+  it('leaves the counters alone when the body fails the schema', async () => {
+    await login();
+    const before = await counters();
+    expect(before).toHaveLength(2);
+    expect((await login({ password: '' })).status).toBe(400);
+    expect(await counters()).toEqual(before);
+  });
+
+  it('leaves the counters alone past the limit per client address', async () => {
+    const limited = createTestInstance({
+      db,
+      trustCloudflareIp: true,
+      rateLimits: { grantPerMinute: 1_000_000, publicPerMinute: 1 },
+    }).app;
+    expect((await login({ on: limited })).status).toBe(401);
+    const before = await counters();
+    expect(before).toHaveLength(2);
+    expect((await login({ on: limited })).status).toBe(429);
+    expect(await counters()).toEqual(before);
+  });
+
+  it('answers with the longer wait when both counters wait', async () => {
+    await statuses(5);
+    for (const [longer, shorter] of [
+      ['pair', 'account'],
+      ['account', 'pair'],
+    ] as const) {
+      await waitFor(longer, 50);
+      await waitFor(shorter, 10);
+      const wait = retryAfter(await login());
+      expect(wait).toBeGreaterThan(45);
+      expect(wait).toBeLessThanOrEqual(50);
+    }
+  });
+});
+
 describe('what an attempt gives away (RL-03)', () => {
+  it('logs neither the password nor the email (SEC-01)', async () => {
+    const lines: string[] = [];
+    const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
+    const on = createTestInstance({ db, trustCloudflareIp: true, logger }).app;
+    const guess = { on, email: 'canary-5d1e@example.test', password: 'canary-77c2 passphrase' };
+    expect(await statuses(6, guess)).toEqual([401, 401, 401, 401, 401, 429]);
+    const seen = `${lines.join('')}${JSON.stringify(await counters())}`;
+    expect(seen).not.toContain('canary-');
+  });
+
   it('treats an email that no account has the same at every step', async () => {
     for (let i = 0; i < 6; i++) {
       const known = await login({ ip: HOME });
@@ -219,9 +290,7 @@ describe('what an attempt gives away (RL-03)', () => {
 
   it('stores neither the email nor the address', async () => {
     await login();
-    const rows = await root.withActor(CLI, (trx) =>
-      trx.selectFrom('rate_buckets').selectAll().where('key', 'like', 'endpoint:login:%').execute(),
-    );
+    const rows = await counters();
     expect(rows).toHaveLength(2);
     for (const row of rows) {
       expect(row.key).toMatch(/^endpoint:login:(pair|account):[0-9a-f]{32}$/);

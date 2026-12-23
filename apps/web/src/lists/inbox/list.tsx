@@ -43,7 +43,7 @@ export function InboxList({ workspaceId, filter }: InboxListProps) {
   return (
     <>
       {truncated ? (
-        <p className="rounded-md border px-3 py-2 text-sm">
+        <p className="rounded-md border bg-card px-3 py-2 text-sm">
           {inboxText.inbox_truncated({ shown: items.length, total })}
         </p>
       ) : null}

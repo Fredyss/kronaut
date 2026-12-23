@@ -15,6 +15,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `AUTH-02 contract_completeness` (auth, action, resource and response schema declared; unknown keys stripped)
   - `AUTH-03 session_lifecycle`
   - `AUTH-04 token_purpose_and_origin`
+  - `AUTH-05 password_notices` (a change or a reset that replaces a password mails its owner once, in their language, without a link, address or token; a first password and a refused change mail nobody; a pause delays the mail; an expired, refused or given-up one leaves a warning with the user id only)
 - **Authorization:**
   - `AUTHZ-01 scope_matrix_snapshot`
   - `AUTHZ-02 non_grantable_scopes` (API and DB CHECK; no API key manages API keys)

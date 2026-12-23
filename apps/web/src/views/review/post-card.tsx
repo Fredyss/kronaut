@@ -97,7 +97,7 @@ export function PostCard({ post, canComment, canDecide, verified, locked }: Post
         ) : current === null ? null : (
           <p
             role={isProblem(current) ? 'alert' : 'status'}
-            className="rounded-md border p-3 text-sm"
+            className="rounded-md border bg-card p-3 text-sm"
           >
             {outcomeText(current)}
           </p>

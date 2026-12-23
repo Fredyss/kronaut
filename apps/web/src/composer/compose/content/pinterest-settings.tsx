@@ -164,7 +164,7 @@ export function PinterestSettings({ state, channel, pending }: PinterestSettings
   const set = (field: string) => (value: string) =>
     state.setSettings(channel.id, withField(settings, field, value === '' ? undefined : value));
   return (
-    <fieldset className="flex flex-col gap-4 rounded-md border p-4">
+    <fieldset className="flex flex-col gap-4 rounded-md border bg-card p-4">
       <legend className="px-1 font-medium text-sm">{providerUi(channel.provider).name()}</legend>
       <BoardField
         value={fields.boardId}

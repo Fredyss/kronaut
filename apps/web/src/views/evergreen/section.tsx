@@ -71,7 +71,7 @@ export function EvergreenSection({ workspaceId, post, channels, format, editable
   const data = post.evergreen === null ? undefined : state.data;
   const reason = data?.state === 'removed' ? data.stateReason : null;
   return (
-    <section className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
+    <section className="flex flex-col gap-2 rounded-xl border bg-card p-4 text-sm">
       <div className="flex items-center gap-3">
         <input
           id={switchId}

@@ -121,7 +121,7 @@ function PostStatus({
         editable={EVERGREEN_ROLES.has(role)}
       />
       {settled ? null : (
-        <article className="flex flex-col gap-3 rounded-xl border p-4">
+        <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
           <Contents items={data.items} />
         </article>
       )}

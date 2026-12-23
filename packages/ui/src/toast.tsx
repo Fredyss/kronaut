@@ -47,7 +47,7 @@ export function Toaster({ dismissLabel }: ToasterProps) {
   return (
     <section
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50 md:bottom-0 flex flex-col items-center gap-2 p-4 sm:items-end"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 md:bottom-0 flex flex-col items-center gap-2 p-4 sm:items-end"
     >
       {toasts.map((item) => (
         <div

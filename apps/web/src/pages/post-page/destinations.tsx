@@ -83,7 +83,7 @@ function DestinationRow({
   const signature = signatureText(destination, channel, custom?.[0] ?? main);
   const error = destination.lastErrorCode;
   return (
-    <li className="flex flex-wrap items-start gap-3 rounded-xl border p-4">
+    <li className="flex flex-wrap items-start gap-3 rounded-xl border bg-card p-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-muted-foreground text-xs">
           {providerUi(destination.provider).name()}

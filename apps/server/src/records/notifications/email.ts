@@ -28,16 +28,20 @@ export interface EmailDeps {
 
 type Outcome = 'sent' | 'rejected' | 'transient' | 'skipped';
 
+export function mailerFor(smtp: ServerConfig['smtp'], logger: Logger): Mailer | null {
+  if (smtp === null) return null;
+  return createMailer(smtp, {
+    onFailure: (failure) => logger.warn({ smtp: failure }, 'smtp send failed'),
+  });
+}
+
 export function emailDeps(
   config: Pick<ServerConfig, 'smtp' | 'publicUrl'>,
   db: Database,
   logger: Logger,
 ): EmailDeps | null {
-  if (config.smtp === null) return null;
-  const mailer = createMailer(config.smtp, {
-    onFailure: (failure) => logger.warn({ smtp: failure }, 'smtp send failed'),
-  });
-  return { db, mailer, logger, publicBaseUrl: config.publicUrl.origin };
+  const mailer = mailerFor(config.smtp, logger);
+  return mailer === null ? null : { db, mailer, logger, publicBaseUrl: config.publicUrl.origin };
 }
 
 interface Claimed {

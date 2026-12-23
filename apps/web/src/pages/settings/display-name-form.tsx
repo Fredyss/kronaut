@@ -47,7 +47,7 @@ export function DisplayNameForm({ stored, ...ids }: DisplayNameFormProps) {
         value={value}
         maxLength={DISPLAY_NAME_MAX_LENGTH}
         autoComplete="name"
-        className="h-8 w-40 sm:w-56"
+        className="h-9 w-40 sm:w-56"
         onChange={(event) => setValue(event.currentTarget.value)}
       />
       <Button type="submit" size="sm" disabled={!changed || save.isPending}>
