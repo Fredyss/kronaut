@@ -47,6 +47,18 @@ const SUMMARY: Summary = {
   topPosts: [],
 };
 
+const TOP_POST: Summary['topPosts'][number] = {
+  postId: 'post_1',
+  destinationId: 'dest_1',
+  channelId: INSTAGRAM,
+  publishedAt: '2027-01-01T10:00:00.000Z',
+  remoteUrl: null,
+  excerpt: 'Hello',
+  engagements: 4,
+  views: null,
+  metrics: {},
+};
+
 const EMPTY: Summary = {
   ...SUMMARY,
   totals: { destinations: 0, metrics: {}, engagements: null, viewed: null },
@@ -176,7 +188,11 @@ it('keeps the wording of the shown answer while the next one loads', async () =>
 
 it('adds the handle to channels that share a name and a network', async () => {
   const twin = { ...CHANNELS[1], id: `acct_${'0'.repeat(25)}3`, handle: 'studio.two' };
-  mount('/analytics', () => SUMMARY, [...CHANNELS, twin as (typeof CHANNELS)[number]]);
+  const rows = SUMMARY.channels.map((row) => ({ ...row, channelId: INSTAGRAM }));
+  mount('/analytics', () => ({ ...SUMMARY, channels: rows, topPosts: [TOP_POST] }), [
+    ...CHANNELS,
+    twin as (typeof CHANNELS)[number],
+  ]);
   const channel = await screen.findByRole('combobox', { name: 'Filter by channel' });
   const names = within(channel)
     .getAllByRole('option')
@@ -187,9 +203,10 @@ it('adds the handle to channels that share a name and a network', async () => {
     'Studio (studio) · Instagram',
     'Studio (studio.two) · Instagram',
   ]);
+  expect(await screen.findByRole('cell', { name: 'Studio (studio)' })).toBeTruthy();
 });
 
-it('reads out the hovered day in both charts', async () => {
+it('reads out the hovered day beside views and engagements', async () => {
   mount('/analytics');
   const plot = await screen.findByRole('img', { name: 'Views' });
   plot.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
@@ -204,12 +221,24 @@ it('reads out the hovered day in both charts', async () => {
   expect(value('Views')).toBe('');
 });
 
-it('keeps hidden text inside the scrolling tables, so the page fits a phone', async () => {
+it('reads out the hovered day in the published chart', async () => {
   mount('/analytics');
-  await screen.findByRole('heading', { name: 'Channels' });
-  const boxes = screen
-    .getAllByText('not reported')
-    .flatMap((hidden) => hidden.closest('.overflow-x-auto') ?? []);
-  expect(boxes.length).toBeGreaterThan(0);
-  expect(boxes.every((box) => box.classList.contains('relative'))).toBe(true);
+  const plot = await screen.findByRole('img', { name: 'Published per day' });
+  plot.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
+  fireEvent.mouseMove(plot, { clientX: 50 });
+  expect(screen.getByText('Jan 1, 2027: 2 published')).toBeTruthy();
+});
+
+it('keeps hidden text inside both scrolling tables, so the page fits a phone', async () => {
+  mount('/analytics', () => ({ ...SUMMARY, topPosts: [TOP_POST] }));
+  const tables = await Promise.all(
+    ['Channels', 'Top posts'].map(async (name) => {
+      const heading = await screen.findByRole('heading', { name });
+      return within(heading.closest('section') as HTMLElement);
+    }),
+  );
+  for (const table of tables) {
+    const [hidden] = table.getAllByText('not reported');
+    expect(hidden?.closest('.overflow-x-auto')?.classList.contains('relative')).toBe(true);
+  }
 });

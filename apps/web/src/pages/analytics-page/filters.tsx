@@ -7,6 +7,7 @@ import { m as text } from '../../i18n/analytics.ts';
 import { BrandFilter } from '../../records/brands/brand-filter.tsx';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
 import { GroupFilter } from '../../records/groups/group-filter.tsx';
+import { channelNames } from './channel-names.ts';
 import { type AnalyticsSearch, DEFAULT_RANGE, RANGE_DAYS } from './search.ts';
 
 export type FilterPatch = Partial<Record<keyof AnalyticsSearch, string | undefined>>;
@@ -23,15 +24,11 @@ function typeOptions(channels: readonly Channel[]) {
 }
 
 function channelOptions(channels: readonly Channel[]) {
-  return channels.map((channel) => {
-    const { id, displayName, provider, handle } = channel;
-    const twin = channels.some(
-      (other) =>
-        other.id !== id && other.displayName === displayName && other.provider === provider,
-    );
-    const name = twin && handle !== null ? `${displayName} (${handle})` : displayName;
-    return { id, name: `${name} · ${providerUi(provider).name()}` };
-  });
+  const names = channelNames(channels);
+  return channels.map(({ id, displayName, provider }) => ({
+    id,
+    name: `${names.get(id) ?? displayName} · ${providerUi(provider).name()}`,
+  }));
 }
 
 export function Filters({ workspaceId, search, onChange }: FiltersProps) {

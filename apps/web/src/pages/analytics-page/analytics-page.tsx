@@ -11,6 +11,7 @@ import { providerUi } from '../../base/providers/ui.ts';
 import { m as text } from '../../i18n/analytics.ts';
 import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
 import { channelsQuery } from '../../records/channels/queries.ts';
+import { channelNames } from './channel-names.ts';
 import { ChannelTable } from './channel-table.tsx';
 import { DayChart } from './day-chart.tsx';
 import { dailyCounts, rangeOf, type Summary } from './derive.ts';
@@ -53,7 +54,7 @@ interface ReportProps extends FilteredSummary {
 function Report({ summary, workspaceId, filtered }: ReportProps) {
   const client = useApiClient();
   const channels = useQuery(channelsQuery(client, workspaceId)).data ?? [];
-  const known = new Map(channels.map((channel) => [channel.id, channel.displayName]));
+  const known = channelNames(channels);
   const names = new Map(
     summary.channels.map((row) => [
       row.channelId,
