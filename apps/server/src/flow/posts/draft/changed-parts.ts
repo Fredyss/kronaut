@@ -1,8 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { PostDto } from '../read/dto.ts';
 
+type EditableParts = Pick<PostDto, 'title' | 'items' | 'variants' | 'destinations'>;
+
 // An edit brings a canceled destination back to draft, even when nothing else in it changes.
-function channelsOf({ destinations }: PostDto) {
+function channelsOf({ destinations }: EditableParts) {
   return destinations.map((d) => ({
     accountId: d.accountId,
     publishType: d.publishType,
@@ -14,16 +16,16 @@ function channelsOf({ destinations }: PostDto) {
   }));
 }
 
-function variantsOf({ variants, destinations }: PostDto) {
+function variantsOf({ variants, destinations }: EditableParts) {
   const placed = destinations
     .filter((d) => d.variant !== null)
-    .map(({ accountId, variant }) => ({ accountId, variant }));
+    .map(({ accountId, publishType, variant }) => ({ accountId, publishType, variant }));
   return { variants, placed };
 }
 
 const PARTS = {
-  title: (post: PostDto) => post.title,
-  items: (post: PostDto) => post.items,
+  title: (post: EditableParts) => post.title,
+  items: (post: EditableParts) => post.items,
   variants: variantsOf,
   destinations: channelsOf,
 };
@@ -31,7 +33,7 @@ const PARTS = {
 export type PostPart = keyof typeof PARTS;
 
 // The composer sends every part on each save, so what changed is read from the post, not the request.
-export function changedParts(before: PostDto, after: PostDto): PostPart[] {
+export function changedParts(before: EditableParts, after: EditableParts): PostPart[] {
   return (Object.keys(PARTS) as PostPart[]).filter(
     (part) => !isDeepStrictEqual(PARTS[part](before), PARTS[part](after)),
   );
