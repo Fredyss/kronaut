@@ -68,14 +68,39 @@ interface AssetFlags {
   readonly ai_locked: boolean;
 }
 
+// Someone else can mark a video while it converts, so its last mark, not its uploader, names who set it.
+export async function lastMarkedBy(
+  trx: TenantDb,
+  { workspaceId, mediaId }: AssetTarget,
+): Promise<Actor | undefined> {
+  const row = await trx
+    .selectFrom('audit_events')
+    .select(['actor_kind', 'actor_id'])
+    .where('workspace_id', '=', workspaceId)
+    .where('resource_id', '=', mediaId)
+    .where('action', '=', 'media.ai_marked')
+    .orderBy('occurred_at', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  if (row === undefined || row.actor_id === null) return undefined;
+  if (row.actor_kind !== 'user' && row.actor_kind !== 'grant') return undefined;
+  return { kind: row.actor_kind, id: row.actor_id };
+}
+
+export interface ReuploadRecorders {
+  readonly restore: MediaRecorder;
+  readonly mark: MediaRecorder;
+}
+
 export async function recordReupload(
   trx: TenantDb,
-  recorder: MediaRecorder,
+  recorders: ReuploadRecorders,
   target: AssetTarget,
   { before, after }: { before: AssetFlags & { deleted_at: Date | null }; after: AssetFlags },
 ): Promise<void> {
-  if (before.deleted_at !== null) await recordMedia(trx, recorder, target, 'media.restored');
+  if (before.deleted_at !== null)
+    await recordMedia(trx, recorders.restore, target, 'media.restored');
   if (after.ai_generated !== before.ai_generated || after.ai_locked !== before.ai_locked) {
-    await recordMedia(trx, recorder, target, 'media.ai_marked');
+    await recordMedia(trx, recorders.mark, target, 'media.ai_marked');
   }
 }

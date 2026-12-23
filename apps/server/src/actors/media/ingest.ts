@@ -163,6 +163,7 @@ async function reuseImage(
     .returning([...MEDIA_ASSET_COLUMNS, 'ai_locked'])
     .executeTakeFirstOrThrow();
   const target = { workspaceId, mediaId: existing.id };
-  await recordReupload(trx, recorder, target, { before: existing, after: restored });
+  const recorders = { restore: recorder, mark: recorder };
+  await recordReupload(trx, recorders, target, { before: existing, after: restored });
   return toMediaAssetDto(restored);
 }

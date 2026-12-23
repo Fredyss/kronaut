@@ -4,7 +4,12 @@ import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
 import { lockStorageKeys } from '../key-lock.ts';
-import { recordReupload, workerRecorder } from '../media-audit.ts';
+import {
+  lastMarkedBy,
+  type ReuploadRecorders,
+  recordReupload,
+  workerRecorder,
+} from '../media-audit.ts';
 
 export type RejectedReason =
   | 'video_stream_missing'
@@ -48,6 +53,19 @@ function uploaderOf(row: Processing): Actor {
   return SYSTEM;
 }
 
+async function recordersOf(
+  trx: TenantDb,
+  { workspaceId, id }: MediaJob,
+  incoming: Processing,
+): Promise<ReuploadRecorders> {
+  const uploader = uploaderOf(incoming);
+  const marker = (await lastMarkedBy(trx, { workspaceId, mediaId: id })) ?? uploader;
+  return {
+    restore: await workerRecorder(trx, workspaceId, uploader),
+    mark: await workerRecorder(trx, workspaceId, marker),
+  };
+}
+
 async function keepDuplicate(
   trx: TenantDb,
   job: MediaJob,
@@ -67,9 +85,9 @@ async function keepDuplicate(
     ai_generated: existing.ai_generated || incoming.ai_generated,
     ai_locked: existing.ai_locked || incoming.ai_locked,
   };
-  const recorder = await workerRecorder(trx, job.workspaceId, uploaderOf(incoming));
+  const recorders = await recordersOf(trx, job, incoming);
   const target = { workspaceId: job.workspaceId, mediaId: existing.id };
-  await recordReupload(trx, recorder, target, { before: existing, after });
+  await recordReupload(trx, recorders, target, { before: existing, after });
   await trx
     .updateTable('media_assets')
     .set({
