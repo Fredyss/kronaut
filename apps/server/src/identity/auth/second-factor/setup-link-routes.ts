@@ -142,28 +142,39 @@ async function openLink(
   return await openSession(trx, deps, ctx, { userId, method: 'password', maySetUp: true });
 }
 
+async function emailForLink(
+  deps: AuthDeps,
+  arrived: RequestContext,
+  token: string,
+): Promise<{ readonly userId: string; readonly email: string } | null> {
+  const link = verifySetupLink(deps.keys.setupLink, token, arrived.now);
+  if (link === null) return null;
+  const { userId, binding } = link;
+  return await deps.db.withActor({ kind: 'user', id: userId }, async (trx) => {
+    const account = await lockAccount(trx, userId);
+    if (account === null) return null;
+    if (!(await setupLinkUsable(trx, account, { id: setupLinkId(token), binding }))) return null;
+    const email = (await readUser(trx, userId))?.email ?? null;
+    return email === null ? null : { userId, email: normalizeEmail(email) };
+  });
+}
+
 function bindOpen(deps: AuthDeps) {
   return bindRoute(openRoute, async ({ body: { token, password } }, ctx) => {
-    const verified = verifySetupLink(deps.keys.setupLink, token, ctx.now);
-    if (verified === null) throw new HttpError('invalid_request', INVALID_LINK);
-    const actor = { kind: 'user', id: verified.userId } as const;
-    const user = await deps.db.withActor(actor, (trx) => readUser(trx, verified.userId));
-    if (user === undefined || user.email === null) {
-      throw new HttpError('invalid_request', INVALID_LINK);
-    }
-    const email = normalizeEmail(user.email);
+    const owner = await emailForLink(deps, ctx, token);
+    if (owner === null) throw new HttpError('invalid_request', INVALID_LINK);
+    const { userId, email } = owner;
     const attempt = { email, clientIp: ctx.clientIp };
     await takeAttempt(deps, attempt);
     const found = await deps.db.withActor({ kind: 'system' }, (trx) => lookupLogin(trx, email));
     const hash = found?.password_hash ?? null;
     if (!(await verifyPassword(hash, password)) || hash === null) {
-      await recordWrongPassword(deps, ctx, verified.userId);
+      await recordWrongPassword(deps, ctx, userId);
       throw new HttpError('unprocessable', 'The password is incorrect.', {
         details: [{ path: 'body.password', code: 'incorrect' }],
       });
     }
-    const { userId } = verified;
-    const opened = await deps.db.withActor(actor, (trx) =>
+    const opened = await deps.db.withActor({ kind: 'user', id: userId }, (trx) =>
       openLink(trx, deps, ctx, { userId, token, hash, attempt }),
     );
     if (opened === null) throw new HttpError('invalid_request', INVALID_LINK);

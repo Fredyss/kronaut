@@ -106,7 +106,7 @@ If the answer of step 2 gets lost on the way, the factor is set up but the codes
 
 A **clean count** is zero wrong codes, not switched off, and no wait. The first setup starts both kinds with one too.
 
-A replacement made with password and code leaves the session as opened with `totp` and just authenticated. One made in a session opened with a recovery code changes neither value: it stays `recovery_code` and can't approve until the person confirms with password and a code from the new app (ADR-0098).
+A replacement made with password and code leaves the session as opened with `totp` and just authenticated. One made on the 15-minute right of a session opened with a recovery code changes neither value: it stays `recovery_code` and can't approve until the person confirms with password and a code from the new app (ADR-0098).
 
 **Who must have one:** owners, admins, editors, everyone who may approve, and instance admins, read live over all of a person's workspaces (ADR-0098).
 

@@ -25,12 +25,6 @@ export interface Setup {
   readonly setup: string;
 }
 
-interface Finished {
-  readonly cookie: string;
-  readonly secret: string;
-  readonly codes: string[];
-}
-
 export interface SetupRig {
   readonly root: Database;
   readonly db: Database;

@@ -287,6 +287,16 @@ describe('removing the authenticator app (AUTH-06)', () => {
     expect((await post(rig, 'totp/remove', proof, who.cookie)).status).toBe(409);
   });
 
+  it('kills a replacement that was started before', async () => {
+    const who = await withFactor(rig, 'removed-first');
+    const proof = () => ({ password: PASSWORD, code: codeFor(rig, who.secret) });
+    const older = await begin(rig, who.cookie, proof());
+    rig.tick({ seconds: 60 });
+    expect((await post(rig, 'totp/remove', proof(), who.cookie)).status).toBe(204);
+    const body = { setup: older.setup, code: codeFor(rig, older.secret) };
+    await expectConfirm(who.cookie, body, 'setup_expired');
+  });
+
   it('is refused for a person who must have one', async () => {
     const who = await withFactor(rig, 'keeper');
     await provisionTestWorkspace(rig.db, who.id, 'keeper-agency');

@@ -141,6 +141,17 @@ describe('opening a setup link (AUTH-06)', () => {
     expect((await openLink(rig, token)).status).toBe(204);
   });
 
+  it('answers a used link without looking at the password or counting it', async () => {
+    const who = await newPerson(rig, 'used-link');
+    const token = await mailedLink(rig, who.cookie);
+    expect((await openLink(rig, token)).status).toBe(204);
+    const counts = () => rig.rows(sql`select key, tokens from rate_buckets order by key`);
+    const before = await counts();
+    expect((await openLink(rig, token, 'not the right password')).status).toBe(400);
+    expect((await openLink(rig, token)).status).toBe(400);
+    expect(await counts()).toEqual(before);
+  });
+
   it('is over after 15 minutes', async () => {
     const who = await newPerson(rig, 'late');
     const token = await mailedLink(rig, who.cookie);

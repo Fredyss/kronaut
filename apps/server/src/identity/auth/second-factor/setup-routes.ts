@@ -134,7 +134,11 @@ async function confirm(
     if (pending === null) return { kind: 'setup_expired' };
     const hasFactor = account.seed !== null;
     const { seed, ground } = pending;
-    if (ground === 'right' && !(await setupRightUntil(trx, sessionId, { hasFactor, now }))) {
+    const allowed =
+      ground === 'proof'
+        ? hasFactor
+        : (await setupRightUntil(trx, sessionId, { hasFactor, now })) !== null;
+    if (!allowed) {
       return { kind: 'setup_expired' };
     }
     const step = matchingStep(seed, { code, now, lastStep: null });
