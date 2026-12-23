@@ -92,8 +92,8 @@
       }
     }
   ],
-  "stats_trend_gap": "Niečo sa uverejnilo, no žiadna sieť toto číslo neuviedla.",
-  "stats_trend_none": "Toto číslo v danom období neuviedla žiadna sieť.",
+  "stats_trend_gap": "Niečo sa uverejnilo, no číslo chýba: ešte sa nenačítalo alebo ho sieť neuvádza.",
+  "stats_trend_none": "Za toto obdobie čísla chýbajú: ešte sa nenačítali alebo ich siete neuvádzajú.",
   "stats_trend_nothing": "Nič sa neuverejnilo",
   "stats_trend_span": "{from} – {to}",
   "stats_trend_when": "Dátum uverejnenia"

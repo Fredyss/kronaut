@@ -92,8 +92,8 @@
       }
     }
   ],
-  "stats_trend_gap": "Něco se zveřejnilo, ale žádná síť toto číslo neuvedla.",
-  "stats_trend_none": "Toto číslo v daném období neuvedla žádná síť.",
+  "stats_trend_gap": "Něco se zveřejnilo, ale číslo chybí: ještě se nenačetlo, nebo ho síť neuvádí.",
+  "stats_trend_none": "Za toto období čísla chybí: ještě se nenačetla, nebo je sítě neuvádějí.",
   "stats_trend_nothing": "Nic se nezveřejnilo",
   "stats_trend_span": "{from} – {to}",
   "stats_trend_when": "Datum zveřejnění"

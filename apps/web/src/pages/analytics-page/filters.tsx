@@ -23,10 +23,15 @@ function typeOptions(channels: readonly Channel[]) {
 }
 
 function channelOptions(channels: readonly Channel[]) {
-  return channels.map((channel) => ({
-    id: channel.id,
-    name: `${channel.displayName} · ${providerUi(channel.provider).name()}`,
-  }));
+  return channels.map((channel) => {
+    const { id, displayName, provider, handle } = channel;
+    const twin = channels.some(
+      (other) =>
+        other.id !== id && other.displayName === displayName && other.provider === provider,
+    );
+    const name = twin && handle !== null ? `${displayName} (${handle})` : displayName;
+    return { id, name: `${name} · ${providerUi(provider).name()}` };
+  });
 }
 
 export function Filters({ workspaceId, search, onChange }: FiltersProps) {

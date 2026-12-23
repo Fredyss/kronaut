@@ -164,11 +164,11 @@ export const stats_top_title = /** @type {(inputs: Stats_Top_TitleInputs) => Loc
 };
 
 export const stats_trend_gap = /** @type {(inputs: Stats_Trend_GapInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Something was published, but no network reported this number.`)
+	return /** @type {LocalizedString} */ (`Something was published, but there is no number for it: not read yet, or not reported by the network.`)
 };
 
 export const stats_trend_none = /** @type {(inputs: Stats_Trend_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No network reported this number in this period.`)
+	return /** @type {LocalizedString} */ (`There are no numbers for this period: not read yet, or not reported by the networks.`)
 };
 
 export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ (i) => {

@@ -168,11 +168,11 @@ export const stats_top_title = /** @type {(inputs: Stats_Top_TitleInputs) => Loc
 };
 
 export const stats_trend_gap = /** @type {(inputs: Stats_Trend_GapInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Niečo sa uverejnilo, no žiadna sieť toto číslo neuviedla.`)
+	return /** @type {LocalizedString} */ (`Niečo sa uverejnilo, no číslo chýba: ešte sa nenačítalo alebo ho sieť neuvádza.`)
 };
 
 export const stats_trend_none = /** @type {(inputs: Stats_Trend_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Toto číslo v danom období neuviedla žiadna sieť.`)
+	return /** @type {LocalizedString} */ (`Za toto obdobie čísla chýbajú: ešte sa nenačítali alebo ich siete neuvádzajú.`)
 };
 
 export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ (i) => {

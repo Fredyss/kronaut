@@ -485,7 +485,7 @@ export const stats_top_title = /** @type {((inputs?: Stats_Top_TitleInputs, opti
 /**
 * | output |
 * | --- |
-* | "Something was published, but no network reported this number." |
+* | "Something was published, but there is no number for it: not read yet, or not reported by the network." |
 *
 * @param {Stats_Trend_GapInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -500,7 +500,7 @@ export const stats_trend_gap = /** @type {((inputs?: Stats_Trend_GapInputs, opti
 /**
 * | output |
 * | --- |
-* | "No network reported this number in this period." |
+* | "There are no numbers for this period: not read yet, or not reported by the networks." |
 *
 * @param {Stats_Trend_NoneInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

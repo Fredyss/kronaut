@@ -168,11 +168,11 @@ export const stats_top_title = /** @type {(inputs: Stats_Top_TitleInputs) => Loc
 };
 
 export const stats_trend_gap = /** @type {(inputs: Stats_Trend_GapInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Něco se zveřejnilo, ale žádná síť toto číslo neuvedla.`)
+	return /** @type {LocalizedString} */ (`Něco se zveřejnilo, ale číslo chybí: ještě se nenačetlo, nebo ho síť neuvádí.`)
 };
 
 export const stats_trend_none = /** @type {(inputs: Stats_Trend_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Toto číslo v daném období neuvedla žádná síť.`)
+	return /** @type {LocalizedString} */ (`Za toto období čísla chybí: ještě se nenačetla, nebo je sítě neuvádějí.`)
 };
 
 export const stats_trend_note = /** @type {(inputs: Stats_Trend_NoteInputs) => LocalizedString} */ (i) => {

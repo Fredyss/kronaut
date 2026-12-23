@@ -31,17 +31,23 @@ interface SummaryQuery {
   readonly publishType?: string;
 }
 
-function summaryQuery(client: Client, workspaceId: string, query: SummaryQuery) {
+interface FilteredSummary {
+  readonly summary: Summary;
+  readonly filtered: boolean;
+}
+
+function summaryQuery(client: Client, workspaceId: string, query: SummaryQuery, filtered: boolean) {
   return queryOptions({
     queryKey: ['analytics-summary', workspaceId, query],
-    queryFn: async () => (await analyticsSummary({ client, path: { workspaceId }, query })).data,
+    queryFn: async (): Promise<FilteredSummary> => ({
+      summary: (await analyticsSummary({ client, path: { workspaceId }, query })).data,
+      filtered,
+    }),
   });
 }
 
-interface ReportProps {
-  readonly summary: Summary;
+interface ReportProps extends FilteredSummary {
   readonly workspaceId: string;
-  readonly filtered: boolean;
 }
 
 function Report({ summary, workspaceId, filtered }: ReportProps) {
@@ -98,7 +104,7 @@ export function AnalyticsPage() {
   };
   const allowed = workspace !== undefined && ANALYTICS_ROLES.has(workspace.role);
   const summary = useQuery({
-    ...summaryQuery(client, workspace?.id ?? '', query),
+    ...summaryQuery(client, workspace?.id ?? '', query, isFiltered(search)),
     enabled: allowed,
     placeholderData: keepPreviousData,
   });
@@ -131,12 +137,7 @@ export function AnalyticsPage() {
           </div>
         )}
       </header>
-      <Body
-        workspace={workspace}
-        allowed={allowed}
-        filtered={isFiltered(search)}
-        summary={summary}
-      />
+      <Body workspace={workspace} allowed={allowed} summary={summary} />
     </section>
   );
 }
@@ -144,15 +145,14 @@ export function AnalyticsPage() {
 interface BodyProps {
   readonly workspace: { readonly id: string } | undefined;
   readonly allowed: boolean;
-  readonly filtered: boolean;
   readonly summary: {
-    readonly data: Summary | undefined;
+    readonly data: FilteredSummary | undefined;
     readonly isError: boolean;
     readonly isPlaceholderData: boolean;
   };
 }
 
-function Body({ workspace, allowed, filtered, summary }: BodyProps) {
+function Body({ workspace, allowed, summary }: BodyProps) {
   if (workspace !== undefined && !allowed) {
     return <p className="text-muted-foreground">{text.stats_no_access()}</p>;
   }
@@ -172,7 +172,7 @@ function Body({ workspace, allowed, filtered, summary }: BodyProps) {
         aria-busy={stale}
         className={cn('flex flex-col gap-6 transition-opacity', stale && 'opacity-50')}
       >
-        <Report summary={summary.data} workspaceId={workspace.id} filtered={filtered} />
+        <Report {...summary.data} workspaceId={workspace.id} />
       </div>
     </>
   );
