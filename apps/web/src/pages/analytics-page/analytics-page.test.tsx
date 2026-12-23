@@ -137,6 +137,12 @@ it('says that the filters match nothing instead of that nothing was published', 
   expect(screen.getByRole('heading', { name: 'Channels' })).toBeTruthy();
 });
 
+async function rowsOf(section: string) {
+  const heading = await screen.findByRole('heading', { name: section });
+  const [, ...rows] = within(heading.closest('section') as HTMLElement).getAllByRole('row');
+  return rows.map((row) => row.textContent);
+}
+
 async function viewsBars() {
   const plot = await screen.findByRole('img', { name: 'Views' });
   return [...plot.querySelectorAll('path')].map((path) => ({
@@ -203,7 +209,8 @@ it('adds the handle to channels that share a name and a network', async () => {
     'Studio (studio) · Instagram',
     'Studio (studio.two) · Instagram',
   ]);
-  expect(await screen.findByRole('cell', { name: 'Studio (studio)' })).toBeTruthy();
+  expect(await rowsOf('Channels')).toEqual([expect.stringMatching(/^Studio \(studio\)Bluesky/)]);
+  expect(await rowsOf('Top posts')).toEqual([expect.stringMatching(/^HelloStudio \(studio\)/)]);
 });
 
 it('names a channel whose profile was purged after its network', async () => {
@@ -218,7 +225,8 @@ it('names a channel whose profile was purged after its network', async () => {
     .getAllByRole('option')
     .map((option) => option.textContent);
   expect(names).toEqual(['All channels', 'Bluesky', 'Studio · Instagram']);
-  expect(await screen.findByRole('cell', { name: 'Bluesky' })).toBeTruthy();
+  expect(await rowsOf('Channels')).toEqual([expect.stringMatching(/^BlueskyBluesky3/)]);
+  expect(await rowsOf('Top posts')).toEqual([expect.stringMatching(/^HelloBluesky/)]);
 });
 
 it('reads out the hovered day beside views and engagements', async () => {
