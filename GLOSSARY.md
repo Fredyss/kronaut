@@ -38,7 +38,21 @@
 
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
-**Agent-written content:** a post an agent wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it.
+**Agent:** an AI program outside Kronaut that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in. The assistant isn't an agent.
+
+**Agent-written content:** a post an agent or the assistant wrote or changed, and every copy of it. It always needs a person's approval, or a standing approval, before it's scheduled, even after a person rewrites it. A standing approval never covers the assistant's text.
+
+**Assistant:** Kronaut's own writing help for a person in the app. It only makes proposals: it never saves, schedules or approves. Avoid: agent, bot.
+
+**Brief:** what a person tells the assistant to write about, with the channels, images and number of posts they pick.
+
+**Proposal:** a new post, or a new text for one, that the assistant suggests. It becomes part of a post only when a person saves it. Avoid: draft (a draft is a saved post).
+
+**Assistant opt-in:** an owner's or admin's agreement that the assistant may send the listed kinds of a workspace's data to the named AI company. It ends when the company or the list changes. Avoid: consent (a person's agreement for one post on a network that asks for it).
+
+**AI company:** the company whose model the assistant uses. Avoid: vendor, provider (in the code, a provider is a social network).
+
+**Spending cap:** the most the assistant may cost the whole server in one month. Avoid: cap alone (a standing approval has a daily cap, which counts posts).
 
 **Tag:** an internal label with a name and a color, for finding and grouping posts. Tags are never published and aren't hashtags.
 

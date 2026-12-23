@@ -32,15 +32,11 @@ ADR-0099 fixes what the assistant may do. This PRD says how, and settles the six
 - Making images.
 - Chains: a proposal is one post without replies or a first comment.
 - A brand's tone, sample texts and layouts. That is brand style ([ADR-0105](../adr/0105-brand-style-and-ready-layouts.md)), which has its own build.
-- A key, a bill or a cap per workspace, and a second vendor.
+- A key, a bill or a cap per workspace, and a second AI company.
 
 ## Terms
 
-The [Glossary](../../GLOSSARY.md) gains these in slice 1:
-
-- **Assistant:** Kronaut's own writing help. It only proposes; a person saves.
-- **Brief:** what a person tells the assistant to write about, with the channels, images and number of posts they pick.
-- **Proposal:** a post the assistant suggests. It isn't a post until a person saves it.
+The [Glossary](../../GLOSSARY.md) defines assistant, brief, proposal, assistant opt-in, AI company and spending cap, and tells the assistant apart from an agent. In this spec "opt-in" and "cap" always mean those two.
 
 ## Behaviour
 
@@ -50,7 +46,7 @@ The assistant works in a workspace when all of these hold:
 
 1. The operator has set a model key, and a model is chosen: by the operator, or by the default in the code.
 2. An owner or admin has turned it on under Settings → Assistant.
-3. The company and the data list they said yes to are still the current ones.
+3. The AI company and the data list they agreed to are still the current ones. This agreement is the workspace's **opt-in**.
 
 The screen names the company (Anthropic), lists every kind of data under [What is sent](#what-is-sent), and says three things in plain words:
 
@@ -58,7 +54,7 @@ The screen names the company (Anthropic), lists every kind of data under [What i
 - The company may keep what it gets for a while, with a link to its own retention page. Kronaut states no number of days, because it differs per model and changes.
 - The operator of this Kronaut pays, and every proposal needs an approval.
 
-The code holds one constant for the company and one version number for the data list. A yes stores both. A change to either makes every older yes invalid, so the assistant is off there until an owner or admin confirms the new list. Another model of the same company changes nothing.
+The code holds one constant for the company and one version number for the data list. An opt-in stores both. A change to either makes every older opt-in invalid, so the assistant is off there until an owner or admin confirms the new list. Another model of the same company changes nothing.
 
 Without a key or a model, the settings page says that the operator has to set it, and nothing else in the app mentions the assistant. Turned off, members see no assistant button. Turning it off keeps saved drafts.
 
@@ -110,7 +106,7 @@ This is the data list that the settings screen shows. A change to it is a new ve
 | The text to rewrite | as it stands in the composer, unpublished drafts included, without invisible characters | 10,000 characters |
 | The brand | name, language, website, approved domains | one brand |
 | Channels | display name, network, text limits, signature | the chosen ones |
-| Free times | the next free queue times of the chosen channels | 30 |
+| Free times | the next free queue slots of the chosen channels | 30 |
 | Recent posts | published text, as [below](#which-recent-posts) | the newest 10, from the last 90 days, each cut at 1,500 characters |
 | Images | the picked ones, made smaller, without metadata | 4, longest side 1,024 px, only the first frame of an animated one |
 
@@ -139,7 +135,7 @@ Everything passes the asking member's read rights first: a restricted member's r
 - That lowers the chance that planted text works. It isn't the protection; having no tools is.
 - **Nothing invisible reaches the model.** From every text the server removes the characters that `contentWarnings` counts as hidden, and text-direction controls. Otherwise a planted order could be read by the model and not by the person.
 - Channels, images and times are numbered lists, and the model answers with numbers. An id or a link to the image is never sent.
-- The answer's JSON schema holds no data from the workspace, because the vendor caches schemas longer than prompts.
+- The answer's JSON schema holds no data from the workspace, because the AI company caches schemas longer than prompts.
 - No tools, no web search, no fallback to another model, no user id.
 - The prompt is at most 60,000 bytes of UTF-8. When it is longer, recent posts are left out, oldest first. When it is still longer, the answer is 422 `too_long`.
 
@@ -167,8 +163,8 @@ The operator pays, so the cap is in US dollars, per calendar month in UTC, for t
 **Before each call** the server works out the most it can cost:
 
 - the prompt's bytes, counted as one token each, which is more than any text really needs;
-- plus 4,000 tokens for the schema and the vendor's own additions;
-- plus 1,369 tokens per image, the vendor's formula for 1,024 × 1,024 px;
+- plus 4,000 tokens for the schema and the AI company's own additions;
+- plus 1,369 tokens per image, the AI company's formula for 1,024 × 1,024 px;
 - plus the full `max_tokens` of 12,000, which includes the model's thinking.
 
 In one transaction it then:
@@ -181,11 +177,11 @@ In one transaction it then:
 
 When any step fails, all of it is rolled back and no call is made.
 
-**After the call** the sum is corrected to what the vendor says it used. The correction goes to the month stored on the run, also when a new month has begun. When the vendor doesn't say, the full amount stays counted. If the vendor ever reports more than the reserved amount, the real number counts and an error is logged.
+**After the call** the sum is corrected to what the AI company says it used. The correction goes to the month stored on the run, also when a new month has begun. When the AI company doesn't say, the full amount stays counted. If the AI company ever reports more than the reserved amount, the real number counts and an error is logged.
 
 At the prices of 2026-12-23 the largest possible call reserves about $0.52 on Opus 5.6, $0.26 on Sonnet 5.6 and $0.01 on Haiku 5.5. So the cap may stop calls that much early.
 
-Prices stand in the code per allowed model, each with its source and date. A model without a price can't be configured. When the vendor raises a price, the sum is wrong until an update. That, and a restored backup that forgets later spending, is why the guide tells the operator to set a limit in the vendor's own console too.
+Prices stand in the code per allowed model, each with its source and date. A model without a price can't be configured. When the AI company raises a price, the sum is wrong until an update. That, and a restored backup that forgets later spending, is why the guide tells the operator to set a limit in the AI company's own console too.
 
 **Limits slow down how fast one person or workspace can spend.** All four limits are counted from `assistant_runs` and answer 429 `rate_limited`.
 
@@ -202,35 +198,35 @@ The asking routes check in this order. Each step ends the request when it fails:
 
 1. the body's schema;
 2. session, role, and the member's scope on every channel named;
-3. the workspace's yes;
+3. the workspace's opt-in;
 4. the key: a known one is answered from its run ([resend](#every-outcome-of-a-resend)), before any limit, so an answer already paid for is never refused for lack of money;
 5. brands, length, and that each image exists, is ready and may be read. No image is opened here;
 6. the limits and the cap.
 
 Only then are the images made smaller, within the 90 seconds. Decoding shares its two places with every upload on the instance, so a refused request must not reach it, and the images of a run that has ended leave the waiting line undecoded.
 
-A **run** is one call for one brand. It has the member's `Idempotency-Key`, and starts in the same transaction that reserves the money. The model is called outside any transaction.
+An **assistant run**, here just run, is one call to the model for one brand. It has the member's `Idempotency-Key`, and starts in the same transaction that reserves the money. The model is called outside any transaction.
 
 | Event | Run | Month's sum | Answer |
 | --- | --- | --- | --- |
 | The body doesn't fit its schema | none | unchanged | 400 `invalid_request` |
-| Not turned on, no key, or a stale yes | none | unchanged | 422 `assistant_off` at `workspace` |
+| Not turned on, no key, or a stale opt-in | none | unchanged | 422 `assistant_off` at `workspace` |
 | `brands_mixed`, `other_brand`, `too_long`, unknown channel or image | none | unchanged | 422 at that field; 403 for a channel out of scope, or images from a restricted member |
 | No room under the cap | none | unchanged | 422 `cap_reached` at `workspace` |
 | Over one of the four limits | none | unchanged | 429 `rate_limited` |
 | A usable answer | `done`, holds the answer | real cost | 200 `proposed` |
 | The model declines (`refusal`) | `failed` | real cost | 200 `failed`, `declined` |
 | Cut off (`max_tokens`) | `failed` | real cost | 200 `failed`, `unusable` |
-| The vendor couldn't hold the schema (`schema_enforcement_failed`), an unknown stop reason, or our check fails | `failed` | real cost | 200 `failed`, `unusable` |
-| Vendor answers 401 or 403 | `failed` | back to before | 200 `failed`, `not_working`; an error log for the operator |
-| Vendor answers 429, or 529 for overload | `failed` | back to before | 200 `failed`, `busy` |
-| Vendor answers another 4xx | `failed` | back to before | 200 `failed`, `not_working`; an error log |
-| Vendor answers another 5xx | `failed` | full amount stays | 200 `failed`, `busy` |
+| The AI company couldn't hold the schema (`schema_enforcement_failed`), an unknown stop reason, or our check fails | `failed` | real cost | 200 `failed`, `unusable` |
+| The AI company answers 401 or 403 | `failed` | back to before | 200 `failed`, `not_working`; an error log for the operator |
+| The AI company answers 429, or 529 for overload | `failed` | back to before | 200 `failed`, `busy` |
+| The AI company answers another 4xx | `failed` | back to before | 200 `failed`, `not_working`; an error log |
+| The AI company answers another 5xx | `failed` | full amount stays | 200 `failed`, `busy` |
 | An image can't be read or made smaller, or the 90 s pass before the call | `failed` | back to before | 200 `failed`, `image` for the first, `busy` for the second |
 | Provably nothing was sent: the name didn't resolve, or egress refused the first address | `failed` | back to before | 200 `failed`, `busy` |
 | Any other network error, an unreadable answer, an unexpected exception, or 90 s passed | `failed` | full amount stays | 200 `failed`, `busy` |
-| Our own database fails after the vendor answered | stays `running`; counts as `failed` after 10 minutes | full amount stays | 500 `internal` |
-| The assistant was turned off, or the member lost a right, during the call | as the vendor answered | as above | the error of that check |
+| Our own database fails after the AI company answered | stays `running`; counts as `failed` after 10 minutes | full amount stays | 500 `internal` |
+| The assistant was turned off, or the member lost a right, during the call | as the AI company answered | as above | the error of that check |
 | The person closes the page | goes on and ends as above | as above | nobody reads it |
 | The server stops during the call | stays `running`; counts as `failed` after 10 minutes | full amount stays | none |
 
@@ -249,7 +245,7 @@ The page makes one key per brand and brief. It sends the same key again only whe
 
 "Try again" after an answer that says `failed` is a new key, and a new cost. Steps 1 to 3 run for a resend too. So no answer is given out after the assistant was turned off, or to a member who lost their role or one of the channels.
 
-The same three checks run once more before a first answer goes out, because 90 seconds may have passed. They read the session, the membership, the scope and the workspace's yes from the database again; the values bound when the request began don't count. If one fails, the run still ends and its cost counts, and the page gets that check's error.
+The same three checks run once more before a first answer goes out, because 90 seconds may have passed. They read the session, the membership, the scope and the opt-in from the database again; the values bound when the request began don't count. If one fails, the run still ends and its cost counts, and the page gets that check's error.
 
 Two requests with one new key at the same moment: the second waits for the month's row, finds the first one's run there, and gets the row for `running`. The unique index backs this up.
 
@@ -294,26 +290,50 @@ Notes for the build:
 - Hashtags stand in the text, where the network expects them.
 - `suggestedAt` is one of the free times offered, or null.
 - MCP tools hide session-only fields already (`SESSION_ONLY_FIELD` in `actors/mcp/tool.ts`). That becomes a list with `consent` and `assistant`.
-- `DraftSpec` in `flow/posts/draft/create.ts` already separates authorizing from the columns it writes. The save sets the actor with `actAs` around the content writes only, and back to the member before anything else.
+- `DraftSpec` in `flow/posts/draft/create.ts` already separates authorizing from the columns it writes. `writeAsAssistant` sets the actor with `actAs` around the content writes only, and back to the member before anything else.
 - `origin` stays `ui`.
-- The server part is a feature in `actors/assistant`. Its imports from other features are declared in `tools/lint/feature-imports.json`.
+- Imports between features are declared in `tools/lint/feature-imports.json`; [Modules](#modules) says which ones exist.
 
 **Configuration**, read like the SMTP settings:
 
 | Name | Meaning |
 | --- | --- |
-| `KRONAUT_AI_API_KEY`, or `KRONAUT_AI_API_KEY_FILE` | the vendor's key. Unset or an empty file: no assistant |
+| `KRONAUT_AI_API_KEY`, or `KRONAUT_AI_API_KEY_FILE` | the AI company's key. Unset or an empty file: no assistant |
 | `KRONAUT_AI_MODEL` | one of the models with a price in the code. The default comes from the [comparison](#the-model-comparison) |
 | `KRONAUT_AI_MONTHLY_CAP_USD` | whole dollars; unset means no cap; 0 stops every call |
 
 A wrong model or cap stops the start with a clear message. A key without any model starts, logs a warning, and counts as not configured; that can happen only until the comparison sets a default. The compose file gets an `ai_api_key` secret, created empty by `init-secrets.sh`. Settings → System shows instance admins the model, the month's sum and the cap.
 
+## Modules
+
+Each module below hides one hard thing behind a small interface. The names are the build's to change; what each one hides and where it sits isn't.
+
+| Module | Interface | What it hides |
+| --- | --- | --- |
+| `actors/assistant/` | `ask(member, question)` → an answer. A question is a brief or a rewrite, so both routes are thin | the order of checks, the second check of rights, and when images are opened |
+| ... `material` | `gather(member, question)` → material | which data may go out: scope, brand, deleted posts, invisible characters, length |
+| ... `runs` | `begin(member, key, most)` → started, replayed or refused; `end(run, result)` | keys, limits, the month's row and the cap, with their locks. Nothing else knows that the sum sits in `rate_buckets`, so it can move to a table of its own later |
+| ... `model` | `ask(prompt, signal)` → a result, and what it cost: a number, nothing, or unknown; `most(prompt)` → the largest cost | the SDK, the AI company's stop reasons and errors, and the prices |
+| `flow/posts/draft/` | `writeAsAssistant(member, write)` | the assistant's grant, and changing the actor to it and back. A caller can't forget to change back |
+| `packages/compose` | `unknownReferences(texts, known)` → links and contacts | parsing and comparing whole addresses, next to `contentWarnings`, with which it shares the host rules |
+
+- **`material` is the only door for data.** No other file of the feature reads workspace data for the model, and the type it returns has one field per line of the [data list](#what-is-sent). The settings screen, the version number and that type stand in one file, so a new kind of data can't be added without the list in view.
+- **`model` is the one real seam,** with two adapters: the AI company's and a fake. The rows of the outcome table about what the AI company answers belong to the first and are tested on it with a fake `fetch` and recorded answers. Everything else is tested through the routes with the fake model, which records the prompt it got. One test runs both together. A second AI company would be a third adapter.
+- **No other new seams.** The database is the real one in tests, as everywhere here.
+
+**Where they sit** follows the tiers of [Scheduling flow](../architecture/14-scheduling-flow.md) and [Web structure](../architecture/15-web-structure.md), which rules out some easy ways:
+
+- The save runs in `flow/posts`, which can't import `actors/assistant`. So finding or making the grant sits beside the other grants, in `identity/auth/grants/`.
+- `actors/media` is in the same tier as the assistant, so the assistant can't import it. `api-routes.ts` passes in a function that reads an image, as it does with previews for review links.
+- `reencodeImage` in `packages/media` learns three things: a largest side, first frame only, and a signal that takes a waiting job out of the line.
+- **Web:** `records/assistant` holds the status, the asking and the warnings, because the brief, the composer and the settings page all need them. `actions/assistant` holds the brief and its proposals. The composer takes a proposal as one more way to open, and keeps the `assistant` flag to itself.
+
 ## Permissions and security
 
 - **The key** lives in the API process like the SMTP password, and is never logged, returned or stored in the database. SEC-01 gets a canary for it.
-- **Prompts and answers are never logged**, also not in an error. The SDK's own log is off. A log line holds the run's id, model, token counts, outcome and duration. SEC-01 covers it with a canary in the brief, a draft and the answer, also when the vendor's error repeats the prompt and when the answer is broken JSON. Only the error's kind and status are logged, never the error itself.
+- **Prompts and answers are never logged**, also not in an error. The SDK's own log is off. A log line holds the run's id, model, token counts, outcome and duration. SEC-01 covers it with a canary in the brief, a draft and the answer, also when the AI company's error repeats the prompt and when the answer is broken JSON. Only the error's kind and status are logged, never the error itself.
 - **Egress:** the SDK gets its `fetch` from `packages/egress`, with `api.anthropic.com` as the only allowed host. The code sets the address and the key itself, and sets the SDK's other credential to none, so an environment variable meant for the SDK can't redirect the call or add a second key. No redirect is followed (`maxRedirects: 0`), and an answer over 1 MiB is dropped as unreadable.
-- **A planted instruction** can at worst put bad text in front of a person. INJ-01 runs its corpus through recent posts, a text to rewrite, a channel name, a signature, the brand's name and website, and text in an image. The fake vendor obeys every planted order, so the test shows what Kronaut stops, not how well a model resists. It includes an order in invisible characters, which must not reach the vendor.
+- **A planted instruction** can at worst put bad text in front of a person. INJ-01 runs its corpus through recent posts, a text to rewrite, a channel name, a signature, the brand's name and website, and text in an image. The fake model obeys every planted order, so the test shows what Kronaut stops, not how well a model resists. It includes an order in invisible characters, which must not reach the AI company.
 - **Audit:** `assistant.enabled` and `assistant.disabled` with company and version; `assistant.asked` with the run's id, brand and number of channels, never text. A save with the flag writes `assistant.saved` with the member as actor and the post, its version and the grant's id. Audit rows take their actor from the request, so the other events of a save name the member too; the post itself names the grant. Making the grant writes no event of its own.
 - **Leaving:** when a member leaves, their grant can do nothing, since every save checks the member first. Their drafts stay.
 - **Plans:** ADR-0019's check for AI has no code yet (#359). When that module comes, its check goes in front of the cap in the two asking routes. Self-hosted stays unlimited.
@@ -350,7 +370,7 @@ This needs an Anthropic API key and real briefs from Frederik. It blocks no slic
 
 The result, with no client text in it, goes into the PR that sets the default. Briefs and answers stay out of the repo.
 
-Opus 5.6 needs 30 days of retention at the vendor (checked 2026-12-23). That belongs in the choice.
+Opus 5.6 needs 30 days of retention at the AI company (checked 2026-12-23). That belongs in the choice.
 
 ## Slices
 
@@ -358,19 +378,19 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 
 **Slice 1: turning it on.** Migration, configuration, `GET` and `PUT /assistant`, the settings page. Done when:
 
-1. Without a key, without a model, or without a yes, `on` is false. A restricted editor sees the same `on` as others, and a viewer gets `mayAsk: false`. Only an owner or admin can say yes, and never an API key.
-2. After a change of the company or the data version in a test, a workspace with an old yes is off until someone confirms again. A change of the model keeps it on.
+1. Without a key, without a model, or without an opt-in, `on` is false. A restricted editor sees the same `on` as others, and a viewer gets `mayAsk: false`. Only an owner or admin can opt in, and never an API key.
+2. After a change of the company or the data version in a test, a workspace with an old opt-in is off until someone confirms again. A change of the model keeps it on.
 3. The database refuses a token, a standing approval and any scope beyond `posts:draft` for an `internal_ai` grant.
 4. The page lists exactly the kinds in the code's data list, in all three languages.
 
-**Slice 2: asking.** The two asking routes, the prompt, the vendor client, the cap, runs and their clean-up. Done when:
+**Slice 2: asking.** The two asking routes, the prompt, the model client, the cap, runs and their clean-up. Done when:
 
-1. Every row of both outcome tables behaves as written, with a fake vendor behind the egress client.
+1. Every row of both outcome tables behaves as written, tested where [Modules](#modules) says.
 2. Twenty requests at once, from ten members in two workspaces, under a cap with room for three, make exactly three calls, and the other 17 answer `cap_reached`. The same holds when they are the first of the month. A cap below one reservation lets none through. One member's fourth call at once is refused with plenty of room.
-3. No request to the fake vendor holds data of two brands, of another workspace, or anything a restricted member can't read. The test plants a canary in each kind of data, also in a post of a channel that later moved to another brand or out of every brand, in a post that went to two brands, in one that also went to a channel the member can't see, and in a deleted one.
+3. No request to the fake model holds data of two brands, of another workspace, or anything a restricted member can't read. The test plants a canary in each kind of data, also in a post of a channel that later moved to another brand or out of every brand, in a post that went to two brands, in one that also went to a channel the member can't see, and in a deleted one.
 4. An API key and an OAuth grant with `ai:generate` are refused on every assistant route.
 5. The INJ-01 corpus and SEC-01 pass as described above.
-6. A lost connection, a stopped server and a late vendor answer never lower the month's sum. A call that ends in the next month corrects the month it started in.
+6. A lost connection, a stopped server and a late answer never lower the month's sum. A call that ends in the next month corrects the month it started in.
 7. A resend gets its answer with the cap full, and none after the member lost a channel.
 8. A member removed during a call gets no answer.
 9. A request refused by a limit or the cap opens no image.
@@ -401,17 +421,17 @@ Migrations, secrets, a new package and the Security chapter are closed to factor
 ## Rollout
 
 - **Order:** the roadmap put the assistant after the live proof (#348). On 2026-12-23 Frederik asked for all goals to be built now, so the slices don't wait for it.
-- Off by default, so an upgrade changes nothing until the operator sets a key and an owner says yes.
-- **Docs, with the slice that makes them true:** [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Frontend](../architecture/08-frontend.md), [Operations](../architecture/11-operations.md), [Self-hosting](../guides/self-hosting.md) with how to get a key and set a limit at the vendor, [Security tests](../reference/security-tests.md), and the vendor's facts with source and date in [Provider facts](../reference/provider-facts.md).
+- Off by default, so an upgrade changes nothing until the operator sets a key and an owner or admin opts in.
+- **Docs, with the slice that makes them true:** [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Frontend](../architecture/08-frontend.md), [Operations](../architecture/11-operations.md), [Self-hosting](../guides/self-hosting.md) with how to get a key and set a limit at the AI company, [Security tests](../reference/security-tests.md), the tier tables of [Scheduling flow](../architecture/14-scheduling-flow.md) and [Web structure](../architecture/15-web-structure.md), and the AI company's facts with source and date in [Provider facts](../reference/provider-facts.md).
 - **Going back to an older version** is safe: it ignores the new tables. Saved posts stay agent-written.
 
 ## Testing
 
-- **Database tests** through the routes, with a fake vendor that can answer, refuse, stall and hang up.
+- **Database tests** through the routes, with a fake model that can answer, refuse, stall and hang up.
 - **Recorded answers:** once a key exists, one real answer of each stop reason we can cause is saved as a fixture with its date, without client data.
 - **Unit tests** for the largest cost, for which links and contacts count as unknown, and for building the prompt at its limit.
-- **Playwright:** one brief to a saved draft, with the fake vendor.
-- CI never calls the real vendor.
+- **Playwright:** one brief to a saved draft, with the fake model.
+- CI never calls the real model.
 
 ## Technology
 
@@ -440,13 +460,15 @@ A prompt here stays under 100,000 tokens, so Haiku's higher price for longer pro
 | --- | --- |
 | One request per brand, sent by the page | Each has its own cost, failure and retry. One request for all would need its own rules for half an answer |
 | The answer comes in the same request, not through a job | A person waits for it. A job would take a slot from publishing and store the brief in the queue |
-| The largest cost is reserved from bytes, not from the vendor's token count | Counting is a second call that also sends the data, and gives an estimate |
+| The largest cost is reserved from bytes, not from the AI company's token count | Counting is a second call that also sends the data, and gives an estimate |
 | Money that may have been spent counts as spent | The cap protects the bill. Counting too much costs a few cents, too little breaks the promise |
 | A failed call answers 200 with a reason | The run ended and can be replayed. It needs no new API error codes |
 | Only `posts:draft` on the grant, held by a CHECK | ADR-0099 forbids the rest, and code alone could change that by accident |
 | The page sets the `assistant` flag | The server can't recognise edited text. Someone who avoids the flag could also copy by hand, which ADR-0099 accepts |
 | Daily limits per member and workspace, not a budget per workspace | With a cap well above one member's day, a stolen account drains the month slowly enough for the operator to notice and act. A budget per workspace needs its own settings, and nobody has asked |
 | A 90-second limit | Common proxies cut a request at about 100 seconds |
+| The month's sum sits in `rate_buckets` | Its columns mean something else there: elsewhere `tokens` is what is left, here it is what was spent. A table of its own reads better but needs a change to ADR-0056. One module hides it, so moving it later changes one file and a migration |
+| No new ADR | Each choice here that is hard to undo and had a real alternative is already in ADR-0099: no tools, the grant, the opt-in, one call per brand, one key and cap. The rest can be changed later without breaking anyone |
 | No TASK files | As in PRD-008 and PRD-009: nearly every slice touches closed paths |
 
 ## Open questions
