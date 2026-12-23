@@ -11,14 +11,14 @@
 
 **1. "Send again" keeps working until signed publishing exists.**
 
-- Until [ADR-0096](0096-signed-publishing.md) enforces sign-offs, the broker accepts the app's request to repeat a send whose outcome is unknown. The request comes from "Send again" with its duplicate warning confirmed, as today.
+- Until [ADR-0096](0096-signed-publishing.md) enforces sign-offs, the broker accepts the app's request to repeat a send whose outcome is unknown. The request comes from scheduling the destination again with the duplicate warning confirmed, which today only "Send again" asks for.
 - The request names the one send it repeats. It works once, and only when that send is no longer running in the broker.
 - Nothing else repeats such a send: no retry, no worker, no restart and no reaper. For those, ADR-0095's sentence holds as written.
 - This ends when ADR-0096 enforces sign-offs. From then on a repeat needs a new sign-off, as that ADR says.
 
 **2. Authenticator secrets get a global table of their own, `user_totp_seeds`.**
 
-- The broker role alone reads and writes it, one person's rows at a time. The app has no access to it. The owner-run `second_factor_clear` deletes from it.
+- The broker role alone reads and writes it, one person's rows at a time. The app has no access to it. Two owner functions delete from it: `second_factor_clear`, and `purge_instance_retention` for seeds older than a day that no person uses.
 - `users` keeps only the id of the seed in use. The app writes that id in the same transaction as the rest of a factor change, and passes it when it asks for a code to be checked. The broker never reads it from `users`.
 
 **3. The broker's role, `kronaut_broker`, gets only these global tables:**
