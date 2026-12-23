@@ -199,7 +199,9 @@ export function ItemCounters({
     targets.flatMap(targetFor).filter((t) => t.shown && JSON.stringify(t.item) === same),
     list,
   );
-  return entries.length === 0 ? null : <Usage entries={entries} format={format} list={list} />;
+  return entries.length === 0 ? null : (
+    <Usage item={item} entries={entries} format={format} list={list} />
+  );
 }
 
 export default function TextLimits({ targets, issuesId, note, onIssuesChange }: TextLimitsProps) {
@@ -235,7 +237,12 @@ export default function TextLimits({ targets, issuesId, note, onIssuesChange }: 
   if (entries.length === 0 && note === null) return null;
   return (
     <div className="flex flex-col gap-2">
-      <Usage entries={entries.filter((entry) => entry.item === null)} format={format} list={list} />
+      <Usage
+        item={null}
+        entries={entries.filter((entry) => entry.item === null)}
+        format={format}
+        list={list}
+      />
       <PostCostNote targets={targets} />
       <DuplicateTextNote targets={targets} />
       <div id={issuesId} role="status">

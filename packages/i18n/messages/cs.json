@@ -257,6 +257,8 @@
   "compose_duplicate_text": "Kanály {channels} by zveřejnily stejný text. Síť {network} zakazuje stejné příspěvky na více účtech, proto text pro každý kanál obměňte.",
   "compose_preview_title": "Náhled",
   "compose_limit_near": "Text se blíží limitu pro {channels}.",
+  "compose_reply_near": "Odpověď {position} se blíží limitu pro {channels}.",
+  "compose_comment_near": "První komentář se blíží limitu pro {channels}.",
   "compose_limit_too_long": "Pro {channel} je text příliš dlouhý ({count}/{max})",
   "compose_limit_forbidden": "Pro {channel} text nesmí obsahovat {chars}",
   "compose_limit_too_many_links": [

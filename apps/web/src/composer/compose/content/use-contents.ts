@@ -82,7 +82,7 @@ export function useContents(
   if (shown !== active) setActive(shown);
   const target = shown !== null && contents.customized.has(shown) ? shown : null;
   const content = contentOf(contents, target) ?? contents.base;
-  const copies = useSeenBases(contents);
+  const copies = useSeenBases(contents, mediaFor);
   const edit: Edit = (change) => {
     if (target !== null) copies.see(target);
     setContents((current) => editContent(current, target, change));
@@ -110,7 +110,7 @@ export function useContents(
     },
     reset: (channelId: string) => setContents((current) => reset(current, channelId)),
     media,
-    behind: tabs.filter((channel) => copies.behind(channel.id)),
+    behind: tabs.filter(copies.behind),
     items: itemsState(content, edit, support),
     videos: videos.entries,
     mediaFor,

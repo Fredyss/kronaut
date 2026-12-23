@@ -16,6 +16,7 @@ const CHANNELS = [
   channel('acct_bsky', 'bluesky', 'Ada on Bluesky'),
   channel('acct_ig', 'instagram', 'Ada on Instagram'),
   channel('acct_masto', 'mastodon', 'Ada on Mastodon'),
+  channel('acct_li', 'linkedin', 'Ada on LinkedIn'),
 ];
 const POST_ID = 'post_01jbcdefghjkmnpqrstvwxyz01';
 const UNCHANGED = "This change doesn't reach Ada on Bluesky. Customized content stays as it is.";
@@ -104,6 +105,21 @@ describe('a customized copy and the shared content', () => {
     expect(screen.queryByText(UNCHANGED)).toBeNull();
     await write('More', 'Reply 1');
     expect(screen.getByText(UNCHANGED)).toBeDefined();
+  });
+
+  it('leaves out a channel that takes no replies when only a reply changed', async () => {
+    await customized();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ada on LinkedIn/ }));
+    tab(/Ada on LinkedIn/);
+    fireEvent.click(screen.getByRole('button', { name: 'Customize for Ada on LinkedIn' }));
+    tab(/All channels/);
+    fireEvent.click(screen.getByRole('button', { name: 'Add reply' }));
+    await write('More', 'Reply 1');
+    expect(screen.getByText(UNCHANGED)).toBeDefined();
+    await write('Hello again');
+    expect(
+      screen.getByText(/^This change doesn't reach Ada on Bluesky and Ada on LinkedIn/),
+    ).toBeDefined();
   });
 
   it('forgets a channel that is no longer picked', async () => {

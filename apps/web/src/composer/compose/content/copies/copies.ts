@@ -1,28 +1,42 @@
 import { useState } from 'react';
+import type { Channel } from '../../../../records/channels/queries.ts';
 import { docText, isBlank } from '../../../../records/posts/doc.ts';
+import type { MediaFacts } from '../choice.ts';
 import { type Content, type Contents, effective } from '../contents.ts';
+import { itemDocs, type PostTypeRules, postTypeFor, takesItem } from '../items.ts';
 
-function fingerprint({ doc, images, video, replies, comment }: Content): string {
+function fingerprint(content: Content, postType: PostTypeRules | undefined): string {
+  const { doc, images, video } = content;
+  const items = itemDocs(content)
+    .filter(({ item }) => postType === undefined || takesItem(postType, item))
+    .filter((entry) => !isBlank(entry.doc))
+    .map((entry) => [entry.item.kind, docText(entry.doc)]);
   return JSON.stringify([
     docText(doc),
     images.map(({ id, altText }) => [id, altText]),
     video === null ? null : [video.id, video.altText],
-    replies.filter(({ doc: reply }) => !isBlank(reply)).map((reply) => docText(reply.doc)),
-    comment === null || isBlank(comment.doc) ? null : docText(comment.doc),
+    items,
   ]);
 }
 
-type SeenBases = ReadonlyMap<string, Content>;
-
-function isBehind(contents: Contents, channelId: string, seen: Content): boolean {
-  if (!contents.customized.has(channelId)) return false;
-  const base = fingerprint(contents.base);
-  return base !== fingerprint(seen) && base !== fingerprint(effective(contents, channelId));
+interface Copy {
+  readonly channelId: string;
+  readonly seen: Content;
+  readonly postType: PostTypeRules | undefined;
 }
 
-export function useSeenBases(contents: Contents) {
+export function isBehind(contents: Contents, { channelId, seen, postType }: Copy): boolean {
+  if (!contents.customized.has(channelId)) return false;
+  const base = fingerprint(contents.base, postType);
+  return (
+    base !== fingerprint(seen, postType) &&
+    base !== fingerprint(effective(contents, channelId), postType)
+  );
+}
+
+export function useSeenBases(contents: Contents, mediaFor: (channelId: string) => MediaFacts) {
   const [start] = useState(contents.base);
-  const [seen, setSeen] = useState<SeenBases>(new Map());
+  const [seen, setSeen] = useState<ReadonlyMap<string, Content>>(new Map());
   return {
     see: (channelId: string) =>
       setSeen((current) =>
@@ -30,6 +44,11 @@ export function useSeenBases(contents: Contents) {
           ? current
           : new Map(current).set(channelId, contents.base),
       ),
-    behind: (channelId: string) => isBehind(contents, channelId, seen.get(channelId) ?? start),
+    behind: (channel: Channel) =>
+      isBehind(contents, {
+        channelId: channel.id,
+        seen: seen.get(channel.id) ?? start,
+        postType: postTypeFor(channel, mediaFor(channel.id)),
+      }),
   };
 }

@@ -12,9 +12,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const LINKEDIN = channel('acct_li', 'linkedin', 'Ada on LinkedIn');
 const CHANNELS = [
   channel('acct_bsky', 'bluesky', 'Ada on Bluesky'),
   channel('acct_masto', 'mastodon', 'Ada on Mastodon'),
+  {
+    ...LINKEDIN,
+    postTypes: LINKEDIN.postTypes.map((type) => ({
+      ...type,
+      comment: { text: [{ counting: 'graphemes', max: 100 }] },
+    })),
+  },
 ];
 
 async function start(length: number) {
@@ -55,11 +63,21 @@ describe('near the text limit', () => {
     expect(warning()).toBeUndefined();
   });
 
-  it('warns under a reply that is close to the limit', async () => {
+  it('names the reply or the comment that is close to the limit', async () => {
     await start(5);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Ada on LinkedIn/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add reply' }));
-    await type('Reply 1', 280);
-    const line = await screen.findByText('Close to the text limit for Bluesky.');
-    expect(line.closest('li')?.textContent).toContain('Reply 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Add reply' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add first comment' }));
+    await type('Reply 1', 5);
+    await type('Reply 2', 280);
+    await type('First comment', 95);
+    const reply = await screen.findByText('Reply 2 is close to the text limit for Bluesky.');
+    expect(reply.closest('li')?.textContent).toContain('Remove');
+    expect(
+      screen.getByText('The first comment is close to the text limit for LinkedIn.'),
+    ).toBeDefined();
+    expect(screen.queryByText(/^Reply 1 is close/)).toBeNull();
+    expect(warning()).toBeUndefined();
   });
 });
