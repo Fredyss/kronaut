@@ -58,6 +58,7 @@ const EndpointSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
+const UpdatedEndpointSchema = EndpointSchema.omit({ url: true });
 const EndpointWithSecretSchema = EndpointSchema.extend({ secret: z.string() });
 
 const RULES = `Owners and admins only, signed in; never an API key. The URL is an \`https\` link of up to ${URL_MAX} characters on port 443, with a host name and no credentials (422 url_invalid); every resolved address must be public when it is sent to. The description has at most ${DESCRIPTION_MAX} characters (422 description_invalid).`;
@@ -111,10 +112,10 @@ const updateRoute = defineRoute({
     description: z.string().nullable().optional(),
     enabled: z.boolean().optional(),
   }),
-  response: EndpointSchema,
+  response: UpdatedEndpointSchema,
   idempotency: true,
   summary: 'Change, disable or enable a webhook endpoint',
-  description: `Disabling stops new deliveries, and the endpoint's waiting ones end as dead. Enabling clears the failure count. An endpoint that has failed every delivery for ${DISABLE_AFTER_DAYS} days is disabled with reason \`failing\`. ${RULES}`,
+  description: `Disabling stops new deliveries, and the endpoint's waiting ones end as dead. Enabling clears the failure count. An endpoint that has failed every delivery for ${DISABLE_AFTER_DAYS} days is disabled with reason \`failing\`. The response leaves out the URL, which can carry a token, because it is kept for replays; \`webhooks.list\` returns it. ${RULES}`,
   tags: ['webhooks'],
 });
 
@@ -223,7 +224,7 @@ export function webhookRoutes({ keyring }: { readonly keyring: Keyring }): Bound
         description: optional(body.description, endpointDescription),
         enabled: body.enabled,
       });
-      return { body: bodyOf(ctx, row) };
+      return { body: UpdatedEndpointSchema.parse(endpointDto(row, ctx.now)) };
     }),
     bindRoute(rotateRoute, async ({ params }, ctx) => {
       const actor = actorOf(keyring, ctx, params.workspaceId);
