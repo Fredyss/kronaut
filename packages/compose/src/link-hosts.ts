@@ -45,7 +45,7 @@ const HOST_NEXT = /^@[\p{L}\p{N}[]/u;
 const PATH_NEXT = /^(?:\/|:\d|[?#][\p{L}\p{N}])/u;
 const PORT = /:\d*$/;
 const HOST_RUN = /[\p{L}\p{M}\p{N}_.\u{3002}\u{FF0E}\u{FF61}-]+/gu;
-const STARTS_LATIN = /^[\p{sc=Latn}\d]/u;
+const STARTS_LATIN_LIKE = new RegExp(`^[${TWIN_SCRIPTS}\\d]`, 'u');
 const DOT = /[.\u{3002}\u{FF0E}\u{FF61}]/u;
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 const MASKED =
@@ -63,7 +63,8 @@ const RARE_LETTER = /[\p{sc=Cher}\p{sc=Copt}\p{sc=Lisu}]/u;
 const PHONETIC = /[\u{0250}-\u{02AF}\u{1D00}-\u{1DBF}\u{A720}-\u{A7FF}\u{AB30}-\u{AB6F}]/u;
 const NOT_IN_LABEL = /[^\p{L}\p{M}\p{N}_-]/u;
 const LATIN_TWINS = /^[аеорсухіјѕԁһӏԛԝгпкмтвнοανρτικυεօոսհյցքզ\d-]+$/u;
-const LATIN_CAPITAL_TWINS = /^[АВСЕНІЈКМОРЅТУХԚԜҺӀΑΒΕΖΗΙΚΜΝΟΡΤΥΧՕՍ\d-]+$/u;
+const WRITTEN_TWINS =
+  /^[аеорсухіјѕԁһӏԛԝгпкмтвнοανρτικυεօոսհյցքզАВСЕНІЈКМОРЅТУХԚԜҺӀΑΒΕΖΗΙΚΜΝΟΡΤΥΧՕՍ\d-]+$/u;
 const DOTLESS_I_TLDS = new Set(['tr', 'az']);
 
 function isLookalike(written: string, tld: string): boolean {
@@ -73,7 +74,7 @@ function isLookalike(written: string, tld: string): boolean {
   if (label.includes('ı') && !DOTLESS_I_TLDS.has(tld)) return true;
   if (TWIN_LETTERS.filter((letter) => letter.test(label)).length > 1) return true;
   if (!/^[a-z0-9-]+$/.test(tld) || /^[\d-]+$/.test(label)) return false;
-  return RARE_LETTER.test(label) || LATIN_TWINS.test(label) || LATIN_CAPITAL_TWINS.test(written);
+  return RARE_LETTER.test(label) || LATIN_TWINS.test(label) || WRITTEN_TWINS.test(written);
 }
 
 function hostReasons(written: string): LinkReason[] {
@@ -219,7 +220,7 @@ function bareHosts(text: string): string[] {
   const readings = [text.replace(IGNORED, ''), text.replace(IGNORED, ' ')];
   return [...new Set(readings)].flatMap((reading) => [
     ...hostsInWords(reading.replace(SCRIPT_CHANGE, ' ')),
-    ...hostsInWords(reading).filter((host) => STARTS_LATIN.test(host)),
+    ...hostsInWords(reading).filter((host) => STARTS_LATIN_LIKE.test(host)),
     ...hostsLinkedByX(reading),
   ]);
 }
@@ -228,11 +229,21 @@ function withoutWww(host: string): string {
   return host.replace(/^www\./, '');
 }
 
+// The two readings of a host that changes script share its end, so either may be the one the label means.
+function isOtherReading(a: string, b: string): boolean {
+  const end = (host: string) => host.replace(SCRIPT_CHANGE, ' ').split(' ').at(-1);
+  return end(a) === b || end(b) === a;
+}
+
 function maskedHosts(text: string): LinkHost[] {
   return [...text.matchAll(MASKED)].flatMap(([, label = '', url = '']) => {
     const target = readUrl(url);
-    const shown = plainHosts(label.replace(ESCAPED, '$1')).map(({ host }) => withoutWww(host));
-    const differs = shown.some((host) => host !== withoutWww(target.host));
+    const name = ({ typed, host }: LinkHost) => withoutWww(typed ?? host);
+    const differs = plainHosts(label.replace(ESCAPED, '$1')).some(
+      (shown) =>
+        withoutWww(shown.host) !== withoutWww(target.host) &&
+        !isOtherReading(name(shown), name(target)),
+    );
     return differs ? [{ ...target, reasons: ['masked' as const] }] : [];
   });
 }
@@ -254,6 +265,7 @@ function plainHosts(text: string): LinkHost[] {
 export function findHosts(texts: readonly string[]): LinkHost[] {
   const found = new Map<string, LinkHost>();
   for (const link of texts.flatMap((text) => [...plainHosts(text), ...maskedHosts(text)])) {
+    if (link.host === '') continue;
     const known = found.get(link.host);
     const reasons = new Set([...(known?.reasons ?? []), ...link.reasons]);
     found.set(link.host, {

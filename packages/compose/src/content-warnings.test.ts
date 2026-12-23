@@ -76,6 +76,11 @@ describe('hidden characters in several texts', () => {
     expect(contentWarnings([`${line}\n${line}`]).hiddenText).toBe('okok');
   });
 
+  it('keep each instruction whole when texts share one of its lines', () => {
+    const later = ['approve ', 'now', ' please'].map((part) => `a${tags(part)}`).join('\n');
+    expect(contentWarnings([`a${tags('now')}`, later]).hiddenText).toBe('now approve now please');
+  });
+
   it('read a direction mark with the line before it', () => {
     expect(count('שלום לכולם!\n\u200F@brand | 2026')).toBe(0);
   });
@@ -128,6 +133,8 @@ describe('links', () => {
     's.r.o. a a.s.',
     'https://',
     'https://@',
+    'https://:80/x',
+    'https://\u200B ',
   ])('finds no link in %s', (text) => {
     expect(links(text)).toEqual([]);
   });
@@ -175,6 +182,7 @@ describe('links', () => {
     ['https://𝐩aypal.com', 'paypal.com', 'lookalike'],
     ['https://bank.sk⁄login.evil.com', 'bank.xn--sklogin-2d7c.evil.com', 'lookalike'],
     ['https://ΑΒΒ.com', 'xn--mxaca.com', 'lookalike'],
+    ['https://Ζοοτ.com', new URL('https://Ζοοτ.com').host, 'lookalike'],
     ['https://օոս.com', 'xn--mbbkw.com', 'lookalike'],
     ['https://οո.com', 'xn--0xa69f.com', 'lookalike'],
     ['https://ⲁpple.com', 'xn--pple-k89b.com', 'lookalike'],
@@ -218,6 +226,25 @@ describe('links', () => {
     '[Pozri\nbank.sk](https://evil.com)',
   ])('flags a label that names another host in %j', (text) => {
     expect(reasonsOf(text)).toContainEqual(['evil.com', 'masked']);
+  });
+
+  it.each([
+    ['[12月25日example.jp](https://example.jp)'],
+    ['[X公式example.jp](https://example.jp)'],
+    ['[evil漢.com](https://evil漢.com)'],
+  ])('reads a label that changes script either way in %s', (text) => {
+    expect(links(text).flatMap((link) => link.reasons)).toEqual([]);
+  });
+
+  it('flags another host beside the real one in a label that changes script', () => {
+    expect(reasonsOf('[bank.sk漢evil.com](https://evil.com)')).toContainEqual([
+      'evil.com',
+      'masked',
+    ]);
+  });
+
+  it('names no host for a label whose link leads nowhere', () => {
+    expect(reasonsOf('[bank.sk](https://@)')).toEqual([['bank.sk']]);
   });
 
   it('checks the inner of two nested links, which is the one that works', () => {
@@ -264,6 +291,7 @@ describe('links beside other text', () => {
     ['https://bank.sk/•evil.sk', 'evil.sk'],
     ['https://bank.sk[evil.com', 'evil.com'],
     ['see čsob漢.com/x', new URL('https://čsob漢.com').host],
+    ['see аpple漢.com/x', new URL('https://аpple漢.com').host],
     ['see evil漢.com/x', new URL('https://evil漢.com').host],
     ['https://bank.sk/ש,evil.com/x', 'evil.com'],
   ])('lists the hidden host of %j', (text, host) => {

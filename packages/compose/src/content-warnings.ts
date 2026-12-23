@@ -60,23 +60,23 @@ function hiddenIn(texts: readonly string[]): string[] {
 }
 
 // Tag characters mirror ASCII, so an instruction written in them can be shown to the approver.
-function decodeTags(hidden: readonly string[]): string | null {
-  const decoded = hidden
+function decodeTags(text: string): string {
+  const decoded = (withoutLegitimate(text).match(HIDDEN) ?? [])
     .map((char) => (char.codePointAt(0) ?? 0) - TAG_BASE)
     .filter((code) => code >= 0x20 && code <= 0x7e)
     .map((code) => String.fromCodePoint(code))
     .join('');
-  return decoded.trim() === '' ? null : decoded;
+  return decoded.trim() === '' ? '' : decoded;
 }
 
 export function contentWarnings(texts: readonly string[]): ContentWarnings {
   const distinct = [
     ...new Set(texts.map((text) => text.replaceAll(/\r\n?/g, '\n').normalize('NFC'))),
   ];
-  const hidden = hiddenIn(distinct);
+  const instructions = [...new Set(distinct.map(decodeTags))].filter((decoded) => decoded !== '');
   return {
-    hiddenCharacters: hidden.length,
-    hiddenText: decodeTags(hidden),
+    hiddenCharacters: hiddenIn(distinct).length,
+    hiddenText: instructions.length === 0 ? null : instructions.join(' '),
     textDirection: distinct.some((text) => text.search(DIRECTION_CONTROL) !== -1),
     links: findHosts(distinct),
   };
