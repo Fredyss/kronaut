@@ -10,7 +10,7 @@
   - [ADR-0045](0045-audit-partition-maintenance-in-the-database.md): erasing a person also nulls `ip_prefix` and `ua_hash` on audit rows, at once instead of after 90 days.
   - [ADR-0020](0020-restore-quarantine-and-instance-fencing.md): a restore starts the 7 days of every closed workspace again.
   - [ADR-0090](0090-what-a-reviewer-sees-and-decides.md): a stored decision may lose the reviewer's address, and nothing else.
-  - [ADR-0106](0106-team-members-join-by-invite.md): a closed workspace may be left without an owner. It can then no longer be reopened, so an open one always has one.
+  - [ADR-0106](0106-team-members-join-by-invite.md): a closed workspace may be left without an owner. It can then no longer be reopened, so an open one always has one. Erasing a person removes their address from ended invites at once, not after 30 days.
   - [ADR-0040](0040-idempotency-keys-for-every-write.md): requesting or undoing a deletion, erasing oneself and erasing a reviewer take no idempotency key.
 - **Enforced by:** nothing yet. Planned: TEN-04 to TEN-07 for the grants and functions; db tests that the app role can neither delete a workspace, date a request back nor undo after 7 days or without an owner, that after the final delete no tenant table holds a row of the workspace, that after an erasure no table holds the person's address or name outside the limits below, and that a decision allows no other change than before; a test that kills the process around the commit and finds the deletion in the log.
 
@@ -24,7 +24,7 @@ An owner can delete a workspace, a person can erase themselves, and an owner or 
 
 **3. An erased person stays as an empty row.** Everything that identifies them or lets them sign in is removed at once, and it can't be undone.
 - What they wrote and decided stays with the workspace, under the bare id. So do their audit rows.
-- In each workspace, closed ones included, it counts as leaving under ADR-0106: keys, agents, standing approvals and review links of theirs end, their votes on open requests are void, and what they scheduled stops. An open invite to their address ends and loses the address.
+- In each workspace, closed ones included, it counts as leaving under ADR-0106: keys, agents, standing approvals and review links of theirs end, their votes on open requests are void, and what they scheduled stops. An open invite to their address ends, and every invite to it loses the address at once.
 - The only owner of an open workspace can't be erased. They hand it over or delete it first.
 
 **4. A reviewer's decision stays as proof.** Their address becomes a placeholder and their name goes, in every link to that address in the workspace. The links are revoked first, so an open request loses the approval and a finished one keeps it.
@@ -62,7 +62,7 @@ People have a right to take their data out and to have it removed, and the hoste
 ## Consequences
 
 - An injection that can set the acting user could erase that person. It can already empty the same row today, so this adds harm but no new way in.
-- A backup holds what was deleted until it rotates out, 4 weeks by default.
+- A backup holds what was deleted until it rotates out: about 5 weeks by default, longer when backups fail.
 - What people typed isn't searched: a name inside a post or comment stays. Another workspace's review links to the same address stay too, and so does the name of a channel the person connected, which can be their own, because the channel belongs to the workspace.
 - If the data volume is lost, deletions since the last nightly backup are recorded nowhere.
 - Once the broker of [ADR-0095](0095-credential-broker.md) runs, revoking tokens and deleting sealed columns go through it. Rows it owns still go with the workspace. If [ADR-0109](0109-the-brokers-global-tables.md) is accepted, an erased person's authenticator secret is useless at once, because their row no longer names it, and the daily purge deletes it within two days. How a person's signer entry, keys and notice address of [ADR-0096](0096-signed-publishing.md) are removed is left to that ADR's build spec.

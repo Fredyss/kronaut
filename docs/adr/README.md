@@ -154,7 +154,7 @@ Two-way values chosen up front; the owner may override any of them.
 |---|---|
 | Self-approval | false; onboarding sets true for single-member workspaces ([ADR-0042](0042-approval-policy-defaults.md)) |
 | Reschedule tolerance | 0 min ([ADR-0042](0042-approval-policy-defaults.md)) |
-| Workspace deletion | deletes the workspace's audit rows too (data minimisation). **Legal check before hosted launch** ([Licensing](../architecture/12-licensing.md) checklist) |
+| Workspace deletion | deletes the workspace's audit rows too; now fixed by [ADR-0107](0107-deleting-workspaces-and-erasing-people.md). **Legal check before hosted launch** ([Licensing](../architecture/12-licensing.md) checklist) |
 | Retention | audit + security events 400 d · attempts 180 d · webhooks 30 d · notifications 90 d · soft-deleted posts 30 d · idempotency 24 h / 7 d MCP |
 | Backups | self-host: daily encrypted dump + media, 7 daily + 4 weekly, RPO 24 h. Hosted: PITR 7 d + daily dumps 30 d off-region. Every restore goes through quarantine ([ADR-0020](0020-restore-quarantine-and-instance-fencing.md)) |
 | Media GC | originals 30 d after the last reference; renditions 7 d after last use; orphans 7 d |
