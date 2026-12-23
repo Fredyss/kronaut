@@ -1,11 +1,11 @@
 import { TagDots } from '../../../content/tags/picker.tsx';
 import { postText } from './entries.ts';
 import { EntryFrame, type EntryProps } from './frame.tsx';
-import { clock, Networks, Photo, StateDot } from './parts.tsx';
+import { clock, Networks, Notes, Photo, StateDot } from './parts.tsx';
 import { mostUrgent } from './state.ts';
 
 export function EntryLine(props: EntryProps) {
-  const { entry, formats } = props;
+  const { entry, formats, channels } = props;
   const { post, at } = entry;
   return (
     <EntryFrame
@@ -38,6 +38,9 @@ export function EntryLine(props: EntryProps) {
                 >
                   {clock(formats, at)}
                 </time>
+                <span className="flex shrink-0 items-center gap-1 empty:hidden max-md:hidden">
+                  <Notes plain entry={entry} channels={channels} locale={formats.locale} />
+                </span>
                 <span className="flex min-w-0 items-center gap-1 overflow-hidden max-md:hidden">
                   <Networks states={states} max={post.tags.length > 0 ? 2 : 3} />
                   <TagDots tags={post.tags} />

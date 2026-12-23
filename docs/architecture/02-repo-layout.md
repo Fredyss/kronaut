@@ -8,6 +8,8 @@ apps/
                           src/<tier>/<feature>/: one folder per product concept, inside its tier folder;
                           src/base/<folder>/ for shared layers (13-code-structure.md)
                           src/entitlements/ (planned): the only place MODE is compared with 'saas' (ADR-0019)
+  docs/                   the docs site, docs.kronautai.com: content/*.md plus pages made from the manifests, openapi.json and the
+                          self-hosting guide; built to static files, never deployed with the app's image
   web/                    Vite SPA; src/<tier>/<feature>/ and src/base/ as on the server, src/routes/ for pages
 packages/
   core/                   domain types, state machine, errors
@@ -26,6 +28,7 @@ packages/
                           exports: @kronaut/providers/manifests (browser-safe)
                                    @kronaut/providers/runtime  (server only)
   ui/                     styled UI primitives with no translated text (13-code-structure.md); network previews live in apps/web
+site/                     the public website, kronautai.com: static files with no build step, outside the workspace and the image
 infra/
   compose/                compose.yaml for self-host and local dev
   docker/                 image build

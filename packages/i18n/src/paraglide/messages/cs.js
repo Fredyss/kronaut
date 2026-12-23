@@ -18,8 +18,10 @@
 /** @typedef {{}} Approval_Outside_ScheduleInputs */
 /** @typedef {{ approved: NonNullable<unknown>, count: NonNullable<unknown> }} Approval_ProgressInputs */
 /** @typedef {{}} Approval_Reauth_BodyInputs */
+/** @typedef {{}} Approval_Reauth_Body_CodeInputs */
 /** @typedef {{}} Approval_Reauth_ConfirmInputs */
 /** @typedef {{}} Approval_Reauth_FailedInputs */
+/** @typedef {{}} Approval_Reauth_Failed_CodeInputs */
 /** @typedef {{}} Approval_Reauth_TitleInputs */
 /** @typedef {{}} Approval_RejectInputs */
 /** @typedef {{}} Approval_Request_AgainInputs */
@@ -137,6 +139,7 @@
 /** @typedef {{}} Channels_Youtube_TermsInputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} Compose_Add_To_QueueInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Comment_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Comment_Too_LongInputs */
 /** @typedef {{}} Compose_DateInputs */
 /** @typedef {{ channels: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Duplicate_TextInputs */
@@ -149,6 +152,7 @@
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Issue_Reply_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, network: NonNullable<unknown> }} Compose_Limit_ChannelInputs */
 /** @typedef {{ channel: NonNullable<unknown>, chars: NonNullable<unknown> }} Compose_Limit_ForbiddenInputs */
+/** @typedef {{ channels: NonNullable<unknown> }} Compose_Limit_NearInputs */
 /** @typedef {{ channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_LongInputs */
 /** @typedef {{ channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_Too_Many_LinksInputs */
 /** @typedef {{ network: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Limit_UsageInputs */
@@ -157,6 +161,7 @@
 /** @typedef {{}} Compose_PublishingInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_Queue_EmptyInputs */
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown>, tz: NonNullable<unknown> }} Compose_Queue_NextInputs */
+/** @typedef {{ position: NonNullable<unknown>, channels: NonNullable<unknown> }} Compose_Reply_NearInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, count: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_LongInputs */
 /** @typedef {{ position: NonNullable<unknown>, channel: NonNullable<unknown>, max: NonNullable<unknown> }} Compose_Reply_Too_Many_LinksInputs */
 /** @typedef {{}} Compose_Request_ApprovalInputs */
@@ -274,6 +279,20 @@
 /** @typedef {{}} Locale_LabelInputs */
 /** @typedef {{}} Locale_Save_FailedInputs */
 /** @typedef {{}} Locale_SkInputs */
+/** @typedef {{}} Login_Code_App_HintInputs */
+/** @typedef {{}} Login_Code_App_OffInputs */
+/** @typedef {{}} Login_Code_App_Off_SessionInputs */
+/** @typedef {{}} Login_Code_BackInputs */
+/** @typedef {{}} Login_Code_ExpiredInputs */
+/** @typedef {{}} Login_Code_IncorrectInputs */
+/** @typedef {{}} Login_Code_LabelInputs */
+/** @typedef {{}} Login_Code_NoneInputs */
+/** @typedef {{}} Login_Code_Recovery_HintInputs */
+/** @typedef {{}} Login_Code_Recovery_IncorrectInputs */
+/** @typedef {{}} Login_Code_Recovery_LabelInputs */
+/** @typedef {{}} Login_Code_TitleInputs */
+/** @typedef {{}} Login_Code_Use_AppInputs */
+/** @typedef {{}} Login_Code_Use_RecoveryInputs */
 /** @typedef {{}} Login_EmailInputs */
 /** @typedef {{}} Login_PasswordInputs */
 /** @typedef {{}} Login_Password_SetInputs */
@@ -282,10 +301,6 @@
 /** @typedef {{}} Login_SubmittingInputs */
 /** @typedef {{}} Login_SubtitleInputs */
 /** @typedef {{}} Login_TitleInputs */
-/** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
-/** @typedef {{}} Meta_Status_NoneInputs */
-/** @typedef {{}} Meta_Status_ReceivedInputs */
-/** @typedef {{}} Meta_Status_UnknownInputs */
 /** @typedef {{}} Nav_ChannelsInputs */
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
@@ -304,6 +319,7 @@
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_Agent_EndedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_RevokedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_UsedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Standing_VoidedInputs */
@@ -601,12 +617,20 @@ export const approval_reauth_body = /** @type {(inputs: Approval_Reauth_BodyInpu
 	return /** @type {LocalizedString} */ (`K rozhodnutí o schválení je potřeba každých 12 hodin znovu zadat heslo.`)
 };
 
+export const approval_reauth_body_code = /** @type {(inputs: Approval_Reauth_Body_CodeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potvrďte to heslem a kódem z ověřovací aplikace. Záložní kód tady neplatí.`)
+};
+
 export const approval_reauth_confirm = /** @type {(inputs: Approval_Reauth_ConfirmInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Potvrdit`)
 };
 
 export const approval_reauth_failed = /** @type {(inputs: Approval_Reauth_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nepovedlo se. Zkontrolujte heslo: po několika chybných pokusech vás odhlásíme.`)
+};
+
+export const approval_reauth_failed_code = /** @type {(inputs: Approval_Reauth_Failed_CodeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nepovedlo se. Zkontrolujte heslo i kód: po několika chybných pokusech vás odhlásíme.`)
 };
 
 export const approval_reauth_title = /** @type {(inputs: Approval_Reauth_TitleInputs) => LocalizedString} */ () => {
@@ -1097,6 +1121,10 @@ export const compose_add_to_queue = /** @type {(inputs: Compose_Add_To_QueueInpu
 	return /** @type {LocalizedString} */ (`Přidat do fronty`)
 };
 
+export const compose_comment_near = /** @type {(inputs: Compose_Comment_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`První komentář se blíží limitu pro ${i?.channels}.`)
+};
+
 export const compose_comment_too_long = /** @type {(inputs: Compose_Comment_Too_LongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`První komentář je pro ${i?.channel} příliš dlouhý (${i?.count}/${i?.max})`)
 };
@@ -1145,6 +1173,10 @@ export const compose_limit_forbidden = /** @type {(inputs: Compose_Limit_Forbidd
 	return /** @type {LocalizedString} */ (`Pro ${i?.channel} text nesmí obsahovat ${i?.chars}`)
 };
 
+export const compose_limit_near = /** @type {(inputs: Compose_Limit_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Text se blíží limitu pro ${i?.channels}.`)
+};
+
 export const compose_limit_too_long = /** @type {(inputs: Compose_Limit_Too_LongInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Pro ${i?.channel} je text příliš dlouhý (${i?.count}/${i?.max})`)
 };
@@ -1179,6 +1211,10 @@ export const compose_queue_empty = /** @type {(inputs: Compose_Queue_EmptyInputs
 
 export const compose_queue_next = /** @type {(inputs: Compose_Queue_NextInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.channel}: ${i?.when} (${i?.tz})`)
+};
+
+export const compose_reply_near = /** @type {(inputs: Compose_Reply_NearInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Odpověď ${i?.position} se blíží limitu pro ${i?.channels}.`)
 };
 
 export const compose_reply_too_long = /** @type {(inputs: Compose_Reply_Too_LongInputs) => LocalizedString} */ (i) => {
@@ -1658,6 +1694,62 @@ export const locale_sk = /** @type {(inputs: Locale_SkInputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Slovenčina`)
 };
 
+export const login_code_app_hint = /** @type {(inputs: Login_Code_App_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otevřete ověřovací aplikaci a zadejte šestimístný kód pro Kronaut.`)
+};
+
+export const login_code_app_off = /** @type {(inputs: Login_Code_App_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kódy z ověřovací aplikace jsou po mnoha chybných pokusech vypnuté. Znovu je zapnete přihlášením se záložním kódem.`)
+};
+
+export const login_code_app_off_session = /** @type {(inputs: Login_Code_App_Off_SessionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kódy z ověřovací aplikace jsou po mnoha chybných pokusech vypnuté. Odhlaste se a přihlaste se záložním kódem, tím je znovu zapnete.`)
+};
+
+export const login_code_back = /** @type {(inputs: Login_Code_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zpět k heslu`)
+};
+
+export const login_code_expired = /** @type {(inputs: Login_Code_ExpiredInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čas na přihlášení vypršel. Zadejte heslo znovu.`)
+};
+
+export const login_code_incorrect = /** @type {(inputs: Login_Code_IncorrectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tenhle kód nesedí. Zadejte ten, který aplikace ukazuje teď.`)
+};
+
+export const login_code_label = /** @type {(inputs: Login_Code_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kód z ověřovací aplikace`)
+};
+
+export const login_code_none = /** @type {(inputs: Login_Code_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kódem se teď přihlásit nejde. Požádejte o pomoc toho, kdo tento Kronaut provozuje.`)
+};
+
+export const login_code_recovery_hint = /** @type {(inputs: Login_Code_Recovery_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zadejte jeden ze záložních kódů, které jste si uložili. Každý platí jen jednou.`)
+};
+
+export const login_code_recovery_incorrect = /** @type {(inputs: Login_Code_Recovery_IncorrectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tenhle záložní kód nesedí. Zkontrolujte ho, nebo použijte jiný.`)
+};
+
+export const login_code_recovery_label = /** @type {(inputs: Login_Code_Recovery_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Záložní kód`)
+};
+
+export const login_code_title = /** @type {(inputs: Login_Code_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zadejte kód`)
+};
+
+export const login_code_use_app = /** @type {(inputs: Login_Code_Use_AppInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Použít ověřovací aplikaci`)
+};
+
+export const login_code_use_recovery = /** @type {(inputs: Login_Code_Use_RecoveryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Použít záložní kód`)
+};
+
 export const login_email = /** @type {(inputs: Login_EmailInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`E-mail`)
 };
@@ -1688,26 +1780,6 @@ export const login_subtitle = /** @type {(inputs: Login_SubtitleInputs) => Local
 
 export const login_title = /** @type {(inputs: Login_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Přihlášení`)
-};
-
-export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {
-	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
-	if (countPlural === "one") return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálu.`);
-	if (countPlural === "few") return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálů.`);
-	if (countPlural === "many") return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálu.`);
-	return /** @type {LocalizedString} */ (`Hotovo. Kronaut smazal údaje z ${i?.count} kanálů.`)
-};
-
-export const meta_status_none = /** @type {(inputs: Meta_Status_NoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut nenašel žádný kanál propojený s tímto účtem Meta. Kanál připojený před zavedením této funkce nelze přiřadit: vlastník pracovního prostoru ho může odpojit nebo jednou znovu připojit.`)
-};
-
-export const meta_status_received = /** @type {(inputs: Meta_Status_ReceivedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kronaut přijal vaši žádost a maže vaše údaje.`)
-};
-
-export const meta_status_unknown = /** @type {(inputs: Meta_Status_UnknownInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Neznámý potvrzovací kód.`)
 };
 
 export const nav_channels = /** @type {(inputs: Nav_ChannelsInputs) => LocalizedString} */ () => {
@@ -1782,12 +1854,16 @@ export const notification_review_rejected = /** @type {(inputs: Notification_Rev
 	return /** @type {LocalizedString} */ (`Recenzent zamítl příspěvek pro kanál ${i?.account}`)
 };
 
+export const notification_standing_agent_ended = /** @type {(inputs: Notification_Standing_Agent_EndedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Připojení aplikace s trvalým schválením pro kanál ${i?.account} skončilo, takže její příspěvky tam znovu potřebují schválení`)
+};
+
 export const notification_standing_revoked = /** @type {(inputs: Notification_Standing_RevokedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Trvalé schválení pro kanál ${i?.account} bylo zrušeno`)
 };
 
 export const notification_standing_used = /** @type {(inputs: Notification_Standing_UsedInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Klíč API naplánoval příspěvek do kanálu ${i?.account} na základě vašeho trvalého schválení`)
+	return /** @type {LocalizedString} */ (`Agent naplánoval příspěvek do kanálu ${i?.account} na základě vašeho trvalého schválení`)
 };
 
 export const notification_standing_voided = /** @type {(inputs: Notification_Standing_VoidedInputs) => LocalizedString} */ (i) => {

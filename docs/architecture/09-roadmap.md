@@ -5,13 +5,14 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 ## Status (2026-12-22)
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
-- **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3.
+- **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3. For agents that sign in ([ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)) the server and the schema are built and the screens come next.
 - **Built for Outcome 1:** the MCP planning tools (#233), the Connect-an-agent screen with its first-run checklist (#234), and the proof judge with its fixed brief (#237, #238; [Agent proof run](../guides/agent-proof-run.md)).
 - **Next:** the first-release proof runs from [Goal, What counts as proof](../GOAL.md#what-counts-as-proof). The owner picks two proof networks, connects their test channels and grants the standing approvals; then two agents from different vendors run the brief, and the judge scores each run.
 - **Built since:** review links with an email code, comments and decisions ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)); TikTok with a person's consent ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)).
 - **Being built:** sign-in with a second factor ([ADR-0098](../adr/0098-second-factor-sign-in.md), #350), starting with attempt limits.
 - **Decided, not built:** the audit seal job ([ADR-0015](../adr/0015-insert-only-audit-log.md), #352), the credential broker ([ADR-0095](../adr/0095-credential-broker.md), #354), signed publishing on top of it ([ADR-0096](../adr/0096-signed-publishing.md), #355), the merge gate for agent work ([ADR-0071](../adr/0071-deterministic-merge-gate-for-agent-work.md), #357) and entitlements ([ADR-0019](../adr/0019-entitlements-boundary.md), #359).
-- **Proposed:** a built-in assistant that only proposes drafts ([ADR-0099](../adr/0099-built-in-assistant-drafts-only.md), #356). Nothing is built until the ADR's status is Accepted.
+- **Decided, not built, new features:** delays for replies and first comments ([ADR-0104](../adr/0104-replies-and-comments-can-wait.md)), brand style and ready layouts ([ADR-0105](../adr/0105-brand-style-and-ready-layouts.md)) and team invites, self-hosted and hosted alike ([ADR-0106](../adr/0106-team-members-join-by-invite.md)).
+- **Decided, not built:** a built-in assistant that only proposes drafts ([ADR-0099](../adr/0099-built-in-assistant-drafts-only.md), [PRD-011](../specs/PRD-011-built-in-assistant.md), #356).
 - **Shipped on `main` but not live-tested:** Instagram Reels, Facebook, Threads, LinkedIn, YouTube, X, Pinterest, Discord, Telegram (#182, #185, #186, #187), TikTok; webhooks, API keys and MCP; MCP OAuth sign-in for chat apps (ADR-0088), where whether Meta Muse can connect is still unchecked. Every provider stays `experimental` until it has run live.
 - **Phase 2 still open:** Reddit, LinkedIn Page, Google Business Profile; AI; the audit seal job.
 
@@ -87,7 +88,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 
 **Phase 3: SaaS**
 
-- `MODE=saas` registration + invites.
+- `MODE=saas` registration.
 - Organizations with many workspaces (agency = 1 workspace per client).
 - Stripe on top of the entitlements seam.
 - Location UI.

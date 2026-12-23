@@ -2,9 +2,10 @@ import { defineRoute } from '@kronaut/contract';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import type { LockedDestination } from '../../access/post-access/locks.ts';
+import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import { InstantFields } from '../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import type { PostRouteDeps } from '../../flow/posts/deps.ts';
 import { restartPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
@@ -19,6 +20,8 @@ import {
 import { auditResolution, DestinationParams, lockMove, lockTarget, movableTo } from './locked.ts';
 
 const RESENDABLE = movableTo('scheduled');
+const KEY_ACKNOWLEDGES =
+  'Only a person signed in can acknowledge a possible duplicate; an API key cannot.';
 
 const Resend = {
   ...ScheduleCommon,
@@ -40,9 +43,18 @@ const sendAgainRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Send a destination again',
-  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate. ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
+  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
   tags: ['destinations'],
 });
+
+function refuseKeyAcknowledgement(
+  principal: RequestContext['principal'],
+  acknowledged: boolean | undefined,
+): void {
+  if (acknowledged !== undefined && principal?.kind !== 'user') {
+    throw new HttpError('forbidden', KEY_ACKNOWLEDGES);
+  }
+}
 
 async function mayBeLive(
   trx: TenantDb,
@@ -67,6 +79,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
         const target = await lockTarget(trx, params);
         const { workspaceId, postId, locked } = target;
         const permission = await authorizeSchedule(trx, ctx, target);
+        refuseKeyAcknowledgement(ctx.principal, body.acknowledgeDuplicate);
         const { row, rows } = await lockMove(trx, target, {
           destinationId: params.destinationId,
           expectedVersion: body.expectedVersion,
@@ -83,6 +96,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           locked,
           permission,
           via: ctx.via,
+          requestId: ctx.requestId,
           body,
           only: new Set([row.id]),
           from: RESENDABLE,

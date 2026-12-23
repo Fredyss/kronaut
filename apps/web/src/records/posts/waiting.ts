@@ -11,14 +11,24 @@ function atAskedTime(post: PostSummary): PostSummary {
   return { ...post, scheduleLocal, scheduleTz };
 }
 
-export function waitingPostsQuery(client: Client, workspaceId: string, brand?: string) {
+interface WaitingFilter {
+  readonly brand?: string | undefined;
+  readonly group?: string | undefined;
+}
+
+export function waitingPostsQuery(
+  client: Client,
+  workspaceId: string,
+  { brand, group }: WaitingFilter = {},
+) {
   const query = {
     waiting: 'for_me',
     limit: WAITING_LIMIT,
     ...(brand === undefined ? {} : { brand }),
+    ...(group === undefined ? {} : { group }),
   };
   return queryOptions({
-    queryKey: [...postsKey(workspaceId), 'waiting', brand],
+    queryKey: [...postsKey(workspaceId), 'waiting', brand, group],
     queryFn: async (): Promise<PostList> => {
       const { items, truncated } = (await postsList({ client, path: { workspaceId }, query })).data;
       return { items: items.map(atAskedTime), truncated };

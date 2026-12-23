@@ -30,7 +30,7 @@ export function calendarSearch(search: Record<string, unknown>): CalendarSearch 
     ...(isView(view) ? { view } : {}),
     ...(typeof date === 'string' && PLAIN_DATE.test(date) ? { date } : {}),
     ...(search.compose === 'new' ? { compose: 'new', ...slotSearch(search) } : {}),
-    ...(isPostId(search.compose) ? { compose: search.compose } : {}),
+    ...(isPostId(search.compose) ? { compose: search.compose, ...slotSearch(search) } : {}),
     ...(typeof tag === 'string' && TAG_ID.test(tag) ? { tag } : {}),
     ...(brand === undefined ? {} : { brand }),
     ...(group === undefined ? {} : { group }),

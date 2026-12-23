@@ -25,6 +25,7 @@ const OTHER_FAMILY = 'public';
 // One bucket per family, so a burst on login can't starve a channel connect or a Meta deletion callback.
 const ROUTE_FAMILIES: Readonly<Record<string, string>> = {
   'auth.login': 'auth',
+  'auth.login_code': 'auth',
   'auth.password_reset': 'auth',
   'channels.connect_callback': 'oauth',
   'oauth.public_document': 'oauth',

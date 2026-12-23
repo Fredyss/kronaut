@@ -29,7 +29,7 @@ export function InboxPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-semibold text-2xl tracking-tight">{m.nav_inbox()}</h1>
         {workspace === undefined ? null : (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <BrandFilter
               workspaceId={workspace.id}
               brand={search.brand}
@@ -44,7 +44,7 @@ export function InboxPage() {
         )}
       </header>
       {workspace?.canApprove === true ? (
-        <WaitingPosts workspaceId={workspace.id} brand={search.brand} />
+        <WaitingPosts workspaceId={workspace.id} filter={search} />
       ) : null}
       {workspace === undefined ? null : <InboxList workspaceId={workspace.id} filter={search} />}
     </section>

@@ -29,7 +29,7 @@ import type { BoundRoute, RequestContext } from './base/http/request.ts';
 import { systemRoutes } from './base/http/system-routes.ts';
 import type { ProviderRegistry } from './base/providers/providers.ts';
 import { postRoutes } from './flow/posts/routes.ts';
-import { endCover } from './flow/posts/schedule/standing-end.ts';
+import { endCover, requestEnder } from './flow/posts/schedule/standing-end.ts';
 import { authenticate } from './identity/auth/authenticate.ts';
 import { grantRoutes } from './identity/auth/grants/grant-routes.ts';
 import { agentAuthRoutes } from './identity/auth/oauth/agent-auth-routes.ts';
@@ -40,6 +40,7 @@ import { profileRoutes } from './identity/auth/profile-routes.ts';
 import { reauthRoutes } from './identity/auth/reauth.ts';
 import { authRoutes } from './identity/auth/routes.ts';
 import { guardSession } from './identity/auth/session-guard.ts';
+import { signInRoutes } from './identity/auth/sign-in.ts';
 import { webhookRoutes } from './identity/webhooks/endpoints/endpoint-routes.ts';
 import type { CronTask } from './infrastructure/jobs/cron-tasks.ts';
 import { policyRoutes } from './policy/approval-policy/policy-routes.ts';
@@ -93,6 +94,16 @@ function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
   ];
 }
 
+async function onRevoked(
+  trx: TenantDb,
+  ctx: RequestContext,
+  workspaceId: string,
+  grantId: string,
+): Promise<void> {
+  const by = await requestEnder(trx, workspaceId, ctx);
+  await endCover(trx, by, workspaceId, { kind: 'grant', grantId });
+}
+
 export function apiRoutes({
   http,
   store,
@@ -107,14 +118,14 @@ export function apiRoutes({
   mailer = null,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
-  const onRevoked = (trx: TenantDb, ctx: RequestContext, workspaceId: string, grantId: string) =>
-    endCover(trx, ctx, workspaceId, { kind: 'grant', grantId });
+  const auth = { ...http, keyring };
   const routes = [
     ...systemRoutes(http),
-    ...authRoutes(http),
-    ...reauthRoutes(http),
-    ...profileRoutes(http),
-    ...passwordChangeRoutes(http),
+    ...authRoutes(auth),
+    ...signInRoutes(auth),
+    ...reauthRoutes(auth),
+    ...profileRoutes(auth),
+    ...passwordChangeRoutes(auth),
     ...mediaRoutes({ store, signer, clock: http.clock }),
     ...libraryRoutes({ signer }),
     ...uploadRoutes({ staging }),
@@ -139,7 +150,7 @@ export function apiRoutes({
     ...grantRoutes({ grantKey: http.keys.grant, onRevoked }),
     ...agentAuthRoutes({ db: http.db, grantKey: http.keys.grant, origin }),
     ...consentRoutes({ db: http.db, grantKey: http.keys.grant, origin, http: metadataHttp }),
-    ...connectedAgentRoutes({ grantKey: http.keys.grant, onRevoked }),
+    ...connectedAgentRoutes({ grantKey: http.keys.grant }),
     ...standingApprovalRoutes({ providers }),
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),

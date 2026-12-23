@@ -45,9 +45,11 @@ describe('slot to composer', () => {
     });
   });
 
-  it('keeps a public post id for the edit dialog and the compose route, and nothing else', () => {
+  it('keeps a public post id for the edit dialog and the compose route, with the time a copy is for', () => {
     const post = 'post_01jbcdefghjkmnpqrstvwxyz01';
-    expect(calendarSearch({ compose: post, at: '2026-10-01T09:00' })).toEqual({ compose: post });
+    expect(calendarSearch({ compose: post, view: 'nope' })).toEqual({ compose: post });
+    const slot = { at: '2026-10-01T09:00', tz: 'Europe/Bratislava' };
+    expect(calendarSearch({ compose: post, ...slot })).toEqual({ compose: post, ...slot });
     expect(calendarSearch({ compose: 'post_1' })).toEqual({});
     expect(calendarSearch({ compose: 'new', post })).toEqual({ compose: 'new' });
     expect(composeSearch({ post })).toEqual({ post });

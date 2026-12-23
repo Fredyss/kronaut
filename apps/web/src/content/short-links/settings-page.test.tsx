@@ -68,3 +68,38 @@ it('edits a reconnected shortener under a new key, not the one kept for the remo
   expect(keys).toHaveLength(2);
   expect(keys[1]).not.toBe(keys[0]);
 });
+
+it('asks for the key again at the key field when a new Kutt base URL needs it', async () => {
+  const kutt = {
+    ...shortener('2026-12-16T10:00:00.000Z'),
+    provider: 'kutt',
+    baseUrl: 'https://kutt.to',
+  };
+  const sent: unknown[] = [];
+  const fetch = async (raw: Request | URL | string) => {
+    const request = raw as Request;
+    if (new URL(request.url).pathname === '/v1/me') return Response.json(ME);
+    if (request.method === 'GET') return Response.json({ shortener: kutt });
+    sent.push(await request.json());
+    const details = [{ path: 'body.apiKey', code: 'api_key_required' }];
+    return Response.json(
+      { error: { code: 'unprocessable', message: '', details } },
+      { status: 422 },
+    );
+  };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ApiClientContext.Provider value={createApiClient({ baseUrl: 'http://kronaut.test', fetch })}>
+        <ShortLinkSettingsPage />
+      </ApiClientContext.Provider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  await screen.findByText(/If you change the base URL, enter the key again/);
+  const baseUrl = screen.getByLabelText('Base URL');
+  fireEvent.change(baseUrl, { target: { value: 'https://links.example.test' } });
+  fireEvent.submit(baseUrl.closest('form') as HTMLFormElement);
+  await screen.findByText('Enter the API key again to use the new base URL.');
+  expect(screen.getByLabelText('API key').getAttribute('aria-invalid')).toBe('true');
+  expect(sent).toEqual([{ baseUrl: 'https://links.example.test', domain: null }]);
+});

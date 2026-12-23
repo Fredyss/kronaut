@@ -121,6 +121,8 @@ function scheduledDraft(fields: Record<string, unknown>) {
 async function warmEditor(url: string) {
   start(draft(), undefined, url);
   await screen.findByLabelText('Text', {}, COLD);
+  await screen.findByText(/^Bluesky 5\//, {}, COLD);
+  await screen.findByRole('combobox', { name: 'Add a tag' }, COLD);
 }
 
 warmUp(
@@ -418,6 +420,13 @@ describe('composer edit mode', () => {
     await close();
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('compose'));
     expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('opens a copy made for a day of the calendar on that time', async () => {
+    start(draft(), undefined, `/?compose=${POST_ID}&at=2999-03-01T09:30&tz=Europe/Vienna`);
+    expect(await screen.findByLabelText('Date')).toHaveProperty('value', '2999-03-01');
+    expect(screen.getByLabelText('Time')).toHaveProperty('value', '09:30');
+    expect(screen.getByRole('button', { name: 'Schedule' })).toBeDefined();
   });
 
   it('saves the post without a tag call when the tags are unchanged', async () => {

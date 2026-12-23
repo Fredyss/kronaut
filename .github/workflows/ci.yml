@@ -158,6 +158,11 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: docker compose --env-file infra/compose/.env.example -f infra/compose/compose.yaml config --quiet
+      - run: docker compose --env-file infra/compose/.env.example -f infra/compose/compose.yaml -f infra/compose/compose.sites.yaml config --quiet
+      - run: docker compose --env-file infra/compose/.env.example -f infra/compose/compose.yaml -f infra/compose/compose.sites.yaml run --rm --no-deps sites -c /etc/nginx/sites/nginx.conf -t
+        env:
+          KRONAUT_SITE_DIR: ../../docs
+          KRONAUT_DOCS_DIR: ../../docs
       - run: docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d --shell=sh infra/compose/init-secrets.sh infra/compose/postgres-init/10-login-roles.sh
       - run: node tools/image-scan/check.ts
         env:

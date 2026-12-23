@@ -4,7 +4,7 @@ import { m as calendarText } from '../../../i18n/calendar.ts';
 import { postText } from './entries.ts';
 import { EntryFrame, type EntryProps } from './frame.tsx';
 import { channelName } from './label.ts';
-import { clock, Extras, Networks, Photo, StateDot, StateWord } from './parts.tsx';
+import { clock, Extras, Networks, Notes, Photo, StateDot, StateWord } from './parts.tsx';
 import { type DestinationState, mostUrgent } from './state.ts';
 
 interface CardProps extends EntryProps {
@@ -99,6 +99,7 @@ export function EntryCard({ wide = false, ...props }: CardProps) {
               <span className="flex min-h-3.5 flex-wrap items-center gap-2 text-muted-foreground">
                 {wide ? <NamedNetworks states={states} /> : <Networks states={states} />}
                 <Extras post={post} />
+                <Notes entry={entry} channels={channels} locale={formats.locale} />
               </span>
             </span>
           </>

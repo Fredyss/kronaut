@@ -142,6 +142,16 @@ describe('deleting a post', () => {
     expect((await rowsOf(post)).requests).toEqual([
       { state: 'voided', void_reason: 'post_deleted' },
     ]);
+    const audit = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('audit_events as e')
+        .innerJoin('approval_requests as r', 'r.id', 'e.approval_request_id')
+        .select('r.void_reason')
+        .where('e.post_id', '=', internal(post.id))
+        .where('e.action', '=', 'post.deleted')
+        .execute(),
+    );
+    expect(audit).toEqual([{ void_reason: 'post_deleted' }]);
   });
 });
 

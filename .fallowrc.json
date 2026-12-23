@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   "entry": [
+    "site/index.html",
+    "apps/docs/src/build.ts",
+    "apps/docs/assets/*.{css,js}",
     "packages/sdk/openapi-ts.config.ts",
     "tools/git-hooks/pre-push.ts",
     "apps/server/e2e/verify/launch.ts",
@@ -13,6 +16,7 @@
     "packages/db/src/schema.gen.ts",
     "packages/sdk/src/gen/**"
   ],
+  "ignoreUnresolvedImports": ["/search-index.js"],
   "ignoreDependencies": ["kysely-codegen", "@inlang/plugin-message-format"],
   "audit": {
     "health": false,

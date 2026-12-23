@@ -126,6 +126,7 @@ services:
     command: [tunnel, run]
     environment:
       TUNNEL_TOKEN_FILE: /run/secrets/cloudflared_token
+      TUNNEL_METRICS: 127.0.0.1:20241
     secrets: [cloudflared_token]
     networks: [egress, media]
     mem_limit: 128m

@@ -1,0 +1,18 @@
+{
+  "name": "@kronaut/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "build": "node src/build.ts"
+  },
+  "dependencies": {
+    "@kronaut/core": "workspace:*",
+    "@kronaut/providers": "workspace:*",
+    "marked": "catalog:"
+  },
+  "devDependencies": {
+    "@kronaut/contract": "workspace:*"
+  }
+}

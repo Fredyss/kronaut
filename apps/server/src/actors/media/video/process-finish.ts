@@ -4,6 +4,12 @@ import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
 import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
 import { lockStorageKeys } from '../key-lock.ts';
+import {
+  lastMarkedBy,
+  type ReuploadRecorders,
+  recordReupload,
+  workerRecorder,
+} from '../media-audit.ts';
 
 export type RejectedReason =
   | 'video_stream_missing'
@@ -30,7 +36,8 @@ export const POSTER_TRANSFORM = createHash('sha256').update('poster:thumb_768:v1
 function lockProcessing(trx: TenantDb, job: MediaJob) {
   return trx
     .selectFrom('media_assets')
-    .select(['ai_generated', 'ai_locked', 'deleted_at'])
+    .select(['ai_generated', 'ai_locked', 'deleted_at', 'created_at'])
+    .select(['uploaded_by_user_id', 'uploaded_by_grant_id'])
     .where('workspace_id', '=', job.workspaceId)
     .where('id', '=', job.id)
     .where('state', '=', 'processing')
@@ -38,28 +45,57 @@ function lockProcessing(trx: TenantDb, job: MediaJob) {
     .executeTakeFirst();
 }
 
+type Processing = NonNullable<Awaited<ReturnType<typeof lockProcessing>>>;
+
+function uploaderOf(row: Processing): Actor {
+  if (row.uploaded_by_grant_id !== null) return { kind: 'grant', id: row.uploaded_by_grant_id };
+  if (row.uploaded_by_user_id !== null) return { kind: 'user', id: row.uploaded_by_user_id };
+  return SYSTEM;
+}
+
+async function recordersOf(
+  trx: TenantDb,
+  { workspaceId, id }: MediaJob,
+  incoming: Processing,
+): Promise<ReuploadRecorders> {
+  const uploader = uploaderOf(incoming);
+  const markedBy = incoming.ai_generated
+    ? await lastMarkedBy(trx, { workspaceId, mediaId: id }, incoming.created_at)
+    : undefined;
+  return {
+    restore: await workerRecorder(trx, workspaceId, uploader),
+    mark: await workerRecorder(trx, workspaceId, markedBy ?? uploader),
+  };
+}
+
 async function keepDuplicate(
   trx: TenantDb,
   job: MediaJob,
   key: string,
-  incoming: { readonly ai_generated: boolean; readonly ai_locked: boolean },
+  incoming: Processing,
 ): Promise<boolean> {
   const existing = await trx
     .selectFrom('media_assets')
-    .select(['id', 'ai_generated', 'ai_locked'])
+    .select(['id', 'ai_generated', 'ai_locked', 'deleted_at'])
     .where('workspace_id', '=', job.workspaceId)
     .where('storage_key', '=', key)
     .where('id', '<>', job.id)
     .forUpdate()
     .executeTakeFirst();
   if (existing === undefined) return false;
+  const after = {
+    ai_generated: existing.ai_generated || incoming.ai_generated,
+    ai_locked: existing.ai_locked || incoming.ai_locked,
+  };
+  const recorders = await recordersOf(trx, job, incoming);
+  const target = { workspaceId: job.workspaceId, mediaId: existing.id };
+  await recordReupload(trx, recorders, target, { before: existing, after });
   await trx
     .updateTable('media_assets')
     .set({
+      ...after,
       deleted_at: null,
       original_purged_at: null,
-      ai_generated: existing.ai_generated || incoming.ai_generated,
-      ai_locked: existing.ai_locked || incoming.ai_locked,
       updated_at: sql<Date>`now()`,
     })
     .where('workspace_id', '=', job.workspaceId)

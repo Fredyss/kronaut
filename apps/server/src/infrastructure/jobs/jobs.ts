@@ -13,6 +13,7 @@ export const JOBS = {
   rss: 'rss',
   shortLinks: 'short_links',
   securityNotice: 'security_notice',
+  connectionEnded: 'connection_ended',
 } as const;
 
 export interface DestinationJob {
@@ -192,9 +193,45 @@ export async function enqueueShortLinks(trx: TenantDb, destination: DestinationJ
   `.execute(trx);
 }
 
+export interface ConnectionEndedJob {
+  readonly workspaceId: string;
+  readonly grantId: string;
+  readonly endedBy: string | null;
+}
+
+const CONNECTION_ENDED_ATTEMPTS = 10;
+
+async function addConnectionEnded(
+  trx: TenantDb,
+  { workspaceId, grantId, endedBy }: ConnectionEndedJob,
+  key: string,
+): Promise<void> {
+  const payload = JSON.stringify({ workspaceId, grantId, endedBy });
+  await sql`
+    select graphile_worker.add_job(${JOBS.connectionEnded}, ${payload}::json,
+      queue_name := 'connection-ended',
+      max_attempts := ${CONNECTION_ENDED_ATTEMPTS},
+      job_key := ${`${key}:${grantId}`},
+      job_key_mode := 'replace')
+  `.execute(trx);
+}
+
+export function enqueueConnectionEnded(trx: TenantDb, job: ConnectionEndedJob): Promise<void> {
+  return addConnectionEnded(trx, job, 'connection-ended');
+}
+
+// Its own key: the sweep's repeat must never replace a first job that is still waiting to be retried.
+export function repeatConnectionEnded(trx: TenantDb, job: ConnectionEndedJob): Promise<void> {
+  return addConnectionEnded(trx, job, 'connection-cover');
+}
+
+export const SECURITY_NOTICES = ['password_changed', 'wrong_codes', 'codes_switched_off'] as const;
+
+export type SecurityNotice = (typeof SECURITY_NOTICES)[number];
+
 export interface SecurityNoticeJob {
   readonly userId: string;
-  readonly notice: 'password_changed';
+  readonly notice: SecurityNotice;
   readonly queuedAt: string;
 }
 
@@ -210,7 +247,7 @@ export async function enqueueSecurityNotice(trx: TenantDb, job: SecurityNoticeJo
     select graphile_worker.add_job(${JOBS.securityNotice}, ${securityNoticePayload(job)}::json,
       queue_name := ${SECURITY_NOTICE_QUEUE},
       max_attempts := ${SECURITY_NOTICE_ATTEMPTS},
-      job_key := ${`security-notice:${job.userId}`},
+      job_key := ${`security-notice:${job.userId}:${job.notice}`},
       job_key_mode := 'replace')
   `.execute(trx);
 }
