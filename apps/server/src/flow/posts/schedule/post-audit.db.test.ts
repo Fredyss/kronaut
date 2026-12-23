@@ -137,17 +137,27 @@ describe('the audit log of an edit', () => {
     const fieldsOf = async () => (await last(post))?.args_summary;
 
     const same = await edit(post, editor.auth, { ...content, destinations: [a] });
-    expect(await fieldsOf()).toEqual({ fields: [] });
+    expect(await fieldsOf()).toMatchObject({ fields: [] });
     const added = await edit(same, editor.auth, { ...content, destinations: [a, b] });
-    expect(await fieldsOf()).toEqual({ fields: ['destinations'] });
+    expect(await fieldsOf()).toMatchObject({ fields: ['destinations'] });
     const own = await edit(added, editor.auth, {
       ...content,
       variants: [{ items: [{ doc: doc('Pre kanál B') }] }],
       destinations: [a, { ...b, variant: 0 }],
     });
-    expect(await fieldsOf()).toEqual({ fields: ['variants'] });
+    expect(await fieldsOf()).toMatchObject({ fields: ['variants'] });
     await edit(own, editor.auth, { ...content, destinations: [a, b] });
-    expect(await fieldsOf()).toEqual({ fields: ['variants'] });
+    expect(await fieldsOf()).toMatchObject({ fields: ['variants'] });
+  });
+
+  it('names the channels when the same content brings a canceled post back', async () => {
+    const content = { items: [{ doc: doc('Späť') }] };
+    const destinations = [{ accountId: accountA, publishType: 'post' }];
+    const post = await create(ownerAuth, { ...content, destinations });
+    const canceled = await moved(post, 'cancel');
+    const back = await edit(canceled, editor.auth, { ...content, destinations });
+    expect(back.destinations.map((d) => d.state)).toEqual(['draft']);
+    expect((await last(post))?.args_summary).toEqual({ fields: ['destinations'] });
   });
 
   it('names the approval request that the edit ended', async () => {
