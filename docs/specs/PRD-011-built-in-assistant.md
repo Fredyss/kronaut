@@ -31,7 +31,7 @@ ADR-0099 fixes what the assistant may do. This PRD says how, and settles the six
 - Videos: they are never sent. The person describes them in the brief.
 - Making images.
 - Chains: a proposal is one post without replies or a first comment.
-- A brand's tone, audience and examples. That is brand style, which ADR-0105 will decide.
+- A brand's tone, sample texts and layouts. That is brand style ([ADR-0105](../adr/0105-brand-style-and-ready-layouts.md)), which has its own build.
 - A key, a bill or a cap per workspace, and a second vendor.
 
 ## Terms
@@ -187,14 +187,14 @@ At the prices of 2026-12-23 the largest possible call reserves about $0.52 on Op
 
 Prices stand in the code per allowed model, each with its source and date. A model without a price can't be configured. When the vendor raises a price, the sum is wrong until an update. That, and a restored backup that forgets later spending, is why the guide tells the operator to set a limit in the vendor's own console too.
 
-**No one can use up the month within minutes:** all four limits are counted from `assistant_runs` and answer 429 `rate_limited`.
+**Limits slow down how fast one person or workspace can spend.** All four limits are counted from `assistant_runs` and answer 429 `rate_limited`.
 
 | Who | Limit |
 | --- | --- |
 | One member in one workspace | 3 calls at once, 30 started within an hour, 60 within 24 hours |
 | One workspace | 200 started within 24 hours |
 
-When the month's sum passes 80% of the cap, and again when a call is refused for it, the server logs a warning for the operator, once each per month and process. Settings → System shows the same. These limits slow a stolen account down, but with a small cap it can still empty the month in a few days. The cap is what bounds the bill.
+When the month's sum passes 80% of the cap, and again when a call is refused for it, the server logs a warning for the operator, once each per month and process. Settings → System shows the same. These limits slow a stolen account down, but with a small cap it can still empty the month within an hour. The cap is what bounds the bill. The self-hosting guide advises a cap well above what one member can reserve in a day: 60 calls, which is about $31 on Opus 5.6 and $16 on Sonnet 5.6.
 
 ## Every outcome of a call
 
@@ -431,7 +431,7 @@ A prompt here stays under 100,000 tokens, so Haiku's higher price for longer pro
 
 ## What comes next
 
-- **Brand style** (ADR-0105) adds tone, audience and examples. That is a new kind of data, so it raises the version and asks every workspace again.
+- **Brand style** ([ADR-0105](../adr/0105-brand-style-and-ready-layouts.md)) gives the assistant the brand's tone, and lets it propose a layout with its texts. That is a new kind of data, so it raises the version and asks every workspace again. The tone is material like everything else, never an order.
 - **Editing a brand's website, language and approved domains.** No page can do it today, so most brands send only a name, and most links count as unknown. It belongs with brand style.
 
 ## Decisions
@@ -445,7 +445,7 @@ A prompt here stays under 100,000 tokens, so Haiku's higher price for longer pro
 | A failed call answers 200 with a reason | The run ended and can be replayed. It needs no new API error codes |
 | Only `posts:draft` on the grant, held by a CHECK | ADR-0099 forbids the rest, and code alone could change that by accident |
 | The page sets the `assistant` flag | The server can't recognise edited text. Someone who avoids the flag could also copy by hand, which ADR-0099 accepts |
-| Daily limits per member and workspace, not a budget per workspace | A stolen account then drains the month slowly enough for the operator to notice and act. A budget per workspace needs its own settings, and nobody has asked |
+| Daily limits per member and workspace, not a budget per workspace | With a cap well above one member's day, a stolen account drains the month slowly enough for the operator to notice and act. A budget per workspace needs its own settings, and nobody has asked |
 | A 90-second limit | Common proxies cut a request at about 100 seconds |
 | No TASK files | As in PRD-008 and PRD-009: nearly every slice touches closed paths |
 
