@@ -11,7 +11,7 @@ To serve a website and docs from the same server, read [Website and docs](websit
 - A Linux host (amd64 or arm64) with Docker Engine and Docker Compose v2 or later ([install Docker Engine](https://docs.docker.com/engine/install/), which includes Compose). Run the commands as a user in the `docker` group: `sudo usermod -aG docker "$USER"`, then sign out and in again. `docker compose version` and `docker ps` must both work without `sudo`.
 - `sudo` for a few steps on files that belong to the container users: backing up `secrets/`, copying archives and importing one.
 - A domain on Cloudflare. The free plan is enough, and so is Cloudflare One (Zero Trust) on its free tier.
-- About 1.5 GB of free RAM: the stack idles at about 350 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
+- About 1.5 GB of free RAM: the stack idles at about 400 MB, and converting a video takes up to about 600 MB on top (a 4K source). The app container is capped at 1 GB.
 - About 10 GB of free disk for the image build, plus room for your media and backups.
 - `git`, `openssl` and a POSIX `sh` on the host.
 
