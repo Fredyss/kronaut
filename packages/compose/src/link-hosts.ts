@@ -151,10 +151,21 @@ function readUrl(url: string): LinkHost {
   return { ...link, reasons: [...new Set([...link.reasons, 'malformed' as const])] };
 }
 
+// Without its bare @, the host can go on past the punctuation that readUrl ends it at.
+function readUrlBothWays(url: string): LinkHost[] {
+  const link = readUrl(url);
+  const { authority } = splitUrl(url);
+  const named = authority.replace(NO_HOST, '');
+  if (named === authority || !endsInTld(resolve(named) ?? '')) return [link];
+  const whole = readAuthority(named);
+  if (whole.host === link.host) return [link];
+  return [link, { ...whole, reasons: [...new Set([...whole.reasons, 'malformed' as const])] }];
+}
+
 // Some networks link everything up to the next space, so the host can go on past the character where the sentence seems to.
 function widestHost(url: string): string[] {
   const body = url.replace(SCHEME, '').replace(EXTRA_SLASHES, '');
-  const whole = trimSentence(body.slice(0, cutAt(body, /[/\\?#]/))).replace(NO_HOST, '');
+  const whole = trimSentence(body.slice(0, cutAt(body, /[/\\?#]/)));
   return endsInTld(resolve(whole) ?? '') ? [whole] : [];
 }
 
@@ -234,11 +245,12 @@ function withoutWww(host: string): string {
 function maskedHosts(text: string): LinkHost[] {
   return [...text.matchAll(MASKED)].flatMap(([, label = '', url = '']) => {
     const address = url.replace(ESCAPED, '$1');
-    const target = readUrl(address);
     const shown = plainHosts(label.replace(ESCAPED, '$1')).map(({ host }) => withoutWww(host));
-    const differs = shown.some((host) => host !== withoutWww(target.host));
-    if (differs) return [{ ...target, reasons: [...target.reasons, 'masked' as const] }];
-    return address === url ? [] : [target];
+    return readUrlBothWays(address).flatMap((target): LinkHost[] => {
+      const differs = shown.some((host) => host !== withoutWww(target.host));
+      if (differs) return [{ ...target, reasons: [...target.reasons, 'masked'] }];
+      return address === url ? [] : [target];
+    });
   });
 }
 
@@ -247,7 +259,7 @@ function plainHosts(text: string): LinkHost[] {
   const wide: string[] = [];
   const rest = text.replace(SCHEME_URL, (url) => {
     const { authority, leftover } = splitUrl(url);
-    if (authority.replace(NO_HOST, '') !== '') found.push(readUrl(url));
+    if (authority.replace(NO_HOST, '') !== '') found.push(...readUrlBothWays(url));
     wide.push(...widestHost(url));
     return ` ${leftover} `;
   });

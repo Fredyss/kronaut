@@ -288,9 +288,25 @@ describe('links', () => {
     },
   );
 
-  it('lists where a network that links up to the next space leads before a bare @', () => {
-    const { host } = new URL('https://evil.com“bank.sk');
-    expect(links('https://evil.com“bank.sk@ x').map((link) => link.host)).toContain(host);
+  it.each([
+    ['https://evil.com“bank.sk@ x', 'evil.com“bank.sk'],
+    ['(https://bank.sk漢evil.com@)', 'bank.sk漢evil.com'],
+    ['(https://bank.sk“evil.com@)', 'bank.sk“evil.com'],
+    ['(https://bank.sk,evil.com@)', 'bank.sk,evil.com'],
+    ['https://bank.sk漢evil.com@:80) x', 'bank.sk漢evil.com'],
+    ['https://bank.sk漢evil.com@/x', 'bank.sk漢evil.com'],
+  ])('flags the longer host that a bare @ ends in %s', (text, whole) => {
+    const { host } = new URL(`https://${whole}`);
+    expect(links(text).find((link) => link.host === host)?.reasons).toContain('malformed');
+  });
+
+  it('flags a label that shows only the start of a host before a bare @', () => {
+    const { host } = new URL('https://bank.sk漢evil.com');
+    expect(reasonsOf('[bank.sk](https://bank.sk漢evil.com@)')).toContainEqual([
+      host,
+      'masked',
+      'malformed',
+    ]);
   });
 
   it('reads the address of a Markdown link without its backslash escapes', () => {
