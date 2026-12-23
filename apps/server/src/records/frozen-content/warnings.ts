@@ -10,7 +10,6 @@ import {
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import {
-  type ItemSnapshot,
   parseSnapshot,
   type ResolvedDestination,
   type RevisionSnapshot,
@@ -125,26 +124,12 @@ function stringsIn(value: unknown): string[] {
   return Object.values(value).flatMap(stringsIn);
 }
 
-function plainText(doc: unknown, docSchemaV: number): string {
-  return toPlainText(canonicalizeDoc(doc, docSchemaV));
-}
-
-// The signature is read apart from the text, so channels that differ only in it share one text to scan.
-function itemTexts(item: ItemSnapshot, signature: unknown): string[] {
-  const text = plainText(item.doc, item.docSchemaV);
-  const signed = signature !== undefined && item.role === 'main' && text.trim() !== '';
-  return [
-    text,
-    ...(signed ? [plainText(signature, item.docSchemaV)] : []),
-    ...item.media.flatMap((media) => (media.altText === null ? [] : [media.altText])),
-  ];
-}
-
-function textsOf({ variant, destination }: ResolvedDestination): Texts {
+function textsOf({ items, destination }: ResolvedDestination): Texts {
   return {
-    content: [...variant.items]
-      .sort((a, b) => a.position - b.position)
-      .flatMap((item) => itemTexts(item, destination.signature)),
+    content: items.flatMap((item) => [
+      toPlainText(canonicalizeDoc(item.doc, item.docSchemaV)),
+      ...item.media.flatMap((media) => (media.altText === null ? [] : [media.altText])),
+    ]),
     settings: stringsIn(destination.settings),
   };
 }

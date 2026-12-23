@@ -45,11 +45,11 @@ const HOST_NEXT = /^@[\p{L}\p{N}[]/u;
 const PATH_NEXT = /^(?:\/|:\d|[?#][\p{L}\p{N}])/u;
 const PORT = /:\d*$/;
 const HOST_RUN = /[\p{L}\p{M}\p{N}_.\u{3002}\u{FF0E}\u{FF61}-]+/gu;
-const STARTS_LATIN = /^[A-Za-z0-9]/;
+const STARTS_LATIN = /^[\p{sc=Latn}\d]/u;
 const DOT = /[.\u{3002}\u{FF0E}\u{FF61}]/u;
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 const MASKED =
-  /\[((?:\\[\s\S]|[^[\]\\]|\[(?:\\[\s\S]|[^[\]\\]){0,100}\]){1,500})\]\(\s{0,5}<?(https?:\/\/[^\s)>]+)/giu;
+  /\[((?:\\[\s\S]|[^[\]\\]|\[(?:\\[\s\S]|[^[\]\\]){0,100}\](?!\()){1,500})\]\(\s{0,5}<?(https?:\/\/[^\s)>]+)/giu;
 const ESCAPED = /\\([!-/:-@[-`{-~])/g;
 const IGNORED = /(?![\t-\r\u{85}])[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
 const IP_HOST = /^(?:\d+\.\d+\.\d+\.\d+|\[.*\])$/;
@@ -62,24 +62,26 @@ const TWIN_LETTERS = ['Latn', 'Cyrl', 'Grek', 'Armn', 'Cher', 'Copt', 'Lisu'].ma
 const RARE_LETTER = /[\p{sc=Cher}\p{sc=Copt}\p{sc=Lisu}]/u;
 const PHONETIC = /[\u{0250}-\u{02AF}\u{1D00}-\u{1DBF}\u{A720}-\u{A7FF}\u{AB30}-\u{AB6F}]/u;
 const NOT_IN_LABEL = /[^\p{L}\p{M}\p{N}_-]/u;
-const LATIN_TWINS = /^[аеорсухіјѕԁһӏԛԝгпкмтвнοανρτικυεβζημχօոսհյցքզ\d-]+$/u;
+const LATIN_TWINS = /^[аеорсухіјѕԁһӏԛԝгпкмтвнοανρτικυεօոսհյցքզ\d-]+$/u;
+const LATIN_CAPITAL_TWINS = /^[АВСЕНІЈКМОРЅТУХԚԜҺӀΑΒΕΖΗΙΚΜΝΟΡΤΥΧՕՍ\d-]+$/u;
 const DOTLESS_I_TLDS = new Set(['tr', 'az']);
 
-function isLookalike(label: string, tld: string): boolean {
+function isLookalike(written: string, tld: string): boolean {
+  const label = written.toLowerCase();
   if (NOT_IN_LABEL.test(label) || PHONETIC.test(label)) return true;
   if (label.normalize('NFKC') !== label) return true;
   if (label.includes('ı') && !DOTLESS_I_TLDS.has(tld)) return true;
   if (TWIN_LETTERS.filter((letter) => letter.test(label)).length > 1) return true;
   if (!/^[a-z0-9-]+$/.test(tld) || /^[\d-]+$/.test(label)) return false;
-  return RARE_LETTER.test(label) || LATIN_TWINS.test(label);
+  return RARE_LETTER.test(label) || LATIN_TWINS.test(label) || LATIN_CAPITAL_TWINS.test(written);
 }
 
-function hostReasons(typed: string): LinkReason[] {
-  const labels = typed.split('.').filter((label) => label !== '');
-  const tld = labels.at(-1) ?? '';
+function hostReasons(written: string): LinkReason[] {
+  const labels = written.split('.').filter((label) => label !== '');
+  const tld = (labels.at(-1) ?? '').toLowerCase();
   const reasons: LinkReason[] = [];
   if (labels.some((label) => isLookalike(label, tld))) reasons.push('lookalike');
-  if (labels.some((label) => label.startsWith('xn--'))) reasons.push('encoded');
+  if (labels.some((label) => label.toLowerCase().startsWith('xn--'))) reasons.push('encoded');
   return reasons;
 }
 
@@ -154,14 +156,15 @@ function widestHost(url: string): string[] {
 
 function readAuthority(authority: string): LinkHost {
   const at = authority.lastIndexOf('@');
-  const typed = clean(authority.slice(at + 1).replace(PORT, ''));
+  const written = authority.slice(at + 1).replace(PORT, '');
+  const typed = clean(written);
   const host = resolve(authority);
   if (host === null) return { host: typed, typed: null, reasons: ['malformed'] };
   const reasons: LinkReason[] = [];
   if (at !== -1) reasons.push('credentials');
   if (authority.includes('\\')) reasons.push('malformed');
   if (IP_HOST.test(host)) reasons.push('ip_address');
-  else reasons.push(...hostReasons(typed));
+  else reasons.push(...hostReasons(written.replace(IGNORED, '').slice(0, TYPED_MAX)));
   return { host, typed: typed === host ? null : typed, reasons };
 }
 

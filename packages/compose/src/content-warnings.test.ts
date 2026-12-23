@@ -59,6 +59,28 @@ describe('hidden characters', () => {
   });
 });
 
+describe('hidden characters in several texts', () => {
+  const count = (...texts: string[]) => contentWarnings(texts).hiddenCharacters;
+
+  it('count a shared line once, and the lines that differ', () => {
+    expect(count('a\u200Bb\nPodpis A', 'a\u200Bb\nPodpis B')).toBe(1);
+    expect(count('a\u200Bb\nA\u200B', 'a\u200Bb\nB\u200B')).toBe(3);
+  });
+
+  it('count a line one text repeats as often as it stands there', () => {
+    expect(count('a\u200Bb\na\u200Bb', 'a\u200Bb')).toBe(2);
+  });
+
+  it('keep the letters of a repeated instruction in order', () => {
+    const line = `x${tags('ok')}`;
+    expect(contentWarnings([`${line}\n${line}`]).hiddenText).toBe('okok');
+  });
+
+  it('read a direction mark with the line before it', () => {
+    expect(count('שלום לכולם!\n\u200F@brand | 2026')).toBe(0);
+  });
+});
+
 describe('text direction', () => {
   it.each(['invoice\u202Efdp.exe', 'a\u2066b\u2069'])('reports a direction control', (text) => {
     expect(contentWarnings([text])).toEqual({ ...NONE, textDirection: true });
@@ -118,6 +140,8 @@ describe('links', () => {
     expect(links('日本.jp')[0]?.reasons).toEqual([]);
     expect(links('https://ısı.com.tr')[0]?.reasons).toEqual([]);
     expect(links('https://νέα.gr')[0]?.reasons).toEqual([]);
+    expect(links('https://κινημα.gr')[0]?.reasons).toEqual([]);
+    expect(links('https://Τεχνη.gr')[0]?.reasons).toEqual([]);
   });
 
   it('splits addresses that run together, and one inside another', () => {
@@ -196,6 +220,11 @@ describe('links', () => {
     expect(reasonsOf(text)).toContainEqual(['evil.com', 'masked']);
   });
 
+  it('checks the inner of two nested links, which is the one that works', () => {
+    const found = reasonsOf('[x [bank.sk](https://evil.com) y](https://bank.sk)');
+    expect(found).toEqual([['evil.com', 'masked'], ['bank.sk']]);
+  });
+
   it('merges one host from several texts and puts the suspicious first', () => {
     expect(links('https://a.sk https://b.sk', 'https://x@b.sk')).toEqual([
       { host: 'b.sk', typed: null, reasons: ['credentials'] },
@@ -234,6 +263,7 @@ describe('links beside other text', () => {
     ['evil.com\u200Bnow', 'evil.com'],
     ['https://bank.sk/•evil.sk', 'evil.sk'],
     ['https://bank.sk[evil.com', 'evil.com'],
+    ['see čsob漢.com/x', new URL('https://čsob漢.com').host],
     ['see evil漢.com/x', new URL('https://evil漢.com').host],
     ['https://bank.sk/ש,evil.com/x', 'evil.com'],
   ])('lists the hidden host of %j', (text, host) => {
@@ -335,6 +365,7 @@ describe('hostile text', () => {
     ['nested labels', '[[a]'.repeat(LENGTH / 4)],
     ['long nested labels', `[[${'a'.repeat(98)}]`.repeat(LENGTH / 101)],
     ['escapes in a label', `[${'\\'.repeat(LENGTH)}`],
+    ['many lines', 'a\u200B\n'.repeat(LENGTH / 3)],
     ['one long label', `${'a'.repeat(LENGTH)}.sk`],
   ])('reads %s in linear time', (_, text) => {
     const start = performance.now();

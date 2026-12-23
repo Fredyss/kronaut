@@ -38,12 +38,25 @@ const HIDDEN =
   /(?![\n\t])[\p{Cc}\p{Default_Ignorable_Code_Point}\u{2028}\u{2029}\u{2800}\u{FFF9}-\u{FFFB}]/gu;
 const TAG_BASE = 0xe0000;
 
-function hiddenIn(text: string): string[] {
-  const rest = text
-    .replace(LEGITIMATE, '')
-    .replace(DIRECTION_CONTROL, '')
-    .replace(DIRECTION_MARK, '');
-  return rest.match(HIDDEN) ?? [];
+function withoutLegitimate(text: string): string {
+  return text.replace(LEGITIMATE, '').replace(DIRECTION_CONTROL, '').replace(DIRECTION_MARK, '');
+}
+
+// Channels share most of a post and differ in a line such as the signature, so a line several texts hold counts once.
+function hiddenIn(texts: readonly string[]): string[] {
+  const most = new Map<string, number>();
+  const kept: string[] = [];
+  for (const text of texts) {
+    const here = new Map<string, number>();
+    for (const line of withoutLegitimate(text).split('\n')) {
+      const times = (here.get(line) ?? 0) + 1;
+      here.set(line, times);
+      if (times <= (most.get(line) ?? 0)) continue;
+      most.set(line, times);
+      kept.push(line);
+    }
+  }
+  return kept.flatMap((line) => line.match(HIDDEN) ?? []);
 }
 
 // Tag characters mirror ASCII, so an instruction written in them can be shown to the approver.
@@ -60,7 +73,7 @@ export function contentWarnings(texts: readonly string[]): ContentWarnings {
   const distinct = [
     ...new Set(texts.map((text) => text.replaceAll(/\r\n?/g, '\n').normalize('NFC'))),
   ];
-  const hidden = distinct.flatMap(hiddenIn);
+  const hidden = hiddenIn(distinct);
   return {
     hiddenCharacters: hidden.length,
     hiddenText: decodeTags(hidden),
