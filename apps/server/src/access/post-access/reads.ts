@@ -91,6 +91,14 @@ export async function loadMains(trx: TenantDb, workspaceId: string, ids: readonl
         .whereRef('m.workspace_id', '=', 'i.workspace_id')
         .whereRef('m.item_id', '=', 'i.id')
         .as('media_count'),
+      eb
+        .selectFrom('item_media as m')
+        .select('m.media_asset_id')
+        .whereRef('m.workspace_id', '=', 'i.workspace_id')
+        .whereRef('m.item_id', '=', 'i.id')
+        .orderBy('m.position')
+        .limit(1)
+        .as('first_media_id'),
     ])
     .where('i.workspace_id', '=', workspaceId)
     .where('i.post_id', 'in', ids)

@@ -1,6 +1,7 @@
 import { Button } from '@kronaut/ui';
 import { lazy, type RefObject, Suspense, useId, useRef } from 'react';
 import { m } from '../../../base/locale/i18n.ts';
+import { Icon } from '../../../base/ui/icon.tsx';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { Doc } from '../../../records/posts/doc.ts';
@@ -18,8 +19,8 @@ const ItemCounters = lazy(() =>
 
 export function EditorFallback() {
   return (
-    <div className="min-h-40 rounded-md border bg-card px-3 py-2 text-muted-foreground text-sm">
-      {m.loading()}
+    <div className="min-h-(--editor-height) text-muted-foreground">
+      <span className="font-normal text-sm">{m.loading()}</span>
     </div>
   );
 }
@@ -44,9 +45,9 @@ function ItemEditor(props: ItemEditorProps) {
   const { onChange, onRemove, onEditorFocus } = props;
   const handle = useRef<PostEditorHandle>(null);
   return (
-    <li className="flex flex-col gap-2">
+    <li className="flex flex-col gap-1 border-l-2 pl-4 text-lg leading-snug [--editor-height:3.5rem]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-medium text-sm">{label}</span>
+        <span className="font-medium text-muted-foreground text-sm">{label}</span>
         <Button
           type="button"
           variant="ghost"
@@ -89,68 +90,75 @@ export function ItemsSection({ state, targets, pending, onEditorFocus }: ItemsSe
   const tab = state.active ?? '';
   const { comment } = items;
   const shared = { pending, targets, onEditorFocus };
-  if (items.replies.length === 0 && comment === null && !items.canReply && !items.canComment) {
-    return null;
-  }
+  if (items.replies.length === 0 && comment === null) return null;
   return (
-    <div className="flex flex-col gap-4">
-      {items.replies.length === 0 && comment === null ? null : (
-        <ol className="flex flex-col gap-6">
-          {items.replies.map((reply, index) => (
-            <ItemEditor
-              key={`${tab}-${reply.id}`}
-              {...shared}
-              id={`${prefix}-${reply.id}`}
-              label={composeText.compose_reply_label({ position: index + 1 })}
-              removeLabel={composeText.compose_remove_reply({ position: index + 1 })}
-              item={{ kind: 'thread', position: index + 1 }}
-              initial={reply.doc}
-              onChange={(doc) => items.setReply(reply.id, doc)}
-              onRemove={() => items.removeReply(reply.id)}
-            />
-          ))}
-          {comment === null ? null : (
-            <ItemEditor
-              key={`${tab}-comment`}
-              {...shared}
-              id={`${prefix}-comment`}
-              label={composeText.compose_comment_label()}
-              removeLabel={composeText.compose_remove_comment()}
-              item={{ kind: 'comment' }}
-              initial={comment.doc}
-              onChange={items.setComment}
-              onRemove={items.removeComment}
-            />
-          )}
-        </ol>
+    <ol className="flex flex-col gap-6">
+      {items.replies.map((reply, index) => (
+        <ItemEditor
+          key={`${tab}-${reply.id}`}
+          {...shared}
+          id={`${prefix}-${reply.id}`}
+          label={composeText.compose_reply_label({ position: index + 1 })}
+          removeLabel={composeText.compose_remove_reply({ position: index + 1 })}
+          item={{ kind: 'thread', position: index + 1 }}
+          initial={reply.doc}
+          onChange={(doc) => items.setReply(reply.id, doc)}
+          onRemove={() => items.removeReply(reply.id)}
+        />
+      ))}
+      {comment === null ? null : (
+        <ItemEditor
+          key={`${tab}-comment`}
+          {...shared}
+          id={`${prefix}-comment`}
+          label={composeText.compose_comment_label()}
+          removeLabel={composeText.compose_remove_comment()}
+          item={{ kind: 'comment' }}
+          initial={comment.doc}
+          onChange={items.setComment}
+          onRemove={items.removeComment}
+        />
       )}
-      {items.canReply || items.canComment ? (
-        <div className="flex flex-wrap gap-2">
-          {items.canReply ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pending}
-              onClick={items.addReply}
-            >
-              {composeText.compose_add_reply()}
-            </Button>
-          ) : null}
-          {items.canComment ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pending}
-              onClick={items.addComment}
-            >
-              {composeText.compose_add_comment()}
-            </Button>
-          ) : null}
-        </div>
+    </ol>
+  );
+}
+
+interface AddButtonProps {
+  readonly label: string;
+  readonly pending: boolean;
+  onAdd(): void;
+}
+
+function AddButton({ label, pending, onAdd }: AddButtonProps) {
+  return (
+    <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={onAdd}>
+      <Icon>
+        <path d="M12 5v14M5 12h14" />
+      </Icon>
+      {label}
+    </Button>
+  );
+}
+
+export function ItemActions({ state, pending }: Pick<ItemsSectionProps, 'state' | 'pending'>) {
+  const { items } = state;
+  return (
+    <>
+      {items.canReply ? (
+        <AddButton
+          label={composeText.compose_add_reply()}
+          pending={pending}
+          onAdd={items.addReply}
+        />
       ) : null}
-    </div>
+      {items.canComment ? (
+        <AddButton
+          label={composeText.compose_add_comment()}
+          pending={pending}
+          onAdd={items.addComment}
+        />
+      ) : null}
+    </>
   );
 }
 

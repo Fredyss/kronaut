@@ -18,6 +18,15 @@ export const LibraryAssetSchema = MediaAssetSchema.extend({
 
 export type LibraryAssetDto = z.output<typeof LibraryAssetSchema>;
 
+export const PlayableAssetSchema = LibraryAssetSchema.extend({
+  playUrl: z
+    .url()
+    .nullable()
+    .describe('A video file the page can play, while its original is kept; null for an image.'),
+});
+
+type PlayableAssetDto = z.output<typeof PlayableAssetSchema>;
+
 export const PREVIEW_COLUMNS = [
   ...MEDIA_ASSET_COLUMNS,
   'storage_key',
@@ -61,12 +70,17 @@ export async function withPreviews(
   });
 }
 
-export async function findLibraryAsset(
+function playUrlOf(signer: MediaSigner, row: PreviewRow, ttlSeconds: number): string | null {
+  const key = row.kind === 'video' ? originalKey(row) : null;
+  return key === null ? null : signer.sign(key, ttlSeconds);
+}
+
+export async function findPlayableAsset(
   trx: TenantDb,
   signer: MediaSigner,
   workspaceId: string,
   mediaId: string,
-): Promise<LibraryAssetDto> {
+): Promise<PlayableAssetDto> {
   const row = await trx
     .selectFrom('media_assets')
     .select(PREVIEW_COLUMNS)
@@ -77,11 +91,17 @@ export async function findLibraryAsset(
   if (row === undefined) throw new MediaError('not_found', 'media asset not found');
   const [asset] = await withPreviews(trx, signer, workspaceId, [row]);
   if (asset === undefined) throw new Error('preview lost its row');
-  return asset;
+  return { ...asset, playUrl: playUrlOf(signer, row, PREVIEW_TTL_SECONDS) };
 }
 
-export interface FoundAsset extends LibraryAssetDto {
-  readonly playUrl: string | null;
+export async function findLibraryAsset(
+  trx: TenantDb,
+  signer: MediaSigner,
+  workspaceId: string,
+  mediaId: string,
+): Promise<LibraryAssetDto> {
+  const { playUrl: _, ...asset } = await findPlayableAsset(trx, signer, workspaceId, mediaId);
+  return asset;
 }
 
 export interface AssetPreviews {
@@ -90,7 +110,7 @@ export interface AssetPreviews {
     workspaceId: string,
     assetIds: readonly string[],
     ttlSeconds: number,
-  ): Promise<Map<string, FoundAsset>>;
+  ): Promise<Map<string, PlayableAssetDto>>;
 }
 
 export function assetPreviews(signer: MediaSigner): AssetPreviews {
@@ -109,9 +129,7 @@ export function assetPreviews(signer: MediaSigner): AssetPreviews {
         rows.flatMap((row, index) => {
           const asset = assets[index];
           if (asset === undefined) return [];
-          const key = row.kind === 'video' ? originalKey(row) : null;
-          const playUrl = key === null ? null : short.sign(key, ttlSeconds);
-          return [[row.id, { ...asset, playUrl }] as const];
+          return [[row.id, { ...asset, playUrl: playUrlOf(short, row, ttlSeconds) }] as const];
         }),
       );
     },

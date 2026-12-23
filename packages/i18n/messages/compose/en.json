@@ -1,11 +1,10 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "compose_title": "New post",
-  "compose_subtitle": "Write it once, pick the channels, then publish it now or schedule it.",
   "compose_back": "Back",
   "compose_preview_empty": "Nothing to preview yet.",
   "compose_text_label": "Text",
-  "compose_images_title": "Images",
+  "compose_images_title": "Images and video",
   "compose_images_hint": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -16,7 +15,7 @@
       }
     }
   ],
-  "compose_images_add": "Add images",
+  "compose_images_add": "Add images or a video",
   "compose_image_bad_type": "{name}: only JPEG, PNG and WebP images can be added.",
   "compose_image_too_big": "{name}: the file is larger than {max}.",
   "compose_images_limit": [
@@ -43,8 +42,8 @@
   ],
   "compose_ai_generated_label": "Image {position} is AI-generated",
   "compose_ai_generated_hint": "Instagram marks it as made with AI. The other networks have no such label.",
-  "compose_image_move_up": "Move image {position} up",
-  "compose_image_move_down": "Move image {position} down",
+  "compose_image_move_up": "Move image {position} earlier",
+  "compose_image_move_down": "Move image {position} later",
   "compose_video_hint": "Or one MP4, QuickTime or WebM video up to {max}.",
   "compose_video_bad_type": "{name}: only MP4, QuickTime and WebM videos can be added.",
   "compose_video_too_big": "{name}: the video is larger than {max}.",
@@ -81,7 +80,7 @@
   ],
   "compose_channel_unsupported": "Posting to this network isn't supported yet.",
   "compose_error_no_channel": "Pick at least one channel.",
-  "compose_error_empty": "Write some text or add an image.",
+  "compose_error_empty": "Write some text, or add an image or a video.",
   "compose_error_upload": "Image {position} couldn't be uploaded.",
   "compose_error_ai_marked": "Image {position} is already marked as AI-generated in this workspace, and the mark can't be removed yet. Tick “Image {position} is AI-generated” to post it, or use a different image.",
   "compose_error_fix": "The post can't go out yet. Fix the following and try again:",
@@ -118,7 +117,7 @@
   "compose_main_only": "{channel} will publish the main post only.",
   "compose_tab_problems": "has problems",
   "compose_check_content": "Check the content for {channels}.",
-  "compose_error_empty_channel": "Write some text or add an image for {channel}.",
+  "compose_error_empty_channel": "Write some text, or add an image or a video for {channel}.",
   "compose_error_title_missing": "Add a {network} title for {channel}.",
   "compose_error_board_missing": "Choose a Pinterest board for {channel}.",
   "compose_error_upload_channel": "Image {position} for {channel} couldn't be uploaded.",
@@ -166,5 +165,30 @@
   "compose_brand_clear_of": "Clear the channels of {name}",
   "compose_groups": "Add a group",
   "compose_group_add_of": "Add the channels of group {name}",
-  "compose_issue_group_changed": "The group you picked this channel through has changed, so the channel now counts as picked by hand."
+  "compose_issue_group_changed": "The group you picked this channel through has changed, so the channel now counts as picked by hand.",
+  "compose_text_placeholder": "What do you want to say?",
+  "compose_image_details": "Details of image {position}",
+  "compose_image_no_alt": "no alt text",
+  "compose_alt_badge": "ALT",
+  "compose_ai_badge": "AI",
+  "compose_image_ai": "AI-generated",
+  "compose_video_alt_hint": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Describe the video for people who can't see it. Up to {count} character.",
+        "countPlural=*": "Describe the video for people who can't see it. Up to {count} characters."
+      }
+    }
+  ],
+  "compose_preview_channel": "Channel in the preview",
+  "compose_out_label": "Goes out",
+  "compose_out_now": "right away",
+  "compose_out_queue": "in the next free slot",
+  "compose_out_request": "Asks for approval for",
+  "compose_out_request_untimed": "Asks for approval without a time",
+  "compose_out_draft": "Stays a draft",
+  "compose_out_unset": "No time picked yet",
+  "compose_consent_first": "Finish the TikTok settings first"
 }

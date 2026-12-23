@@ -1,8 +1,7 @@
 import { cn } from '@kronaut/ui';
 import { type SyntheticEvent, useState } from 'react';
-import { m } from '../../../base/locale/i18n.ts';
 import { type AspectRange, clampAspect, type Ratio } from './aspect.ts';
-import { Card, type CardProps, type PreviewImage, Thumb } from './parts.tsx';
+import { Card, type CardProps, type PreviewImage, Thumb, Video } from './parts.tsx';
 
 const SQUARE: Ratio = { width: 1, height: 1 };
 
@@ -20,7 +19,7 @@ function Cover({
   };
   const { width, height } = clampAspect(natural, aspect);
   return (
-    <div className="overflow-hidden rounded-md" style={{ aspectRatio: `${width} / ${height}` }}>
+    <div className="overflow-hidden" style={{ aspectRatio: `${width} / ${height}` }}>
       <Thumb image={image} index={0} className="size-full" onLoad={onLoad} />
     </div>
   );
@@ -47,20 +46,10 @@ export function MediaGrid({ channel, text, images, video, poster = null, aspect 
   const [first] = images;
   return (
     <Card channel={channel}>
-      {video === null && poster === null ? null : (
-        <video
-          src={video ?? undefined}
-          poster={poster ?? undefined}
-          muted
-          playsInline
-          controls
-          aria-label={m.compose_video_preview_card()}
-          className="max-h-96 w-full rounded-md bg-black"
-        />
-      )}
+      <Video video={video} poster={poster} className="max-h-120" />
       {first === undefined ? null : <Cover key={first.id} image={first} aspect={aspect} />}
       <Dots images={images} />
-      <p className="line-clamp-2 whitespace-pre-wrap break-words text-sm">
+      <p className="line-clamp-2 whitespace-pre-wrap break-words px-4 text-[0.9375rem] leading-normal">
         <span className="font-semibold">{channel.displayName}</span>
         {text === '' ? null : <> {text}</>}
       </p>

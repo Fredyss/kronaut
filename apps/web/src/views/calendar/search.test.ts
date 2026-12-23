@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composeSearch } from '../../composer/compose/search.ts';
-import { slotCompose, slotKey } from './entries.ts';
+import { slotCompose, slotKey } from './entry/entries.ts';
 import { calendarSearch } from './search.ts';
 
 describe('tag filter', () => {

@@ -1,4 +1,13 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Changes_HintInputs */
+/** @typedef {{}} Changes_LabelInputs */
+/** @typedef {{}} Changes_Note_FailedInputs */
+/** @typedef {{}} Checks_ConnectedInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Checks_DisconnectedInputs */
+/** @typedef {{}} Checks_FailedInputs */
+/** @typedef {{ channel: NonNullable<unknown>, issue: NonNullable<unknown> }} Checks_IssueInputs */
+/** @typedef {{}} Checks_PassedInputs */
+/** @typedef {{}} Checks_TitleInputs */
 /** @typedef {{}} Comments_Author_KeyInputs */
 /** @typedef {{}} Comments_Author_MemberInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Comments_Author_ReviewerInputs */
@@ -19,9 +28,98 @@
 /** @typedef {{}} Comments_SubmitInputs */
 /** @typedef {{}} Comments_TitleInputs */
 /** @typedef {{}} Comments_VerifiedInputs */
+/** @typedef {{ parts: NonNullable<unknown> }} Content_BelowInputs */
+/** @typedef {{}} Content_EmptyInputs */
+/** @typedef {{ channel: NonNullable<unknown> }} Content_LabelInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Decided_ApproveInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Decided_ChangesInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Decided_MoreInputs */
+/** @typedef {{}} Decided_OpenInputs */
+/** @typedef {{}} Decided_Pick_TimeInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Decided_RejectInputs */
+/** @typedef {{}} Decided_SeriesInputs */
+/** @typedef {{}} Decided_UnscheduledInputs */
+/** @typedef {{}} Decided_WaitsInputs */
+/** @typedef {{}} Decision_LabelInputs */
+/** @typedef {{}} Decision_RefreshingInputs */
+/** @typedef {{}} Fact_AudienceInputs */
+/** @typedef {{}} Fact_BoardInputs */
+/** @typedef {{}} Fact_Channel_DefaultInputs */
+/** @typedef {{ seconds: NonNullable<unknown> }} Fact_CoverInputs */
+/** @typedef {{}} Fact_KidsInputs */
+/** @typedef {{}} Fact_LinkInputs */
+/** @typedef {{}} Fact_MissingInputs */
+/** @typedef {{}} Fact_Not_KidsInputs */
+/** @typedef {{}} Fact_PingInputs */
+/** @typedef {{}} Fact_PrivateInputs */
+/** @typedef {{}} Fact_PublicInputs */
+/** @typedef {{}} Fact_SilentInputs */
+/** @typedef {{}} Fact_TitleInputs */
+/** @typedef {{}} Fact_UnlistedInputs */
+/** @typedef {{}} Fact_VisibilityInputs */
 /** @typedef {{}} Item_First_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Item_ReplyInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Media_AltInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Media_FileInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Media_ImageInputs */
+/** @typedef {{}} Media_No_AltInputs */
+/** @typedef {{}} Media_UnavailableInputs */
+/** @typedef {{}} Media_UnplayableInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Media_VideoInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Media_VideosInputs */
+/** @typedef {{}} Networks_LabelInputs */
+/** @typedef {{}} Networks_OwnInputs */
+/** @typedef {{}} Note_From_KeyInputs */
+/** @typedef {{}} Note_From_MemberInputs */
+/** @typedef {{}} Note_From_YouInputs */
+/** @typedef {{}} Queue_All_DoneInputs */
+/** @typedef {{}} Queue_EmptyInputs */
+/** @typedef {{}} Queue_FailedInputs */
+/** @typedef {{}} Queue_TitleInputs */
+/** @typedef {{}} Queue_TruncatedInputs */
+/** @typedef {{}} Video_PauseInputs */
+/** @typedef {{}} Video_PlayInputs */
+/** @typedef {{}} Video_PositionInputs */
+/** @typedef {{}} Video_Sound_OffInputs */
+/** @typedef {{}} Video_Sound_OnInputs */
+import * as __paraglideRegistry from "../registry.js"
 
+
+export const changes_hint = /** @type {(inputs: Changes_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poznámka sa pridá medzi komentáre k tomuto príspevku. Prečítajú si ju aj ľudia, ktorí majú odkaz na jeho posúdenie.`)
+};
+
+export const changes_label = /** @type {(inputs: Changes_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Čo treba zmeniť? (nepovinné)`)
+};
+
+export const changes_note_failed = /** @type {(inputs: Changes_Note_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poznámka sa neuložila, preto sa o ničom nerozhodlo. Skúste to znova.`)
+};
+
+export const checks_connected = /** @type {(inputs: Checks_ConnectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kanály sú pripojené`)
+};
+
+export const checks_disconnected = /** @type {(inputs: Checks_DisconnectedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: kanál treba znova pripojiť`)
+};
+
+export const checks_failed = /** @type {(inputs: Checks_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Obsah sa nepodarilo skontrolovať. Prečítajte si ho pozorne.`)
+};
+
+export const checks_issue = /** @type {(inputs: Checks_IssueInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.channel}: ${i?.issue}`)
+};
+
+export const checks_passed = /** @type {(inputs: Checks_PassedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text, médiá a nastavenia vyhovujú každej sieti`)
+};
+
+export const checks_title = /** @type {(inputs: Checks_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skontrolované`)
+};
 
 export const comments_author_key = /** @type {(inputs: Comments_Author_KeyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`API kľúč`)
@@ -103,10 +201,226 @@ export const comments_verified = /** @type {(inputs: Comments_VerifiedInputs) =>
 	return /** @type {LocalizedString} */ (`E-mail potvrdený`)
 };
 
+export const content_below = /** @type {(inputs: Content_BelowInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Nižšie ešte: ${i?.parts}`)
+};
+
+export const content_empty = /** @type {(inputs: Content_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez textu`)
+};
+
+export const content_label = /** @type {(inputs: Content_LabelInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Čo sa uverejní na kanáli ${i?.channel}`)
+};
+
+export const decided_approve = /** @type {(inputs: Decided_ApproveInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Schválili ste „${i?.text}“.`)
+};
+
+export const decided_changes = /** @type {(inputs: Decided_ChangesInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vyžiadali ste úpravy príspevku „${i?.text}“.`)
+};
+
+export const decided_more = /** @type {(inputs: Decided_MoreInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Ešte ${i?.count} schválený príspevok nie je naplánovaný`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Ešte ${i?.count} schválené príspevky nie sú naplánované`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Ešte ${i?.count} schváleného príspevku nie je naplánovaného`);
+	return /** @type {LocalizedString} */ (`Ešte ${i?.count} schválených príspevkov nie je naplánovaných`)
+};
+
+export const decided_open = /** @type {(inputs: Decided_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zobraziť`)
+};
+
+export const decided_pick_time = /** @type {(inputs: Decided_Pick_TimeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vybrať čas`)
+};
+
+export const decided_reject = /** @type {(inputs: Decided_RejectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Zamietli ste „${i?.text}“.`)
+};
+
+export const decided_series = /** @type {(inputs: Decided_SeriesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Séria ho naplánuje do niekoľkých minút, ak nie je pozastavená ani zastavená.`)
+};
+
+export const decided_unscheduled = /** @type {(inputs: Decided_UnscheduledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok zatiaľ nie je naplánovaný.`)
+};
+
+export const decided_waits = /** @type {(inputs: Decided_WaitsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potrebuje ešte ďalšie schválenie.`)
+};
+
+export const decision_label = /** @type {(inputs: Decision_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaše rozhodnutie`)
+};
+
+export const decision_refreshing = /** @type {(inputs: Decision_RefreshingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Príspevok sa zmenil. Načítavame jeho aktuálnu verziu…`)
+};
+
+export const fact_audience = /** @type {(inputs: Fact_AudienceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Publikum`)
+};
+
+export const fact_board = /** @type {(inputs: Fact_BoardInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nástenka`)
+};
+
+export const fact_channel_default = /** @type {(inputs: Fact_Channel_DefaultInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Podľa nastavenia kanála`)
+};
+
+export const fact_cover = /** @type {(inputs: Fact_CoverInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Titulný obrázok z času ${i?.seconds} s`)
+};
+
+export const fact_kids = /** @type {(inputs: Fact_KidsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Určené pre deti`)
+};
+
+export const fact_link = /** @type {(inputs: Fact_LinkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odkaz`)
+};
+
+export const fact_missing = /** @type {(inputs: Fact_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nenastavené`)
+};
+
+export const fact_not_kids = /** @type {(inputs: Fact_Not_KidsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nie je určené pre deti`)
+};
+
+export const fact_ping = /** @type {(inputs: Fact_PingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`@everyone a @here upozornia ľudí`)
+};
+
+export const fact_private = /** @type {(inputs: Fact_PrivateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Súkromné`)
+};
+
+export const fact_public = /** @type {(inputs: Fact_PublicInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Verejné`)
+};
+
+export const fact_silent = /** @type {(inputs: Fact_SilentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Odošle sa bez upozornení`)
+};
+
+export const fact_title = /** @type {(inputs: Fact_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Názov`)
+};
+
+export const fact_unlisted = /** @type {(inputs: Fact_UnlistedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nezaradené`)
+};
+
+export const fact_visibility = /** @type {(inputs: Fact_VisibilityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Viditeľnosť`)
+};
+
 export const item_first_comment = /** @type {(inputs: Item_First_CommentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Prvý komentár`)
 };
 
 export const item_reply = /** @type {(inputs: Item_ReplyInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Odpoveď ${i?.position}`)
+};
+
+export const media_alt = /** @type {(inputs: Media_AltInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Alternatívny text: ${i?.text}`)
+};
+
+export const media_file = /** @type {(inputs: Media_FileInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Súbor ${i?.position}`)
+};
+
+export const media_image = /** @type {(inputs: Media_ImageInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Obrázok ${i?.position}`)
+};
+
+export const media_no_alt = /** @type {(inputs: Media_No_AltInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bez alternatívneho textu`)
+};
+
+export const media_unavailable = /** @type {(inputs: Media_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento súbor sa nedá zobraziť. Na tento náhľad sa nespoliehajte.`)
+};
+
+export const media_unplayable = /** @type {(inputs: Media_UnplayableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Toto video sa tu nedá prehrať. Vidíte len jeho titulný obrázok.`)
+};
+
+export const media_video = /** @type {(inputs: Media_VideoInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Video ${i?.position}`)
+};
+
+export const media_videos = /** @type {(inputs: Media_VideosInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} video`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`${i?.count} videá`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`${i?.count} videa`);
+	return /** @type {LocalizedString} */ (`${i?.count} videí`)
+};
+
+export const networks_label = /** @type {(inputs: Networks_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zobrazenie ako na`)
+};
+
+export const networks_own = /** @type {(inputs: Networks_OwnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`vlastná verzia`)
+};
+
+export const note_from_key = /** @type {(inputs: Note_From_KeyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poznámka od agenta`)
+};
+
+export const note_from_member = /** @type {(inputs: Note_From_MemberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Poznámka od žiadateľa`)
+};
+
+export const note_from_you = /** @type {(inputs: Note_From_YouInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vaša poznámka`)
+};
+
+export const queue_all_done = /** @type {(inputs: Queue_All_DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nič ďalšie nečaká na schválenie.`)
+};
+
+export const queue_empty = /** @type {(inputs: Queue_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nič tu nečaká na schválenie.`)
+};
+
+export const queue_failed = /** @type {(inputs: Queue_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ostatné žiadosti sa nepodarilo načítať.`)
+};
+
+export const queue_title = /** @type {(inputs: Queue_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Na schválenie`)
+};
+
+export const queue_truncated = /** @type {(inputs: Queue_TruncatedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zoznam je plný. Na schválenie čaká viac príspevkov, ako ukazuje.`)
+};
+
+export const video_pause = /** @type {(inputs: Video_PauseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pozastaviť video`)
+};
+
+export const video_play = /** @type {(inputs: Video_PlayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prehrať video`)
+};
+
+export const video_position = /** @type {(inputs: Video_PositionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pozícia vo videu`)
+};
+
+export const video_sound_off = /** @type {(inputs: Video_Sound_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Vypnúť zvuk`)
+};
+
+export const video_sound_on = /** @type {(inputs: Video_Sound_OnInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zapnúť zvuk`)
 };

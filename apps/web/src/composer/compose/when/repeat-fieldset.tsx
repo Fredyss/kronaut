@@ -29,7 +29,7 @@ function Days({ repeat, pending }: RepeatProps) {
     <fieldset className="flex flex-wrap gap-3">
       <legend className="sr-only">{m.repeat_weekly()}</legend>
       {WEEKDAYS.map((day, index) => (
-        <label key={day} className="flex items-center gap-1">
+        <label key={day} className="flex items-center gap-1.5 text-sm">
           <input
             type="checkbox"
             checked={repeat.days.includes(day)}
@@ -53,8 +53,10 @@ function NumberField(props: {
 }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{props.label}</Label>
+    <div className="flex items-center gap-2">
+      <Label className="text-muted-foreground" htmlFor={id}>
+        {props.label}
+      </Label>
       <Input
         id={id}
         type="number"
@@ -72,9 +74,11 @@ function NumberField(props: {
 function EndFields({ repeat, pending }: RepeatProps) {
   const id = useId();
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={id}>{m.repeat_ends()}</Label>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex items-center gap-2">
+        <Label className="text-muted-foreground" htmlFor={id}>
+          {m.repeat_ends()}
+        </Label>
         <Select
           id={id}
           value={repeat.end}
@@ -116,7 +120,7 @@ function Preview({ control }: { readonly control: RepeatControl }) {
   const { preview, often } = control;
   if (!('repeat' in preview) || preview.repeat === undefined) return null;
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className="flex w-full flex-col gap-1 text-sm">
       <p className="text-muted-foreground">{ruleText(preview.repeat).join(' · ')}</p>
       {often ? <p role="note">{m.repeat_warning()}</p> : null}
     </div>
@@ -133,10 +137,12 @@ export function RepeatFields({
   const repeat = control.state;
   const id = useId();
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={id}>{m.repeat_label()}</Label>
+    <div className="contents">
+      <div className="contents">
+        <div className="flex items-center gap-2">
+          <Label className="text-muted-foreground" htmlFor={id}>
+            {m.repeat_label()}
+          </Label>
           <Select
             id={id}
             value={repeat.freq}

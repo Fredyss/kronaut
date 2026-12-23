@@ -887,7 +887,7 @@ export const approval_request_again = /** @type {((inputs?: Approval_Request_Aga
 /**
 * | output |
 * | --- |
-* | "Request changes" |
+* | "Ask for changes" |
 *
 * @param {Approval_Request_ChangesInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

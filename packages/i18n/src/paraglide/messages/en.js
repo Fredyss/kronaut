@@ -620,7 +620,7 @@ export const approval_request_again = /** @type {(inputs: Approval_Request_Again
 };
 
 export const approval_request_changes = /** @type {(inputs: Approval_Request_ChangesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Request changes`)
+	return /** @type {LocalizedString} */ (`Ask for changes`)
 };
 
 export const approval_requested_by_key = /** @type {(inputs: Approval_Requested_By_KeyInputs) => LocalizedString} */ (i) => {

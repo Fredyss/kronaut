@@ -11,6 +11,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { pollDelay } from '../../records/posts/destinations.ts';
 
 const CLIPBOARD = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
@@ -130,6 +131,20 @@ const THREAD = [
   part(3, 'comment', 'Shared comment'),
 ];
 
+const IMAGE = {
+  id: 'media_1',
+  kind: 'image',
+  mime: 'image/jpeg',
+  bytes: 1000,
+  width: 1080,
+  height: 1350,
+  durationMs: null,
+  state: 'ready',
+  createdAt: '2026-10-24T07:00:00.000Z',
+  previewUrl: null,
+  playUrl: null,
+};
+
 function openPost(post: object): void {
   const client = createApiClient({
     baseUrl: 'http://kronaut.test',
@@ -138,6 +153,7 @@ function openPost(post: object): void {
       if (path === '/v1/me') return Response.json(ME);
       if (path === '/v1/workspaces/ws_1/channels') return Response.json({ items: [] });
       if (path === '/v1/workspaces/ws_1/posts/post_1') return Response.json(post);
+      if (path === '/v1/workspaces/ws_1/media/media_1') return Response.json(IMAGE);
       return Response.json({ error: { code: 'not_found', message: '' } }, { status: 404 });
     },
   });
@@ -178,6 +194,11 @@ async function expectCopyFailure(clipboard: unknown): Promise<void> {
 
 type Catalog = Record<string, ((inputs: Record<string, never>) => string) | undefined>;
 
+warmUp(async () => {
+  openPost(POST);
+  await screen.findByText('Partly published', {}, COLD);
+});
+
 describe('post status page', () => {
   it('renders destination states and links only to https posts', async () => {
     openPost(POST);
@@ -185,7 +206,7 @@ describe('post status page', () => {
     expect(await screen.findByText('Partly published')).toBeDefined();
     expect(screen.getByText('Published')).toBeDefined();
     expect(screen.getByText('Failed')).toBeDefined();
-    expect(screen.getByText('1 image')).toBeDefined();
+    expect(await screen.findByText('1 image')).toBeDefined();
     expect(
       screen.getByText('<b>Hi</b>\nthere', {
         normalizer: getDefaultNormalizer({ collapseWhitespace: false }),

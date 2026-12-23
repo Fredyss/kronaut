@@ -67,6 +67,7 @@ function summary(destinations: ReturnType<typeof destination>[]) {
     updatedAt: '2026-10-01T08:00:00.000Z',
     excerpt: 'Hello calendar',
     mediaCount: 0,
+    thumbnail: null,
     destinations,
   };
 }
@@ -167,20 +168,14 @@ function mountMoving(server: ReturnType<typeof fakeServer>) {
   render(<App router={router} queryClient={queryClient} client={client} />);
 }
 
-function slot(label: RegExp): HTMLElement {
-  const cell = screen
-    .getAllByRole('cell')
-    .find((c) => label.test(c.getAttribute('aria-label') ?? ''));
-  const target = cell?.querySelector<HTMLElement>('[data-slot]');
-  if (target == null) throw new Error(`no slot ${label}`);
-  return target;
+function day(date: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(`[data-day="${date}"]`);
+  if (found === null) throw new Error(`no day ${date}`);
+  return found;
 }
 
-function chipsOn(prefix: string): HTMLElement[] {
-  return screen
-    .getAllByRole('cell')
-    .filter((cell) => cell.getAttribute('aria-label')?.startsWith(prefix))
-    .flatMap((cell) => within(cell).queryAllByRole('link', { name: /Hello calendar/ }));
+function cardsOn(date: string): HTMLElement[] {
+  return within(day(date)).queryAllByRole('link', { name: /Hello calendar/ });
 }
 
 async function scheduledChip(): Promise<HTMLElement> {
@@ -198,7 +193,7 @@ function byKeyboard(chip: HTMLElement) {
 function byDrag(chip: HTMLElement) {
   const dataTransfer = { setData: vi.fn(), effectAllowed: 'all', dropEffect: 'none' };
   fireEvent.dragStart(chip, { dataTransfer });
-  const target = slot(/^Wednesday, October 14 at 9:00/);
+  const target = day('2026-10-14');
   fireEvent.dragOver(target, { dataTransfer });
   fireEvent.drop(target, { dataTransfer });
 }
@@ -355,8 +350,8 @@ describe('calendar moved notice with a standing approval', () => {
     const first = await notice();
     expect(within(first).getByRole('button', { name: 'Revoke standing approval' })).toBeDefined();
     fireEvent.click(within(first).getByRole('button', { name: 'Dismiss' }));
-    await waitFor(() => expect(chipsOn('Wednesday, October 14')).toHaveLength(1));
-    const [moved] = chipsOn('Wednesday, October 14');
+    await waitFor(() => expect(cardsOn('2026-10-14')).toHaveLength(1));
+    const [moved] = cardsOn('2026-10-14');
     if (moved === undefined) throw new Error('no moved chip');
     byKeyboard(moved);
 

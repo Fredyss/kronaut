@@ -49,9 +49,9 @@ export function ComposeDialog(props: ComposeDialogProps) {
   };
   return (
     <Modal labelledBy={titleId} fill onCancel={guard.close}>
-      <div className="relative flex h-full flex-col">
+      <div className="compose-frame relative [--compose-side-head:2.5rem] flex h-full flex-col bg-background">
         <div inert={guard.prompt} className="flex min-h-0 flex-1 flex-col">
-          <header className="flex shrink-0 items-center justify-between gap-4 border-b px-5 py-3">
+          <header className="absolute inset-x-0 top-0 z-10 flex h-(--compose-head) items-center justify-between gap-4 pr-3 pl-(--compose-pad)">
             <h2 id={titleId} className="font-semibold text-xl tracking-tight">
               {postId === undefined ? m.post_new_title() : m.post_edit_title()}
             </h2>
@@ -59,7 +59,13 @@ export function ComposeDialog(props: ComposeDialogProps) {
               {m.close()}
             </Button>
           </header>
-          <Suspense fallback={<p className="p-5 text-muted-foreground text-sm">{m.loading()}</p>}>
+          <Suspense
+            fallback={
+              <p className="mt-(--compose-head) px-(--compose-pad) pt-4 text-muted-foreground text-sm">
+                {m.loading()}
+              </p>
+            }
+          >
             {postId === undefined ? (
               <ComposeForm {...form} at={at} tz={tz} />
             ) : (

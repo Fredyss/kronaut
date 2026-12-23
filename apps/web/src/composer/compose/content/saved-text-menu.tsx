@@ -26,7 +26,7 @@ export function SavedTextMenu({ workspaceId, disabled, onPick }: SavedTextMenuPr
         value={selected}
         disabled={disabled}
         onChange={(event) => setSelected(event.currentTarget.value)}
-        className="max-w-56"
+        className="max-w-52 border-transparent bg-secondary font-medium"
       >
         <option value="">{label}</option>
         {texts.map((text) => (
@@ -37,7 +37,7 @@ export function SavedTextMenu({ workspaceId, disabled, onPick }: SavedTextMenuPr
       </Select>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="sm"
         disabled={disabled || picked === undefined}
         onClick={() => {

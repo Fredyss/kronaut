@@ -1,139 +1,157 @@
+import { cn } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { lazy, Suspense } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
-import { meQuery } from '../../base/api/me.ts';
-import { useFormat } from '../../base/locale/format.ts';
+import { type Me, meQuery } from '../../base/api/me.ts';
 import { m } from '../../base/locale/i18n.ts';
-import { SeriesSection } from '../../content/series/section.tsx';
-import { ANALYTICS_ROLES } from '../../records/analytics/roles.ts';
-import { AnalyticsSection } from '../../records/analytics/section.tsx';
 import { channelsQuery } from '../../records/channels/queries.ts';
 import { pollDelay } from '../../records/posts/destinations.ts';
-import { canceledLive, DRAFT_ROLES, editableBy } from '../../records/posts/permissions.ts';
+import { canComment, SCHEDULE_ROLES } from '../../records/posts/permissions.ts';
+import { postMediaQuery } from '../../records/posts/post-media.ts';
 import { type Post, postQuery } from '../../records/posts/queries.ts';
-import { summaryLabel } from '../../records/posts/summary.ts';
-import { ApprovalSection } from '../../views/approvals/panel.tsx';
-import { EVERGREEN_ROLES, EvergreenSection } from '../../views/evergreen/section.tsx';
-import { Contents, Destinations } from './destinations.tsx';
+import { DecisionBar } from '../../views/approvals/panel.tsx';
+import { useAddComment } from '../../views/comments/comment-queries.ts';
+import { Info } from './info/info.tsx';
 import { PostCompose } from './post-compose.tsx';
-import { isSettled, PublishedView } from './published.tsx';
+import { DecidedNotices } from './queue/decided.tsx';
+import { type Decisions, useDecisions } from './queue/decisions.ts';
+import { type Channels, QueuePane } from './queue/queue.tsx';
+import { type Queue, useDecided, useQueue } from './queue/use-queue.ts';
+import { Stage } from './stage/stage.tsx';
+import { versionsOf } from './stage/versions.ts';
 
 const route = getRouteApi('/app/posts/$postId');
 
-const PostEdit = lazy(() =>
-  import('../../composer/compose/compose-page.tsx').then((module) => ({
-    default: module.PostEdit,
-  })),
-);
+type Workspace = Me['workspaces'][number];
 
-const PostComments = lazy(() =>
-  import('../../views/comments/post-comments.tsx').then((module) => ({
-    default: module.PostComments,
-  })),
-);
-
-const PostTags = lazy(() =>
-  import('../../content/tags/picker.tsx').then((module) => ({ default: module.PostTags })),
-);
-
-function scheduleLine(post: Post, format: (iso: string) => string): string {
-  const at = post.destinations.flatMap((d) => d.scheduledAt ?? []).sort()[0] ?? null;
-  if (post.scheduleMode === 'asap') return m.post_schedule_asap();
-  if (at === null) return m.post_schedule_none();
-  return post.scheduleTz === null
-    ? m.post_schedule_at({ when: format(at) })
-    : m.post_schedule_at_tz({ when: format(at), tz: post.scheduleTz });
+interface PostViewProps {
+  readonly workspace: Workspace;
+  readonly post: Post;
+  readonly channels: Channels;
+  readonly queue: Queue;
+  readonly decisions: Decisions;
 }
 
-function publishedLine(post: Post, format: (iso: string) => string): string {
-  const at = post.destinations.flatMap((d) => d.publishedAt ?? []).sort()[0];
-  return at === undefined ? scheduleLine(post, format) : m.post_published_at({ when: format(at) });
-}
-
-function PostStatus({
-  workspaceId,
-  postId,
-  role,
-}: {
-  readonly workspaceId: string;
-  readonly postId: string;
-  readonly role: string;
-}) {
+function useAssets(workspaceId: string, post: Post) {
   const client = useApiClient();
-  const post = useQuery({
+  const { data, isPending } = useQuery(postMediaQuery(client, workspaceId, post));
+  const assets = useMemo(() => new Map((data ?? []).map((asset) => [asset.id, asset])), [data]);
+  return { assets, loading: isPending };
+}
+
+function PostView({ workspace, post, channels, queue, decisions }: PostViewProps) {
+  const { assets, loading } = useAssets(workspace.id, post);
+  const versions = useMemo(() => versionsOf(post, channels), [post, channels]);
+  const { add, landed } = decisions;
+  const onDecided = useDecided({ workspaceId: workspace.id, post, queue, add });
+  const comment = useAddComment(workspace.id, post.id);
+  const saveNote = (body: string) => comment.mutateAsync({ body });
+  return (
+    <>
+      <div className="min-w-0 bg-card lg:col-start-1 lg:row-start-2 lg:overflow-y-auto xl:col-start-(--stage) xl:row-start-1">
+        <Stage versions={versions} assets={assets} loading={loading} />
+      </div>
+      <aside
+        aria-label={m.post_title()}
+        className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:overflow-y-auto lg:border-l xl:col-start-(--info) xl:row-start-1"
+      >
+        <Info
+          workspaceId={workspace.id}
+          post={post}
+          role={workspace.role}
+          channels={channels}
+          assets={assets}
+          loading={loading}
+        />
+      </aside>
+      <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 min-w-0 border-t bg-background empty:hidden md:bottom-0 lg:static lg:col-start-1 lg:row-start-3 lg:border-t-0 lg:bg-card xl:col-start-(--stage) xl:row-start-2">
+        <DecisionBar
+          workspaceId={workspace.id}
+          post={post}
+          arrived={landed !== undefined && landed.postId !== post.id}
+          onDecided={onDecided}
+          saveNote={canComment(workspace.role) ? saveNote : undefined}
+        />
+      </div>
+    </>
+  );
+}
+
+function usePost(workspaceId: string, postId: string) {
+  const client = useApiClient();
+  return useQuery({
     ...postQuery(client, workspaceId, postId),
     refetchInterval: (query) => pollDelay(query.state.data, Date.now()),
   });
-  const channels = useQuery(channelsQuery(client, workspaceId));
-  const format = useFormat(post.data?.scheduleTz ?? null);
-  if (post.isError && post.data === undefined) {
-    return (
-      <p role="alert" className="text-destructive text-sm">
-        {m.post_not_found()}
-      </p>
-    );
-  }
-  if (post.data === undefined)
-    return <p className="text-muted-foreground text-sm">{m.loading()}</p>;
-  const data = post.data;
-  const byId = new Map((channels.data ?? []).map((channel) => [channel.id, channel]));
-  const settled = isSettled(data);
+}
+
+// The queue stays while the next post loads, so moving through it doesn't make the page jump.
+function useQueueShown(workspace: Workspace, post: Post | undefined): boolean {
+  const last = useRef(false);
+  const shown = post === undefined ? last.current : post.approval?.state === 'open';
+  useEffect(() => {
+    last.current = shown;
+  }, [shown]);
+  return shown && workspace.canApprove;
+}
+
+function Grid({ queued, children }: { readonly queued: boolean; readonly children: ReactNode }) {
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-sm">
-          {summaryLabel(data.publishSummary)}
-        </span>
-        {settled ? null : (
-          <span className="text-muted-foreground text-sm">{scheduleLine(data, format)}</span>
-        )}
-      </div>
-      {editableBy(role, data) || canceledLive(data) ? (
-        <Suspense fallback={null}>
-          <PostEdit workspaceId={workspaceId} post={data} />
-        </Suspense>
+    <div
+      className={cn(
+        'flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_minmax(0,1fr)_auto] xl:grid-rows-[minmax(0,1fr)_auto]',
+        queued
+          ? 'xl:grid-cols-[19.75rem_minmax(0,1fr)_21rem] xl:[--info:3] xl:[--stage:2]'
+          : 'xl:[--info:2] xl:[--stage:1]',
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+function PostStatus({
+  workspace,
+  postId,
+  decisions,
+}: {
+  readonly workspace: Workspace;
+  readonly postId: string;
+  readonly decisions: Decisions;
+}) {
+  const client = useApiClient();
+  const post = usePost(workspace.id, postId);
+  const list = useQuery(channelsQuery(client, workspace.id)).data;
+  const channels = useMemo(() => new Map((list ?? []).map((c) => [c.id, c])), [list]);
+  const queued = useQueueShown(workspace, post.data);
+  const queue = useQueue(workspace.id, queued);
+  const missing = post.isError && post.data === undefined;
+  return (
+    <Grid queued={queued}>
+      {queued ? (
+        <div className="flex min-h-0 min-w-0 flex-col lg:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+          <QueuePane workspaceId={workspace.id} postId={postId} queue={queue} channels={channels} />
+        </div>
       ) : null}
-      {settled ? (
-        <PublishedView
-          workspaceId={workspaceId}
-          post={data}
-          role={role}
-          time={publishedLine(data, format)}
-          content={<Contents items={data.items} />}
+      {post.data === undefined ? (
+        <p
+          role={missing ? 'alert' : undefined}
+          className={cn('p-6 text-sm', missing ? 'text-destructive' : 'text-muted-foreground')}
+        >
+          {missing ? m.post_not_found() : m.loading()}
+        </p>
+      ) : (
+        <PostView
+          key={postId}
+          workspace={workspace}
+          post={post.data}
+          channels={channels}
+          queue={queue}
+          decisions={decisions}
         />
-      ) : null}
-      <Suspense fallback={null}>
-        <PostTags workspaceId={workspaceId} post={data} editable={DRAFT_ROLES.has(role)} />
-      </Suspense>
-      <ApprovalSection workspaceId={workspaceId} post={data} />
-      <Suspense fallback={null}>
-        <PostComments workspaceId={workspaceId} postId={data.id} role={role} />
-      </Suspense>
-      {data.seriesId === null ? null : (
-        <SeriesSection workspaceId={workspaceId} seriesId={data.seriesId} />
       )}
-      <EvergreenSection
-        workspaceId={workspaceId}
-        post={data}
-        channels={byId}
-        format={format}
-        editable={EVERGREEN_ROLES.has(role)}
-      />
-      {settled ? null : (
-        <article className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-          <Contents items={data.items} />
-        </article>
-      )}
-      <AnalyticsSection
-        workspaceId={workspaceId}
-        post={data}
-        channels={byId}
-        format={format}
-        readable={ANALYTICS_ROLES.has(role)}
-      />
-      <Destinations workspaceId={workspaceId} post={data} channels={byId} format={format} />
-    </>
+    </Grid>
   );
 }
 
@@ -141,15 +159,30 @@ export function PostPage() {
   const client = useApiClient();
   const { postId } = route.useParams();
   const workspace = useQuery(meQuery(client)).data?.workspaces[0];
+  const canSchedule = workspace !== undefined && SCHEDULE_ROLES.has(workspace.role);
+  const decisions = useDecisions(workspace?.id ?? '', postId, canSchedule);
+  const title = useRef<HTMLHeadingElement>(null);
+  const { landed } = decisions;
+  useEffect(() => {
+    if (landed !== undefined) title.current?.focus({ preventScroll: true });
+  }, [landed]);
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
-      <h1 className="font-semibold text-2xl tracking-tight">{m.post_title()}</h1>
+    <div className="relative flex min-w-0 flex-1 flex-col lg:h-[calc(100svh-3.5rem)] lg:flex-none">
+      <h1 ref={title} tabIndex={-1} className="sr-only">
+        {m.post_title()}
+      </h1>
       {workspace === undefined ? null : (
         <>
-          <PostStatus workspaceId={workspace.id} postId={postId} role={workspace.role} />
+          <DecidedNotices
+            decisions={decisions}
+            workspaceId={workspace.id}
+            postId={postId}
+            canSchedule={canSchedule}
+          />
+          <PostStatus workspace={workspace} postId={postId} decisions={decisions} />
           <PostCompose workspaceId={workspace.id} postId={postId} role={workspace.role} />
         </>
       )}
-    </section>
+    </div>
   );
 }

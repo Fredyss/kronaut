@@ -1,0 +1,261 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
+import {
+  channelOf,
+  destinationOf,
+  docOf,
+  openPage,
+  requestOf,
+  WS,
+  waitingPost,
+} from '../testing.tsx';
+
+afterEach(cleanup);
+
+const PREFLIGHT = { postId: 'post_1', version: 4, issues: [], destinations: [] };
+
+function mount(extra: object, answers: Readonly<Record<string, unknown>> = {}) {
+  return openPage('/posts/post_1', () => ({
+    [`${WS}/posts`]: { items: [], truncated: false },
+    [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', extra),
+    [`${WS}/posts/post_1/approval-requests`]: { items: [requestOf('post_1')] },
+    [`${WS}/posts/post_1/preflight`]: PREFLIGHT,
+    ...answers,
+  }));
+}
+
+function asset(id: string, kind: string, extra: object = {}) {
+  return {
+    [`${WS}/media/${id}`]: {
+      id,
+      kind,
+      width: 1080,
+      height: 1920,
+      durationMs: kind === 'video' ? 6000 : null,
+      previewUrl: `https://media.test/${id}.jpg`,
+      playUrl: kind === 'video' ? `https://media.test/${id}.mp4` : null,
+      ...extra,
+    },
+  };
+}
+
+function withMedia(...media: readonly (readonly [string, string | null])[]) {
+  const pieces = media.map(([mediaId, altText], position) => ({ mediaId, position, altText }));
+  return { items: [{ position: 0, role: 'main', doc: docOf('Main text'), media: pieces }] };
+}
+
+const CHANNELS = (...items: unknown[]) => ({ [`${WS}/channels`]: { items } });
+const article = (name: RegExp) => screen.findByRole('article', { name });
+
+warmUp(async () => {
+  mount({});
+  await screen.findByRole('article', { name: /Ada bluesky/ }, COLD);
+});
+
+describe('post stage', () => {
+  it('plays the video and names it by its alt text', async () => {
+    const reel = destinationOf('dest_1', 'instagram', { publishType: 'reel' });
+    mount(
+      { ...withMedia(['vid_1', 'A skater goes home']), destinations: [reel] },
+      { ...asset('vid_1', 'video'), ...CHANNELS(channelOf('instagram')) },
+    );
+    const video = await screen.findByLabelText('A skater goes home');
+    expect(video.tagName).toBe('VIDEO');
+    expect(video.getAttribute('src')).toBe('https://media.test/vid_1.mp4');
+    expect(await screen.findByText('1 video')).toBeDefined();
+    expect(screen.queryByText('1 image')).toBeNull();
+    expect(screen.getByText('Alt text: A skater goes home')).toBeDefined();
+    expect(screen.getByRole('button', { name: /sound/i })).toBeDefined();
+    expect(screen.getByRole('slider')).toBeDefined();
+  });
+
+  it('asks for a new address when the one it plays has expired', async () => {
+    let reads = 0;
+    const path = `${WS}/media/vid_1`;
+    const file = asset('vid_1', 'video')[path];
+    const page = mount(withMedia(['vid_1', 'A skater']), {
+      get [path]() {
+        reads += 1;
+        return { ...file, playUrl: `https://media.test/vid_1.mp4?read=${reads}` };
+      },
+    });
+    const video = await screen.findByLabelText('A skater');
+    const first = video.getAttribute('src');
+    const asked = () => page.calls.filter((call) => call.path === path).length;
+    const before = asked();
+    fireEvent.error(video);
+    await waitFor(() => expect(asked()).toBe(before + 1));
+    await waitFor(() =>
+      expect(screen.getByLabelText('A skater').getAttribute('src')).not.toBe(first),
+    );
+  });
+
+  it('plays the video the post holds now, also when it was shown before', async () => {
+    const reel = destinationOf('dest_1', 'instagram', { publishType: 'reel' });
+    let shown = 'vid_1';
+    const page = openPage('/posts/post_1', () => ({
+      [`${WS}/posts`]: { items: [], truncated: false },
+      [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
+        ...withMedia([shown, shown]),
+        destinations: [reel],
+      }),
+      [`${WS}/posts/post_1/approval-requests`]: { items: [requestOf('post_1')] },
+      [`${WS}/posts/post_1/preflight`]: PREFLIGHT,
+      ...asset('vid_1', 'video'),
+      ...asset('vid_2', 'video'),
+      ...CHANNELS(channelOf('instagram')),
+    }));
+    const source = async (id: string) => (await screen.findByLabelText(id)).getAttribute('src');
+    expect(await source('vid_1')).toBe('https://media.test/vid_1.mp4');
+    for (const id of ['vid_2', 'vid_1', 'vid_2']) {
+      shown = id;
+      await page.queryClient.invalidateQueries();
+      expect(await source(id)).toBe(`https://media.test/${id}.mp4`);
+    }
+  });
+
+  it('says so when the video can no longer play', async () => {
+    mount(withMedia(['vid_1', null]), asset('vid_1', 'video', { playUrl: null }));
+    expect(await screen.findByText('1 video')).toBeDefined();
+    expect(document.querySelector('video')).toBeNull();
+    expect(screen.getByText(/can’t be played|can't be played/)).toBeDefined();
+  });
+
+  it('shows every image whole, with its alt text or the lack of it', async () => {
+    mount(withMedia(['img_1', 'The door'], ['img_2', null]), {
+      ...asset('img_1', 'image'),
+      ...asset('img_2', 'image'),
+    });
+    const door = await screen.findByRole('img', { name: 'The door' });
+    expect(door.getAttribute('src')).toBe('https://media.test/img_1.jpg');
+    expect(door.className).toContain('object-contain');
+    expect(screen.getByRole('img', { name: 'Image 2' })).toBeDefined();
+    expect(screen.getByText('2 images')).toBeDefined();
+    expect(screen.getByText(/Image 1 · Alt text: The door/)).toBeDefined();
+    expect(screen.getByText(/Image 2 · No alt text/)).toBeDefined();
+  });
+
+  it('leaves out a canceled channel, whose version does not go out', async () => {
+    mount(
+      {
+        destinations: [
+          destinationOf('dest_1', 'mastodon', { variant: 0, state: 'canceled' }),
+          destinationOf('dest_2', 'bluesky'),
+        ],
+        variants: [{ items: [{ position: 0, role: 'main', doc: docOf('Own text'), media: [] }] }],
+      },
+      CHANNELS(channelOf('bluesky'), channelOf('mastodon')),
+    );
+    expect(within(await article(/Ada bluesky/)).getByText('Main text')).toBeDefined();
+    expect(screen.queryByRole('article', { name: /Ada mastodon/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mastodon/ })).toBeNull();
+  });
+
+  it("switches to another network's own version and names what follows it", async () => {
+    mount(
+      {
+        destinations: [
+          destinationOf('dest_1', 'bluesky'),
+          destinationOf('dest_2', 'mastodon', { variant: 0 }),
+        ],
+        variants: [
+          {
+            items: [
+              { position: 0, role: 'main', doc: docOf('Own text'), media: [] },
+              { position: 1, role: 'thread', doc: docOf('Own reply'), media: [] },
+            ],
+          },
+        ],
+      },
+      CHANNELS(channelOf('bluesky'), channelOf('mastodon')),
+    );
+    expect(within(await article(/Ada bluesky/)).getByText('Main text')).toBeDefined();
+    expect(screen.queryByText('Further down: Reply 1')).toBeNull();
+    const networks = screen.getByRole('group', { name: 'Shown as on' });
+    const tab = within(networks).getByRole('button', { name: /Mastodon/ });
+    expect(tab.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(tab);
+    const own = await article(/Ada mastodon/);
+    expect(within(own).getByText('Own text')).toBeDefined();
+    expect(within(own).getByRole('region', { name: 'Reply 1' }).textContent).toContain('Own reply');
+    expect(screen.getByText('Further down: Reply 1')).toBeDefined();
+  });
+});
+
+describe('what else goes out', () => {
+  it('shows the title, visibility and audience of a YouTube video', async () => {
+    const settings = { title: 'On the way home', privacy: 'unlisted', madeForKids: false };
+    mount(
+      { destinations: [destinationOf('dest_1', 'youtube', { settings })] },
+      CHANNELS(channelOf('youtube')),
+    );
+    const facts = async (label: string) =>
+      (await screen.findByText(label)).nextElementSibling?.textContent;
+    expect(await facts('Title')).toBe('On the way home');
+    expect(await facts('Visibility')).toBe('Unlisted');
+    expect(await facts('Audience')).toBe('Not made for kids');
+  });
+
+  it('shows the board, title and link of a pin', async () => {
+    const settings = { boardId: '1', title: 'Winter surf', link: 'https://example.com/surf' };
+    const boards = { boardId: [{ value: '1', label: 'Cold water' }] };
+    mount(
+      { destinations: [destinationOf('dest_1', 'pinterest', { settings })] },
+      CHANNELS(channelOf('pinterest', { settingOptions: boards })),
+    );
+    expect((await screen.findByText('Board')).nextElementSibling?.textContent).toBe('Cold water');
+    const link = screen.getByRole('link', { name: 'https://example.com/surf' });
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+});
+
+describe('checks', () => {
+  it('says that the post fits and its channels are connected', async () => {
+    mount({});
+    expect(await screen.findByText('Text, media and settings fit every network')).toBeDefined();
+    expect(screen.getByText('Channels are connected')).toBeDefined();
+  });
+
+  it('shows an issue with its channel, and a channel that lost its connection', async () => {
+    const issues = [{ path: 'destinations.0.text', code: 'too_long' }];
+    const destinations = [
+      { id: 'dest_1', accountId: 'acct_bluesky', provider: 'bluesky', items: [] },
+    ];
+    mount(
+      {},
+      {
+        ...CHANNELS(channelOf('bluesky', { status: 'needs_reauth' })),
+        [`${WS}/posts/post_1/preflight`]: { ...PREFLIGHT, issues, destinations },
+      },
+    );
+    const checked = (await screen.findByText('Checked')).closest('section') as HTMLElement;
+    const rows = within(checked).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.textContent?.includes('Ada bluesky'))).toBe(true);
+    expect(within(checked).queryByText('Channels are connected')).toBeNull();
+  });
+
+  it('leaves out a canceled channel that lost its connection', async () => {
+    mount(
+      {
+        destinations: [
+          destinationOf('dest_1', 'mastodon', { state: 'canceled' }),
+          destinationOf('dest_2', 'bluesky'),
+        ],
+      },
+      CHANNELS(channelOf('bluesky'), channelOf('mastodon', { status: 'needs_reauth' })),
+    );
+    const checked = (await screen.findByText('Checked')).closest('section') as HTMLElement;
+    expect(await within(checked).findByText('Channels are connected')).toBeDefined();
+    expect(within(checked).queryByText(/Ada mastodon/)).toBeNull();
+  });
+
+  it('does not call a post fine when the check itself failed', async () => {
+    mount({}, { [`${WS}/posts/post_1/preflight`]: undefined });
+    const checked = await screen.findByText('Checked', {}, COLD);
+    await waitFor(() => expect(checked).toBeDefined());
+    expect(screen.queryByText('Text, media and settings fit every network')).toBeNull();
+  });
+});
