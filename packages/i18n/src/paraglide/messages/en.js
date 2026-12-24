@@ -2244,7 +2244,7 @@ export const warning_links = /** @type {(inputs: Warning_LinksInputs) => Localiz
 };
 
 export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.`)
+	return /** @type {LocalizedString} */ (`The network settings, which this page doesn't show, contain or may contain a link or hidden characters. Ask the sender about them.`)
 };
 
 export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {

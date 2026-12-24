@@ -80,7 +80,7 @@ describe('what an approval through the link covers', () => {
     const { state } = start('/review#good-token');
     state.hasUnseenSettings = true;
     state.oddSettings = true;
-    await screen.findByText(/contain a link or hidden characters/);
+    await screen.findByText(/contain or may contain a link or hidden characters/);
     expect(screen.queryByText(/also covers network settings/)).toBeNull();
   });
 

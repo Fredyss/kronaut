@@ -1905,7 +1905,7 @@
                                         "additionalProperties": false,
                                         "properties": {
                                           "complete": {
-                                            "description": "False when the frozen content of a destination could not be read, so these warnings miss it.",
+                                            "description": "False when some of the frozen content could not be read or was too long to check, so these warnings miss it.",
                                             "type": "boolean"
                                           },
                                           "hiddenCharacters": {
@@ -1963,7 +1963,7 @@
                                             "type": "array"
                                           },
                                           "settings": {
-                                            "description": "Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls.",
+                                            "description": "Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls, or were too long to check.",
                                             "type": "boolean"
                                           },
                                           "textDirection": {
@@ -4696,7 +4696,7 @@
                           "additionalProperties": false,
                           "properties": {
                             "complete": {
-                              "description": "False when the frozen content of a destination could not be read, so these warnings miss it.",
+                              "description": "False when some of the frozen content could not be read or was too long to check, so these warnings miss it.",
                               "type": "boolean"
                             },
                             "hiddenCharacters": {
@@ -5043,7 +5043,7 @@
                           "additionalProperties": false,
                           "properties": {
                             "complete": {
-                              "description": "False when the frozen content of a destination could not be read, so these warnings miss it.",
+                              "description": "False when some of the frozen content could not be read or was too long to check, so these warnings miss it.",
                               "type": "boolean"
                             },
                             "hiddenCharacters": {
@@ -18519,7 +18519,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "complete": {
-                                    "description": "False when the frozen content of a destination could not be read, so these warnings miss it.",
+                                    "description": "False when some of the frozen content could not be read or was too long to check, so these warnings miss it.",
                                     "type": "boolean"
                                   },
                                   "hiddenCharacters": {
