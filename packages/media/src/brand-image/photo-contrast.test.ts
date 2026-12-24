@@ -1,6 +1,13 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { cutToRatio, drawPage, samplePhoto } from './draw.ts';
+import {
+  cutToRatio,
+  drawPage,
+  PhotoError,
+  PhotoLateError,
+  photoFailure,
+  samplePhoto,
+} from './draw.ts';
 import { LAYOUTS } from './layouts/index.ts';
 import type { Layout } from './layouts/layout.ts';
 import { type Box, FORMATS, type Format } from './page.ts';
@@ -135,6 +142,11 @@ describe('a long, thin photo', () => {
     const started = performance.now();
     await samplePhoto(photo, { ...FORMATS.story, background: '#ffffff' });
     expect(performance.now() - started).toBeLessThan(5000);
+  });
+
+  it('that takes too long is not called unreadable', () => {
+    expect(photoFailure(new Error('timeout: 72% complete'))).toBeInstanceOf(PhotoLateError);
+    expect(photoFailure(new Error('Input buffer is corrupt'))).toBeInstanceOf(PhotoError);
   });
 
   it('keeps an ordinary photo whole', () => {

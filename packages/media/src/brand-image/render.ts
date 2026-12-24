@@ -1,4 +1,4 @@
-import { runImageWorker } from '../worker-run.ts';
+import { ImageWorkersBusyError, runImageWorker } from '../worker-run.ts';
 import { layoutById } from './layouts/index.ts';
 import { LayoutError } from './page.ts';
 import { readableBackgrounds } from './palette.ts';
@@ -66,7 +66,10 @@ export async function drawBrandImage(request: BrandImageRequest): Promise<BrandI
     timeoutMs: DRAW_TIMEOUT_MS,
     maxWaiting: MAX_WAITING,
   });
-  if (!reply.ok) throw new BrandImageError(reply.problem);
+  if (!reply.ok) {
+    if (reply.problem === 'late') throw new ImageWorkersBusyError('the photo took too long');
+    throw new BrandImageError(reply.problem);
+  }
   const { bytes, width, height } = reply;
   return { bytes, width, height, texts: job.texts, background: job.background, layoutVersion };
 }

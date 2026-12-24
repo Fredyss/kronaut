@@ -43,7 +43,7 @@ afterAll(async () => {
   await test?.stop();
 });
 
-async function brandImageBy(actor: Actor): Promise<void> {
+async function brandImageBy(actor: Actor, bySeveral = false): Promise<void> {
   const brand = await newBrand(`Words ${randomUUID()}`);
   await owner.withActor(SYSTEM, (trx) => trx.deleteFrom('brand_images').execute());
   await db.withTenant(workspaceId, actor, (trx) =>
@@ -59,7 +59,7 @@ async function brandImageBy(actor: Actor): Promise<void> {
         format: 'square',
         background: 'main',
         texts: JSON.stringify({ headline: 'Words' }),
-        agent_words: false,
+        agent_words: bySeveral,
       })
       .execute(),
   );
@@ -168,6 +168,12 @@ describe('a post with a brand image', () => {
     await brandImageBy({ kind: 'grant', id: writer.id });
     expect(await otherKeyWrote((await create(writer.auth, withImage())).id)).toBe(false);
     expect(await otherKeyWrote((await create(other.auth, withImage())).id)).toBe(true);
+  });
+
+  it('counts the words of several keys as an edit by another key for each of them', async () => {
+    const writer = await newKey();
+    await brandImageBy({ kind: 'grant', id: writer.id }, true);
+    expect(await otherKeyWrote((await create(writer.auth, withImage())).id)).toBe(true);
   });
 
   it("counts another key's words too when a person adds the image", async () => {

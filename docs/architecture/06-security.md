@@ -189,6 +189,7 @@
     - setting up a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited
     - `destination.returned_to_draft` and `destination.approval_voided` name no policy version
   - a new upload or import writes no row of its own: the media keeps who added it
+  - the clean-up of a brand logo that no style uses writes no row: nothing the brand shows changes
   - `maintain_audit_partitions` runs daily from the app cron: it creates partitions two months ahead, drops those past 400 days, nulls `ip_prefix`/`ua_hash` after 90 days and reports the default partition's row count, which must be 0 (ADR-0045)
   - `audit_seals` is filled by a Phase 2 job; `ip_prefix`/`ua_hash` sit outside the seal hash
 - **Credentials (ADR-0021):**

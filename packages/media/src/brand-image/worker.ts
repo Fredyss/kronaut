@@ -1,6 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import sharp from 'sharp';
-import { drawPage, PhotoError, samplePhoto } from './draw.ts';
+import { drawPage, PhotoError, PhotoLateError, samplePhoto } from './draw.ts';
 import { HEADING_FONTS, TEXT_FONTS } from './fonts.ts';
 import { layoutById } from './layouts/index.ts';
 import { FORMATS, LayoutError, type LogoSide, type LogoSize, pageFor } from './page.ts';
@@ -63,6 +63,7 @@ async function run(job: BrandImageJob): Promise<BrandImageReply> {
   } catch (error) {
     if (error instanceof LayoutError) return { ok: false, problem: error.problem };
     if (error instanceof PhotoError) return { ok: false, problem: { kind: 'photo_unreadable' } };
+    if (error instanceof PhotoLateError) return { ok: false, problem: 'late' };
     throw error;
   }
 }
