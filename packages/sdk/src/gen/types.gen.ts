@@ -748,6 +748,7 @@ export type AuthAccessReviewResponses = {
             id: string;
             kind: 'api_key' | 'oauth';
             name: string;
+            redirectHost: string | null;
             verifiedHost: string | null;
             workspaceId: string;
             workspaceName: string;

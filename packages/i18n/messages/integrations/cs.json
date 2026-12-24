@@ -307,6 +307,7 @@
   "integrations_review_body": "Změnil se způsob, jakým se přihlašujete. Kdo znal vaše staré heslo, mohl si vytvořit klíč nebo připojit agenta. Zrušte vše, co nepoznáváte.",
   "integrations_review_kind_key": "API klíč",
   "integrations_review_kind_agent": "Připojený agent",
+  "integrations_review_went_to": "Přihlášení šlo na adresu {host}",
   "integrations_review_since": "Přidáno {time}",
   "integrations_review_ask": "Není to vaše? Požádejte vlastníka nebo správce tohoto prostoru, aby to zrušil.",
   "integrations_review_keep_agent": "Ponechat agenta",

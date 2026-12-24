@@ -17,6 +17,7 @@ import {
   connectAgent,
   consentAt,
   pkce,
+  REDIRECT,
   redeemAt,
   redirectCode,
   registerAgent,
@@ -45,6 +46,7 @@ interface Item {
   readonly workspaceName: string;
   readonly canRevoke: boolean;
   readonly verifiedHost: string | null;
+  readonly redirectHost: string | null;
 }
 
 let test: TestDatabase;
@@ -292,6 +294,16 @@ describe('whose keys and agents it shows (AUTH-06)', () => {
     expect(await rights()).toEqual(expected);
   });
 
+  it('shows a key of a closed workspace, which nobody can revoke until it is open again', async () => {
+    const who = await owner('closed');
+    const key = await addKey(who.workspaceId, who.id);
+    await rig.rows(sql`
+      update workspaces set deletion_requested_at = now() where id = ${who.workspaceId}`);
+    expect((await listed(who.cookie)).map(({ id, canRevoke }) => [id, canRevoke])).toEqual([
+      [key, false],
+    ]);
+  });
+
   it('shows an agent that can no longer renew its access for as long as it still has some', async () => {
     const who = await owner('last-hour');
     await connectAgent(rig.instance.app, who.cookie, who.workspaceId);
@@ -303,22 +315,28 @@ describe('whose keys and agents it shows (AUTH-06)', () => {
     expect(await due(who.cookie)).toBe(true);
   });
 
-  it('says which agent has a checked host', async () => {
+  it('says which agent has a checked host and where its sign-in went', async () => {
     const who = await owner('hosts');
     await addKey(who.workspaceId, who.id);
     await connectAgent(rig.instance.app, who.cookie, who.workspaceId);
     const hosts = async () =>
-      new Map((await listed(who.cookie)).map(({ kind, verifiedHost }) => [kind, verifiedHost]));
+      new Map(
+        (await listed(who.cookie)).map((item) => [
+          item.kind,
+          { checked: item.verifiedHost, wentTo: item.redirectHost },
+        ]),
+      );
+    const wentTo = new URL(REDIRECT).host;
     expect(await hosts()).toEqual(
       new Map([
-        ['api_key', null],
-        ['oauth', null],
+        ['api_key', { checked: null, wentTo: null }],
+        ['oauth', { checked: null, wentTo }],
       ]),
     );
     await rig.rows(sql`
       update access_grants set oauth_client_host = 'agent.example.test'
        where kind = 'oauth' and sponsor_user_id = ${who.id}`);
-    expect((await hosts()).get('oauth')).toBe('agent.example.test');
+    expect((await hosts()).get('oauth')).toEqual({ checked: 'agent.example.test', wentTo });
   });
 
   it('leaves out what is revoked or has expired', async () => {

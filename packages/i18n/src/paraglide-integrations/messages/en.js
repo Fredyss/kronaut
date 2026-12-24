@@ -150,6 +150,7 @@
 /** @typedef {{}} Integrations_Review_Revoke_AgentInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Integrations_Review_SinceInputs */
 /** @typedef {{}} Integrations_Review_TitleInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Review_Went_ToInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
 /** @typedef {{}} Integrations_Standing_CapInputs */
 /** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
@@ -861,6 +862,10 @@ export const integrations_review_since = /** @type {(inputs: Integrations_Review
 
 export const integrations_review_title = /** @type {(inputs: Integrations_Review_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Check your keys and agents`)
+};
+
+export const integrations_review_went_to = /** @type {(inputs: Integrations_Review_Went_ToInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Its sign-in went to ${i?.host}`)
 };
 
 export const integrations_secret_done = /** @type {(inputs: Integrations_Secret_DoneInputs) => LocalizedString} */ () => {

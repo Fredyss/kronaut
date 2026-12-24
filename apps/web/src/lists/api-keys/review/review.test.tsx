@@ -12,6 +12,7 @@ const KEY: Sponsored = {
   kind: 'api_key',
   name: 'Reports',
   verifiedHost: null,
+  redirectHost: null,
   workspaceId: 'ws_1',
   workspaceName: 'Studio',
   canRevoke: true,
@@ -107,11 +108,16 @@ describe('checking keys and agents (AUTH-06)', () => {
   });
 
   it('says whether an agent is verified, and nothing of the kind about a key', async () => {
-    const items = [KEY, AGENT, { ...AGENT, id: 'grt_4', name: 'Known', verifiedHost: 'a.test' }];
+    const items = [
+      KEY,
+      AGENT,
+      { ...AGENT, id: 'grt_4', name: 'Known', verifiedHost: 'a.test', redirectHost: 'b.test' },
+    ];
     mount('/access-review', { due: true, items });
     await screen.findByText('Known');
     expect(screen.getAllByText(/^Not verified:/)).toHaveLength(1);
     expect(screen.getByText('App details published at a.test')).toBeDefined();
+    expect(screen.getAllByText(/^Its sign-in went to/)).toHaveLength(1);
   });
 
   it('stays away when nothing is due', async () => {

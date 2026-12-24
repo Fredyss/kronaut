@@ -18,6 +18,7 @@ const ItemSchema = z.object({
   kind: z.enum(['api_key', 'oauth']),
   name: z.string(),
   verifiedHost: z.string().nullable(),
+  redirectHost: z.string().nullable(),
   workspaceId: z.string(),
   workspaceName: z.string(),
   canRevoke: z.boolean(),
@@ -33,7 +34,7 @@ const listRoute = defineRoute({
   response: z.object({ items: z.array(ItemSchema) }),
   summary: 'The API keys and agents I answer for',
   description:
-    "Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can. `verifiedHost` is the host that published the details of an agent's app; null means that nobody checked its name, and it is always null for an API key.",
+    "Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can. It is also false in a workspace that is closed for deletion. `verifiedHost` is the host that published the details of an agent's app; null means that nobody checked its name. `redirectHost` is where the app received its sign-in, null for a connection made before it was recorded. Both are always null for an API key.",
   tags: ['auth'],
 });
 
@@ -54,11 +55,13 @@ const confirmRoute = defineRoute({
 });
 
 function itemOf(grant: SponsoredGrant) {
+  const origin = grant.redirect_origin;
   return {
     id: encodePublicId('grant', grant.id),
     kind: grant.kind,
     name: grant.name,
     verifiedHost: grant.client_host,
+    redirectHost: origin === null ? null : new URL(origin).host,
     workspaceId: encodePublicId('workspace', grant.workspace_id),
     workspaceName: grant.workspace_name,
     canRevoke: grant.can_revoke,

@@ -324,7 +324,7 @@ export const authMeUpdate = <ThrowOnError extends boolean = true>(options: Optio
 /**
  * The API keys and agents I answer for
  *
- * Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can. `verifiedHost` is the host that published the details of an agent's app; null means that nobody checked its name, and it is always null for an API key.
+ * Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can. It is also false in a workspace that is closed for deletion. `verifiedHost` is the host that published the details of an agent's app; null means that nobody checked its name. `redirectHost` is where the app received its sign-in, null for a connection made before it was recorded. Both are always null for an API key.
  */
 export const authAccessReview = <ThrowOnError extends boolean = true>(options?: Options<AuthAccessReviewData, ThrowOnError>): RequestResult<AuthAccessReviewResponses, AuthAccessReviewErrors, ThrowOnError> => (options?.client ?? client).get<AuthAccessReviewResponses, AuthAccessReviewErrors, ThrowOnError>({
     security: [{

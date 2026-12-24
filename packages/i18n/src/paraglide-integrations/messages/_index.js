@@ -152,6 +152,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Integrations_Review_Revoke_AgentInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Integrations_Review_SinceInputs */
 /** @typedef {{}} Integrations_Review_TitleInputs */
+/** @typedef {{ host: NonNullable<unknown> }} Integrations_Review_Went_ToInputs */
 /** @typedef {{}} Integrations_Secret_DoneInputs */
 /** @typedef {{}} Integrations_Standing_CapInputs */
 /** @typedef {{}} Integrations_Standing_Cap_InvalidInputs */
@@ -2521,6 +2522,21 @@ export const integrations_review_title = /** @type {((inputs?: Integrations_Revi
 	if (locale === "sk") return __sk.integrations_review_title(inputs)
 	if (locale === "cs") return __cs.integrations_review_title(inputs)
 	return __en.integrations_review_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Its sign-in went to {host}" |
+*
+* @param {Integrations_Review_Went_ToInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_review_went_to = /** @type {((inputs: Integrations_Review_Went_ToInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Review_Went_ToInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_review_went_to(inputs)
+	if (locale === "cs") return __cs.integrations_review_went_to(inputs)
+	return __en.integrations_review_went_to(inputs)
 });
 /**
 * | output |

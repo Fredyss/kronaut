@@ -116,7 +116,7 @@ A person who must have a second factor and has none sees a bar above the app: "A
 
 ### Checking keys and agents
 
-After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". An agent whose app Kronaut couldn't check says "Not verified", because anyone can give an app a known name. They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
+After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". An agent whose app Kronaut couldn't check says "Not verified", because anyone can give an app a known name, and the page names the host its sign-in went to. A workspace closed for deletion counts too (ADR-0113). They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
 
 - a password change or reset;
 - the first factor, or a replaced or removed one;
@@ -222,7 +222,7 @@ Slices 1, 2 and 4 add migrations, with the next free numbers.
 
 **Slice 4:**
 
-- `auth_sponsored_grants(p_user uuid)`: the active keys and agents a person sponsors in every workspace, with `can_revoke` and the checked host of an agent's app. Only the acting user gets an answer. Row-level security shows the app one workspace at a time, so the list needs a function.
+- `auth_sponsored_grants(p_user uuid)`: the active keys and agents a person sponsors in every workspace, with `can_revoke` the checked host of an agent's app and the host its sign-in went to. Only the acting user gets an answer. Row-level security shows the app one workspace at a time, so the list needs a function.
 - A partial index on `security_events (user_id, id DESC)` for the events that call for a check and for `user.access_reviewed`, in a migration of its own.
 
 **Locks:** every path takes the user's row before any session row, `second_factor_clear` included. Confirming and the password change lock their session first today, so slice 1 turns them round. Creating a key or an agent and confirming the check of slice 4 also take one advisory lock per sponsor, the confirmation after the user's row.

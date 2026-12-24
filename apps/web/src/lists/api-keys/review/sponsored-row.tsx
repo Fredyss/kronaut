@@ -85,6 +85,9 @@ export function SponsoredRow({ item }: { readonly item: Sponsored }) {
           {integrationsText.integrations_review_since({ time: when(item.createdAt) })}
         </span>
         {item.kind === 'oauth' ? <span>{clientText(item.verifiedHost)}</span> : null}
+        {item.redirectHost === null ? null : (
+          <span>{integrationsText.integrations_review_went_to({ host: item.redirectHost })}</span>
+        )}
         {item.canRevoke ? null : <span>{integrationsText.integrations_review_ask()}</span>}
       </div>
       {item.canRevoke ? <RevokeButton item={item} /> : null}

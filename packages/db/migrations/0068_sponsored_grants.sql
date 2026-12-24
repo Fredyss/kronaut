@@ -1,17 +1,19 @@
 -- The keys and agents a person answers for, over all their workspaces, so they can check them after a sign-in change
 -- (ADR-0098). An OAuth grant counts as gone once no token of it works any more (ADR-0088).
--- A workspace that waits for its deletion counts too, because its keys still work.
+-- A workspace closed for deletion counts too, because its keys work again if it is reopened; nobody gets in to revoke
+-- them until then (ADR-0113).
 CREATE FUNCTION auth_sponsored_grants(p_user uuid)
 RETURNS TABLE (workspace_id uuid, workspace_name text, can_revoke boolean, id uuid, kind text, name text,
-               client_host text, created_at timestamptz)
+               client_host text, redirect_origin text, created_at timestamptz)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   IF p_user IS NULL OR p_user IS DISTINCT FROM app_actor_id('user') THEN
     RAISE EXCEPTION 'only the acting user can list the grants they sponsor' USING ERRCODE = 'KR006';
   END IF;
   RETURN QUERY
-  SELECT w.id, w.name, m.role IN ('owner','admin') AND m.resource_scope = 'workspace', g.id, g.kind, g.name,
-         g.oauth_client_host, g.created_at
+  SELECT w.id, w.name, m.role IN ('owner','admin') AND m.resource_scope = 'workspace' AND w.deletion_requested_at IS NULL,
+         g.id, g.kind, g.name,
+         g.oauth_client_host, g.oauth_redirect_origin, g.created_at
     FROM memberships m
     JOIN workspaces w ON w.id = m.workspace_id
     JOIN access_grants g ON g.workspace_id = m.workspace_id AND g.sponsor_user_id = m.user_id
