@@ -8918,7 +8918,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when, during the key check, it was replaced or its base URL changed and the request has no key. The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
+        "description": "Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when it changed during the key check. The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` and without a trailing dot in the host (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
         "operationId": "link_shortener.update",
         "parameters": [
           {
@@ -9042,7 +9042,7 @@
         ]
       },
       "post": {
-        "description": "Links in posts frozen afterwards are shortened per channel, with UTM tags, when the post is sent. One shortener per workspace (409 conflict). The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
+        "description": "Links in posts frozen afterwards are shortened per channel, with UTM tags, when the post is sent. One shortener per workspace (409 conflict). The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` and without a trailing dot in the host (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
         "operationId": "link_shortener.connect",
         "parameters": [
           {
@@ -23358,6 +23358,124 @@
           "short-links"
         ],
         "x-kronaut-action": "posts:read",
+        "x-kronaut-auth": [
+          "session",
+          "grant"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/posts/{postId}/short-links/clicks": {
+      "get": {
+        "description": "Each short link of a published destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.",
+        "operationId": "short_links.post_clicks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "postId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "links": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "clicks": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "destinationId": {
+                            "type": "string"
+                          },
+                          "longUrl": {
+                            "type": "string"
+                          },
+                          "readAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "shortUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "destinationId",
+                          "longUrl",
+                          "shortUrl",
+                          "clicks",
+                          "readAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "links"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "grant": []
+          }
+        ],
+        "summary": "Read the clicks on a post's short links",
+        "tags": [
+          "short-links"
+        ],
+        "x-kronaut-action": "analytics:read",
         "x-kronaut-auth": [
           "session",
           "grant"
