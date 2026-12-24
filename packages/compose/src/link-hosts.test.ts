@@ -144,15 +144,18 @@ describe('a name before a bare @', () => {
     ['https://[2606:4700::]@,x', '[2606:4700::]'],
     ['https://[2606:4700::])@ x', '[2606:4700::]'],
     ['https://[::]@ x', '[::]'],
+    ['[https://[::1]]@ x', '[::1]'],
+    ['https://[2606:4700::])]@ x', '[2606:4700::]'],
   ])('keeps a numeric address in %s', (text, host) => {
     expect(reasonsOf(text)).toEqual([[host, 'ip_address', 'malformed']]);
   });
 
-  it('keeps a numeric address behind a user name', () => {
-    expect(reasonsOf('https://u@[fe80::]@ x')).toEqual([
-      ['[fe80::]', 'credentials', 'ip_address', 'malformed'],
-    ]);
-  });
+  it.each(['https://u@[fe80::]@ x', 'https://u@[fe80::]]@ x', 'https://[::1]@[fe80::]]@ x'])(
+    'keeps a numeric address behind a name in %s',
+    (text) => {
+      expect(reasonsOf(text)).toEqual([['[fe80::]', 'credentials', 'ip_address', 'malformed']]);
+    },
+  );
 
   it('keeps a port that a name follows', () => {
     expect(reasonsOf('https://a@:80evil.com)@ x')).toContainEqual([':80evil.com', 'malformed']);
@@ -164,6 +167,7 @@ describe('a longer host inside brackets or emphasis', () => {
     '(https://bank.sk漢evil.com)',
     '[https://bank.sk漢evil.com]',
     '_https://bank.sk漢evil.com_',
+    '(https://bank.sk\u200B漢evil.com)',
   ])('is listed in %s', (text) => {
     const { host } = new URL('https://bank.sk漢evil.com');
     expect(links(text).map((link) => link.host)).toContain(host);
@@ -223,6 +227,8 @@ describe('Greek names under .gr', () => {
 describe('hostile addresses', () => {
   const LENGTH = 60_000;
   it.each([
+    ['numeric addresses', `https://${'[::1]'.repeat(LENGTH / 5)})@`],
+    ['open numeric addresses', `https://${'[:'.repeat(LENGTH / 2)})@`],
     ['bare ports', `https://a${'@:80'.repeat(LENGTH / 4)})@`],
     ['one long bare port', `https://a@:${'8'.repeat(LENGTH)})@`],
     ['closers after a host', `(https://a.sk${')'.repeat(LENGTH)}`],
