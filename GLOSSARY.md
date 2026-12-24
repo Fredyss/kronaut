@@ -42,6 +42,8 @@
 
 **Setup link:** a one-time link that lets an account without a second factor add its first one.
 
+**Audit log:** the lasting record of what changed in a workspace and who changed it. An action that was refused isn't in it, and sign-ins are kept apart from it, with each person's account.
+
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
 **Agent:** a program outside Kronaut, usually an AI, that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in. The assistant isn't an agent.
