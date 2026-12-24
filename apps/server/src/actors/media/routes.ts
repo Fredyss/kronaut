@@ -3,9 +3,10 @@ import { decodePublicId, type IdKind } from '@kronaut/core';
 import type { MediaStore } from '@kronaut/media';
 import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
-import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
+import { createTurns, type TurnLimits } from '../../base/http/turns.ts';
 import type { MediaSigner } from './access.ts';
-import { MediaAssetSchema } from './dto.ts';
+import { type MediaAssetDto, MediaAssetSchema } from './dto.ts';
 import { MediaError } from './errors.ts';
 import { ingestImage, MEDIA_IMAGE_MAX_BYTES, prepareImage } from './ingest.ts';
 import { markAiGenerated } from './library/mark-ai.ts';
@@ -16,6 +17,8 @@ export const MEDIA_UPLOAD_ROUTE_ID = 'media.upload';
 export const MEDIA_UPLOAD_BODY_LIMIT = 12 * 1024 * 1024;
 
 const BASE64_MAX_LENGTH = Math.ceil(MEDIA_IMAGE_MAX_BYTES / 3) * 4;
+
+const UPLOADS_AT_ONCE: TurnLimits = { total: 4, perWorkspace: 2 };
 
 export const FilenameSchema = z
   .string()
@@ -40,7 +43,7 @@ export const mediaUploadRoute = defineRoute({
   idempotency: true,
   summary: 'Upload an image',
   description:
-    'Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark.',
+    'Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark. At most two images per workspace are processed at once; past that, or while the server is busy, the answer is 503 `unavailable` with `Retry-After` and the same request can be sent again.',
   tags: ['media'],
 });
 
@@ -84,21 +87,30 @@ export function internalId(kind: IdKind, value: string): string {
   return id;
 }
 
+async function storeUpload(
+  { store }: MediaRouteDeps,
+  ctx: RequestContext,
+  workspaceId: string,
+  body: z.output<typeof mediaUploadRoute.body>,
+): Promise<MediaAssetDto> {
+  const prepared = await prepareImage({
+    bytes: Buffer.from(body.dataBase64, 'base64'),
+    ...(body.filename === undefined ? {} : { filename: body.filename }),
+  });
+  const aiGenerated = body.aiGenerated ?? false;
+  return await ctx.tenant(async (trx) => {
+    const recorder = await recorderOf(trx, workspaceId, ctx);
+    return await ingestImage(trx, store, { workspaceId, aiGenerated, recorder }, prepared);
+  });
+}
+
 export function mediaRoutes(deps: MediaRouteDeps): BoundRoute[] {
+  const uploadTurn = createTurns(UPLOADS_AT_ONCE);
   return [
     bindRoute(mediaUploadRoute, async ({ params, body }, ctx) => {
       const workspaceId = internalId('workspace', params.workspaceId);
       ctx.authorize('media:write', { workspaceId });
-      const prepared = await prepareImage({
-        bytes: Buffer.from(body.dataBase64, 'base64'),
-        ...(body.filename === undefined ? {} : { filename: body.filename }),
-      });
-      const aiGenerated = body.aiGenerated ?? false;
-      const asset = await ctx.tenant(async (trx) => {
-        const recorder = await recorderOf(trx, workspaceId, ctx);
-        const target = { workspaceId, aiGenerated, recorder };
-        return await ingestImage(trx, deps.store, target, prepared);
-      });
+      const asset = await uploadTurn(workspaceId, () => storeUpload(deps, ctx, workspaceId, body));
       return { status: 201, body: asset };
     }),
     bindRoute(mediaGetRoute, async ({ params }, ctx) => {
