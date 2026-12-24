@@ -28,6 +28,7 @@ async function requireBrokerLogin(db: Database): Promise<void> {
         ('it or kronaut_broker has a role attribute such as superuser or replication', exists (
           select from pg_roles where rolname in (current_user, 'kronaut_broker')
              and (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication))),
+        ('it may pass kronaut_broker on', pg_has_role(login.oid, 'kronaut_broker', 'member with admin option')),
         ('it is in another role', exists (
           select from pg_roles other where other.rolname not in (current_user, 'kronaut_broker')
              and pg_has_role(login.oid, other.oid, 'member'))),

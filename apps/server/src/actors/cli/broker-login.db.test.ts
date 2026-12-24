@@ -67,13 +67,18 @@ describe('ensureBrokerLogin', () => {
     await run('set local role helper; grant kronaut_app to kronaut_broker_login with admin option');
     await run('grant kronaut_operator to kronaut_broker_login with admin option');
     await run('set local role kronaut_broker_login; grant kronaut_operator to friend');
+    await run('grant kronaut_broker to kronaut_broker_login with admin option');
+    await run('set local role kronaut_broker_login; grant kronaut_broker to friend');
     await ensureBrokerLogin(owner, SECOND);
     expect(await whoAmI(SECOND)).toEqual(login);
     const { rows } = await owner.withActor({ kind: 'cli' }, (trx) =>
-      sql`select roleid::regrole::text as role from pg_auth_members
-           where member = 'kronaut_broker_login'::regrole`.execute(trx),
+      sql`select roleid::regrole::text as role, member::regrole::text as member, admin_option as admin
+            from pg_auth_members where member = 'kronaut_broker_login'::regrole
+              or roleid = 'kronaut_broker'::regrole`.execute(trx),
     );
-    expect(rows).toEqual([{ role: 'kronaut_broker' }]);
+    expect(rows).toEqual([
+      { role: 'kronaut_broker', member: 'kronaut_broker_login', admin: false },
+    ]);
   });
 
   it('refuses a password it could not take as it is, without repeating it', async () => {

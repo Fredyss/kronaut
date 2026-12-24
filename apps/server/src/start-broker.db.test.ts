@@ -144,6 +144,12 @@ describe('the broker process', () => {
       'alter role kronaut_broker nobypassrls',
     ],
     [
+      'its login may pass its role on',
+      'it may pass kronaut_broker on',
+      `grant kronaut_broker to ${LOGIN} with admin option`,
+      `revoke admin option for kronaut_broker from ${LOGIN}`,
+    ],
+    [
       'the app is in its role',
       'another login is in kronaut_broker',
       'grant kronaut_broker to kronaut_app_login',
