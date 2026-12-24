@@ -50,7 +50,7 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `SEC-05 grant_token_once` (an API key's token appears only in the create response; only its HMAC is stored, nothing reaches a listing, an audit event or `idempotency_keys`, and the audit event holds no name)
   - `SEC-06 broker_only_reader` (the app's database role can't read a started connect or a list to choose from; grows with each secret whose only reader is the broker)
   - `SEC-07 broker_fixed_destination` (the broker refuses an address from the app for a network that has only one, and one that isn't a bare host)
-  - `SEC-08 broker_answers_canary` (every network's fake repeats the token it got in names, and an error repeats the code, once across the length limit; no secret reaches an answer, a column the app reads, a redirect or a log, plain, URL-encoded or in base64)
+  - `SEC-08 broker_answers_canary` (every network's fake repeats the token it got in names, and an error repeats the code, once across the length limit; no secret reaches an answer, a column the app reads, a redirect or a log, plain, URL-encoded, form-encoded or in base64)
 - **Prompt injection:**
   - `INJ-01 injection_corpus` (draft only; planted links flagged)
   - `INJ-02 mcp_untrusted_envelope`

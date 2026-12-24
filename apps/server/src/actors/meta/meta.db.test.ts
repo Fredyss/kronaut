@@ -245,6 +245,18 @@ describe('meta data deletion', () => {
     expect(huge.status).toBe(413);
   });
 
+  it('returns the same code when the signature is only written differently (HOOK-01)', async () => {
+    const signed = sign(payload({ issued_at: 1_798_000_009 }), FB_SECRET);
+    const [signature = '', body] = signed.split('.');
+    const last = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const other = last[last.indexOf(signature.at(-1) ?? '') + 1];
+    const variants = [`${signature}=.${body}`, `${signature.slice(0, -1)}${other}.${body}`];
+    signedRequests.push(...variants);
+    const code = await requestDeletion(signed);
+    expect(code).toHaveLength(20);
+    for (const variant of variants) expect(await requestDeletion(variant)).toBe(code);
+  });
+
   it('returns the same code for a replayed request (HOOK-01)', async () => {
     const signed = sign(payload(), FB_SECRET);
     const code = await requestDeletion(signed);

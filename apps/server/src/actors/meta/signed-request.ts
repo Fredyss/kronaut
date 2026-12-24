@@ -3,8 +3,12 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const CODE_LENGTH = 20;
 
+// One signature can be written in several ways in base64, so its bytes are written anew before the text is hashed.
 export function requestHash(signedRequest: string): Buffer {
-  return createHash('sha256').update(signedRequest, 'utf8').digest();
+  const dot = signedRequest.indexOf('.');
+  const signature = Buffer.from(signedRequest.slice(0, dot), 'base64url').toString('base64url');
+  const text = `${signature}${signedRequest.slice(dot)}`;
+  return createHash('sha256').update(text, 'utf8').digest();
 }
 
 export function subjectHmac(key: Uint8Array, userId: string): Buffer {

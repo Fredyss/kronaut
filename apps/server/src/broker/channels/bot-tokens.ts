@@ -82,7 +82,6 @@ export function botTokens(deps: ChannelDeps) {
 
   function forgetOld(now: number): void {
     for (const [key, { at }] of kept) if (now - at >= KEPT_MS) kept.delete(key);
-    if (kept.size >= MOST_KEPT) kept.clear();
   }
 
   return {
@@ -95,6 +94,7 @@ export function botTokens(deps: ChannelDeps) {
         const bot = await runtime.identifyBot(networkContext(deps, entry, signal), input.botToken);
         const at = performance.now();
         forgetOld(at);
+        if (kept.size >= MOST_KEPT) kept.clear();
         kept.set(keyOf(input), { bot, at });
         return { result: 'checked' };
       } catch (err) {

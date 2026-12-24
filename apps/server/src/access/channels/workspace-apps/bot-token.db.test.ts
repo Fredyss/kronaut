@@ -6,12 +6,14 @@ import {
 } from '@kronaut/core';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { askBroker } from '../../../base/broker/ask.ts';
 import { openTransactions, requestAs, type TestRequest } from '../../../base/http/testing.ts';
 import { loadProviderApp } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
 import {
   admin,
+  adminId,
   app,
   asOwner,
   BASE,
@@ -138,14 +140,29 @@ describe('saving a bot token', () => {
     expect(await saved()).toEqual(before);
   });
 
-  it('refuses a token the network was not asked about', async () => {
-    const outcome = await broker.call('app.save_bot_token', {
+  it('saves only what the network was asked about, for the same person, a minute long', async () => {
+    const input = {
       workspaceId,
       provider: TELEGRAM,
-      botToken: '999999:CANARY_never_checked',
+      botToken: TOKEN,
       who: { userId: ownerId, requestId: 'r' },
-    });
-    expect(outcome).toEqual({ kind: 'answer', answer: { kind: 'not_checked' } });
+    };
+    const save = (other: Partial<typeof input> = {}) =>
+      askBroker(broker, 'app.save_bot_token', { ...input, ...other });
+    const refused = { kind: 'not_checked' };
+    expect(await askBroker(broker, 'app.check_bot_token', input)).toEqual({ result: 'checked' });
+    expect(await save({ botToken: OTHER_BOT })).toEqual(refused);
+    expect(await save({ who: { userId: adminId, requestId: 'r' } })).toEqual(refused);
+    expect(await save({ workspaceId: crypto.randomUUID() })).toEqual(refused);
+    const later = performance.now() + 60_000;
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(later);
+    try {
+      expect(await save()).toEqual(refused);
+    } finally {
+      clock.mockRestore();
+    }
+    expect(await askBroker(broker, 'app.check_bot_token', input)).toEqual({ result: 'checked' });
+    expect((await save()).kind).not.toBe('not_checked');
   });
 
   it('asks the network before its transaction opens', async () => {
