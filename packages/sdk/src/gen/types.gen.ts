@@ -5941,6 +5941,42 @@ export type ShortLinksPostResponses = {
 
 export type ShortLinksPostResponse = ShortLinksPostResponses[keyof ShortLinksPostResponses];
 
+export type ShortLinksPostClicksData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        postId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/posts/{postId}/short-links/clicks';
+};
+
+export type ShortLinksPostClicksErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type ShortLinksPostClicksError = ShortLinksPostClicksErrors[keyof ShortLinksPostClicksErrors];
+
+export type ShortLinksPostClicksResponses = {
+    /**
+     * OK
+     */
+    200: {
+        links: Array<{
+            clicks: number | null;
+            destinationId: string;
+            longUrl: string;
+            readAt: string | null;
+            shortUrl: string;
+        }>;
+    };
+};
+
+export type ShortLinksPostClicksResponse = ShortLinksPostClicksResponses[keyof ShortLinksPostClicksResponses];
+
 export type PostsTagsReplaceData = {
     body: {
         tagIds: Array<string>;

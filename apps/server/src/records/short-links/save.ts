@@ -183,7 +183,7 @@ export async function updateShortener(
     const current = await loadShortener(trx, workspaceId, true);
     if (current === null) throw NONE();
     if (current.id !== before.id) throw CHANGED();
-    if (body.apiKey === undefined && current.base_url !== before.base_url) throw CHANGED();
+    if (current.updated_at.getTime() !== before.updated_at.getTime()) throw CHANGED();
     await trx
       .updateTable('link_shorteners')
       .set({

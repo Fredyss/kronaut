@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { type ApiReply, bodyOf, callApi, ok, shortUrl } from './api.ts';
+import { type ApiReply, bodyOf, ClickCount, callApi, ok, shortUrl } from './api.ts';
 import { ShortenerFailed } from './failure.ts';
 import type { CreatedLink, Shortener, ShortenerClient } from './shortener.ts';
 
@@ -8,6 +8,8 @@ const DubLink = z.object({
   shortLink: z.string(),
   url: z.string(),
 });
+
+const DubClicks = z.object({ id: z.string(), clicks: ClickCount });
 
 function created(reply: ApiReply): CreatedLink {
   const link = bodyOf(DubLink, reply);
@@ -37,6 +39,12 @@ export function dubShortener({ http, config, signal }: ShortenerClient): Shorten
       if (reply.status === 409 && externalId !== undefined)
         return await readBack(target, externalId);
       return created(reply);
+    },
+    async readClicks(linkId) {
+      const reply = await call('GET', `/links/info?${new URLSearchParams({ linkId })}`);
+      const link = bodyOf(DubClicks, reply);
+      if (link.id !== linkId) throw new ShortenerFailed('invalid_response');
+      return link.clicks;
     },
     async checkKey() {
       ok(await call('GET', '/links?pageSize=1'));

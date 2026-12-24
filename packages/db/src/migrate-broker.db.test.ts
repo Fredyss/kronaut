@@ -17,7 +17,7 @@ afterAll(async () => {
 describe('the broker role migration', () => {
   it('upgrades an instance restored from a backup, where everyone may create temporary tables', async () => {
     const url = await createDatabaseIn(container, 'restored');
-    await recordThrough(url, 59);
+    await recordThrough(url, 60);
     await query(url, 'grant temporary on database restored to public');
     await migrate({ connectionString: url });
     expect(
