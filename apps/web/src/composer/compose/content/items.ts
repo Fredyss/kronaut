@@ -14,8 +14,7 @@ export function postTypeFor(channel: Channel, media: MediaFacts): PostTypeRules 
 }
 
 export type LimitItem =
-  | { readonly kind: 'thread'; readonly position: number }
-  | { readonly kind: 'comment' };
+  { readonly kind: 'thread'; readonly position: number } | { readonly kind: 'comment' };
 
 export interface ItemDoc {
   readonly item: LimitItem;

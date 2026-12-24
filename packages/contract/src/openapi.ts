@@ -28,9 +28,7 @@ export interface OpenApiParameter {
 
 type ResponseMediaType = 'application/json' | 'text/plain';
 type RequestMediaType =
-  | 'application/json'
-  | 'application/octet-stream'
-  | 'application/x-www-form-urlencoded';
+  'application/json' | 'application/octet-stream' | 'application/x-www-form-urlencoded';
 
 export interface OpenApiResponse {
   readonly description: string;

@@ -26,8 +26,7 @@ const EXTENSIONS: Readonly<Record<string, string>> = {
 const attachment = z.looseObject({ id: remoteId });
 
 export type Uploaded =
-  | { readonly kind: 'ready'; readonly state: State }
-  | { readonly kind: 'pending' };
+  { readonly kind: 'ready'; readonly state: State } | { readonly kind: 'pending' };
 
 function uploadBody(ref: MediaRef, bytes: Uint8Array): MultipartBody {
   const extension = EXTENSIONS[ref.mime];

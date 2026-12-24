@@ -46,12 +46,7 @@ export type BrandImageReply =
   | { readonly ok: false; readonly problem: BrandImageProblem | 'late' };
 
 export type LogoErrorKind =
-  | 'unsupported'
-  | 'undecodable'
-  | 'too_many_pixels'
-  | 'empty'
-  | 'too_narrow';
+  'unsupported' | 'undecodable' | 'too_many_pixels' | 'empty' | 'too_narrow';
 
 export type LogoReply =
-  | ({ readonly ok: true } & DrawnImage)
-  | { readonly ok: false; readonly kind: LogoErrorKind };
+  ({ readonly ok: true } & DrawnImage) | { readonly ok: false; readonly kind: LogoErrorKind };

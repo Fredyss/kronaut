@@ -1,7 +1,5 @@
 export type Actor =
-  | { kind: 'user' | 'grant' | 'reviewer'; id: string }
-  | { kind: 'system' }
-  | { kind: 'cli' };
+  { kind: 'user' | 'grant' | 'reviewer'; id: string } | { kind: 'system' } | { kind: 'cli' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
