@@ -50,6 +50,8 @@ function mount(channels = CHANNELS) {
         setSelected={setSelected}
         sources={sources}
         setSources={setSources}
+        onGroup={() => undefined}
+        onByHand={() => undefined}
         pending={false}
       />
     );

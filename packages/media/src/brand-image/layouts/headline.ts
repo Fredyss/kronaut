@@ -17,6 +17,12 @@ function stacked(block: TextBlock, width: number, room: number): TextBlock[] | n
   return height <= room ? rows : null;
 }
 
+// Beside a photo the text stands above the logo, otherwise next to it.
+function footOf(page: Page, logo: number, text: number): number {
+  if (!page.hasPhoto) return Math.max(logo, text);
+  return Math.max(page.safe.height * 0.42, text === 0 ? logo : logo + page.px(24) + text);
+}
+
 function draw(page: Page): void {
   const { safe, paint, faces } = page;
   const logo = logoOn(page, paint);
@@ -30,9 +36,7 @@ function draw(page: Page): void {
     width: page.hasPhoto ? side : Math.min(side - logo.width - gap, page.px(560)),
     height: page.px(260),
   });
-  const foot = page.hasPhoto
-    ? Math.round(safe.height * 0.42)
-    : Math.max(logo.height, text?.height ?? 0);
+  const foot = footOf(page, logo.height, text?.height ?? 0);
   const room = safe.height - foot - page.px(64);
   const headline = page.required('headline', {
     face: faces.heading,

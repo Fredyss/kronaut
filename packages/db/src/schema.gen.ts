@@ -245,6 +245,7 @@ export interface BrandImages {
   photo_id: string | null;
   style_version: number;
   texts: Json;
+  words_grant_id: string | null;
   workspace_id: string;
 }
 

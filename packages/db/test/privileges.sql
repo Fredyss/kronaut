@@ -173,7 +173,7 @@ SELECT pg_temp.must('TEN-04 brand_images: tenant policy, app may read and insert
   AND (SELECT string_agg(t.attname, ',' ORDER BY t.attname)
          FROM pg_attribute t, aclexplode(t.attacl) a
         WHERE t.attrelid = 'brand_images'::regclass AND a.grantee = 'kronaut_app'::regrole
-          AND a.privilege_type = 'UPDATE') = 'agent_words,photo_id');
+          AND a.privilege_type = 'UPDATE') = 'agent_words,photo_id,words_grant_id');
 SELECT pg_temp.must('TEN-04 rss_items: tenant policy, app may read and write',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'rss_items'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'rss_items'::regclass AND polname = 'tenant_isolation')

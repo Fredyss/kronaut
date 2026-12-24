@@ -1,4 +1,4 @@
-import sharp, { type OverlayOptions } from 'sharp';
+import sharp, { type OverlayOptions, type Sharp } from 'sharp';
 import type { PhotoSample } from './over-photo.ts';
 import type { LogoSide, Op } from './page.ts';
 import type { BrandColours } from './palette.ts';
@@ -22,6 +22,8 @@ type PhotoOp = Extract<Op, { readonly kind: 'photo' }>;
 
 const PIXEL_LIMIT = 50_000_000;
 const QUALITY = 92;
+const SPARE_CROP = 6;
+const SHARP_SECONDS = 15;
 
 const n = (value: number) => String(Math.round(value * 1000) / 1000);
 
@@ -58,27 +60,48 @@ function placeholderSvg(op: PhotoOp, colours: BrandColours): string {
   return `<defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient></defs><rect x="${n(op.x)}" y="${n(op.y)}" width="${n(op.width)}" height="${n(op.height)}" rx="${radius}" fill="url(#p)"/>`;
 }
 
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+// The crop looks at the photo scaled to the box's short side, so a long, thin photo would become a huge strip.
+export function cutToRatio(photo: Size, box: Size): Size & { left: number; top: number } {
+  const ratio = box.width / box.height;
+  const width = Math.min(photo.width, Math.ceil(photo.height * ratio * SPARE_CROP));
+  const height = Math.min(photo.height, Math.ceil((photo.width / ratio) * SPARE_CROP));
+  return {
+    left: Math.floor((photo.width - width) / 2),
+    top: Math.floor((photo.height - height) / 2),
+    width,
+    height,
+  };
+}
+
+async function openPhoto(bytes: Uint8Array, box: Size): Promise<Sharp> {
+  const photo = sharp(bytes, { limitInputPixels: PIXEL_LIMIT, failOn: 'error' });
+  const { autoOrient } = await photo.metadata();
+  return photo.rotate().timeout({ seconds: SHARP_SECONDS }).extract(cutToRatio(autoOrient, box));
+}
+
+const unreadable = (cause: unknown) => {
+  throw new PhotoError('the photo cannot be read', { cause });
+};
+
 async function photoLayer(bytes: Uint8Array, op: PhotoOp): Promise<OverlayOptions> {
   const width = Math.round(op.width);
   const height = Math.round(op.height);
-  const fitted = sharp(bytes, { limitInputPixels: PIXEL_LIMIT, failOn: 'error' })
-    .rotate()
-    .toColorspace('srgb')
-    .resize(width, height, {
-      fit: 'cover',
-      position: op.crop === 'subject' ? 'attention' : 'centre',
-    });
+  const photo = await openPhoto(bytes, { width, height }).catch(unreadable);
+  const fitted = photo.toColorspace('srgb').resize(width, height, {
+    fit: 'cover',
+    position: op.crop === 'subject' ? 'attention' : 'centre',
+  });
   if (op.round) {
     const r = width / 2;
     const mask = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><circle cx="${r}" cy="${r}" r="${r}"/></svg>`;
     fitted.ensureAlpha().composite([{ input: Buffer.from(mask), blend: 'dest-in' }]);
   }
-  const input = await fitted
-    .png()
-    .toBuffer()
-    .catch((cause: unknown) => {
-      throw new PhotoError('the photo cannot be read', { cause });
-    });
+  const input = await fitted.png().toBuffer().catch(unreadable);
   return { input, left: Math.round(op.x), top: Math.round(op.y) };
 }
 

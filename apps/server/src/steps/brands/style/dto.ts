@@ -8,9 +8,13 @@ const SAMPLE_MAX = 800;
 const SAMPLES_MAX = 5;
 
 const Colour = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const Paragraph = z.string().regex(/^[^\p{Cc}\p{Cs}]*(\n[^\p{Cc}\p{Cs}]*)*$/u);
+const Paragraph = z
+  .string()
+  .normalize('NFC')
+  .regex(/^[^\p{Cc}\p{Cs}]*(\n[^\p{Cc}\p{Cs}]*)*$/u);
 const Word = z
   .string()
+  .normalize('NFC')
   .max(WORD_MAX)
   .regex(/^[^\p{Cc}\p{Cs}]*$/u);
 

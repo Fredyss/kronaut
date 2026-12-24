@@ -154,6 +154,7 @@ export function pageFor(input: PageInput) {
     height: size.height,
     wide: size.width > size.height,
     paint: current,
+    turned: invert(current),
     px: (value: number) => Math.round(value * size.scale),
     steps: (...sizes: number[]) => sizes.map((value) => Math.round(value * size.scale)),
     // Close steps, for a word that should fill the width.
@@ -174,19 +175,25 @@ export function pageFor(input: PageInput) {
 
 export type Page = ReturnType<typeof pageFor>;
 
-// The text keeps its contrast on any photo: the veil gets as strong as the pixels behind the text need.
+export interface VeilPlace {
+  readonly from: 'top' | 'bottom';
+  readonly solid: number;
+  readonly clear: number;
+}
+
+// The text keeps its contrast on any photo: the veil gets as strong as the pixels behind the text need,
+// and stays out of the text on the opposite side, which was measured without it.
 export function overPhoto(
   page: Page,
-  from: 'top' | 'bottom',
-  solid: number,
+  { from, solid, clear }: VeilPlace,
   behind: readonly Box[],
 ): Paint {
   const { paint, opacity }: Veil =
     page.sample === null
       ? { paint: page.paint, opacity: 0.6 }
-      : veilFor(page.sample, behind, page.paint, invert(page.paint));
+      : veilFor(page.sample, behind, page.paint, page.turned);
   if (opacity === 0) return paint;
-  const height = Math.round(Math.min(page.height, solid * VEIL_REACH));
+  const height = Math.floor(Math.min(page.height - clear, solid * VEIL_REACH));
   page.ops.push({
     kind: 'veil',
     x: 0,

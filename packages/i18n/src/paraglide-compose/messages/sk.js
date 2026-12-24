@@ -111,6 +111,11 @@
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
 /** @typedef {{}} Compose_Start_Image_FailedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FailedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FilledInputs */
+/** @typedef {{}} Compose_Starter_KeepInputs */
+/** @typedef {{}} Compose_Starter_ReplaceInputs */
 /** @typedef {{}} Compose_Tab_AllInputs */
 /** @typedef {{}} Compose_Tab_ProblemsInputs */
 /** @typedef {{}} Compose_Tabs_LabelInputs */
@@ -613,6 +618,26 @@ export const compose_reply_label = /** @type {(inputs: Compose_Reply_LabelInputs
 
 export const compose_start_image_failed = /** @type {(inputs: Compose_Start_Image_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Obrázok sa nepodarilo pridať. Možno bol zmazaný.`)
+};
+
+export const compose_starter_ask = /** @type {(inputs: Compose_Starter_AskInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Nahradiť váš text úvodným textom skupiny ${i?.name}?`)
+};
+
+export const compose_starter_failed = /** @type {(inputs: Compose_Starter_FailedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Úvodný text skupiny ${i?.name} sa nepodarilo načítať.`)
+};
+
+export const compose_starter_filled = /** @type {(inputs: Compose_Starter_FilledInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Úvodný text skupiny ${i?.name} je vyplnený.`)
+};
+
+export const compose_starter_keep = /** @type {(inputs: Compose_Starter_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ponechať môj text`)
+};
+
+export const compose_starter_replace = /** @type {(inputs: Compose_Starter_ReplaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nahradiť`)
 };
 
 export const compose_tab_all = /** @type {(inputs: Compose_Tab_AllInputs) => LocalizedString} */ () => {

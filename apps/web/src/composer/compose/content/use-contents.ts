@@ -69,6 +69,7 @@ export function useContents(
 ) {
   const [contents, setContents] = useState<Contents>(() => seed?.contents ?? startingWith(image));
   const [active, setActive] = useState<ContentKey>(null);
+  const [revision, setRevision] = useState(0);
   const videos = useVideos(workspaceId, videoIds(contents), seed?.videos);
   const mediaFor = (channelId: string): MediaFacts => {
     const content = effective(contents, channelId);
@@ -110,6 +111,11 @@ export function useContents(
     editing: shown === null || target !== null,
     doc: content.doc,
     setDoc: (doc: Doc) => edit((c) => ({ ...c, doc })),
+    revision,
+    replaceText: (doc: Doc) => {
+      setContents((current) => editContent(current, null, (c) => ({ ...c, doc })));
+      setRevision((current) => current + 1);
+    },
     customize: (channelId: string) => {
       copies.see(channelId);
       setContents((current) => customize(current, channelId));

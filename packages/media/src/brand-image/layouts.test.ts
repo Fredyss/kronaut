@@ -1,93 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { HEADING_FONTS, TEXT_FONTS } from './fonts.ts';
+import { TEXT_FONTS } from './fonts.ts';
 import { LAYOUTS } from './layouts/index.ts';
 import type { Layout } from './layouts/layout.ts';
-import { type Box, FORMATS, type Format, LayoutError, type Op, pageFor } from './page.ts';
-import { type Background, type BrandColours, contrast, paintFor } from './palette.ts';
-import { headingFace, textFace } from './shape.ts';
-
-const COLOURS: BrandColours = {
-  main: '#1743ff',
-  accent: '#ffd60a',
-  light: '#ffffff',
-  dark: '#0a0f24',
-};
-const FORMAT_NAMES = Object.keys(FORMATS) as Format[];
-const TEXT = TEXT_FONTS.map((font) => ({
-  text: textFace(font.regular),
-  strong: textFace(font.strong),
-}));
-const FACES = HEADING_FONTS.map((font, index) => ({
-  name: font.name,
-  heading: headingFace(font),
-  ...(TEXT[index % TEXT.length] as (typeof TEXT)[number]),
-}));
-
-const SHORT: Readonly<Record<string, string>> = {
-  date: '9. 1.',
-  number: '48 h',
-  price: '89 €',
-};
-const ACCENTED = 'Šesť žltých kôz, ďalší ťažký deň v Ľubľane příliš žluťoučký kůň ';
-
-function shortText(textId: string): string {
-  return SHORT[textId] ?? 'Ťažký deň';
-}
-
-function longText(max: number): string {
-  return ACCENTED.repeat(5).slice(0, max).trim();
-}
-
-interface Draft {
-  readonly layout: Layout;
-  readonly format: Format;
-  readonly texts: Readonly<Record<string, string>>;
-  readonly background?: Background;
-  readonly colours?: BrandColours;
-  readonly logo?: { readonly width: number; readonly height: number };
-  readonly oneLogo?: boolean;
-}
-
-function lay(draft: Draft, faces: (typeof FACES)[number]) {
-  const logo = draft.logo ?? { width: 900, height: 200 };
-  const page = pageFor({
-    format: draft.format,
-    background: draft.background ?? 'main',
-    colours: draft.colours ?? COLOURS,
-    faces,
-    logos: draft.oneLogo === true ? { onLight: logo } : { onLight: logo, onDark: logo },
-    texts: draft.texts,
-    hasPhoto: draft.layout.photo !== 'none',
-    sample: null,
-  });
-  draft.layout.draw(page);
-  return page;
-}
-
-function inkBox(op: Op): Box | null {
-  if (op.kind === 'logo') return op;
-  if (op.kind !== 'text') return null;
-  const { block } = op;
-  const first = Math.max(...block.lines.slice(0, 1).map((line) => line.top)) * block.size;
-  const y = op.y + block.top - first;
-  const baseline = op.y + block.top + block.step * (block.lines.length - 1);
-  const bottom = baseline + (block.lines.at(-1)?.bottom ?? 0) * block.size;
-  return {
-    x: op.align === 'right' ? op.x - block.width : op.x,
-    y,
-    width: block.width,
-    height: bottom - y,
-  };
-}
-
-function overlap(a: Box, b: Box): boolean {
-  return (
-    a.x + a.width > b.x + 1 &&
-    b.x + b.width > a.x + 1 &&
-    a.y + a.height > b.y + 1 &&
-    b.y + b.height > a.y + 1
-  );
-}
+import { LayoutError, pageFor } from './page.ts';
+import { contrast, paintFor } from './palette.ts';
+import { textFace } from './shape.ts';
+import {
+  COLOURS,
+  type Draft,
+  FACES,
+  type Faces,
+  FORMAT_NAMES,
+  inkBox,
+  lay,
+  longText,
+  overlap,
+  shortText,
+  textsOf,
+} from './testing.ts';
 
 function expectTidy(page: ReturnType<typeof lay>, label: string) {
   const boxes = page.ops.flatMap((op) => inkBox(op) ?? []);
@@ -104,27 +34,24 @@ function expectTidy(page: ReturnType<typeof lay>, label: string) {
   }
 }
 
-function textsOf(layout: Layout, write: (entry: Layout['texts'][number]) => string) {
-  return Object.fromEntries(layout.texts.map((entry) => [entry.id, write(entry)]));
-}
-
-function fitsOf(draft: Draft, textId: string, faces: (typeof FACES)[number]): number | null {
+function problemOf(draft: Draft, faces: Faces) {
   try {
-    expectTidy(lay(draft, faces), `${faces.name} ${draft.format} ${textId}`);
+    expectTidy(lay(draft, faces), `${faces.name} ${draft.format} ${draft.layout.id}`);
     return null;
   } catch (error) {
-    if (!(error instanceof LayoutError)) throw error;
-    const { problem } = error;
-    if (problem.kind !== 'text_too_long' || problem.textId !== textId) throw error;
-    return problem.fits;
+    if (!(error instanceof LayoutError) || error.problem.kind !== 'text_too_long') throw error;
+    return error.problem;
   }
 }
 
-function expectLongText(
-  draft: Draft,
-  entry: Layout['texts'][number],
-  faces: (typeof FACES)[number],
-) {
+function fitsOf(draft: Draft, textId: string, faces: Faces): number | null {
+  const problem = problemOf(draft, faces);
+  if (problem === null) return null;
+  expect(problem.textId, `${faces.name} ${draft.format}`).toBe(textId);
+  return problem.fits;
+}
+
+function expectLongText(draft: Draft, entry: Layout['texts'][number], faces: Faces) {
   const long = longText(entry.max);
   const fits = fitsOf({ ...draft, texts: { ...draft.texts, [entry.id]: long } }, entry.id, faces);
   if (fits === null) return;
@@ -156,10 +83,7 @@ describe.each(LAYOUTS.map((layout) => [layout.id, layout] as const))('layout %s'
         { width: 1200, height: 60 },
         { width: 200, height: 1200 },
       ]) {
-        const page = lay(
-          { layout, format: 'square', texts, logo, oneLogo },
-          FACES[0] as (typeof FACES)[number],
-        );
+        const page = lay({ layout, format: 'square', texts, logo, oneLogo }, FACES[0] as Faces);
         expect(page.ops.filter((op) => op.kind === 'logo')).toHaveLength(1);
         expectTidy(page, `${layout.id} ${logo.width}`);
       }
@@ -169,8 +93,7 @@ describe.each(LAYOUTS.map((layout) => [layout.id, layout] as const))('layout %s'
   it('refuses a background no text colour of the brand can be read on', () => {
     const grey = { ...COLOURS, main: '#808080', light: '#aaaaaa', dark: '#555555' };
     const texts = textsOf(layout, (entry) => shortText(entry.id));
-    const run = () =>
-      lay({ layout, format: 'square', texts, colours: grey }, FACES[0] as (typeof FACES)[number]);
+    const run = () => lay({ layout, format: 'square', texts, colours: grey }, FACES[0] as Faces);
     expect(run).toThrow(LayoutError);
   });
 
@@ -178,12 +101,61 @@ describe.each(LAYOUTS.map((layout) => [layout.id, layout] as const))('layout %s'
     const entry = layout.texts[0];
     if (entry === undefined) throw new Error('a layout without texts');
     const texts = { ...textsOf(layout, (each) => shortText(each.id)), [entry.id]: 'Ahoj 🎉' };
-    const run = () => lay({ layout, format: 'square', texts }, FACES[0] as (typeof FACES)[number]);
+    const run = () => lay({ layout, format: 'square', texts }, FACES[0] as Faces);
     expect(run).toThrow(
       expect.objectContaining({
         problem: { kind: 'character_missing', textId: entry.id, character: '🎉' },
       }),
     );
+  });
+});
+
+function cutUntilItFits(draft: Draft, faces: Faces) {
+  const texts = { ...draft.texts };
+  for (let round = 0; round < 12; round += 1) {
+    const problem = problemOf({ ...draft, texts }, faces);
+    if (problem === null) return;
+    const { textId, fits } = problem;
+    const given = texts[textId] ?? '';
+    const label = `${faces.name} ${draft.format} ${textId}`;
+    expect(fits, label).toBeGreaterThan(0);
+    expect(fits, label).toBeLessThan(given.length);
+    texts[textId] = given.slice(0, fits).trim();
+  }
+  throw new Error(`${faces.name} ${draft.format} never fits`);
+}
+
+describe('all texts long at once', () => {
+  it.each(LAYOUTS.map((layout) => [layout.id, layout] as const))(
+    '%s is tidy once each refused text is cut to what fits',
+    { timeout: 20_000 },
+    (_id, layout) => {
+      const texts = textsOf(layout, (entry) => longText(entry.max));
+      const square = { width: 400, height: 400 };
+      for (const [index, faces] of FACES.entries()) {
+        const format = FORMAT_NAMES[index % FORMAT_NAMES.length] ?? 'square';
+        cutUntilItFits({ layout, format, texts }, faces);
+        cutUntilItFits({ layout, format: 'landscape', texts, logo: square, oneLogo: true }, faces);
+      }
+    },
+  );
+
+  it('five short points stand under a title of two lines in every format', () => {
+    const layout = LAYOUTS.find(({ id }) => id === 'list') as Layout;
+    const points = ['Fresh coffee', 'Warm bread', 'Quiet tables', 'Good music', 'Sea view'];
+    const texts = {
+      title: 'Five good reasons to visit our cafe by the harbour today',
+      ...Object.fromEntries(points.map((point, index) => [`point${index + 1}`, point])),
+    };
+    for (const format of FORMAT_NAMES) {
+      for (const faces of FACES) {
+        const logo = { width: 400, height: 400 };
+        expect(
+          problemOf({ layout, format, texts, logo, oneLogo: true }, faces),
+          faces.name,
+        ).toBeNull();
+      }
+    }
   });
 });
 
@@ -194,7 +166,7 @@ describe('text colours', () => {
         format: 'square',
         background,
         colours: COLOURS,
-        faces: FACES[0] as (typeof FACES)[number],
+        faces: FACES[0] as Faces,
         logos: {},
         texts: {},
         hasPhoto: false,
