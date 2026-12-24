@@ -14,20 +14,32 @@ export interface RequestTexts {
 // The scan is synchronous, so what one response scans is what every other request waits for: about a second at the worst.
 export const SCAN_LIMIT = 1_000_000;
 
-function sizeOf({ channels }: RequestTexts): number {
-  const distinct = new Set(channels.flatMap(({ content, settings }) => [...settings, ...content]));
-  return [...distinct].reduce((sum, text) => sum + text.length, 0);
+// Links are looked for once in each distinct text, but every copy is still read for hidden characters.
+const COPY_COST = 0.1;
+
+function meter(): (text: string) => number {
+  const seen = new Set<string>();
+  return (text) => {
+    if (seen.has(text)) return Math.ceil(text.length * COPY_COST);
+    seen.add(text);
+    return text.length;
+  };
+}
+
+function costOf({ channels }: RequestTexts): number {
+  const texts = channels.flatMap(({ content, settings }) => [...settings, ...content]);
+  const cost = meter();
+  return texts.reduce((sum, text) => sum + cost(text), 0);
 }
 
 // A text is scanned whole or not at all, because a cut could end in the middle of a link. Settings go first, because a reviewer can't read them.
 function withinShare(request: RequestTexts, share: number): RequestTexts {
-  const taken = new Set<string>();
+  const cost = meter();
   let left = share;
   const fits = (text: string): boolean => {
-    if (taken.has(text)) return true;
-    if (text.length > left) return false;
-    left -= text.length;
-    taken.add(text);
+    const price = cost(text);
+    if (price > left) return false;
+    left -= price;
     return true;
   };
   const settings = request.channels.map((channel) => channel.settings.filter(fits));
@@ -50,19 +62,19 @@ function withinShare(request: RequestTexts, share: number): RequestTexts {
   };
 }
 
-// The smallest first, so a huge request can't use up what the others need.
+// Every request gets an equal share. The smallest go first, so that the larger ones get what those leave.
 export function withinScanLimit(
   requests: ReadonlyMap<string, RequestTexts>,
   limit = SCAN_LIMIT,
 ): Map<string, RequestTexts> {
-  const sized = [...requests].map(([id, request]) => ({ id, request, size: sizeOf(request) }));
-  sized.sort((a, b) => a.size - b.size);
+  const sized = [...requests].map(([id, request]) => ({ id, request, cost: costOf(request) }));
+  sized.sort((a, b) => a.cost - b.cost);
   let left = limit;
   return new Map(
-    sized.map(({ id, request, size }, at) => {
+    sized.map(({ id, request, cost }, at) => {
       const share = Math.floor(left / (sized.length - at));
-      left -= Math.min(size, share);
-      return [id, size <= share ? request : withinShare(request, share)];
+      left -= Math.min(cost, share);
+      return [id, cost <= share ? request : withinShare(request, share)];
     }),
   );
 }

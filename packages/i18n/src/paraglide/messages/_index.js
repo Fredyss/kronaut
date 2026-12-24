@@ -7112,7 +7112,7 @@ export const warning_links = /** @type {((inputs?: Warning_LinksInputs, options?
 /**
 * | output |
 * | --- |
-* | "The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them." |
+* | "The network settings, which this page doesn't show, contain or may contain a link or hidden characters. Ask the sender about them." |
 *
 * @param {Warning_SettingsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

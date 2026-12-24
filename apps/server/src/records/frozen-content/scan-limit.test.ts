@@ -30,9 +30,20 @@ describe('withinScanLimit', () => {
     expect(limited(requests, 10)).toEqual(requests);
   });
 
-  it('counts a text that several channels share once', () => {
-    const requests = { a: request({ content: ['12345'] }, { content: ['12345'] }) };
-    expect(limited(requests, 5)).toEqual(requests);
+  it('counts a copy of a text as a tenth of it', () => {
+    const text = 'x'.repeat(10);
+    const requests = { a: request({ content: [text] }, { content: [text] }) };
+    expect(limited(requests, 11)).toEqual(requests);
+    expect(limited(requests, 10).a?.complete).toBe(false);
+  });
+
+  it('stops at a text repeated through a whole thread on many channels', () => {
+    const channel = { content: Array.from({ length: 25 }, () => 'x'.repeat(10_000)) };
+    const posts = Array.from({ length: 100 }, (_, post) => {
+      return [String(post), request(...Array.from({ length: 10 }, () => channel))] as const;
+    });
+    const read = withinScanLimit(new Map(posts));
+    expect([...read.values()].some(({ complete }) => complete)).toBe(false);
   });
 
   it('skips a whole text that does not fit, keeps the ones that do, and says so', () => {
@@ -55,6 +66,23 @@ describe('withinScanLimit', () => {
       settingsSkipped: false,
       channels: [{ content: [], settings: ['a'] }, { settings: ['bcd'] }],
     });
+  });
+
+  it('gives a request that comes first what the smaller ones leave', () => {
+    const { large } = limited(
+      { large: request({ content: ['1234567'] }), a: request({ content: ['123'] }) },
+      10,
+    );
+    expect(large?.complete).toBe(true);
+  });
+
+  it('gives two huge requests the same share', () => {
+    const huge = () => request({ content: ['12345', '67890'] });
+    const { a, b } = limited({ a: huge(), b: huge() }, 10);
+    expect([a, b]).toMatchObject([
+      { channels: [{ content: ['12345'] }] },
+      { channels: [{ content: ['12345'] }] },
+    ]);
   });
 
   it('gives a huge request only what the small ones leave', () => {
