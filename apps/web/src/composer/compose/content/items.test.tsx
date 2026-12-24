@@ -80,6 +80,54 @@ describe('composer reply chains', () => {
     });
   });
 
+  it('sends the delay of each part, and none for a part that follows at once', async () => {
+    const { router, mutations } = await start('Ada on Threads');
+    fireEvent.click(button('Add reply'));
+    fireEvent.click(button('Add reply'));
+    fireEvent.click(button('Add first comment'));
+    await type('Reply 1', 'First');
+    await type('Reply 2', 'Second');
+    await type('First comment', 'Link');
+    await type('Delay of reply 1', '30');
+    await type('Delay of reply 2', '60');
+    await type('Delay of reply 2', '');
+    await type('Delay of the first comment', '120');
+    await type('First comment', 'Link again');
+    await waitFor(() =>
+      expect(
+        screen.getByText(/^30\smin after the part before$/, { selector: 'span' }),
+      ).toBeDefined(),
+    );
+    fireEvent.click(button('Publish now'));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/posts/post_1'));
+    expect(creates(mutations())[0]?.body).toEqual({
+      items: [
+        { role: 'main', doc: doc('Main'), media: [] },
+        { role: 'thread', doc: doc('First'), media: [], delayMinutes: 30 },
+        { role: 'thread', doc: doc('Second'), media: [] },
+        { role: 'comment', doc: doc('Link again'), media: [], delayMinutes: 120 },
+      ],
+      destinations: [{ accountId: 'acct_th', publishType: 'post' }],
+    });
+  });
+
+  it('blocks Publish while the delays add up to more than 24 hours', async () => {
+    const { mutations } = await start('Ada on Threads');
+    fireEvent.click(button('Add reply'));
+    fireEvent.click(button('Add first comment'));
+    await type('Reply 1', 'First');
+    await type('First comment', 'Link');
+    await type('Delay of reply 1', '1440');
+    await type('Delay of the first comment', '1');
+    fireEvent.click(button('Publish now'));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The delays of the replies and the first comment add up to more than 24 hours.',
+    );
+    expect(creates(mutations())).toEqual([]);
+  });
+
   it('offers no reply or comment when no selected channel supports them', async () => {
     await start('Ada on LinkedIn');
     expect(screen.queryByRole('button', { name: 'Add reply' })).toBeNull();

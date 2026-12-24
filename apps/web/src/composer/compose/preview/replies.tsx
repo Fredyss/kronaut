@@ -5,6 +5,7 @@ import { Initial } from './parts.tsx';
 export interface PreviewReply {
   readonly label: string;
   readonly text: string;
+  readonly delay: string | null;
 }
 
 interface RepliesProps {
@@ -20,7 +21,7 @@ export function WithReplies({ channel, replies, children }: RepliesProps) {
       {children}
       {written.length === 0 ? null : (
         <ol className="flex flex-col">
-          {written.map(({ label, text }) => (
+          {written.map(({ label, text, delay }) => (
             <li key={label} className="group flex gap-3 px-4">
               <span className="flex flex-col items-center gap-1.5">
                 <Initial name={channel.displayName} className="size-7 text-xs" />
@@ -31,6 +32,9 @@ export function WithReplies({ channel, replies, children }: RepliesProps) {
                   <span className="truncate font-semibold">{channel.displayName}</span>
                   <span className="shrink-0 text-muted-foreground text-xs">{label}</span>
                 </span>
+                {delay === null ? null : (
+                  <span className="text-muted-foreground text-xs">{delay}</span>
+                )}
                 <p className="whitespace-pre-wrap break-words">{text}</p>
               </div>
             </li>

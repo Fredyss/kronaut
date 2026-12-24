@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { postTypesOf } from '../../../records/channels/testing/post-types.ts';
+import { textToParagraphs, toDoc } from '../../../records/posts/doc.ts';
 import type { Destination } from '../../../records/posts/queries.ts';
-import { type Contents, EMPTY_CONTENTS } from '../content/contents.ts';
+import { type Content, type Contents, EMPTY_CONTENTS } from '../content/contents.ts';
 import type { ContentsState } from '../content/use-contents.ts';
-import { toPlan } from './plan.ts';
+import { emptyProblem, toPlan } from './plan.ts';
 
 const CHANNEL = {
   id: 'acct_ig',
@@ -48,5 +49,25 @@ describe('toPlan', () => {
       variant: null,
       deliveryMode: 'reminder',
     });
+  });
+});
+
+describe('emptyProblem', () => {
+  it('finds delays over 24 hours in shared content that no channel uses', () => {
+    const doc = toDoc({ type: 'doc', content: textToParagraphs('Text') });
+    const own: Content = { ...EMPTY_CONTENTS.base, doc };
+    const shared: Content = {
+      ...own,
+      replies: [{ id: 'reply_1', doc, delayMinutes: 1440 }],
+      comment: { doc, delayMinutes: 1 },
+    };
+    const plan: Parameters<typeof emptyProblem>[0] = {
+      usesDefault: false,
+      variants: [{ channel: CHANNEL, content: own }],
+      destinations: [{ accountId: CHANNEL.id, publishType: 'image', variant: 0 }],
+    };
+
+    expect(emptyProblem(plan, own)).toBeNull();
+    expect(emptyProblem(plan, shared)).toContain('more than 24 hours');
   });
 });

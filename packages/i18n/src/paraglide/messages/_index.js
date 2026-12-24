@@ -175,6 +175,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -3073,6 +3075,36 @@ export const issue_delay_needs_automatic = /** @type {((inputs?: Issue_Delay_Nee
 	if (locale === "sk") return __sk.issue_delay_needs_automatic(inputs)
 	if (locale === "cs") return __cs.issue_delay_needs_automatic(inputs)
 	return __en.issue_delay_needs_automatic(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The main post can't have a delay." |
+*
+* @param {Issue_Delay_Not_AllowedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delay_not_allowed = /** @type {((inputs?: Issue_Delay_Not_AllowedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delay_Not_AllowedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delay_not_allowed(inputs)
+	if (locale === "cs") return __cs.issue_delay_not_allowed(inputs)
+	return __en.issue_delay_not_allowed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The delays of the replies and the first comment add up to more than 24 hours." |
+*
+* @param {Issue_Delays_Too_LongInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delays_too_long = /** @type {((inputs?: Issue_Delays_Too_LongInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delays_Too_LongInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delays_too_long(inputs)
+	if (locale === "cs") return __cs.issue_delays_too_long(inputs)
+	return __en.issue_delays_too_long(inputs)
 });
 /**
 * | output |
