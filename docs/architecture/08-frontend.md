@@ -12,7 +12,7 @@
 - **Post editor with variants (ADR-0033):**
   - The default variant applies to all destinations.
   - "Customize for <network/account>" forks a full variant, with its own item list, which shows an "inherited / customized" badge and can be reset.
-  - A customized copy never follows the shared content. When the shared text, media, replies or first comment change while a picked channel has its own copy, the shared tab names the channels the change doesn't reach, and the copy's tab says the shared content has moved on. Editing or resetting the copy clears both. A change to replies or the first comment doesn't count for a channel that takes none. For a saved post the comparison starts from the content it was opened with.
+  - A customized copy never follows the shared content, except an image's AI label, which belongs to the image and is the same in every version. When the shared text, media, replies or first comment change while a picked channel has its own copy, the shared tab names the channels the change doesn't reach, and the copy's tab says the shared content has moved on. Editing or resetting the copy clears both; changing the AI label does not. A change to replies or the first comment doesn't count for a channel that takes none. For a saved post the comparison starts from the content it was opened with.
 - **Live validation strip** from the shared manifest ("X 291/280", "IG Reel needs 9:16, 3–90 s", Bluesky graphemes + bytes):
   - From 90% of a limit up to the limit itself, the counter turns amber and a line under it names the channels that are close, for the main text and for each reply and first comment, which it names too. It never blocks.
   - Media is checked in a Web Worker (`createImageBitmap`, mediabunny) *before* upload.
