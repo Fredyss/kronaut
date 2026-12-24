@@ -17,7 +17,7 @@ Every hour the database seals each workspace's new audit rows: it stores a hash 
 - **Each new seal is also written to a file outside the database,** by id and hash only. Without that copy, whoever can change a row in the database can also make new seals for everything after it, or remove the newest rows with their seals. The commands that restore a backup note in the same file which seal each workspace had right after it. A restore explains only the seals it really lost; every older copy must still fit.
 - **One new entry point** under ADR-0056's rules: `seal_audit_rows(p_workspace, p_limit)`, `SECURITY DEFINER`, for the app role, and only for the workspace it is acting in. It chooses the rows itself and returns what it sealed. The app still can't write `audit_seals`.
 
-**What it doesn't show:** a change made before the row was sealed, a row that should have been written and wasn't, a row that someone with the database owner's login invents after the newest seal, and a change by someone who can alter both the database and every copy of the file.
+**What it doesn't show:** a change made before the row was sealed, a row that should have been written and wasn't, a row that someone with the database owner's login invents after the newest seal, other data that such a person makes the app read instead of the sealed tables, and a change by someone who can alter both the database and every copy of the file.
 
 ## Why
 
