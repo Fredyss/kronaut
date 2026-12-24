@@ -293,7 +293,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 66,
+      schema_version: 67,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
@@ -327,6 +327,13 @@ describe('kronaut export / import', () => {
           paused_reason: 'restore_quarantine',
         },
       ]);
+      expect(
+        await rows(
+          restoredOwner,
+          sql`select rolname from pg_roles where rolname in ('kronaut_app', 'kronaut_operator', 'kronaut_broker')
+                 and has_database_privilege(oid, current_database(), 'TEMPORARY')`,
+        ),
+      ).toEqual([]);
       const credential = await restoredApp.withTenant(
         workspaceId,
         { kind: 'user', id: userId },

@@ -1,0 +1,31 @@
+import {
+  brokerSocket,
+  type Env,
+  envValue,
+  type LogLevel,
+  type PublicUrls,
+  parseLogLevel,
+  parsePublicUrls,
+  type ReadFile,
+  requireEnv,
+} from './config.ts';
+
+// Only the broker's own container sees this one, so the app can't fill it and get the broker killed as hung.
+const DEFAULT_PROBE_SOCKET = '/tmp/kronaut-broker-probe.sock';
+
+export interface BrokerConfig extends PublicUrls {
+  readonly databaseUrl: string;
+  readonly socket: string;
+  readonly probeSocket: string;
+  readonly logLevel: LogLevel;
+}
+
+export function loadBrokerConfig(env: Env, readFile?: ReadFile): BrokerConfig {
+  return {
+    ...parsePublicUrls(env, readFile),
+    databaseUrl: requireEnv(env, 'KRONAUT_BROKER_DATABASE_URL', readFile),
+    socket: brokerSocket(env, readFile),
+    probeSocket: envValue(env, 'KRONAUT_BROKER_PROBE_SOCKET', readFile) ?? DEFAULT_PROBE_SOCKET,
+    logLevel: parseLogLevel(envValue(env, 'KRONAUT_LOG_LEVEL', readFile)),
+  };
+}

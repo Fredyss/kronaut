@@ -118,6 +118,32 @@ export interface SeriesTarget {
   readonly row: SeriesRow;
 }
 
+export interface SystemSeriesAudit {
+  readonly workspaceId: string;
+  readonly seriesId: string;
+  readonly action: 'series.paused' | 'series.ended';
+  readonly reason: string | null;
+  readonly errorCode?: string;
+}
+
+export async function auditSeriesSystem(trx: TenantDb, event: SystemSeriesAudit): Promise<void> {
+  await trx
+    .insertInto('audit_events')
+    .values({
+      workspace_id: event.workspaceId,
+      actor_kind: 'system',
+      surface: 'worker',
+      action: event.action,
+      resource_kind: 'post_series',
+      resource_id: event.seriesId,
+      outcome: 'ok',
+      error_code: event.errorCode ?? null,
+      args_summary: JSON.stringify({ reason: event.reason }),
+      correlation_id: randomUUID(),
+    })
+    .execute();
+}
+
 export async function changeSeries(
   trx: TenantDb,
   ctx: RequestContext,

@@ -35,19 +35,25 @@ uuid() {
 }
 
 login() {
-  password_file=$1
+  user=$1
   url_file=$2
-  user=$3
-  if exists "$password_file" && exists "$url_file"; then
-    echo "kept $password_file and $url_file"
+  shift 2
+  found=0
+  for f in "$url_file" "$@"; do
+    if exists "$f"; then found=$((found + 1)); fi
+  done
+  if [ "$found" -eq $(($# + 1)) ]; then
+    echo "kept $* and $url_file"
     return
   fi
-  if exists "$password_file" || exists "$url_file"; then
-    echo "error: $password_file and $url_file must be created together; delete the one that exists and rerun" >&2
+  if [ "$found" -gt 0 ]; then
+    echo "error: $* and $url_file must be created together; delete the ones that exist and rerun" >&2
     exit 1
   fi
   password=$(hex 32)
-  write "$password_file" "$password"
+  for f in "$@"; do
+    write "$f" "$password"
+  done
   write "$url_file" "postgres://$user:$password@postgres:5432/kronaut"
 }
 
@@ -59,9 +65,11 @@ single() {
   fi
 }
 
-login postgres_password migration_database_url kronaut
-login postgres_app_password database_url kronaut_app_login
-login postgres_operator_password operator_database_url kronaut_operator_login
+login kronaut migration_database_url postgres_password
+login kronaut_app_login database_url postgres_app_password
+login kronaut_operator_login operator_database_url postgres_operator_password
+# Each file is readable by one container user: Postgres reads the first password, migrate the second.
+login kronaut_broker_login broker_database_url postgres_broker_password broker_login_password
 single instance_id "$(uuid)"
 single kronaut_secret "$(base64_unpadded 32)"
 single kek_1 "$(base64_unpadded 32)"
