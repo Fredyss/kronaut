@@ -11,13 +11,13 @@
 
 Every hour the database seals each workspace's new audit rows: it stores a hash over them, chained to the seal before. An operator's command checks the chain.
 
-- **A seal covers every column of a row except `ip_prefix` and `ua_hash`,** which are emptied after 90 days. Its hash version fixes the exact columns and form. A version never changes; a new column on `audit_events` gets a new version, used for new seals only.
+- **A seal covers every column of a row except `ip_prefix` and `ua_hash`,** which are emptied after 90 days. It also covers when the seal was made. Its hash version fixes the exact columns and form. A version never changes; a new column on `audit_events` gets a new version, used for new seals only.
 - **Only what is over is sealed.** The database refuses an audit row from a transaction that has been open for more than an hour, and a seal leaves out the last two hours.
 - **Seals outlive their rows.** They stay when a month is dropped after 400 days, so the chain never has a gap to explain. They go only with their workspace ([ADR-0107](0107-deleting-workspaces-and-erasing-people.md)). A partition needs nothing special before it is dropped.
-- **Each new seal is also written to a file outside the database,** by id and hash only. Without that copy, whoever can change a row in the database can also make new seals for everything after it, or remove the newest rows with their seals. The commands that restore a backup note it in the same file, because a restore loses seals too.
+- **Each new seal is also written to a file outside the database,** by id and hash only. Without that copy, whoever can change a row in the database can also make new seals for everything after it, or remove the newest rows with their seals. The commands that restore a backup note in the same file which seal each workspace had right after it. A restore explains only the seals it really lost; every older copy must still fit.
 - **One new entry point** under ADR-0056's rules: `seal_audit_rows(p_workspace, p_limit)`, `SECURITY DEFINER`, for the app role, and only for the workspace it is acting in. It chooses the rows itself and returns what it sealed. The app still can't write `audit_seals`.
 
-**What it doesn't show:** a change made before the row was sealed, a row that should have been written and wasn't, and a change by someone who can alter both the database and every copy of the file.
+**What it doesn't show:** a change made before the row was sealed, a row that should have been written and wasn't, a row that someone with the database owner's login invents after the newest seal, and a change by someone who can alter both the database and every copy of the file.
 
 ## Why
 
