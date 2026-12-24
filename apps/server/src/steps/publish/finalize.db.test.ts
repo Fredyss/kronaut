@@ -2,6 +2,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { auditsAbout } from '../../access/audit/testing.ts';
 import { BACKOFF_BASE_MS } from './backoff.ts';
 import {
   audits,
@@ -370,6 +371,18 @@ describe('publish job', () => {
     );
     expect(account.status).toBe('needs_reauth');
     expect((await audits(seeded)).map((a) => a.action)).toEqual(['destination.unconfirmed']);
+    const [attempt] = await attempts(seeded);
+    expect(await owner.withActor(SYSTEM, (trx) => auditsAbout(trx, seeded.accountId))).toEqual([
+      expect.objectContaining({
+        actor_kind: 'system',
+        surface: 'worker',
+        action: 'channel.needs_reauth',
+        resource_kind: 'social_account',
+        social_account_ids: [seeded.accountId],
+        error_code: 'auth_revoked',
+        correlation_id: attempt?.id,
+      }),
+    ]);
   });
 
   it('marks the provider app misconfigured on an app_config error', async () => {
@@ -407,5 +420,16 @@ describe('publish job', () => {
       incidents: [{ kind: 'app_credentials_invalid', detail_code: 'bad_client', occurrences: 1 }],
       account: { status: 'active' },
     });
+    const [attempt] = await attempts(seeded);
+    expect(await owner.withActor(SYSTEM, (trx) => auditsAbout(trx, app))).toEqual([
+      expect.objectContaining({
+        actor_kind: 'system',
+        surface: 'worker',
+        action: 'provider_app.misconfigured',
+        resource_kind: 'provider_app',
+        error_code: 'bad_client',
+        correlation_id: attempt?.id,
+      }),
+    ]);
   });
 });

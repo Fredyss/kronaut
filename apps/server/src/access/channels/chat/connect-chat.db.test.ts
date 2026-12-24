@@ -11,6 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openTransactions, requestAs } from '../../../base/http/testing.ts';
 import { loadCredential } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
+import { auditsAbout } from '../../audit/testing.ts';
 import {
   app,
   asOwner,
@@ -118,15 +119,14 @@ async function setAppStatus(status: string): Promise<void> {
   expect(updated).toHaveLength(1);
 }
 
-function appStatus(): Promise<string> {
-  return asOwner(async (trx) => {
-    const row = await trx
+function telegramApp() {
+  return asOwner((trx) =>
+    trx
       .selectFrom('provider_apps')
-      .select('status')
+      .select(['id', 'status'])
       .where('provider', '=', TELEGRAM)
-      .executeTakeFirstOrThrow();
-    return row.status;
-  });
+      .executeTakeFirstOrThrow(),
+  );
 }
 
 beforeAll(async () => {
@@ -205,9 +205,22 @@ describe('telegram channel connect', () => {
   });
 
   it('marks the bot misconfigured when Telegram refuses its token', async () => {
+    const { id } = await telegramApp();
+    const audits = () => asOwner((trx) => auditsAbout(trx, id));
+    const before = await audits();
     const revoked = await connect('@revoked');
     expect(revoked.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
-    expect(await appStatus()).toBe('misconfigured');
+    expect((await telegramApp()).status).toBe('misconfigured');
+    expect((await audits()).slice(before.length)).toEqual([
+      expect.objectContaining({
+        action: 'provider_app.misconfigured',
+        workspace_id: workspaceId,
+        actor_kind: 'system',
+        surface: 'ui',
+        error_code: 'bot_token_invalid',
+        request_id: expect.any(String),
+      }),
+    ]);
     const blocked = await connect('@kronaut_news');
     expect(blocked.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
   });
