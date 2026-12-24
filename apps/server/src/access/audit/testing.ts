@@ -11,6 +11,7 @@ export function auditsAbout(trx: TenantDb, resourceId: string) {
       'resource_kind',
       'social_account_ids',
       'error_code',
+      'args_summary',
       'decision',
       'policy_version',
       'correlation_id',

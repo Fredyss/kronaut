@@ -389,6 +389,8 @@ describe('meta data deletion', () => {
       expect(await account('left')).toMatchObject({ status: 'disconnected', credentials: 0 });
     }
     expect(await audited('channel.credentials_deleted', ['left'])).toEqual([accounts.left]);
+    const [row] = await root.withActor(CLI, (trx) => auditsAbout(trx, accounts.left ?? ''));
+    expect(row?.args_summary).toEqual({ reason: 'deauthorized' });
     expect(await audited('channel.deauthorized', ['left'])).toEqual([]);
   });
 
