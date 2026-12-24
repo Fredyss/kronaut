@@ -44,6 +44,9 @@ When a part is confirmed live and the next one is to be sent:
 - `part_waiting` is a new reason of `retry_wait`. A part that is retried after it was due has the reason of that retry, and keeps its `deadline_at`.
 - The post read gives `nextPartAt` on a live destination that still has a part to send: the time that part is due or will be retried.
 - The post page shows that time beside the live destination, with "Cancel the rest" for everyone who may cancel. It cancels only the parts still open on that channel, through `POST …/destinations/:id/cancel`.
+- **Not in slice 1:** stopping one channel at two moments. Slice 2 adds both.
+  - While a part is being sent or checked, only a cancel of the whole post is recorded, not one for that channel.
+  - While a part of one channel waits, another channel that isn't live yet can be stopped only with the whole post, which drops the waiting part too.
 - Results are measured from the main post's publish time, starting as soon as it is live, for every thread, and the post page shows them from then on, also after the rest was canceled. The analytics page counts a post once it is published in full, as today.
 
 ### What stops a waiting part
