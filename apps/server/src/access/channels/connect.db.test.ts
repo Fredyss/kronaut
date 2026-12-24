@@ -13,6 +13,7 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createKey } from '../../actors/cli/provider-apps.ts';
+import { loginAs } from '../../base/http/testing.ts';
 import {
   loadCredential,
   saveCredential,
@@ -21,6 +22,7 @@ import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
 import { stateKey } from './connect.ts';
 import {
   admin,
+  adminId,
   app,
   asOwner,
   BASE,
@@ -53,6 +55,7 @@ import {
 let test: TestDatabase;
 let remoteAccount = 'remote-1';
 let finishFailure: Error | null = null;
+let whileFinishing: () => Promise<void> = async () => undefined;
 const starts: ConnectStartInput[] = [];
 const finishes: ConnectFinishInput[] = [];
 const documentApps: ProviderApp[] = [];
@@ -69,6 +72,7 @@ const runtime: ProviderRuntime = {
   },
   async connectFinish(_ctx, input) {
     finishes.push(input);
+    await whileFinishing();
     if (finishFailure !== null) throw finishFailure;
     return [
       {
@@ -251,6 +255,66 @@ describe('channel connect', () => {
       version: null,
       audits: 0,
     });
+  });
+
+  it.each([
+    ['has no membership', 'remote-left', null],
+    ['has a role without the action', 'remote-demoted', 'editor'],
+  ])('saves nothing when the person %s at the save', async (_, account, role) => {
+    remoteAccount = account;
+    const membership = { workspace_id: workspaceId, user_id: adminId };
+    whileFinishing = () =>
+      asOwner(async (trx) => {
+        const removed = await trx
+          .deleteFrom('memberships')
+          .where('workspace_id', '=', workspaceId)
+          .where('user_id', '=', adminId)
+          .returning('user_id')
+          .execute();
+        expect(removed).toHaveLength(1);
+        if (role !== null) {
+          await trx
+            .insertInto('memberships')
+            .values({ ...membership, role })
+            .execute();
+        }
+      });
+    try {
+      const location = await callback(await begin(admin), admin);
+      expect(location.searchParams.get('error')).toBe('forbidden');
+      expect((await snapshot(account)).status).toBeUndefined();
+    } finally {
+      whileFinishing = async () => undefined;
+      await asOwner((trx) =>
+        trx
+          .insertInto('memberships')
+          .values({ ...membership, role: 'admin' })
+          .onConflict((oc) =>
+            oc.columns(['workspace_id', 'user_id']).doUpdateSet({ role: 'admin' }),
+          )
+          .execute(),
+      );
+    }
+  });
+
+  it('saves nothing without an open session at the save', async () => {
+    remoteAccount = 'remote-signed-out';
+    const { cookie } = await loginAs(app, 'admin');
+    const state = await begin(cookie);
+    whileFinishing = async () => {
+      const response = await app.request(`${BASE}/v1/auth/logout`, {
+        method: 'POST',
+        headers: { cookie, origin: BASE },
+      });
+      expect(response.ok).toBe(true);
+    };
+    try {
+      const location = await callback(state, cookie);
+      expect(location.searchParams.get('error')).toBe('session_mismatch');
+    } finally {
+      whileFinishing = async () => undefined;
+    }
+    expect((await snapshot('remote-signed-out')).status).toBeUndefined();
   });
 
   it('rejects an expired state', async () => {

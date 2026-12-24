@@ -56,9 +56,25 @@ export interface Inputs {
   readonly consent: unknown;
 }
 
-// Every other wait leaves the item in flight, so sending it again needs a person's acknowledgement.
+// Any other wait, or an earlier send that ended otherwise, leaves the item in flight, so sending it again needs a person's acknowledgement.
 async function failRefusedItem({ trx, job, dest }: ClaimScope): Promise<void> {
-  if (dest.state_reason === 'rate_limited') await failUnsentItem(trx, job);
+  if (dest.state_reason !== 'rate_limited') return;
+  const doubted = await trx
+    .selectFrom('publish_attempts as a')
+    .innerJoin('destination_items as i', (join) =>
+      join
+        .onRef('i.workspace_id', '=', 'a.workspace_id')
+        .onRef('i.destination_id', '=', 'a.destination_id')
+        .onRef('i.position', '=', 'a.item_position'),
+    )
+    .select('a.id')
+    .where('a.workspace_id', '=', job.workspaceId)
+    .where('a.destination_id', '=', job.id)
+    .where('a.public_send_at', 'is not', null)
+    .where('a.outcome', 'is distinct from', 'rate_limited')
+    .where('i.state', '=', 'sending')
+    .executeTakeFirst();
+  if (doubted === undefined) await failUnsentItem(trx, job);
 }
 
 async function settle(

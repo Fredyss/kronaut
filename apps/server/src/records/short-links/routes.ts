@@ -3,7 +3,7 @@ import type { Keyring } from '@kronaut/credentials';
 import { createHttpClient, type HttpClient } from '@kronaut/egress';
 import * as z from 'zod';
 import { pathId } from '../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import { type BoundRoute, bindPreparedRoute, bindRoute } from '../../base/http/request.ts';
 import { SHORTENER_EGRESS } from './api.ts';
 import { API_KEY_MAX, BASE_URL_MAX, DOMAIN_MAX } from './input.ts';
 import { bindPostLinkClicks } from './post-clicks.ts';
@@ -117,15 +117,17 @@ export function shortLinkRoutes({
       const stored = await ctx.tenant((trx) => loadShortener(trx, workspaceId));
       return { body: { shortener: stored === null ? null : body(stored) } };
     }),
-    bindRoute(shortenerConnectRoute, async ({ params, body: input }, ctx) => {
+    bindPreparedRoute(shortenerConnectRoute, async ({ params, body: input }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
-      return { status: 201, body: body(await connectShortener(ctx, deps, workspaceId, input)) };
+      const save = await connectShortener(ctx, deps, workspaceId, input);
+      return async () => ({ status: 201, body: body(await save()) });
     }),
-    bindRoute(shortenerUpdateRoute, async ({ params, body: input }, ctx) => {
+    bindPreparedRoute(shortenerUpdateRoute, async ({ params, body: input }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
-      return { body: body(await updateShortener(ctx, deps, workspaceId, input)) };
+      const save = await updateShortener(ctx, deps, workspaceId, input);
+      return async () => ({ body: body(await save()) });
     }),
     bindRoute(shortenerRemoveRoute, async ({ params }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);

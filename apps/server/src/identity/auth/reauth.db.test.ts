@@ -1,6 +1,6 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   type Auth,
   app,
@@ -35,6 +35,11 @@ let test: TestDatabase;
 beforeAll(async () => {
   test = await startTestDatabase();
   await startPosts(test, pino({ level: 'debug' }, { write: (line: string) => lines.push(line) }));
+});
+
+afterEach(() => {
+  const logged = lines.splice(0).join('\n');
+  for (const password of [PASSWORD, WRONG]) expect(logged).not.toContain(password);
 });
 
 afterAll(async () => {
@@ -151,14 +156,5 @@ describe('reauthenticating', () => {
     expect(await sessionOf(member.id)).toBeUndefined();
     const next = await app.request(`${BASE}/v1/me`, { headers: { cookie: cookieOf(member.auth) } });
     expect(next.status).toBe(401);
-  });
-
-  it('never logs the password', async () => {
-    const member = await staleMember('reauth-logs');
-    expect((await reauthenticate(member.auth, WRONG)).status).toBe(401);
-    expect((await reauthenticate(member.auth, PASSWORD)).status).toBe(200);
-    const logged = lines.join('\n');
-    expect(logged).not.toContain(PASSWORD);
-    expect(logged).not.toContain(WRONG);
   });
 });

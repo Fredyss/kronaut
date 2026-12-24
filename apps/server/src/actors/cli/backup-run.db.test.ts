@@ -1,9 +1,7 @@
-import { execFile } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { createKeyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -13,36 +11,13 @@ import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { importArchive } from './backup/import.ts';
-import { type PgLauncher, spawnPgTools } from './backup/pg-tools.ts';
+import { spawnPgTools } from './backup/pg-tools.ts';
 import { runBackup } from './backup/run.ts';
 import { release, restoreComplete } from './instance.ts';
+import { dockerLauncher, psql } from './testing.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const NOW = Temporal.Instant.from('2026-10-23T09:30:00Z');
-
-const execFileAsync = promisify(execFile);
-const dockerArgs = ['run', '--rm', '-i', '--add-host=host.docker.internal:host-gateway'];
-
-function dockerHost(dbname: string): string {
-  const url = new URL(dbname);
-  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
-    url.hostname = 'host.docker.internal';
-  }
-  return url.toString();
-}
-
-const dockerLauncher: PgLauncher = (tool, args, dbname) => [
-  'docker',
-  [
-    ...dockerArgs,
-    '-e',
-    'PGPASSWORD',
-    POSTGRES_IMAGE,
-    tool,
-    ...args,
-    ...(dbname === undefined ? [] : ['--dbname', dockerHost(dbname)]),
-  ],
-];
 
 function withDb(url: string, dbname: string): string {
   const parsed = new URL(url);
@@ -50,35 +25,15 @@ function withDb(url: string, dbname: string): string {
   return parsed.toString();
 }
 
-async function createEmptyDatabase(url: string, name: string): Promise<void> {
-  const target = new URL(url);
-  const password = decodeURIComponent(target.password);
-  target.password = '';
-  await execFileAsync(
-    'docker',
-    [
-      ...dockerArgs,
-      '-e',
-      'PGPASSWORD',
-      POSTGRES_IMAGE,
-      'psql',
-      dockerHost(target.toString()),
-      '-c',
-      `create database ${name}`,
-    ],
-    { env: { ...process.env, PGPASSWORD: password } },
-  );
-}
-
 let test: TestDatabase;
 let work: string;
 const logger = pino({ level: 'silent' });
-const pg = spawnPgTools(dockerLauncher);
+const pg = spawnPgTools(dockerLauncher(POSTGRES_IMAGE));
 
 beforeAll(async () => {
   test = await startTestDatabase();
   work = await mkdtemp(join(tmpdir(), 'kronaut-backup-run-'));
-  await createEmptyDatabase(test.ownerUrl, 'restored');
+  await psql(POSTGRES_IMAGE, test.ownerUrl, 'create database restored');
 });
 
 afterAll(async () => {

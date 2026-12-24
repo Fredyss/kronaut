@@ -955,6 +955,7 @@
     },
     "/v1/auth/password": {
       "post": {
+        "description": "Signs every session of the person out. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.",
         "operationId": "auth.password_reset",
         "requestBody": {
           "content": {
@@ -1008,7 +1009,7 @@
     },
     "/v1/auth/password/change": {
       "post": {
-        "description": "Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).",
+        "description": "Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).",
         "operationId": "auth.password_change",
         "requestBody": {
           "content": {
@@ -16662,7 +16663,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}": {
       "delete": {
-        "description": "Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified.",
+        "description": "Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.",
         "operationId": "posts.delete",
         "parameters": [
           {
@@ -19107,7 +19108,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/cancel": {
       "post": {
-        "description": "Cancels every destination that has not published; one that is publishing stops after its current step.",
+        "description": "Cancels every destination that has not published; one that is publishing stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.",
         "operationId": "posts.cancel",
         "parameters": [
           {
@@ -20063,7 +20064,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/cancel": {
       "post": {
-        "description": "Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again.",
+        "description": "Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.",
         "operationId": "destinations.cancel",
         "parameters": [
           {
@@ -21874,7 +21875,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/send-again": {
       "post": {
-        "description": "Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.",
+        "description": "Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.",
         "operationId": "destinations.send_again",
         "parameters": [
           {

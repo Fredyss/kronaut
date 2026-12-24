@@ -8,9 +8,10 @@ import {
   isChatRuntime,
   isProviderFailure,
 } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { HttpError } from '../../../base/http/errors.ts';
-import { bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import { bindPreparedRoute, type RequestContext } from '../../../base/http/request.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import { persistConnection } from '../connect.ts';
 import { type ChannelRouteDeps, loadApp, providerContext } from '../deps.ts';
@@ -59,12 +60,8 @@ function chatIssue(code: string): HttpError {
   });
 }
 
-async function workspaceApp(ctx: RequestContext, target: ChatTarget): Promise<string> {
-  // Unlocked: an idempotent route holds one transaction to the end, and a row lock here would block
-  // markAppMisconfigured, which writes on its own connection so the mark survives the rollback.
-  const live = await ctx.tenant((trx) =>
-    liveWorkspaceApp(trx, target.workspaceId, target.entry.manifest.id, { lock: false }),
-  );
+async function workspaceApp(trx: TenantDb, target: ChatTarget, lock: boolean): Promise<string> {
+  const live = await liveWorkspaceApp(trx, target.workspaceId, target.entry.manifest.id, { lock });
   if (live === null || live.status !== 'active') throw appConfig();
   return live.id;
 }
@@ -131,22 +128,25 @@ function chatTarget(deps: ChannelRouteDeps, ctx: RequestContext, path: ChatPath)
 }
 
 export function bindConnectChat(deps: ChannelRouteDeps) {
-  return bindRoute(connectChatRoute, async ({ params, body }, ctx) => {
+  return bindPreparedRoute(connectChatRoute, async ({ params, body }, ctx) => {
     const target = chatTarget(deps, ctx, params);
-    const appId = await workspaceApp(ctx, target);
+    const appId = await ctx.tenant((trx) => workspaceApp(trx, target, false));
     const account = await lookUp(deps, ctx, { target, appId, chat: body.chat });
-    const id = await ctx.tenant((trx) =>
-      persistConnection(trx, deps.keyring, {
-        workspaceId: target.workspaceId,
-        userId: target.userId,
-        provider: target.entry.manifest.id,
-        providerAppId: appId,
-        clientKeyId: null,
-        credentialKind: target.entry.manifest.auth.kind,
-        account,
-        requestId: ctx.requestId,
-      }),
-    );
-    return { body: { connected: [encodePublicId('socialAccount', id)] } };
+    return async () => {
+      const id = await ctx.tenant(async (trx) => {
+        if ((await workspaceApp(trx, target, true)) !== appId) throw appConfig();
+        return await persistConnection(trx, deps.keyring, {
+          workspaceId: target.workspaceId,
+          userId: target.userId,
+          provider: target.entry.manifest.id,
+          providerAppId: appId,
+          clientKeyId: null,
+          credentialKind: target.entry.manifest.auth.kind,
+          account,
+          requestId: ctx.requestId,
+        });
+      });
+      return { body: { connected: [encodePublicId('socialAccount', id)] } };
+    };
   });
 }

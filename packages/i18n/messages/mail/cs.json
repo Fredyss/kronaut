@@ -37,5 +37,9 @@
   "codes_off_notice_subject": "Přihlašovací kódy k vašemu účtu Kronaut jsou vypnuté",
   "codes_off_notice_body": "Po 100 nesprávných kódech za sebou Kronaut tento druh přihlašovacího kódu pro váš účet vypnul.",
   "codes_off_notice_expected": "Znovu ho zapnete, když se přihlásíte druhým způsobem: kódem z ověřovací aplikace nebo záložním kódem. Pokud nefunguje ani jeden, obraťte se na správce tohoto Kronautu.",
-  "codes_off_notice_unexpected": "Pokud jste to nebyli vy, někdo zná vaše heslo. Nejdřív se přihlaste druhým druhem kódu a pak si v nastavení účtu změňte heslo. Pokud se přihlásit nejde, hned požádejte o pomoc správce tohoto Kronautu."
+  "codes_off_notice_unexpected": "Pokud jste to nebyli vy, někdo zná vaše heslo. Nejdřív se přihlaste druhým druhem kódu a pak si v nastavení účtu změňte heslo. Pokud se přihlásit nejde, hned požádejte o pomoc správce tohoto Kronautu.",
+  "factor_cleared_notice_subject": "Druhý krok přihlášení do Kronautu byl zrušen",
+  "factor_cleared_notice_body": "Správce tohoto Kronautu zrušil vaši ověřovací aplikaci i záložní kódy a odhlásil vás ze všech zařízení. K přihlášení do účtu teď stačí heslo.",
+  "factor_cleared_notice_expected": "Pokud jste o to požádali, přihlaste se heslem.",
+  "factor_cleared_notice_unexpected": "Pokud jste o to nežádali, hned se ozvěte správci tohoto Kronautu."
 }

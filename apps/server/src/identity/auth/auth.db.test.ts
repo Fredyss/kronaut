@@ -317,6 +317,16 @@ describe('password reset link', () => {
     expect((await postReset(token)).status).toBe(204);
   });
 
+  it('refuses the password the account already has, and keeps the link usable', async () => {
+    const user = await createResetUser('same');
+    const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
+    const same = await postReset(token, PASSWORD);
+    expect(same.status).toBe(422);
+    const body = (await same.json()) as { error: { details: unknown } };
+    expect(body.error.details).toEqual([{ path: 'password', code: 'unchanged' }]);
+    expect((await postReset(token)).status).toBe(204);
+  });
+
   it('rejects a link for an erased account', async () => {
     const user = await createResetUser('erased');
     const token = issueResetToken(resetKey, { userId: user.id, passwordHash: user.hash, now: NOW });
