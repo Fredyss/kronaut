@@ -11,6 +11,8 @@ One file per feature an agent can drive. Each has the same four sections: what i
 - [Analytics](./analytics.md): results by publish day, with filters by period, channel and post type.
 - [Source code link](./source-code-link.md): the link to the instance's source under Settings.
 - [Review page](./review-page.md): what a review link's invitee sees, and their comments.
+- [Brand images](./brand-images.md): a brand's logo, colors, fonts and tone, and an image made from a layout.
+- [Second factor](./second-factor.md): the bar, the setup link and the card under Settings → Account.
 - [Group preset](./group-preset.md): the starter text a group keeps for new posts.
 - [Write outcome](./write-outcome.md): a save whose answer is lost, "Not confirmed", and a retry that doesn't write twice.
 

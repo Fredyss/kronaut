@@ -12,11 +12,12 @@ import {
   type Contents,
   contentOf,
   customize,
-  EMPTY_CONTENTS,
   editContent,
   editImages,
   effective,
+  type PickedImage,
   reset,
+  startingWith,
 } from './contents.ts';
 import { useSeenBases } from './copies/copies.ts';
 import { itemSupport, itemsState, postTypeFor } from './items.ts';
@@ -55,13 +56,18 @@ function useContentMedia(
   });
 }
 
+interface ContentsStart {
+  readonly opened?: OpenedForm | undefined;
+  readonly image?: PickedImage | undefined;
+}
+
 export function useContents(
   workspaceId: string,
   list: readonly Channel[],
   selected: ReadonlySet<string>,
-  seed?: OpenedForm,
+  { opened: seed, image }: ContentsStart = {},
 ) {
-  const [contents, setContents] = useState<Contents>(seed?.contents ?? EMPTY_CONTENTS);
+  const [contents, setContents] = useState<Contents>(() => seed?.contents ?? startingWith(image));
   const [active, setActive] = useState<ContentKey>(null);
   const [revision, setRevision] = useState(0);
   const videos = useVideos(workspaceId, videoIds(contents), seed?.videos);

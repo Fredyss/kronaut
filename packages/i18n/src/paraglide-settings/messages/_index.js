@@ -1,6 +1,51 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Factor_AppInputs */
+/** @typedef {{}} Factor_App_NoneInputs */
+/** @typedef {{}} Factor_App_OffInputs */
+/** @typedef {{}} Factor_App_OnInputs */
+/** @typedef {{}} Factor_Card_TitleInputs */
+/** @typedef {{}} Factor_CodesInputs */
+/** @typedef {{}} Factor_Codes_BodyInputs */
+/** @typedef {{}} Factor_Codes_CopiedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Factor_Codes_LeftInputs */
+/** @typedef {{}} Factor_Codes_SavedInputs */
+/** @typedef {{}} Factor_Codes_TitleInputs */
+/** @typedef {{}} Factor_ContinueInputs */
+/** @typedef {{}} Factor_CopyInputs */
+/** @typedef {{}} Factor_Copy_FailedInputs */
+/** @typedef {{}} Factor_DoneInputs */
+/** @typedef {{}} Factor_DownloadInputs */
+/** @typedef {{}} Factor_IntroInputs */
+/** @typedef {{}} Factor_LaterInputs */
+/** @typedef {{}} Factor_Link_Open_BodyInputs */
+/** @typedef {{}} Factor_Link_SendInputs */
+/** @typedef {{}} Factor_Link_SentInputs */
+/** @typedef {{}} Factor_Link_UnsentInputs */
+/** @typedef {{}} Factor_Link_WaitInputs */
+/** @typedef {{}} Factor_Link_WhyInputs */
+/** @typedef {{}} Factor_Link_Wrong_PasswordInputs */
+/** @typedef {{}} Factor_NeededInputs */
+/** @typedef {{}} Factor_Open_AppInputs */
+/** @typedef {{}} Factor_Qr_LabelInputs */
+/** @typedef {{}} Factor_RemoveInputs */
+/** @typedef {{}} Factor_Remove_BodyInputs */
+/** @typedef {{}} Factor_Remove_LabelInputs */
+/** @typedef {{}} Factor_RemovedInputs */
+/** @typedef {{}} Factor_RenewInputs */
+/** @typedef {{}} Factor_Renew_BodyInputs */
+/** @typedef {{}} Factor_ReplaceInputs */
+/** @typedef {{}} Factor_Replace_BodyInputs */
+/** @typedef {{}} Factor_Replace_RightInputs */
+/** @typedef {{}} Factor_Replace_TitleInputs */
+/** @typedef {{}} Factor_Right_OverInputs */
+/** @typedef {{}} Factor_ScanInputs */
+/** @typedef {{}} Factor_Secret_LabelInputs */
+/** @typedef {{}} Factor_Set_UpInputs */
+/** @typedef {{}} Factor_Setup_ExpiredInputs */
+/** @typedef {{}} Factor_TitleInputs */
+/** @typedef {{}} Factor_Turn_OnInputs */
 /** @typedef {{}} Settings_Account_TitleInputs */
 /** @typedef {{}} Settings_Allow_ReviewersInputs */
 /** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
@@ -244,6 +289,95 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Short_Links_UnauthorizedInputs */
 /** @typedef {{}} Settings_Short_Links_UnreachableInputs */
 /** @typedef {{}} Settings_Source_Code_LinkInputs */
+/** @typedef {{}} Settings_Style_ArchivedInputs */
+/** @typedef {{}} Settings_Style_BackInputs */
+/** @typedef {{}} Settings_Style_ChangedInputs */
+/** @typedef {{}} Settings_Style_Color_AccentInputs */
+/** @typedef {{}} Settings_Style_Color_DarkInputs */
+/** @typedef {{}} Settings_Style_Color_InvalidInputs */
+/** @typedef {{}} Settings_Style_Color_LightInputs */
+/** @typedef {{}} Settings_Style_Color_MainInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_Color_PickInputs */
+/** @typedef {{}} Settings_Style_ColorsInputs */
+/** @typedef {{}} Settings_Style_Example_DateInputs */
+/** @typedef {{}} Settings_Style_Example_FactInputs */
+/** @typedef {{}} Settings_Style_Example_HeadlineInputs */
+/** @typedef {{}} Settings_Style_Example_LabelInputs */
+/** @typedef {{}} Settings_Style_Example_NameInputs */
+/** @typedef {{}} Settings_Style_Example_NumberInputs */
+/** @typedef {{}} Settings_Style_Example_PlaceInputs */
+/** @typedef {{}} Settings_Style_Example_Point1Inputs */
+/** @typedef {{}} Settings_Style_Example_Point2Inputs */
+/** @typedef {{}} Settings_Style_Example_Point3Inputs */
+/** @typedef {{}} Settings_Style_Example_PriceInputs */
+/** @typedef {{}} Settings_Style_Example_ProductInputs */
+/** @typedef {{}} Settings_Style_Example_QuoteInputs */
+/** @typedef {{}} Settings_Style_Example_RoleInputs */
+/** @typedef {{}} Settings_Style_Example_TextInputs */
+/** @typedef {{}} Settings_Style_Example_TitleInputs */
+/** @typedef {{}} Settings_Style_Font_HeadingInputs */
+/** @typedef {{}} Settings_Style_Font_TextInputs */
+/** @typedef {{}} Settings_Style_FontsInputs */
+/** @typedef {{}} Settings_Style_IntroInputs */
+/** @typedef {{}} Settings_Style_Layout_EventInputs */
+/** @typedef {{}} Settings_Style_Layout_HeadlineInputs */
+/** @typedef {{}} Settings_Style_Layout_ListInputs */
+/** @typedef {{}} Settings_Style_Layout_NumberInputs */
+/** @typedef {{}} Settings_Style_Layout_PhotoInputs */
+/** @typedef {{}} Settings_Style_Layout_ProductInputs */
+/** @typedef {{}} Settings_Style_Layout_QuoteInputs */
+/** @typedef {{}} Settings_Style_LayoutsInputs */
+/** @typedef {{}} Settings_Style_Layouts_HintInputs */
+/** @typedef {{}} Settings_Style_Layouts_MissingInputs */
+/** @typedef {{}} Settings_Style_Leave_BodyInputs */
+/** @typedef {{}} Settings_Style_Leave_ConfirmInputs */
+/** @typedef {{}} Settings_Style_Leave_KeepInputs */
+/** @typedef {{}} Settings_Style_Leave_TitleInputs */
+/** @typedef {{}} Settings_Style_LogoInputs */
+/** @typedef {{}} Settings_Style_Logo_BrokenInputs */
+/** @typedef {{}} Settings_Style_Logo_EmptyInputs */
+/** @typedef {{}} Settings_Style_Logo_HintInputs */
+/** @typedef {{}} Settings_Style_Logo_ManyInputs */
+/** @typedef {{}} Settings_Style_Logo_MissingInputs */
+/** @typedef {{}} Settings_Style_Logo_NarrowInputs */
+/** @typedef {{}} Settings_Style_Logo_NoneInputs */
+/** @typedef {{}} Settings_Style_Logo_On_DarkInputs */
+/** @typedef {{}} Settings_Style_Logo_On_LightInputs */
+/** @typedef {{}} Settings_Style_Logo_PixelsInputs */
+/** @typedef {{}} Settings_Style_Logo_RemoveInputs */
+/** @typedef {{}} Settings_Style_Logo_ReplaceInputs */
+/** @typedef {{}} Settings_Style_Logo_SizeInputs */
+/** @typedef {{}} Settings_Style_Logo_TypeInputs */
+/** @typedef {{}} Settings_Style_Logo_UploadInputs */
+/** @typedef {{}} Settings_Style_Logo_UploadingInputs */
+/** @typedef {{}} Settings_Style_OpenInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_Open_OfInputs */
+/** @typedef {{}} Settings_Style_PreviewInputs */
+/** @typedef {{}} Settings_Style_Preview_AltInputs */
+/** @typedef {{}} Settings_Style_Preview_BackgroundInputs */
+/** @typedef {{}} Settings_Style_Preview_Background_AutoInputs */
+/** @typedef {{}} Settings_Style_Preview_ContrastInputs */
+/** @typedef {{}} Settings_Style_Preview_FailedInputs */
+/** @typedef {{}} Settings_Style_Preview_FixInputs */
+/** @typedef {{}} Settings_Style_Preview_LayoutInputs */
+/** @typedef {{}} Settings_Style_Preview_No_LogoInputs */
+/** @typedef {{}} Settings_Style_ReloadInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Settings_Style_SampleInputs */
+/** @typedef {{}} Settings_Style_Sample_AddInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Settings_Style_Sample_RemoveInputs */
+/** @typedef {{}} Settings_Style_SamplesInputs */
+/** @typedef {{}} Settings_Style_SaveInputs */
+/** @typedef {{}} Settings_Style_SavedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_TitleInputs */
+/** @typedef {{}} Settings_Style_ToneInputs */
+/** @typedef {{}} Settings_Style_Tone_AvoidInputs */
+/** @typedef {{}} Settings_Style_Tone_DescriptionInputs */
+/** @typedef {{}} Settings_Style_Tone_HintInputs */
+/** @typedef {{}} Settings_Style_Tone_UseInputs */
+/** @typedef {{}} Settings_Style_UnknownInputs */
+/** @typedef {{ colors: NonNullable<unknown> }} Settings_Style_UnreadableInputs */
+/** @typedef {{}} Settings_Style_Words_HintInputs */
+/** @typedef {{ words: NonNullable<unknown>, characters: NonNullable<unknown> }} Settings_Style_Words_LimitInputs */
 /** @typedef {{}} Settings_System_TitleInputs */
 /** @typedef {{ color: NonNullable<unknown> }} Settings_Tag_ColorInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Settings_Tag_Color_OfInputs */
@@ -316,6 +450,682 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | output |
+* | --- |
+* | "Authenticator app" |
+*
+* @param {Factor_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app = /** @type {((inputs?: Factor_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app(inputs)
+	if (locale === "cs") return __cs.factor_app(inputs)
+	return __en.factor_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your password alone opens your account. Add an authenticator app, so a stolen password isn't enough." |
+*
+* @param {Factor_App_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_none = /** @type {((inputs?: Factor_App_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_none(inputs)
+	if (locale === "cs") return __cs.factor_app_none(inputs)
+	return __en.factor_app_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Switched off after too many wrong codes. Signing in with a recovery code switches it back on." |
+*
+* @param {Factor_App_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_off = /** @type {((inputs?: Factor_App_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_off(inputs)
+	if (locale === "cs") return __cs.factor_app_off(inputs)
+	return __en.factor_app_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "On. Signing in needs a code from your app." |
+*
+* @param {Factor_App_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_on = /** @type {((inputs?: Factor_App_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_on(inputs)
+	if (locale === "cs") return __cs.factor_app_on(inputs)
+	return __en.factor_app_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Second step of signing in" |
+*
+* @param {Factor_Card_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_card_title = /** @type {((inputs?: Factor_Card_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Card_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_card_title(inputs)
+	if (locale === "cs") return __cs.factor_card_title(inputs)
+	return __en.factor_card_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Recovery codes" |
+*
+* @param {Factor_CodesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes = /** @type {((inputs?: Factor_CodesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_CodesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes(inputs)
+	if (locale === "cs") return __cs.factor_codes(inputs)
+	return __en.factor_codes(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you lose your phone, one of these codes gets you in. Each works once. You won't see them again, so keep them somewhere safe, away from your phone." |
+*
+* @param {Factor_Codes_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_body = /** @type {((inputs?: Factor_Codes_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_body(inputs)
+	if (locale === "cs") return __cs.factor_codes_body(inputs)
+	return __en.factor_codes_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Recovery codes copied" |
+*
+* @param {Factor_Codes_CopiedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_copied = /** @type {((inputs?: Factor_Codes_CopiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_CopiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_copied(inputs)
+	if (locale === "cs") return __cs.factor_codes_copied(inputs)
+	return __en.factor_codes_copied(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} code left" |
+* | * | "{count} codes left" |
+*
+* @param {Factor_Codes_LeftInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_left = /** @type {((inputs: Factor_Codes_LeftInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_LeftInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_left(inputs)
+	if (locale === "cs") return __cs.factor_codes_left(inputs)
+	return __en.factor_codes_left(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "I saved them" |
+*
+* @param {Factor_Codes_SavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_saved = /** @type {((inputs?: Factor_Codes_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_saved(inputs)
+	if (locale === "cs") return __cs.factor_codes_saved(inputs)
+	return __en.factor_codes_saved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save your recovery codes" |
+*
+* @param {Factor_Codes_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_title = /** @type {((inputs?: Factor_Codes_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_title(inputs)
+	if (locale === "cs") return __cs.factor_codes_title(inputs)
+	return __en.factor_codes_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Continue" |
+*
+* @param {Factor_ContinueInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_continue = /** @type {((inputs?: Factor_ContinueInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_ContinueInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_continue(inputs)
+	if (locale === "cs") return __cs.factor_continue(inputs)
+	return __en.factor_continue(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy" |
+*
+* @param {Factor_CopyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_copy = /** @type {((inputs?: Factor_CopyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_CopyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_copy(inputs)
+	if (locale === "cs") return __cs.factor_copy(inputs)
+	return __en.factor_copy(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copying failed. Select the codes and copy them yourself." |
+*
+* @param {Factor_Copy_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_copy_failed = /** @type {((inputs?: Factor_Copy_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Copy_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_copy_failed(inputs)
+	if (locale === "cs") return __cs.factor_copy_failed(inputs)
+	return __en.factor_copy_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Done" |
+*
+* @param {Factor_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_done = /** @type {((inputs?: Factor_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_done(inputs)
+	if (locale === "cs") return __cs.factor_done(inputs)
+	return __en.factor_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Download" |
+*
+* @param {Factor_DownloadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_download = /** @type {((inputs?: Factor_DownloadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_DownloadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_download(inputs)
+	if (locale === "cs") return __cs.factor_download(inputs)
+	return __en.factor_download(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut will ask for a code from an app on your phone when you sign in. Have an authenticator app ready. It takes about two minutes." |
+*
+* @param {Factor_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_intro = /** @type {((inputs?: Factor_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_intro(inputs)
+	if (locale === "cs") return __cs.factor_intro(inputs)
+	return __en.factor_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not now" |
+*
+* @param {Factor_LaterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_later = /** @type {((inputs?: Factor_LaterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_LaterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_later(inputs)
+	if (locale === "cs") return __cs.factor_later(inputs)
+	return __en.factor_later(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter your Kronaut password to go on." |
+*
+* @param {Factor_Link_Open_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_open_body = /** @type {((inputs?: Factor_Link_Open_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_Open_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_open_body(inputs)
+	if (locale === "cs") return __cs.factor_link_open_body(inputs)
+	return __en.factor_link_open_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Email me the link" |
+*
+* @param {Factor_Link_SendInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_send = /** @type {((inputs?: Factor_Link_SendInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_SendInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_send(inputs)
+	if (locale === "cs") return __cs.factor_link_send(inputs)
+	return __en.factor_link_send(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "We sent it. Open the link within 15 minutes and enter your password." |
+*
+* @param {Factor_Link_SentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_sent = /** @type {((inputs?: Factor_Link_SentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_SentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_sent(inputs)
+	if (locale === "cs") return __cs.factor_link_sent(inputs)
+	return __en.factor_link_sent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The email wasn't sent. Try again in a minute, or ask the person who runs this Kronaut for a setup link." |
+*
+* @param {Factor_Link_UnsentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_unsent = /** @type {((inputs?: Factor_Link_UnsentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_UnsentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_unsent(inputs)
+	if (locale === "cs") return __cs.factor_link_unsent(inputs)
+	return __en.factor_link_unsent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A link was just sent. You can ask for another one in a minute." |
+*
+* @param {Factor_Link_WaitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_wait = /** @type {((inputs?: Factor_Link_WaitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_WaitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_wait(inputs)
+	if (locale === "cs") return __cs.factor_link_wait(inputs)
+	return __en.factor_link_wait(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "To make sure it's you, the setup starts from a link in your email." |
+*
+* @param {Factor_Link_WhyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_why = /** @type {((inputs?: Factor_Link_WhyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_WhyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_why(inputs)
+	if (locale === "cs") return __cs.factor_link_why(inputs)
+	return __en.factor_link_why(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The password is incorrect." |
+*
+* @param {Factor_Link_Wrong_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_wrong_password = /** @type {((inputs?: Factor_Link_Wrong_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_Wrong_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_wrong_password(inputs)
+	if (locale === "cs") return __cs.factor_link_wrong_password(inputs)
+	return __en.factor_link_wrong_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your role needs the second step, so you can replace the app but not remove it." |
+*
+* @param {Factor_NeededInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_needed = /** @type {((inputs?: Factor_NeededInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_NeededInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_needed(inputs)
+	if (locale === "cs") return __cs.factor_needed(inputs)
+	return __en.factor_needed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open in an app on this phone" |
+*
+* @param {Factor_Open_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_open_app = /** @type {((inputs?: Factor_Open_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Open_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_open_app(inputs)
+	if (locale === "cs") return __cs.factor_open_app(inputs)
+	return __en.factor_open_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "QR code for your authenticator app" |
+*
+* @param {Factor_Qr_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_qr_label = /** @type {((inputs?: Factor_Qr_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Qr_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_qr_label(inputs)
+	if (locale === "cs") return __cs.factor_qr_label(inputs)
+	return __en.factor_qr_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove the app" |
+*
+* @param {Factor_RemoveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_remove = /** @type {((inputs?: Factor_RemoveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_RemoveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_remove(inputs)
+	if (locale === "cs") return __cs.factor_remove(inputs)
+	return __en.factor_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your password alone will open your account again. Your recovery codes are deleted, and other devices are signed out." |
+*
+* @param {Factor_Remove_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_remove_body = /** @type {((inputs?: Factor_Remove_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Remove_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_remove_body(inputs)
+	if (locale === "cs") return __cs.factor_remove_body(inputs)
+	return __en.factor_remove_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Go back to the password alone" |
+*
+* @param {Factor_Remove_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_remove_label = /** @type {((inputs?: Factor_Remove_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Remove_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_remove_label(inputs)
+	if (locale === "cs") return __cs.factor_remove_label(inputs)
+	return __en.factor_remove_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Authenticator app removed. Other devices were signed out." |
+*
+* @param {Factor_RemovedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_removed = /** @type {((inputs?: Factor_RemovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_RemovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_removed(inputs)
+	if (locale === "cs") return __cs.factor_removed(inputs)
+	return __en.factor_removed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Make new codes" |
+*
+* @param {Factor_RenewInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_renew = /** @type {((inputs?: Factor_RenewInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_RenewInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_renew(inputs)
+	if (locale === "cs") return __cs.factor_renew(inputs)
+	return __en.factor_renew(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You get ten new recovery codes. The old ones stop working." |
+*
+* @param {Factor_Renew_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_renew_body = /** @type {((inputs?: Factor_Renew_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Renew_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_renew_body(inputs)
+	if (locale === "cs") return __cs.factor_renew_body(inputs)
+	return __en.factor_renew_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace" |
+*
+* @param {Factor_ReplaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replace = /** @type {((inputs?: Factor_ReplaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_ReplaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replace(inputs)
+	if (locale === "cs") return __cs.factor_replace(inputs)
+	return __en.factor_replace(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter your password and a code from the app you use now. Your old app and your old recovery codes work until you finish." |
+*
+* @param {Factor_Replace_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replace_body = /** @type {((inputs?: Factor_Replace_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replace_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replace_body(inputs)
+	if (locale === "cs") return __cs.factor_replace_body(inputs)
+	return __en.factor_replace_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You signed in with a recovery code, so you can set up a new app now. The old one stops working when you finish." |
+*
+* @param {Factor_Replace_RightInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replace_right = /** @type {((inputs?: Factor_Replace_RightInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replace_RightInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replace_right(inputs)
+	if (locale === "cs") return __cs.factor_replace_right(inputs)
+	return __en.factor_replace_right(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace your authenticator app" |
+*
+* @param {Factor_Replace_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replace_title = /** @type {((inputs?: Factor_Replace_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replace_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replace_title(inputs)
+	if (locale === "cs") return __cs.factor_replace_title(inputs)
+	return __en.factor_replace_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The time to set it up is over. Ask for a new link." |
+*
+* @param {Factor_Right_OverInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_right_over = /** @type {((inputs?: Factor_Right_OverInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Right_OverInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_right_over(inputs)
+	if (locale === "cs") return __cs.factor_right_over(inputs)
+	return __en.factor_right_over(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Scan this with your authenticator app, then enter the code it shows." |
+*
+* @param {Factor_ScanInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_scan = /** @type {((inputs?: Factor_ScanInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_ScanInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_scan(inputs)
+	if (locale === "cs") return __cs.factor_scan(inputs)
+	return __en.factor_scan(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Can't scan it? Enter this key in the app:" |
+*
+* @param {Factor_Secret_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_secret_label = /** @type {((inputs?: Factor_Secret_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Secret_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_secret_label(inputs)
+	if (locale === "cs") return __cs.factor_secret_label(inputs)
+	return __en.factor_secret_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set up" |
+*
+* @param {Factor_Set_UpInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_set_up = /** @type {((inputs?: Factor_Set_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Set_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_set_up(inputs)
+	if (locale === "cs") return __cs.factor_set_up(inputs)
+	return __en.factor_set_up(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The setup has expired. Start again." |
+*
+* @param {Factor_Setup_ExpiredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_setup_expired = /** @type {((inputs?: Factor_Setup_ExpiredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Setup_ExpiredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_setup_expired(inputs)
+	if (locale === "cs") return __cs.factor_setup_expired(inputs)
+	return __en.factor_setup_expired(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a second step" |
+*
+* @param {Factor_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_title = /** @type {((inputs?: Factor_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_title(inputs)
+	if (locale === "cs") return __cs.factor_title(inputs)
+	return __en.factor_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turn on" |
+*
+* @param {Factor_Turn_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_turn_on = /** @type {((inputs?: Factor_Turn_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Turn_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_turn_on(inputs)
+	if (locale === "cs") return __cs.factor_turn_on(inputs)
+	return __en.factor_turn_on(inputs)
+});
 /**
 * | output |
 * | --- |
@@ -3975,6 +4785,1341 @@ export const settings_source_code_link = /** @type {((inputs?: Settings_Source_C
 	if (locale === "sk") return __sk.settings_source_code_link(inputs)
 	if (locale === "cs") return __cs.settings_source_code_link(inputs)
 	return __en.settings_source_code_link(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This brand is archived. Restore it to change its style." |
+*
+* @param {Settings_Style_ArchivedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_archived = /** @type {((inputs?: Settings_Style_ArchivedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_ArchivedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_archived(inputs)
+	if (locale === "cs") return __cs.settings_style_archived(inputs)
+	return __en.settings_style_archived(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "All brands" |
+*
+* @param {Settings_Style_BackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_back = /** @type {((inputs?: Settings_Style_BackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_BackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_back(inputs)
+	if (locale === "cs") return __cs.settings_style_back(inputs)
+	return __en.settings_style_back(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Someone else changed this style meanwhile. Load it to see their changes; yours will be lost." |
+*
+* @param {Settings_Style_ChangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_changed = /** @type {((inputs?: Settings_Style_ChangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_ChangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_changed(inputs)
+	if (locale === "cs") return __cs.settings_style_changed(inputs)
+	return __en.settings_style_changed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Accent" |
+*
+* @param {Settings_Style_Color_AccentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_color_accent = /** @type {((inputs?: Settings_Style_Color_AccentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Color_AccentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_color_accent(inputs)
+	if (locale === "cs") return __cs.settings_style_color_accent(inputs)
+	return __en.settings_style_color_accent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Dark" |
+*
+* @param {Settings_Style_Color_DarkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_color_dark = /** @type {((inputs?: Settings_Style_Color_DarkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Color_DarkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_color_dark(inputs)
+	if (locale === "cs") return __cs.settings_style_color_dark(inputs)
+	return __en.settings_style_color_dark(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter a color code such as #1A2B3C." |
+*
+* @param {Settings_Style_Color_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_color_invalid = /** @type {((inputs?: Settings_Style_Color_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Color_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_color_invalid(inputs)
+	if (locale === "cs") return __cs.settings_style_color_invalid(inputs)
+	return __en.settings_style_color_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Light" |
+*
+* @param {Settings_Style_Color_LightInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_color_light = /** @type {((inputs?: Settings_Style_Color_LightInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Color_LightInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_color_light(inputs)
+	if (locale === "cs") return __cs.settings_style_color_light(inputs)
+	return __en.settings_style_color_light(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Main" |
+*
+* @param {Settings_Style_Color_MainInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_color_main = /** @type {((inputs?: Settings_Style_Color_MainInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Color_MainInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_color_main(inputs)
+	if (locale === "cs") return __cs.settings_style_color_main(inputs)
+	return __en.settings_style_color_main(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Pick the color: {name}" |
+*
+* @param {Settings_Style_Color_PickInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_color_pick = /** @type {((inputs: Settings_Style_Color_PickInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Color_PickInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_color_pick(inputs)
+	if (locale === "cs") return __cs.settings_style_color_pick(inputs)
+	return __en.settings_style_color_pick(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Colors" |
+*
+* @param {Settings_Style_ColorsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_colors = /** @type {((inputs?: Settings_Style_ColorsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_ColorsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_colors(inputs)
+	if (locale === "cs") return __cs.settings_style_colors(inputs)
+	return __en.settings_style_colors(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "12 June" |
+*
+* @param {Settings_Style_Example_DateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_date = /** @type {((inputs?: Settings_Style_Example_DateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_DateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_date(inputs)
+	if (locale === "cs") return __cs.settings_style_example_date(inputs)
+	return __en.settings_style_example_date(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "of our orders ship within a day" |
+*
+* @param {Settings_Style_Example_FactInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_fact = /** @type {((inputs?: Settings_Style_Example_FactInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_FactInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_fact(inputs)
+	if (locale === "cs") return __cs.settings_style_example_fact(inputs)
+	return __en.settings_style_example_fact(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The new season starts today" |
+*
+* @param {Settings_Style_Example_HeadlineInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_headline = /** @type {((inputs?: Settings_Style_Example_HeadlineInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_HeadlineInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_headline(inputs)
+	if (locale === "cs") return __cs.settings_style_example_headline(inputs)
+	return __en.settings_style_example_headline(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "New in" |
+*
+* @param {Settings_Style_Example_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_label = /** @type {((inputs?: Settings_Style_Example_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_label(inputs)
+	if (locale === "cs") return __cs.settings_style_example_label(inputs)
+	return __en.settings_style_example_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Alex Novak" |
+*
+* @param {Settings_Style_Example_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_name = /** @type {((inputs?: Settings_Style_Example_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_name(inputs)
+	if (locale === "cs") return __cs.settings_style_example_name(inputs)
+	return __en.settings_style_example_name(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "87%" |
+*
+* @param {Settings_Style_Example_NumberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_number = /** @type {((inputs?: Settings_Style_Example_NumberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_NumberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_number(inputs)
+	if (locale === "cs") return __cs.settings_style_example_number(inputs)
+	return __en.settings_style_example_number(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Main hall" |
+*
+* @param {Settings_Style_Example_PlaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_place = /** @type {((inputs?: Settings_Style_Example_PlaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_PlaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_place(inputs)
+	if (locale === "cs") return __cs.settings_style_example_place(inputs)
+	return __en.settings_style_example_place(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Plan the week on Monday" |
+*
+* @param {Settings_Style_Example_Point1Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_point1 = /** @type {((inputs?: Settings_Style_Example_Point1Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_Point1Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_point1(inputs)
+	if (locale === "cs") return __cs.settings_style_example_point1(inputs)
+	return __en.settings_style_example_point1(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep one idea per post" |
+*
+* @param {Settings_Style_Example_Point2Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_point2 = /** @type {((inputs?: Settings_Style_Example_Point2Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_Point2Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_point2(inputs)
+	if (locale === "cs") return __cs.settings_style_example_point2(inputs)
+	return __en.settings_style_example_point2(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Reply within a day" |
+*
+* @param {Settings_Style_Example_Point3Inputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_point3 = /** @type {((inputs?: Settings_Style_Example_Point3Inputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_Point3Inputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_point3(inputs)
+	if (locale === "cs") return __cs.settings_style_example_point3(inputs)
+	return __en.settings_style_example_point3(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "€79" |
+*
+* @param {Settings_Style_Example_PriceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_price = /** @type {((inputs?: Settings_Style_Example_PriceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_PriceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_price(inputs)
+	if (locale === "cs") return __cs.settings_style_example_price(inputs)
+	return __en.settings_style_example_price(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Everyday backpack" |
+*
+* @param {Settings_Style_Example_ProductInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_product = /** @type {((inputs?: Settings_Style_Example_ProductInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_ProductInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_product(inputs)
+	if (locale === "cs") return __cs.settings_style_example_product(inputs)
+	return __en.settings_style_example_product(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "We make fewer things, and we make them well." |
+*
+* @param {Settings_Style_Example_QuoteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_quote = /** @type {((inputs?: Settings_Style_Example_QuoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_QuoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_quote(inputs)
+	if (locale === "cs") return __cs.settings_style_example_quote(inputs)
+	return __en.settings_style_example_quote(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Studio lead" |
+*
+* @param {Settings_Style_Example_RoleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_role = /** @type {((inputs?: Settings_Style_Example_RoleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_RoleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_role(inputs)
+	if (locale === "cs") return __cs.settings_style_example_role(inputs)
+	return __en.settings_style_example_role(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Doors open at nine. Come early." |
+*
+* @param {Settings_Style_Example_TextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_text = /** @type {((inputs?: Settings_Style_Example_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_text(inputs)
+	if (locale === "cs") return __cs.settings_style_example_text(inputs)
+	return __en.settings_style_example_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open studio night" |
+*
+* @param {Settings_Style_Example_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_example_title = /** @type {((inputs?: Settings_Style_Example_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Example_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_example_title(inputs)
+	if (locale === "cs") return __cs.settings_style_example_title(inputs)
+	return __en.settings_style_example_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Headings" |
+*
+* @param {Settings_Style_Font_HeadingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_font_heading = /** @type {((inputs?: Settings_Style_Font_HeadingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Font_HeadingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_font_heading(inputs)
+	if (locale === "cs") return __cs.settings_style_font_heading(inputs)
+	return __en.settings_style_font_heading(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Text" |
+*
+* @param {Settings_Style_Font_TextInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_font_text = /** @type {((inputs?: Settings_Style_Font_TextInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Font_TextInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_font_text(inputs)
+	if (locale === "cs") return __cs.settings_style_font_text(inputs)
+	return __en.settings_style_font_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Fonts" |
+*
+* @param {Settings_Style_FontsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_fonts = /** @type {((inputs?: Settings_Style_FontsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_FontsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_fonts(inputs)
+	if (locale === "cs") return __cs.settings_style_fonts(inputs)
+	return __en.settings_style_fonts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Every image made for this brand gets this logo, these colors and these fonts. The tone tells connected agents how the brand writes." |
+*
+* @param {Settings_Style_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_intro = /** @type {((inputs?: Settings_Style_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_intro(inputs)
+	if (locale === "cs") return __cs.settings_style_intro(inputs)
+	return __en.settings_style_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Event" |
+*
+* @param {Settings_Style_Layout_EventInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layout_event = /** @type {((inputs?: Settings_Style_Layout_EventInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layout_EventInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layout_event(inputs)
+	if (locale === "cs") return __cs.settings_style_layout_event(inputs)
+	return __en.settings_style_layout_event(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Headline" |
+*
+* @param {Settings_Style_Layout_HeadlineInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layout_headline = /** @type {((inputs?: Settings_Style_Layout_HeadlineInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layout_HeadlineInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layout_headline(inputs)
+	if (locale === "cs") return __cs.settings_style_layout_headline(inputs)
+	return __en.settings_style_layout_headline(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "List" |
+*
+* @param {Settings_Style_Layout_ListInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layout_list = /** @type {((inputs?: Settings_Style_Layout_ListInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layout_ListInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layout_list(inputs)
+	if (locale === "cs") return __cs.settings_style_layout_list(inputs)
+	return __en.settings_style_layout_list(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Number" |
+*
+* @param {Settings_Style_Layout_NumberInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layout_number = /** @type {((inputs?: Settings_Style_Layout_NumberInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layout_NumberInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layout_number(inputs)
+	if (locale === "cs") return __cs.settings_style_layout_number(inputs)
+	return __en.settings_style_layout_number(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Photo" |
+*
+* @param {Settings_Style_Layout_PhotoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layout_photo = /** @type {((inputs?: Settings_Style_Layout_PhotoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layout_PhotoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layout_photo(inputs)
+	if (locale === "cs") return __cs.settings_style_layout_photo(inputs)
+	return __en.settings_style_layout_photo(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Product" |
+*
+* @param {Settings_Style_Layout_ProductInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layout_product = /** @type {((inputs?: Settings_Style_Layout_ProductInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layout_ProductInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layout_product(inputs)
+	if (locale === "cs") return __cs.settings_style_layout_product(inputs)
+	return __en.settings_style_layout_product(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Quote" |
+*
+* @param {Settings_Style_Layout_QuoteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layout_quote = /** @type {((inputs?: Settings_Style_Layout_QuoteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layout_QuoteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layout_quote(inputs)
+	if (locale === "cs") return __cs.settings_style_layout_quote(inputs)
+	return __en.settings_style_layout_quote(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Layouts" |
+*
+* @param {Settings_Style_LayoutsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layouts = /** @type {((inputs?: Settings_Style_LayoutsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_LayoutsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layouts(inputs)
+	if (locale === "cs") return __cs.settings_style_layouts(inputs)
+	return __en.settings_style_layouts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose the layouts this brand uses." |
+*
+* @param {Settings_Style_Layouts_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layouts_hint = /** @type {((inputs?: Settings_Style_Layouts_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layouts_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layouts_hint(inputs)
+	if (locale === "cs") return __cs.settings_style_layouts_hint(inputs)
+	return __en.settings_style_layouts_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Choose at least one layout." |
+*
+* @param {Settings_Style_Layouts_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_layouts_missing = /** @type {((inputs?: Settings_Style_Layouts_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Layouts_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_layouts_missing(inputs)
+	if (locale === "cs") return __cs.settings_style_layouts_missing(inputs)
+	return __en.settings_style_layouts_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your changes to this style aren't saved." |
+*
+* @param {Settings_Style_Leave_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_leave_body = /** @type {((inputs?: Settings_Style_Leave_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Leave_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_leave_body(inputs)
+	if (locale === "cs") return __cs.settings_style_leave_body(inputs)
+	return __en.settings_style_leave_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Leave" |
+*
+* @param {Settings_Style_Leave_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_leave_confirm = /** @type {((inputs?: Settings_Style_Leave_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Leave_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_leave_confirm(inputs)
+	if (locale === "cs") return __cs.settings_style_leave_confirm(inputs)
+	return __en.settings_style_leave_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep editing" |
+*
+* @param {Settings_Style_Leave_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_leave_keep = /** @type {((inputs?: Settings_Style_Leave_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Leave_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_leave_keep(inputs)
+	if (locale === "cs") return __cs.settings_style_leave_keep(inputs)
+	return __en.settings_style_leave_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Leave without saving?" |
+*
+* @param {Settings_Style_Leave_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_leave_title = /** @type {((inputs?: Settings_Style_Leave_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Leave_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_leave_title(inputs)
+	if (locale === "cs") return __cs.settings_style_leave_title(inputs)
+	return __en.settings_style_leave_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Logo" |
+*
+* @param {Settings_Style_LogoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo = /** @type {((inputs?: Settings_Style_LogoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_LogoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo(inputs)
+	if (locale === "cs") return __cs.settings_style_logo(inputs)
+	return __en.settings_style_logo(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This file is damaged. Try to export the logo again." |
+*
+* @param {Settings_Style_Logo_BrokenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_broken = /** @type {((inputs?: Settings_Style_Logo_BrokenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_BrokenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_broken(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_broken(inputs)
+	return __en.settings_style_logo_broken(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The logo is fully transparent." |
+*
+* @param {Settings_Style_Logo_EmptyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_empty = /** @type {((inputs?: Settings_Style_Logo_EmptyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_EmptyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_empty(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_empty(inputs)
+	return __en.settings_style_logo_empty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "PNG or WebP, up to 2 MB. One logo is enough. With both, it stays easy to see on every background." |
+*
+* @param {Settings_Style_Logo_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_hint = /** @type {((inputs?: Settings_Style_Logo_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_hint(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_hint(inputs)
+	return __en.settings_style_logo_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Too many logos were uploaded and not used. Try again tomorrow." |
+*
+* @param {Settings_Style_Logo_ManyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_many = /** @type {((inputs?: Settings_Style_Logo_ManyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_ManyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_many(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_many(inputs)
+	return __en.settings_style_logo_many(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add at least one logo." |
+*
+* @param {Settings_Style_Logo_MissingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_missing = /** @type {((inputs?: Settings_Style_Logo_MissingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_MissingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_missing(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_missing(inputs)
+	return __en.settings_style_logo_missing(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The logo is too small or too narrow." |
+*
+* @param {Settings_Style_Logo_NarrowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_narrow = /** @type {((inputs?: Settings_Style_Logo_NarrowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_NarrowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_narrow(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_narrow(inputs)
+	return __en.settings_style_logo_narrow(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No logo" |
+*
+* @param {Settings_Style_Logo_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_none = /** @type {((inputs?: Settings_Style_Logo_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_none(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_none(inputs)
+	return __en.settings_style_logo_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "For dark backgrounds" |
+*
+* @param {Settings_Style_Logo_On_DarkInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_on_dark = /** @type {((inputs?: Settings_Style_Logo_On_DarkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_On_DarkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_on_dark(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_on_dark(inputs)
+	return __en.settings_style_logo_on_dark(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "For light backgrounds" |
+*
+* @param {Settings_Style_Logo_On_LightInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_on_light = /** @type {((inputs?: Settings_Style_Logo_On_LightInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_On_LightInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_on_light(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_on_light(inputs)
+	return __en.settings_style_logo_on_light(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The logo has more than 25 megapixels. Make it smaller." |
+*
+* @param {Settings_Style_Logo_PixelsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_pixels = /** @type {((inputs?: Settings_Style_Logo_PixelsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_PixelsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_pixels(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_pixels(inputs)
+	return __en.settings_style_logo_pixels(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove" |
+*
+* @param {Settings_Style_Logo_RemoveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_remove = /** @type {((inputs?: Settings_Style_Logo_RemoveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_RemoveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_remove(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_remove(inputs)
+	return __en.settings_style_logo_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace" |
+*
+* @param {Settings_Style_Logo_ReplaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_replace = /** @type {((inputs?: Settings_Style_Logo_ReplaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_ReplaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_replace(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_replace(inputs)
+	return __en.settings_style_logo_replace(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The logo is larger than 2 MB." |
+*
+* @param {Settings_Style_Logo_SizeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_size = /** @type {((inputs?: Settings_Style_Logo_SizeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_SizeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_size(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_size(inputs)
+	return __en.settings_style_logo_size(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A logo has to be a PNG or WebP image." |
+*
+* @param {Settings_Style_Logo_TypeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_type = /** @type {((inputs?: Settings_Style_Logo_TypeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_TypeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_type(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_type(inputs)
+	return __en.settings_style_logo_type(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Upload" |
+*
+* @param {Settings_Style_Logo_UploadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_upload = /** @type {((inputs?: Settings_Style_Logo_UploadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_UploadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_upload(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_upload(inputs)
+	return __en.settings_style_logo_upload(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Uploading…" |
+*
+* @param {Settings_Style_Logo_UploadingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_logo_uploading = /** @type {((inputs?: Settings_Style_Logo_UploadingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Logo_UploadingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_logo_uploading(inputs)
+	if (locale === "cs") return __cs.settings_style_logo_uploading(inputs)
+	return __en.settings_style_logo_uploading(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Style" |
+*
+* @param {Settings_Style_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_open = /** @type {((inputs?: Settings_Style_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_open(inputs)
+	if (locale === "cs") return __cs.settings_style_open(inputs)
+	return __en.settings_style_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Style of brand {name}" |
+*
+* @param {Settings_Style_Open_OfInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_open_of = /** @type {((inputs: Settings_Style_Open_OfInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Open_OfInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_open_of(inputs)
+	if (locale === "cs") return __cs.settings_style_open_of(inputs)
+	return __en.settings_style_open_of(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Preview" |
+*
+* @param {Settings_Style_PreviewInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview = /** @type {((inputs?: Settings_Style_PreviewInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_PreviewInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview(inputs)
+	if (locale === "cs") return __cs.settings_style_preview(inputs)
+	return __en.settings_style_preview(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Example image in the brand's style" |
+*
+* @param {Settings_Style_Preview_AltInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_alt = /** @type {((inputs?: Settings_Style_Preview_AltInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_AltInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_alt(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_alt(inputs)
+	return __en.settings_style_preview_alt(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Background" |
+*
+* @param {Settings_Style_Preview_BackgroundInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_background = /** @type {((inputs?: Settings_Style_Preview_BackgroundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_BackgroundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_background(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_background(inputs)
+	return __en.settings_style_preview_background(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Automatic" |
+*
+* @param {Settings_Style_Preview_Background_AutoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_background_auto = /** @type {((inputs?: Settings_Style_Preview_Background_AutoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_Background_AutoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_background_auto(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_background_auto(inputs)
+	return __en.settings_style_preview_background_auto(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Text is hard to read on this background. Choose a lighter or a darker color." |
+*
+* @param {Settings_Style_Preview_ContrastInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_contrast = /** @type {((inputs?: Settings_Style_Preview_ContrastInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_ContrastInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_contrast(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_contrast(inputs)
+	return __en.settings_style_preview_contrast(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The example image can't be shown right now." |
+*
+* @param {Settings_Style_Preview_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_failed = /** @type {((inputs?: Settings_Style_Preview_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_failed(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_failed(inputs)
+	return __en.settings_style_preview_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Fix the marked fields to see an example image." |
+*
+* @param {Settings_Style_Preview_FixInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_fix = /** @type {((inputs?: Settings_Style_Preview_FixInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_FixInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_fix(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_fix(inputs)
+	return __en.settings_style_preview_fix(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Layout" |
+*
+* @param {Settings_Style_Preview_LayoutInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_layout = /** @type {((inputs?: Settings_Style_Preview_LayoutInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_LayoutInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_layout(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_layout(inputs)
+	return __en.settings_style_preview_layout(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Upload a logo to see an example image." |
+*
+* @param {Settings_Style_Preview_No_LogoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_preview_no_logo = /** @type {((inputs?: Settings_Style_Preview_No_LogoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Preview_No_LogoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_preview_no_logo(inputs)
+	if (locale === "cs") return __cs.settings_style_preview_no_logo(inputs)
+	return __en.settings_style_preview_no_logo(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Load the saved style" |
+*
+* @param {Settings_Style_ReloadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_reload = /** @type {((inputs?: Settings_Style_ReloadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_ReloadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_reload(inputs)
+	if (locale === "cs") return __cs.settings_style_reload(inputs)
+	return __en.settings_style_reload(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sample text {number}" |
+*
+* @param {Settings_Style_SampleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_sample = /** @type {((inputs: Settings_Style_SampleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_SampleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_sample(inputs)
+	if (locale === "cs") return __cs.settings_style_sample(inputs)
+	return __en.settings_style_sample(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a sample text" |
+*
+* @param {Settings_Style_Sample_AddInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_sample_add = /** @type {((inputs?: Settings_Style_Sample_AddInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Sample_AddInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_sample_add(inputs)
+	if (locale === "cs") return __cs.settings_style_sample_add(inputs)
+	return __en.settings_style_sample_add(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove sample text {number}" |
+*
+* @param {Settings_Style_Sample_RemoveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_sample_remove = /** @type {((inputs: Settings_Style_Sample_RemoveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Sample_RemoveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_sample_remove(inputs)
+	if (locale === "cs") return __cs.settings_style_sample_remove(inputs)
+	return __en.settings_style_sample_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sample texts" |
+*
+* @param {Settings_Style_SamplesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_samples = /** @type {((inputs?: Settings_Style_SamplesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_SamplesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_samples(inputs)
+	if (locale === "cs") return __cs.settings_style_samples(inputs)
+	return __en.settings_style_samples(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save style" |
+*
+* @param {Settings_Style_SaveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_save = /** @type {((inputs?: Settings_Style_SaveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_SaveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_save(inputs)
+	if (locale === "cs") return __cs.settings_style_save(inputs)
+	return __en.settings_style_save(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Style saved" |
+*
+* @param {Settings_Style_SavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_saved = /** @type {((inputs?: Settings_Style_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_saved(inputs)
+	if (locale === "cs") return __cs.settings_style_saved(inputs)
+	return __en.settings_style_saved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Style of {name}" |
+*
+* @param {Settings_Style_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_title = /** @type {((inputs: Settings_Style_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_title(inputs)
+	if (locale === "cs") return __cs.settings_style_title(inputs)
+	return __en.settings_style_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Tone" |
+*
+* @param {Settings_Style_ToneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_tone = /** @type {((inputs?: Settings_Style_ToneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_ToneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_tone(inputs)
+	if (locale === "cs") return __cs.settings_style_tone(inputs)
+	return __en.settings_style_tone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Words to avoid" |
+*
+* @param {Settings_Style_Tone_AvoidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_tone_avoid = /** @type {((inputs?: Settings_Style_Tone_AvoidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Tone_AvoidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_tone_avoid(inputs)
+	if (locale === "cs") return __cs.settings_style_tone_avoid(inputs)
+	return __en.settings_style_tone_avoid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "How the brand writes" |
+*
+* @param {Settings_Style_Tone_DescriptionInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_tone_description = /** @type {((inputs?: Settings_Style_Tone_DescriptionInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Tone_DescriptionInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_tone_description(inputs)
+	if (locale === "cs") return __cs.settings_style_tone_description(inputs)
+	return __en.settings_style_tone_description(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Agents you connect read this before they write for the brand." |
+*
+* @param {Settings_Style_Tone_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_tone_hint = /** @type {((inputs?: Settings_Style_Tone_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Tone_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_tone_hint(inputs)
+	if (locale === "cs") return __cs.settings_style_tone_hint(inputs)
+	return __en.settings_style_tone_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Words to use" |
+*
+* @param {Settings_Style_Tone_UseInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_tone_use = /** @type {((inputs?: Settings_Style_Tone_UseInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Tone_UseInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_tone_use(inputs)
+	if (locale === "cs") return __cs.settings_style_tone_use(inputs)
+	return __en.settings_style_tone_use(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This brand doesn't exist." |
+*
+* @param {Settings_Style_UnknownInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_unknown = /** @type {((inputs?: Settings_Style_UnknownInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_UnknownInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_unknown(inputs)
+	if (locale === "cs") return __cs.settings_style_unknown(inputs)
+	return __en.settings_style_unknown(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Text is hard to read on these colors, so images don't use them as a background: {colors}." |
+*
+* @param {Settings_Style_UnreadableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_unreadable = /** @type {((inputs: Settings_Style_UnreadableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_UnreadableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_unreadable(inputs)
+	if (locale === "cs") return __cs.settings_style_unreadable(inputs)
+	return __en.settings_style_unreadable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Separate them with commas." |
+*
+* @param {Settings_Style_Words_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_words_hint = /** @type {((inputs?: Settings_Style_Words_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Words_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_words_hint(inputs)
+	if (locale === "cs") return __cs.settings_style_words_hint(inputs)
+	return __en.settings_style_words_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Up to {words} words or phrases, each up to {characters} characters long." |
+*
+* @param {Settings_Style_Words_LimitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_style_words_limit = /** @type {((inputs: Settings_Style_Words_LimitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Style_Words_LimitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_style_words_limit(inputs)
+	if (locale === "cs") return __cs.settings_style_words_limit(inputs)
+	return __en.settings_style_words_limit(inputs)
 });
 /**
 * | output |

@@ -259,7 +259,7 @@ A test lists every column that points to `users` or can hold a person's data, ea
 
 ## Erasing a reviewer
 
-A review link holds the address and name of someone without an account. In Settings → Review links, "Erase this reviewer" covers every link to that address in the workspace. Another workspace that invited the same person does it for itself, since each one decides about its own data. There is no operator command: the database lets only an acting member revoke a link.
+A review link holds the address and name of someone without an account. In Settings → Review links, "Erase this reviewer" covers every link to that address in the workspace. Another workspace that invited the same person does it for itself, since each one decides about its own data. There is no operator command: apart from a restore, which ends every link, only a member revokes one.
 
 1. Every link that isn't revoked yet is revoked as with "Revoke", expired ones too, because an expired link's vote still counts. So their approvals on open requests stop counting. A request that is already approved stays approved, as after a normal revoke; the dialog lists the scheduled posts that rest on one, so the owner can cancel them. An owner or admin reaches every link of the workspace, so none is skipped.
 2. In the same transaction `erase_reviewer` replaces the address by `erased-<link id>@erased.invalid` in `review_links`, `comments` and `approval_decisions`, removes the names, and deletes their review sessions and the stored answers in `idempotency_keys` that belong to those links.
@@ -305,7 +305,7 @@ Further changes in slice 2:
 
 - **The app loses `DELETE` on `workspaces`.** Today one injected statement could remove a workspace. Afterwards the database itself keeps the 7 days.
 - **A trigger on `workspaces`** lets `deletion_requested_at` change only from null to `now()`, or back to null within 7 days by `clock_timestamp()` while the workspace has an owner. Without it the app could date a request back. A caller other than the app role may also move a set date to `now()`; the next point needs that.
-- **`instance_mark_restored()`** sets `deletion_requested_at` to `now()` where it is set. `import` runs it in the same transaction as the restore, so a refusal here would undo the whole restore. PRD-009 changes the same function, so the later migration keeps both.
+- **`instance_mark_restored()`** sets `deletion_requested_at` to `now()` where it is set. `import` runs it in the same transaction as the restore, so a refusal here would undo the whole restore. The migration starts from the function as `0068` left it and keeps what is there: a restore ends every session and every review link.
 - **`workspaces.deletion_audit_rows`** (`bigint NOT NULL DEFAULT 0`) is that counter. Only the function may write it, and the receipt adds it to the rows `delete_workspace` still removes.
 - **`instance_state.deletion_log_id`** (`uuid`, null at first). The app can only read it and fills it through the function above; see [Backups](#backups-and-restores).
 - **`sweep_due_webhook_deliveries`** leaves out closed workspaces.

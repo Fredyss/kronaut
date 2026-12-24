@@ -35,6 +35,11 @@ export const EMPTY_CONTENTS: Contents = {
   customized: new Map(),
 };
 
+export function startingWith(image: PickedImage | undefined): Contents {
+  if (image === undefined) return EMPTY_CONTENTS;
+  return { ...EMPTY_CONTENTS, base: { ...EMPTY_CONTENTS.base, images: [image] } };
+}
+
 export function customize(contents: Contents, channelId: string): Contents {
   if (contents.customized.has(channelId)) return contents;
   const copy: Content = {

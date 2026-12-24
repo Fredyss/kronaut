@@ -1,14 +1,15 @@
 import { defineRoute } from '@kronaut/contract';
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { Temporal } from 'temporal-polyfill';
+import type { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { constantTimeEqual } from '../../base/crypto/crypto.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../base/http/request.ts';
 import { EMAIL_MAX_LENGTH, normalizeEmail } from './email.ts';
-import { recordEvent, underLock } from './events.ts';
-import { clearAttempts, countAttempt, type LoginAttempt } from './login-attempts.ts';
+import { underLock } from './events.ts';
+import { clearAttempts, type LoginAttempt } from './login-attempts.ts';
+import { openSession, recordWrongPassword, setSessionCookie, takeAttempt } from './open-session.ts';
 import { verifyPassword } from './password.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
 import {
@@ -20,14 +21,11 @@ import {
 import { clearWrongCodes, codeWait, countWrongCode } from './second-factor/attempts.ts';
 import { CHALLENGE } from './second-factor/challenge.ts';
 import { CODE_MAX_LENGTH, type TypedCode, usableKinds, useCode } from './second-factor/codes.ts';
-import { createSession, SESSION_ABSOLUTE_MS, SESSION_COOKIE } from './session.ts';
 import { issueToken, SIGNED_TOKEN_MAX_LENGTH, verifyToken } from './signed-token.ts';
 import { lookupLogin } from './store.ts';
 
 const INVALID_CREDENTIALS = 'The email or password is incorrect.';
 const CHALLENGE_INVALID = 'The sign-in has expired. Enter the password again.';
-const NEVER = Temporal.Instant.fromEpochMilliseconds(0);
-const REPLACE_WINDOW = { minutes: 15 } as const;
 
 const KindSchema = z.enum(['totp', 'recovery_code']);
 const SignedIn = z.object({ status: z.literal('signed_in'), userId: z.string() });
@@ -84,44 +82,9 @@ type CodeResult =
   | { readonly kind: 'stale' | 'incorrect' | 'switched_off' }
   | { readonly kind: 'waiting'; readonly seconds: number };
 
-// Counted as wrong before the password is checked, so parallel guesses can't outrun the count.
-async function takeAttempt(deps: AuthDeps, attempt: LoginAttempt): Promise<void> {
-  const counted = await deps.db.withActor({ kind: 'system' }, (trx) =>
-    countAttempt(trx, deps.keys.loginAttempt, attempt),
-  );
-  if (counted.allowed) return;
-  throw new HttpError('rate_limited', 'Too many attempts. Try again later.', {
-    retryAfterSeconds: counted.retryAfterSeconds,
-  });
-}
-
 async function refuse(deps: AuthDeps, ctx: RequestContext, userId: string | null): Promise<never> {
-  await deps.db.withActor({ kind: 'system' }, (trx) =>
-    recordEvent(trx, ctx, {
-      kind: 'auth.login_failed',
-      userId,
-      detail: { reason: 'invalid_credentials' },
-    }),
-  );
+  await recordWrongPassword(deps, ctx, userId);
   throw new HttpError('unauthenticated', INVALID_CREDENTIALS);
-}
-
-async function openSession(
-  trx: TenantDb,
-  deps: AuthDeps,
-  ctx: RequestContext,
-  { userId, method }: { readonly userId: string; readonly method: 'password' | CodeKind },
-): Promise<string> {
-  const recovery = method === 'recovery_code';
-  const session = await createSession(trx, deps.keys.session, {
-    userId,
-    now: ctx.now,
-    openedWith: method,
-    reauthenticatedAt: recovery ? NEVER : ctx.now,
-    enrolUntil: recovery ? ctx.now.add(REPLACE_WINDOW) : null,
-  });
-  await recordEvent(trx, ctx, { kind: 'auth.login_succeeded', userId, detail: { method } });
-  return session.token;
 }
 
 async function afterPassword(
@@ -147,10 +110,6 @@ async function afterPassword(
     challenge: issueToken(CHALLENGE, deps.keys.challenge, { userId, binding, now: ctx.now }),
     methods: await usableKinds(trx, account),
   };
-}
-
-function setSessionCookie(ctx: RequestContext, token: string): void {
-  ctx.setCookie(SESSION_COOKIE, token, { maxAgeSeconds: SESSION_ABSOLUTE_MS / 1000 });
 }
 
 function bindLogin(deps: AuthDeps) {

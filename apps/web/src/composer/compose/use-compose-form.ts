@@ -12,6 +12,7 @@ import { type Post, postKey, postsKey } from '../../records/posts/queries.ts';
 import { needsApproval } from '../../records/posts/refusal.ts';
 import { type Sources, storedSources, withoutPicks } from './channels/group-picks.ts';
 import { useComposeConsent } from './consent/use-compose-consent.ts';
+import type { PickedImage } from './content/contents.ts';
 import { type ContentsState, useContents } from './content/use-contents.ts';
 import type { OpenedForm } from './from-post.ts';
 import type { ComposeInput } from './submit/compose-input.ts';
@@ -163,9 +164,10 @@ export interface ComposeStart {
   readonly tz?: string | undefined;
   readonly onDone?: ((post: Post) => void) | undefined;
   readonly opened?: OpenedCompose | undefined;
+  readonly image?: PickedImage | undefined;
 }
 
-function useOpenedForm(workspaceId: string, opened: OpenedCompose | undefined) {
+function useOpenedForm(workspaceId: string, { opened, image }: ComposeStart) {
   const client = useApiClient();
   const channels = useQuery(channelsQuery(client, workspaceId));
   const [selected, setSelected] = useState<ReadonlySet<string>>(
@@ -177,7 +179,9 @@ function useOpenedForm(workspaceId: string, opened: OpenedCompose | undefined) {
   const [tags, setTags] = useState<readonly PostTag[]>(() => opened?.post.tags ?? []);
   const [creating, setCreating] = useState(false);
   const list = channels.data ?? opened?.channels ?? [];
-  const content = useContents(workspaceId, list, selected, opened?.form);
+  const content = useContents(workspaceId, list, selected, { opened: opened?.form, image });
+  const { base } = content.contents;
+  const [firstBase] = useState(base);
   const stored = opened?.post.destinations ?? [];
   const plan = withSources(toPlan(list, content, selected, stored), sources);
   const fingerprint = opened === undefined ? '' : formFingerprint(planInput(plan, content));
@@ -186,7 +190,7 @@ function useOpenedForm(workspaceId: string, opened: OpenedCompose | undefined) {
   );
   const changed =
     start === undefined
-      ? selected.size > 0 || !isEmpty(content.contents.base)
+      ? selected.size > 0 || (base !== firstBase && !isEmpty(base))
       : fingerprint !== start.fingerprint;
   const dirty = changed || !sameTags(tags, opened?.post.tags ?? []);
   const tagField = { value: tags, set: setTags, creating, setCreating };
@@ -209,7 +213,7 @@ function useOpenedForm(workspaceId: string, opened: OpenedCompose | undefined) {
 export function useComposeForm(workspaceId: string, start: ComposeStart = {}) {
   const { channels, list, selected, setSelected, content, plan, edited, ...form } = useOpenedForm(
     workspaceId,
-    start.opened,
+    start,
   );
   const { run, failure, pending } = usePublishing(workspaceId, start.onDone, form);
   const approval = useApprovalMode(workspaceId, failure, planBrands(list, plan));

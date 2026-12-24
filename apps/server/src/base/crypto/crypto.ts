@@ -11,7 +11,9 @@ export type KeyPurpose =
   | 'rate-ip/v1'
   | 'login-attempt/v1'
   | 'sign-in-challenge/v1'
-  | 'recovery-code/v1';
+  | 'recovery-code/v1'
+  | 'setup-link/v1'
+  | 'totp-setup/v1';
 
 export const TOKEN_PREFIX = {
   session: 'kro_sess_',
@@ -19,6 +21,8 @@ export const TOKEN_PREFIX = {
   reviewSession: 'kro_rvs_',
   reset: 'kro_rst_',
   challenge: 'kro_chl_',
+  setupLink: 'kro_sul_',
+  totpSetup: 'kro_tps_',
 } as const;
 
 const KEY_BYTES = 32;
