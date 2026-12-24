@@ -87,6 +87,25 @@ describe('withinScanLimit', () => {
     expect(large?.complete).toBe(true);
   });
 
+  it('passes on the share of a request whose only text did not fit', () => {
+    const { a, b } = limited(
+      { a: request({ content: ['123456'] }), b: request({ content: ['1234567'] }) },
+      10,
+    );
+    expect([a?.complete, b?.complete]).toEqual([false, true]);
+  });
+
+  it.each([
+    [17, 60_000, 16],
+    [100, 10_100, 99],
+  ])('reads what fits of %i posts of %i characters', (posts, length, fitting) => {
+    const requests = Array.from({ length: posts }, (_, post) => {
+      return [String(post), request({ content: [`${post}`.padEnd(length, 'a')] })] as const;
+    });
+    const read = [...withinScanLimit(new Map(requests)).values()];
+    expect(read.filter(({ complete }) => complete)).toHaveLength(fitting);
+  });
+
   it('gives two huge requests the same share', () => {
     const huge = () => request({ content: ['12345', '67890'] });
     const { a, b } = limited({ a: huge(), b: huge() }, 10);

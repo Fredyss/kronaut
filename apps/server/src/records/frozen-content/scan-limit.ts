@@ -11,7 +11,7 @@ export interface RequestTexts {
   readonly channels: readonly Texts[];
 }
 
-// The scan is synchronous, so what one response scans is what every other request waits for: about a second at the worst.
+// The scan is synchronous, so what one response scans is what every other request waits for: up to about two seconds.
 export const SCAN_LIMIT = 1_000_000;
 
 // Links are looked for once in each distinct text, but every copy is still read for hidden characters.
@@ -41,8 +41,13 @@ function costOf({ channels }: RequestTexts): number {
   return cost;
 }
 
+interface Shared {
+  readonly request: RequestTexts;
+  readonly spent: number;
+}
+
 // A text is scanned whole or not at all, because a cut could end in the middle of a link. Settings go first, because a reviewer can't read them.
-function withinShare(request: RequestTexts, share: number): RequestTexts {
+function withinShare(request: RequestTexts, share: number): Shared {
   let left = share;
   const spend = (price: number): boolean => {
     if (price > left) return false;
@@ -65,15 +70,11 @@ function withinShare(request: RequestTexts, share: number): RequestTexts {
   const contentSkipped = channels.some(
     (channel, at) => channel.content.length < (request.channels[at]?.content.length ?? 0),
   );
-  return {
-    ...request,
-    complete: request.complete && !settingsSkipped && !contentSkipped,
-    settingsSkipped,
-    channels,
-  };
+  const complete = request.complete && !settingsSkipped && !contentSkipped;
+  return { request: { ...request, complete, settingsSkipped, channels }, spent: share - left };
 }
 
-// Every request gets an equal share. The smallest go first, so that the larger ones get what those leave.
+// Every request gets an equal share. The smallest go first, and what one leaves unspent goes to the ones after it.
 export function withinScanLimit(
   requests: ReadonlyMap<string, RequestTexts>,
   limit = SCAN_LIMIT,
@@ -84,8 +85,9 @@ export function withinScanLimit(
   return new Map(
     sized.map(({ id, request, cost }, at) => {
       const share = Math.floor(left / (sized.length - at));
-      left -= Math.min(cost, share);
-      return [id, cost <= share ? request : withinShare(request, share)];
+      const shared = cost <= share ? { request, spent: cost } : withinShare(request, share);
+      left -= shared.spent;
+      return [id, shared.request];
     }),
   );
 }
