@@ -55,6 +55,18 @@ export async function wipeProfile(
     .execute();
 }
 
+export async function deleteCredentials(
+  trx: TenantDb,
+  target: Pick<DisconnectTarget, 'workspaceId' | 'accountId'>,
+): Promise<number> {
+  const { numDeletedRows } = await trx
+    .deleteFrom('account_credentials')
+    .where('workspace_id', '=', target.workspaceId)
+    .where('social_account_id', '=', target.accountId)
+    .executeTakeFirstOrThrow();
+  return Number(numDeletedRows);
+}
+
 export async function disconnect(
   trx: TenantDb,
   providers: ProviderRegistry,

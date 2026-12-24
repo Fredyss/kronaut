@@ -25,6 +25,7 @@ import { seriesRoutes } from './actors/series/routes.ts';
 import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
+import type { BrokerClient } from './base/broker/client.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
 import type { BoundRoute, RequestContext } from './base/http/request.ts';
 import { systemRoutes } from './base/http/system-routes.ts';
@@ -80,6 +81,7 @@ export interface ApiRouteDeps {
   readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
   readonly mailer?: Mailer | null | undefined;
+  readonly broker: BrokerClient;
 }
 
 interface ReviewRouteDeps {
@@ -123,9 +125,11 @@ export function apiRoutes({
   shortenerHttp,
   metadataHttp,
   mailer = null,
+  broker,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
   const auth = { ...http, keyring };
+  const instanceAdmins = http.instanceAdmins ?? [];
   const routes = [
     ...systemRoutes(http),
     ...authRoutes(auth),
@@ -162,10 +166,10 @@ export function apiRoutes({
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
-    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),
+    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins, broker }),
     ...systemProviderAppRoutes({
       providers,
-      instanceAdmins: http.instanceAdmins ?? [],
+      instanceAdmins,
       publicBaseUrl: http.publicBaseUrl,
     }),
     ...channelRoutes({

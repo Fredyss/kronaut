@@ -32,6 +32,7 @@ let root: Database;
 let operator: Database;
 let app: Hono;
 let freshApp: () => Hono;
+let igApp: string;
 const lines: string[] = [];
 const signedRequests: string[] = [];
 const workspaces: string[] = [];
@@ -172,6 +173,7 @@ beforeAll(async () => {
   const commands = { db: operator, keyring, logger: pino({ level: 'silent' }) };
   const fb = await registerSecretApp(commands, 'facebook', 'fb-client', FB_SECRET);
   const ig = await registerSecretApp(commands, 'instagram', 'ig-client', IG_SECRET);
+  igApp = ig;
   const th = await registerSecretApp(commands, 'threads', 'th-client', TH_SECRET);
   await root.withActor(CLI, (trx) =>
     trx
@@ -196,47 +198,14 @@ beforeAll(async () => {
     );
   app = freshApp();
   await provisionWorkspaces();
+  const facebook = { provider: 'facebook', appId: fb };
+  const byAccount = { accountId: USER_ID, subjectId: null };
   for (const fixture of [
-    {
-      label: 'fbA',
-      workspace: 0,
-      provider: 'facebook',
-      appId: fb,
-      accountId: '1',
-      subjectId: USER_ID,
-    },
-    {
-      label: 'fbB',
-      workspace: 1,
-      provider: 'facebook',
-      appId: fb,
-      accountId: '2',
-      subjectId: USER_ID,
-    },
-    {
-      label: 'other',
-      workspace: 1,
-      provider: 'facebook',
-      appId: fb,
-      accountId: '3',
-      subjectId: '99',
-    },
-    {
-      label: 'ig',
-      workspace: 0,
-      provider: 'instagram',
-      appId: ig,
-      accountId: USER_ID,
-      subjectId: null,
-    },
-    {
-      label: 'th',
-      workspace: 1,
-      provider: 'threads',
-      appId: th,
-      accountId: USER_ID,
-      subjectId: null,
-    },
+    { ...facebook, label: 'fbA', workspace: 0, accountId: '1', subjectId: USER_ID },
+    { ...facebook, label: 'fbB', workspace: 1, accountId: '2', subjectId: USER_ID },
+    { ...facebook, label: 'other', workspace: 1, accountId: '3', subjectId: '99' },
+    { ...byAccount, label: 'ig', workspace: 0, provider: 'instagram', appId: ig },
+    { ...byAccount, label: 'th', workspace: 1, provider: 'threads', appId: th },
   ]) {
     await seedAccount(fixture);
   }
@@ -397,6 +366,30 @@ describe('meta data deletion', () => {
       error_code: 'auth_revoked',
       correlation_id: id,
     });
+    expect(await audited('channel.credentials_deleted', ['ig'])).toEqual([]);
+  });
+
+  it('records the credentials it deletes of a channel that is no longer active, once', async () => {
+    const accountId = '555';
+    const at = { workspace: 0, provider: 'instagram', appId: igApp };
+    await seedAccount({ ...at, label: 'left', accountId, subjectId: null });
+    const { numUpdatedRows } = await root.withActor(CLI, (trx) =>
+      trx
+        .updateTable('social_accounts')
+        .set({ status: 'disconnected', status_reason: 'user' })
+        .where('id', '=', accounts.left ?? '')
+        .executeTakeFirst(),
+    );
+    expect(numUpdatedRows).toBe(1n);
+    for (const issued_at of [1_798_000_002, 1_798_000_003]) {
+      const signed = sign(payload({ user_id: accountId, issued_at }), IG_SECRET);
+      expect((await callback('instagram/deauthorize', signed)).status).toBe(204);
+      const { id } = await requestRow('instagram', 'deauthorize', signed);
+      expect(await runMetaLifecycle(db, id)).toBe(0);
+      expect(await account('left')).toMatchObject({ status: 'disconnected', credentials: 0 });
+    }
+    expect(await audited('channel.credentials_deleted', ['left'])).toEqual([accounts.left]);
+    expect(await audited('channel.deauthorized', ['left'])).toEqual([]);
   });
 
   it('accepts a misconfigured app and matches a Threads channel by account id', async () => {

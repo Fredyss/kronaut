@@ -111,6 +111,7 @@ let operator: Database;
 let keyring: Keyring;
 let kek: Buffer;
 let identity: string;
+const identities: string[] = [];
 let recipient: string;
 let work: string;
 let identityFile: string;
@@ -127,9 +128,15 @@ const logLines: string[] = [];
 const logger = pino({ base: null }, { write: (line: string) => logLines.push(line) });
 const pg = spawnPgTools(dockerLauncher(POSTGRES_IMAGE));
 
+async function newIdentity(): Promise<string> {
+  const created = await generateIdentity();
+  identities.push(created);
+  return created;
+}
+
 function expectNoSecret(haystack: string): void {
   const encoded = (['latin1', 'base64', 'base64url', 'hex'] as const).map((as) => kek.toString(as));
-  for (const needle of [...encoded, kronautSecret, identity, canary]) {
+  for (const needle of [...encoded, kronautSecret, ...identities, canary]) {
     expect(haystack.includes(needle)).toBe(false);
   }
 }
@@ -239,7 +246,7 @@ beforeAll(async () => {
   kek = randomBytes(32);
   keyring = createKeyring(new Map([[1, kek]]));
   work = await mkdtemp(join(tmpdir(), 'kronaut-backup-'));
-  identity = await generateIdentity();
+  identity = await newIdentity();
   recipient = await identityToRecipient(identity);
   identityFile = join(work, 'identity.txt');
   await writeFile(identityFile, `# backup identity\n${identity}\n`, { mode: 0o600 });
@@ -286,7 +293,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 66,
+      schema_version: 67,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
@@ -320,6 +327,13 @@ describe('kronaut export / import', () => {
           paused_reason: 'restore_quarantine',
         },
       ]);
+      expect(
+        await rows(
+          restoredOwner,
+          sql`select rolname from pg_roles where rolname in ('kronaut_app', 'kronaut_operator', 'kronaut_broker')
+                 and has_database_privilege(oid, current_database(), 'TEMPORARY')`,
+        ),
+      ).toEqual([]);
       const credential = await restoredApp.withTenant(
         workspaceId,
         { kind: 'user', id: userId },
@@ -489,7 +503,7 @@ describe('kronaut export / import', () => {
 
   it('fails clearly with the wrong identity', async () => {
     const other = join(work, 'other-identity.txt');
-    await writeFile(other, `${await generateIdentity()}\n`, { mode: 0o600 });
+    await writeFile(other, `${await newIdentity()}\n`, { mode: 0o600 });
     const deps = importDeps('empty');
     await expect(importArchive(deps, exported.path, other)).rejects.toThrow(
       'cannot decrypt the archive: wrong identity or not an age file',

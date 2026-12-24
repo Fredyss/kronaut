@@ -10,6 +10,7 @@ interface SystemAudit {
 export interface ChannelAudit extends SystemAudit {
   readonly accountId: string;
   readonly action: string;
+  readonly reason?: string | undefined;
 }
 
 export async function auditChannel(trx: TenantDb, event: ChannelAudit): Promise<void> {
@@ -22,6 +23,9 @@ export async function auditChannel(trx: TenantDb, event: ChannelAudit): Promise<
       resource_kind: 'social_account',
       resource_id: event.accountId,
       social_account_ids: [event.accountId],
+      ...(event.reason === undefined
+        ? {}
+        : { args_summary: JSON.stringify({ reason: event.reason }) }),
     })
     .execute();
 }

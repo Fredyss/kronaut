@@ -2,7 +2,7 @@ import type { Actor, Database, DB, TenantDb } from '@kronaut/db';
 import { type ExpressionBuilder, sql } from 'kysely';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { auditChannel } from './audit/system-audit.ts';
-import { wipeProfile } from './disconnect.ts';
+import { deleteCredentials, wipeProfile } from './disconnect.ts';
 import { GRANT_REVOKED } from './revoke.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -128,11 +128,7 @@ async function purgeAccount(trx: TenantDb, purge: DataPurge, accountId: string):
     .select('id')
     .where('workspace_id', '=', workspaceId)
     .where('social_account_id', '=', accountId);
-  await trx
-    .deleteFrom('account_credentials')
-    .where('workspace_id', '=', workspaceId)
-    .where('social_account_id', '=', accountId)
-    .execute();
+  await deleteCredentials(trx, { workspaceId, accountId });
   await wipeProfile(trx, { workspaceId, accountId });
   await trx
     .deleteFrom('account_daily_metrics')
