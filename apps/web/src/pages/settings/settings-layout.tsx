@@ -7,8 +7,12 @@ import { m as settingsText } from '../../i18n/settings.ts';
 import { canReadSystem } from '../../lists/system/status.ts';
 import { canShareForReview } from '../../records/posts/permissions.ts';
 
-const SECTIONS = [
-  { to: '/settings/account', label: () => settingsText.settings_account_title() },
+const ACCOUNT_SECTION = {
+  to: '/settings/account',
+  label: () => settingsText.settings_account_title(),
+} as const;
+
+const MEMBER_SECTIONS = [
   { to: '/settings/approvals', label: () => settingsText.settings_approvals_title() },
   { to: '/settings/notifications', label: () => m.notifications_title() },
 ] as const;
@@ -110,14 +114,16 @@ function SourceCodeLink({ href }: { readonly href: string }) {
 export function SettingsLayout() {
   const client = useApiClient();
   const me = useQuery(meQuery(client)).data;
-  const writer = isManager(me?.workspaces[0]?.role ?? '');
-  const isOwner = me?.workspaces[0]?.role === 'owner';
+  const role = me?.workspaces[0]?.role;
+  const writer = isManager(role ?? '');
+  const isOwner = role === 'owner';
   const showGuidesHint = writer && me?.instanceAdminsConfigured === false;
   const sections = [
-    ...SECTIONS,
+    ACCOUNT_SECTION,
+    ...(role === undefined ? [] : MEMBER_SECTIONS),
     ...(writer ? [TAGS_SECTION, BRANDS_SECTION, GROUPS_SECTION] : []),
-    SAVED_TEXTS_SECTION,
-    ...(canShareForReview(me?.workspaces[0]?.role ?? '') ? [REVIEW_LINKS_SECTION] : []),
+    ...(role === undefined ? [] : [SAVED_TEXTS_SECTION]),
+    ...(canShareForReview(role ?? '') ? [REVIEW_LINKS_SECTION] : []),
     ...(writer
       ? [
           FEEDS_SECTION,

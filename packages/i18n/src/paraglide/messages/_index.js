@@ -233,6 +233,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
 /** @typedef {{}} Nav_MediaInputs */
+/** @typedef {{}} No_Workspace_AccountInputs */
+/** @typedef {{}} No_Workspace_BodyInputs */
+/** @typedef {{}} No_Workspace_TitleInputs */
 /** @typedef {{}} Not_Found_BackInputs */
 /** @typedef {{}} Not_Found_TitleInputs */
 /** @typedef {{}} Notification_Approval_RequestedInputs */
@@ -3946,6 +3949,51 @@ export const nav_media = /** @type {((inputs?: Nav_MediaInputs, options?: { loca
 	if (locale === "sk") return __sk.nav_media(inputs)
 	if (locale === "cs") return __cs.nav_media(inputs)
 	return __en.nav_media(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Account settings" |
+*
+* @param {No_Workspace_AccountInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const no_workspace_account = /** @type {((inputs?: No_Workspace_AccountInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<No_Workspace_AccountInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.no_workspace_account(inputs)
+	if (locale === "cs") return __cs.no_workspace_account(inputs)
+	return __en.no_workspace_account(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You aren't a member of any open workspace. If you own one that was closed in the last 7 days, you can undo that in your account settings." |
+*
+* @param {No_Workspace_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const no_workspace_body = /** @type {((inputs?: No_Workspace_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<No_Workspace_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.no_workspace_body(inputs)
+	if (locale === "cs") return __cs.no_workspace_body(inputs)
+	return __en.no_workspace_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You have no open workspace" |
+*
+* @param {No_Workspace_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const no_workspace_title = /** @type {((inputs?: No_Workspace_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<No_Workspace_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.no_workspace_title(inputs)
+	if (locale === "cs") return __cs.no_workspace_title(inputs)
+	return __en.no_workspace_title(inputs)
 });
 /**
 * | output |

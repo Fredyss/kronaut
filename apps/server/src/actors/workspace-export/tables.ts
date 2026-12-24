@@ -47,7 +47,7 @@ const ORGANIZATION: readonly ExportedTable[] = [
     'workspaces',
     `id organization_id name slug timezone default_language created_at updated_at
      deletion_requested_at`,
-    { filter: 'self' },
+    { filter: 'self', left: { 'internal state': 'deletion_audit_rows' } },
   ),
   exported('organizations', 'id name', {
     filter: 'organization',

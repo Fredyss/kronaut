@@ -685,5 +685,8 @@
   "warning_link_malformed": "{host}: adresa je zapísaná nesprávne a môže viesť inam.",
   "warning_incomplete": "Časť obsahu sa nepodarilo skontrolovať. Prečítajte si ho pozorne.",
   "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
-  "warning_links": "Odkazy vedú na:"
+  "warning_links": "Odkazy vedú na:",
+  "no_workspace_title": "Nemáte otvorený pracovný priestor",
+  "no_workspace_body": "Nie ste členom žiadneho otvoreného priestoru. Ak vlastníte priestor zatvorený za posledných 7 dní, jeho odstránenie môžete zrušiť v nastaveniach účtu.",
+  "no_workspace_account": "Nastavenia účtu"
 }

@@ -231,6 +231,9 @@
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
 /** @typedef {{}} Nav_MediaInputs */
+/** @typedef {{}} No_Workspace_AccountInputs */
+/** @typedef {{}} No_Workspace_BodyInputs */
+/** @typedef {{}} No_Workspace_TitleInputs */
 /** @typedef {{}} Not_Found_BackInputs */
 /** @typedef {{}} Not_Found_TitleInputs */
 /** @typedef {{}} Notification_Approval_RequestedInputs */
@@ -1406,6 +1409,18 @@ export const nav_label = /** @type {(inputs: Nav_LabelInputs) => LocalizedString
 
 export const nav_media = /** @type {(inputs: Nav_MediaInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Média`)
+};
+
+export const no_workspace_account = /** @type {(inputs: No_Workspace_AccountInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nastavení účtu`)
+};
+
+export const no_workspace_body = /** @type {(inputs: No_Workspace_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nejste členem žádného otevřeného prostoru. Pokud vlastníte prostor zavřený za posledních 7 dní, jeho smazání můžete zrušit v nastavení účtu.`)
+};
+
+export const no_workspace_title = /** @type {(inputs: No_Workspace_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nemáte otevřený pracovní prostor`)
 };
 
 export const not_found_back = /** @type {(inputs: Not_Found_BackInputs) => LocalizedString} */ () => {

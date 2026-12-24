@@ -6,7 +6,7 @@ import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { expectError } from '../../../base/http/testing.ts';
-import { cronItems } from '../../../cron.ts';
+import { cronItems } from '../../../infrastructure/jobs/cron-items.ts';
 import { CRON_TASKS } from '../../../infrastructure/jobs/cron-tasks.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import { collectMedia } from '../gc.ts';

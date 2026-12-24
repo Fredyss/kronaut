@@ -24,6 +24,11 @@
 - `0061_account_group_presets`: `account_groups` gains `saved_text_id`, a foreign key to `saved_texts` that becomes `NULL` when the text is deleted; `account_group_members` gains `settings jsonb`, `NULL` or an object of at most 4096 bytes. Both hold a group's preset for new posts; no post reads them after it's saved.
 - `0062_account_group_saved_text_index`: the partial index `ix_account_groups_saved_text` on `account_groups (workspace_id, saved_text_id) WHERE saved_text_id IS NOT NULL`, for the lookup when a saved text is deleted.
 - `0063_workspace_exports`: the tenant table `workspace_exports` ([PRD-012](../specs/PRD-012-export-and-erasure.md)), one row per requested export. A partial unique index allows one `queued` or `running` export per workspace.
+- `0064_workspace_deletion`: deleting a workspace ([ADR-0107](../adr/0107-deleting-workspaces-and-erasing-people.md)). A workspace with `deletion_requested_at` is closed.
+  - **Guard:** `trg_workspace_deletion_guard` sets that date only to now, and refuses an undo 168 hours later or without an owner (KR001). `kronaut_app` loses `DELETE` on `workspaces`.
+  - **Functions:** `sweep_deletable_workspaces`, `purge_workspace_audit` (counts what it deleted in the new `workspaces.deletion_audit_rows`) and `delete_workspace`, which also writes the receipts and takes the organization of its last workspace along. `auth_user_closed_workspaces` lists the actor's own closed workspaces, `list_pending_deletions` all of them for the operator.
+  - **Restores:** `instance_mark_restored()` gives every closed workspace its 7 days again. `instance_state.deletion_log_id`, set once through `instance_set_deletion_log`, names the server's first deletion log.
+  - **Webhooks:** `sweep_due_webhook_deliveries` leaves out closed workspaces.
 
 **Conventions**
 
@@ -42,7 +47,7 @@
 - `withActor(actor, fn)` sets only `app.actor`, for login and account pages before a workspace is chosen.
 - Only `TenantDb` is exported; a lint bans importing the raw db.
 - Global tables (no `workspace_id`) are default-deny. `kronaut_app` gets only the grants listed in ADR-0056; users, sessions, recovery codes and security events are limited to the actor's own rows, and organization rows to the current workspace's organization. The global `oauth_clients` table is reached only through `oauth_client_*` definer functions (ADR-0092).
-- Everything that crosses tenants goes through an allowlisted `SECURITY DEFINER` function (ADR-0056): `auth_*` lookups, `provision_*`, `instance_*`, one `sweep_*` per job, `purge_instance_retention`, `maintain_audit_partitions` and `slo_publish_stats`. Sweeps return `(workspace_id, id)` only, cap the batch at 1000, order deterministically and return nothing while publishing is paused; the caller re-reads each row inside `withTenant()`.
+- Everything that crosses tenants goes through an allowlisted `SECURITY DEFINER` function (ADR-0056): `auth_*` lookups, `provision_*`, `instance_*`, one `sweep_*` per job, `purge_instance_retention`, `purge_workspace_audit`, `delete_workspace`, `maintain_audit_partitions` and `slo_publish_stats`. Sweeps return `(workspace_id, id)` only, or the workspace id alone, cap the batch at 1000, order deterministically and return nothing while publishing is paused; the caller re-reads each row inside `withTenant()`.
 - The CLI connects as a login role granted `kronaut_operator`, the only role that can release a paused instance or write entitlements, instance-wide provider apps and client signing keys.
 - The `graphile_worker` schema belongs to the migration role, which installs and upgrades it after the Kronaut migrations; `kronaut_app` gets DML and EXECUTE there, never DDL (ADR-0046).
 
@@ -50,7 +55,7 @@
 
 | Group | Tables |
 |---|---|
-| Instance | `instance_state` (restore_epoch, publishing_paused, instance_id), `worker_heartbeats`, `cron_runs` |
+| Instance | `instance_state` (restore_epoch, publishing_paused, instance_id, deletion_log_id), `worker_heartbeats`, `cron_runs` |
 | Billing seam (ADR-0019) | `organizations`, `entitlement_overrides`, `usage_counters` |
 | Identity | `users`, `sessions`, `user_recovery_codes`, `security_events`, `memberships` (role + `can_approve`), `deletion_receipts`, `workspace_exports` (from migration 63: state, `run_id` of the current run, `outdated` when channel data was wiped meanwhile, size, end; at most one `queued` or `running` per workspace) |
 | Context | `brands`, `locations`, `campaigns`, `account_groups`, `account_group_members` |
@@ -145,6 +150,14 @@ Phase 0 ships only what the publishing gate needs; the editor, variants, threads
 | `POST /exports` | `workspace:export` | 202 with the `queued` export. Needs a password confirmed within 10 minutes, else 403 `reauth_required`. 409 `conflict` while one is being made, 429 `rate_limited` after 10 in 24 hours |
 | `GET /exports/:exportId/file` | `workspace:export` | The zip, with the same 10-minute rule. Anything but `ready` is 404 |
 | `DELETE /exports/:exportId` | `workspace:export` | 204; deletes the file, and the export stays in the list as `expired`. 409 while it is being made. Deleting one that has no file any more changes nothing |
+| `POST /deletion` | `workspace:delete` | Session only, owners only. `{name}` must be the workspace's name, else 422. 200 with `{deleteAfter}`: the workspace is closed from then on, so asking again is 404. Needs a password confirmed within 10 minutes, else 403 `reauth_required`. 409 `conflict` while an export is being made. Pauses the feeds, queues the job that cancels the posts, and mails every owner. Audited as `workspace.deletion_requested` |
+
+Undoing it is not a workspace route, since the caller is no longer bound to the closed workspace:
+
+| Route | Action | What it does |
+|---|---|---|
+| `GET /v1/me` | `self` | Among the rest, `closedWorkspaces: [{id, name, deleteAfter}]`, only those the caller owns. `workspaces` leaves closed ones out |
+| `POST /v1/me/closed-workspaces/:closedWorkspaceId/undo-deletion` | `self` | Session only. 200 with `{canceledPosts, evergreenPosts}`: how many posts stay canceled, and how many of them are evergreen. Needs a password confirmed within 10 minutes. 404 for anything but a closed workspace the caller owns, 409 `conflict` once the 7 days are over. Audited as `workspace.deletion_undone` |
 
 - **Concurrency:** the server increments `posts.version` on every write. `PATCH`, `schedule`, `unschedule` and `cancel` take `expectedVersion`; a mismatch is 409 `version_conflict`. The per-destination actions take the destination's `version` as `expectedVersion` instead, with the same 409. No ETag in Phase 0.
 - **Editing:** `PATCH` works only while every destination is `draft` or `canceled`; otherwise 409 `not_editable` (unschedule first). Replacing the destination set deletes the rows left out, and a kept row loses its freeze (a canceled one goes back to `draft`). Settings are stored as the manifest's schema parsed them.

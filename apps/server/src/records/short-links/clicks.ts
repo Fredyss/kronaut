@@ -122,5 +122,7 @@ async function visitWorkspace(deps: ClickDeps, counts: Counts, workspaceId: stri
 
 export async function pullClicks(deps: ClickDeps): Promise<string> {
   const counts: Counts = { read: 0, postponed: 0, stopped: 0, failed: 0 };
-  return await sweepCron(deps, TASK, counts, (id) => visitWorkspace(deps, counts, id));
+  return await sweepCron(deps, { task: TASK, closed: 'skip' }, counts, (id) =>
+    visitWorkspace(deps, counts, id),
+  );
 }

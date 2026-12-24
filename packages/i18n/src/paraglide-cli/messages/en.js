@@ -21,6 +21,21 @@
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
 /** @typedef {{}} Db_Url_PasswordInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_AfterInputs */
+/** @typedef {{}} Deletions_BackInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
+/** @typedef {{}} Deletions_ClosedInputs */
+/** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
+/** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
+/** @typedef {{ file: NonNullable<unknown> }} Deletions_Log_IncompleteInputs */
+/** @typedef {{}} Deletions_ModeInputs */
+/** @typedef {{}} Deletions_NoneInputs */
+/** @typedef {{}} Deletions_ReceiptsInputs */
+/** @typedef {{}} Deletions_RepeatInputs */
+/** @typedef {{}} Deletions_Since_InvalidInputs */
+/** @typedef {{}} Deletions_UnconfirmedInputs */
+/** @typedef {{}} Deletions_UndoneInputs */
 /** @typedef {{}} Email_InvalidInputs */
 /** @typedef {{}} Expected_One_ArchiveInputs */
 /** @typedef {{}} Expected_One_EmailInputs */
@@ -54,6 +69,7 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{ file: NonNullable<unknown>, date: NonNullable<unknown> }} Restore_DeletionsInputs */
 /** @typedef {{}} Restored_No_StateInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
@@ -80,7 +96,18 @@
 /** @typedef {{}} Usage_TitleInputs */
 /** @typedef {{}} User_Email_TakenInputs */
 /** @typedef {{}} User_Not_FoundInputs */
+/** @typedef {{ name: NonNullable<unknown>, date: NonNullable<unknown>, id: NonNullable<unknown> }} Workspace_Delete_DoneInputs */
+/** @typedef {{ name: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Workspace_Delete_PlanInputs */
+/** @typedef {{}} Workspace_Export_RunningInputs */
+/** @typedef {{ prefix: NonNullable<unknown> }} Workspace_Id_InvalidInputs */
+/** @typedef {{}} Workspace_ModeInputs */
+/** @typedef {{}} Workspace_No_OwnerInputs */
+/** @typedef {{}} Workspace_Not_ClosedInputs */
+/** @typedef {{}} Workspace_Not_OpenInputs */
 /** @typedef {{}} Workspace_Slug_TakenInputs */
+/** @typedef {{ name: NonNullable<unknown>, posts: NonNullable<unknown>, evergreen: NonNullable<unknown> }} Workspace_Undo_DoneInputs */
+/** @typedef {{ name: NonNullable<unknown>, id: NonNullable<unknown> }} Workspace_Undo_PlanInputs */
+/** @typedef {{}} Workspace_Undo_Too_LateInputs */
 /** @typedef {{}} Wrong_Argument_CountInputs */
 import * as __paraglideRegistry from "../registry.js"
 
@@ -171,6 +198,66 @@ export const db_url_invalid = /** @type {(inputs: Db_Url_InvalidInputs) => Local
 
 export const db_url_password = /** @type {(inputs: Db_Url_PasswordInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`the database URL has a malformed password`)
+};
+
+export const deletions_after = /** @type {(inputs: Deletions_AfterInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id}, deleted after ${i?.date}`)
+};
+
+export const deletions_back = /** @type {(inputs: Deletions_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open, but the deletion log says otherwise:`)
+};
+
+export const deletions_back_deleted = /** @type {(inputs: Deletions_Back_DeletedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id}, deleted on ${i?.date}`)
+};
+
+export const deletions_back_requested = /** @type {(inputs: Deletions_Back_RequestedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id}, deletion requested on ${i?.date}`)
+};
+
+export const deletions_closed = /** @type {(inputs: Deletions_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Closed, not deleted yet:`)
+};
+
+export const deletions_file_unreadable = /** @type {(inputs: Deletions_File_UnreadableInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`cannot read ${i?.path}`)
+};
+
+export const deletions_line_unreadable = /** @type {(inputs: Deletions_Line_UnreadableInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.path}: line ${i?.line} cannot be read`)
+};
+
+export const deletions_log_incomplete = /** @type {(inputs: Deletions_Log_IncompleteInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`The deletion log on this server does not go back to the first deletion. Earlier ones may stand only in the copy next to the backups: add --file <backup dir>/${i?.file}`)
+};
+
+export const deletions_mode = /** @type {(inputs: Deletions_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`expected \`deletions list\``)
+};
+
+export const deletions_none = /** @type {(inputs: Deletions_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`none`)
+};
+
+export const deletions_receipts = /** @type {(inputs: Deletions_ReceiptsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Deleted for good:`)
+};
+
+export const deletions_repeat = /** @type {(inputs: Deletions_RepeatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To repeat them after a restore, run these in this order. Each one says what it would do until you add --yes:`)
+};
+
+export const deletions_since_invalid = /** @type {(inputs: Deletions_Since_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`--since must be a date like 2026-12-31`)
+};
+
+export const deletions_unconfirmed = /** @type {(inputs: Deletions_UnconfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`unconfirmed, check first`)
+};
+
+export const deletions_undone = /** @type {(inputs: Deletions_UndoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`undone in the log`)
 };
 
 export const email_invalid = /** @type {(inputs: Email_InvalidInputs) => LocalizedString} */ () => {
@@ -313,6 +400,10 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 	return /** @type {LocalizedString} */ (`only bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com or youtube can be registered`)
 };
 
+export const restore_deletions = /** @type {(inputs: Restore_DeletionsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`what was deleted after the backup is back. Run \`kronaut deletions list\` after \`kronaut migrate\` and before \`kronaut release\`, and add --file <backup dir>/${i?.file} if the data volume is new. A deletion that was undone after the backup can be undone again until ${i?.date}, also while publishing is paused`)
+};
+
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`the restored database has no instance state`)
 };
@@ -417,8 +508,52 @@ export const user_not_found = /** @type {(inputs: User_Not_FoundInputs) => Local
 	return /** @type {LocalizedString} */ (`no active user has this email`)
 };
 
+export const workspace_delete_done = /** @type {(inputs: Workspace_Delete_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`the workspace "${i?.name}" is closed and will be deleted for good after ${i?.date}. Until then: kronaut workspace undo-deletion ${i?.id} --yes`)
+};
+
+export const workspace_delete_plan = /** @type {(inputs: Workspace_Delete_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`this would close the workspace "${i?.name}" (${i?.id}) now and delete it for good after ${i?.date}. Add --yes to do it.`)
+};
+
+export const workspace_export_running = /** @type {(inputs: Workspace_Export_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`an export of this workspace is still being made; try again when it is done`)
+};
+
+export const workspace_id_invalid = /** @type {(inputs: Workspace_Id_InvalidInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`the workspace id must be a UUID or start with ${i?.prefix}`)
+};
+
+export const workspace_mode = /** @type {(inputs: Workspace_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`expected \`workspace delete\` or \`workspace undo-deletion\``)
+};
+
+export const workspace_no_owner = /** @type {(inputs: Workspace_No_OwnerInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`this workspace has no owner, so it cannot be opened again`)
+};
+
+export const workspace_not_closed = /** @type {(inputs: Workspace_Not_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`no closed workspace has this id`)
+};
+
+export const workspace_not_open = /** @type {(inputs: Workspace_Not_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`no open workspace has this id`)
+};
+
 export const workspace_slug_taken = /** @type {(inputs: Workspace_Slug_TakenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`a workspace with this slug already exists; pass another --slug`)
+};
+
+export const workspace_undo_done = /** @type {(inputs: Workspace_Undo_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`the workspace "${i?.name}" is open again. Canceled posts: ${i?.posts}, of these evergreen: ${i?.evergreen}. Feeds stay paused.`)
+};
+
+export const workspace_undo_plan = /** @type {(inputs: Workspace_Undo_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`this would open the workspace "${i?.name}" (${i?.id}) again. Posts that were scheduled stay canceled, and feeds stay paused. Add --yes to do it.`)
+};
+
+export const workspace_undo_too_late = /** @type {(inputs: Workspace_Undo_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`the 7 days to undo this deletion are over`)
 };
 
 export const wrong_argument_count = /** @type {(inputs: Wrong_Argument_CountInputs) => LocalizedString} */ () => {

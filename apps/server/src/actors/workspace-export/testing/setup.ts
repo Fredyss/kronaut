@@ -20,6 +20,7 @@ import {
   randomGrantToken,
   requestAs,
 } from '../../../base/http/testing.ts';
+import { type DeletionLog, deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import { type ExportFiles, exportFilesIn } from '../files.ts';
 import type { ExportDeps } from '../run.ts';
@@ -41,12 +42,18 @@ export interface ExportsDb {
   readonly store: MediaStore;
   readonly files: ExportFiles;
   readonly deps: ExportDeps;
+  readonly deletionLog: DeletionLog;
   readonly logged: string[];
   clock: Temporal.Instant | null;
   tenant(label: string): Promise<Tenant>;
   member(tenant: Tenant, label: string, role: Role): Promise<Auth>;
   grant(tenant: Tenant, scopes: readonly string[]): Promise<Auth>;
-  call(auth: Auth, method: 'GET' | 'POST' | 'DELETE', path: string): Promise<Response>;
+  call(
+    auth: Auth,
+    method: 'GET' | 'POST' | 'DELETE',
+    path: string,
+    body?: unknown,
+  ): Promise<Response>;
   pathOf(tenant: Tenant, ref?: ExportRef): string;
   request(tenant: Tenant): Promise<ExportRef>;
   row(ref: ExportRef): Promise<Record<string, unknown> | undefined>;
@@ -69,10 +76,12 @@ export async function startExports(urls: {
   await files.prepare();
   const logged: string[] = [];
   const logger = pino({ level: 'info' }, { write: (line: string) => logged.push(line) });
+  const deletionLog = deletionLogIn(root, logger);
   const instance = createTestInstance({
     db,
     store,
     exportFiles: files,
+    deletionLog,
     logger,
     clock: () => started.clock ?? Temporal.Now.instant(),
   });
@@ -86,6 +95,7 @@ export async function startExports(urls: {
     store,
     files,
     deps: { db, store, files, logger, now: () => Temporal.Now.instant() },
+    deletionLog,
     logged,
     clock: null,
     async tenant(label) {
@@ -107,8 +117,8 @@ export async function startExports(urls: {
       );
       return { bearer: token };
     },
-    call(auth, method, path) {
-      return requestAs(instance.app, auth, { method, url: `${BASE}${path}` });
+    call(auth, method, path, body) {
+      return requestAs(instance.app, auth, { method, url: `${BASE}${path}`, body });
     },
     pathOf({ workspaceId }, ref) {
       const path = `/v1/workspaces/${encodePublicId('workspace', workspaceId)}/exports`;

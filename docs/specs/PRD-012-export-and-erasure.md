@@ -330,7 +330,7 @@ The exact lists of TEN-04 to TEN-07 in `packages/db/test/privileges.sql` change 
 | `DELETE /v1/workspaces/:workspaceId/exports/:exportId` | `workspace:export` | 204; 409 while it is being made |
 | `POST /v1/workspaces/:workspaceId/deletion` | `workspace:delete` | `{name}` → `{deleteAfter}`; 422 for a wrong name; 409 while an export is being made |
 | `GET /v1/me` | `self` | plus `closedWorkspaces: [{id, name, deleteAfter}]`, for owners |
-| `POST /v1/me/closed-workspaces/:closedWorkspaceId/undo-deletion` | `self` | 204; 404 unless they own it; 409 after 7 days |
+| `POST /v1/me/closed-workspaces/:closedWorkspaceId/undo-deletion` | `self` | `{canceledPosts, evergreenPosts}`, which the page shows; 404 unless they own it; 409 after 7 days |
 | `GET /v1/me/erasure` | `self` | what erasing would do, and which workspaces block it |
 | `POST /v1/me/erasure` | `self` | `{email}` → 204 and the session cookie cleared; 422 for a wrong address; 409 as the only owner |
 | `GET /v1/workspaces/:workspaceId/review-links/:reviewLinkId/erase-reviewer` | `settings:write` | the links to that address and the scheduled posts that rest on an approval through them |

@@ -13,6 +13,7 @@ import { exportFilesIn } from '../../actors/workspace-export/files.ts';
 import { apiRoutes } from '../../api-routes.ts';
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
+import { deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
 import { createProviderRegistry } from '../providers/providers.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps, routeRegistry } from './pipeline/kernel.ts';
 import { type BoundRoute, bindRoute } from './request.ts';
@@ -66,6 +67,7 @@ const routes: BoundRoute[] = [
     cronTasks: [],
     staging: createStaging('/nonexistent'),
     exportFiles: exportFilesIn('/nonexistent'),
+    deletionLog: deletionLogIn('/nonexistent', deps.logger),
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
     providers: createProviderRegistry([], []),
   }),

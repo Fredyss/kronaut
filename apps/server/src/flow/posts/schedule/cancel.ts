@@ -1,12 +1,9 @@
 import { defineRoute } from '@kronaut/contract';
 import { canTransition, DESTINATION_STATES } from '@kronaut/core';
-import type { TenantDb } from '@kronaut/db';
-import { sql } from 'kysely';
 import * as z from 'zod';
 import {
   bumpPost,
   checkVersion,
-  type LockedDestination,
   lockCurrent,
   lockDestinations,
 } from '../../../access/post-access/locks.ts';
@@ -14,8 +11,8 @@ import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { ExpectedVersion, PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { cancelLocked, requestStop } from '../../../steps/publish/cancel.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
-import { cancelLocked } from './cancel-locked.ts';
 
 // unconfirmed may already be live, and a canceled row with no standing binding can go back to draft
 // without a duplicate check.
@@ -42,25 +39,6 @@ const postCancelRoute = defineRoute({
   tags: ['posts'],
 });
 
-async function requestStop(
-  trx: TenantDb,
-  workspaceId: string,
-  stopping: readonly LockedDestination[],
-): Promise<void> {
-  if (stopping.length > 0) {
-    await trx
-      .updateTable('post_destinations')
-      .set({ cancel_requested_at: sql<Date>`now()` })
-      .where('workspace_id', '=', workspaceId)
-      .where(
-        'id',
-        'in',
-        stopping.map((row) => row.id),
-      )
-      .execute();
-  }
-}
-
 export function cancelRoutes(): BoundRoute[] {
   return [
     bindRoute(postCancelRoute, async ({ params, body }, ctx) => {
@@ -80,7 +58,11 @@ export function cancelRoutes(): BoundRoute[] {
           throw new HttpError('conflict', 'The post has nothing left to cancel.');
         }
         await bumpPost(trx, workspaceId, postId);
-        await requestStop(trx, workspaceId, stopping);
+        await requestStop(
+          trx,
+          workspaceId,
+          stopping.map((row) => row.id),
+        );
         if (canceled.length === 0) return await readPost(trx, workspaceId, postId, ctx.principal);
 
         await cancelLocked(

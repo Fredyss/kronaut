@@ -69,6 +69,7 @@ function show(items: WorkspaceExport[], role = 'owner'): Server {
       return Response.json({
         user: { id: 'usr_1', displayName: 'Ada', email: null, locale: 'en' },
         workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
+        closedWorkspaces: [],
       });
     }
     if (path === '/v1/auth/reauthenticate') {

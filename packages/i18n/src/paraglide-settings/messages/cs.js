@@ -34,8 +34,35 @@
 /** @typedef {{}} Settings_Brand_Uses_WorkspaceInputs */
 /** @typedef {{}} Settings_Brands_EmptyInputs */
 /** @typedef {{}} Settings_Brands_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_CanceledInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_EvergreenInputs */
+/** @typedef {{}} Settings_Closed_KeepInputs */
+/** @typedef {{}} Settings_Closed_Not_FoundInputs */
+/** @typedef {{}} Settings_Closed_PasswordInputs */
+/** @typedef {{}} Settings_Closed_TitleInputs */
+/** @typedef {{}} Settings_Closed_Too_LateInputs */
+/** @typedef {{}} Settings_Closed_UndoInputs */
+/** @typedef {{}} Settings_Closed_Undo_BodyInputs */
+/** @typedef {{}} Settings_Closed_Undo_ConfirmInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_Undo_TitleInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_UndoneInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Closed_UntilInputs */
 /** @typedef {{}} Settings_ConflictInputs */
 /** @typedef {{}} Settings_DefaultsInputs */
+/** @typedef {{}} Settings_Delete_DaysInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Delete_DialogInputs */
+/** @typedef {{ name: NonNullable<unknown>, when: NonNullable<unknown> }} Settings_Delete_DoneInputs */
+/** @typedef {{}} Settings_Delete_ExportInputs */
+/** @typedef {{}} Settings_Delete_ExportingInputs */
+/** @typedef {{}} Settings_Delete_GoneInputs */
+/** @typedef {{}} Settings_Delete_IntroInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Delete_NameInputs */
+/** @typedef {{}} Settings_Delete_NowInputs */
+/** @typedef {{}} Settings_Delete_OpenInputs */
+/** @typedef {{}} Settings_Delete_PasswordInputs */
+/** @typedef {{}} Settings_Delete_PostsInputs */
+/** @typedef {{}} Settings_Delete_TitleInputs */
+/** @typedef {{}} Settings_Delete_Wrong_NameInputs */
 /** @typedef {{}} Settings_Display_NameInputs */
 /** @typedef {{}} Settings_Email_ApprovalsInputs */
 /** @typedef {{}} Settings_Email_Approvals_HintInputs */
@@ -493,12 +520,128 @@ export const settings_brands_title = /** @type {(inputs: Settings_Brands_TitleIn
 	return /** @type {LocalizedString} */ (`Výjimky pro značky`)
 };
 
+export const settings_closed_canceled = /** @type {(inputs: Settings_Closed_CanceledInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Zrušil se ${i?.count} příspěvek. Můžete ho vrátit mezi koncepty a znovu naplánovat.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Zrušily se ${i?.count} příspěvky. Můžete je vrátit mezi koncepty a znovu naplánovat.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Zrušilo se ${i?.count} příspěvku. Můžete je vrátit mezi koncepty a znovu naplánovat.`);
+	return /** @type {LocalizedString} */ (`Zrušilo se ${i?.count} příspěvků. Můžete je vrátit mezi koncepty a znovu naplánovat.`)
+};
+
+export const settings_closed_evergreen = /** @type {(inputs: Settings_Closed_EvergreenInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("cs", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasový. Na daném kanálu se nezopakuje, dokud nebude zpátky mezi koncepty.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Z toho ${i?.count} jsou nadčasové. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasových. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.`);
+	return /** @type {LocalizedString} */ (`Z toho ${i?.count} je nadčasových. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.`)
+};
+
+export const settings_closed_keep = /** @type {(inputs: Settings_Closed_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nechat zavřený`)
+};
+
+export const settings_closed_not_found = /** @type {(inputs: Settings_Closed_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento prostor odsud znovu otevřít nejde.`)
+};
+
+export const settings_closed_password = /** @type {(inputs: Settings_Closed_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`K opětovnému otevření prostoru je potřeba zadat heslo.`)
+};
+
+export const settings_closed_title = /** @type {(inputs: Settings_Closed_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zavřené pracovní prostory`)
+};
+
+export const settings_closed_too_late = /** @type {(inputs: Settings_Closed_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uplynulo 7 dní, tento prostor už znovu otevřít nejde.`)
+};
+
+export const settings_closed_undo = /** @type {(inputs: Settings_Closed_UndoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zrušit smazání`)
+};
+
+export const settings_closed_undo_body = /** @type {(inputs: Settings_Closed_Undo_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Členové, API klíče a odkazy k posouzení budou zase fungovat. Příspěvky, které byly naplánované, zůstanou zrušené a zdroje RSS pozastavené, dokud je neobnovíte.`)
+};
+
+export const settings_closed_undo_confirm = /** @type {(inputs: Settings_Closed_Undo_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Znovu otevřít`)
+};
+
+export const settings_closed_undo_title = /** @type {(inputs: Settings_Closed_Undo_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Znovu otevřít ${i?.name}?`)
+};
+
+export const settings_closed_undone = /** @type {(inputs: Settings_Closed_UndoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Prostor ${i?.name} je znovu otevřený.`)
+};
+
+export const settings_closed_until = /** @type {(inputs: Settings_Closed_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Smaže se po ${i?.when}`)
+};
+
 export const settings_conflict = /** @type {(inputs: Settings_ConflictInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nastavení mezitím změnil někdo jiný. Zobrazuje se nejnovější verze.`)
 };
 
 export const settings_defaults = /** @type {(inputs: Settings_DefaultsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Zatím není nic uloženo: zobrazují se výchozí hodnoty.`)
+};
+
+export const settings_delete_days = /** @type {(inputs: Settings_Delete_DaysInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kterýkoli vlastník může smazání 7 dní zrušit v nastavení svého účtu. Každý vlastník dostane e-mail, pokud ho tento server umí poslat.`)
+};
+
+export const settings_delete_dialog = /** @type {(inputs: Settings_Delete_DialogInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Smazat ${i?.name}?`)
+};
+
+export const settings_delete_done = /** @type {(inputs: Settings_Delete_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Prostor ${i?.name} je zavřený. Smaže se po ${i?.when}.`)
+};
+
+export const settings_delete_export = /** @type {(inputs: Settings_Delete_ExportInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Chcete si nechat kopii? Nejdřív vytvořte export.`)
+};
+
+export const settings_delete_exporting = /** @type {(inputs: Settings_Delete_ExportingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Export se ještě připravuje. Počkejte, až bude hotový, a potom prostor smažte.`)
+};
+
+export const settings_delete_gone = /** @type {(inputs: Settings_Delete_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Potom se příspěvky, média, statistiky, kanály i záznam auditu trvale smažou. V zálohách serveru zůstanou, dokud je nenahradí novější.`)
+};
+
+export const settings_delete_intro = /** @type {(inputs: Settings_Delete_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Prostor už nikdo neotevře a nic dalšího se z něj nezveřejní. Na zrušení smazání máte 7 dní.`)
+};
+
+export const settings_delete_name = /** @type {(inputs: Settings_Delete_NameInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Pro potvrzení napište název prostoru: ${i?.name}`)
+};
+
+export const settings_delete_now = /** @type {(inputs: Settings_Delete_NowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nikdo se už dovnitř nedostane: ani členové, API klíče, agenti nebo odkazy k posouzení.`)
+};
+
+export const settings_delete_open = /** @type {(inputs: Settings_Delete_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Smazat prostor`)
+};
+
+export const settings_delete_password = /** @type {(inputs: Settings_Delete_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ke smazání pracovního prostoru je potřeba zadat heslo.`)
+};
+
+export const settings_delete_posts = /** @type {(inputs: Settings_Delete_PostsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Naplánované příspěvky se zruší. Příspěvek, který se právě odesílá, se ještě může zveřejnit. Příspěvky, které už na sítích jsou, tam zůstanou.`)
+};
+
+export const settings_delete_title = /** @type {(inputs: Settings_Delete_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Smazání pracovního prostoru`)
+};
+
+export const settings_delete_wrong_name = /** @type {(inputs: Settings_Delete_Wrong_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Takhle se tento prostor nejmenuje.`)
 };
 
 export const settings_display_name = /** @type {(inputs: Settings_Display_NameInputs) => LocalizedString} */ () => {
@@ -1695,7 +1838,7 @@ export const settings_workspace_data_gone = /** @type {(inputs: Settings_Workspa
 };
 
 export const settings_workspace_data_intro = /** @type {(inputs: Settings_Workspace_Data_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Stáhněte si kopii všeho, co je v tomto pracovním prostoru.`)
+	return /** @type {LocalizedString} */ (`Stáhněte si kopii všeho, co je v tomto pracovním prostoru, nebo ho smažte.`)
 };
 
 export const settings_workspace_data_keep = /** @type {(inputs: Settings_Workspace_Data_KeepInputs) => LocalizedString} */ () => {

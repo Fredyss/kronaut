@@ -45,5 +45,10 @@
   "export_ready_unexpected": "Tento e-mail dostáva každý vlastník. Ak neviete, kto o export požiadal, otvorte túto stránku: uvidíte tam jeho meno a súbor môžete odstrániť.",
   "export_gone_subject": "Vznikol export priestoru {workspace}",
   "export_gone_body": "Vlastník vytvoril kópiu údajov a médií pracovného priestoru {workspace}. Súbor je už odstránený, predtým si ho však mohol niekto stiahnuť.",
-  "export_gone_unexpected": "Tento e-mail dostáva každý vlastník. Ak neviete, kto o export požiadal, pozrite si to tu: {url}"
+  "export_gone_unexpected": "Tento e-mail dostáva každý vlastník. Ak neviete, kto o export požiadal, pozrite si to tu: {url}",
+  "deletion_requested_subject": "Priestor {workspace} bude odstránený",
+  "deletion_requested_body": "Vlastník požiadal o odstránenie pracovného priestoru {workspace}. Kronaut ho po {date} natrvalo odstráni aj s príspevkami, médiami, kanálmi a členmi.",
+  "deletion_requested_closed": "Dovtedy je priestor zatvorený: nikto ho neotvorí a nič ďalšie sa z neho nezverejní. Príspevky, ktoré už sú na sieťach, tam zostanú.",
+  "deletion_requested_undo": "Do tohto času môže odstránenie zrušiť ktorýkoľvek vlastník. Prihláste sa a zvoľte „Zrušiť odstránenie“: {url}",
+  "deletion_requested_unexpected": "Tento e-mail dostáva každý vlastník a je posledný, ktorý o tomto priestore pošleme."
 }

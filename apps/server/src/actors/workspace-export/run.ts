@@ -4,7 +4,7 @@ import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
-import { enqueueWorkspaceNotice } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueWorkspaceNotice } from '../../infrastructure/jobs/workspace-jobs.ts';
 import { createArchive } from './archive.ts';
 import { type ContentDeps, mediaBytes, writeContent } from './content.ts';
 import type { ExportFiles } from './files.ts';

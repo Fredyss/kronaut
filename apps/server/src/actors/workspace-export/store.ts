@@ -5,7 +5,8 @@ import { writeResourceAudit } from '../../access/audit/write.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { iso } from '../../base/http/time.ts';
-import { enqueueWorkspaceExport } from '../../infrastructure/jobs/jobs.ts';
+import { lockOpen } from '../../base/workspaces/open.ts';
+import { enqueueWorkspaceExport } from '../../infrastructure/jobs/workspace-jobs.ts';
 import { takeWindowQuota } from '../../infrastructure/quota/window-quota.ts';
 import type { ExportFiles } from './files.ts';
 
@@ -82,6 +83,9 @@ export async function requestExport(
   workspaceId: string,
   userId: string,
 ) {
+  if (!(await lockOpen(trx, workspaceId))) {
+    throw new HttpError('not_found', 'Workspace not found.');
+  }
   const row = await trx
     .insertInto('workspace_exports')
     .values({ workspace_id: workspaceId, requested_by_user_id: userId })

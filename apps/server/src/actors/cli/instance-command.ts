@@ -1,8 +1,10 @@
 import { createDatabase, migrate } from '@kronaut/db';
+import { Temporal } from 'temporal-polyfill';
 import { parseUuid, requireEnv } from '../../base/config/config.ts';
 import { installJobQueue, jobLogger } from '../../infrastructure/jobs/job-queue.ts';
 import { logger, noArgs, stderrLogger, withDatabase } from './context.ts';
 import { release, restoreComplete } from './instance.ts';
+import { undoReminder } from './reminder.ts';
 
 export async function migrateCommand(args: readonly string[]): Promise<void> {
   noArgs(args);
@@ -19,10 +21,12 @@ export async function migrateCommand(args: readonly string[]): Promise<void> {
 
 export async function restoreCompleteCommand(args: readonly string[]): Promise<void> {
   noArgs(args);
+  const started = Temporal.Now.instant();
   const epoch = await withDatabase('KRONAUT_OPERATOR_DATABASE_URL', (db) =>
     restoreComplete({ db, logger: stderrLogger }),
   );
   process.stdout.write(`${epoch}\n`);
+  process.stderr.write(`${undoReminder(started)}\n`);
 }
 
 export async function releaseCommand(args: readonly string[]): Promise<void> {

@@ -39,6 +39,7 @@ export const NEVER_GRANTABLE_ACTIONS = [
   'instance:read',
   'provider_apps:manage',
   'workspace:export',
+  'workspace:delete',
 ] as const;
 
 export const WORKSPACE_ACTIONS = [...GRANTABLE_SCOPES, ...NEVER_GRANTABLE_ACTIONS] as const;

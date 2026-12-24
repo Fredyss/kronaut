@@ -32,6 +32,20 @@ export async function readUserWorkspaces(trx: TenantDb, userId: string) {
   return result.rows;
 }
 
+interface ClosedRow {
+  workspace_id: string;
+  name: string;
+  deletion_requested_at: Date;
+}
+
+export async function readClosedWorkspaces(trx: TenantDb, userId: string) {
+  const result = await sql<ClosedRow>`
+    select * from auth_user_closed_workspaces(${userId})
+     order by deletion_requested_at, workspace_id
+  `.execute(trx);
+  return result.rows;
+}
+
 export function readPasswordHash(trx: TenantDb, userId: string) {
   return trx
     .selectFrom('users')

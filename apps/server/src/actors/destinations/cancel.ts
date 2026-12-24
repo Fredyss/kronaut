@@ -5,7 +5,7 @@ import { HttpError } from '../../base/http/errors.ts';
 import { ExpectedVersion } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
-import { cancelLocked } from '../../flow/posts/schedule/cancel-locked.ts';
+import { cancelLocked } from '../../steps/publish/cancel.ts';
 import { DestinationParams, fromOf, lockMove, lockTarget, movableTo } from './locked.ts';
 
 const CANCELABLE = movableTo('canceled');

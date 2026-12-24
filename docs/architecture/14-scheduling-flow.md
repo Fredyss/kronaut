@@ -20,15 +20,15 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 
 | Tier | Tier folder | Features | Owns |
 |---|---|---|---|
-| 1. Actors | `actors/` | `series`, `evergreen`, `post-import`, `rss-feeds`, `destinations`, `media`, `meta`, `mcp`, `cli`, `system`, `standing-approvals`, `onboarding`, `workspace-export` | Whatever drives or reads posts from outside the editing flow, including RSS autopost, the MCP tools, standing approvals, the first-run progress read and the workspace export |
-| 2. Flow | `flow/` | `posts` | Drafts, edits, freeze, scheduling, opening an approval request, starting a series |
+| 1. Actors | `actors/` | `series`, `evergreen`, `post-import`, `rss-feeds`, `destinations`, `media`, `meta`, `mcp`, `cli`, `system`, `standing-approvals`, `onboarding`, `workspace-export`, `workspace-deletion` | Whatever drives or reads posts from outside the editing flow, including RSS autopost, the MCP tools, standing approvals, the first-run progress read, the workspace export and the routes and jobs that delete a workspace |
+| 2. Flow | `flow/` | `posts`, `workspace-deletion` | Drafts, edits, freeze, scheduling, opening an approval request, starting a series; closing a workspace, the undo, stopping its posts and the final delete |
 | 3. Steps | `steps/` | `approvals`, `queue`, `tags`, `brands`, `groups`, `saved-texts`, `publish` | One step each: decisions and bindings, free slots, labels, brands, account groups, reusable text, the destination state machine and worker |
 | 4. Records | `records/` | `analytics`, `notifications`, `media-imports`, `short-links`, `frozen-content` | What the steps record, the link imports that media and RSS autopost start, the short links the publish worker swaps in, and the frozen content with its proof (the content hash and its version) that the freeze, approvals and the claim compare |
 | 5. Policy | `policy/` | `approval-policy` | The approval rules that scheduling, decisions, the claim and notifications read, and in `scheduling-permission/` the scheduling permission: one check before the freeze, one after it, and the claim's two checks |
 | 6. Access | `access/` | `post-access`, `audit`, `channels` | Locks, versions, scope units, list reads, audit rows, channel lookups |
 | 7. Identity and events | `identity/` | `auth`, `webhooks` | Sessions and webhook events |
-| 8. Infrastructure | `infrastructure/` | `jobs`, `credentials`, `quota`, `review-link` | Job queue and locks, cron task names, credential storage, rate windows, whether a review link is usable now and the link-then-session lock order |
-| Base | `base/` | `http`, `config`, `crypto`, `providers`, plus `@kronaut/core` | Request helpers, configuration, purpose keys and token hashing, the provider registry, pure domain and time |
+| 8. Infrastructure | `infrastructure/` | `jobs`, `credentials`, `quota`, `review-link`, `deletion-log` | Job queue and locks, cron task names, the walk through every workspace, the deletion log, credential storage, rate windows, whether a review link is usable now and the link-then-session lock order |
+| Base | `base/` | `http`, `config`, `crypto`, `providers`, `workspaces`, plus `@kronaut/core` | Request helpers, configuration, purpose keys and token hashing, the provider registry, whether a workspace is open and its lock, pure domain and time |
 
 `http` is base only: every tier imports its helpers, and it imports no feature. `api-routes.ts`, which mounts the features, sits in the `src` root, and auth's sign-in step (`identity/auth/authenticate.ts`, `identity/auth/session-guard.ts`) is passed in by the wiring through `HttpDeps`. The loop check keeps each `src` root file as its own node, so a loop through one of them fails too.
 
@@ -40,6 +40,8 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 - **It changes who may schedule or publish** (a new approval source, such as a standing approval for an agent or a review link): `policy/approval-policy/scheduling-permission/`. Every scheduling flow and the claim read its verdicts, so a new source is one change there.
 - **Scheduling consults it** (a new rule on times or content): a module in tier 3 or 5 with no import of `posts`, which `flow/posts/schedule/` calls.
 - **It reshapes a draft** (signatures, templates): `flow/posts/draft/`, or its own folder below `posts` if it needs its own routes and tables.
+- **It goes through every workspace:** `visitWorkspaces` in `infrastructure/jobs/workspace-sweep.ts`. It must say whether it skips or visits a closed one; there is no default.
+- **It acts later, on its own, in a workspace:** `lockOpen` from `base/workspaces/open.ts` comes first in its transaction, and it ends without a change when the workspace is closed.
 - **It reads or locks a post for another feature:** `post-access`.
 
 Every time and approval decision keeps going through `scheduleLocked` or `openApprovalRequest`, so a new entry point inherits freeze, binding and the audit trail. `authorizeSchedule` in `flow/posts/schedule/permission.ts` runs the before-freeze check of the scheduling permission; `scheduleLocked` runs the after-freeze check and turns its verdict into today's errors. An owner acting on its own (a series step, an evergreen copy, an RSS autopost item) goes through `flow/posts/owner/turn.ts`, the only way other features reach `owner-schedule.ts` (`owner.ts` still gives them `ownerActing`, `actAs` and `OwnerLost`):
@@ -54,7 +56,7 @@ Every time and approval decision keeps going through `scheduleLocked` or `openAp
 
 ## What stays
 
-- **Lock order:** the post comes first, then its destinations or approval request. Moving a function doesn't change the order it locks in.
+- **Lock order:** the workspace row, where a run or the deletion takes it, comes before everything. Then the post comes first, then its destinations or approval request. Moving a function doesn't change the order it locks in.
 - **`transition` stays in `publish`.** It writes notifications, and `notifications` reads through `post-access`, so moving it down would rebuild the loop.
 - **`schedulerPrincipal` stays in `publish/principal.ts`,** and `bindingColumns` in `approvals/binding.ts`. The claim binds the scheduler and passes it to the scheduling permission, which re-checks the approval.
 - **`posts` stays one folder with sub-domains.** It reached 30 source files during the moves, over the 25-file limit in [Code structure](13-code-structure.md), so it was split by sub-domain: `draft/`, `read/`, `schedule/` (time, freeze, approval request, series start) and `owner/` (the seam for series and evergreen), with `routes.ts`, `deps.ts` and `testing.ts` left in the root.
@@ -62,7 +64,7 @@ Every time and approval decision keeps going through `scheduleLocked` or `openAp
 ## Rejected
 
 - **A new `scheduling` folder for the flow:** it moves far more files, and `posts` would be left holding little beyond CRUD. A subfolder of `posts` can get there later.
-- **Events or injected callbacks between folders:** a dependency hidden at runtime is harder to follow, and there's no outbox for it ([Stack](01-stack.md)).
+- **Events or injected callbacks between folders:** a dependency hidden at runtime is harder to follow, and there's no outbox for it ([Stack](01-stack.md)). The one exception is `WorkspaceFiles`: the final delete in `flow/workspace-deletion` must remove media and exports, whose files belong to two folders above it, so `cron.ts` passes it one `removeAll(workspaceId)` from each.
 - **Barrels per feature:** a simulation gives a cycle across 129 of 241 server files.
 - **Keeping only the file-level check:** folders would keep mixing rules and flows, so new tools would have no clear home.
 

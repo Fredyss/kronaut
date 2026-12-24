@@ -26,7 +26,8 @@ import {
   requestAs,
   type TestRequest,
 } from '../../../base/http/testing.ts';
-import type { CleanUpDeps } from '../../workspace-export/clean-up.ts';
+import type { CronDeps } from '../../../cron.ts';
+import { deletionLogIn } from '../../../infrastructure/deletion-log/log.ts';
 import { exportFilesIn } from '../../workspace-export/files.ts';
 import { createMediaSigner } from '../access.ts';
 import type { MediaAssetDto } from '../dto.ts';
@@ -92,12 +93,14 @@ export const signer = createMediaSigner({
   clock,
 });
 
-export function idleMediaGc(): MediaGcDeps & Pick<CleanUpDeps, 'exportFiles'> {
+export function idleMediaGc(): MediaGcDeps & Pick<CronDeps, 'exportFiles' | 'deletionLog'> {
+  const logger = pino({ level: 'silent' });
   return {
     staging: createStaging('/nonexistent'),
     store: createLocalStore('/nonexistent'),
     exportFiles: exportFilesIn('/nonexistent'),
-    logger: pino({ level: 'silent' }),
+    deletionLog: deletionLogIn('/nonexistent', logger),
+    logger,
   };
 }
 

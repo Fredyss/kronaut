@@ -4,6 +4,7 @@ import type { Actor, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { HttpError } from '../../base/http/errors.ts';
+import { lockOpen } from '../../base/workspaces/open.ts';
 import { actAs, OwnerLost } from '../../flow/posts/owner/owner.ts';
 import { type JobDeps, sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 import { type StepOutcome, stepSeries } from './step.ts';
@@ -108,6 +109,7 @@ async function advanceWorkspace(run: Run, workspaceId: string): Promise<void> {
   for (;;) {
     const cursor = after;
     const rows = await run.deps.db.withTenant(workspaceId, SYSTEM, async (trx) => {
+      if (!(await lockOpen(trx, workspaceId))) return [];
       const active = await lockActive(trx, workspaceId, cursor);
       for (const row of active) await advanceIsolated(trx, workspaceId, row, run);
       return active;
@@ -130,5 +132,7 @@ export async function advanceSeries(deps: AdvanceDeps): Promise<string> {
     failed: 0,
   };
   const run: Run = { deps, now: deps.now(), counts };
-  return await sweepCron(deps, TASK, counts, (workspaceId) => advanceWorkspace(run, workspaceId));
+  return await sweepCron(deps, { task: TASK, closed: 'skip' }, counts, (workspaceId) =>
+    advanceWorkspace(run, workspaceId),
+  );
 }

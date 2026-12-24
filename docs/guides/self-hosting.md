@@ -326,7 +326,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   ```
 
   It prints the archive path and rotates like the nightly run. `docker compose run --rm cli kronaut export --out /backup/<file>.age` still writes a single archive without rotation.
-- **Copy archives off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from root's cron, since only uid 65532 and root can read them.
+- **Copy archives and `deletions.jsonl` off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from root's cron, since only uid 65532 and root can read them.
 - **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, go to `kronaut/infra/compose` and unpack the copy from step 2:
 
   ```sh
@@ -350,7 +350,13 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
-  The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
+  The instance comes up in restore quarantine. A backup also brings back what was deleted after it was made, so repeat that first:
+
+  ```sh
+  docker compose run --rm cli kronaut deletions list
+  ```
+
+  It names each workspace that is back and prints the commands to run, in order; put `docker compose run --rm cli` in front of each. A command only says what it would do until you add `--yes`. If it says that the deletion log doesn't go back to the first deletion, add `--file /backup/deletions.jsonl`: that copy lies beside the archives, so copy it off the host with them and put it back into `data/backups/` first. Then review the paused posts and run `docker compose run --rm cli kronaut release`.
 - **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts.
 - **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.
@@ -380,6 +386,19 @@ media/<media id>.<ext>     each media file as Kronaut stores it, not the file yo
 - **Members** are in `data/members.json`, with their role, name and email address.
 - **Left out:** passwords, keys, tokens, channel sign-ins, and what the server only needs for its own work.
 - **More than 4 GB:** the zip then uses the ZIP64 format. `unzip` opens it, as do most zip programs of today. The Archive Utility of macOS may not; use `unzip` in the Terminal there.
+
+### Deleting a workspace
+
+An owner deletes a workspace under **Settings → Workspace data → Delete workspace**. It closes at once, its scheduled posts are canceled, and for 7 days an owner can undo it under **Settings → Account**. After that Kronaut deletes its posts, media, statistics, channels and audit log. It does the last step only while publishing isn't paused.
+
+If its owners are gone, do it from the server. The workspace's id is in the address of its API and MCP endpoints, `/v1/workspaces/<id>/…`:
+
+```sh
+docker compose run --rm cli kronaut workspace delete <workspace id>
+docker compose run --rm cli kronaut workspace undo-deletion <workspace id>
+```
+
+Both only say what they would do until you add `--yes`. Backups hold a deleted workspace until they rotate out, about 5 weeks. Before you go back to a Kronaut version without this feature, undo the open deletions or let them finish.
 
 ## 7. Troubleshooting
 

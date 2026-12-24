@@ -6,6 +6,7 @@ import { DEFAULT_SOURCE_URL } from '../../base/config/config.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import { deleteAfter } from '../../base/workspaces/open.ts';
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
 import { recordEvent, requireSession } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
@@ -14,7 +15,12 @@ import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
 import { passwordBinding, RESET_TOKEN_MAX_LENGTH, verifyResetToken } from './reset-token.ts';
 import { readTotpState } from './second-factor/account.ts';
 import { revokeAllSessions, revokeSession, SESSION_COOKIE } from './session.ts';
-import { readPasswordHash, readUserWorkspaces, replacePasswordHash } from './store.ts';
+import {
+  readClosedWorkspaces,
+  readPasswordHash,
+  readUserWorkspaces,
+  replacePasswordHash,
+} from './store.ts';
 
 export const LOGIN_PASSWORD_MAX_LENGTH = 1024;
 
@@ -64,8 +70,13 @@ const meRoute = defineRoute({
     workspaces: z.array(
       z.object({ id: z.string(), name: z.string(), role: z.string(), canApprove: z.boolean() }),
     ),
+    closedWorkspaces: z.array(
+      z.object({ id: z.string(), name: z.string(), deleteAfter: z.iso.datetime() }),
+    ),
   }),
   summary: 'The signed-in user and their workspaces',
+  description:
+    '`closedWorkspaces` are those the user owns that are going to be deleted, with the time until which that can be undone.',
   tags: ['auth'],
 });
 
@@ -119,7 +130,7 @@ function bindPasswordReset(deps: AuthDeps) {
 function bindMe(deps: AuthDeps) {
   return bindRoute(meRoute, async (_input, ctx) => {
     const session = requireSession(ctx);
-    const { user, totp, workspaces } = await deps.db.withActor(
+    const { user, totp, workspaces, closed } = await deps.db.withActor(
       { kind: 'user', id: session.userId },
       async (trx) => {
         const row = await readUser(trx, session.userId);
@@ -127,6 +138,7 @@ function bindMe(deps: AuthDeps) {
           user: row,
           totp: await readTotpState(trx, session.userId),
           workspaces: await readUserWorkspaces(trx, session.userId),
+          closed: await readClosedWorkspaces(trx, session.userId),
         };
       },
     );
@@ -148,6 +160,13 @@ function bindMe(deps: AuthDeps) {
           name: w.name,
           role: w.role,
           canApprove: w.can_approve,
+        })),
+        closedWorkspaces: closed.map((w) => ({
+          id: encodePublicId('workspace', w.workspace_id),
+          name: w.name,
+          deleteAfter: deleteAfter(w.deletion_requested_at).toString({
+            smallestUnit: 'millisecond',
+          }),
         })),
       },
     };

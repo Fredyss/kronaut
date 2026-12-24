@@ -46,6 +46,7 @@ function mount(role: string, put: (count: number) => Response) {
         return Response.json({
           user: { id: 'usr_1', displayName: 'Ada', email: null, locale: 'en' },
           workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
+          closedWorkspaces: [],
         });
       }
       if (path !== PATH) {

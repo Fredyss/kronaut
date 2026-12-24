@@ -8,6 +8,7 @@ import { type GrantEvent, revokeOAuthGrant } from '../grant-audit.ts';
 import { SYSTEM } from '../tokens.ts';
 import { LIVE_FAMILY } from './connected.ts';
 
+const WALK = { task: CRON_TASKS.oauthGrantSweep, closed: 'visit' } as const;
 const REQUEST_ID = 'oauth-grant-sweep';
 
 async function revokeDeadIn(trx: TenantDb, workspaceId: string): Promise<number> {
@@ -69,7 +70,7 @@ export async function revokeDeadGrants(deps: {
   readonly logger: Logger;
 }): Promise<string> {
   const counts = { workspaces: 0, revoked: 0, repeated: 0, failed: 0 };
-  return await sweepCron(deps, CRON_TASKS.oauthGrantSweep, counts, async (workspaceId) => {
+  return await sweepCron(deps, WALK, counts, async (workspaceId) => {
     counts.workspaces++;
     // Ending never waits for the repeat: a failure there must not keep an expired connection (ADR-0101).
     try {

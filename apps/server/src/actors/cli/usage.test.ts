@@ -10,6 +10,9 @@ const EN_USAGE = `usage:
   kronaut migrate
   kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
   kronaut user reset-password <email>
+  kronaut workspace delete <workspace-id> [--yes]
+  kronaut workspace undo-deletion <workspace-id> [--yes]
+  kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>
@@ -38,6 +41,9 @@ const SK_USAGE = `použitie:
   kronaut migrate
   kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
   kronaut user reset-password <email>
+  kronaut workspace delete <workspace-id> [--yes]
+  kronaut workspace undo-deletion <workspace-id> [--yes]
+  kronaut deletions list [--since <date>] [--file <deletions.jsonl>]
   kronaut restore-complete
   kronaut release
   kronaut export --out <file>

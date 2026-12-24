@@ -439,7 +439,7 @@
   "settings_review_links_revoked_toast": "Odkaz pre {who} je zrušený",
   "settings_review_links_ended": "Platnosť skončila {when}",
   "settings_workspace_data_title": "Údaje pracovného priestoru",
-  "settings_workspace_data_intro": "Stiahnite si kópiu všetkého, čo je v tomto pracovnom priestore.",
+  "settings_workspace_data_intro": "Stiahnite si kópiu všetkého, čo je v tomto pracovnom priestore, alebo ho odstráňte.",
   "settings_workspace_data_export": "Export",
   "settings_workspace_data_contents": "Export je jeden súbor zip s príspevkami, kanálmi, schváleniami, komentármi, štatistikami a záznamom auditu tohto pracovného priestoru a s jeho mediálnymi súbormi. Nie sú v ňom heslá, kľúče ani prihlásenia ku kanálom.",
   "settings_workspace_data_personal": "Obsahuje však osobné údaje, napríklad mená a e-mailové adresy členov a recenzentov. Uložte ho na bezpečné miesto.",
@@ -468,5 +468,54 @@
   "settings_workspace_data_too_many": "V tomto priestore dnes vzniklo priveľa exportov. Skúste to znova zajtra.",
   "settings_workspace_data_gone": "Tento export už nie je k dispozícii.",
   "settings_workspace_data_password": "Export obsahuje všetko z pracovného priestoru, preto naň treba zadať heslo.",
-  "settings_workspace_data_owners_only": "Exporty môžu vytvárať a sťahovať iba vlastníci."
+  "settings_workspace_data_owners_only": "Exporty môžu vytvárať a sťahovať iba vlastníci.",
+  "settings_delete_title": "Odstránenie pracovného priestoru",
+  "settings_delete_intro": "Priestor už nikto neotvorí a nič ďalšie sa z neho nezverejní. Na zrušenie odstránenia máte 7 dní.",
+  "settings_delete_open": "Odstrániť priestor",
+  "settings_delete_dialog": "Odstrániť {name}?",
+  "settings_delete_now": "Nikto sa už dnu nedostane: ani členovia, API kľúče, agenti či odkazy na posúdenie.",
+  "settings_delete_posts": "Naplánované príspevky sa zrušia. Príspevok, ktorý sa práve odosiela, sa ešte môže zverejniť. Príspevky, ktoré už sú na sieťach, tam zostanú.",
+  "settings_delete_days": "Ktorýkoľvek vlastník môže odstránenie 7 dní zrušiť v nastaveniach svojho účtu. Každý vlastník dostane e-mail, ak ho tento server vie poslať.",
+  "settings_delete_gone": "Potom sa príspevky, médiá, štatistiky, kanály aj záznam auditu natrvalo odstránia. V zálohách servera zostanú, kým ich nenahradia novšie.",
+  "settings_delete_export": "Chcete si nechať kópiu? Najprv vytvorte export.",
+  "settings_delete_name": "Na potvrdenie napíšte názov priestoru: {name}",
+  "settings_delete_wrong_name": "Takto sa tento priestor nevolá.",
+  "settings_delete_exporting": "Export sa ešte pripravuje. Počkajte, kým bude hotový, a potom priestor odstráňte.",
+  "settings_delete_done": "Priestor {name} je zatvorený. Odstráni sa po {when}.",
+  "settings_delete_password": "Na odstránenie pracovného priestoru treba zadať heslo.",
+  "settings_closed_title": "Zatvorené pracovné priestory",
+  "settings_closed_until": "Odstráni sa po {when}",
+  "settings_closed_undo": "Zrušiť odstránenie",
+  "settings_closed_undo_title": "Znova otvoriť {name}?",
+  "settings_closed_undo_body": "Členovia, API kľúče a odkazy na posúdenie budú opäť fungovať. Príspevky, ktoré boli naplánované, zostanú zrušené a zdroje RSS pozastavené, kým ich neobnovíte.",
+  "settings_closed_undo_confirm": "Znova otvoriť",
+  "settings_closed_password": "Na opätovné otvorenie priestoru treba zadať heslo.",
+  "settings_closed_undone": "Priestor {name} je znova otvorený.",
+  "settings_closed_canceled": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Zrušil sa {count} príspevok. Môžete ho vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=few": "Zrušili sa {count} príspevky. Môžete ich vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=many": "Zrušilo sa {count} príspevku. Môžete ich vrátiť medzi koncepty a znova naplánovať.",
+        "countPlural=*": "Zrušilo sa {count} príspevkov. Môžete ich vrátiť medzi koncepty a znova naplánovať."
+      }
+    }
+  ],
+  "settings_closed_evergreen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Z toho {count} je nadčasový. Na danom kanáli sa nezopakuje, kým nebude späť medzi konceptmi.",
+        "countPlural=few": "Z toho {count} sú nadčasové. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.",
+        "countPlural=many": "Z toho {count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi.",
+        "countPlural=*": "Z toho {count} je nadčasových. Na daných kanáloch sa nezopakujú, kým nebudú späť medzi konceptmi."
+      }
+    }
+  ],
+  "settings_closed_too_late": "Uplynulo 7 dní, tento priestor sa už nedá znova otvoriť.",
+  "settings_closed_not_found": "Tento priestor sa odtiaľto nedá znova otvoriť.",
+  "settings_closed_keep": "Nechať zatvorený"
 }

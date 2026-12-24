@@ -12,9 +12,18 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { OPERATOR_SOURCE } from '../../access/audit/write.ts';
+import { createTestUser, provisionTestWorkspace } from '../../base/http/testing.ts';
+import { close, undo } from '../../flow/workspace-deletion/deletion.ts';
+import { DELETIONS_FILE } from '../../infrastructure/deletion-log/lines.ts';
+import { deletionLogIn, type LogHead } from '../../infrastructure/deletion-log/log.ts';
+import { readLog } from '../../infrastructure/deletion-log/read.ts';
+import { registerDeletionLog } from '../../infrastructure/deletion-log/register.ts';
+import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { importArchive } from './backup/import.ts';
 import { type PgLauncher, spawnPgTools } from './backup/pg-tools.ts';
 import { runBackup } from './backup/run.ts';
+import { reviewDeletions } from './deletions.ts';
 import { release, restoreComplete } from './instance.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -78,6 +87,9 @@ const pg = spawnPgTools(dockerLauncher);
 beforeAll(async () => {
   test = await startTestDatabase();
   work = await mkdtemp(join(tmpdir(), 'kronaut-backup-run-'));
+  const owner = createDatabase({ connectionString: test.ownerUrl });
+  await installJobQueue(test.ownerUrl, owner);
+  await owner.destroy();
   await createEmptyDatabase(test.ownerUrl, 'restored');
 });
 
@@ -104,6 +116,10 @@ describe('kronaut backup run', () => {
   it('writes a rotated archive that restores through quarantine to release', async () => {
     const sourceId = randomUUID();
     const app = createDatabase({ connectionString: test.appUrl });
+    const live = deletionLogIn(join(work, 'data'), logger);
+    const copy = join(work, 'backups', DELETIONS_FILE);
+    const deletions = { db: app, log: live };
+    let closed: string;
     try {
       await app.withActor(SYSTEM, (trx) =>
         sql`select instance_fence(${sourceId}::uuid)`.execute(trx),
@@ -113,8 +129,13 @@ describe('kronaut backup run', () => {
           trx,
         ),
       );
-    } finally {
+      const userId = await createTestUser(app, 'closing');
+      closed = await provisionTestWorkspace(app, userId, 'closing');
+      await registerDeletionLog(app, live, logger);
+      await close(deletions, { workspaceId: closed, name: null }, OPERATOR_SOURCE);
+    } catch (err) {
       await app.destroy();
+      throw err;
     }
 
     const dir = join(work, 'backups');
@@ -131,6 +152,7 @@ describe('kronaut backup run', () => {
         migrationUrl: test.ownerUrl,
         recipient: await identityToRecipient(identity),
         mediaDir: join(work, 'no-media'),
+        deletionLog: live.path,
         pg,
         now: NOW,
         logger,
@@ -144,8 +166,16 @@ describe('kronaut backup run', () => {
         ...Array.from({ length: 6 }, (_, i) => `kronaut-202610${17 + i}T033000Z.age`),
         'kronaut-20261023T093000Z.age',
         'notes.txt',
+        DELETIONS_FILE,
       ].sort(),
     );
+    expect((await readLog([copy])).entries).toMatchObject([
+      { kind: 'workspace.deletion_requested', workspaceId: closed, confirmed: true },
+    ]);
+    await undo(deletions, closed, OPERATOR_SOURCE);
+    await app.destroy();
+    const beforeImport = Date.now();
+    const fresh = deletionLogIn(join(work, 'new-data'), logger);
 
     const identityFile = join(work, 'identity.txt');
     await writeFile(identityFile, `${identity}\n`, { mode: 0o600 });
@@ -156,6 +186,7 @@ describe('kronaut backup run', () => {
         keyring: createKeyring(new Map([[1, randomBytes(32)]])),
         pg,
         logger,
+        deletionLog: fresh,
       },
       path,
       identityFile,
@@ -176,7 +207,30 @@ describe('kronaut backup run', () => {
         SYSTEM,
         async (trx) => (await sql<{ email: string }>`select email from users`.execute(trx)).rows,
       );
-      expect(users).toEqual([{ email: 'run@example.test' }]);
+      expect(users.map(({ email }) => email).sort()).toEqual([
+        'closing@example.test',
+        'run@example.test',
+      ]);
+
+      const review = async (paths: readonly string[], head: LogHead | null) =>
+        await reviewDeletions(
+          { operator, app: owner },
+          { ...(await readLog(paths)), live: head },
+          null,
+        );
+      const marked = await fresh.ensure();
+      expect(marked).toMatchObject({ afterImport: true });
+      const alone = await review([fresh.path], marked);
+      expect(alone).toMatchObject({ logIncomplete: true, closed: [{ id: closed, undo: null }] });
+      expect(alone.closed[0]?.deleteAfter.epochMilliseconds).toBeGreaterThanOrEqual(
+        beforeImport - 1000 + 7 * 24 * 60 * 60 * 1000,
+      );
+      const withOldLog = await review([live.path, fresh.path], marked);
+      expect(withOldLog).toMatchObject({
+        logIncomplete: false,
+        closed: [{ id: closed, undo: 'undone' }],
+        back: [],
+      });
 
       expect(await restoreComplete({ db: operator, logger })).toBe(epoch + 1);
       expect(await instanceState(owner)).toMatchObject([

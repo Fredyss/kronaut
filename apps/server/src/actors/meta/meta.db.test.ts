@@ -4,7 +4,7 @@ import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
-import { pino } from 'pino';
+import { type Logger, pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { accessExempt, createHttpApp, deriveHttpKeys } from '../../base/http/pipeline/kernel.ts';
@@ -30,6 +30,7 @@ let db: Database;
 let root: Database;
 let operator: Database;
 let app: Hono;
+let logger: Logger;
 let freshApp: () => Hono;
 const lines: string[] = [];
 const workspaces: string[] = [];
@@ -164,7 +165,7 @@ beforeAll(async () => {
   operator = createDatabase({ connectionString: test.operatorUrl });
   await installJobQueue(test.ownerUrl, root);
   const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
-  const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
+  logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
   const commands = { db: operator, keyring, logger: pino({ level: 'silent' }) };
   const fb = await registerSecretApp(commands, 'facebook', 'fb-client', FB_SECRET);
   const ig = await registerSecretApp(commands, 'instagram', 'ig-client', IG_SECRET);
@@ -314,8 +315,8 @@ describe('meta data deletion', () => {
     const code = await requestDeletion(signed);
     expect(await status(code)).toBe('Kronaut received your request and is deleting your data.');
     const { id } = await requestRow('facebook', 'deletion', signed);
-    expect(await runMetaLifecycle(db, id)).toBe(2);
-    expect(await runMetaLifecycle(db, id)).toBeNull();
+    expect(await runMetaLifecycle({ db, logger }, id)).toBe(2);
+    expect(await runMetaLifecycle({ db, logger }, id)).toBeNull();
     for (const label of ['fbA', 'fbB']) {
       expect(await account(label)).toEqual({
         status: 'disconnected',
@@ -347,7 +348,7 @@ describe('meta data deletion', () => {
         .where('id', '=', id)
         .execute(),
     );
-    expect(await runMetaLifecycle(db, id)).toBe(2);
+    expect(await runMetaLifecycle({ db, logger }, id)).toBe(2);
     expect(await requestRow('facebook', 'deletion', signed)).toMatchObject({ matched: 2 });
     expect(await status(code, 'de-AT, sk;q=0.8, cs;q=0.5')).toBe(
       'Hotovo. Kronaut vymazal údaje z 2 kanálov.',
@@ -362,7 +363,7 @@ describe('meta data deletion', () => {
     const response = await callback('instagram/deauthorize', signed);
     expect(response.status).toBe(204);
     const { id } = await requestRow('instagram', 'deauthorize', signed);
-    expect(await runMetaLifecycle(db, id)).toBe(1);
+    expect(await runMetaLifecycle({ db, logger }, id)).toBe(1);
     expect(await account('ig')).toMatchObject({
       status: 'needs_reauth',
       status_reason: 'auth_revoked',
@@ -385,7 +386,7 @@ describe('meta data deletion', () => {
     const response = await callback('threads/deletion', signed);
     expect(response.status).toBe(200);
     const { id } = await requestRow('threads', 'deletion', signed);
-    expect(await runMetaLifecycle(db, id)).toBe(1);
+    expect(await runMetaLifecycle({ db, logger }, id)).toBe(1);
     expect(await account('th')).toMatchObject({
       status: 'disconnected',
       status_reason: 'data_deletion_requested',
@@ -452,7 +453,7 @@ describe('meta data deletion', () => {
     const signed = sign(payload({ user_id: '404' }), IG_SECRET);
     expect((await callback('instagram/deauthorize', signed)).status).toBe(204);
     const { id } = await requestRow('instagram', 'deauthorize', signed);
-    expect(await runMetaLifecycle(db, id)).toBe(0);
+    expect(await runMetaLifecycle({ db, logger }, id)).toBe(0);
     expect((await requestRow('instagram', 'deauthorize', signed)).completed_at).not.toBeNull();
     const key = `meta:${id}`;
     await root.withActor(CLI, (trx) => sql`select graphile_worker.remove_job(${key})`.execute(trx));

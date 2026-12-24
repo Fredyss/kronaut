@@ -5,13 +5,14 @@ import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import type { ServerConfig } from '../../base/config/config.ts';
 import { bindUserIn } from '../../base/http/caller/principal.ts';
+import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
+import { type SweepDeps, visitWorkspaces } from '../../infrastructure/jobs/workspace-sweep.ts';
 import { buildNotificationEmail } from './email-message.ts';
 import { isMuted } from './groups.ts';
 import { notificationItems } from './list.ts';
 import type { Owner } from './owner.ts';
 
 const EMAIL_BATCH = 100;
-const WORKSPACE_PAGE = 1000;
 // One workspace whose rows keep failing transiently must not hold the whole batch for a day.
 const WORKSPACE_SHARE = 25;
 export const EMAIL_MAX_ATTEMPTS = 8;
@@ -183,27 +184,27 @@ async function pendingIn(db: Database, workspaceId: string, limit: number): Prom
 }
 
 export async function pendingNotifications(
-  db: Database,
+  deps: SweepDeps,
   cap = EMAIL_BATCH,
   perWorkspace = WORKSPACE_SHARE,
-): Promise<SweepRow[]> {
+): Promise<{ readonly rows: SweepRow[]; readonly failed: number }> {
   const rows: SweepRow[] = [];
-  let after: string | null = null;
-  for (;;) {
-    const page = await db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) {
-      rows.push(...(await pendingIn(db, workspaceId, Math.min(perWorkspace, cap - rows.length))));
-      if (rows.length >= cap) return rows;
-    }
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) return rows;
-  }
+  const failed = await visitWorkspaces(
+    deps,
+    { task: CRON_TASKS.notificationEmail, closed: 'skip' },
+    async (workspaceId) => {
+      const limit = Math.min(perWorkspace, cap - rows.length);
+      rows.push(...(await pendingIn(deps.db, workspaceId, limit)));
+      return rows.length >= cap ? 'stop' : undefined;
+    },
+  );
+  return { rows, failed };
 }
 
 export async function emailNotifications(deps: EmailDeps): Promise<string> {
   const counts: Record<Outcome, number> = { sent: 0, rejected: 0, transient: 0, skipped: 0 };
   if (await paused(deps.db)) return JSON.stringify(counts);
-  const rows = await pendingNotifications(deps.db);
+  const { rows, failed } = await pendingNotifications(deps);
   for (const row of rows) {
     try {
       counts[await emailOne(deps, row)]++;
@@ -215,5 +216,6 @@ export async function emailNotifications(deps: EmailDeps): Promise<string> {
       );
     }
   }
+  if (failed > 0) throw new Error(JSON.stringify({ ...counts, failed }));
   return JSON.stringify(counts);
 }

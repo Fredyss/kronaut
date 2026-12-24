@@ -11,6 +11,7 @@ afterEach(cleanup);
 const ME = {
   user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
   workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
+  closedWorkspaces: [],
 };
 
 const SUMMARY_PATH = '/v1/workspaces/ws_1/analytics/summary';

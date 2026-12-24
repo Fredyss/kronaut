@@ -303,5 +303,7 @@ export async function pullAnalytics(deps: PullDeps): Promise<string> {
     failed: 0,
   };
   const run: Run = { deps, observedAt: toDate(deps.now()), counts };
-  return await sweepCron(deps, TASK, counts, (workspaceId) => pullWorkspace(run, workspaceId));
+  return await sweepCron(deps, { task: TASK, closed: 'skip' }, counts, (workspaceId) =>
+    pullWorkspace(run, workspaceId),
+  );
 }

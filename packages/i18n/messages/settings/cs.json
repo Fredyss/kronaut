@@ -439,7 +439,7 @@
   "settings_review_links_revoked_toast": "Odkaz pro {who} je zrušený",
   "settings_review_links_ended": "Platnost skončila {when}",
   "settings_workspace_data_title": "Data pracovního prostoru",
-  "settings_workspace_data_intro": "Stáhněte si kopii všeho, co je v tomto pracovním prostoru.",
+  "settings_workspace_data_intro": "Stáhněte si kopii všeho, co je v tomto pracovním prostoru, nebo ho smažte.",
   "settings_workspace_data_export": "Export",
   "settings_workspace_data_contents": "Export je jeden soubor zip s příspěvky, kanály, schváleními, komentáři, statistikami a záznamem auditu tohoto pracovního prostoru a s jeho mediálními soubory. Nejsou v něm hesla, klíče ani přihlášení ke kanálům.",
   "settings_workspace_data_personal": "Obsahuje ale osobní údaje, například jména a e-mailové adresy členů a recenzentů. Uložte ho na bezpečné místo.",
@@ -468,5 +468,54 @@
   "settings_workspace_data_too_many": "V tomto prostoru dnes vzniklo příliš mnoho exportů. Zkuste to znovu zítra.",
   "settings_workspace_data_gone": "Tento export už není k dispozici.",
   "settings_workspace_data_password": "Export obsahuje všechno z pracovního prostoru, proto je k němu potřeba zadat heslo.",
-  "settings_workspace_data_owners_only": "Exporty mohou vytvářet a stahovat jen vlastníci."
+  "settings_workspace_data_owners_only": "Exporty mohou vytvářet a stahovat jen vlastníci.",
+  "settings_delete_title": "Smazání pracovního prostoru",
+  "settings_delete_intro": "Prostor už nikdo neotevře a nic dalšího se z něj nezveřejní. Na zrušení smazání máte 7 dní.",
+  "settings_delete_open": "Smazat prostor",
+  "settings_delete_dialog": "Smazat {name}?",
+  "settings_delete_now": "Nikdo se už dovnitř nedostane: ani členové, API klíče, agenti nebo odkazy k posouzení.",
+  "settings_delete_posts": "Naplánované příspěvky se zruší. Příspěvek, který se právě odesílá, se ještě může zveřejnit. Příspěvky, které už na sítích jsou, tam zůstanou.",
+  "settings_delete_days": "Kterýkoli vlastník může smazání 7 dní zrušit v nastavení svého účtu. Každý vlastník dostane e-mail, pokud ho tento server umí poslat.",
+  "settings_delete_gone": "Potom se příspěvky, média, statistiky, kanály i záznam auditu trvale smažou. V zálohách serveru zůstanou, dokud je nenahradí novější.",
+  "settings_delete_export": "Chcete si nechat kopii? Nejdřív vytvořte export.",
+  "settings_delete_name": "Pro potvrzení napište název prostoru: {name}",
+  "settings_delete_wrong_name": "Takhle se tento prostor nejmenuje.",
+  "settings_delete_exporting": "Export se ještě připravuje. Počkejte, až bude hotový, a potom prostor smažte.",
+  "settings_delete_done": "Prostor {name} je zavřený. Smaže se po {when}.",
+  "settings_delete_password": "Ke smazání pracovního prostoru je potřeba zadat heslo.",
+  "settings_closed_title": "Zavřené pracovní prostory",
+  "settings_closed_until": "Smaže se po {when}",
+  "settings_closed_undo": "Zrušit smazání",
+  "settings_closed_undo_title": "Znovu otevřít {name}?",
+  "settings_closed_undo_body": "Členové, API klíče a odkazy k posouzení budou zase fungovat. Příspěvky, které byly naplánované, zůstanou zrušené a zdroje RSS pozastavené, dokud je neobnovíte.",
+  "settings_closed_undo_confirm": "Znovu otevřít",
+  "settings_closed_password": "K opětovnému otevření prostoru je potřeba zadat heslo.",
+  "settings_closed_undone": "Prostor {name} je znovu otevřený.",
+  "settings_closed_canceled": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Zrušil se {count} příspěvek. Můžete ho vrátit mezi koncepty a znovu naplánovat.",
+        "countPlural=few": "Zrušily se {count} příspěvky. Můžete je vrátit mezi koncepty a znovu naplánovat.",
+        "countPlural=many": "Zrušilo se {count} příspěvku. Můžete je vrátit mezi koncepty a znovu naplánovat.",
+        "countPlural=*": "Zrušilo se {count} příspěvků. Můžete je vrátit mezi koncepty a znovu naplánovat."
+      }
+    }
+  ],
+  "settings_closed_evergreen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Z toho {count} je nadčasový. Na daném kanálu se nezopakuje, dokud nebude zpátky mezi koncepty.",
+        "countPlural=few": "Z toho {count} jsou nadčasové. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.",
+        "countPlural=many": "Z toho {count} je nadčasových. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty.",
+        "countPlural=*": "Z toho {count} je nadčasových. Na daných kanálech se nezopakují, dokud nebudou zpátky mezi koncepty."
+      }
+    }
+  ],
+  "settings_closed_too_late": "Uplynulo 7 dní, tento prostor už znovu otevřít nejde.",
+  "settings_closed_not_found": "Tento prostor odsud znovu otevřít nejde.",
+  "settings_closed_keep": "Nechat zavřený"
 }

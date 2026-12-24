@@ -9,10 +9,14 @@ import type {
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
+import { WORKER_SOURCE } from '../../../access/audit/write.ts';
 import { type LockedPost, lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
+import { destinationRows } from '../../../access/post-access/locks.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
+import { isOpen } from '../../../base/workspaces/open.ts';
 import { type DestinationJob, enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
 import { firstPullHours } from '../../../records/analytics/seed.ts';
+import { cancelLocked } from '../cancel.ts';
 import { currentInput, selectItems } from '../chain.ts';
 import { publishInput } from '../input.ts';
 import type { PublishDeps } from '../task.ts';
@@ -250,6 +254,25 @@ async function claimAttempt(
   };
 }
 
+// The stop job may not have reached this one yet, or may never run.
+async function cancelClosed(
+  trx: TenantDb,
+  job: DestinationJob,
+  postId: string,
+): Promise<ClaimResult> {
+  const { workspaceId } = job;
+  const targets = await destinationRows(trx, workspaceId, postId)
+    .where('id', '=', job.id)
+    .execute();
+  await cancelLocked(
+    trx,
+    WORKER_SOURCE,
+    { workspaceId, postId },
+    targets.map((row) => ({ row, reason: 'workspace_deleted' })),
+  );
+  return { kind: 'settled', state: 'canceled' };
+}
+
 async function claimIn(
   deps: PublishDeps,
   trx: TenantDb,
@@ -266,6 +289,7 @@ async function claimIn(
     socialAccountId: dest.social_account_id,
     version: dest.version,
   };
+  if (!(await isOpen(trx, job.workspaceId))) return await cancelClosed(trx, job, post.id);
   const scope: ClaimScope = { ...claimable, deps, trx, job, ref };
   const access = await checkAccess(scope);
   if (access.kind !== 'access') return access;

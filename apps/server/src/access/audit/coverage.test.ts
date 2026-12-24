@@ -104,6 +104,10 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'series.resume': 'series.resumed',
     'series.stop': 'series.stopped',
   },
+  'actors/workspace-deletion/routes.db.test.ts': {
+    'workspaces.delete': 'workspace.deletion_requested',
+    'workspaces.undo_deletion': 'workspace.deletion_undone',
+  },
   'actors/workspace-export/routes.db.test.ts': {
     'workspace_exports.create': 'workspace.export_requested',
     'workspace_exports.delete': 'workspace.export_deleted',

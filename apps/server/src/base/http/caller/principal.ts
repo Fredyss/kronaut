@@ -11,6 +11,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import type { GrantTokenRecord } from '../../../identity/auth/grant.ts';
 import type { ReviewSessionRecord } from '../../../identity/auth/review-session.ts';
+import { isOpen } from '../../workspaces/open.ts';
 import type { SessionInfo } from '../request.ts';
 
 export interface Bound<P> {
@@ -51,6 +52,7 @@ export async function bindUserIn(
   userId: string,
   authenticatedAt: Temporal.Instant,
 ): Promise<Bound<UserPrincipal> | null> {
+  if (!(await isOpen(trx, workspaceId))) return null;
   const membership = await trx
     .selectFrom('memberships')
     .select(['role', 'can_approve', 'resource_scope'])
@@ -88,6 +90,7 @@ export async function bindGrantIn(
   trx: TenantDb,
   grant: GrantTokenRecord,
 ): Promise<Bound<GrantPrincipal> | null> {
+  if (!(await isOpen(trx, grant.workspaceId))) return null;
   const row = await trx
     .selectFrom('access_grants')
     .select('resource_scope')
@@ -133,6 +136,7 @@ export async function bindReviewer(
 ): Promise<ReviewerPrincipal | null> {
   const { workspaceId, linkId } = record;
   return await db.withTenant(workspaceId, { kind: 'reviewer', id: linkId }, async (trx) => {
+    if (!(await isOpen(trx, workspaceId))) return null;
     const link = await trx
       .selectFrom('review_links as l')
       .innerJoin('review_sessions as s', (join) =>

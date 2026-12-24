@@ -11,7 +11,8 @@ import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { idleMediaGc } from '../../actors/media/testing/db.ts';
-import { cronItems, cronTaskList } from '../../cron.ts';
+import { cronTaskList } from '../../cron.ts';
+import { cronItems } from '../../infrastructure/jobs/cron-items.ts';
 import { recordCronRun } from '../../infrastructure/jobs/cron-run.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import {
@@ -361,15 +362,17 @@ describe('pending notifications', () => {
     const elsewhere = await insert(other);
     await insert({ ...other, ageHours: 25 });
 
-    const all = await pendingNotifications(fixture.db);
+    const deps = { db: fixture.db, logger: silent };
+    const { rows: all, failed } = await pendingNotifications(deps);
+    expect(failed).toBe(0);
     expect(
       all.filter((row) => row.workspaceId === fixture.workspaceId).map((row) => row.id),
     ).toEqual([older, newer]);
     expect(all.filter((row) => row.workspaceId === otherWorkspaceId).map((row) => row.id)).toEqual([
       elsewhere,
     ]);
-    expect(await pendingNotifications(fixture.db, 2)).toHaveLength(2);
-    const shared = await pendingNotifications(fixture.db, 2, 1);
+    expect((await pendingNotifications(deps, 2)).rows).toHaveLength(2);
+    const { rows: shared } = await pendingNotifications(deps, 2, 1);
     expect(shared.map((row) => row.workspaceId).sort()).toEqual(
       [fixture.workspaceId, otherWorkspaceId].sort(),
     );

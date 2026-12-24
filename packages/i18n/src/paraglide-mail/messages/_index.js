@@ -5,6 +5,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
 /** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
+/** @typedef {{ workspace: NonNullable<unknown>, date: NonNullable<unknown> }} Deletion_Requested_BodyInputs */
+/** @typedef {{}} Deletion_Requested_ClosedInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Deletion_Requested_SubjectInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Deletion_Requested_UndoInputs */
+/** @typedef {{}} Deletion_Requested_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
@@ -98,6 +103,81 @@ export const codes_off_notice_unexpected = /** @type {((inputs?: Codes_Off_Notic
 	if (locale === "sk") return __sk.codes_off_notice_unexpected(inputs)
 	if (locale === "cs") return __cs.codes_off_notice_unexpected(inputs)
 	return __en.codes_off_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An owner asked to delete the {workspace} workspace. Kronaut removes it for good after {date}, with its posts, media, channels and members." |
+*
+* @param {Deletion_Requested_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletion_requested_body = /** @type {((inputs: Deletion_Requested_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletion_Requested_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletion_requested_body(inputs)
+	if (locale === "cs") return __cs.deletion_requested_body(inputs)
+	return __en.deletion_requested_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Until then the workspace is closed: nobody can open it, and nothing more is published from it. Posts that are already on the networks stay there." |
+*
+* @param {Deletion_Requested_ClosedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletion_requested_closed = /** @type {((inputs?: Deletion_Requested_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletion_Requested_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletion_requested_closed(inputs)
+	if (locale === "cs") return __cs.deletion_requested_closed(inputs)
+	return __en.deletion_requested_closed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{workspace} will be deleted" |
+*
+* @param {Deletion_Requested_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletion_requested_subject = /** @type {((inputs: Deletion_Requested_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletion_Requested_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletion_requested_subject(inputs)
+	if (locale === "cs") return __cs.deletion_requested_subject(inputs)
+	return __en.deletion_requested_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Any owner can undo the deletion until that time. Sign in and choose \"Undo deletion\": {url}" |
+*
+* @param {Deletion_Requested_UndoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletion_requested_undo = /** @type {((inputs: Deletion_Requested_UndoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletion_Requested_UndoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletion_requested_undo(inputs)
+	if (locale === "cs") return __cs.deletion_requested_undo(inputs)
+	return __en.deletion_requested_undo(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Every owner gets this email, and it is the last one about this workspace." |
+*
+* @param {Deletion_Requested_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletion_requested_unexpected = /** @type {((inputs?: Deletion_Requested_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletion_Requested_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletion_requested_unexpected(inputs)
+	if (locale === "cs") return __cs.deletion_requested_unexpected(inputs)
+	return __en.deletion_requested_unexpected(inputs)
 });
 /**
 * | output |

@@ -3,6 +3,11 @@
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
 /** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
+/** @typedef {{ workspace: NonNullable<unknown>, date: NonNullable<unknown> }} Deletion_Requested_BodyInputs */
+/** @typedef {{}} Deletion_Requested_ClosedInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Deletion_Requested_SubjectInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Deletion_Requested_UndoInputs */
+/** @typedef {{}} Deletion_Requested_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
@@ -51,6 +56,26 @@ export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_Sub
 
 export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_UnexpectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`If it wasn't you, someone knows your password. Sign in with the other kind of code first, then change your password in your account settings. If you can't sign in, ask the person who runs this Kronaut for help right away.`)
+};
+
+export const deletion_requested_body = /** @type {(inputs: Deletion_Requested_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`An owner asked to delete the ${i?.workspace} workspace. Kronaut removes it for good after ${i?.date}, with its posts, media, channels and members.`)
+};
+
+export const deletion_requested_closed = /** @type {(inputs: Deletion_Requested_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Until then the workspace is closed: nobody can open it, and nothing more is published from it. Posts that are already on the networks stay there.`)
+};
+
+export const deletion_requested_subject = /** @type {(inputs: Deletion_Requested_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.workspace} will be deleted`)
+};
+
+export const deletion_requested_undo = /** @type {(inputs: Deletion_Requested_UndoInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Any owner can undo the deletion until that time. Sign in and choose "Undo deletion": ${i?.url}`)
+};
+
+export const deletion_requested_unexpected = /** @type {(inputs: Deletion_Requested_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Every owner gets this email, and it is the last one about this workspace.`)
 };
 
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
