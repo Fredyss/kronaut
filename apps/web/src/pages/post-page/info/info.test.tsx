@@ -28,26 +28,36 @@ warmUp(async () => {
   await screen.findByRole('article', { name: /Ada bluesky/ }, COLD);
 });
 
+function mountLive(state: string) {
+  return openPage('/posts/post_1', () => ({
+    [`${WS}/posts`]: { items: [], truncated: false },
+    [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
+      scheduleMode: 'asap',
+      publishSummary: 'scheduled',
+      approval: null,
+      destinations: [
+        destinationOf('dest_1', 'bluesky', { state, publishedAt: '2026-10-24T08:00:05.000Z' }),
+      ],
+    }),
+  }));
+}
+
 describe('a post whose main post is live', () => {
-  it.each([
-    ['a part still waits', 'retry_wait'],
-    ['the rest was canceled', 'canceled'],
-  ])('shows when it went out and what deleting leaves when %s', async (_, state) => {
-    openPage('/posts/post_1', () => ({
-      [`${WS}/posts`]: { items: [], truncated: false },
-      [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
-        scheduleMode: 'asap',
-        publishSummary: 'scheduled',
-        approval: null,
-        destinations: [
-          destinationOf('dest_1', 'bluesky', { state, publishedAt: '2026-10-24T08:00:05.000Z' }),
-        ],
-      }),
-    }));
+  it.each(['retry_wait', 'scheduled'])(
+    'shows when it went out but no Delete while the rest is %s',
+    async (state) => {
+      mountLive(state);
+      await screen.findByRole('button', { name: 'Duplicate' });
+      expect(screen.queryByText('As soon as possible')).toBeNull();
+      expect(screen.getAllByText(/^Published/).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    },
+  );
+
+  it('says that it stays on the network when it is deleted after the rest was canceled', async () => {
+    mountLive('canceled');
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(await screen.findByText(/It stays live on 1 channel/)).toBeDefined();
-    expect(screen.queryByText('As soon as possible')).toBeNull();
-    expect(screen.getAllByText(/^Published/).length).toBeGreaterThan(0);
   });
 });
 

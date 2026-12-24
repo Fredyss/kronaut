@@ -17,7 +17,7 @@ interface Slot<T> {
 function slotsByAccount<T extends Placed>(entries: readonly T[]): Iterable<Slot<T>[]> {
   const slots = entries.flatMap((entry) =>
     entry.destinations
-      .filter(({ state }) => !NEVER_OUT.has(state))
+      .filter(({ state, publishedAt }) => publishedAt !== null || !NEVER_OUT.has(state))
       .map((destination) => ({ entry, destination, at: Date.parse(entry.at) })),
   );
   return Map.groupBy(slots, ({ destination }) => destination.accountId).values();

@@ -8,8 +8,10 @@ import {
   app,
   db,
   jobRunAt,
+  owner,
   ownerAuth,
   ownerId,
+  SYSTEM,
   startPosts,
   stopPosts,
   workspaceId,
@@ -225,7 +227,12 @@ describe('when a connection ends', () => {
       state: 'blocked',
       state_reason: 'policy_denied',
     });
-    expect(await jobRunAt((await destinationOf(post)).id)).toBeUndefined();
+    const { id } = await destinationOf(post);
+    expect(await jobRunAt(id)).toBeUndefined();
+    const events = await owner.withActor(SYSTEM, (trx) =>
+      trx.selectFrom('webhook_events').select('type').where('subject_id', '=', id).execute(),
+    );
+    expect(events).toEqual([{ type: 'destination.blocked' }]);
   });
 
   it('starts the new connection of the same app without one', async () => {

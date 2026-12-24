@@ -32,7 +32,7 @@ import {
   openRequestOf,
   setPolicy,
 } from '../../steps/approvals/testing.ts';
-import { act, auditsOf, type InState, ok } from './testing.ts';
+import { act, auditsOf, eventsOf, type InState, ok } from './testing.ts';
 
 let test: TestDatabase;
 let approver: Member;
@@ -423,15 +423,7 @@ describe('a revoke while a part waits', () => {
   it.each(['standing approval', 'key'])('sends one event when the %s is revoked', async (what) => {
     const { target, revoke } = await covered();
     await revoke(what);
-    const events = await owner.withActor(SYSTEM, (trx) =>
-      trx
-        .selectFrom('webhook_events')
-        .select('type')
-        .select(sql<string | null>`payload->'data'->>'attempt_id'`.as('attempt'))
-        .where('subject_id', '=', target.destinationId)
-        .execute(),
-    );
-    expect(events).toEqual([{ type: 'destination.blocked', attempt: null }]);
+    expect(await eventsOf(target)).toEqual([{ type: 'destination.blocked', attempt: null }]);
   });
 
   it.each(['standing approval', 'key'])(
@@ -444,6 +436,29 @@ describe('a revoke while a part waits', () => {
       expect(await partsOf(target)).toEqual(['confirmed', 'failed']);
     },
   );
+
+  it('sends an event too when a person moves the rest the key scheduled', async () => {
+    const { key, target, revoke } = await covered();
+    await revoke('standing approval');
+    await grantStanding(key.id);
+    await ok(
+      await sendRest(
+        { ...target, version: (await destination(target.post)).version },
+        120,
+        key.auth,
+      ),
+    );
+    const moved = await call('POST', `posts/${target.post.id}/reschedule`, ownerAuth, {
+      expectedVersion: (
+        (await (await call('GET', `posts/${target.post.id}`, ownerAuth)).json()) as PostDto
+      ).version,
+      scheduleLocal: inMinutes(180),
+      scheduleTz: TZ,
+    });
+    expect(moved.status).toBe(200);
+    expect((await destination(target.post)).state).toBe('blocked');
+    expect(await eventsOf(target)).toHaveLength(2);
+  });
 
   it('keeps a refused part in flight when an earlier send of it is in doubt', async () => {
     const { target, revoke } = await covered();

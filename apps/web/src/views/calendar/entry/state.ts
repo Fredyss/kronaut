@@ -64,7 +64,8 @@ function stateOf(
   if (channel !== undefined && channel.status !== 'active') {
     return said('waiting', statusLabel(channel.status));
   }
-  return said(toneOf(state), destinationLabel(destination), state === 'scheduled');
+  const obvious = state === 'scheduled' && destination.publishedAt === null;
+  return said(toneOf(state), destinationLabel(destination), obvious);
 }
 
 export interface DestinationState {
