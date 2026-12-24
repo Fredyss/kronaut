@@ -111,7 +111,12 @@ describe('document', () => {
               type: 'array',
               items: {
                 type: 'object',
-                properties: { path: { type: 'string' }, code: { type: 'string' } },
+                properties: {
+                  path: { type: 'string' },
+                  code: { type: 'string' },
+                  limit: { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
+                  character: { type: 'string' },
+                },
                 required: ['path', 'code'],
                 additionalProperties: false,
               },

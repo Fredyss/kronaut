@@ -52,6 +52,7 @@ catalog:
   kysely: 0.29.9
   marked: 18.4.2
   nodemailer: 10.6.2
+  opentype.js: 2.0.2
   oxlint: 1.97.0
   oxlint-tsgolint: 7.0.2009
   pg: 8.23.1
