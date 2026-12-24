@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
+import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { LocaleContext } from '../../base/locale/context.ts';
 import { WebhookSettingsPage } from './settings-page.tsx';
 
@@ -146,7 +147,7 @@ describe('webhook settings', () => {
     ]);
   });
 
-  it("shows the new secret even when the events couldn't be saved after it", async () => {
+  it("shows the new secret even when the events couldn't be saved after it, and says so", async () => {
     mount([endpoint('whk_1', 'https://refusing.example.com/in')]);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit refusing.example.com' }));
     const dialog = screen.getByRole('dialog', { name: 'Edit endpoint' });
@@ -158,6 +159,7 @@ describe('webhook settings', () => {
     const secret = await screen.findByRole('dialog', { name: 'Signing secret' });
     expect(secret.textContent).toContain(SECRET);
     expect(screen.queryAllByText('Endpoint saved')).toHaveLength(before);
+    expect(screen.getByText(apiErrorMessage('unprocessable'))).toBeDefined();
   });
 
   it('keeps the secret when only the events change', async () => {

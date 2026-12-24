@@ -235,7 +235,7 @@ describe('the broker process', () => {
       owner.withActor({ kind: 'cli' }, (trx) => sql.raw(statement).execute(trx));
     try {
       await run(`create role second_admin superuser; create role alice login;
-        grant second_admin to alice`);
+        grant second_admin to alice; grant kronaut_broker to second_admin`);
       launch();
       await answering();
     } finally {

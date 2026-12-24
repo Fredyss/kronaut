@@ -72,8 +72,9 @@ async function requireBrokerLogin(db: Database): Promise<void> {
              then pg_has_role(other.oid, 'kronaut_broker', 'member') or exists (
                select from pg_roles power where pg_has_role(other.oid, power.oid, 'member')
                  and (power.rolsuper or power.rolname in ('pg_execute_server_program', 'pg_write_server_files')))
-             else pg_has_role(other.oid, 'kronaut_broker', 'member')
-               and not pg_has_role(other.oid, db.datdba, 'member') end)
+             else pg_has_role(other.oid, 'kronaut_broker', 'member') and not exists (
+               select from pg_roles admin where pg_has_role(other.oid, admin.oid, 'member')
+                 and (admin.rolsuper or admin.oid = db.datdba)) end)
       select fault from login, others, lateral (values
         ('it only acts as another login', session_user <> current_user),
         ('it is not in kronaut_broker', not pg_has_role(login.oid, 'kronaut_broker', 'member')),

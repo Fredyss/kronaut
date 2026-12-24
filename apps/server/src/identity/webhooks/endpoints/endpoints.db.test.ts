@@ -265,6 +265,8 @@ describe('endpoint lifecycle', () => {
       { method: 'PATCH', path, body: { enabled: false } },
       { method: 'POST', path: `${path}/change-url`, body: { url: CANARY_URL } },
       { method: 'POST', path: `${path}/rotate-secret` },
+      { method: 'POST', path: `${path}/test` },
+      { method: 'GET', path: `${path}/deliveries` },
       { method: 'DELETE', path },
     ] as const) {
       expect((await callHooks(fixture, owner, request)).status).toBe(404);
