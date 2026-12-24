@@ -38,6 +38,7 @@ export interface AccessGrants {
   oauth_client_host: string | null;
   oauth_client_id: string | null;
   oauth_redirect_origin: string | null;
+  paused_at: Timestamp | null;
   rate_limit_per_min: number | null;
   resource_scope: Generated<string>;
   revoked_at: Timestamp | null;
@@ -1055,6 +1056,7 @@ export interface StandingApprovals {
   grant_id: string;
   granted_by_user_id: string;
   id: Generated<string>;
+  paused_at: Timestamp | null;
   revoked_at: Timestamp | null;
   revoked_by_user_id: string | null;
   social_account_id: string;

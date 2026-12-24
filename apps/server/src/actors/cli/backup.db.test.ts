@@ -22,7 +22,16 @@ import {
 import { type ExportResult, exportArchive } from './backup/export.ts';
 import { type ImportDeps, importArchive } from './backup/import.ts';
 import { type PgTools, spawnPgTools } from './backup/pg-tools.ts';
-import { dockerArgs, dockerLauncher, insertOpenLink, olderMarkRestored, psql } from './testing.ts';
+import {
+  beforePause,
+  dockerArgs,
+  dockerLauncher,
+  insertKey,
+  insertOpenLink,
+  migrationSql,
+  olderMarkRestored,
+  psql,
+} from './testing.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const NOW = Temporal.Instant.from('2026-10-23T09:30:00Z');
@@ -181,6 +190,7 @@ async function seed(): Promise<void> {
   });
   await app.withTenant(workspaceId, actor, async (trx) => {
     await insertOpenLink(trx, { workspaceId, userId });
+    await insertKey(trx, { workspaceId, userId });
     accountId = (
       await trx
         .insertInto('social_accounts')
@@ -287,7 +297,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 65,
+      schema_version: 66,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
@@ -413,27 +423,34 @@ describe('kronaut export / import', () => {
   it.each([
     { from: 'this version', target: 'current', older: false },
     { from: 'a version before second factors', target: 'older', older: true },
-  ])('ends every session and review link of a backup made by $from', async ({ target, older }) => {
-    const openLinks = sql`select id from review_links where revoked_at is null`;
-    expect(await rows(owner, sql`select user_id from sessions`)).toHaveLength(1);
-    expect(await rows(owner, openLinks)).toHaveLength(1);
-    const before = older ? await olderMarkRestored() : '';
-    const deps = importDeps(target, {
-      pg: {
-        ...pg,
-        restore: (connection, source, trailer) =>
-          pg.restore(connection, source, `${before}\n${trailer}`),
-      },
-    });
-    await importArchive(deps, exported.path, identityFile);
-    const restored = createDatabase({ connectionString: deps.migrationUrl });
-    try {
-      expect(await rows(restored, sql`select user_id from sessions`)).toEqual([]);
-      expect(await rows(restored, openLinks)).toEqual([]);
-    } finally {
-      await restored.destroy();
-    }
-  });
+  ])(
+    'ends every session and review link, and pauses every key, of a backup made by $from',
+    async ({ target, older }) => {
+      const openLinks = sql`select id from review_links where revoked_at is null`;
+      expect(await rows(owner, sql`select user_id from sessions`)).toHaveLength(1);
+      const unpausedKeys = sql`select id from access_grants where paused_at is null`;
+      expect(await rows(owner, openLinks)).toHaveLength(1);
+      expect(await rows(owner, unpausedKeys)).toHaveLength(1);
+      const before = older ? `${await beforePause()}\n${await olderMarkRestored()}` : '';
+      const deps = importDeps(target, {
+        pg: {
+          ...pg,
+          restore: (connection, source, trailer) =>
+            pg.restore(connection, source, `${before}\n${trailer}`),
+        },
+      });
+      await importArchive(deps, exported.path, identityFile);
+      const restored = createDatabase({ connectionString: deps.migrationUrl });
+      try {
+        expect(await rows(restored, sql`select user_id from sessions`)).toEqual([]);
+        expect(await rows(restored, openLinks)).toEqual([]);
+        if (older) await rows(restored, sql.raw(await migrationSql('restore_pause')));
+        expect(await rows(restored, unpausedKeys)).toEqual([]);
+      } finally {
+        await restored.destroy();
+      }
+    },
+  );
 
   it('rolls the whole restore back when the appended quarantine fails', async () => {
     const breaking: PgTools = {

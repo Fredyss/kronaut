@@ -245,6 +245,9 @@ function mountMoving(server: ReturnType<typeof fakeServer>) {
       const path = new URL(request.url);
       if (path.pathname === '/v1/me') return Response.json(me('en'));
       if (path.pathname === '/v1/workspaces/ws_1/onboarding') return Response.json(ALL_DONE);
+      if (path.pathname === '/v1/workspaces/ws_1/grants/paused') {
+        return Response.json({ agents: 0, standingApprovals: 0 });
+      }
       const ranged = path.searchParams.has('from');
       return Response.json({ items: ranged ? server.items() : [], truncated: false });
     },

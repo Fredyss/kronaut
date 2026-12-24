@@ -58,6 +58,7 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{}} Release_Needs_MigrateInputs */
 /** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
@@ -232,7 +233,7 @@ export const import_done = /** @type {(inputs: Import_DoneInputs) => LocalizedSt
 };
 
 export const import_next = /** @type {(inputs: Import_NextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`spustite \`kronaut migrate\`, skontrolujte príspevky v karanténe a potom spustite \`kronaut release\``)
+	return /** @type {LocalizedString} */ (`spustite \`kronaut migrate\`, nechajte vlastníkov a administrátorov potvrdiť v aplikácii API kľúče, agentov a trvalé schválenia, skontrolujte príspevky v karanténe a potom spustite \`kronaut release\``)
 };
 
 export const key_active = /** @type {(inputs: Key_ActiveInputs) => LocalizedString} */ () => {
@@ -336,12 +337,16 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 	return /** @type {LocalizedString} */ (`zaregistrovať sa dá len bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com alebo youtube`)
 };
 
+export const release_needs_migrate = /** @type {(inputs: Release_Needs_MigrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`databáza je staršia ako táto verzia, preto sa nič neuvoľnilo. Najprv spustite \`kronaut migrate\``)
+};
+
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`všetky relácie aj odkazy na posúdenie sú ukončené. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy`)
+	return /** @type {LocalizedString} */ (`všetky relácie aj odkazy na posúdenie sú ukončené a API kľúče, agenti a trvalé schválenia sú pozastavené, kým ich vlastník alebo administrátor jednotlivo nepotvrdí v aplikácii. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie alebo odkazy na posúdenie môžu stále fungovať. Spustite \`kronaut migrate\` a potom znova \`kronaut restore-complete\``)
+	return /** @type {LocalizedString} */ (`uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie, odkazy na posúdenie, API kľúče alebo agenti môžu stále fungovať. Spustite \`kronaut migrate\` a potom znova \`kronaut restore-complete\``)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {

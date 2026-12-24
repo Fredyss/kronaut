@@ -13,6 +13,7 @@ export interface GrantRow {
   readonly sponsor_user_id: string;
   readonly expires_at: Date | null;
   readonly revoked_at: Date | null;
+  readonly paused_at: Date | null;
   readonly created_at: Date;
 }
 
@@ -32,6 +33,7 @@ export const GRANT_COLUMNS = [
   'sponsor_user_id',
   'expires_at',
   'revoked_at',
+  'paused_at',
   'created_at',
 ] as const;
 
@@ -122,11 +124,13 @@ export async function listGrants(
   return { grants, nextAfter: fetched.length > page.limit && last !== undefined ? last.id : null };
 }
 
-function statusOf(row: GrantRow, now: Temporal.Instant): 'active' | 'expired' | 'revoked' {
+export type GrantStatus = 'active' | 'paused' | 'expired' | 'revoked';
+
+function statusOf(row: GrantRow, now: Temporal.Instant): GrantStatus {
   if (row.revoked_at !== null) return 'revoked';
   if (row.expires_at !== null && row.expires_at.getTime() <= now.epochMilliseconds)
     return 'expired';
-  return 'active';
+  return row.paused_at === null ? 'active' : 'paused';
 }
 
 function iso(value: Date | null): string | null {

@@ -350,7 +350,11 @@ Run the commands in this section from `infra/compose`. The `backup` service star
 
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
-  Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
+  Everyone has to sign in again, and every review link has ended, because the backup can't know which ones you revoked later. Send your clients new links. For the same reason API keys, connected agents and standing approvals are paused until an owner or admin confirms each one. The instance comes up in restore quarantine, so nothing is published yet. Then, in this order:
+
+  1. Ask the owners and admins to open **Settings → API keys** and confirm what is still in use, and revoke the rest. A connected app may have to sign in again.
+  2. Review the paused posts.
+  3. Run `docker compose run --rm cli kronaut release`. If you release earlier, posts of a paused agent don't go out, and a person has to schedule them again.
 - **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
 - **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.

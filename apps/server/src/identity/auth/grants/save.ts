@@ -48,14 +48,14 @@ export interface CreatedGrant {
   readonly token: string;
 }
 
-interface AuditEntry {
-  readonly action: 'grant.created' | 'grant.revoked';
+export interface AuditEntry {
+  readonly action: 'grant.created' | 'grant.revoked' | 'grant.confirmed';
   readonly grantId: string;
   readonly args: Readonly<Record<string, unknown>>;
 }
 
 // Ids and codes only: the token, its hash and the key's name never reach the audit trail or the log.
-async function audit(trx: TenantDb, actor: GrantActor, entry: AuditEntry): Promise<void> {
+export async function auditKey(trx: TenantDb, actor: GrantActor, entry: AuditEntry): Promise<void> {
   await trx
     .insertInto('audit_events')
     .values({
@@ -165,7 +165,7 @@ export async function createGrant(actor: GrantActor, input: NewGrant): Promise<C
       })
       .execute();
     await insertAccess(trx, workspaceId, created.id, input.access);
-    await audit(trx, actor, {
+    await auditKey(trx, actor, {
       action: 'grant.created',
       grantId: created.id,
       args: auditArgs(input),
@@ -209,6 +209,6 @@ export async function revokeGrant(
       .where('revoked_at', 'is', null)
       .execute();
     await onRevoked(trx, grantId);
-    await audit(trx, actor, { action: 'grant.revoked', grantId, args: { kind: grant.kind } });
+    await auditKey(trx, actor, { action: 'grant.revoked', grantId, args: { kind: grant.kind } });
   });
 }

@@ -4,7 +4,9 @@ import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { pathId } from '../../../base/http/params.ts';
 import { DEFAULT_RATE_LIMITS } from '../../../base/http/rate-limit/limit.ts';
+import { requireRecentReauth } from '../../../base/http/recent-reauth.ts';
 import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import { confirmGrant, countPaused } from './confirm.ts';
 import {
   ACCESS_MAX,
   grantAccess,
@@ -18,7 +20,7 @@ import {
   RATE_LIMIT_MAX,
 } from './input.ts';
 import { createGrant, grantActor, revokeGrant } from './save.ts';
-import { grantDto, type ListedGrant, listGrants } from './store.ts';
+import { API_KEY, grantDto, type ListedGrant, listGrants } from './store.ts';
 
 const PATH = '/v1/workspaces/:workspaceId/grants';
 
@@ -36,7 +38,7 @@ const GrantSchema = z.object({
   id: z.string(),
   kind: z.literal('api_key'),
   name: z.string(),
-  status: z.enum(['active', 'expired', 'revoked']),
+  status: z.enum(['active', 'paused', 'expired', 'revoked']),
   scopes: z.array(z.string()),
   resourceScope: z.enum(['workspace', 'restricted']),
   access: AccessSchema.nullable(),
@@ -63,7 +65,7 @@ const listRoute = defineRoute({
   query: z.object({ cursor: z.string().optional(), limit: z.string().optional() }),
   response: z.object({ items: z.array(GrantSchema), nextCursor: z.string().nullable() }),
   summary: "List the workspace's API keys",
-  description: `Newest first, revoked and expired keys included; other grant kinds such as OAuth clients are never listed. limit 1–${LIST_MAX_LIMIT}, default ${LIST_DEFAULT_LIMIT}; pass nextCursor as cursor for the next page. The token is never listed; \`tokenPrefix\` names the key. ${RULES}`,
+  description: `Newest first, revoked and expired keys included, and \`paused\` ones, which a restore brought back and nobody has confirmed yet; other grant kinds such as OAuth clients are never listed. limit 1–${LIST_MAX_LIMIT}, default ${LIST_DEFAULT_LIMIT}; pass nextCursor as cursor for the next page. The token is never listed; \`tokenPrefix\` names the key. ${RULES}`,
   tags: ['grants'],
 });
 
@@ -102,6 +104,39 @@ const revokeRoute = defineRoute({
   idempotency: true,
   summary: 'Revoke an API key',
   description: `The key stops working with the next request. Only API keys can be revoked here; any other grant is 404. Revoking a revoked key changes nothing. A series it owns pauses and an evergreen post it owns leaves the pool on their next run (\`owner_lost\`). ${RULES}`,
+  tags: ['grants'],
+});
+
+const confirmRoute = defineRoute({
+  id: 'grants.confirm',
+  method: 'POST',
+  path: `${PATH}/:grantId/confirm`,
+  auth: 'session',
+  action: 'grants:manage',
+  params: GrantParams,
+  response: z.undefined(),
+  status: 204,
+  idempotency: true,
+  summary: 'Confirm an API key after a restore',
+  description: `A restore pauses every API key it brings back: requests with it are 403 grant_paused until it is confirmed here. It then works as before, but each standing approval it holds still needs its own confirmation. Confirming a key that isn't paused changes nothing; one that was revoked or has expired is 409 ended. It needs a sign-in of the last 10 minutes (403 reauth_required). ${RULES}`,
+  tags: ['grants'],
+});
+
+const PausedSchema = z.object({
+  agents: z.number().int(),
+  standingApprovals: z.number().int(),
+});
+
+const pausedRoute = defineRoute({
+  id: 'grants.paused',
+  method: 'GET',
+  path: `${PATH}/paused`,
+  auth: 'session',
+  action: 'grants:manage',
+  params: WorkspaceParams,
+  response: PausedSchema,
+  summary: 'Count what waits for a confirmation after a restore',
+  description: `How many API keys and connected agents (\`agents\`) and how many standing approvals a restore paused and nobody has confirmed or revoked yet. Those that have ended aren't counted. ${RULES}`,
   tags: ['grants'],
 });
 
@@ -151,6 +186,16 @@ export function grantRoutes({ grantKey, onRevoked }: GrantRouteDeps): BoundRoute
         onRevoked(trx, ctx, actor.workspaceId, grantId);
       await revokeGrant(actor, pathId('grant', params.grantId), ended);
       return { body: undefined };
+    }),
+    bindRoute(confirmRoute, async ({ params }, ctx) => {
+      const actor = grantActor(grantKey, ctx, params.workspaceId);
+      requireRecentReauth(ctx);
+      await confirmGrant(actor, pathId('grant', params.grantId), API_KEY);
+      return { body: undefined };
+    }),
+    bindRoute(pausedRoute, async ({ params }, ctx) => {
+      const { workspaceId } = grantActor(grantKey, ctx, params.workspaceId);
+      return { body: await ctx.tenant((trx) => countPaused(trx, workspaceId)) };
     }),
   ];
 }

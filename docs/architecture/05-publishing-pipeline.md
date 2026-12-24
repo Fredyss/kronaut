@@ -299,6 +299,7 @@ The approval events are written in the transaction that opens or decides the req
 - Every sweep that leads to an external side effect (due, lease reaper, verifier, token refresh, webhooks, media GC) returns nothing while paused.
 - `sweep_quarantine_destinations` lists past-due `scheduled` and `retry_wait` rows → `blocked/restore_quarantine`. The backup can't say whether they went out later, so each may be live: a person sends it again with the duplicate acknowledgement, or cancels it. A grant can do neither.
 - `publishing` and `verifying` rows are left as they are. After release, the lease reaper and the verifier classify them by `public_send_at`, so a restore never turns an ambiguous send into a fresh one.
+- A restore also pauses every API key, connected agent and standing approval until a person confirms each one ([ADR-0111](../adr/0111-agents-wait-after-a-restore.md)). A post that comes due before that isn't sent: under a paused standing approval it goes back to draft, and one a paused agent scheduled after a person's approval is `blocked/policy_denied`. So people confirm first and the operator releases after.
 - Only the operator CLI releases the instance (`instance_release`). Each held destination is then resolved in the needs-action inbox; a bulk release with a preview is not built yet.
 
 ## Cron jobs

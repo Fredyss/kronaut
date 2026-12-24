@@ -1,25 +1,50 @@
+import { m as integrationsText } from '../../../i18n/integrations.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { StandingApproval } from '../../../records/standing-approvals/queries.ts';
 import { StandingApprovalRow } from '../../../records/standing-approvals/standing-row.tsx';
-import type { ApiKey } from '../queries.ts';
+import { ConfirmButton } from '../paused/confirm-button.tsx';
 
 interface KeyStandingApprovalsProps {
   readonly workspaceId: string;
-  readonly apiKey: ApiKey;
+  readonly grantId: string;
   readonly approvals: readonly StandingApproval[];
   readonly channels: readonly Channel[];
 }
 
+interface WaitingProps {
+  readonly workspaceId: string;
+  readonly approval: StandingApproval;
+  readonly title: string;
+}
+
+function Waiting({ workspaceId, approval, title }: WaitingProps) {
+  if (!approval.paused) return null;
+  if (approval.agent.paused) {
+    return (
+      <span className="text-muted-foreground">
+        {integrationsText.integrations_paused_agent_first()}
+      </span>
+    );
+  }
+  return (
+    <ConfirmButton
+      workspaceId={workspaceId}
+      item={{ kind: 'standing', id: approval.id }}
+      name={title}
+    />
+  );
+}
+
 export function KeyStandingApprovals({
   workspaceId,
-  apiKey,
+  grantId,
   approvals,
   channels,
 }: KeyStandingApprovalsProps) {
   const names = new Map(channels.map((channel) => [channel.id, channel.displayName]));
   const rows = approvals.flatMap((approval) => {
     const title = names.get(approval.channelId);
-    return approval.grantId === apiKey.id && title !== undefined ? [{ approval, title }] : [];
+    return approval.grantId === grantId && title !== undefined ? [{ approval, title }] : [];
   });
   if (rows.length === 0) return null;
   return (
@@ -30,6 +55,7 @@ export function KeyStandingApprovals({
           workspaceId={workspaceId}
           approval={approval}
           title={title}
+          confirm={<Waiting workspaceId={workspaceId} approval={approval} title={title} />}
         />
       ))}
     </div>

@@ -60,6 +60,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{}} Release_Needs_MigrateInputs */
 /** @typedef {{}} Restore_Check_PeopleInputs */
 /** @typedef {{}} Restore_Needs_MigrateInputs */
 /** @typedef {{}} Restored_No_StateInputs */
@@ -621,7 +622,7 @@ export const import_done = /** @type {((inputs: Import_DoneInputs, options?: { l
 /**
 * | output |
 * | --- |
-* | "run `kronaut migrate`, review the quarantined posts, then run `kronaut release`" |
+* | "run `kronaut migrate`, have owners and admins confirm API keys, agents and standing approvals in the app, review the quarantined posts, then run `kronaut rel..." |
 *
 * @param {Import_NextInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -986,7 +987,22 @@ export const provider_unsupported = /** @type {((inputs?: Provider_UnsupportedIn
 /**
 * | output |
 * | --- |
-* | "every session and every review link has ended. Send clients new links. Ask people to check their second factor, and to change any password that leaked after ..." |
+* | "the database is older than this version, so nothing was released. Run `kronaut migrate` first" |
+*
+* @param {Release_Needs_MigrateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const release_needs_migrate = /** @type {((inputs?: Release_Needs_MigrateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Release_Needs_MigrateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.release_needs_migrate(inputs)
+	if (locale === "cs") return __cs.release_needs_migrate(inputs)
+	return __en.release_needs_migrate(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "every session and every review link has ended, and API keys, agents and standing approvals are paused until an owner or admin confirms each one in the app. S..." |
 *
 * @param {Restore_Check_PeopleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1001,7 +1017,7 @@ export const restore_check_people = /** @type {((inputs?: Restore_Check_PeopleIn
 /**
 * | output |
 * | --- |
-* | "publishing is paused, but the restored database is older than this version, so old sessions or review links may still work. Run `kronaut migrate`, then `kron..." |
+* | "publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys or agents may still work. Run `kronaut mi..." |
 *
 * @param {Restore_Needs_MigrateInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

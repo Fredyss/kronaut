@@ -123,6 +123,11 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'flow/posts/schedule/signature.db.test.ts': {
     'channels.set_signature': 'channel.signature_updated',
   },
+  'actors/standing-approvals/restored.db.test.ts': {
+    'agent_auth.connected_confirm': 'grant.confirmed',
+    'grants.confirm': 'grant.confirmed',
+    'standing_approvals.confirm': 'standing_approval.confirmed',
+  },
   'identity/auth/grants/grants.db.test.ts': {
     'grants.create': 'grant.created',
     'grants.revoke': 'grant.revoked',

@@ -363,6 +363,8 @@
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
+/** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -382,6 +384,7 @@
 /** @typedef {{}} Standing_Revoke_TitleInputs */
 /** @typedef {{}} Standing_RevokedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
+/** @typedef {{}} Standing_Row_PausedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
@@ -1945,6 +1948,16 @@ export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Set your password`)
 };
 
+export const restore_pause_notice = /** @type {(inputs: Restore_Pause_NoticeInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} API key, agent or standing approval is paused after a restore. It does nothing until you confirm it.`);
+	return /** @type {LocalizedString} */ (`${i?.count} API keys, agents and standing approvals are paused after a restore. They do nothing until you confirm each one.`)
+};
+
+export const restore_pause_review = /** @type {(inputs: Restore_Pause_ReviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Review`)
+};
+
 export const series_count = /** @type {(inputs: Series_CountInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Ends after ${i?.count} post`);
@@ -2032,6 +2045,10 @@ export const standing_row_cap = /** @type {(inputs: Standing_Row_CapInputs) => L
 	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Daily cap ${i?.count}`);
 	return /** @type {LocalizedString} */ (`Daily cap ${i?.count}`)
+};
+
+export const standing_row_paused = /** @type {(inputs: Standing_Row_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Paused after a restore`)
 };
 
 export const standing_row_until = /** @type {(inputs: Standing_Row_UntilInputs) => LocalizedString} */ (i) => {

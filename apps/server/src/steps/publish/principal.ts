@@ -24,8 +24,7 @@ export async function schedulerPrincipal(
     .select(['scopes', 'sponsor_user_id'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', scheduler.grantId)
-    .where('revoked_at', 'is', null)
-    .where((eb) => eb.or([eb('expires_at', 'is', null), eb('expires_at', '>', sql<Date>`now()`)]))
+    .where(sql<boolean>`access_grant_live(workspace_id, id)`)
     .executeTakeFirst();
   if (grant === undefined) return null;
   return await bindGrantIn(trx, {

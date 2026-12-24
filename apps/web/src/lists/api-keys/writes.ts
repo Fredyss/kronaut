@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
+import { restorePauseKey } from '../../records/restore-pause/queries.ts';
 import type { CreateBody } from './draft.ts';
 import { apiKeysKey } from './queries.ts';
 
@@ -34,7 +35,7 @@ export function useRevokeApiKey(workspaceId: string, grantId: string) {
       route: (client, keyed) => grantsRevoke({ client, ...keyed }),
     },
     {
-      refresh: () => [apiKeysKey(workspaceId)],
+      refresh: () => [apiKeysKey(workspaceId), restorePauseKey(workspaceId)],
       done: () => toast(integrationsText.integrations_api_keys_revoked()),
       report: 'toast',
     },

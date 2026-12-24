@@ -5,6 +5,7 @@ import { useFormat } from '../../base/locale/format.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import type { StandingApproval } from '../../records/standing-approvals/queries.ts';
+import { ConfirmButton } from './paused/confirm-button.tsx';
 import { type ApiKey, DEFAULT_RATE_LIMIT } from './queries.ts';
 import { reachText } from './reach.ts';
 import { scopeLabel } from './scopes.ts';
@@ -14,6 +15,7 @@ import { useRevokeApiKey } from './writes.ts';
 
 const STATUS: Readonly<Record<ApiKey['status'], () => string>> = {
   active: () => integrationsText.integrations_api_keys_status_active(),
+  paused: () => integrationsText.integrations_api_keys_status_paused(),
   expired: () => integrationsText.integrations_api_keys_status_expired(),
   revoked: () => integrationsText.integrations_api_keys_status_revoked(),
 };
@@ -69,6 +71,9 @@ function Details({ apiKey }: { readonly apiKey: ApiKey }) {
         )}
       </span>
       <span className="text-muted-foreground">{joined(times)}</span>
+      {apiKey.status === 'paused' ? (
+        <span>{integrationsText.integrations_paused_key()}</span>
+      ) : null}
     </div>
   );
 }
@@ -104,11 +109,18 @@ export function KeyRow({ workspaceId, apiKey, approvals, channels }: KeyRowProps
   const live = apiKey.status === 'active';
   return (
     <li
-      className={`flex flex-wrap items-center gap-3 px-6 py-3 ${live ? '' : 'text-muted-foreground opacity-70'}`}
+      className={`flex flex-wrap items-center gap-3 px-6 py-3 ${live || apiKey.status === 'paused' ? '' : 'text-muted-foreground opacity-70'}`}
     >
       <Details apiKey={apiKey} />
       {live && apiKey.scopes.includes('posts:schedule') ? (
         <GrantButton workspaceId={workspaceId} apiKey={apiKey} />
+      ) : null}
+      {apiKey.status === 'paused' ? (
+        <ConfirmButton
+          workspaceId={workspaceId}
+          item={{ kind: 'key', id: apiKey.id }}
+          name={apiKey.name}
+        />
       ) : null}
       {apiKey.status === 'revoked' ? null : (
         <Button
@@ -134,7 +146,7 @@ export function KeyRow({ workspaceId, apiKey, approvals, channels }: KeyRowProps
       ) : null}
       <KeyStandingApprovals
         workspaceId={workspaceId}
-        apiKey={apiKey}
+        grantId={apiKey.id}
         approvals={approvals}
         channels={channels}
       />

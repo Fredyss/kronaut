@@ -39,6 +39,8 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `REV-06 reviewer_session_window` (a decision more than 12 h after the code was verified is refused; a forwarded token without the code can't decide)
   - `REV-07 reviewer_never_consents` (a request holding a consent-needing destination can't be approved by a reviewer)
   - `REV-08 reviewer_set_and_vote` (a soft-deleted post leaves the set; one normalized email votes once across links; a member's own approval and approvals through their links count as one vote, so one member can't meet a two-approval policy alone; a reviewer whose link's creator has already voted adds no vote, and the reviewer page says so before they decide)
+- **Restore:**
+  - `RES-01 restore_pause` (after a restore, also of an older backup, no restored API key or access token gets in, no refresh token is spent or exchanged and no post is covered until a person confirms each one; no key, agent or system job confirms, and neither does an editor, an old sign-in or another workspace; a new key works at once)
 - **Publishing:**
   - `PUB-01 ambiguous_no_blind_retry`
   - `PUB-02 disconnected_or_revoked_blocks`

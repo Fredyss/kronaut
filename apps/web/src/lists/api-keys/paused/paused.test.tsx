@@ -1,0 +1,159 @@
+// @vitest-environment happy-dom
+import { createApiClient } from '@kronaut/sdk';
+import { Toaster } from '@kronaut/ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it } from 'vitest';
+import { ApiClientContext } from '../../../base/api/client.ts';
+import { LocaleContext } from '../../../base/locale/context.ts';
+import { ApiKeySettingsPage } from '../settings-page.tsx';
+
+afterEach(cleanup);
+
+const STAMP = '2026-12-24T07:00:00.000Z';
+const WS = '/v1/workspaces/ws_1';
+const REACH = { scopes: ['posts:read'], resourceScope: 'workspace', access: null };
+
+const key = (id: string, name: string, status: string) => ({
+  ...REACH,
+  id,
+  name,
+  status,
+  kind: 'api_key',
+  tokenPrefix: `kro_${id}`,
+  rateLimitPerMinute: null,
+  sponsorId: 'usr_1',
+  expiresAt: null,
+  revokedAt: null,
+  createdAt: STAMP,
+});
+
+const agent = {
+  ...REACH,
+  id: 'grt_chat',
+  clientName: 'Chat app',
+  paused: true,
+  verifiedHost: null,
+  redirectHost: 'chat.example.test',
+  loopback: false,
+  sponsorId: 'usr_1',
+  sponsorName: 'Ada',
+  connectedAt: STAMP,
+  lastUsedAt: null,
+};
+
+const approval = (id: string, grantId: string, channelId: string, agentPaused: boolean) => ({
+  id,
+  grantId,
+  channelId,
+  paused: true,
+  agent: { name: 'Agent', kind: 'oauth', ended: false, paused: agentPaused },
+  grantedBy: 'usr_1',
+  windowStart: STAMP,
+  windowEnd: '2027-01-24T07:00:00.000Z',
+  dailyCap: 3,
+  createdAt: STAMP,
+  revokedAt: null,
+  revokedBy: null,
+  used: 0,
+});
+
+const GETS: Readonly<Record<string, unknown>> = {
+  '/v1/me': {
+    instanceAdmin: false,
+    user: { id: 'usr_1', displayName: 'Ada', email: null, locale: 'en' },
+    workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
+  },
+  [`${WS}/grants`]: {
+    items: [key('grt_new', 'New', 'active'), key('grt_old', 'Old', 'paused')],
+    nextCursor: null,
+  },
+  [`${WS}/agent-auth/connected`]: { items: [agent] },
+  [`${WS}/standing-approvals`]: {
+    items: [
+      approval('sta_1', 'grt_chat', 'acc_1', true),
+      approval('sta_2', 'grt_new', 'acc_2', false),
+    ],
+  },
+  [`${WS}/channels`]: {
+    items: [
+      { id: 'acc_1', displayName: 'Studio page' },
+      { id: 'acc_2', displayName: 'Studio feed' },
+    ],
+  },
+};
+
+const refusal = (code: string) =>
+  Response.json(
+    { error: { code: 'forbidden', message: '', details: [{ path: 'authorization', code }] } },
+    { status: 403 },
+  );
+
+function mount(answers: Response[] = []) {
+  const writes: string[] = [];
+  const client = createApiClient({
+    baseUrl: 'http://kronaut.test',
+    fetch: async (raw) => {
+      const request = raw as Request;
+      const { pathname } = new URL(request.url);
+      if (request.method === 'GET') return Response.json(GETS[pathname] ?? { items: [] });
+      writes.push(pathname);
+      if (pathname.endsWith('/reauthenticate')) {
+        return Response.json({ reauthenticatedAt: STAMP });
+      }
+      return answers.shift() ?? new Response(null, { status: 204 });
+    },
+  });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ApiClientContext value={client}>
+        <LocaleContext value={{ locale: 'en', choose: () => undefined }}>
+          <ApiKeySettingsPage />
+          <Toaster dismissLabel="Dismiss" />
+        </LocaleContext>
+      </ApiClientContext>
+    </QueryClientProvider>,
+  );
+  return writes;
+}
+
+it('lists a paused key first and confirms it', async () => {
+  const writes = mount();
+  const confirm = await screen.findByRole('button', { name: 'Confirm Old' });
+  const text = document.body.textContent ?? '';
+  expect(text.indexOf('Came back with a backup')).toBeLessThan(text.indexOf('kro_grt_new'));
+  expect(screen.queryByRole('button', { name: 'Confirm New' })).toBeNull();
+  fireEvent.click(confirm);
+  expect(await screen.findAllByText('Confirmed. It works again.')).not.toHaveLength(0);
+  expect(writes).toEqual([`${WS}/grants/grt_old/confirm`]);
+});
+
+it('confirms a connected agent, and offers its standing approval only after that', async () => {
+  const writes = mount();
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirm Chat app' }));
+  await waitFor(() => expect(writes).toEqual([`${WS}/agent-auth/connected/grt_chat/confirm`]));
+  expect(await screen.findByText('Confirm the agent first.')).toBeDefined();
+  expect(screen.queryByRole('button', { name: 'Confirm Studio page' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Confirm Studio feed' })).toBeDefined();
+});
+
+it('asks for the password when the sign-in is too old, then sends it again', async () => {
+  const writes = mount([refusal('reauth_required')]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirm Old' }));
+  fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'secret words' } });
+  fireEvent.submit(screen.getByRole('dialog').querySelector('form') as HTMLFormElement);
+  expect(await screen.findAllByText('Confirmed. It works again.')).not.toHaveLength(0);
+  const path = `${WS}/grants/grt_old/confirm`;
+  expect(writes).toEqual([path, '/v1/auth/reauthenticate', path]);
+});
+
+it('says why a standing approval was refused', async () => {
+  const writes = mount([refusal('not_approver')]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirm Studio feed' }));
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'owner or admin who may approve',
+  );
+  expect(writes).toEqual([`${WS}/standing-approvals/sta_2/confirm`]);
+});

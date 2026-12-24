@@ -363,6 +363,8 @@
 /** @typedef {{}} Reset_SubmittingInputs */
 /** @typedef {{}} Reset_SubtitleInputs */
 /** @typedef {{}} Reset_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Restore_Pause_NoticeInputs */
+/** @typedef {{}} Restore_Pause_ReviewInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Series_CountInputs */
 /** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Series_NextInputs */
 /** @typedef {{}} Series_ResumeInputs */
@@ -382,6 +384,7 @@
 /** @typedef {{}} Standing_Revoke_TitleInputs */
 /** @typedef {{}} Standing_RevokedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_CapInputs */
+/** @typedef {{}} Standing_Row_PausedInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Standing_Row_UntilInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Standing_Row_UsedInputs */
 /** @typedef {{}} Tags_AddInputs */
@@ -1965,6 +1968,18 @@ export const reset_title = /** @type {(inputs: Reset_TitleInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Nastavte si heslo`)
 };
 
+export const restore_pause_notice = /** @type {(inputs: Restore_Pause_NoticeInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`Po obnove je pozastavená ${i?.count} položka medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ju nepotvrdíte, nič nerobí.`);
+	if (countPlural === "few") return /** @type {LocalizedString} */ (`Po obnove sú pozastavené ${i?.count} položky medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`);
+	if (countPlural === "many") return /** @type {LocalizedString} */ (`Po obnove je pozastavených ${i?.count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`);
+	return /** @type {LocalizedString} */ (`Po obnove je pozastavených ${i?.count} položiek medzi API kľúčmi, agentmi a trvalými schváleniami. Kým ich nepotvrdíte, nič nerobia.`)
+};
+
+export const restore_pause_review = /** @type {(inputs: Restore_Pause_ReviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skontrolovať`)
+};
+
 export const series_count = /** @type {(inputs: Series_CountInputs) => LocalizedString} */ (i) => {
 	const countPlural = __paraglideRegistry.plural("sk", i?.count, {}, true);
 	if (countPlural === "one") return /** @type {LocalizedString} */ (`Končí po ${i?.count} príspevku`);
@@ -2057,6 +2072,10 @@ export const standing_row_cap = /** @type {(inputs: Standing_Row_CapInputs) => L
 	if (countPlural === "few") return /** @type {LocalizedString} */ (`Denný limit: ${i?.count}`);
 	if (countPlural === "many") return /** @type {LocalizedString} */ (`Denný limit: ${i?.count}`);
 	return /** @type {LocalizedString} */ (`Denný limit: ${i?.count}`)
+};
+
+export const standing_row_paused = /** @type {(inputs: Standing_Row_PausedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pozastavené po obnove`)
 };
 
 export const standing_row_until = /** @type {(inputs: Standing_Row_UntilInputs) => LocalizedString} */ (i) => {

@@ -189,6 +189,7 @@
   "integrations_api_keys_copied": "Klíč je zkopírovaný",
   "integrations_api_keys_copy_failed": "Kopírování se nepovedlo. Označte klíč a zkopírujte ho ručně.",
   "integrations_api_keys_status_active": "Aktivní",
+  "integrations_api_keys_status_paused": "Pozastavený po obnově",
   "integrations_api_keys_status_expired": "Vypršel",
   "integrations_api_keys_status_revoked": "Zrušený",
   "integrations_api_keys_whole_workspace": "Celý pracovní prostor",
@@ -302,5 +303,14 @@
   "integrations_connected_revoke_named": "Odvolat {name}",
   "integrations_connected_revoke_title": "Odvolat tohoto agenta?",
   "integrations_connected_revoke_body": "Agent okamžitě ztratí přístup. Pokud ho chcete znovu používat, někdo ho musí znovu povolit.",
-  "integrations_connected_revoked": "Agent byl odvolán"
+  "integrations_connected_revoked": "Agent byl odvolán",
+  "integrations_paused_key": "Vrátil se se zálohou. Pokud ho stále používáte, potvrďte ho, jinak ho zrušte.",
+  "integrations_paused_agent": "Vrátil se se zálohou. Pokud ho stále používáte, potvrďte ho, jinak ho odvolejte. Aplikace se možná bude muset znovu přihlásit.",
+  "integrations_paused_confirm": "Potvrdit",
+  "integrations_paused_confirm_named": "Potvrdit {name}",
+  "integrations_paused_confirmed": "Potvrzeno. Znovu to funguje.",
+  "integrations_paused_agent_first": "Nejdřív potvrďte agenta.",
+  "integrations_paused_not_approver": "Toto schválení nemůžete potvrdit. Může to vlastník nebo administrátor, který smí schvalovat příspěvky na tomto kanálu. Dá se také zrušit a udělit znovu.",
+  "integrations_paused_self_approval": "Za tohoto agenta odpovídáte vy a na tomto kanálu nemůžete schvalovat vlastní příspěvky. Potvrdit to může jiný vlastník nebo administrátor, který smí schvalovat.",
+  "integrations_paused_ended": "Už skončilo, proto se nedá potvrdit."
 }

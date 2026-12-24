@@ -8,11 +8,11 @@ export interface InstanceCommandDeps {
   readonly logger: Logger;
 }
 
-// A database restored to before restore_end_review_links existed marks the restore without ending every access.
+// A database restored to before restore_pause_access existed marks the restore without ending or pausing every access.
 async function endsAccess(db: Database): Promise<boolean> {
   return await db.withActor({ kind: 'cli' }, async (trx) => {
     const result = await sql<{ found: boolean }>`
-      select to_regprocedure('public.restore_end_review_links()') is not null as found
+      select to_regprocedure('public.restore_pause_access()') is not null as found
     `.execute(trx);
     return result.rows[0]?.found === true;
   });
@@ -35,6 +35,9 @@ export async function restoreComplete(deps: InstanceCommandDeps): Promise<number
 }
 
 export async function release(deps: InstanceCommandDeps, instanceId: string): Promise<void> {
+  if (!(await endsAccess(deps.db))) {
+    throw new CommandError((m) => m.release_needs_migrate({}));
+  }
   await deps.db.withActor({ kind: 'cli' }, (trx) =>
     sql`select instance_release(${instanceId}::uuid)`.execute(trx),
   );
