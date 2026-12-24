@@ -177,13 +177,13 @@
   - a row about editing, scheduling or approving a post fills `decision` and `policy_version`. A post whose channels fall under several approval policies has no single version, so `policy_version` is null and `args_summary` lists up to 40 of them
   - work a job finishes for a member or a key (a series step, an evergreen copy, a feed item, an import, a video conversion) names that member or key as the actor with `surface = 'worker'`
   - an approval request that ends because its time passed writes `post.approval_voided`. Nobody decided it, so the actor is the system and `decision` and `policy_version` stay null
+  - a series writes `series.started` (with the post and the rule), `.stopped` and `.resumed` for the member or key that asked, and `.paused` and `.ended` (with the reason) for the system. None names a policy version: the row that schedules or submits each occurrence does
+  - credentials deleted without another row about the same channel write `channel.credentials_deleted`, with the reason: `retention` 30 days after a disconnect, or `deauthorized` when Meta deauthorizes a channel that is no longer active
   - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`
   - known gaps, to be closed to match ADR-0103. A change found without its row and without a reason is one too:
-    - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, when it moves scheduled times after a time zone rule changes, when it marks a channel as needing a new sign-in (except after a Meta deauthorization) or a provider app as misconfigured, when a series ends by itself, or when it deletes the credentials of a channel disconnected for 30 days
+    - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, when it moves scheduled times after a time zone rule changes, or when it marks a channel as needing a new sign-in (except after a Meta deauthorization) or a provider app as misconfigured
     - the routes that connect a channel mark a provider app as misconfigured without a row
     - a cancel asked for while a destination is publishing doesn't record who asked
-    - starting a series writes no row of its own
-    - a Meta deauthorization of a channel that is no longer active deletes its credentials without a row
     - setting up a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited
     - `destination.returned_to_draft` and `destination.approval_voided` name no policy version
   - a new upload or import writes no row of its own: the media keeps who added it

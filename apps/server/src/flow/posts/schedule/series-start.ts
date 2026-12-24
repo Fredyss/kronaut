@@ -1,6 +1,7 @@
 import { formatRule, type Resource, RuleError, resolveLocal } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
+import { type AuditSource, writeResourceAudit } from '../../../access/audit/write.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { unprocessable } from '../../../base/http/issues.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
@@ -27,7 +28,7 @@ export function refuseRepeat(
   }
 }
 
-type SeriesActor = Pick<RequestContext, 'principal' | 'authorize'>;
+type SeriesActor = Pick<RequestContext, 'principal' | 'authorize'> & AuditSource;
 
 function ruleText(repeat: RepeatBody, start: Temporal.PlainDateTime): string {
   if (repeat.until !== undefined && repeat.until < start.toPlainDate().toString()) {
@@ -88,5 +89,13 @@ export async function startSeries(
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', postId)
     .execute();
+  await writeResourceAudit(trx, ctx, {
+    workspaceId,
+    action: 'series.started',
+    resourceKind: 'post_series',
+    resourceId: id,
+    postId,
+    args: { rrule },
+  });
   return id;
 }
