@@ -3,19 +3,12 @@ import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import type { Says } from '../../base/api/write-failure.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
+import type { PresetSettings } from './preset-settings.ts';
 import { type Group, groupsKey } from './queries.ts';
-
-export type PresetSettings = Group['channelSettings'][number]['settings'];
 
 const TEXT_SAYS: Says = {
   details: { not_found: () => settingsText.settings_group_preset_text_gone() },
 };
-
-const NONE: PresetSettings = {};
-
-export function presetSettings(group: Group, channelId: string): PresetSettings {
-  return group.channelSettings.find((entry) => entry.channelId === channelId)?.settings ?? NONE;
-}
 
 // An answer can arrive after a newer one, so a save takes only its own part from it.
 export function withSavedText(group: Group, saved: Group): Group {
