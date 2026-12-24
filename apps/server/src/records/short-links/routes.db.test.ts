@@ -4,10 +4,12 @@ import { EgressError } from '@kronaut/egress';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { openTransactions } from '../../base/http/testing.ts';
 import {
   accountA,
   CLI,
   call,
+  db,
   grantAuth,
   owner,
   ownerAuth,
@@ -74,6 +76,17 @@ function storedRows() {
 }
 
 describe('connecting a shortener', () => {
+  it('checks the key before its transaction opens, on connect and on change', async () => {
+    const open: number[] = [];
+    const before = async () => {
+      open.push(await openTransactions(db));
+    };
+    server.reply({ body: [], before }, { body: [], before });
+    expect((await shortenerCall('POST', { provider: 'dub', apiKey: KEY })).status).toBe(201);
+    expect((await shortenerCall('PATCH', { apiKey: NEW_KEY })).status).toBe(200);
+    expect(open).toEqual([0, 0]);
+  });
+
   it('checks the key, seals it and returns only hasKey', async () => {
     server.reply({ body: [] });
     const created = await shortenerCall('POST', { provider: 'dub', apiKey: KEY });

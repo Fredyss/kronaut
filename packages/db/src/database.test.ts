@@ -1,5 +1,6 @@
+import { createServer } from 'node:net';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createDatabase } from './database.ts';
+import { connectionWaitExpired, createDatabase } from './database.ts';
 
 const WORKSPACE = '00000000-0000-7000-8000-0000000000b1';
 
@@ -30,5 +31,27 @@ describe('createDatabase argument checks', () => {
     );
     await expect(database.withActor({ kind: 'grant', id: 'nope' }, run)).rejects.toThrow(TypeError);
     expect(called).toBe(false);
+  });
+});
+
+describe('a database that accepts and never answers', () => {
+  it('ends the wait with an error that connectionWaitExpired knows', async () => {
+    const silent = createServer();
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    const address = silent.address();
+    const port = typeof address === 'object' && address !== null ? address.port : 0;
+    const waiting = createDatabase({
+      connectionString: `postgres://nobody@127.0.0.1:${port}/none`,
+      connectionWaitMs: 100,
+    });
+    try {
+      const error = await waiting
+        .withActor({ kind: 'system' }, async () => null)
+        .catch((caught: unknown) => caught);
+      expect(connectionWaitExpired(error)).toBe(true);
+    } finally {
+      await waiting.destroy();
+      silent.close();
+    }
   });
 });

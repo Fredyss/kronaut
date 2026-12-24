@@ -38,6 +38,7 @@ export let app: Hono;
 export let gated: Hono;
 export let workspaceId: string;
 export let ownerId: string;
+export let adminId: string;
 export let owner: string;
 export let admin: string;
 export let editor: string;
@@ -160,7 +161,7 @@ export async function startConnect(
   gated = createTestInstance({ ...options, keys, access }).app;
 
   ownerId = await createUser('owner');
-  const adminId = await createUser('admin');
+  adminId = await createUser('admin');
   const editorId = await createUser('editor');
   const viewerId = await createUser('viewer');
   workspaceId = await db.withActor({ kind: 'user', id: ownerId }, async (trx) => {
