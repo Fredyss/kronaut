@@ -54,7 +54,7 @@ const KEK = /^kek_\d+$/;
 const SECRET_USERS: readonly (readonly [RegExp, readonly string[]])[] = [
   [/^broker_database_url$/, ['broker']],
   [/^broker_login_password$/, ['migrate']],
-  [/^postgres_broker_password$/, ['postgres']],
+  [/^postgres_(?:\w+_)?password$/, ['postgres']],
   [/^operator_database_url$/, ['cli']],
   [/^migration_database_url$/, ['migrate', 'backup', 'cli']],
   // The app gives its KEK up in slice 6 of PRD-010.

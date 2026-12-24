@@ -348,6 +348,13 @@ describe('kronaut export / import', () => {
           paused_reason: 'restore_quarantine',
         },
       ]);
+      expect(
+        await rows(
+          restoredOwner,
+          sql`select rolname from pg_roles where rolname in ('kronaut_app', 'kronaut_operator', 'kronaut_broker')
+                 and has_database_privilege(oid, current_database(), 'TEMPORARY')`,
+        ),
+      ).toEqual([]);
       const credential = await restoredApp.withTenant(
         workspaceId,
         { kind: 'user', id: userId },

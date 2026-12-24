@@ -50,6 +50,11 @@ describe('the broker in the self-hosted stack (ADR-0095)', () => {
     expect(secret('migrate', 'postgres_broker_password')).toHaveLength(1);
   });
 
+  it.each(['postgres_password', 'postgres_app_password', 'postgres_operator_password'])(
+    'fails when anything but postgres mounts %s',
+    (name) => expect(secret('app', name)).toEqual([`app mounts ${name}`]),
+  );
+
   it('fails when anything but app and broker mounts the socket volume', () => {
     expect(volumes('media', 'broker_socket:/run/kronaut-broker:ro')).toEqual([
       "media mounts the broker's socket",
