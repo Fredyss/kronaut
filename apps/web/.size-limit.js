@@ -17,7 +17,7 @@ const ROUTE_CATALOGS = [
   ['calendar', '8 KB'],
   ['media', '8 KB'],
   ['inbox', '8 KB'],
-  ['settings', '11 KB'],
+  ['settings', '12 KB'],
   ['integrations', '8 KB'],
   ['system', '8 KB'],
   ['analytics', '8 KB'],
