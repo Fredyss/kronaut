@@ -1,5 +1,5 @@
 import { toast } from '@kronaut/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode, errorStatus } from '../../base/api/errors.ts';
 import { useWriteKey } from '../../base/api/write-key.ts';
@@ -25,7 +25,10 @@ export function useAssetActions(workspaceId: string, mediaId: string, onDeleted:
     const text = failure(error);
     if (text !== null) toast(text, 'destructive');
   };
+  const altMutation = ['media-alt-text', workspaceId, mediaId];
+  const savingAlt = useIsMutating({ mutationKey: altMutation }) > 0;
   const alt = useMutation({
+    mutationKey: altMutation,
     mutationFn: (altText: string) => saveAltText(ref, altKey, altText),
     onSuccess: () => {
       altKey.done();
@@ -62,7 +65,7 @@ export function useAssetActions(workspaceId: string, mediaId: string, onDeleted:
     },
     onSettled: refresh,
   });
-  return { alt, clearAi, remove };
+  return { alt, savingAlt, clearAi, remove };
 }
 
 export type AssetActions = ReturnType<typeof useAssetActions>;

@@ -1,6 +1,7 @@
 import { brandsLogoAdd, brandsStyleSave } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { useKeyedWrite } from '../../../base/api/keyed-write.ts';
+import { freshPatience, whenFree } from '../../../base/api/when-free.ts';
 import type { Says } from '../../../base/api/write-failure.ts';
 import { m as settingsText } from '../../../i18n/settings.ts';
 import type { LogoPlace, StyleBody } from './draft.ts';
@@ -41,7 +42,8 @@ export function useAddLogo(ref: BrandRef, onAdded: (logo: Logo, place: LogoPlace
         path: { ...ref },
         body: { dataBase64 },
       }),
-      route: (client, keyed) => brandsLogoAdd({ client, ...keyed }),
+      route: (client, keyed) =>
+        whenFree(freshPatience(), () => brandsLogoAdd({ client, ...keyed })),
     },
     {
       refresh: () => [],

@@ -1,9 +1,14 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { held, refusal, STYLE } from '../../../records/brands/style/testing.tsx';
 import { mountMedia, open, PHOTO, type } from './testing.tsx';
+
+vi.mock('../../../base/api/retry.ts', async (original) => ({
+  ...(await original<typeof import('../../../base/api/retry.ts')>()),
+  sleep: () => Promise.resolve(),
+}));
 
 const FILE = new File([new Uint8Array([255, 216])], 'lamp.jpg', { type: 'image/jpeg' });
 
@@ -39,10 +44,28 @@ describe('the brand image dialog while something is under way', () => {
     expect(bodies('/brand-images')[0]).toMatchObject({ photoId: 'media_photo' });
   });
 
+  it('sends a photo and an image again by itself while the server is busy', async () => {
+    const [photos, images] = [[1, 2], [1]];
+    const answer = (busy: number[], done: object) => () =>
+      busy.pop() === undefined ? Response.json(done, { status: 201 }) : refusal(503, 'unavailable');
+    const bodies = mountMedia({
+      answers: { '/media': answer(photos, PHOTO), '/brand-images': answer(images, PHOTO) },
+    });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    upload(dialog);
+    const picked = () => dialog.getByRole('radio', { name: 'A lamp' });
+    await waitFor(() => expect(picked()).toHaveProperty('checked', true));
+    expect(bodies('/media')).toHaveLength(3);
+    fireEvent.click(dialog.getByRole('button', { name: 'Add to library' }));
+    await screen.findByRole('dialog', { name: 'Image' });
+    expect(bodies('/brand-images')).toHaveLength(2);
+  });
+
   it('sends an unconfirmed image again only once a photo has finished uploading', async () => {
     const photo = held();
     mountMedia({
-      answers: { '/media': photo.answer, '/brand-images': () => refusal(503, 'unavailable') },
+      answers: { '/media': photo.answer, '/brand-images': () => refusal(500, 'internal') },
     });
     const dialog = await open();
     await type(dialog, 'Headline', 'Lamps');

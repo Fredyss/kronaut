@@ -8,6 +8,7 @@ import {
 import { toast } from '@kronaut/ui';
 import { queryOptions } from '@tanstack/react-query';
 import { useKeyedWrite } from '../../../base/api/keyed-write.ts';
+import { freshPatience, whenFree } from '../../../base/api/when-free.ts';
 import type { Says } from '../../../base/api/write-failure.ts';
 import { m as mediaText } from '../../../i18n/media.ts';
 import { libraryKey } from '../queries.ts';
@@ -35,7 +36,8 @@ export function useMakeImage(workspaceId: string, onMade: (mediaId: string) => v
     {
       kind: 'create',
       request: (body: ImageBody) => ({ path: { workspaceId }, body }),
-      route: (client, keyed) => brandImagesMake({ client, ...keyed }),
+      route: (client, keyed) =>
+        whenFree(freshPatience(), () => brandImagesMake({ client, ...keyed })),
     },
     {
       refresh: () => [libraryKey(workspaceId)],
@@ -53,7 +55,7 @@ export function useUploadPhoto(workspaceId: string, onUploaded: (mediaId: string
     {
       kind: 'create',
       request: (body: MediaUploadData['body']) => ({ path: { workspaceId }, body }),
-      route: (client, keyed) => mediaUpload({ client, ...keyed }),
+      route: (client, keyed) => whenFree(freshPatience(), () => mediaUpload({ client, ...keyed })),
     },
     {
       refresh: () => [libraryKey(workspaceId)],

@@ -64,7 +64,7 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
     if (draft === stored) setDraft(null);
   }
   const value = draft ?? stored;
-  const unsaved = actions.alt.isPending || asStored(value) !== asStored(stored);
+  const unsaved = actions.savingAlt || asStored(value) !== asStored(stored);
   useEffect(() => onUnsaved(unsaved), [unsaved, onUnsaved]);
   const id = useId();
   const hintId = useId();
@@ -73,7 +73,9 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        actions.alt.mutate(value);
+        const text = asStored(value);
+        setDraft(text);
+        actions.alt.mutate(text);
       }}
     >
       <Label htmlFor={id}>{mediaText.media_alt_label()}</Label>
@@ -84,8 +86,9 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         rows={3}
         aria-describedby={hintId}
         onChange={(event) => setDraft(event.currentTarget.value)}
-        onBlur={() => {
-          if (!unsaved) setDraft(null);
+        onBlur={({ currentTarget }) => {
+          // Leaving the browser tab blurs the field too, but it stays the active element.
+          if (!unsaved && document.activeElement !== currentTarget) setDraft(null);
         }}
       />
       <p id={hintId} className="text-muted-foreground text-xs">
@@ -95,7 +98,7 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         type="submit"
         size="sm"
         className="self-start"
-        disabled={actions.alt.isPending || !unsaved}
+        disabled={actions.savingAlt || !unsaved}
       >
         {mediaText.media_alt_save()}
       </Button>
