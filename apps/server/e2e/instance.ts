@@ -124,6 +124,7 @@ export async function startInstance(): Promise<Instance> {
   return {
     baseUrl: booted.baseUrl,
     setupLink: booted.setupLink,
+    newcomerLink: booted.newcomerLink,
     coded: booted.coded,
     stop: async () => {
       try {

@@ -43,6 +43,11 @@ const LAZY = {
   'media library route JS': [['media', 'tile'], '40 KB'],
   'settings layout JS': ['settings-layout', '40 KB'],
   'account settings route JS': ['settings-account', '40 KB'],
+  'second factor route JS': [
+    ['settings-second-factor', 'settings-setup-link', 'recovery-codes', 'second-factor-bar'],
+    '15 KB',
+  ],
+  'reset password route JS': [['reset-password', 'link-token'], '3 KB'],
   'approval settings route JS': ['settings-approvals', '40 KB'],
   'notification settings route JS': ['settings-notifications', '40 KB'],
   'tag settings route JS': ['settings-tags', '40 KB'],

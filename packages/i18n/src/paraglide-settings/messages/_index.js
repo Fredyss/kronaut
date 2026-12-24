@@ -1,6 +1,51 @@
 import { getLocale, experimentalStaticLocale } from "../runtime.js"
 
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} Factor_AppInputs */
+/** @typedef {{}} Factor_App_NoneInputs */
+/** @typedef {{}} Factor_App_OffInputs */
+/** @typedef {{}} Factor_App_OnInputs */
+/** @typedef {{}} Factor_Card_TitleInputs */
+/** @typedef {{}} Factor_CodesInputs */
+/** @typedef {{}} Factor_Codes_BodyInputs */
+/** @typedef {{}} Factor_Codes_CopiedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Factor_Codes_LeftInputs */
+/** @typedef {{}} Factor_Codes_SavedInputs */
+/** @typedef {{}} Factor_Codes_TitleInputs */
+/** @typedef {{}} Factor_ContinueInputs */
+/** @typedef {{}} Factor_CopyInputs */
+/** @typedef {{}} Factor_Copy_FailedInputs */
+/** @typedef {{}} Factor_DoneInputs */
+/** @typedef {{}} Factor_DownloadInputs */
+/** @typedef {{}} Factor_IntroInputs */
+/** @typedef {{}} Factor_LaterInputs */
+/** @typedef {{}} Factor_Link_Open_BodyInputs */
+/** @typedef {{}} Factor_Link_SendInputs */
+/** @typedef {{}} Factor_Link_SentInputs */
+/** @typedef {{}} Factor_Link_UnsentInputs */
+/** @typedef {{}} Factor_Link_WaitInputs */
+/** @typedef {{}} Factor_Link_WhyInputs */
+/** @typedef {{}} Factor_Link_Wrong_PasswordInputs */
+/** @typedef {{}} Factor_NeededInputs */
+/** @typedef {{}} Factor_Open_AppInputs */
+/** @typedef {{}} Factor_Qr_LabelInputs */
+/** @typedef {{}} Factor_RemoveInputs */
+/** @typedef {{}} Factor_Remove_BodyInputs */
+/** @typedef {{}} Factor_Remove_LabelInputs */
+/** @typedef {{}} Factor_RemovedInputs */
+/** @typedef {{}} Factor_RenewInputs */
+/** @typedef {{}} Factor_Renew_BodyInputs */
+/** @typedef {{}} Factor_ReplaceInputs */
+/** @typedef {{}} Factor_Replace_BodyInputs */
+/** @typedef {{}} Factor_Replace_RightInputs */
+/** @typedef {{}} Factor_Replace_TitleInputs */
+/** @typedef {{}} Factor_Right_OverInputs */
+/** @typedef {{}} Factor_ScanInputs */
+/** @typedef {{}} Factor_Secret_LabelInputs */
+/** @typedef {{}} Factor_Set_UpInputs */
+/** @typedef {{}} Factor_Setup_ExpiredInputs */
+/** @typedef {{}} Factor_TitleInputs */
+/** @typedef {{}} Factor_Turn_OnInputs */
 /** @typedef {{}} Settings_Account_TitleInputs */
 /** @typedef {{}} Settings_Allow_ReviewersInputs */
 /** @typedef {{}} Settings_Allow_Reviewers_HintInputs */
@@ -405,6 +450,682 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
 import * as __cs from "./cs.js"
+/**
+* | output |
+* | --- |
+* | "Authenticator app" |
+*
+* @param {Factor_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app = /** @type {((inputs?: Factor_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app(inputs)
+	if (locale === "cs") return __cs.factor_app(inputs)
+	return __en.factor_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your password alone opens your account. Add an authenticator app, so a stolen password isn't enough." |
+*
+* @param {Factor_App_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_none = /** @type {((inputs?: Factor_App_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_none(inputs)
+	if (locale === "cs") return __cs.factor_app_none(inputs)
+	return __en.factor_app_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Switched off after too many wrong codes. Signing in with a recovery code switches it back on." |
+*
+* @param {Factor_App_OffInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_off = /** @type {((inputs?: Factor_App_OffInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_OffInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_off(inputs)
+	if (locale === "cs") return __cs.factor_app_off(inputs)
+	return __en.factor_app_off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "On. Signing in needs a code from your app." |
+*
+* @param {Factor_App_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_app_on = /** @type {((inputs?: Factor_App_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_App_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_app_on(inputs)
+	if (locale === "cs") return __cs.factor_app_on(inputs)
+	return __en.factor_app_on(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Second step of signing in" |
+*
+* @param {Factor_Card_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_card_title = /** @type {((inputs?: Factor_Card_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Card_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_card_title(inputs)
+	if (locale === "cs") return __cs.factor_card_title(inputs)
+	return __en.factor_card_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Recovery codes" |
+*
+* @param {Factor_CodesInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes = /** @type {((inputs?: Factor_CodesInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_CodesInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes(inputs)
+	if (locale === "cs") return __cs.factor_codes(inputs)
+	return __en.factor_codes(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you lose your phone, one of these codes gets you in. Each works once. You won't see them again, so keep them somewhere safe, away from your phone." |
+*
+* @param {Factor_Codes_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_body = /** @type {((inputs?: Factor_Codes_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_body(inputs)
+	if (locale === "cs") return __cs.factor_codes_body(inputs)
+	return __en.factor_codes_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Recovery codes copied" |
+*
+* @param {Factor_Codes_CopiedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_copied = /** @type {((inputs?: Factor_Codes_CopiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_CopiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_copied(inputs)
+	if (locale === "cs") return __cs.factor_codes_copied(inputs)
+	return __en.factor_codes_copied(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} code left" |
+* | * | "{count} codes left" |
+*
+* @param {Factor_Codes_LeftInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_left = /** @type {((inputs: Factor_Codes_LeftInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_LeftInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_left(inputs)
+	if (locale === "cs") return __cs.factor_codes_left(inputs)
+	return __en.factor_codes_left(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "I saved them" |
+*
+* @param {Factor_Codes_SavedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_saved = /** @type {((inputs?: Factor_Codes_SavedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_SavedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_saved(inputs)
+	if (locale === "cs") return __cs.factor_codes_saved(inputs)
+	return __en.factor_codes_saved(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Save your recovery codes" |
+*
+* @param {Factor_Codes_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_codes_title = /** @type {((inputs?: Factor_Codes_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Codes_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_codes_title(inputs)
+	if (locale === "cs") return __cs.factor_codes_title(inputs)
+	return __en.factor_codes_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Continue" |
+*
+* @param {Factor_ContinueInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_continue = /** @type {((inputs?: Factor_ContinueInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_ContinueInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_continue(inputs)
+	if (locale === "cs") return __cs.factor_continue(inputs)
+	return __en.factor_continue(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy" |
+*
+* @param {Factor_CopyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_copy = /** @type {((inputs?: Factor_CopyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_CopyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_copy(inputs)
+	if (locale === "cs") return __cs.factor_copy(inputs)
+	return __en.factor_copy(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copying failed. Select the codes and copy them yourself." |
+*
+* @param {Factor_Copy_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_copy_failed = /** @type {((inputs?: Factor_Copy_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Copy_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_copy_failed(inputs)
+	if (locale === "cs") return __cs.factor_copy_failed(inputs)
+	return __en.factor_copy_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Done" |
+*
+* @param {Factor_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_done = /** @type {((inputs?: Factor_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_done(inputs)
+	if (locale === "cs") return __cs.factor_done(inputs)
+	return __en.factor_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Download" |
+*
+* @param {Factor_DownloadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_download = /** @type {((inputs?: Factor_DownloadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_DownloadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_download(inputs)
+	if (locale === "cs") return __cs.factor_download(inputs)
+	return __en.factor_download(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Kronaut will ask for a code from an app on your phone when you sign in. Have an authenticator app ready. It takes about two minutes." |
+*
+* @param {Factor_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_intro = /** @type {((inputs?: Factor_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_intro(inputs)
+	if (locale === "cs") return __cs.factor_intro(inputs)
+	return __en.factor_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not now" |
+*
+* @param {Factor_LaterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_later = /** @type {((inputs?: Factor_LaterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_LaterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_later(inputs)
+	if (locale === "cs") return __cs.factor_later(inputs)
+	return __en.factor_later(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter your Kronaut password to go on." |
+*
+* @param {Factor_Link_Open_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_open_body = /** @type {((inputs?: Factor_Link_Open_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_Open_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_open_body(inputs)
+	if (locale === "cs") return __cs.factor_link_open_body(inputs)
+	return __en.factor_link_open_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Email me the link" |
+*
+* @param {Factor_Link_SendInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_send = /** @type {((inputs?: Factor_Link_SendInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_SendInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_send(inputs)
+	if (locale === "cs") return __cs.factor_link_send(inputs)
+	return __en.factor_link_send(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "We sent it. Open the link within 15 minutes and enter your password." |
+*
+* @param {Factor_Link_SentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_sent = /** @type {((inputs?: Factor_Link_SentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_SentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_sent(inputs)
+	if (locale === "cs") return __cs.factor_link_sent(inputs)
+	return __en.factor_link_sent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The email wasn't sent. Try again in a minute, or ask the person who runs this Kronaut for a setup link." |
+*
+* @param {Factor_Link_UnsentInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_unsent = /** @type {((inputs?: Factor_Link_UnsentInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_UnsentInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_unsent(inputs)
+	if (locale === "cs") return __cs.factor_link_unsent(inputs)
+	return __en.factor_link_unsent(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "A link was just sent. You can ask for another one in a minute." |
+*
+* @param {Factor_Link_WaitInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_wait = /** @type {((inputs?: Factor_Link_WaitInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_WaitInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_wait(inputs)
+	if (locale === "cs") return __cs.factor_link_wait(inputs)
+	return __en.factor_link_wait(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "To make sure it's you, the setup starts from a link in your email." |
+*
+* @param {Factor_Link_WhyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_why = /** @type {((inputs?: Factor_Link_WhyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_WhyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_why(inputs)
+	if (locale === "cs") return __cs.factor_link_why(inputs)
+	return __en.factor_link_why(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The password is incorrect." |
+*
+* @param {Factor_Link_Wrong_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_wrong_password = /** @type {((inputs?: Factor_Link_Wrong_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_Wrong_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_wrong_password(inputs)
+	if (locale === "cs") return __cs.factor_link_wrong_password(inputs)
+	return __en.factor_link_wrong_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your role needs the second step, so you can replace the app but not remove it." |
+*
+* @param {Factor_NeededInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_needed = /** @type {((inputs?: Factor_NeededInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_NeededInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_needed(inputs)
+	if (locale === "cs") return __cs.factor_needed(inputs)
+	return __en.factor_needed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open in an app on this phone" |
+*
+* @param {Factor_Open_AppInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_open_app = /** @type {((inputs?: Factor_Open_AppInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Open_AppInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_open_app(inputs)
+	if (locale === "cs") return __cs.factor_open_app(inputs)
+	return __en.factor_open_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "QR code for your authenticator app" |
+*
+* @param {Factor_Qr_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_qr_label = /** @type {((inputs?: Factor_Qr_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Qr_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_qr_label(inputs)
+	if (locale === "cs") return __cs.factor_qr_label(inputs)
+	return __en.factor_qr_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove the app" |
+*
+* @param {Factor_RemoveInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_remove = /** @type {((inputs?: Factor_RemoveInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_RemoveInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_remove(inputs)
+	if (locale === "cs") return __cs.factor_remove(inputs)
+	return __en.factor_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Your password alone will open your account again. Your recovery codes are deleted, and other devices are signed out." |
+*
+* @param {Factor_Remove_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_remove_body = /** @type {((inputs?: Factor_Remove_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Remove_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_remove_body(inputs)
+	if (locale === "cs") return __cs.factor_remove_body(inputs)
+	return __en.factor_remove_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Go back to the password alone" |
+*
+* @param {Factor_Remove_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_remove_label = /** @type {((inputs?: Factor_Remove_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Remove_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_remove_label(inputs)
+	if (locale === "cs") return __cs.factor_remove_label(inputs)
+	return __en.factor_remove_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Authenticator app removed. Other devices were signed out." |
+*
+* @param {Factor_RemovedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_removed = /** @type {((inputs?: Factor_RemovedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_RemovedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_removed(inputs)
+	if (locale === "cs") return __cs.factor_removed(inputs)
+	return __en.factor_removed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Make new codes" |
+*
+* @param {Factor_RenewInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_renew = /** @type {((inputs?: Factor_RenewInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_RenewInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_renew(inputs)
+	if (locale === "cs") return __cs.factor_renew(inputs)
+	return __en.factor_renew(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You get ten new recovery codes. The old ones stop working." |
+*
+* @param {Factor_Renew_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_renew_body = /** @type {((inputs?: Factor_Renew_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Renew_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_renew_body(inputs)
+	if (locale === "cs") return __cs.factor_renew_body(inputs)
+	return __en.factor_renew_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace" |
+*
+* @param {Factor_ReplaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replace = /** @type {((inputs?: Factor_ReplaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_ReplaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replace(inputs)
+	if (locale === "cs") return __cs.factor_replace(inputs)
+	return __en.factor_replace(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Enter your password and a code from the app you use now. Your old app and your old recovery codes work until you finish." |
+*
+* @param {Factor_Replace_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replace_body = /** @type {((inputs?: Factor_Replace_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replace_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replace_body(inputs)
+	if (locale === "cs") return __cs.factor_replace_body(inputs)
+	return __en.factor_replace_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You signed in with a recovery code, so you can set up a new app now. The old one stops working when you finish." |
+*
+* @param {Factor_Replace_RightInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replace_right = /** @type {((inputs?: Factor_Replace_RightInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replace_RightInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replace_right(inputs)
+	if (locale === "cs") return __cs.factor_replace_right(inputs)
+	return __en.factor_replace_right(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace your authenticator app" |
+*
+* @param {Factor_Replace_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replace_title = /** @type {((inputs?: Factor_Replace_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replace_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replace_title(inputs)
+	if (locale === "cs") return __cs.factor_replace_title(inputs)
+	return __en.factor_replace_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The time to set it up is over. Ask for a new link." |
+*
+* @param {Factor_Right_OverInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_right_over = /** @type {((inputs?: Factor_Right_OverInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Right_OverInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_right_over(inputs)
+	if (locale === "cs") return __cs.factor_right_over(inputs)
+	return __en.factor_right_over(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Scan this with your authenticator app, then enter the code it shows." |
+*
+* @param {Factor_ScanInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_scan = /** @type {((inputs?: Factor_ScanInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_ScanInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_scan(inputs)
+	if (locale === "cs") return __cs.factor_scan(inputs)
+	return __en.factor_scan(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Can't scan it? Enter this key in the app:" |
+*
+* @param {Factor_Secret_LabelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_secret_label = /** @type {((inputs?: Factor_Secret_LabelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Secret_LabelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_secret_label(inputs)
+	if (locale === "cs") return __cs.factor_secret_label(inputs)
+	return __en.factor_secret_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set up" |
+*
+* @param {Factor_Set_UpInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_set_up = /** @type {((inputs?: Factor_Set_UpInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Set_UpInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_set_up(inputs)
+	if (locale === "cs") return __cs.factor_set_up(inputs)
+	return __en.factor_set_up(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The setup has expired. Start again." |
+*
+* @param {Factor_Setup_ExpiredInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_setup_expired = /** @type {((inputs?: Factor_Setup_ExpiredInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Setup_ExpiredInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_setup_expired(inputs)
+	if (locale === "cs") return __cs.factor_setup_expired(inputs)
+	return __en.factor_setup_expired(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Add a second step" |
+*
+* @param {Factor_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_title = /** @type {((inputs?: Factor_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_title(inputs)
+	if (locale === "cs") return __cs.factor_title(inputs)
+	return __en.factor_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Turn on" |
+*
+* @param {Factor_Turn_OnInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_turn_on = /** @type {((inputs?: Factor_Turn_OnInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Turn_OnInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_turn_on(inputs)
+	if (locale === "cs") return __cs.factor_turn_on(inputs)
+	return __en.factor_turn_on(inputs)
+});
 /**
 * | output |
 * | --- |

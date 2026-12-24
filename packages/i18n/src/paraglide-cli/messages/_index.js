@@ -31,6 +31,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Expected_Review_ArgsInputs */
 /** @typedef {{}} Factor_ClearedInputs */
 /** @typedef {{}} Factor_GuessedInputs */
+/** @typedef {{}} Factor_Link_FailedInputs */
+/** @typedef {{}} Factor_Link_HintInputs */
 /** @typedef {{}} Factor_Mail_FailedInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
@@ -67,6 +69,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
 /** @typedef {{}} Secret_Stdin_TtyInputs */
+/** @typedef {{}} Setup_Link_Has_FactorInputs */
+/** @typedef {{}} Setup_Link_No_PasswordInputs */
 /** @typedef {{ pattern: NonNullable<unknown> }} Slug_InvalidInputs */
 /** @typedef {{}} Slug_UnderivableInputs */
 /** @typedef {{}} Target_Db_Not_EmptyInputs */
@@ -546,6 +550,36 @@ export const factor_guessed = /** @type {((inputs?: Factor_GuessedInputs, option
 /**
 * | output |
 * | --- |
+* | "no setup link could be made; run `kronaut user second-factor-link <email>`" |
+*
+* @param {Factor_Link_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_failed = /** @type {((inputs?: Factor_Link_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_failed(inputs)
+	if (locale === "cs") return __cs.factor_link_failed(inputs)
+	return __en.factor_link_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "they can set up a new one with this link, once, within 15 minutes; they need their password" |
+*
+* @param {Factor_Link_HintInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_link_hint = /** @type {((inputs?: Factor_Link_HintInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Link_HintInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_link_hint(inputs)
+	if (locale === "cs") return __cs.factor_link_hint(inputs)
+	return __en.factor_link_hint(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "no email could be queued; tell this person yourself that their second factor was cleared" |
 *
 * @param {Factor_Mail_FailedInputs} inputs
@@ -986,7 +1020,7 @@ export const provider_unsupported = /** @type {((inputs?: Provider_UnsupportedIn
 /**
 * | output |
 * | --- |
-* | "every session has ended. Ask people to check their second factor, and to change any password that leaked after this backup was made" |
+* | "everyone who signs in with an account is signed out. Ask people to check their second factor, and to change any password that leaked after this backup was made" |
 *
 * @param {Restore_Check_PeopleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -1087,6 +1121,36 @@ export const secret_stdin_tty = /** @type {((inputs?: Secret_Stdin_TtyInputs, op
 	if (locale === "sk") return __sk.secret_stdin_tty(inputs)
 	if (locale === "cs") return __cs.secret_stdin_tty(inputs)
 	return __en.secret_stdin_tty(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this account has a second factor already; clear it first if the person lost it" |
+*
+* @param {Setup_Link_Has_FactorInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const setup_link_has_factor = /** @type {((inputs?: Setup_Link_Has_FactorInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Setup_Link_Has_FactorInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.setup_link_has_factor(inputs)
+	if (locale === "cs") return __cs.setup_link_has_factor(inputs)
+	return __en.setup_link_has_factor(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this account has no password yet; run `kronaut user reset-password <email>` instead" |
+*
+* @param {Setup_Link_No_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const setup_link_no_password = /** @type {((inputs?: Setup_Link_No_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Setup_Link_No_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.setup_link_no_password(inputs)
+	if (locale === "cs") return __cs.setup_link_no_password(inputs)
+	return __en.setup_link_no_password(inputs)
 });
 /**
 * | output |
