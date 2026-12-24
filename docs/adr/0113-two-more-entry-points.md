@@ -13,12 +13,12 @@ ADR-0056's entry points gain two `SECURITY DEFINER` functions for `kronaut_app`.
 
 | Function | Role | Purpose |
 |---|---|---|
-| `auth_sponsored_grants` | app | The active API keys and connected agents that the acting user sponsors, in all their workspaces, with what they need to recognize each: its name, kind, date, workspace, the checked host of an agent's app, and whether they may revoke it. It refuses anyone but the acting user, and never returns a token, a hash or another person's grant. |
+| `auth_sponsored_grants` | app | The active API keys and connected agents that the acting user sponsors, in all their workspaces, with what they need to recognize each: its name, kind, date and workspace, whether they may revoke it, and for an agent the checked host of its app, if there is one, and the address its sign-in went to. A workspace closed for deletion counts too, as long as it exists. It refuses anyone but the acting user, and never returns a token, a hash or another person's grant. |
 | `workspace_member_email` | app | Whether an address belongs to a member of the current workspace: yes or no, never who. |
 
 ## Why
 
-- **`auth_sponsored_grants`:** [ADR-0098](0098-second-factor-sign-in.md) shows a person their keys and agents after a password reset, and the same check follows every other password or factor change. The person confirms the whole list, so reading it, holding back new keys and writing the confirmation must sit in one transaction. Row-level security shows a transaction one workspace only.
+- **`auth_sponsored_grants`:** [ADR-0098](0098-second-factor-sign-in.md) shows a person their keys and agents after a password reset, and the same check follows a password change and a factor that is added, replaced, removed or cleared. An agent's app picks its own name, so the name alone doesn't tell the person's agent from a thief's. A closed workspace can be reopened for 7 days ([ADR-0107](0107-deleting-workspaces-and-erasing-people.md)), and its keys work again then. The person confirms the whole list, so reading it, holding back new keys and writing the confirmation must sit in one transaction. `withTenant()` fixes a transaction to one workspace ([ADR-0003](0003-row-level-security-enabled-from-v1.md)), and row-level security shows it no other.
 - **`workspace_member_email`:** a review link's invitee can't be a member ([ADR-0090](0090-what-a-reviewer-sees-and-decides.md)), and the app may read no other person's row in `users`. Migration `0053_review_link_votes` shipped this function and TEN-05 allows it, but no ADR listed it.
 
 ## Rejected
