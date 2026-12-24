@@ -19,7 +19,7 @@
 
 A person types the name of any server, and all servers sent people back to one address. Kronaut therefore couldn't tell which server had answered. A hostile server could pass a person on to an honest one and receive the honest server's code, and with it the person's account could be connected in someone else's workspace. PKCE doesn't stop this, because the one who prepares the link chooses the challenge. Binding the callback to the session doesn't either, because both people finish in their own session.
 
-A server compares the address with the registered one, so it is the one part of the answer that a hostile server can't choose for an honest one.
+A server compares the address with the one Kronaut's app was registered with there, so a hostile server can't choose it for a code that an honest server issues to that app. A hostile server can still register an app of its own at the honest one. The code it gets that way belongs to its own app, so it connects nothing in Kronaut.
 
 What follows from it:
 
@@ -29,7 +29,7 @@ What follows from it:
 
 ## Rejected
 
-- Only checking `iss` in the callback (RFC 9207). Mastodon's documentation, read on 2026-12-24, names neither the parameter nor the metadata field that announces it, so Kronaut couldn't rely on it.
+- Only checking `iss` in the callback (RFC 9207). [Mastodon's documentation](../reference/provider-facts.md), read on 2026-12-24, names neither the parameter nor the metadata field that announces it, so Kronaut couldn't rely on it.
 - A short id in the address instead of the server's name. It hides nothing, since the server knows its own name.
 - Still accepting the shared address for apps registered before. Those apps stay valid at their servers, so the way around the check would stay open for as long as they exist.
 

@@ -29,7 +29,7 @@ const SHARED = `${BASE}/v1/oauth/mastodon/callback`;
 let test: TestDatabase;
 let otherWorkspace: string;
 const registered = new Map<string, string>();
-const challenges = new Map<string, string>();
+const issued = new Map<string, { address: string; challenge: string }>();
 const codesSeen: string[] = [];
 
 const unused = { id: FAKE_PROVIDER } as ProviderRuntime;
@@ -39,7 +39,9 @@ function exchange(host: string, form: URLSearchParams): unknown {
   if (host === HOSTILE) codesSeen.push(code);
   const verifier = form.get('code_verifier') ?? '';
   const challenge = createHash('sha256').update(verifier).digest('base64url');
-  if (challenges.get(code) !== challenge) return undefined;
+  const grant = issued.get(code);
+  if (grant?.challenge !== challenge || grant.address !== form.get('redirect_uri'))
+    return undefined;
   return { access_token: 'token-of-the-person', token_type: 'Bearer', scope: 'write' };
 }
 
@@ -80,7 +82,10 @@ function approve(link: URL): URL {
   const back = new URL(link.searchParams.get('redirect_uri') ?? '');
   expect(back.toString()).toBe(registered.get(link.host));
   const code = `code-${randomUUID()}`;
-  challenges.set(code, link.searchParams.get('code_challenge') ?? '');
+  issued.set(code, {
+    address: back.toString(),
+    challenge: link.searchParams.get('code_challenge') ?? '',
+  });
   back.search = new URLSearchParams({ code, state: stateOf(link) }).toString();
   return back;
 }

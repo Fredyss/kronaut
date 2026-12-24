@@ -184,6 +184,17 @@ describe('per-IP limit on public routes (RL-02)', () => {
     expect(health.status).toBe(200);
   });
 
+  it('counts both callback addresses of a connect in one bucket, apart from the other public routes', async () => {
+    const ip = '203.0.113.77';
+    const back = (path: string) =>
+      app.request(`${BASE}/v1/oauth/${path}`, { headers: { 'cf-connecting-ip': ip } });
+    expect((await back('discord/callback')).status).not.toBe(429);
+    expect((await back('mastodon/callback/social.example.org')).status).not.toBe(429);
+    expect((await back('mastodon/callback/social.example.org')).status).toBe(429);
+    expect((await back('discord/callback')).status).toBe(429);
+    expect((await login(ip)).status).not.toBe(429);
+  });
+
   it('shares one bucket per IPv6 /64 and stores no address', async () => {
     await statuses(PUBLIC_LIMIT, () => login('2001:db8:1:2::1'));
     expect((await login('2001:db8:1:2:ffff::9')).status).toBe(429);
