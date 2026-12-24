@@ -21,6 +21,7 @@ export interface SponsoredGrant {
   readonly id: string;
   readonly kind: 'api_key' | 'oauth';
   readonly name: string;
+  readonly client_host: string | null;
   readonly created_at: Date;
 }
 

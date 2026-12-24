@@ -1832,7 +1832,7 @@
     },
     "/v1/me/access-review": {
       "get": {
-        "description": "Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can.",
+        "description": "Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can. `verifiedHost` is the host that published the details of an agent's app; null means that nobody checked its name, and it is always null for an API key.",
         "operationId": "auth.access_review",
         "responses": {
           "200": {
@@ -1866,6 +1866,12 @@
                           "name": {
                             "type": "string"
                           },
+                          "verifiedHost": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "workspaceId": {
                             "type": "string"
                           },
@@ -1877,6 +1883,7 @@
                           "id",
                           "kind",
                           "name",
+                          "verifiedHost",
                           "workspaceId",
                           "workspaceName",
                           "canRevoke",

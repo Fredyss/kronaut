@@ -63,6 +63,12 @@ function RevokeButton({ item }: { readonly item: Sponsored }) {
   );
 }
 
+function clientText(host: string | null): string {
+  return host === null
+    ? integrationsText.integrations_consent_unverified()
+    : integrationsText.integrations_consent_verified({ host });
+}
+
 export function SponsoredRow({ item }: { readonly item: Sponsored }) {
   const when = useFormat(null);
   return (
@@ -78,6 +84,7 @@ export function SponsoredRow({ item }: { readonly item: Sponsored }) {
         <span className="text-muted-foreground">
           {integrationsText.integrations_review_since({ time: when(item.createdAt) })}
         </span>
+        {item.kind === 'oauth' ? <span>{clientText(item.verifiedHost)}</span> : null}
         {item.canRevoke ? null : <span>{integrationsText.integrations_review_ask()}</span>}
       </div>
       {item.canRevoke ? <RevokeButton item={item} /> : null}

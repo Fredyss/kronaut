@@ -3,14 +3,15 @@
 -- A workspace that waits for its deletion counts too, because its keys still work.
 CREATE FUNCTION auth_sponsored_grants(p_user uuid)
 RETURNS TABLE (workspace_id uuid, workspace_name text, can_revoke boolean, id uuid, kind text, name text,
-               created_at timestamptz)
+               client_host text, created_at timestamptz)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
   IF p_user IS NULL OR p_user IS DISTINCT FROM app_actor_id('user') THEN
     RAISE EXCEPTION 'only the acting user can list the grants they sponsor' USING ERRCODE = 'KR006';
   END IF;
   RETURN QUERY
-  SELECT w.id, w.name, m.role IN ('owner','admin') AND m.resource_scope = 'workspace', g.id, g.kind, g.name, g.created_at
+  SELECT w.id, w.name, m.role IN ('owner','admin') AND m.resource_scope = 'workspace', g.id, g.kind, g.name,
+         g.oauth_client_host, g.created_at
     FROM memberships m
     JOIN workspaces w ON w.id = m.workspace_id
     JOIN access_grants g ON g.workspace_id = m.workspace_id AND g.sponsor_user_id = m.user_id

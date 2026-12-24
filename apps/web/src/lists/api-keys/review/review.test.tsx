@@ -11,6 +11,7 @@ const KEY: Sponsored = {
   id: 'grt_1',
   kind: 'api_key',
   name: 'Reports',
+  verifiedHost: null,
   workspaceId: 'ws_1',
   workspaceName: 'Studio',
   canRevoke: true,
@@ -103,6 +104,14 @@ describe('checking keys and agents (AUTH-06)', () => {
     await click('The rest is mine');
     await waitFor(() => expect(history.location.pathname).toBe('/settings/account'));
     expect(sent).toEqual([{ path: '/v1/me/access-review', body: { shown: ['grt_1', 'grt_2'] } }]);
+  });
+
+  it('says whether an agent is verified, and nothing of the kind about a key', async () => {
+    const items = [KEY, AGENT, { ...AGENT, id: 'grt_4', name: 'Known', verifiedHost: 'a.test' }];
+    mount('/access-review', { due: true, items });
+    await screen.findByText('Known');
+    expect(screen.getAllByText(/^Not verified:/)).toHaveLength(1);
+    expect(screen.getByText('App details published at a.test')).toBeDefined();
   });
 
   it('stays away when nothing is due', async () => {

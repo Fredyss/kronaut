@@ -44,6 +44,7 @@ interface Item {
   readonly name: string;
   readonly workspaceName: string;
   readonly canRevoke: boolean;
+  readonly verifiedHost: string | null;
 }
 
 let test: TestDatabase;
@@ -278,13 +279,35 @@ describe('whose keys and agents it shows (AUTH-06)', () => {
     await addKey(boss.workspaceId, boss.id);
     const mine = await addKey(boss.workspaceId, who.id);
     const own = await addKey(who.workspaceId, who.id);
-    const items = await listed(who.cookie);
-    expect(new Map(items.map(({ id, canRevoke }) => [id, canRevoke]))).toEqual(
+    const rights = async () =>
+      new Map((await listed(who.cookie)).map(({ id, canRevoke }) => [id, canRevoke]));
+    const expected = new Map([
+      [mine, false],
+      [own, true],
+    ]);
+    expect(await rights()).toEqual(expected);
+    await rig.rows(sql`
+      update memberships set role = 'admin', resource_scope = 'restricted'
+       where workspace_id = ${boss.workspaceId} and user_id = ${who.id}`);
+    expect(await rights()).toEqual(expected);
+  });
+
+  it('says which agent has a checked host', async () => {
+    const who = await owner('hosts');
+    await addKey(who.workspaceId, who.id);
+    await connectAgent(rig.instance.app, who.cookie, who.workspaceId);
+    const hosts = async () =>
+      new Map((await listed(who.cookie)).map(({ kind, verifiedHost }) => [kind, verifiedHost]));
+    expect(await hosts()).toEqual(
       new Map([
-        [mine, false],
-        [own, true],
+        ['api_key', null],
+        ['oauth', null],
       ]),
     );
+    await rig.rows(sql`
+      update access_grants set oauth_client_host = 'agent.example.test'
+       where kind = 'oauth' and sponsor_user_id = ${who.id}`);
+    expect((await hosts()).get('oauth')).toBe('agent.example.test');
   });
 
   it('leaves out what is revoked or has expired', async () => {

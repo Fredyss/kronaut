@@ -17,6 +17,7 @@ const ItemSchema = z.object({
   id: z.string(),
   kind: z.enum(['api_key', 'oauth']),
   name: z.string(),
+  verifiedHost: z.string().nullable(),
   workspaceId: z.string(),
   workspaceName: z.string(),
   canRevoke: z.boolean(),
@@ -32,7 +33,7 @@ const listRoute = defineRoute({
   response: z.object({ items: z.array(ItemSchema) }),
   summary: 'The API keys and agents I answer for',
   description:
-    'Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can.',
+    "Every active API key and connected agent that the signed-in user sponsors, in all their workspaces. `accessReviewDue` in `GET /v1/me` says when the user has to check them: after a password or second factor change. `canRevoke` is false for a member who may not revoke; an owner or admin can. `verifiedHost` is the host that published the details of an agent's app; null means that nobody checked its name, and it is always null for an API key.",
   tags: ['auth'],
 });
 
@@ -57,6 +58,7 @@ function itemOf(grant: SponsoredGrant) {
     id: encodePublicId('grant', grant.id),
     kind: grant.kind,
     name: grant.name,
+    verifiedHost: grant.client_host,
     workspaceId: encodePublicId('workspace', grant.workspace_id),
     workspaceName: grant.workspace_name,
     canRevoke: grant.can_revoke,
