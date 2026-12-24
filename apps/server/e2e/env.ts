@@ -12,6 +12,12 @@ export const CODED_PERSON = {
   workspace: 'Coded Studio',
 } as const;
 
+export const NEWCOMER = {
+  email: 'newcomer@kronaut.test',
+  name: 'Nela Newcomer',
+  workspace: 'Newcomer Studio',
+} as const;
+
 export const CHANNEL = {
   handle: 'smoke.bsky.social',
   displayName: 'Smoke Bluesky',
@@ -21,7 +27,12 @@ export const TIME_ZONE = 'Europe/Bratislava';
 
 export const AUTH_FILE = join(import.meta.dirname, '.auth', 'owner.json');
 
-type EnvName = 'E2E_BASE_URL' | 'E2E_SETUP_LINK' | 'E2E_CODED_PASSWORD' | 'E2E_CODED_TOTP_SEED';
+type EnvName =
+  | 'E2E_BASE_URL'
+  | 'E2E_SETUP_LINK'
+  | 'E2E_NEWCOMER_LINK'
+  | 'E2E_CODED_PASSWORD'
+  | 'E2E_CODED_TOTP_SEED';
 
 export function fromEnv(name: EnvName): string {
   const value = process.env[name];

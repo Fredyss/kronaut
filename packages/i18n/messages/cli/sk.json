@@ -118,5 +118,9 @@
   "factor_mail_failed": "e-mail sa nepodarilo zaradiť na odoslanie; povedzte tejto osobe sami, že jej druhý faktor bol zrušený",
   "admin_without_account": "účet neexistuje: {email}",
   "restore_needs_migrate": "uverejňovanie je pozastavené, ale obnovená databáza je staršia ako táto verzia, takže staré relácie alebo odkazy na posúdenie môžu stále fungovať. Spustite `kronaut migrate` a potom znova `kronaut restore-complete`",
-  "restore_check_people": "všetky relácie aj odkazy na posúdenie sú ukončené. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy"
+  "restore_check_people": "všetky relácie aj odkazy na posúdenie sú ukončené. Pošlite klientom nové odkazy. Požiadajte ľudí, aby si skontrolovali druhý faktor a zmenili heslo, ktoré uniklo po vytvorení tejto zálohy",
+  "factor_link_hint": "nový si môže nastaviť týmto odkazom, raz a do 15 minút; bude potrebovať svoje heslo",
+  "factor_link_failed": "odkaz na nastavenie sa nepodarilo vytvoriť; spustite `kronaut user second-factor-link <email>`",
+  "setup_link_has_factor": "tento účet už druhý faktor má; ak ho osoba stratila, najprv ho zrušte",
+  "setup_link_no_password": "tento účet ešte nemá heslo; spustite radšej `kronaut user reset-password <email>`"
 }

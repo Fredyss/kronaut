@@ -108,6 +108,7 @@ describe('what the second-factor commands print (AUTH-06)', () => {
       KRONAUT_DATABASE_URL: test.appUrl,
       KRONAUT_OPERATOR_DATABASE_URL: test.operatorUrl,
       KRONAUT_PUBLIC_URL: 'https://kronaut.example.test',
+      KRONAUT_SECRET: randomBytes(32).toString('base64'),
       KRONAUT_INSTANCE_ADMINS: 'Printed@example.test, ghost@example.test',
     };
     return new Promise((resolve) => {
@@ -131,7 +132,16 @@ describe('what the second-factor commands print (AUTH-06)', () => {
     const { code, out, err } = await run('clear-second-factor', 'unqueued@example.test');
     expect(code).toBe(0);
     expect(out).toMatch(/^the second factor is cleared/);
+    expect(out).toMatch(/\nhttps:\/\/kronaut\.example\.test\/setup-link#token=kro_sul_\S+\n$/);
     expect(err).toContain('no email could be queued');
     expect(err).not.toContain('unqueued@');
+  });
+
+  it('prints a setup link alone on stdout', async () => {
+    await createTestUser(db, 'linked');
+    const { code, out, err } = await run('second-factor-link', 'linked@example.test');
+    expect(code).toBe(0);
+    expect(out).toMatch(/^https:\/\/kronaut\.example\.test\/setup-link#token=kro_sul_\S+\n$/);
+    expect(err).not.toContain('kro_sul_');
   });
 });
