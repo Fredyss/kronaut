@@ -14,13 +14,13 @@ function action<I extends z.ZodType, A extends z.ZodType>(
 }
 
 const DEADLINE_MS = 30_000;
-const Id = z.uuid();
+const Id = z.guid();
 const Who = z.strictObject({ userId: Id, requestId: z.string().max(200) });
 const Url = z.string().max(2048);
 const Endpoint = z.strictObject({ workspaceId: Id, endpointId: Id, who: Who });
 const NotFound = z.strictObject({ kind: z.literal('not_found') });
 const Secret = z.strictObject({ kind: z.literal('secret'), endpointId: Id, secret: z.string() });
-const Status = z.int().min(100).max(599);
+const Status = z.int().min(100).max(999);
 
 // The whole setting as it should be. Without a key the stored one stays, which only an unchanged address allows.
 const Shortener = z.strictObject({

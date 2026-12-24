@@ -39,6 +39,25 @@ async function bury(trx: TenantDb, row: SweepRow, reason: string): Promise<null>
   return null;
 }
 
+// For a claim whose send never started: the attempt is given back and the delivery is due again at once.
+export async function releaseDelivery(db: Database, claimed: Claimed): Promise<void> {
+  await db.withTenant(claimed.workspaceId, SYSTEM, (trx) =>
+    trx
+      .updateTable('webhook_deliveries')
+      .set({
+        state: claimed.attempt === 1 ? 'pending' : 'retry_wait',
+        attempt_count: claimed.attempt - 1,
+        next_attempt_at: sql<Date>`now()`,
+        updated_at: sql<Date>`now()`,
+      })
+      .where('workspace_id', '=', claimed.workspaceId)
+      .where('id', '=', claimed.deliveryId)
+      .where('state', '=', 'delivering')
+      .where('attempt_count', '=', claimed.attempt)
+      .execute(),
+  );
+}
+
 // The claim commits before the send and holds the row until next_attempt_at, so a crash mid-send only delays it.
 export async function claimDelivery(db: Database, row: SweepRow): Promise<Claimed | null> {
   return await db.withTenant(row.workspaceId, SYSTEM, async (trx) => {

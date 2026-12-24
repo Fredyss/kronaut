@@ -289,6 +289,56 @@ describe('delivery', () => {
     expect(await delivery(eventId)).toMatchObject({ state: 'delivered', attempt_count: 1 });
   });
 
+  it('gives an attempt back and stops when the broker goes away during a run', async () => {
+    const target = await endpoint('broker-stops');
+    const events: string[] = [];
+    for (let n = 0; n < 10; n++) events.push(await testEvent(target));
+    const [last = ''] = events;
+    await fixture.root.withActor(SYSTEM, (trx) =>
+      trx
+        .updateTable('webhook_deliveries')
+        .set({ state: 'retry_wait', attempt_count: MAX_ATTEMPTS - 1 })
+        .where('event_id', '=', last)
+        .execute(),
+    );
+    await makeDue(last);
+    let asked = 0;
+    const broker: BrokerClient = {
+      call: async (name, input) => {
+        if (name === 'ping') return await fixture.broker.call(name, input);
+        asked++;
+        return { kind: 'not_started' };
+      },
+    };
+    await deliverWebhooks({ ...deps, broker });
+    expect(asked).toBeGreaterThan(0);
+    expect(asked).toBeLessThanOrEqual(8);
+    expect(await delivery(last)).toMatchObject({
+      state: 'retry_wait',
+      attempt_count: MAX_ATTEMPTS - 1,
+      last_error: null,
+    });
+    for (const event of events.slice(1)) {
+      expect(await delivery(event)).toMatchObject({ state: 'pending', attempt_count: 0 });
+    }
+    await deliverWebhooks(deps);
+    expect(to(target)).toHaveLength(events.length);
+    expect(await delivery(last)).toMatchObject({ state: 'delivered' });
+  });
+
+  it('records an unusual status and counts it against the endpoint', async () => {
+    const target = await endpoint('status-999');
+    const eventId = await testEvent(target);
+    reply(target, 999);
+    await deliverWebhooks(deps);
+    expect(await delivery(eventId)).toMatchObject({
+      state: 'retry_wait',
+      last_http_status: 999,
+      last_error: 'http_status',
+    });
+    expect(await endpointRow(target.endpointId)).toMatchObject({ consecutive_failures: 1 });
+  });
+
   it("retries a delivery whose answer was lost, and doesn't blame the endpoint", async () => {
     const target = await endpoint('lost-answer');
     const eventId = await testEvent(target);
@@ -384,6 +434,17 @@ describe('claim', () => {
     expect(await ask(otherWorkspaceId, 1)).toEqual(stale);
     expect(to(target)).toHaveLength(0);
     expect(await ask(workspaceId, 1)).toMatchObject({ answer: { kind: 'delivered' } });
+    const setEnabled = (enabled: boolean) =>
+      fixture.root.withActor(SYSTEM, (trx) =>
+        trx
+          .updateTable('webhook_endpoints')
+          .set({ enabled })
+          .where('id', '=', target.endpointId)
+          .execute(),
+      );
+    await setEnabled(false);
+    expect(await ask(workspaceId, 1)).toEqual(stale);
+    await setEnabled(true);
     await fixture.root.withActor(SYSTEM, (trx) =>
       trx
         .updateTable('webhook_deliveries')

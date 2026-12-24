@@ -103,6 +103,8 @@ export async function startBroker(
   const db = createDatabase({
     connectionString: config.databaseUrl,
     applicationName: 'kronaut-broker',
+    lockTimeoutMs: 5_000,
+    statementTimeoutMs: 10_000,
     onPoolError: (err) => logger.error({ err }, 'database pool error'),
   });
   try {

@@ -25,6 +25,7 @@ interface EndpointDraft {
 export interface Revealed {
   readonly secret: string;
   readonly previousUntil: string | null;
+  readonly eventsSaved?: boolean;
 }
 
 function reportFailure(error: unknown): void {
@@ -54,14 +55,26 @@ export function useSaveEndpoint(
         return { secret: created.secret, previousUntil: null };
       }
       const path = { workspaceId, webhookId: endpoint.id };
-      await key.send({ path, body: { events } }, (keyed) => webhooksUpdate({ client, ...keyed }));
-      if (url === endpoint.url) return null;
+      const saveEvents = () =>
+        key.send({ path, body: { events } }, (keyed) => webhooksUpdate({ client, ...keyed }));
+      if (url === endpoint.url) {
+        await saveEvents();
+        return null;
+      }
       const changed = (await webhooksChangeUrl({ client, path, body: { url } })).data;
-      return { secret: changed.secret, previousUntil: null };
+      // The new secret shows only once, so it is shown even when saving the events fails after it.
+      const eventsSaved = await saveEvents().then(
+        () => true,
+        (error: unknown) => {
+          reportFailure(error);
+          return false;
+        },
+      );
+      return { secret: changed.secret, previousUntil: null, eventsSaved };
     },
     onSuccess: (revealed) => {
       key.done();
-      toast(integrationsText.integrations_webhooks_saved());
+      if (revealed?.eventsSaved !== false) toast(integrationsText.integrations_webhooks_saved());
       onSaved(revealed);
     },
     onError: (error) => key.failed(error),

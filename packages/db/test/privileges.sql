@@ -22,9 +22,9 @@ END $$;
 
 CREATE FUNCTION pg_temp.table_grants(r regrole) RETURNS TABLE (oid oid, relname name, privs text) LANGUAGE sql AS $$
   SELECT c.oid, c.relname, concat_ws(',',
-           (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+           (SELECT string_agg(a.privilege_type || CASE WHEN a.is_grantable THEN '*' ELSE '' END, ',' ORDER BY a.privilege_type)
               FROM aclexplode(c.relacl) a WHERE a.grantee = r),
-           (SELECT string_agg(x.privilege_type || '(' || att.attname || ')', ',' ORDER BY x.privilege_type, att.attname)
+           (SELECT string_agg(x.privilege_type || '(' || att.attname || ')' || CASE WHEN x.is_grantable THEN '*' ELSE '' END, ',' ORDER BY x.privilege_type, att.attname)
               FROM pg_attribute att, aclexplode(att.attacl) x WHERE att.attrelid = c.oid AND x.grantee = r))
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relispartition
@@ -111,6 +111,9 @@ SELECT pg_temp.must('TEN-04 broker grant on ' || coalesce(g.relname, e.relname) 
                     || ', expected ' || coalesce(e.privs, ''), false)
   FROM pg_temp.table_grants('kronaut_broker') g FULL JOIN expected_broker e USING (relname)
  WHERE coalesce(g.privs, '') <> coalesce(e.privs, '');
+SELECT pg_temp.must('TEN-04 broker table ' || e.relname || ' is held to one workspace', c.relrowsecurity
+    AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation'))
+  FROM expected_broker e JOIN pg_class c ON c.oid = e.relname::text::regclass;
 SELECT pg_temp.must('TEN-04 broker has no privilege on ' || c.relname, false)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE n.nspname = 'public' AND c.relname NOT IN (SELECT relname FROM expected_broker)
@@ -137,6 +140,10 @@ SELECT pg_temp.must('TEN-04 broker is bound by row-level security and is in no o
 SELECT pg_temp.must('TEN-04 no privilege for PUBLIC on ' || c.relname, false)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, aclexplode(c.relacl) a
  WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND a.grantee = 0;
+SELECT pg_temp.must('TEN-04 no column privilege for PUBLIC on ' || c.relname || '.' || att.attname, false)
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute att ON att.attrelid = c.oid,
+       aclexplode(att.attacl) a
+ WHERE n.nspname = 'public' AND a.grantee = 0;
 SELECT pg_temp.must('TEN-04 queue_slots: tenant policy, app may only read, insert and delete',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'queue_slots'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'queue_slots'::regclass AND polname = 'tenant_isolation')

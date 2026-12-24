@@ -33,6 +33,7 @@ const CREDENTIAL_PACKAGE = /^(?:packages\/credentials\/|@kronaut\/credentials(?:
 const CREDENTIAL_STORES = /^apps\/server\/src\/infrastructure\/credentials\//;
 const BROKER_TIER = /^apps\/server\/src\/broker\//;
 const BROKER_ENTRYPOINT = 'apps/server/src/start-broker.ts';
+const SERVER_MAIN = 'apps/server/src/main.ts';
 const SERVER_ENTRYPOINTS = new Set([
   'apps/server/src/start.ts',
   BROKER_ENTRYPOINT,
@@ -233,13 +234,17 @@ export function credentialLeaks(graph: ImportGraph): string[] {
     .sort();
 }
 
+function importsBroker(file: string, target: string): boolean {
+  return target === BROKER_ENTRYPOINT && file !== SERVER_MAIN && !NOT_SHIPPED.test(file);
+}
+
 export function brokerLeaks(graph: ImportGraph): string[] {
   return [...graph]
     .flatMap(([file, targets]) =>
       isTesting(file) || file === BROKER_ENTRYPOINT || BROKER_TIER.test(file)
         ? []
         : targets
-            .filter((target) => BROKER_TIER.test(target))
+            .filter((target) => BROKER_TIER.test(target) || importsBroker(file, target))
             .map((target) => `${file} -> ${target}`),
     )
     .sort();

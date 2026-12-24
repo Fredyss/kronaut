@@ -16,7 +16,7 @@ export interface SendDeps extends WebhookDeps {
 
 type Delivery = NonNullable<Awaited<ReturnType<typeof claimed>>>;
 
-// Only the attempt the app holds right now is sent, so a late or repeated call sends nothing.
+// Only the attempt the app holds right now is sent, so a call that comes late sends nothing.
 function claimed({ db }: SendDeps, input: BrokerInput<'webhook.deliver'>) {
   return db.withTenant(input.workspaceId, { kind: 'system' }, (trx) =>
     trx
@@ -43,6 +43,7 @@ function claimed({ db }: SendDeps, input: BrokerInput<'webhook.deliver'>) {
       .where('d.state', '=', 'delivering')
       .where('d.attempt_count', '=', input.attempt)
       .where(sql<boolean>`d.next_attempt_at > now()`)
+      .where('e.enabled', '=', true)
       .executeTakeFirst(),
   );
 }

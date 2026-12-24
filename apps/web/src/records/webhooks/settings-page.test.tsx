@@ -44,7 +44,11 @@ function unprocessable(code: string) {
 }
 
 function edited(method: string, endpoint: Row | undefined, url: string) {
-  if (method === 'PATCH') return Response.json(endpoint);
+  if (method === 'PATCH') {
+    return endpoint?.url === 'https://refusing.example.com/in'
+      ? unprocessable('events_refused')
+      : Response.json(endpoint);
+  }
   if (url === 'https://lost.example.com/in') return unprocessable('url_unchanged');
   return Response.json({ ...endpoint, url, secret: SECRET });
 }
@@ -135,10 +139,25 @@ describe('webhook settings', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     const secret = await screen.findByRole('dialog', { name: 'Signing secret' });
     expect(secret.textContent).toContain(SECRET);
-    expect(calls.slice(-2)).toEqual([
-      'PATCH /whk_1 {"events":["destination.failed"]}',
+    expect(calls).toEqual([
+      'POST /whk_1/change-url {"url":"https://lost.example.com/in"}',
       'POST /whk_1/change-url {"url":"https://moved.example.com/in"}',
+      'PATCH /whk_1 {"events":["destination.failed"]}',
     ]);
+  });
+
+  it("shows the new secret even when the events couldn't be saved after it", async () => {
+    mount([endpoint('whk_1', 'https://refusing.example.com/in')]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit refusing.example.com' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit endpoint' });
+    fireEvent.change(within(dialog).getByLabelText('Endpoint URL'), {
+      target: { value: 'https://moved.example.com/in' },
+    });
+    const before = screen.queryAllByText('Endpoint saved').length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const secret = await screen.findByRole('dialog', { name: 'Signing secret' });
+    expect(secret.textContent).toContain(SECRET);
+    expect(screen.queryAllByText('Endpoint saved')).toHaveLength(before);
   });
 
   it('keeps the secret when only the events change', async () => {

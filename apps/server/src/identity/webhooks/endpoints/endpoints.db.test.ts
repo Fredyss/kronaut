@@ -258,6 +258,19 @@ describe('endpoint lifecycle', () => {
     expect(await sealedRow(internalId(id))).toEqual(before);
   });
 
+  it('answers 404 for an id that names no endpoint, on every route', async () => {
+    const owner = { cookie: fixture.cookies.owner };
+    const path = '/whk_00000000000000000000000001';
+    for (const request of [
+      { method: 'PATCH', path, body: { enabled: false } },
+      { method: 'POST', path: `${path}/change-url`, body: { url: CANARY_URL } },
+      { method: 'POST', path: `${path}/rotate-secret` },
+      { method: 'DELETE', path },
+    ] as const) {
+      expect((await callHooks(fixture, owner, request)).status).toBe(404);
+    }
+  });
+
   it('stops at the workspace limit, also when two people add the last one together', async () => {
     const outsider = fixture.cookies.outsider;
     const add = () =>
