@@ -1,7 +1,7 @@
 import { createDatabase, migrate } from '@kronaut/db';
 import { envValue, parseUuid, requireEnv } from '../../base/config/config.ts';
 import { installJobQueue, jobLogger } from '../../infrastructure/jobs/job-queue.ts';
-import { ensureBrokerLogin } from './broker-login.ts';
+import { ensureBrokerLogin, limitAppLogin } from './broker-login.ts';
 import { logger, messages, noArgs, stderrLogger, withDatabase } from './context.ts';
 import { release, restoreComplete } from './instance.ts';
 
@@ -13,6 +13,7 @@ export async function migrateCommand(args: readonly string[]): Promise<void> {
   const owner = createDatabase({ connectionString, applicationName: 'kronaut-migrate' });
   try {
     await installJobQueue(connectionString, owner, jobLogger(logger));
+    await limitAppLogin(owner, logger);
     if (brokerPassword !== undefined) await ensureBrokerLogin(owner, brokerPassword);
   } finally {
     await owner.destroy();

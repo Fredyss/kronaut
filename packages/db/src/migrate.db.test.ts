@@ -1,13 +1,10 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from './migrate.ts';
-import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
+import { createDatabaseIn, query, recordThrough, runScript } from './testing/migrate.ts';
 import { POSTGRES_IMAGE } from './testing.ts';
 
-const TEST_DIR = join(import.meta.dirname, '..', 'test');
 const ALL = [
   '0001_v1',
   '0002_notification_email',
@@ -90,33 +87,6 @@ afterAll(async () => {
 
 function freshDatabase(name: string): Promise<string> {
   return createDatabaseIn(container, name);
-}
-
-function withoutPsqlMetaCommands(script: string): string {
-  const variables = new Map<string, string>();
-  const kept: string[] = [];
-  for (const line of script.split('\n')) {
-    const assignment = /^\\set\s+(\w+)\s+'((?:[^']|'')*)'\s*$/.exec(line);
-    if (assignment?.[1] !== undefined && assignment[2] !== undefined) {
-      variables.set(assignment[1], assignment[2].replaceAll("''", "'"));
-      continue;
-    }
-    if (!line.startsWith('\\')) kept.push(line);
-  }
-  return kept
-    .join('\n')
-    .replace(/(?<!:):([A-Z][A-Z0-9]*)\b/g, (match, name: string) => variables.get(name) ?? match);
-}
-
-async function runScript(connectionString: string, file: string): Promise<void> {
-  const script = withoutPsqlMetaCommands(await readFile(join(TEST_DIR, file), 'utf8'));
-  const client = new pg.Client({ connectionString });
-  await client.connect();
-  try {
-    await client.query(script);
-  } finally {
-    await client.end();
-  }
 }
 
 async function expectNotificationEmailSchema(url: string): Promise<void> {
