@@ -1,9 +1,9 @@
-import { Temporal } from 'temporal-polyfill';
 import { m as integrationsText } from '../../../i18n/integrations.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import type { StandingApproval } from '../../../records/standing-approvals/queries.ts';
 import { StandingApprovalRow } from '../../../records/standing-approvals/standing-row.tsx';
 import { ConfirmButton } from '../paused/confirm-button.tsx';
+import { waitsForConfirmation } from '../paused/order.ts';
 
 interface KeyStandingApprovalsProps {
   readonly workspaceId: string;
@@ -19,8 +19,7 @@ interface WaitingProps {
 }
 
 function Waiting({ workspaceId, approval, title }: WaitingProps) {
-  const over = Temporal.Instant.compare(approval.windowEnd, Temporal.Now.instant()) <= 0;
-  if (!approval.paused || approval.agent.ended || over) return null;
+  if (!waitsForConfirmation(approval)) return null;
   if (approval.agent.paused) {
     return (
       <span className="text-muted-foreground">

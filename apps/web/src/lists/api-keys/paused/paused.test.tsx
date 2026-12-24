@@ -196,6 +196,8 @@ it('offers nothing for a paused standing approval whose window has ended', async
   await screen.findByRole('button', { name: 'Confirm Chat app' });
   await screen.findByText(/Until/);
   expect(screen.queryByRole('button', { name: 'Confirm Studio feed' })).toBeNull();
+  const text = document.body.textContent ?? '';
+  expect(text.indexOf('kro_grt_plain')).toBeLessThan(text.indexOf('kro_grt_new'));
 });
 
 it('loads the page that a paused key waits on', async () => {
@@ -214,4 +216,18 @@ it('loads the page of a confirmed key whose standing approval still waits', asyn
     [`${WS}/grants/paused`]: { agents: 0, standingApprovals: 1 },
   });
   expect(await screen.findByRole('button', { name: 'Confirm Studio feed' })).toBeDefined();
+});
+
+it('loads no further page for a paused standing approval whose window has ended', async () => {
+  const over = { ...approval('sta_2', 'grt_late', 'acc_2', false), windowEnd: STAMP };
+  mount([], {
+    [`${WS}/grants`]: { items: [key('grt_top', 'Top', 'active')], nextCursor: 'next' },
+    [`${WS}/grants?cursor=next`]: { items: [key('grt_late', 'Late', 'active')], nextCursor: null },
+    [`${WS}/standing-approvals`]: { items: [over] },
+    [`${WS}/grants/paused`]: { agents: 1, standingApprovals: 0 },
+  });
+  await screen.findByRole('button', { name: 'Confirm Chat app' });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(document.body.textContent).toContain('kro_grt_top');
+  expect(document.body.textContent).not.toContain('kro_grt_late');
 });

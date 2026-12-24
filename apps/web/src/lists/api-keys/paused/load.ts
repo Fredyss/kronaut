@@ -5,6 +5,7 @@ import { restorePauseQuery } from '../../../records/restore-pause/queries.ts';
 import { standingApprovalsQuery } from '../../../records/standing-approvals/queries.ts';
 import { connectedAgentsQuery } from '../connected.ts';
 import type { ApiKey } from '../queries.ts';
+import { waitsForConfirmation } from './order.ts';
 
 type Keys = Pick<
   ReturnType<typeof useInfiniteQuery<unknown, Error, { pages: { items: readonly ApiKey[] }[] }>>,
@@ -23,7 +24,7 @@ export function useLoadPaused(workspaceId: string, keys: Keys): void {
     loaded.filter(({ status }) => status === 'paused').length +
     (agents ?? []).filter(({ paused }) => paused).length;
   const ids = new Set([...loaded, ...(agents ?? [])].map(({ id }) => id));
-  const apart = approvals.some((it) => it.paused && !it.agent.ended && !ids.has(it.grantId));
+  const apart = approvals.some((it) => waitsForConfirmation(it) && !ids.has(it.grantId));
   const more = agents !== undefined && (waiting > shown || apart) && hasNextPage;
   const idle = !isFetchingNextPage && !isFetchNextPageError;
   useEffect(() => {
