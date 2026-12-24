@@ -1,6 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import { loadMigrations } from '../migrate.ts';
+
+const TEST_DIR = join(import.meta.dirname, '..', '..', 'test');
 
 export async function createDatabaseIn(
   container: StartedPostgreSqlContainer,
@@ -49,6 +53,33 @@ export async function recordThrough(url: string, last: number): Promise<void> {
       );
       if (migration.transactional) await client.query('commit');
     }
+  } finally {
+    await client.end();
+  }
+}
+
+function withoutPsqlMetaCommands(script: string): string {
+  const variables = new Map<string, string>();
+  const kept: string[] = [];
+  for (const line of script.split('\n')) {
+    const assignment = /^\\set\s+(\w+)\s+'((?:[^']|'')*)'\s*$/.exec(line);
+    if (assignment?.[1] !== undefined && assignment[2] !== undefined) {
+      variables.set(assignment[1], assignment[2].replaceAll("''", "'"));
+      continue;
+    }
+    if (!line.startsWith('\\')) kept.push(line);
+  }
+  return kept
+    .join('\n')
+    .replace(/(?<!:):([A-Z][A-Z0-9]*)\b/g, (match, name: string) => variables.get(name) ?? match);
+}
+
+export async function runScript(connectionString: string, file: string): Promise<void> {
+  const script = withoutPsqlMetaCommands(await readFile(join(TEST_DIR, file), 'utf8'));
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  try {
+    await client.query(script);
   } finally {
     await client.end();
   }

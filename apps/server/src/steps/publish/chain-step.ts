@@ -1,9 +1,9 @@
-import type { StateReason } from '@kronaut/core';
+import { lateLimitOf, type StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import type { DestinationJob } from '../../infrastructure/jobs/jobs.ts';
-import { chainBefore, currentItem, type ItemRow, jsonb, selectItems } from './chain.ts';
+import { chainBefore, currentItem, type ItemRow, isTimed, jsonb, selectItems } from './chain.ts';
 import type { Plan } from './plan.ts';
 
 export interface ChainStep {
@@ -26,7 +26,12 @@ function selectDestination(trx: TenantDb, job: DestinationJob) {
 
 type DestinationRow = Awaited<ReturnType<typeof selectDestination>>;
 
-function continued(planned: Plan, dest: DestinationRow): Plan {
+function continued(
+  planned: Plan,
+  dest: DestinationRow,
+  rows: readonly ItemRow[],
+  next: ItemRow,
+): Plan {
   // unconfirmed -> retry_wait is not a transition; a late confirmation there leaves the chain for send again.
   if (dest.state === 'unconfirmed') {
     return {
@@ -35,11 +40,18 @@ function continued(planned: Plan, dest: DestinationRow): Plan {
       outcome: planned.outcome,
     };
   }
+  const now = Temporal.Instant.fromEpochMilliseconds(dest.now.getTime());
+  const { outcome } = planned;
+  if (!isTimed(rows, next.position)) {
+    return { state: 'retry_wait', reason: 'chain_next', outcome, runAt: now };
+  }
+  const runAt = now.add({ minutes: next.delay_minutes ?? 0 });
   return {
     state: 'retry_wait',
-    reason: 'chain_next',
-    outcome: planned.outcome,
-    runAt: Temporal.Instant.fromEpochMilliseconds(dest.now.getTime()),
+    reason: next.delay_minutes === null ? 'chain_next' : 'part_waiting',
+    outcome,
+    runAt,
+    deadlineAt: lateLimitOf(runAt),
   };
 }
 
@@ -79,6 +91,31 @@ export async function failUnsentItem(trx: TenantDb, job: DestinationJob): Promis
     .execute();
 }
 
+// Any other wait, or an earlier send that ended otherwise, leaves the item in flight, so sending it again needs a person's acknowledgement.
+export async function failRefusedItem(
+  trx: TenantDb,
+  job: DestinationJob,
+  waited: string | null,
+): Promise<void> {
+  if (waited !== 'rate_limited') return;
+  const doubted = await trx
+    .selectFrom('publish_attempts as a')
+    .innerJoin('destination_items as i', (join) =>
+      join
+        .onRef('i.workspace_id', '=', 'a.workspace_id')
+        .onRef('i.destination_id', '=', 'a.destination_id')
+        .onRef('i.position', '=', 'a.item_position'),
+    )
+    .select('a.id')
+    .where('a.workspace_id', '=', job.workspaceId)
+    .where('a.destination_id', '=', job.id)
+    .where('a.public_send_at', 'is not', null)
+    .where('a.outcome', 'is distinct from', 'rate_limited')
+    .where('i.state', '=', 'sending')
+    .executeTakeFirst();
+  if (doubted === undefined) await failUnsentItem(trx, job);
+}
+
 export async function currentLaterItem(
   trx: TenantDb,
   job: DestinationJob,
@@ -101,11 +138,13 @@ export async function chainStep(
     providerState: dest.provider_state,
   };
   if (planned.state === 'published') {
-    const more =
-      item !== undefined &&
-      rows.some((row) => row.position > item.position && row.state === 'pending');
-    const plan = more ? continued(planned, dest) : planned;
-    return { ...base, plan, confirm: planned, hold: more && plan.state === 'unconfirmed' };
+    const next =
+      item === undefined
+        ? undefined
+        : rows.find((row) => row.position > item.position && row.state === 'pending');
+    const plan = next === undefined ? planned : continued(planned, dest, rows, next);
+    const hold = next !== undefined && plan.state === 'unconfirmed';
+    return { ...base, plan, confirm: planned, hold };
   }
   const later = laterItem(item);
   if (planned.state === 'failed' && later !== undefined) {

@@ -153,6 +153,22 @@ describe('post stage', () => {
     expect(screen.queryByRole('button', { name: /Mastodon/ })).toBeNull();
   });
 
+  it('keeps a canceled channel whose main post is live', async () => {
+    mount(
+      {
+        destinations: [
+          destinationOf('dest_1', 'mastodon', {
+            state: 'canceled',
+            publishedAt: '2026-10-24T08:00:05.000Z',
+          }),
+          destinationOf('dest_2', 'bluesky'),
+        ],
+      },
+      CHANNELS(channelOf('bluesky'), channelOf('mastodon')),
+    );
+    expect(await article(/Ada mastodon/)).toBeDefined();
+  });
+
   it("switches to another network's own version and names what follows it", async () => {
     mount(
       {

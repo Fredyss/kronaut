@@ -88,6 +88,7 @@ export function Info(props: InfoProps) {
       <Destinations
         workspaceId={workspaceId}
         post={post}
+        role={role}
         channels={channels}
         shared={{ assets, loading, stats, format }}
       />

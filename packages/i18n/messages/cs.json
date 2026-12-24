@@ -224,6 +224,7 @@
   "destination_state_scheduled": "Naplánovaný",
   "destination_state_publishing": "Zveřejňuje se",
   "destination_state_retry_wait": "Čeká na další pokus",
+  "destination_state_part_waiting": "Zveřejněný, další část teprve přijde",
   "destination_state_verifying": "Ověřuje se",
   "destination_state_published": "Zveřejněný",
   "destination_state_unconfirmed": "Nepotvrzený",
@@ -231,16 +232,8 @@
   "destination_state_blocked": "Zablokovaný",
   "destination_state_awaiting_manual": "Čeká, až ho zveřejníte vy",
   "destination_state_canceled": "Zrušený",
-  "post_schedule_asap": "Co nejdřív",
-  "post_schedule_none": "Nenaplánovaný",
-  "post_schedule_at": "Naplánovaný na {when}",
-  "post_schedule_at_tz": "Naplánovaný na {when} ({tz})",
-  "post_published_at": "Zveřejněno {when}",
   "post_scheduled_at": "Termín: {when}",
   "post_view": "Zobrazit příspěvek",
-  "post_copy_link": "Kopírovat odkaz",
-  "post_link_copied": "Odkaz je zkopírovaný.",
-  "post_link_copy_failed": "Odkaz se nepodařilo zkopírovat.",
   "post_images": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -254,7 +247,6 @@
     }
   ],
   "post_destinations_title": "Kanály",
-  "post_customized": "Text upravený pro tento kanál",
   "nav_inbox": "K řešení",
   "inbox_badge": [
     {
@@ -313,6 +305,7 @@
   "notifications_mark_failed": "Oznámení se nepodařilo označit jako přečtená. Zkuste to znovu.",
   "notification_failed": "Příspěvek se nepodařilo zveřejnit v kanálu {account}",
   "notification_unconfirmed": "Není jisté, zda se příspěvek zveřejnil v kanálu {account}",
+  "notification_rest_stopped": "Příspěvek v kanálu {account} je zveřejněný, ale odesílání jeho dalších odpovědí nebo komentáře se zastavilo",
   "notification_awaiting_manual": "Příspěvek čeká, až ho zveřejníte v kanálu {account}",
   "notification_needs_reauth": "Kanál {account} je potřeba znovu připojit",
   "notification_expiring": "Kanál {account} bude brzy potřeba znovu připojit",
@@ -519,7 +512,7 @@
   ],
   "post_delete_confirm": "Smazat příspěvek",
   "post_delete_keep": "Ponechat",
-  "post_delete_live": "Příspěvek se právě zveřejňuje. Zkuste to znovu, až se dokončí.",
+  "post_delete_live": "Příspěvek se právě zveřejňuje nebo ještě má odeslat další části. Zkuste to znovu, až se dokončí, nebo nejdřív zrušte zbytek.",
   "post_deleted": "Příspěvek je smazaný.",
   "post_preview_title": "Náhled příspěvku",
   "post_preview_empty": "Pro tyto kanály není náhled k dispozici.",
@@ -565,6 +558,8 @@
   "tags_limit": "Tento pracovní prostor už má maximální počet štítků. Nejdřív některý smažte v Nastavení.",
   "issue_tag_unknown": "Tento štítek už neexistuje. Odeberte ho a uložte znovu.",
   "issue_setting_required": "Chybí povinné nastavení pro tuto síť.",
+  "issue_delay_needs_automatic": "Příspěvek, který zveřejňujete ručně, nemůže mít odpověď ani první komentář se zpožděním.",
+  "issue_rest_too_late": "Schválení platí pro zbytek jen 7 dní od zveřejnění příspěvku. Zrušte zbytek a napište ho ručně.",
   "issue_forbidden_characters": "Text obsahuje znaky, které tato síť nepovoluje.",
   "issue_forum_channel_unsupported": "Kronaut neumí zveřejňovat ve fórech ani v mediálních kanálech Discordu. Připojte textový kanál.",
   "issue_missing_permissions": "Botovi Kronautu v tomto kanálu Discordu chybí oprávnění. Udělte mu tam View Channel, Send Messages a Attach Files a zkuste to znovu.",
@@ -572,7 +567,6 @@
   "issue_business_account_required": "Pinterest dovoluje Kronautu zveřejňovat jen za firemní účty. Přepněte tento účet na Pinterestu na firemní a pak ho znovu připojte.",
   "issue_board_gone": "Tato nástěnka na Pinterestu už neexistuje nebo na ni Kronaut nemůže zveřejňovat. Znovu připojte kanál, aby se obnovil seznam nástěnek, a vyberte jinou nástěnku.",
   "issue_credits_depleted": "Vaší aplikaci X došly kredity API, takže Kronaut nemůže zveřejňovat na žádný kanál X. Dokupte kredity v konzoli pro vývojáře X a pak příspěvek odešlete znovu.",
-  "post_signature": "Podpis: {text}",
   "post_short_links_title": "Zkrácené odkazy",
   "post_short_link_pending": "Zkrátí se při zveřejnění",
   "post_short_link_failed": [

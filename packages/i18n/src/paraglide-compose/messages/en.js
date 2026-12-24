@@ -97,6 +97,7 @@
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
+/** @typedef {{}} Compose_Refused_Delayed_PartsInputs */
 /** @typedef {{}} Compose_Refused_Item_OrderInputs */
 /** @typedef {{}} Compose_Refused_Many_VideosInputs */
 /** @typedef {{}} Compose_Refused_Media_UnavailableInputs */
@@ -554,6 +555,10 @@ export const compose_refused_channel_twice = /** @type {(inputs: Compose_Refused
 
 export const compose_refused_channel_unavailable = /** @type {(inputs: Compose_Refused_Channel_UnavailableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This post can't be edited because one of its channels isn't available.`)
+};
+
+export const compose_refused_delayed_parts = /** @type {(inputs: Compose_Refused_Delayed_PartsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This post can't be edited here because a reply or the first comment has a delay, which the composer can't show yet.`)
 };
 
 export const compose_refused_item_order = /** @type {(inputs: Compose_Refused_Item_OrderInputs) => LocalizedString} */ () => {

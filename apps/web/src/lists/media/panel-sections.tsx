@@ -59,12 +59,16 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
   const stored = asset.altText ?? '';
   const [draft, setDraft] = useState<string | null>(null);
   const [seen, setSeen] = useState(stored);
+  const [sent, setSent] = useState<string | null>(null);
   if (stored !== seen) {
     setSeen(stored);
-    if (draft === stored) setDraft(null);
+    // Nothing typed is lost: the words are stored now, or they were no change to begin with. Words
+    // typed back during the form's own save are a change.
+    const unchanged = draft !== null && asStored(draft) === asStored(seen) && stored !== sent;
+    if (draft === stored || unchanged) setDraft(null);
   }
   const value = draft ?? stored;
-  const unsaved = actions.alt.isPending || asStored(value) !== asStored(stored);
+  const unsaved = actions.savingAlt || asStored(value) !== asStored(stored);
   useEffect(() => onUnsaved(unsaved), [unsaved, onUnsaved]);
   const id = useId();
   const hintId = useId();
@@ -73,7 +77,10 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        actions.alt.mutate(value);
+        const text = asStored(value);
+        setDraft(text);
+        setSent(text);
+        actions.alt.mutate(text);
       }}
     >
       <Label htmlFor={id}>{mediaText.media_alt_label()}</Label>
@@ -84,9 +91,6 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         rows={3}
         aria-describedby={hintId}
         onChange={(event) => setDraft(event.currentTarget.value)}
-        onBlur={() => {
-          if (!unsaved) setDraft(null);
-        }}
       />
       <p id={hintId} className="text-muted-foreground text-xs">
         {mediaText.media_alt_hint({ count: ALT_TEXT_MAX })}
@@ -95,7 +99,7 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         type="submit"
         size="sm"
         className="self-start"
-        disabled={actions.alt.isPending || !unsaved}
+        disabled={actions.savingAlt || !unsaved}
       >
         {mediaText.media_alt_save()}
       </Button>

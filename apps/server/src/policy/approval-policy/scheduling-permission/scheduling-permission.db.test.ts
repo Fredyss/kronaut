@@ -167,6 +167,7 @@ describe('checkAfterFreeze', () => {
             accountId: decodePublicId('socialAccount', accountA) ?? '',
             kept: null,
             needsConsent: false,
+            live: null,
           },
         ],
         frozen: [
@@ -225,6 +226,7 @@ describe('checkAfterFreeze', () => {
             accountId: decodePublicId('socialAccount', accountA) ?? '',
             kept: null,
             needsConsent: false,
+            live: null,
           },
         ],
         frozen: [{ id, proof: { hash: OTHER_HASH, v: CONTENT_HASH_V }, agentAuthored: true }],
