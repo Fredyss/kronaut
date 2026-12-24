@@ -215,6 +215,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Review_Links_IntroInputs */
 /** @typedef {{}} Settings_Review_Links_KeepInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Last_OpenedInputs */
+/** @typedef {{}} Settings_Review_Links_MoreInputs */
 /** @typedef {{}} Settings_Review_Links_Never_OpenedInputs */
 /** @typedef {{}} Settings_Review_Links_Not_AllowedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Settings_Review_Links_PostsInputs */
@@ -1490,7 +1491,7 @@ export const settings_email_title = /** @type {((inputs?: Settings_Email_TitleIn
 /**
 * | output |
 * | --- |
-* | "Backups of the server keep the name and address until they rotate out, and an export made earlier for up to 3 days." |
+* | "Backups of the server keep the name and address until they rotate out. A finished export ends now, and one being made starts over." |
 *
 * @param {Settings_Erase_Reviewer_BackupsInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -3613,6 +3614,21 @@ export const settings_review_links_last_opened = /** @type {((inputs: Settings_R
 	if (locale === "sk") return __sk.settings_review_links_last_opened(inputs)
 	if (locale === "cs") return __cs.settings_review_links_last_opened(inputs)
 	return __en.settings_review_links_last_opened(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Load more" |
+*
+* @param {Settings_Review_Links_MoreInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_review_links_more = /** @type {((inputs?: Settings_Review_Links_MoreInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Review_Links_MoreInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_review_links_more(inputs)
+	if (locale === "cs") return __cs.settings_review_links_more(inputs)
+	return __en.settings_review_links_more(inputs)
 });
 /**
 * | output |

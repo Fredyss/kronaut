@@ -213,6 +213,7 @@
 /** @typedef {{}} Settings_Review_Links_IntroInputs */
 /** @typedef {{}} Settings_Review_Links_KeepInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Settings_Review_Links_Last_OpenedInputs */
+/** @typedef {{}} Settings_Review_Links_MoreInputs */
 /** @typedef {{}} Settings_Review_Links_Never_OpenedInputs */
 /** @typedef {{}} Settings_Review_Links_Not_AllowedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Settings_Review_Links_PostsInputs */
@@ -687,7 +688,7 @@ export const settings_email_title = /** @type {(inputs: Settings_Email_TitleInpu
 };
 
 export const settings_erase_reviewer_backups = /** @type {(inputs: Settings_Erase_Reviewer_BackupsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Backups of the server keep the name and address until they rotate out, and an export made earlier for up to 3 days.`)
+	return /** @type {LocalizedString} */ (`Backups of the server keep the name and address until they rotate out. A finished export ends now, and one being made starts over.`)
 };
 
 export const settings_erase_reviewer_confirm = /** @type {(inputs: Settings_Erase_Reviewer_ConfirmInputs) => LocalizedString} */ () => {
@@ -1264,6 +1265,10 @@ export const settings_review_links_keep = /** @type {(inputs: Settings_Review_Li
 
 export const settings_review_links_last_opened = /** @type {(inputs: Settings_Review_Links_Last_OpenedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Last opened ${i?.when}`)
+};
+
+export const settings_review_links_more = /** @type {(inputs: Settings_Review_Links_MoreInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Load more`)
 };
 
 export const settings_review_links_never_opened = /** @type {(inputs: Settings_Review_Links_Never_OpenedInputs) => LocalizedString} */ () => {

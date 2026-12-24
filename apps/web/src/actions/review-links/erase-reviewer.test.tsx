@@ -52,6 +52,8 @@ interface Setup {
   readonly role?: string;
   readonly preview?: object;
   readonly refusals?: readonly Response[];
+  readonly unreadable?: number;
+  readonly older?: boolean;
 }
 
 function refusal(status: number, code: string, detail?: string): Response {
@@ -59,7 +61,22 @@ function refusal(status: number, code: string, detail?: string): Response {
   return Response.json({ error: { code, message: code, requestId: 'r', details } }, { status });
 }
 
-function mount({ role = 'admin', preview = RESTING, refusals = [] }: Setup = {}) {
+function listed(address: string, link: object, older: boolean): Response {
+  if (!older || new URL(address).searchParams.get('cursor') === 'rl_new') {
+    return Response.json({ items: [link], nextCursor: null });
+  }
+  const newer = { ...LINK, id: 'rl_new', inviteeName: 'Eve' };
+  return Response.json({ items: [newer], nextCursor: 'rl_new' });
+}
+
+function mount({
+  role = 'admin',
+  preview = RESTING,
+  refusals = [],
+  unreadable = 0,
+  older = false,
+}: Setup = {}) {
+  let failures = unreadable;
   const calls: string[] = [];
   const waiting = [...refusals];
   let link: object = LINK;
@@ -72,8 +89,12 @@ function mount({ role = 'admin', preview = RESTING, refusals = [] }: Setup = {})
         workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
       });
     }
-    if (path === LINKS) return Response.json({ items: [link] });
-    if (request.method === 'GET') return Response.json(preview);
+    if (path === LINKS) return listed(request.url, link, older);
+    if (request.method === 'GET') {
+      if (failures === 0) return Response.json(preview);
+      failures -= 1;
+      return refusal(404, 'not_found');
+    }
     calls.push(path);
     if (path === PASSWORD) return Response.json({ reauthenticatedAt: LINK.createdAt });
     const refused = waiting.shift();
@@ -98,7 +119,9 @@ function mount({ role = 'admin', preview = RESTING, refusals = [] }: Setup = {})
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <ApiClientContext.Provider value={createApiClient({ baseUrl: 'http://kronaut.test', fetch })}>
         <LocaleContext.Provider value={{ locale: 'en', choose: () => undefined }}>
           <RouterProvider router={router as never} />
@@ -161,6 +184,22 @@ describe('erasing a reviewer', () => {
     confirm(await openDialog());
     expect((await screen.findByRole('alert')).textContent).toMatch(/just made a new link/);
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('loads older links, so every reviewer can be reached', async () => {
+    mount({ older: true });
+    await screen.findByText('Eve · ana@example.test');
+    expect(screen.queryByText('Ana · ana@example.test')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Ana · ana@example.test')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  });
+
+  it('can be tried again when what it would do cannot be read', async () => {
+    mount({ unreadable: 1 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Erase this reviewer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   it('is not offered to an editor', async () => {

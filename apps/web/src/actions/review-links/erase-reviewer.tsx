@@ -119,7 +119,18 @@ function Erasing({
     onClose();
   });
   const start = () => erase.mutate(link.id);
-  if (preview.data === undefined) return <LoadState failed={preview.isError} />;
+  if (preview.data === undefined) {
+    return preview.isError ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <LoadState failed />
+        <Button type="button" size="sm" variant="outline" onClick={() => void preview.refetch()}>
+          {settingsText.settings_workspace_data_retry()}
+        </Button>
+      </div>
+    ) : (
+      <LoadState failed={false} />
+    );
+  }
   if (erase.asksPassword) {
     return (
       <Confirmed

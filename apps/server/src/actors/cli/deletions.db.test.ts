@@ -148,16 +148,28 @@ describe('kronaut deletions list', () => {
     };
     const back = await add('back@outside.test');
     await add('never-erased@outside.test');
+    const erased = await add('gone@outside.test');
+    await exports.db.withTenant(
+      tenant.workspaceId,
+      { kind: 'user', id: tenant.userId },
+      async (trx) => {
+        await sql`update review_links set revoked_at = now(), revoked_by = ${tenant.userId} where id = ${erased}`.execute(
+          trx,
+        );
+        await sql`select erase_reviewer('gone@outside.test')`.execute(trx);
+      },
+    );
     await log.logged((record) =>
       record({
         kind: 'reviewer.erased',
         workspaceId: tenant.workspaceId,
-        reviewLinkIds: [back, randomUUID()],
+        reviewLinkIds: [back, erased, randomUUID()],
       }),
     );
     const { out } = await kronaut('deletions', 'list');
     expect(out).toContain(`back@outside.test in ${tenant.workspaceId}, erased on`);
     expect(out).not.toContain('never-erased');
+    expect(out).not.toContain('erased.invalid');
     expect(out).not.toContain('kronaut workspace delete');
   });
 

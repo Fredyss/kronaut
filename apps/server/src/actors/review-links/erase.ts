@@ -9,6 +9,7 @@ import { HttpError } from '../../base/http/errors.ts';
 import { iso } from '../../base/http/time.ts';
 import { lockOpen } from '../../base/workspaces/open.ts';
 import type { DeletionLog } from '../../infrastructure/deletion-log/log.ts';
+import { outdateExports } from '../../infrastructure/exports/outdate.ts';
 import { isErasedAddress } from '../../infrastructure/review-link/erased.ts';
 import { endLink } from './revoke.ts';
 
@@ -154,6 +155,7 @@ export async function eraseReviewer(
       for (const { id } of links) await endLink(trx, by, { workspaceId, id }, userId);
       const reviewLinkIds = await eraseInDatabase(trx, address);
       if (reviewLinkIds.length === 0) return;
+      await outdateExports(trx, workspaceId);
       await auditErasure(trx, by, link, reviewLinkIds);
       await record({ kind: 'reviewer.erased', workspaceId, reviewLinkIds });
     }),

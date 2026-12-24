@@ -29,6 +29,18 @@ export const ReviewLinkSchema = z.object({
   lastUsedAt: z.iso.datetime().nullable(),
 });
 
+export const ReviewLinkPageSchema = z.object({
+  items: z.array(ReviewLinkSchema),
+  nextCursor: z.string().nullable(),
+});
+
+type ReviewLinkPage = z.output<typeof ReviewLinkPageSchema>;
+
+export interface PageRequest {
+  readonly after: string | null;
+  readonly limit: number;
+}
+
 export type ReviewLinkDto = z.output<typeof ReviewLinkSchema>;
 
 export interface LinkFilter {
@@ -126,10 +138,19 @@ function linkDto(row: Row, now: Temporal.Instant): ReviewLinkDto {
 export async function listLinks(
   trx: TenantDb,
   filter: LinkFilter,
+  page: PageRequest,
   now: Temporal.Instant,
-): Promise<ReviewLinkDto[]> {
-  const rows = await listQuery(trx, filter).limit(LIST_MAX).execute();
-  return rows.map((row) => linkDto(row, now));
+): Promise<ReviewLinkPage> {
+  let query = listQuery(trx, filter);
+  if (page.after !== null) {
+    query = query.where(
+      sql<boolean>`(l.created_at, l.id) < (SELECT c.created_at, c.id FROM review_links c
+        WHERE c.workspace_id = ${filter.workspaceId} AND c.id = ${page.after})`,
+    );
+  }
+  const rows = await query.limit(page.limit + 1).execute();
+  const items = rows.slice(0, page.limit).map((row) => linkDto(row, now));
+  return { items, nextCursor: rows.length > page.limit ? (items.at(-1)?.id ?? null) : null };
 }
 
 export async function linkVisible(trx: TenantDb, filter: LinkFilter): Promise<boolean> {
@@ -143,6 +164,6 @@ export async function readLink(
   id: string,
   now: Temporal.Instant,
 ): Promise<ReviewLinkDto | undefined> {
-  const [found] = await listLinks(trx, { workspaceId, id }, now);
-  return found;
+  const row = await listQuery(trx, { workspaceId, id }).executeTakeFirst();
+  return row === undefined ? undefined : linkDto(row, now);
 }

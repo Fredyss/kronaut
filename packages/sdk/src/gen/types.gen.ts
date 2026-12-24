@@ -6688,6 +6688,8 @@ export type ReviewLinksListData = {
     };
     query?: {
         post?: string;
+        cursor?: string;
+        limit?: string;
     };
     url: '/v1/workspaces/{workspaceId}/review-links';
 };
@@ -6723,6 +6725,7 @@ export type ReviewLinksListResponses = {
             revokedBy: string | null;
             status: 'active' | 'expired' | 'revoked';
         }>;
+        nextCursor: string | null;
     };
 };
 

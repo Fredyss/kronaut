@@ -3,6 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { HttpError } from '../../base/http/errors.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
+import { outdateExports } from '../../infrastructure/exports/outdate.ts';
 import { enqueueRevoke } from '../../infrastructure/jobs/jobs.ts';
 
 interface Disconnect {
@@ -54,19 +55,6 @@ export async function wipeProfile(
     .where('id', '=', target.accountId)
     .execute();
   await outdateExports(trx, target.workspaceId);
-}
-
-// An export still holds what was wiped: a finished one ends now, one being made starts over.
-async function outdateExports(trx: TenantDb, workspaceId: string): Promise<void> {
-  await trx
-    .updateTable('workspace_exports')
-    .set({
-      outdated: true,
-      expires_at: sql<Date | null>`case when state = 'ready' then least(expires_at, now()) end`,
-    })
-    .where('workspace_id', '=', workspaceId)
-    .where('state', 'in', ['queued', 'running', 'ready'])
-    .execute();
 }
 
 export interface SystemAudit {

@@ -75,7 +75,7 @@ END $$;
 CREATE FUNCTION erase_reviewer(p_email_normalized text)
 RETURNS uuid[]
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE ws uuid := app_workspace_id(); links uuid[]; placeholder text;
+DECLARE ws uuid := app_workspace_id(); links uuid[]; live boolean; placeholder text;
 BEGIN
   IF ws IS NULL OR app_actor_id('user') IS NULL THEN
     RAISE EXCEPTION 'only a member can erase a reviewer of their workspace' USING ERRCODE = 'KR006';
@@ -83,12 +83,13 @@ BEGIN
   IF p_email_normalized IS NULL OR is_erased_address(p_email_normalized) THEN RETURN '{}'; END IF;
   PERFORM 1 FROM review_links l WHERE l.workspace_id = ws AND l.invitee_email_normalized = p_email_normalized
     ORDER BY l.id FOR UPDATE;
-  IF EXISTS (SELECT 1 FROM review_links l
-              WHERE l.workspace_id = ws AND l.invitee_email_normalized = p_email_normalized AND l.revoked_at IS NULL) THEN
+  -- One statement, so a link made meanwhile is seen by both or by neither.
+  SELECT coalesce(array_agg(l.id ORDER BY l.created_at, l.id), '{}'), coalesce(bool_or(l.revoked_at IS NULL), false)
+    INTO links, live
+    FROM review_links l WHERE l.workspace_id = ws AND l.invitee_email_normalized = p_email_normalized;
+  IF live THEN
     RAISE EXCEPTION 'a review link to this address is not revoked' USING ERRCODE = 'KR001';
   END IF;
-  SELECT coalesce(array_agg(l.id ORDER BY l.created_at, l.id), '{}') INTO links FROM review_links l
-   WHERE l.workspace_id = ws AND l.invitee_email_normalized = p_email_normalized;
   IF links = '{}' THEN RETURN links; END IF;
   placeholder := 'erased-' || links[1] || '@erased.invalid';
 

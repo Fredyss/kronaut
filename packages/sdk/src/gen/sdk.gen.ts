@@ -2116,7 +2116,7 @@ export const providerAppsReplaceSecret = <ThrowOnError extends boolean = true>(o
 /**
  * List review links
  *
- * Newest first, at most 200, revoked and expired ones included. Filter by post. Members who may make links see them; a member limited to some channels sees the links they made and those whose posts they all reach. `postIds` leaves out deleted posts and posts you don't reach. The token is never listed. Session only: no API key, MCP tool or agent can list, make or revoke a review link (ADR-0090).
+ * Newest first, revoked, expired and erased ones included. `limit` is at most 200, the default; pass `nextCursor` as `cursor` for the next page. Filter by post. Members who may make links see them; a member limited to some channels sees the links they made and those whose posts they all reach. `postIds` leaves out deleted posts and posts you don't reach. The token is never listed. Session only: no API key, MCP tool or agent can list, make or revoke a review link (ADR-0090).
  */
 export const reviewLinksList = <ThrowOnError extends boolean = true>(options: Options<ReviewLinksListData, ThrowOnError>): RequestResult<ReviewLinksListResponses, ReviewLinksListErrors, ThrowOnError> => (options.client ?? client).get<ReviewLinksListResponses, ReviewLinksListErrors, ThrowOnError>({
     security: [{

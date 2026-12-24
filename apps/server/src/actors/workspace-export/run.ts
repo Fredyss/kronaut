@@ -131,7 +131,7 @@ async function finish(deps: ExportDeps, ref: ExportRef, runId: string, bytes: nu
       .returning('outdated')
       .executeTakeFirst();
     if (updated === undefined) return false;
-    if (updated.outdated) throw new Error('channel data was wiped while the export was made');
+    if (updated.outdated) throw new Error('data was wiped or erased while the export was made');
     await deps.files.finish(ref.id, runId);
     await expireOlder(trx, deps.files, ref);
     await tellOwners(trx, ref);

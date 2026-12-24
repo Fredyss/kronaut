@@ -46,7 +46,7 @@ function mount(role: string, rows: Row[]) {
         workspaces: [{ id: 'ws_1', name: 'Studio', role, canApprove: true }],
       });
     }
-    if (path === LINKS) return Response.json({ items: live });
+    if (path === LINKS) return Response.json({ items: live, nextCursor: null });
     const id = path.slice(LINKS.length + 1).replace('/revoke', '');
     revoked.push(id);
     const row = live.find((item) => item.id === id);

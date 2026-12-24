@@ -438,6 +438,7 @@
   "settings_review_links_keep": "Ponechat",
   "settings_review_links_revoked_toast": "Odkaz pro {who} je zrušený",
   "settings_review_links_ended": "Platnost skončila {when}",
+  "settings_review_links_more": "Načíst další",
   "settings_review_links_erased": "Vymazaný recenzent",
   "settings_erase_reviewer_open": "Vymazat recenzenta",
   "settings_erase_reviewer_title": "Vymazat {who}?",
@@ -454,7 +455,7 @@
   ],
   "settings_erase_reviewer_votes": "Jeho schválení otevřených žádostí se přestanou počítat. Dokončená schválení zůstanou, jen bez údaje, kdo je dal.",
   "settings_erase_reviewer_typed": "Texty příspěvků a komentářů se neprohledávají, takže jméno napsané v nich zůstane. O svých odkazech rozhodují jiné pracovní prostory samy.",
-  "settings_erase_reviewer_backups": "V zálohách serveru jméno a adresa zůstanou, dokud je nenahradí novější, a ve starším exportu nejvýš 3 dny.",
+  "settings_erase_reviewer_backups": "V zálohách serveru jméno a adresa zůstanou, dokud je nenahradí novější. Hotový export se hned ukončí a rozpracovaný se začne vytvářet znovu.",
   "settings_erase_reviewer_posts": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

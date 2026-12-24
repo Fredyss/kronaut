@@ -1,5 +1,5 @@
-import { SettingsCard, SettingsPage } from '@kronaut/ui';
-import { useQuery } from '@tanstack/react-query';
+import { Button, SettingsCard, SettingsPage } from '@kronaut/ui';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
@@ -22,9 +22,10 @@ function LinkList({ workspaceId, mayErase }: LinkListProps) {
   const { locale } = useLocale();
   const [timeZone] = useState(browserTimeZone);
   const formats = useFormats(locale, timeZone);
-  const links = useQuery(reviewLinksQuery(client, workspaceId));
+  const links = useInfiniteQuery(reviewLinksQuery(client, workspaceId));
   if (links.data === undefined) return <LoadState failed={links.isError} />;
-  if (links.data.length === 0) {
+  const items = links.data.pages.flatMap((page) => page.items);
+  if (items.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">{settingsText.settings_review_links_empty()}</p>
     );
@@ -32,7 +33,7 @@ function LinkList({ workspaceId, mayErase }: LinkListProps) {
   return (
     <SettingsCard title={settingsText.settings_review_links_title()}>
       <ul className="flex flex-col divide-y">
-        {links.data.map((link) => (
+        {items.map((link) => (
           <LinkRow
             key={link.id}
             workspaceId={workspaceId}
@@ -42,6 +43,18 @@ function LinkList({ workspaceId, mayErase }: LinkListProps) {
           />
         ))}
       </ul>
+      {links.hasNextPage ? (
+        <div className="flex justify-center border-t py-3">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={links.isFetchingNextPage}
+            onClick={() => void links.fetchNextPage()}
+          >
+            {settingsText.settings_review_links_more()}
+          </Button>
+        </div>
+      ) : null}
     </SettingsCard>
   );
 }

@@ -2,6 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import { decodePublicId, roleAllows } from '@kronaut/core';
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
+import { cursorAfter, cursorPageFields } from '../../base/http/cursor-page.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import { pathId } from '../../base/http/params.ts';
@@ -16,6 +17,7 @@ import {
   LINK_POSTS_MAX,
   LIST_MAX,
   listLinks,
+  ReviewLinkPageSchema,
   ReviewLinkSchema,
   readLink,
 } from './store.ts';
@@ -33,10 +35,10 @@ const listRoute = defineRoute({
   auth: 'session',
   action: 'posts:read',
   params: z.object({ workspaceId: z.string() }),
-  query: z.object({ post: z.string().optional() }),
-  response: z.object({ items: z.array(ReviewLinkSchema) }),
+  query: z.object({ post: z.string().optional(), ...cursorPageFields(LIST_MAX) }),
+  response: ReviewLinkPageSchema,
   summary: 'List review links',
-  description: `Newest first, at most ${LIST_MAX}, revoked and expired ones included. Filter by post. Members who may make links see them; a member limited to some channels sees the links they made and those whose posts they all reach. \`postIds\` leaves out deleted posts and posts you don't reach. The token is never listed. ${RULES}`,
+  description: `Newest first, revoked, expired and erased ones included. \`limit\` is at most ${LIST_MAX}, the default; pass \`nextCursor\` as \`cursor\` for the next page. Filter by post. Members who may make links see them; a member limited to some channels sees the links they made and those whose posts they all reach. \`postIds\` leaves out deleted posts and posts you don't reach. The token is never listed. ${RULES}`,
   tags: ['review-links'],
 });
 
@@ -108,11 +110,12 @@ export function reviewLinkRoutes(deps: ReviewLinkRouteDeps): BoundRoute[] {
       const workspaceId = pathId('workspace', params.workspaceId);
       requireLinkMaker(ctx);
       const scope = ctx.readScope('posts:read', workspaceId).filter();
+      const after = cursorAfter('reviewLink', query.cursor);
       const postId =
         query.post === undefined
           ? undefined
           : (decodePublicId('post', query.post) ?? '00000000-0000-0000-0000-000000000000');
-      const items = await ctx.tenant((trx) =>
+      const page = await ctx.tenant((trx) =>
         listLinks(
           trx,
           {
@@ -121,10 +124,11 @@ export function reviewLinkRoutes(deps: ReviewLinkRouteDeps): BoundRoute[] {
             ...(ctx.session === null ? {} : { creatorId: ctx.session.userId }),
             ...(postId === undefined ? {} : { postId }),
           },
+          { after, limit: query.limit ?? LIST_MAX },
           ctx.now,
         ),
       );
-      return { body: { items } };
+      return { body: page };
     }),
     bindRoute(createRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);

@@ -15,6 +15,7 @@ import {
   create,
   db,
   draft,
+  insertGrant,
   internal,
   owner,
   ownerAuth,
@@ -50,6 +51,7 @@ let log: DeletionLog;
 let app: Hono;
 let auth: Auth;
 let maker: Member;
+let admin: Member;
 let count = 0;
 let email: string;
 let name: string;
@@ -62,6 +64,7 @@ beforeAll(async () => {
   app = createTestInstance({ db, deletionLog: log }).app;
   auth = await loginAs(app, 'owner');
   maker = await addMember('maker', true);
+  admin = await addMember('admin', true);
   await allowReviewers(true);
 });
 
@@ -261,7 +264,77 @@ describe('erasing a reviewer', () => {
   });
 });
 
+describe('what an erasure reaches', () => {
+  it('ends a ready export and starts one being made over', async () => {
+    await asOwner(sql`
+      insert into workspace_exports
+        (workspace_id, requested_by_user_id, state, run_id, bytes, started_at, finished_at, expires_at) values
+        (${workspaceId}, ${ownerId}, 'ready', null, 1, now(), now(), now() + interval '3 days'),
+        (${workspaceId}, ${ownerId}, 'running', gen_random_uuid(), null, now(), null, null)`);
+    await erase(await invited(await asked()));
+    const rows = await asOwner(sql`
+      select state, outdated, expires_at <= clock_timestamp() as ended from workspace_exports order by state`);
+    expect(rows).toEqual([
+      { state: 'ready', outdated: true, ended: true },
+      { state: 'running', outdated: true, ended: null },
+    ]);
+  });
+
+  it('finds a reviewer whose link is past the first page of the list', async () => {
+    const oldest = await invited(await asked());
+    const newer = await makeLink(maker.auth, [(await asked()).id], {
+      inviteeEmail: 'later@outside.test',
+    });
+    const base = `${BASE}/v1/workspaces/${encodePublicId('workspace', workspaceId)}/review-links`;
+    const read = async (query: string) => {
+      const response = await requestAs(app, auth, {
+        method: 'GET',
+        url: `${base}?limit=1${query}`,
+      });
+      expect(response.status).toBe(200);
+      return (await response.json()) as { items: Made[]; nextCursor: string | null };
+    };
+    const first = await read('');
+    expect(first).toMatchObject({ items: [{ id: newer.id }], nextCursor: newer.id });
+    expect(await read(`&cursor=${newer.id}`)).toMatchObject({ items: [{ id: oldest.id }] });
+  });
+
+  it('splits the audit rows of a reviewer with very many links', async () => {
+    const link = await invited(await asked());
+    await db.withTenant(workspaceId, { kind: 'user', id: ownerId }, (trx) =>
+      sql`insert into review_links (workspace_id, token_hash, invitee_email, invitee_email_normalized, expires_at, created_by)
+          select ${workspaceId}, sha256((${email} || n)::bytea), ${email}, ${email}, now() + interval '1 day', ${ownerId}
+            from generate_series(1, 120) n`.execute(trx),
+    );
+    await erase(link);
+    const rows = await asOwner(sql`
+      select jsonb_array_length(args_summary->'review_links') as links from audit_events
+       where resource_id = ${linkIdOf(link)} and action = 'reviewer.erased' order by links`);
+    expect(rows).toEqual([{ links: 41 }, { links: 80 }]);
+  });
+});
+
 describe('who may erase a reviewer', () => {
+  it('lets an admin, but none who is limited to some channels, and no key', async () => {
+    const roles = async (role: string, scope: string) => {
+      await asOwner(sql`
+        update memberships set role = ${role}, resource_scope = ${scope}
+         where workspace_id = ${workspaceId} and user_id = ${admin.id}`);
+    };
+    const by = await loginAs(app, 'admin');
+    const link = await invited(await asked());
+    await roles('admin', 'restricted');
+    expect((await erasure('GET', link, by)).status).toBe(403);
+    expect((await erasure('POST', link, by)).status).toBe(403);
+    const key = await insertGrant({ scopes: ['posts:read', 'posts:draft'] });
+    expect([401, 403]).toContain((await erasure('GET', link, key)).status);
+    expect([401, 403]).toContain((await erasure('POST', link, key)).status);
+    expect(await tablesHolding(email)).toContain('public.review_links');
+    await roles('admin', 'workspace');
+    expect((await erasure('POST', link, by)).status).toBe(204);
+    expect(await tablesHolding(email)).toEqual([]);
+  });
+
   it('refuses an editor, even the link’s maker, and a viewer', async () => {
     const link = await invited(await asked());
     for (const by of [await loginAs(app, 'maker'), await loginAs(app, 'viewer')]) {
@@ -331,6 +404,41 @@ describe('erasing beside something else', () => {
       erase(link),
     ]);
     expect(await tablesHolding(email)).toEqual([]);
+  });
+
+  it('answers 409 when a link was just made that it did not revoke', async () => {
+    const link = await invited(await asked());
+    const target = { workspaceId, id: linkIdOf(link) };
+    await asOwner(sql`
+      create function pg_temp_late_link() returns trigger language plpgsql as $$ begin
+        insert into public.review_links (workspace_id, token_hash, invitee_email, invitee_email_normalized, expires_at, created_by)
+        values (new.workspace_id, sha256('late'), new.invitee_email, new.invitee_email_normalized, now() + interval '1 day', new.revoked_by);
+        return new; end $$`);
+    await asOwner(sql`
+      create trigger late_link after update of revoked_at on review_links for each row execute function pg_temp_late_link()`);
+    try {
+      await expect(eraseReviewer({ db, log }, target, by(), ownerId)).rejects.toMatchObject({
+        code: 'conflict',
+      });
+    } finally {
+      await asOwner(sql`drop function pg_temp_late_link() cascade`);
+    }
+    expect(await tablesHolding(email)).toContain('public.review_links');
+  });
+
+  it('answers 404 once the workspace is closed', async () => {
+    const link = await invited(await asked());
+    const target = { workspaceId, id: linkIdOf(link) };
+    await asOwner(
+      sql`update workspaces set deletion_requested_at = now() where id = ${workspaceId}`,
+    );
+    await expect(eraseReviewer({ db, log }, target, by(), ownerId)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await asOwner(
+      sql`update workspaces set deletion_requested_at = null where id = ${workspaceId}`,
+    );
+    expect(await tablesHolding(email)).toContain('public.review_links');
   });
 
   it('changes nothing when the log cannot be written', async () => {

@@ -425,6 +425,7 @@
   "settings_review_links_keep": "Keep",
   "settings_review_links_revoked_toast": "The link for {who} is revoked",
   "settings_review_links_ended": "Ended {when}",
+  "settings_review_links_more": "Load more",
   "settings_review_links_erased": "Erased reviewer",
   "settings_erase_reviewer_open": "Erase this reviewer",
   "settings_erase_reviewer_title": "Erase {who}?",
@@ -440,7 +441,7 @@
   ],
   "settings_erase_reviewer_votes": "Their approvals on open requests stop counting. Finished approvals stay, without saying who gave them.",
   "settings_erase_reviewer_typed": "What people wrote in posts and comments isn't searched, so a name in there stays. Other workspaces decide about their own links.",
-  "settings_erase_reviewer_backups": "Backups of the server keep the name and address until they rotate out, and an export made earlier for up to 3 days.",
+  "settings_erase_reviewer_backups": "Backups of the server keep the name and address until they rotate out. A finished export ends now, and one being made starts over.",
   "settings_erase_reviewer_posts": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

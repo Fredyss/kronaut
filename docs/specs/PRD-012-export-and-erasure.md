@@ -129,7 +129,7 @@ States: `queued`, `running`, `ready`, `failed`, `expired`.
 | Request after 10 in 24 hours | nothing | 429 `rate_limited` |
 | The job finishes | `ready`, size and expiry stored, the older `ready` export becomes `expired` and loses its file, email queued | "Ready", size and end date |
 | The file is gone before the email goes out | the email says an export was made and has been deleted | an email |
-| A channel's profile is wiped (ADR-0057, ADR-0060) while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
+| A channel's profile is wiped (ADR-0057, ADR-0060) or a reviewer is erased while one is made | the run fails and is tried again, so the file never holds what was wiped | still "Being made" |
 | The same while one is `ready` | it ends at once; the hourly cleanup deletes the file | "Expired" |
 | The job fails with an error | the part file is deleted, tried again up to 3 times from the start | still "Being made" |
 | The third try fails | `failed` with `internal` | "Failed", with a button to try again |
@@ -271,7 +271,7 @@ A review link holds the address and name of someone without an account. In Setti
 
 The decision itself stays with its time and link id, so the log still shows that a reviewer approved. The placeholder keeps the CHECKs and the "one person, one vote" index valid: one address with several links gets the placeholder of its oldest link everywhere. `trg_review_link_guard` and the update guard of `approval_decisions` get one exception each: from a real address to such a placeholder, with no other column changed, except the invitee's name on the link. A placeholder can't be typed into a new link.
 
-An export made before still holds the address, for 3 days at most. Running it again finds nothing and changes nothing. Erasing a reviewer writes `reviewer.erased` with the link ids and no address, and no receipt, because `deletion_receipts` has no such kind and the audit row says the same.
+A finished export ends at once and one being made starts over, as when a channel is wiped, so none keeps the address. A copy someone downloaded is theirs to handle. Running it again finds nothing and changes nothing. Erasing a reviewer writes `reviewer.erased` with the link ids and no address, and no receipt, because `deletion_receipts` has no such kind and the audit row says the same.
 
 ## Backups and restores
 
