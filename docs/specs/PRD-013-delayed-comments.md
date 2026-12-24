@@ -10,8 +10,8 @@ A person or an agent sets how long a reply or the first comment waits after the 
 
 ## Slices
 
-1. **Server, API and the approver's view.** Everything below except the composer. An agent or API client can set a delay, and everyone who approves sees it.
-2. **Composer.** Setting the delay beside a reply or the first comment, once the open composer change (#397) is merged. Until then the composer doesn't open a post that has a delay, and says why, as for any other content it can't show whole.
+1. **Server, API and the approver's view.** Everything below except the composer and the two cancels that Behaviour leaves for slice 2. An agent or API client can set a delay, and everyone who approves sees it.
+2. **Composer.** Setting the delay beside a reply or the first comment, once the open composer change (#397) is merged. Until then the composer doesn't open a post that has a delay, and says why, as for any other content it can't show whole. This slice also adds the two cancels of one channel that slice 1 leaves out (see Behaviour).
 
 This file is deleted when slice 2 is on `main`.
 
