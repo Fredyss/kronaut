@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
 import { channel } from '../../composer/compose/testing.tsx';
-import { presetSettings } from '../../records/groups/presets.ts';
+import { presetSettings } from '../../records/groups/preset-settings.ts';
 import type { Group } from '../../records/groups/queries.ts';
 import { GroupSettingsPage } from './groups-page.tsx';
 
