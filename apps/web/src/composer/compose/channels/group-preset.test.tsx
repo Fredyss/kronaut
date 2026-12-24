@@ -52,6 +52,17 @@ function start(groups: readonly object[], override: Override = () => undefined, 
   }, url);
 }
 
+function holdTexts(override: Override = () => undefined) {
+  const gate = Promise.withResolvers<void>();
+  const channelIds = ['acct_bsky', 'acct_disc'];
+  start([group('grp_1', 'Launch', { channelIds })], (call, count) =>
+    call.path === `${WS}/saved-texts`
+      ? gate.promise.then(() => Response.json({ items: TEXTS }))
+      : override(call, count),
+  );
+  return gate;
+}
+
 const text = () => (screen.getByLabelText('Text') as HTMLTextAreaElement).value;
 const write = async (value: string) =>
   fireEvent.change(await screen.findByLabelText('Text'), { target: { value } });
@@ -171,18 +182,57 @@ describe('the preset of a group picked in a new post', () => {
   });
 
   it('keeps the cursor in the text when the starter text arrives', async () => {
-    const gate = Promise.withResolvers<void>();
-    start([group('grp_1', 'Launch')], ({ path }) =>
-      path === `${WS}/saved-texts`
-        ? gate.promise.then(() => Response.json({ items: TEXTS }))
-        : undefined,
-    );
+    const gate = holdTexts();
     await pick('Launch');
     screen.getByLabelText('Text').focus();
     gate.resolve();
     await waitFor(() => expect(text()).toBe('Good morning!'));
     expect(document.activeElement).toBe(screen.getByLabelText('Text'));
     expect(screen.getByText(FILLED)).toBeDefined();
+  });
+
+  it('asks when the person writes while the starter text loads', async () => {
+    const gate = holdTexts();
+    await pick('Launch');
+    await write('Mine');
+    gate.resolve();
+    await screen.findByText(ASK);
+    expect(text()).toBe('Mine');
+  });
+
+  it('leaves the text alone when the post is already being saved', async () => {
+    const saving = Promise.withResolvers<Response>();
+    const gate = holdTexts(({ path, method }) =>
+      path === `${WS}/posts` && method === 'POST' ? saving.promise : undefined,
+    );
+    await screen.findByLabelText('Text');
+    pickFiles([jpeg('cat.jpg')]);
+    await screen.findByLabelText('Alt text for image 1');
+    await pick('Launch');
+    press('Publish now');
+    gate.resolve();
+    await screen.findByText(ASK);
+    expect(text()).toBe('');
+    saving.resolve(Response.json({}, { status: 403 }));
+  });
+
+  it('reloads the groups when the starter text no longer exists', async () => {
+    const { calls } = start([group('grp_1', 'Launch', { savedTextId: 'text_gone' })]);
+    const loads = () => calls.filter(({ path }) => path === `${WS}/groups`).length;
+    await pick('Launch');
+    await waitFor(() => expect(loads()).toBe(2));
+    expect(text()).toBe('');
+  });
+
+  it('shows the replaced text when the answer came from a channel tab', async () => {
+    start([group('grp_1', 'Launch')]);
+    await write('Mine');
+    await pick('Launch');
+    await screen.findByText(ASK);
+    tab(/Ada on Discord/);
+    press('Replace');
+    expect(text()).toBe('Good morning!');
+    expect(document.activeElement).toBe(screen.getByLabelText('Text'));
   });
 
   it('puts the focus on the open tab when that tab has no text box', async () => {
