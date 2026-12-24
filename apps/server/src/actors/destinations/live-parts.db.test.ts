@@ -408,6 +408,20 @@ describe('a revoke while a part waits', () => {
     },
   );
 
+  it('keeps a refused part in flight when an earlier send of it is in doubt', async () => {
+    const { target, revoke } = await covered();
+    await settle(target, `state_reason = 'rate_limited'`);
+    await sending(target);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`insert into publish_attempts (workspace_id, destination_id, attempt_no, kind, worker_id,
+            post_version, item_position, public_send_at, outcome, finished_at)
+          values (${workspaceId}, ${target.destinationId}, 98, 'publish', 'test',
+            1, 1, now(), 'interrupted', now())`.execute(trx),
+    );
+    await revoke('key');
+    expect(await partsOf(target)).toEqual(['confirmed', 'sending']);
+  });
+
   it('lets the key send a refused part again under a new standing approval', async () => {
     const { key, target, revoke } = await covered();
     await settle(target, `state_reason = 'rate_limited'`);
