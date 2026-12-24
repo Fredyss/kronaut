@@ -24,7 +24,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0044](0044-least-privilege-global-tables-and-cross-tenant-entry-points.md) | ~~Least-privilege global tables and bounded cross-tenant entry points~~ Superseded by 0048, then 0056: read [0056](0056-least-privilege-global-tables-third-revision.md). Its `provider_apps` grants are partly superseded by 0067 |
 | [0046](0046-job-queue-schema-owned-by-the-migration-role.md) | Job queue schema owned by the migration role |
 | [0048](0048-least-privilege-global-tables-and-cross-tenant-entry-points-revised.md) | ~~Least-privilege global tables and bounded cross-tenant entry points (revised)~~ Superseded by 0056: read [0056](0056-least-privilege-global-tables-third-revision.md) |
-| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`), 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants); amended by 0095 (the credential broker); amended by 0098 (passkey and recovery-code tables); amended by 0106 (team invites); amended by 0107 (deletion and erasure); amended by 0113 (`auth_sponsored_grants` and `workspace_member_email` join the entry points) |
+| [0056](0056-least-privilege-global-tables-third-revision.md) | Least-privilege global tables and bounded cross-tenant entry points (third revision); partly superseded by 0069 (what `sweep_due_webhook_deliveries` returns); partly amended by 0092 (the OAuth definer functions; the retention purge also covers `oauth_codes`), 0093 (`sweep_media_imports` joins the entry points) and 0094 (the app's `provider_apps` column grants); amended by 0095 (the credential broker); amended by 0098 (passkey and recovery-code tables); amended by 0106 (team invites); amended by 0107 (deletion and erasure); amended by 0112 (`seal_audit_rows` joins the entry points); amended by 0113 (`auth_sponsored_grants` and `workspace_member_email` join the entry points) |
 | [0092](0092-oauth-codes-are-a-tenant-table.md) | `oauth_codes` is a tenant table under `tenant_isolation`; `oauth_clients` stays instance-wide; six OAuth definer functions join the entry points (amends 0056, 0088) |
 | [0093](0093-media-imports-sweep.md) | `sweep_media_imports` is an allowlisted entry point: stale and expired media imports for the hourly media GC, ids only, paused with publishing (amends 0056) |
 | [0094](0094-provider-apps-workspace-column-grants.md) | The app role may update only the health, client-secret and bot-token columns and `bot_username` of `provider_apps`; row rules unchanged (amends 0056, 0067, 0075); amended by 0095 (the credential broker) |
@@ -74,7 +74,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 |---|---|
 | [0013](0013-access-grants-and-grant-tokens.md) | Access grants and grant tokens |
 | [0014](0014-explicit-resource-scope.md) | Explicit resource scope |
-| [0015](0015-insert-only-audit-log.md) | Insert-only audit log; amended by 0107 (deletion and erasure) |
+| [0015](0015-insert-only-audit-log.md) | Insert-only audit log; amended by 0107 (deletion and erasure) and 0112 (how the log is sealed) |
 | [0019](0019-entitlements-boundary.md) | Entitlements boundary; planned |
 | [0021](0021-credential-envelope-encryption.md) | Credential envelope encryption; amended by 0095 (the credential broker) |
 | [0026](0026-principal-types.md) | Principal types |
@@ -84,7 +84,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0030](0030-frozen-mcp-tool-set.md) | Frozen MCP tool set; extended by 0072 and 0086; amended by 0105 (brand images) |
 | [0039](0039-server-side-ai-has-zero-tools.md) | Server-side AI has zero tools; amended by 0099 (a built-in assistant that only proposes drafts) |
 | [0040](0040-idempotency-keys-for-every-write.md) | Idempotency keys for every write; partly superseded by 0069 and 0070; amended by 0107 (deletion and erasure) |
-| [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database; amended by 0107 (deletion and erasure) |
+| [0045](0045-audit-partition-maintenance-in-the-database.md) | Audit partition maintenance in the database; amended by 0107 (deletion and erasure) and 0112 (how the log is sealed) |
 | [0070](0070-api-key-management-and-rate-limits.md) | API key management and rate limits for our own API (supersedes in part 0040); the OAuth grant flow is set by 0088; amended by 0111 (restore pause) |
 | [0071](0071-deterministic-merge-gate-for-agent-work.md) | Deterministic merge gate for agent work: feature branches, path list, agent identity. Enforcement pending: no `kronaut/review` status and no `AGENTS.md` yet. Planning flow steps 1 and 2 amended by 0083; who merges into `main` to be amended by 0102 (proposed) |
 | [0072](0072-mcp-transport-and-auth.md) | MCP transport, authentication and tool contract (extends 0030, 0070); amended by 0086 (query passthrough); authentication and the Access-gate bypass superseded in part by 0088 (a bypass needs `ACCESS_EXEMPT_AGENT_AUTH`) |
@@ -107,6 +107,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0108](0108-send-again-until-signed-publishing.md) | Until 0096 enforces sign-offs, the broker sends a part that may already be live once more when a person confirms it with "Send again" (amends 0095) |
 | [0109](0109-the-brokers-global-tables.md) | Authenticator secrets get a global table only the broker reads, and the broker role's access to global tables is a fixed list (amends 0056, 0095) |
 | [0111](0111-agents-wait-after-a-restore.md) | After a restore, API keys, connected agents and standing approvals do nothing until an owner or admin confirms each one (amends 0020, 0070, 0084, 0088, 0101) |
+| [0112](0112-how-the-audit-log-is-sealed.md) | The database seals each workspace's audit rows every hour in a chain that outlives them, a copy of each seal leaves the database, and an operator command checks both (amends 0015, 0045, 0056) |
 
 ## Providers & product
 
