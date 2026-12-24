@@ -42,6 +42,8 @@
 
 **Setup link:** a one-time link that lets an account without a second factor add its first one.
 
+**Audit log:** the lasting record of what changed in a workspace and who changed it. An action that was refused isn't in it, and sign-ins are kept apart from it, with each person's account.
+
 **Freeze:** fixing a post's content as it is when it's scheduled or sent for approval. An approval covers exactly the frozen content, so changing it afterwards needs a new approval; a standing approval is the one exception.
 
 **Agent:** a program outside Kronaut, usually an AI, that works in a workspace through an API key or its own sign-in, with at most the rights of the person who let it in. The assistant isn't an agent.
@@ -64,7 +66,7 @@
 
 **Account group:** a saved set of channels for picking them together in the composer and filtering the calendar. A group never gives anyone access to its channels.
 
-**Preset:** what an account group keeps for new posts: one saved text as the starter text, and network settings per channel. It is meant to fill in a new post, never to change one that exists; the composer doesn't use it yet.
+**Preset:** what an account group keeps for new posts: one saved text as the starter text, and network settings per channel. The composer fills it into a new post when the group is picked; it never changes a post that exists.
 
 **Queue slot:** a weekly time on one channel's timetable, such as Monday 9:00 in that channel's time zone. "Add to queue" gives each destination the next free slot of its own channel.
 

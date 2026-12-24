@@ -1,7 +1,7 @@
 import { type AuthLoginResponse, authLoginCode } from '@kronaut/sdk';
 import { Button } from '@kronaut/ui';
 import { useMutation } from '@tanstack/react-query';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { detailCodes, errorCode, isUnauthenticated } from '../../base/api/errors.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
@@ -62,7 +62,7 @@ function hintFor(method: Method, methods: readonly Method[]): string {
 export function CodeStep(props: CodeStepProps) {
   const { methods, method, code, setCode, send, pick } = useCodeStep(props);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), [method, send.error]);
+  useLayoutEffect(() => input.current?.focus(), [method, send.error]);
   const back = (
     <Button type="button" variant="ghost" onClick={props.onBack}>
       {m.login_code_back()}
