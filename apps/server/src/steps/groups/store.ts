@@ -34,17 +34,31 @@ async function uniquely<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
+interface ChannelSettings {
+  readonly id: string;
+  readonly settings: Record<string, unknown>;
+}
+
 function groupRows(trx: TenantDb, workspaceId: string, scope: AccessScope | null) {
   const counted = scope === null ? sql<boolean>`true` : accountInScope(scope);
   return trx
     .selectFrom('account_groups as g')
-    .select(['g.id', 'g.name'])
+    .select(['g.id', 'g.name', 'g.saved_text_id'])
     .select(
       sql<string[]>`ARRAY(
         SELECT a.id::text FROM account_group_members m
         JOIN social_accounts a ON a.workspace_id = m.workspace_id AND a.id = m.social_account_id
         WHERE m.workspace_id = g.workspace_id AND m.group_id = g.id AND ${counted}
         ORDER BY a.created_at, a.id)`.as('channel_ids'),
+    )
+    .select(
+      sql<ChannelSettings[]>`(
+        SELECT coalesce(
+          jsonb_agg(jsonb_build_object('id', a.id, 'settings', m.settings) ORDER BY a.created_at, a.id), '[]')
+        FROM account_group_members m
+        JOIN social_accounts a ON a.workspace_id = m.workspace_id AND a.id = m.social_account_id
+        WHERE m.workspace_id = g.workspace_id AND m.group_id = g.id AND m.settings IS NOT NULL
+          AND ${counted})`.as('channel_settings'),
     )
     .where('g.workspace_id', '=', workspaceId);
 }
@@ -64,7 +78,7 @@ export async function listGroups(trx: TenantDb, workspaceId: string, scope: Acce
   return await query.orderBy(sql`lower(g.name)`).orderBy('g.id').execute();
 }
 
-async function readGroup(trx: TenantDb, { workspaceId, groupId }: GroupRef) {
+export async function readGroup(trx: TenantDb, { workspaceId, groupId }: GroupRef) {
   const row = await groupRows(trx, workspaceId, null)
     .where('g.id', '=', groupId)
     .executeTakeFirst();
@@ -91,10 +105,10 @@ export async function createGroup(
   return await readGroup(trx, ref);
 }
 
-async function lockGroup(trx: TenantDb, { workspaceId, groupId }: GroupRef) {
+export async function lockGroup(trx: TenantDb, { workspaceId, groupId }: GroupRef) {
   const row = await trx
     .selectFrom('account_groups')
-    .select('name')
+    .select(['name', 'saved_text_id'])
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', groupId)
     .forNoKeyUpdate()
