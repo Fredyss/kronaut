@@ -1020,7 +1020,7 @@ export const provider_unsupported = /** @type {((inputs?: Provider_UnsupportedIn
 /**
 * | output |
 * | --- |
-* | "every session has ended. Ask people to check their second factor, and to change any password that leaked after this backup was made" |
+* | "everyone who signs in with an account is signed out. Ask people to check their second factor, and to change any password that leaked after this backup was made" |
 *
 * @param {Restore_Check_PeopleInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

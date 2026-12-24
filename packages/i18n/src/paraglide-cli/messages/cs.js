@@ -349,7 +349,7 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 };
 
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`všechny relace jsou ukončené. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
+	return /** @type {LocalizedString} */ (`všichni, kdo se přihlašují účtem, jsou odhlášení. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
