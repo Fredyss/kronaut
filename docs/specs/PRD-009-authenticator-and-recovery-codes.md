@@ -116,7 +116,7 @@ A person who must have a second factor and has none sees a bar above the app: "A
 
 ### Checking keys and agents
 
-After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". An agent whose app Kronaut couldn't check says "Not verified", because anyone can give an app a known name, and the page names the host its sign-in went to. A workspace closed for deletion counts too (ADR-0113). They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
+After one of the events below, the next page the person opens shows the API keys and connected agents they sponsor in every workspace, each with "Revoke". An agent whose app Kronaut couldn't check says "Not verified", because anyone can give an app a known name, and the page names the host its sign-in went to. A workspace closed for deletion counts too (ADR-0113). Its keys can be revoked only once it is open again, and undoing the deletion doesn't ask again about a key the person already confirmed. They confirm with "The rest is mine". That covers only what the page showed: if an active key or agent is missing from it, nothing is confirmed and the page shows the new list. Until then it comes back.
 
 - a password change or reset;
 - the first factor, or a replaced or removed one;
