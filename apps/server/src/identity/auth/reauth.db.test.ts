@@ -1,6 +1,6 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type Auth,
   app,
@@ -10,6 +10,7 @@ import {
   errorOf,
   owner,
   ownerAuth,
+  ownerId,
   PASSWORD,
   requested,
   SYSTEM,
@@ -25,6 +26,7 @@ import {
   reauthenticatedHoursAgo,
   setPolicy,
 } from '../../steps/approvals/testing.ts';
+import { oneProofAtATime } from './proof.ts';
 import { REAUTH_MAX_FAILURES } from './reauth.ts';
 
 const WRONG = 'not the right password';
@@ -92,6 +94,30 @@ async function staleMember(label: string): Promise<Member> {
   await reauthenticatedHoursAgo(member.id, 13);
   return member;
 }
+
+describe('many confirmations at once', () => {
+  it('wait their turn, and those past the limit are asked to come back', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const running = oneProofAtATime(ownerId, () => held);
+    let refused = 0;
+    const sent = Array.from({ length: 6 }, async () => {
+      const answer = await reauthenticate(ownerAuth, PASSWORD);
+      if (answer.status === 429) refused += 1;
+      return answer;
+    });
+    await vi.waitFor(() => expect(refused).toBe(2), { timeout: 10_000 });
+    release();
+    await running;
+    const answers = await Promise.all(sent);
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 200, 200, 200, 429, 429]);
+    const late = answers.find(({ status }) => status === 429);
+    expect(late?.headers.get('retry-after')).toBe('5');
+    expect((await reauthenticate(ownerAuth, PASSWORD)).status).toBe(200);
+  });
+});
 
 describe('reauthenticating', () => {
   it('refreshes the session with the right password and keeps the cookie', async () => {

@@ -75,7 +75,7 @@ function shownIndex(images: readonly PickedImage[], picked: Picked | undefined):
 
 export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
   const { problems, video } = media;
-  const { images, update, move, remove } = media.images;
+  const { images, setAlt, setAi, move, remove } = media.images;
   const [picked, setPicked] = useState<Picked>();
   const pick = (id: string | null) => setPicked({ id, count: images.length });
   const detailsId = `${fileId}-details`;
@@ -133,8 +133,8 @@ export function MediaSection({ fileId, media, pending }: MediaSectionProps) {
           index={shown}
           count={images.length}
           disabled={pending}
-          onAlt={(altText) => update(image.id, { altText })}
-          onAi={(aiGenerated) => update(image.id, { aiGenerated })}
+          onAlt={(altText) => setAlt(image.id, altText)}
+          onAi={(aiGenerated) => setAi(image.id, aiGenerated)}
           onMove={(offset) => {
             pick(image.id);
             move(shown, offset);

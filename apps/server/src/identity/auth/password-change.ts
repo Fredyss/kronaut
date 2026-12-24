@@ -13,16 +13,13 @@ import {
 import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { checkPassword, hashPassword, samePassword } from './password.ts';
+import { oneProofAtATime, type Proof, SessionCode, verifyProof, wrongProof } from './proof.ts';
 import {
   actorOf,
   LOCKED_OUT,
   lockForSession,
   markReauthenticated,
-  type Proof,
   recordFailure,
-  SessionCode,
-  verifyProof,
-  wrongProof,
 } from './reauth.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
 import { revokeOtherSessions } from './session.ts';
@@ -43,7 +40,7 @@ const passwordChangeRoute = defineRoute({
   idempotency: false,
   summary: 'Change my password',
   description:
-    'Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).',
+    'Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401). It waits in the same line as re-authentication and gets the same 429.',
   tags: ['auth'],
 });
 
@@ -121,10 +118,11 @@ export function passwordChangeRoutes(deps: AuthDeps): BoundRoute[] {
         throw unprocessable('body.newPassword', problem, 'The password does not meet the policy.');
       }
       const { currentPassword: password, newPassword, code } = body;
-      const outcome = await change(deps, ctx, requireSession(ctx), {
-        proof: { password, code },
-        newPassword,
-      });
+      const session = requireSession(ctx);
+      const wanted = { proof: { password, code }, newPassword };
+      const outcome = await oneProofAtATime(session.userId, () =>
+        change(deps, ctx, session, wanted),
+      );
       if (outcome.kind === 'revoked') throw new HttpError('unauthenticated', LOCKED_OUT);
       if (outcome.kind === 'incorrect') {
         throw unprocessable('body.currentPassword', 'incorrect', outcome.message);

@@ -12,21 +12,15 @@ import {
   type SessionInfo,
 } from '../../base/http/request.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
-import { verifyPassword } from './password.ts';
 import { SESSION_INVALID } from './profile.ts';
+import { oneProofAtATime, type Proof, SessionCode, verifyProof, wrongProof } from './proof.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
 import { type LockedAccount, lockAccount } from './second-factor/account.ts';
-import { clearWrongCodes, countWrongCode } from './second-factor/attempts.ts';
-import { CODE_MAX_LENGTH, useCode } from './second-factor/codes.ts';
 import { revokeSession } from './session.ts';
 
 export const REAUTH_MAX_FAILURES = 5;
 
-const WRONG_PASSWORD = 'The password is incorrect.';
 export const LOCKED_OUT = 'Too many failed attempts: sign in again.';
-const WRONG_PASSWORD_OR_CODE = 'The password or the code is incorrect.';
-
-export const SessionCode = z.string().max(CODE_MAX_LENGTH).optional();
 
 const reauthenticateRoute = defineRoute({
   id: 'auth.reauthenticate',
@@ -42,7 +36,7 @@ const reauthenticateRoute = defineRoute({
   idempotency: false,
   summary: 'Confirm the password for the current session',
   description:
-    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session.",
+    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
   tags: ['auth'],
 });
 
@@ -130,34 +124,6 @@ export async function lockForSession(trx: TenantDb, session: SessionInfo): Promi
   return account;
 }
 
-export interface Proof {
-  readonly password: string;
-  readonly code: string | undefined;
-}
-
-export async function verifyProof(
-  trx: TenantDb,
-  ctx: RequestContext,
-  deps: AuthDeps,
-  { account, proof }: { readonly account: LockedAccount; readonly proof: Proof },
-): Promise<'password' | 'code' | null> {
-  if (!(await verifyPassword(account.passwordHash, proof.password))) return 'password';
-  if (account.seed === null) return null;
-  if (account.counts.totp.off || proof.code === undefined || proof.code === '') return 'code';
-  const key = deps.keys.loginAttempt;
-  const typed = { kind: 'totp', code: proof.code } as const;
-  if (await useCode(trx, ctx, deps, { account, typed })) {
-    await clearWrongCodes(trx, key, account.userId, ['totp']);
-    return null;
-  }
-  await countWrongCode(trx, ctx, key, { account, kind: 'totp' });
-  return 'code';
-}
-
-export function wrongProof(account: LockedAccount): string {
-  return account.seed === null ? WRONG_PASSWORD : WRONG_PASSWORD_OR_CODE;
-}
-
 async function attempt(
   deps: AuthDeps,
   arrived: RequestContext,
@@ -181,10 +147,11 @@ async function attempt(
 export function reauthRoutes(deps: AuthDeps): BoundRoute[] {
   return [
     bindRoute(reauthenticateRoute, async ({ body }, ctx) => {
-      const outcome = await attempt(deps, ctx, requireSession(ctx), {
-        password: body.password,
-        code: body.code,
-      });
+      const session = requireSession(ctx);
+      const proof = { password: body.password, code: body.code };
+      const outcome = await oneProofAtATime(session.userId, () =>
+        attempt(deps, ctx, session, proof),
+      );
       if (outcome.kind === 'refused') {
         throw new HttpError('unauthenticated', outcome.revoked ? LOCKED_OUT : outcome.message);
       }
