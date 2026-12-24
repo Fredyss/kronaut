@@ -39,6 +39,8 @@ afterAll(async () => {
 afterEach(async () => {
   server.reset();
   await owner.withActor(CLI, (trx) => trx.deleteFrom('link_shorteners').execute());
+  const seen = [...bodies.splice(0), ...logs.splice(0)].join('\n');
+  for (const key of [KEY, NEW_KEY]) expect(seen).not.toContain(key);
 });
 
 async function shortenerCall(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', body?: unknown) {
@@ -307,7 +309,7 @@ describe('SEC-03 shortener_key_secret', () => {
       sql<{ text: string }>`select coalesce(string_agg(payload::text, ' '), '') as text
         from graphile_worker._private_jobs`.execute(trx),
     );
-    const seen = [...bodies, ...logs, audit.rows[0]?.text ?? '', jobs.rows[0]?.text ?? ''];
+    const seen = [audit.rows[0]?.text ?? '', jobs.rows[0]?.text ?? ''];
     for (const text of seen) {
       expect(text).not.toContain(KEY);
       expect(text).not.toContain(NEW_KEY);
