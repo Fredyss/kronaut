@@ -349,11 +349,11 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 };
 
 export const restore_check_people = /** @type {(inputs: Restore_Check_PeopleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`všichni, kdo se přihlašují účtem, jsou odhlášení. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
+	return /** @type {LocalizedString} */ (`všechny relace i odkazy k posouzení jsou ukončené. Pošlete klientům nové odkazy. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy`)
 };
 
 export const restore_needs_migrate = /** @type {(inputs: Restore_Needs_MigrateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace stále fungují. Spusťte \`kronaut migrate\` a potom znovu \`kronaut restore-complete\``)
+	return /** @type {LocalizedString} */ (`publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace nebo odkazy k posouzení mohou stále fungovat. Spusťte \`kronaut migrate\` a potom znovu \`kronaut restore-complete\``)
 };
 
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
