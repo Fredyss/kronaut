@@ -123,7 +123,7 @@ A "no" in the app's tables can be taken back there, so it isn't enough. Each of 
 | A standing approval is revoked | its standing sign-off and a waiting renewal |
 | A feed or series is stopped by a person or by a removal | its standing sign-off and a waiting renewal. A pause keeps them |
 | An evergreen post is stopped | nothing while the person has others on that channel, because they share one standing sign-off; the post only leaves the pool. With the last one, or when the person is removed, the standing sign-off and a waiting renewal end |
-| A sign-off was accepted, but its act then failed | that sign-off |
+| A sign-off was accepted, but its act then failed | that sign-off, named by its nonce |
 
 | Event | Outcome |
 | --- | --- |
@@ -159,11 +159,12 @@ A statement has a kind, a format version, the workspace, the signer, the nonce a
 | --- | --- |
 | The person closes the prompt | nothing changed; the nonce runs out after 5 minutes |
 | The nonce is older than 5 minutes, unknown or of another workspace | refused `expired`; the page prepares again |
-| The answer to the act is lost, and the browser sends the same act and assertion again | the broker returns what it recorded for that nonce, and the act runs or replays under its idempotency key |
+| The answer to the act is lost, and the browser sends the same act and assertion again | the broker returns what it recorded for that nonce, and the act runs or replays under its idempotency key. If that sign-off has ended meanwhile, the answer is refused `ended`, and the page prepares again |
+| The answer of `signing.accept` is lost (`unknown`) | the act doesn't run. The app asks once more with the same nonce and goes on with that answer. If there is none, it says that the post needs a new sign-off, as when an act fails |
 | The same nonce comes with another assertion | refused `used` |
 | The content, channels, requester or time changed between prepare and accept | refused `changed`; the page shows the new state |
 | The act would be refused | the app says so before it calls `signing.accept`; the earlier sign-offs stand |
-| The act fails after the sign-off was accepted: a change in that very moment, or a crash | the app withdraws the new sign-off, through the job if need be, and says why. The earlier ones don't come back, since nothing the app says may revive them. A post that was already scheduled keeps its old time, shows "needs a new sign-off" there and under Needs action, and the page asks at once for a touch over the time it still has |
+| The act fails after the sign-off was accepted: a change in that very moment, or a crash | the new sign-off is withdrawn, and the app says why. For that the app commits a job with the nonce before it calls `signing.accept`. The job runs after a minute and withdraws whatever that nonce brought, unless the act was committed. The act's own transaction removes the job, and an act that finds it already run fails. So a crash leaves no sign-off behind. The earlier ones don't come back, since nothing the app says may revive them. A post that was already scheduled keeps its old time, shows "needs a new sign-off" there and under Needs action, and the page asks at once for a touch over the time it still has |
 | The key is waiting, withdrawn, retired, or belongs to another member | refused `key_not_valid` |
 | Wrong origin, `crossOrigin`, RP ID or challenge, or no user verification | refused `assertion_invalid` |
 | The member lacks the right on one of the channels | the whole statement is refused `right_missing`, naming the channels |
@@ -215,7 +216,7 @@ This is for a post that goes out from its start. A sign-off with `from` has [its
 4. Count distinct members, against the policy.
 
 - **Which policy:** for each field the stricter of two: the signed policy in effect now, and the one in effect when the newest sign-off was accepted. Tightening therefore works at once, and loosening approves nothing by itself (ADR-0042). A new sign-off always brings the policy of its day.
-- **Once the main post is live under sign-offs,** the parts after it are judged by the policy that covered it, which its send record names. ADR-0104 lets a waiting part go out when the rules get stricter, if a person approved it. Under a standing sign-off the policy in effect now counts for each part, as that ADR says too.
+- **Once the main post is live and a person approved it,** the parts after it are judged by the policy that covered it, which its send record names. ADR-0104 lets a waiting part go out when the rules get stricter, if a person approved it. The broker reads that from what was signed: the policy then was `required`, or the requester is a key, or an agent wrote the text, so whoever signed had the right to approve. In every other case the policy in effect now counts for each part, as that ADR says too: under a standing sign-off, and where someone only signed what they scheduled themselves.
 - **Tolerance** follows the same rule, for each sign-off on its own: the smaller of the value then and now. This answers how a tightened tolerance applies: at once. A post that was moved further than the new tolerance is held.
 - **Rights are judged when the sign-off is accepted, and again until the version has enough.** Once it has, a signer who loses a right or leaves doesn't undo it: a finished approval stands (ADR-0104, ADR-0106). While it still lacks some, losing the right on one of its channels ends that member's sign-off for good, as it ends their vote. A sign-off from a **revoked** key does end ([Keys](#keys-and-rights)).
 - **Self-approval:** for agent-written content and for a key's sponsor, the requester's own sign-off counts only where both policies allow it. A person who schedules their own post under `none` may always sign it.
@@ -239,7 +240,8 @@ A person signs a statement with `from`. A key needs none where the sign-offs it 
 | Case | Sign-offs needed |
 | --- | --- |
 | The main post may be live (`open`), and a person sends it again | as many as the policy asks, each naming that `send_id` and the same time |
-| The main post is live under sign-offs that still stand, and a person sends the rest | one, by a member who may schedule there, also when the rules got stricter since. The others already allowed this text (ADR-0104) |
+| The main post is live under sign-offs that still stand, and a person sends the rest | one, by a member who may schedule there. When a person approved the post, that holds even if the rules got stricter since, because the others already allowed this text (ADR-0104) |
+| The same, but nobody approved it (policy `none`, signed by whoever scheduled it), and the rules got stricter since | as many as the policy in effect now asks |
 | The same, but a sign-off that covered the main post was withdrawn since | as many as the policy in effect now asks |
 | The main post went out under a standing sign-off alone | a person can't send the rest (ADR-0104): the key does, or it is canceled |
 | A key sends the rest of a post that a person approved, at a time in the approved slot, and no part is `open` | none; the first sign-offs still cover it |
@@ -297,9 +299,12 @@ Today the next free slot is picked inside the act's own transaction, which would
 
 ### Every outcome at publishing
 
+The first row that fits counts.
+
 | `judgeCover` says | What happens in release 2 |
 | --- | --- |
 | covered | sent |
+| the part may be live (`open`) and the sign-offs that name its `send_id` are missing or too few | nothing is sent, and PRD-010's tables decide as without sign-offs: `verifying`, so the network is asked first. `unconfirmed` only when the record holds a `refusal`, or when the check stays unclear until its window ends |
 | no sign-off, or too few | held |
 | content, channels, requester or time differ from the signed version | held |
 | too early | `retry_wait` with the reason `signoff_recheck` until the time the broker names, not counted. The sign-off isn't missing, only not due |
@@ -308,7 +313,6 @@ Today the next free slot is picked inside the act's own transaction, which would
 | the standing sign-off is still in its 24 hours | held; the notice names the hour it starts |
 | the standing sign-off ended, or a condition of it fails | held |
 | the daily cap is reached | held |
-| the part may be live (`open`) and no sign-off names its `send_id` | nothing is sent, and PRD-010's tables decide as without sign-offs: `verifying`, so the network is asked first. `unconfirmed` only when the record holds a `refusal`, or when the check stays unclear until its window ends |
 | the broker can't read what it needs to judge | nothing is sent; `retry_wait` with the reason `signoff_recheck`, not counted |
 
 **Held** means `draft` with the reason `signoff_required`, or `blocked` with the same reason once the main post is live. The person who scheduled it, or the sponsor of the agent that did, is notified, and so are the owners.
@@ -451,13 +455,13 @@ A link works once and for 24 hours. The received key must be signed within the s
 | An owner is removed | another owner | at once | the same, and they stop being an owner. A notice to every owner and the person |
 | An owner leaves by themselves | nobody | at once | the same, but **they stay listed as an owner** until another owner signs that away, which the app asks for at once. Until then they get the notices and can stop a change, and sign nothing |
 | A person is erased | nobody | at once | as when they leave, in every workspace, closed ones included. The broker also deletes their address and salt. An owner stays listed, now without an address |
-| The holder of the main key is removed, leaves or is erased | nobody | at once | as above, but the main key stays in the chain and signs nothing, because its holder isn't a member. They stay listed as an owner even when another owner removed them, because only a new root takes them off the list. Other owners' keys keep working; a new root needs `reroot`. The page says so first and offers to move the main key, which takes 24 hours |
-| They are added again | an owner | as a new member | nothing comes back. The address is the last one in effect until a new one has waited |
+| The holder of the main key is removed, leaves or is erased | nobody | at once | as above, but the main key stays in the chain, **suspended**: the broker records that when it takes the withdrawal, and only a new root ends it. They stay listed as an owner even when another owner removed them, until `signing withdraw` or a new root takes them off the list. Other owners' keys keep working; a new root needs `reroot`. The page says so first and offers to move the main key, which takes 24 hours |
+| Someone who was removed or left is added again | an owner | as a new member | nothing comes back. The address is the last one in effect until a new one has waited. Someone still listed as an owner gets no owner power back with it: they have no key that signs, and a suspended main key stays suspended. A new key and an owner entry are signed by another owner and wait |
 | Stricter policy | an owner | at once | cancels waiting changes to the same policy |
 | Looser policy, or a new or changed shortener | an owner | waits, in the order accepted | – |
 | A channel moves to another brand | an owner | at once if no field gets looser, otherwise waits | – |
 
-**Why a gone owner stays listed.** ADR-0096 lets only another owner's touch take an owner away, so that a broken-into app can't silence those who would be warned. The same holds here: an app that lies about someone leaving or being erased takes no owner off the list, and a change still needs a notice that reached an owner who didn't sign it. If the only other owner is gone, changes wait until the one who is left signs them away, which applies at once. If that other owner held the main key, `reroot` is the way out.
+**Why a gone owner stays listed.** ADR-0096 lets only another owner's touch take an owner away, so that a broken-into app can't silence those who would be warned. The same holds here: an app that lies about someone leaving or being erased takes no owner off the list, and a change still needs a notice that reached an owner who didn't sign it. If the only other owner is gone, changes wait until the one who is left signs them away, which applies at once. If that other owner held the main key, `signing withdraw` takes them off the list at once.
 
 **Erasing a person (PRD-012) isn't refused** because of the chain, not even for the holder of the main key. It is the person's right, and the outcome above is safe. Its preview names the workspaces whose main key they hold. `erase_person` queues one job for each workspace in its own transaction, also from the command line. The job calls `signing.withdraw`, so the address goes as soon as the broker answers. Until then the missing membership already stops every key of theirs. Public keys and signed statements stay under the bare id, as their other decisions do.
 
@@ -490,7 +494,7 @@ A link works once and for 24 hours. The received key must be signed within the s
 | It refuses the address for good | that address no longer counts as confirmed; the others are still tried |
 | No counting owner reached within 7 days | the change ends as "could not be announced", and its signer is told in the app |
 | Two owners, and the other's mailbox is dead | the change never starts. The way out: remove that owner, which applies at once, or the break-glass command |
-| The other owner was erased, so no address is left | the same way out, or `reroot` if they held the main key |
+| The other owner was erased, so no address is left | the same way out. `signing withdraw` if they held the main key |
 | A solo owner whose own mailbox is dead | no change that gives power starts, a new address included. The way out: the break-glass command, which sets an address |
 | An owner who was reached stops being an owner during the 24 hours | the clock goes on; the owners who are left are told what is waiting |
 | Someone presses the link and confirms | the change is withdrawn; its signer and the owners are told |
@@ -520,6 +524,7 @@ A link works once and for 24 hours. The received key must be signed within the s
 | `reroot` because the domain changed | the same; the old keys are retired when it takes effect |
 | `reroot` while an earlier one waits | the newer one replaces it |
 | `withdraw` of a key, a right, a standing sign-off or a waiting change | at once, without a mail having to arrive |
+| `withdraw` of a listed owner who is no longer a member, the holder of the main key included | at once: they are off the list, get no more notices, and the links they already have stop nothing. The way out when someone who left keeps stopping changes, a `reroot` included. Refused for the last listed owner; there `reroot` or `add-owner` comes first |
 | `withdraw` of the main key | at once. Other owners' keys keep working; a new root needs `reroot` |
 | `add-owner` for someone new, or for a member | sets owner, every right and the address, and mails the link. The key that arrives through it needs no touch: the request names it. Rights, address and key take effect together, 24 hours after the notice |
 | `add-owner` for a member who still has keys or waiting changes | those keys are revoked and the changes withdrawn at once, since the command is for someone who lost them |
@@ -570,7 +575,7 @@ All tables are tenant tables under `tenant_isolation`, so [ADR-0109](../adr/0109
 - **`destination_sends`** gains the ids that covered each send, the planned day it counts for, the broker's last refusal, and in release 1 the verdict of `judgeCover`.
 - **Three new reasons** in `destination_state_reasons`: `('draft','signoff_required')`, `('blocked','signoff_required')` and `('retry_wait','signoff_recheck')`. `destination_transitions` stays as it is.
 - **The standing approval's unique index** changes so that one renewal fits beside the current one, and a constraint keeps their windows apart.
-- **`signoff_requests`** is the app's own table. The guard on `post_destinations` accepts a finished one where it accepts an approval today, and `ck_dest_schedule_binding` compares instants (see [Time](#time)).
+- **`signoff_requests`** is the app's own table. The guard on `post_destinations` accepts a finished one where it accepts an approval today, and `ck_dest_schedule_binding` compares instants (see [Time](#time)). The migration fills the approved instant and offset of approvals that are already bound, in batches, before the new constraint is added `NOT VALID` and validated.
 - **A link names its workspace** (`/enrol#<workspace>.<token>`), so the broker finds it without a look across workspaces. Tokens are 32 random bytes, stored as SHA-256. They are in the fragment, so no server or proxy logs them.
 - **Deleting:** statements, sign-offs and standing sign-offs go 180 days after they can no longer cover anything. Notice addresses go 30 days after the notice is settled. Rights, keys and policies stay as long as the workspace.
 - **Export and erasure (PRD-012):** an export holds sign-offs, rights, public keys and policies, never a token or nonce. Erasing a person deletes their address and salt in the chain, in open notices and in open links; their id stays, as in the audit log ([Every change to the chain](#every-change-to-the-chain)).
@@ -579,7 +584,7 @@ All tables are tenant tables under `tenant_isolation`, so [ADR-0109](../adr/0109
 ## Running it
 
 - **The signing host** is a first-level host under the RP ID, for example `sign.example.com` beside `kronaut.example.com`. New settings: `KRONAUT_SIGNING_URL`, `KRONAUT_BROKER_SMTP_*` with the secret `broker_smtp_password`, and `KRONAUT_RELATED_ORIGINS` for a move.
-- **Network:** a second listener in the broker's container, on a new network that only `broker` and `cloudflared` join. No published port. The compose check holds that `app` isn't on it.
+- **Network:** a second listener in the broker's container, on a new network that only `broker` and `cloudflared` join. No published port. The listener binds only to the broker's address on that network, because `app` shares the network `db` with the broker. The compose check holds that `app` isn't on the new one, and a test that `app` can't connect.
 - **The pages** are two small documents served by the broker, in English, Slovak and Czech, with a strict CSP, `no-referrer`, `noindex`, no cookie and no third-party file. Their routes go through `defineRoute` and have a committed snapshot of their own. Opening a page changes nothing; only its button does.
 - **Rate limit:** every request has a limit, in one of three groups, so that a flood in one can't use up another:
 
@@ -589,7 +594,7 @@ All tables are tenant tables under `tenant_isolation`, so [ADR-0109](../adr/0109
   | A call with a token that is open | 20 a minute for that token, whatever the others do |
   | A call with any other token | 30 a minute for an address and 300 a minute in all |
 
-  The page itself can't be tied to a token, because that is in the fragment, which a browser doesn't send. So the page has no shared limit that strangers could fill; a flood large enough to choke the line is Cloudflare's to stop. A token is looked up by its hash with one indexed read before it is counted. The address is the one `cloudflared` reports, which can be trusted because nothing else reaches this listener. The counters are in the broker's memory: a restart forgets them, and the tokens are too long to guess either way.
+  The page itself can't be tied to a token, because that is in the fragment, which a browser doesn't send. So the page has no shared limit that strangers could fill; a flood large enough to choke the line is Cloudflare's to stop. A token is looked up by its hash with one indexed read before it is counted. These reads have one database connection of their own and a short queue, so a flood of wrong tokens never slows publishing. The address is the one `cloudflared` reports, which can be trusted because nothing else reaches this listener. The counters are in the broker's memory: a restart forgets them, and the tokens are too long to guess either way.
 - **Cloudflare Access** must let the signing host through without a login. The guide says why.
 - **`kronaut doctor`** is a new command, run with `docker compose exec app kronaut doctor`. It runs in the `app` container, because only that one has the socket, a way out to the internet and the database. `cli` and `migrate` reach nothing but the database.
 
@@ -617,6 +622,7 @@ All tables are tenant tables under `tenant_isolation`, so [ADR-0109](../adr/0109
 | Enrolment link and received key | 24 hours |
 | Clock allowance | 60 seconds |
 | Time to announce a change | 7 days |
+| Test mails | 5 a day for the instance, with a fixed text; they never take the place of a notice |
 
 ## Every attack ADR-0096 names
 
@@ -637,6 +643,7 @@ Slice 6 has one test for each, through the broker's client as a broken-into app 
 | enrols a key of their own | the link goes only to the member's address; the key needs a touch and waits 24 hours |
 | changes the address the warnings go to | signed by an owner, waits, and the old address is warned |
 | swaps one owner touch for a change of power | the notice, the 24 hours and the link that stops it |
+| adds the removed holder of the main key again, to use that key | the key is suspended in the broker, not only in the app |
 | reports that an owner left or was erased, so nobody is warned | the owner stays listed until another owner's touch; a change still needs an owner who was reached |
 | holds back the notices | they are the broker's, with its own login; without one, nothing starts |
 | changes the shortener or its account | signed, with the key's fingerprint |
@@ -654,7 +661,7 @@ An interactive session builds each slice as its own PR into `main`, in this orde
 **Slice 1: the broker's own way out.** Signing host, mail login, `doctor`, compose rules. Done when:
 
 1. The signing host answers from the broker; the app answers nothing there, and the broker nothing on the app's host.
-2. The compose check fails when anything but `broker` mounts the mail secret, or when `app` joins the new network.
+2. The compose check fails when anything but `broker` mounts the mail secret, or when `app` joins the new network. From `app`, a connection to the signing listener fails.
 3. `doctor`, run in the `app` container of the real Compose stack, passes on a correct setup. It names each missing setting, a signing host that reaches the app, and a mail login that is refused or is the app's.
 4. A page can't be framed, sets no cookie and is refused above its limit. While strangers use up the limit for wrong tokens, a person with an open one still loads the page and confirms.
 
@@ -728,12 +735,12 @@ That takes at least two days, so the release notes ask for a week between the tw
 | --- | --- |
 | The sign-off comes before the act | Scheduling first would leave posts that look scheduled but won't go out when someone closes the prompt |
 | Uncovered posts are held at the claim, and a late refusal goes through `retry_wait` | ADR-0096 names the claim, and ADR-0007 fixes the transitions. The broker's answer is still the only one that lets a post out |
-| An owner who left or was erased stays listed until another owner's touch | Otherwise a broken-into app could take away whoever would be warned |
+| An owner who left or was erased stays listed until another owner's touch, or the break-glass command | Otherwise a broken-into app could take away whoever would be warned |
 | A withdrawal names the sign-offs it ends | It can be repeated at any time without reaching a newer one |
 | No mark for a used sign-off | The send record already says what may go out. Two records of the same fact could disagree |
 | `from` covers "send again", "send the rest" and releasing `blocked` | They ask the same: from which part on, and after which send |
 | "Publish now" signs the broker's present time | Otherwise the statement would need a kind of time that never ends |
-| The stricter of the policy then and now, for every field, until the main post is live | One rule answers tightening, loosening and the tolerance. After that ADR-0104 keeps a given approval |
+| The stricter of the policy then and now, for every field, until the main post is live | One rule answers tightening, loosening and the tolerance. After that ADR-0104 keeps an approval that a person gave |
 | A right is judged when the sign-off is accepted, for a standing one at each send | A given approval stands (ADR-0104); a standing one is only as good as the person behind it (ADR-0084) |
 | A revoked key's sign-offs end, a removed member's stand | A revoked key may have been in someone else's hands. A person who left still meant what they signed |
 | Changes in effect survive the key that signed them | Otherwise one lost phone would take every right and policy with it |
