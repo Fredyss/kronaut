@@ -150,10 +150,9 @@ describe('destinations.send_again', () => {
     const idsOf = (action: string) =>
       requests.filter((row) => row.action === action).map((row) => row.request_id);
     expect(idsOf('destination.resent')).toHaveLength(1);
-    expect(requests.find((row) => row.action === 'destination.resent')).toMatchObject({
-      decision: 'allow',
-      policy_version: expect.any(Number),
-    });
+    const resent = requests.find((row) => row.action === 'destination.resent');
+    expect(resent).toMatchObject({ decision: 'allow', policy_version: expect.any(Number) });
+    expect(requests).toContainEqual({ ...resent, action: 'destination.scheduled' });
     expect(idsOf('destination.scheduled')).toEqual(
       expect.arrayContaining(idsOf('destination.resent')),
     );
