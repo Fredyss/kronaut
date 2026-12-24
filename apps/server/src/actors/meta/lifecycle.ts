@@ -3,7 +3,8 @@ import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
-import { auditSystem, markDisconnected, wipeProfile } from '../../access/channels/disconnect.ts';
+import { auditChannel } from '../../access/channels/audit/system-audit.ts';
+import { markDisconnected, wipeProfile } from '../../access/channels/disconnect.ts';
 import { flagAccount } from '../../steps/publish/incidents.ts';
 
 const DATA_DELETION_REASON = 'data_deletion_requested';
@@ -78,7 +79,12 @@ async function deleteCredentials({ trx, workspaceId, account }: Step): Promise<v
 
 function audit(step: Step, action: string): Promise<void> {
   const { trx, workspaceId, account, requestId } = step;
-  return auditSystem(trx, { workspaceId, accountId: account.id, action, correlationId: requestId });
+  return auditChannel(trx, {
+    workspaceId,
+    accountId: account.id,
+    action,
+    correlationId: requestId,
+  });
 }
 
 async function deleteData(step: Step): Promise<boolean> {
@@ -103,10 +109,11 @@ async function deauthorize(step: Step): Promise<boolean> {
       socialAccountId: account.id,
       fence: { unchangedSince: now },
       incident: 'auth_revoked',
+      action: 'channel.deauthorized',
+      correlationId: step.requestId,
     });
   }
   await deleteCredentials(step);
-  if (flagged) await audit(step, 'channel.deauthorized');
   return flagged;
 }
 

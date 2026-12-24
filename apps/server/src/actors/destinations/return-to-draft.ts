@@ -15,6 +15,7 @@ import { discardPublishProgress } from '../../flow/posts/draft/progress.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { UNFROZEN } from '../../flow/posts/schedule/freeze.ts';
 import { recordPostSettlement } from '../../identity/webhooks/events.ts';
+import { postPolicy } from '../../policy/approval-policy/policy.ts';
 import { transition } from '../../steps/publish/transition.ts';
 import { auditResolution, DestinationParams, lockMove, lockTarget } from './locked.ts';
 
@@ -80,6 +81,7 @@ export function returnToDraftRoutes(deps: PostRouteDeps): BoundRoute[] {
           action: 'destination.returned_to_draft',
           row,
           postVersion: version,
+          policy: await postPolicy(trx, workspaceId, postId),
         });
         return await readPost(trx, workspaceId, postId, ctx.principal);
       });

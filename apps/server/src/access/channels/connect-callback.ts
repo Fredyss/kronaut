@@ -165,15 +165,15 @@ async function checkCaller(
 
 async function finishFailure(
   deps: ChannelRouteDeps,
-  app: { readonly appId: string; readonly workspaceId: string },
+  app: { readonly appId: string; readonly workspaceId: string; readonly requestId: string },
   err: ProviderFailure,
 ): Promise<ConnectFailure> {
   const failed = async () => new ConnectFailure('provider_error', providerReason(err));
   return await byKind<Promise<ConnectFailure>>(err.error, {
     permanent: async ({ code }) =>
       code === TOO_MANY_ACCOUNTS ? new ConnectFailure('too_many_accounts') : failed(),
-    app_config: async () => {
-      await markAppMisconfigured(deps.db, app);
+    app_config: async ({ code }) => {
+      await markAppMisconfigured(deps.db, { ...app, code });
       return new ConnectFailure('app_config', providerReason(err));
     },
     transient: failed,
@@ -199,7 +199,9 @@ async function connectFinish(
       params,
     });
   } catch (err) {
-    if (isProviderFailure(err)) throw await finishFailure(deps, { appId, workspaceId }, err);
+    if (isProviderFailure(err)) {
+      throw await finishFailure(deps, { appId, workspaceId, requestId: ctx.requestId }, err);
+    }
     const errorName = loggable(err instanceof Error ? err.name : typeof err);
     ctx.logger.error({ errorName }, 'channel connect finish threw');
     throw new ConnectFailure('provider_error', providerReason(err));

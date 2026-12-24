@@ -15,6 +15,7 @@ import {
   type ScheduleRun,
   scheduleLocked,
 } from '../../flow/posts/schedule/schedule.ts';
+import { postPolicy } from '../../policy/approval-policy/policy.ts';
 import { maybeLive } from '../../steps/publish/maybe-live.ts';
 import { auditResolution, DestinationParams, lockMove, lockTarget, movableTo } from './locked.ts';
 
@@ -91,6 +92,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           action: 'destination.resent',
           row,
           postVersion: version,
+          policy: await postPolicy(trx, workspaceId, postId),
         });
         return await readPost(trx, workspaceId, postId, ctx.principal);
       });

@@ -178,14 +178,14 @@
   - work a job finishes for a member or a key (a series step, an evergreen copy, a feed item, an import, a video conversion) names that member or key as the actor with `surface = 'worker'`
   - an approval request that ends because its time passed writes `post.approval_voided`. Nobody decided it, so the actor is the system and `decision` and `policy_version` stay null
   - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`
+  - a channel that needs a new sign-in writes `channel.needs_reauth`, or `channel.deauthorized` when Meta reported it; a provider app that stops working writes `provider_app.misconfigured`, in the workspace whose job or connect attempt found out. The system is the actor and `error_code` says why
   - known gaps, to be closed to match ADR-0103. A change found without its row and without a reason is one too:
-    - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, when it moves scheduled times after a time zone rule changes, when it marks a channel as needing a new sign-in (except after a Meta deauthorization) or a provider app as misconfigured, when a series ends by itself, or when it deletes the credentials of a channel disconnected for 30 days
-    - the routes that connect a channel mark a provider app as misconfigured without a row
+    - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, when it moves scheduled times after a time zone rule changes, when a series ends by itself, or when it deletes the credentials of a channel disconnected for 30 days
     - a cancel asked for while a destination is publishing doesn't record who asked
     - starting a series writes no row of its own
     - a Meta deauthorization of a channel that is no longer active deletes its credentials without a row
     - setting up a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited
-    - `destination.returned_to_draft` and `destination.approval_voided` name no policy version
+    - `destination.approval_voided` names no policy version
   - a new upload or import writes no row of its own: the media keeps who added it
   - `maintain_audit_partitions` runs daily from the app cron: it creates partitions two months ahead, drops those past 400 days, nulls `ip_prefix`/`ua_hash` after 90 days and reports the default partition's row count, which must be 0 (ADR-0045)
   - `audit_seals` is filled by a Phase 2 job; `ip_prefix`/`ua_hash` sit outside the seal hash

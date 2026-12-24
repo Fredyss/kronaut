@@ -7,6 +7,7 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { auditsAbout } from '../../access/audit/testing.ts';
 import { accessExempt, createHttpApp, deriveHttpKeys } from '../../base/http/pipeline/kernel.ts';
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
@@ -388,6 +389,14 @@ describe('meta data deletion', () => {
     );
     expect(incidents).toEqual([{ kind: 'auth_revoked' }]);
     expect(await audited('channel.deauthorized', ['ig', 'other'])).toEqual([accounts.ig]);
+    expect(await audited('channel.needs_reauth', ['ig', 'other'])).toEqual([]);
+    expect(
+      (await root.withActor(CLI, (trx) => auditsAbout(trx, accounts.ig ?? ''))).at(-1),
+    ).toMatchObject({
+      action: 'channel.deauthorized',
+      error_code: 'auth_revoked',
+      correlation_id: id,
+    });
   });
 
   it('accepts a misconfigured app and matches a Threads channel by account id', async () => {
