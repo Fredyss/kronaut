@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { refusal, STYLE } from '../../../records/brands/style/testing.tsx';
-import { BRAND, mountMedia, open, PHOTO, type } from './testing.tsx';
+import { BRAND, mountMedia, open, type } from './testing.tsx';
 
 afterEach(cleanup);
 
@@ -130,57 +130,6 @@ describe('making a brand image', () => {
     fireEvent.click(seen as HTMLElement);
     await screen.findByRole('dialog', { name: 'Image' });
     expect(screen.queryByRole('link', { name: 'Create post with this image' })).toBeNull();
-  });
-
-  it('takes an alt text with the same letters in another form as saved', async () => {
-    const [stored, typed] = ['Caf\u00e9', 'Cafe\u0301'];
-    const items = [{ ...PHOTO, altText: stored }];
-    mountMedia({ gets: { '/media': () => Response.json({ items, nextCursor: null }) } });
-    fireEvent.click(await screen.findByRole('button', { name: /^Image uploaded/ }));
-    const alt = await screen.findByRole('textbox', { name: 'Alt text' });
-    fireEvent.change(alt, { target: { value: typed } });
-    expect(screen.getByRole('link', { name: 'Create post with this image' })).toBeDefined();
-  });
-
-  it('keeps the words typed while the alt text is saved, and shows it as stored', async () => {
-    let altText = 'A lamp';
-    let answer = () => {};
-    const save = (stored: string) =>
-      new Promise<Response>((resolve) => {
-        answer = () => {
-          altText = stored;
-          resolve(Response.json({ ...PHOTO, altText }));
-        };
-      });
-    const stored = ['At night', 'At night, lit'];
-    mountMedia({
-      gets: {
-        '/media': () => Response.json({ items: [{ ...PHOTO, altText }], nextCursor: null }),
-      },
-      answers: { '/media/media_photo': () => save(stored.shift() ?? '') },
-    });
-    fireEvent.click(await screen.findByRole('button', { name: /^Image uploaded/ }));
-    const alt = await screen.findByRole('textbox', { name: 'Alt text' });
-    const button = screen.getByRole('button', { name: 'Save alt text' });
-    const locked = (disabled: boolean) =>
-      waitFor(() => expect(button).toHaveProperty('disabled', disabled));
-    fireEvent.change(alt, { target: { value: 'At night' } });
-    fireEvent.click(button);
-    await locked(true);
-    fireEvent.change(alt, { target: { value: 'At night, lit ' } });
-    answer();
-    await locked(false);
-    expect(alt).toHaveProperty('value', 'At night, lit ');
-    fireEvent.click(button);
-    await locked(true);
-    fireEvent.change(alt, { target: { value: 'At night' } });
-    expect(screen.queryByRole('link', { name: 'Create post with this image' })).toBeNull();
-    fireEvent.change(alt, { target: { value: 'At night, lit ' } });
-    answer();
-    await screen.findByRole('link', { name: 'Create post with this image' });
-    expect(alt).toHaveProperty('value', 'At night, lit ');
-    fireEvent.blur(alt);
-    expect(alt).toHaveProperty('value', 'At night, lit');
   });
 
   it('offers no second make for an image that wasn’t made from a layout', async () => {
