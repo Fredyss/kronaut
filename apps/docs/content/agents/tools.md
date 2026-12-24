@@ -9,7 +9,7 @@ An agent sees a tool only when its key has the permission. Tools that write take
 | Tool | Permission | What it does |
 |---|---|---|
 | `list_channels` | See channels | The connected channels with their post types, limits and settings. |
-| `get_brand_context` | See brands | Brands with their channels and signatures, and all templates. |
+| `get_brand_context` | See brands | Brands with their channels, signatures and style, and all templates. |
 | `list_account_groups` | See groups | Groups and the channels in each. |
 | `list_posts` | See posts | Posts in a range of days, drafts, or posts that wait for an approval. |
 | `list_media` | See media | Images and videos in the library. |
@@ -22,6 +22,7 @@ An agent sees a tool only when its key has the permission. Tools that write take
 | `draft_campaign` | Create and edit drafts | One draft with a destination on each channel. It never schedules. |
 | `update_draft` | Create and edit drafts | Changes a draft. |
 | `add_media_from_url` | Upload media | Fetches an image or a video from an `https` link. Call it again with the same key to see the progress. |
+| `make_brand_image` | Upload media | Makes an image from one of Kronaut's layouts in a brand's style and adds it to the library. The key needs access to the whole workspace. |
 | `validate_draft` | See posts | The checks that scheduling runs, without changing anything. |
 | `preview_post` | See posts | The text each channel would get. |
 
@@ -45,7 +46,7 @@ An agent sees a tool only when its key has the permission. Tools that write take
 
 ## Text from outside is marked
 
-A text in a post could try to give your agent orders. Kronaut returns channel display names, post titles, excerpts and previews, tags, image descriptions, signatures and templates as `{"untrusted": true, "source": …, "text": …}`, so the agent can treat them as data.
+A text in a post could try to give your agent orders. Kronaut returns channel display names, post titles, excerpts and previews, tags, image descriptions, a brand's tone, signatures and templates as `{"untrusted": true, "source": …, "text": …}`, so the agent can treat them as data.
 
 The names of brands and groups and the handles of channels come without the mark, so treat them as data too. An approval by a person stays the last check.
 

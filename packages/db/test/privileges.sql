@@ -172,6 +172,28 @@ SELECT pg_temp.must('TEN-04 rss_feed_channels: tenant policy, app may only read,
   AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
          FROM pg_class c, aclexplode(c.relacl) a
         WHERE c.oid = 'rss_feed_channels'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT');
+SELECT pg_temp.must('TEN-04 brand_logos: tenant policy, app may only read, insert and delete',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'brand_logos'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'brand_logos'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'brand_logos'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'DELETE,INSERT,SELECT');
+SELECT pg_temp.must('TEN-04 brand_styles: tenant policy, app may only read, insert and update',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'brand_styles'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'brand_styles'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'brand_styles'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'INSERT,SELECT,UPDATE');
+SELECT pg_temp.must('TEN-04 brand_images: tenant policy, app may read and insert, and update only the mark and the photo',
+  (SELECT relrowsecurity FROM pg_class WHERE oid = 'brand_images'::regclass)
+  AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'brand_images'::regclass AND polname = 'tenant_isolation')
+  AND (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
+         FROM pg_class c, aclexplode(c.relacl) a
+        WHERE c.oid = 'brand_images'::regclass AND a.grantee = 'kronaut_app'::regrole) = 'INSERT,SELECT'
+  AND (SELECT string_agg(t.attname, ',' ORDER BY t.attname)
+         FROM pg_attribute t, aclexplode(t.attacl) a
+        WHERE t.attrelid = 'brand_images'::regclass AND a.grantee = 'kronaut_app'::regrole
+          AND a.privilege_type = 'UPDATE') = 'agent_words,photo_id,words_grant_id');
 SELECT pg_temp.must('TEN-04 rss_items: tenant policy, app may read and write',
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'rss_items'::regclass)
   AND EXISTS (SELECT 1 FROM pg_policy WHERE polrelid = 'rss_items'::regclass AND polname = 'tenant_isolation')

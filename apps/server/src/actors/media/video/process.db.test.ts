@@ -356,7 +356,7 @@ describe.skipIf(!hasFfmpeg)('media process', () => {
   it('throws on missing tools and leaves the row processing with its parts', async () => {
     const data = await video('missing', 4, 700);
     const { job, key } = await upload(a, data);
-    const missing = { ...deps, tools: { ffmpeg: '/nonexistent', ffprobe: '/nonexistent' } };
+    const missing = { ...deps, tools: { ffmpeg: './no-ffmpeg', ffprobe: './no-ffprobe' } };
     await expect(runMediaProcess(missing, job)).rejects.toMatchObject({ kind: 'missing' });
     expect((await row(job.id)).state).toBe('processing');
     expect(await staging.parts(key)).toEqual(new Map([[1, data.byteLength]]));

@@ -14,8 +14,16 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
+                    "character": {
+                      "type": "string"
+                    },
                     "code": {
                       "type": "string"
+                    },
+                    "limit": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
                     },
                     "path": {
                       "type": "string"
@@ -5151,6 +5159,1070 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/brand-images": {
+      "post": {
+        "description": "Fills one of the brand's layouts with its style and the given texts and photo, and adds the image to the media library. brands.styles lists the layouts with their texts. Nothing is cut: a text that doesn't fit is 422 text_too_long with limit, the number of characters that do, and a character the font lacks is 422 character_missing with that character. An image has the AI label of its photo. A post that uses an image whose words an API key or agent wrote counts as agent-written. Needs access to the whole workspace.",
+        "operationId": "brand_images.make",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "background": {
+                    "description": "Which of the brand's colours is behind the text; the first readable one of main, accent, light and dark when left out.",
+                    "enum": [
+                      "main",
+                      "accent",
+                      "light",
+                      "dark"
+                    ],
+                    "type": "string"
+                  },
+                  "basedOn": {
+                    "description": "The brand image this one was made from, so it keeps who wrote its words.",
+                    "type": "string"
+                  },
+                  "brandId": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "enum": [
+                      "square",
+                      "portrait",
+                      "story",
+                      "landscape"
+                    ],
+                    "type": "string"
+                  },
+                  "layout": {
+                    "description": "One of the brand's layouts.",
+                    "enum": [
+                      "headline",
+                      "photo",
+                      "quote",
+                      "event",
+                      "number",
+                      "list",
+                      "product"
+                    ],
+                    "type": "string"
+                  },
+                  "photoId": {
+                    "description": "An image from the media library.",
+                    "type": "string"
+                  },
+                  "texts": {
+                    "additionalProperties": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    },
+                    "description": "The texts of the layout by their id.",
+                    "propertyNames": {
+                      "maxLength": 40,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "brandId",
+                  "layout",
+                  "format",
+                  "texts"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "aiGenerated": {
+                      "type": "boolean"
+                    },
+                    "altText": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bytes": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "duplicateOf": {
+                      "anyOf": [
+                        {
+                          "pattern": "^media_[0-9a-hjkmnp-tv-z]{26}$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "durationMs": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "frameRate": {
+                      "anyOf": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "height": {
+                      "anyOf": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "id": {
+                      "pattern": "^media_[0-9a-hjkmnp-tv-z]{26}$",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "image",
+                        "video"
+                      ],
+                      "type": "string"
+                    },
+                    "mime": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rejectedReason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "video_stream_missing",
+                            "video_too_short",
+                            "video_too_long",
+                            "video_unreadable",
+                            "video_too_large",
+                            "video_duplicate"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sha256": {
+                      "anyOf": [
+                        {
+                          "pattern": "^[0-9a-f]{64}$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "uploading",
+                        "quarantined",
+                        "processing",
+                        "ready",
+                        "rejected"
+                      ],
+                      "type": "string"
+                    },
+                    "width": {
+                      "anyOf": [
+                        {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "mime",
+                    "bytes",
+                    "width",
+                    "height",
+                    "durationMs",
+                    "frameRate",
+                    "sha256",
+                    "state",
+                    "aiGenerated",
+                    "altText",
+                    "createdAt",
+                    "rejectedReason",
+                    "duplicateOf"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "grant": []
+          }
+        ],
+        "summary": "Make a brand image",
+        "tags": [
+          "brand-images"
+        ],
+        "x-kronaut-action": "media:write",
+        "x-kronaut-auth": [
+          "session",
+          "grant"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand-images/preview": {
+      "post": {
+        "description": "Draws like brand_images.make and stores nothing. look replaces the saved style, to try one before it is saved. A photo that the layout needs and the request leaves out is drawn as a placeholder.",
+        "operationId": "brand_images.preview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "background": {
+                    "description": "Which of the brand's colours is behind the text; the first readable one of main, accent, light and dark when left out.",
+                    "enum": [
+                      "main",
+                      "accent",
+                      "light",
+                      "dark"
+                    ],
+                    "type": "string"
+                  },
+                  "brandId": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "enum": [
+                      "square",
+                      "portrait",
+                      "story",
+                      "landscape"
+                    ],
+                    "type": "string"
+                  },
+                  "layout": {
+                    "description": "One of the brand's layouts.",
+                    "enum": [
+                      "headline",
+                      "photo",
+                      "quote",
+                      "event",
+                      "number",
+                      "list",
+                      "product"
+                    ],
+                    "type": "string"
+                  },
+                  "look": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "colours": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "accent": {
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "type": "string"
+                          },
+                          "dark": {
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "type": "string"
+                          },
+                          "light": {
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "type": "string"
+                          },
+                          "main": {
+                            "pattern": "^#[0-9a-fA-F]{6}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "main",
+                          "accent",
+                          "light",
+                          "dark"
+                        ],
+                        "type": "object"
+                      },
+                      "headingFont": {
+                        "enum": [
+                          "geist",
+                          "archivo",
+                          "anton",
+                          "bricolage-grotesque",
+                          "space-grotesk",
+                          "syne",
+                          "unbounded",
+                          "fraunces",
+                          "instrument-serif"
+                        ],
+                        "type": "string"
+                      },
+                      "logos": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "onDark": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "onLight": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "onLight",
+                          "onDark"
+                        ],
+                        "type": "object"
+                      },
+                      "textFont": {
+                        "enum": [
+                          "inter",
+                          "geist",
+                          "dm-sans",
+                          "space-grotesk",
+                          "source-serif-4"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "colours",
+                      "headingFont",
+                      "textFont",
+                      "logos"
+                    ],
+                    "type": "object"
+                  },
+                  "photoId": {
+                    "description": "An image from the media library.",
+                    "type": "string"
+                  },
+                  "texts": {
+                    "additionalProperties": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    },
+                    "description": "The texts of the layout by their id.",
+                    "propertyNames": {
+                      "maxLength": 40,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "brandId",
+                  "layout",
+                  "format",
+                  "texts"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "dataBase64": {
+                      "contentEncoding": "base64",
+                      "format": "base64",
+                      "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
+                      "type": "string"
+                    },
+                    "height": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    "width": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "dataBase64",
+                    "width",
+                    "height"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Preview a brand image",
+        "tags": [
+          "brand-images"
+        ],
+        "x-kronaut-action": "media:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand-images/{mediaId}": {
+      "get": {
+        "description": "The brand, layout, texts and photo of an image that was made from a layout, to make it again with a change. photoId is null when the photo is gone. 404 for any other image.",
+        "operationId": "brand_images.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mediaId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agentWords": {
+                      "type": "boolean"
+                    },
+                    "background": {
+                      "enum": [
+                        "main",
+                        "accent",
+                        "light",
+                        "dark"
+                      ],
+                      "type": "string"
+                    },
+                    "brandId": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "layout": {
+                      "type": "string"
+                    },
+                    "layoutVersion": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    "mediaId": {
+                      "type": "string"
+                    },
+                    "photoId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "styleVersion": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    "texts": {
+                      "additionalProperties": {
+                        "type": "string"
+                      },
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "mediaId",
+                    "brandId",
+                    "styleVersion",
+                    "layout",
+                    "layoutVersion",
+                    "format",
+                    "background",
+                    "texts",
+                    "photoId",
+                    "agentWords"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "grant": []
+          }
+        ],
+        "summary": "Read how a brand image was made",
+        "tags": [
+          "brand-images"
+        ],
+        "x-kronaut-action": "media:read",
+        "x-kronaut-auth": [
+          "session",
+          "grant"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brand-styles": {
+      "get": {
+        "description": "The style of each brand that has one: logos (signed URLs, valid for an hour), colours, fonts, tone and the layouts it uses. backgrounds names the brand colours on which text is readable. catalogue lists the layouts with their texts and limits, the formats and the fonts that Kronaut ships. A restricted principal gets only the brands in its scope.",
+        "operationId": "brands.styles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "catalogue": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "formats": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "height": {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              "id": {
+                                "enum": [
+                                  "square",
+                                  "portrait",
+                                  "story",
+                                  "landscape"
+                                ],
+                                "type": "string"
+                              },
+                              "width": {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "width",
+                              "height"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "headingFonts": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "layouts": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "photo": {
+                                "enum": [
+                                  "none",
+                                  "optional",
+                                  "required"
+                                ],
+                                "type": "string"
+                              },
+                              "texts": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "maxLength": {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "required": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "required",
+                                    "maxLength"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "photo",
+                              "texts"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "textFonts": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "layouts",
+                        "formats",
+                        "headingFonts",
+                        "textFonts"
+                      ],
+                      "type": "object"
+                    },
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "backgrounds": {
+                            "items": {
+                              "enum": [
+                                "main",
+                                "accent",
+                                "light",
+                                "dark"
+                              ],
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "brandId": {
+                            "type": "string"
+                          },
+                          "colours": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "accent": {
+                                "pattern": "^#[0-9a-fA-F]{6}$",
+                                "type": "string"
+                              },
+                              "dark": {
+                                "pattern": "^#[0-9a-fA-F]{6}$",
+                                "type": "string"
+                              },
+                              "light": {
+                                "pattern": "^#[0-9a-fA-F]{6}$",
+                                "type": "string"
+                              },
+                              "main": {
+                                "pattern": "^#[0-9a-fA-F]{6}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "main",
+                              "accent",
+                              "light",
+                              "dark"
+                            ],
+                            "type": "object"
+                          },
+                          "headingFont": {
+                            "type": "string"
+                          },
+                          "layouts": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "logos": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "onDark": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "height": {
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "type": "integer"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "url": {
+                                        "format": "uri",
+                                        "type": "string"
+                                      },
+                                      "width": {
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "width",
+                                      "height",
+                                      "url"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "onLight": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "height": {
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "type": "integer"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "url": {
+                                        "format": "uri",
+                                        "type": "string"
+                                      },
+                                      "width": {
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "width",
+                                      "height",
+                                      "url"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "onLight",
+                              "onDark"
+                            ],
+                            "type": "object"
+                          },
+                          "textFont": {
+                            "type": "string"
+                          },
+                          "tone": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "avoid": {
+                                "items": {
+                                  "maxLength": 40,
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
+                                  "type": "string"
+                                },
+                                "maxItems": 40,
+                                "type": "array"
+                              },
+                              "description": {
+                                "maxLength": 1000,
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
+                                "type": "string"
+                              },
+                              "samples": {
+                                "items": {
+                                  "maxLength": 800,
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
+                                  "type": "string"
+                                },
+                                "maxItems": 5,
+                                "type": "array"
+                              },
+                              "use": {
+                                "items": {
+                                  "maxLength": 40,
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
+                                  "type": "string"
+                                },
+                                "maxItems": 40,
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "description",
+                              "use",
+                              "avoid",
+                              "samples"
+                            ],
+                            "type": "object"
+                          },
+                          "updatedAt": {
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                            "type": "string"
+                          },
+                          "version": {
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "brandId",
+                          "version",
+                          "updatedAt",
+                          "colours",
+                          "headingFont",
+                          "textFont",
+                          "logos",
+                          "layouts",
+                          "backgrounds",
+                          "tone"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "catalogue"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "grant": []
+          }
+        ],
+        "summary": "List brand styles",
+        "tags": [
+          "brands"
+        ],
+        "x-kronaut-action": "brands:read",
+        "x-kronaut-auth": [
+          "session",
+          "grant"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/brands": {
       "get": {
         "description": "The workspace's brands by name, archived ones included, with how many connected channels each has. A restricted principal gets only the brands in its scope or with a channel in its scope, and counts only those channels.",
@@ -5483,6 +6555,562 @@
           }
         ],
         "summary": "Rename or archive a brand",
+        "tags": [
+          "brands"
+        ],
+        "x-kronaut-action": "brands:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brands/{brandId}/logos": {
+      "post": {
+        "description": "PNG or WebP up to 2 MiB; it is drawn anew and its transparent border is cut off. The logo is used once it is saved in the brand's style; one that isn't is removed after a day. Owners and admins only.",
+        "operationId": "brands.logo_add",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "brandId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "dataBase64": {
+                    "contentEncoding": "base64",
+                    "format": "base64",
+                    "maxLength": 2796204,
+                    "minLength": 1,
+                    "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "dataBase64"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "height": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "format": "uri",
+                      "type": "string"
+                    },
+                    "width": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "width",
+                    "height",
+                    "url"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Upload a brand logo",
+        "tags": [
+          "brands"
+        ],
+        "x-kronaut-action": "brands:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/brands/{brandId}/style": {
+      "put": {
+        "description": "Replaces the whole style. expectedVersion is the version it was read at, 0 when the brand has none; an older one is 409 version_conflict. At least one logo is needed (422 logo_missing). An image can only use a background that the answer lists in backgrounds. Images made before stay as they are. Owners and admins only.",
+        "operationId": "brands.style_save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "brandId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "colours": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "accent": {
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "type": "string"
+                      },
+                      "dark": {
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "type": "string"
+                      },
+                      "light": {
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "type": "string"
+                      },
+                      "main": {
+                        "pattern": "^#[0-9a-fA-F]{6}$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "main",
+                      "accent",
+                      "light",
+                      "dark"
+                    ],
+                    "type": "object"
+                  },
+                  "expectedVersion": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "headingFont": {
+                    "enum": [
+                      "geist",
+                      "archivo",
+                      "anton",
+                      "bricolage-grotesque",
+                      "space-grotesk",
+                      "syne",
+                      "unbounded",
+                      "fraunces",
+                      "instrument-serif"
+                    ],
+                    "type": "string"
+                  },
+                  "layouts": {
+                    "items": {
+                      "enum": [
+                        "headline",
+                        "photo",
+                        "quote",
+                        "event",
+                        "number",
+                        "list",
+                        "product"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 7,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "logos": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "onDark": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "onLight": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "onLight",
+                      "onDark"
+                    ],
+                    "type": "object"
+                  },
+                  "textFont": {
+                    "enum": [
+                      "inter",
+                      "geist",
+                      "dm-sans",
+                      "space-grotesk",
+                      "source-serif-4"
+                    ],
+                    "type": "string"
+                  },
+                  "tone": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "avoid": {
+                        "items": {
+                          "maxLength": 40,
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
+                          "type": "string"
+                        },
+                        "maxItems": 40,
+                        "type": "array"
+                      },
+                      "description": {
+                        "maxLength": 1000,
+                        "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
+                        "type": "string"
+                      },
+                      "samples": {
+                        "items": {
+                          "maxLength": 800,
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
+                          "type": "string"
+                        },
+                        "maxItems": 5,
+                        "type": "array"
+                      },
+                      "use": {
+                        "items": {
+                          "maxLength": 40,
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
+                          "type": "string"
+                        },
+                        "maxItems": 40,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "description",
+                      "use",
+                      "avoid",
+                      "samples"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "colours",
+                  "headingFont",
+                  "textFont",
+                  "logos",
+                  "expectedVersion",
+                  "layouts",
+                  "tone"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "backgrounds": {
+                      "items": {
+                        "enum": [
+                          "main",
+                          "accent",
+                          "light",
+                          "dark"
+                        ],
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "brandId": {
+                      "type": "string"
+                    },
+                    "colours": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "accent": {
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "type": "string"
+                        },
+                        "dark": {
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "type": "string"
+                        },
+                        "light": {
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "type": "string"
+                        },
+                        "main": {
+                          "pattern": "^#[0-9a-fA-F]{6}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "main",
+                        "accent",
+                        "light",
+                        "dark"
+                      ],
+                      "type": "object"
+                    },
+                    "headingFont": {
+                      "type": "string"
+                    },
+                    "layouts": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "logos": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "onDark": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "height": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "format": "uri",
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "width",
+                                "height",
+                                "url"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "onLight": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "height": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "id": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "format": "uri",
+                                  "type": "string"
+                                },
+                                "width": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "width",
+                                "height",
+                                "url"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "onLight",
+                        "onDark"
+                      ],
+                      "type": "object"
+                    },
+                    "textFont": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "avoid": {
+                          "items": {
+                            "maxLength": 40,
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
+                            "type": "string"
+                          },
+                          "maxItems": 40,
+                          "type": "array"
+                        },
+                        "description": {
+                          "maxLength": 1000,
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
+                          "type": "string"
+                        },
+                        "samples": {
+                          "items": {
+                            "maxLength": 800,
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
+                            "type": "string"
+                          },
+                          "maxItems": 5,
+                          "type": "array"
+                        },
+                        "use": {
+                          "items": {
+                            "maxLength": 40,
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
+                            "type": "string"
+                          },
+                          "maxItems": 40,
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "description",
+                        "use",
+                        "avoid",
+                        "samples"
+                      ],
+                      "type": "object"
+                    },
+                    "updatedAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "version": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "brandId",
+                    "version",
+                    "updatedAt",
+                    "colours",
+                    "headingFont",
+                    "textFont",
+                    "logos",
+                    "layouts",
+                    "backgrounds",
+                    "tone"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Save a brand's style",
         "tags": [
           "brands"
         ],
