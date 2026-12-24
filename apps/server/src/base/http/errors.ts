@@ -4,6 +4,8 @@ import type { DenyCode } from '@kronaut/core';
 export interface IssueDetail {
   readonly path: string;
   readonly code: string;
+  readonly limit?: number;
+  readonly character?: string;
 }
 
 export interface HttpErrorOptions {
