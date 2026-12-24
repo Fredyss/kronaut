@@ -75,7 +75,8 @@ const ALL = [
   '0064_factor_event_index',
   '0065_brand_styles',
   '0066_agent_words_in_images',
-  '0067_restore_ends_review_links',
+  '0067_credential_broker_role',
+  '0068_restore_ends_review_links',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -167,7 +168,7 @@ describe('migrate', () => {
     expect(rows.map((row) => row.version)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
       27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67,
+      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68,
     ]);
     expect(rows[0]).toMatchObject({ version: 1, name: 'v1' });
     expect(rows[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -276,12 +277,13 @@ describe('migrate', () => {
   it('leaves bookkeeping unreachable for the application roles', async () => {
     const url = await freshDatabase('bookkeeping');
     await migrate({ connectionString: url });
-    const rows = await query<{ app: boolean; operator: boolean }>(
+    const rows = await query<{ app: boolean; operator: boolean; broker: boolean }>(
       url,
       `select has_schema_privilege('kronaut_app', 'kronaut_meta', 'USAGE') as app,
-              has_schema_privilege('kronaut_operator', 'kronaut_meta', 'USAGE') as operator`,
+              has_schema_privilege('kronaut_operator', 'kronaut_meta', 'USAGE') as operator,
+              has_schema_privilege('kronaut_broker', 'kronaut_meta', 'USAGE') as broker`,
     );
-    expect(rows[0]).toEqual({ app: false, operator: false });
+    expect(rows[0]).toEqual({ app: false, operator: false, broker: false });
   });
 
   it('settles the post summary when two destinations finish in concurrent transactions', async () => {

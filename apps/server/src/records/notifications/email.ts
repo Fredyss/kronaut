@@ -1,4 +1,10 @@
-import type { Actor, Database, SweepRow, TenantDb } from '@kronaut/db';
+import {
+  type Actor,
+  connectionWaitExpired,
+  type Database,
+  type SweepRow,
+  type TenantDb,
+} from '@kronaut/db';
 import { createMailer, type Mailer, type MailMessage } from '@kronaut/egress/smtp';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
@@ -15,6 +21,7 @@ const WORKSPACE_PAGE = 1000;
 // One workspace whose rows keep failing transiently must not hold the whole batch for a day.
 const WORKSPACE_SHARE = 25;
 export const EMAIL_MAX_ATTEMPTS = 8;
+const RELEASE_TRIES = 3;
 const RETRY_CAP_MINUTES = 60;
 const SYSTEM: Actor = { kind: 'system' };
 const NEVER = Temporal.Instant.fromEpochMilliseconds(0);
@@ -63,7 +70,7 @@ async function claim(db: Database, row: SweepRow): Promise<Claimed | null> {
   return claimed ?? null;
 }
 
-async function release(db: Database, row: SweepRow): Promise<boolean> {
+async function releaseOnce(db: Database, row: SweepRow): Promise<boolean> {
   const retried = await db.withTenant(row.workspaceId, SYSTEM, (trx) =>
     trx
       .updateTable('notifications')
@@ -80,6 +87,17 @@ async function release(db: Database, row: SweepRow): Promise<boolean> {
       .executeTakeFirst(),
   );
   return retried?.retried === true;
+}
+
+// No later run picks up a claimed row, so the release outlasts a full connection pool.
+async function release(db: Database, row: SweepRow): Promise<boolean> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await releaseOnce(db, row);
+    } catch (err) {
+      if (tries >= RELEASE_TRIES || !connectionWaitExpired(err)) throw err;
+    }
+  }
 }
 
 async function recipient(trx: TenantDb, workspaceId: string, userId: string) {
