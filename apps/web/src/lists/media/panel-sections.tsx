@@ -53,9 +53,11 @@ interface AltTextFormProps extends SectionProps {
   onUnsaved(unsaved: boolean): void;
 }
 
+const asStored = (altText: string) => altText.normalize('NFC').trim();
+
 export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
   const [value, setValue] = useState(asset.altText ?? '');
-  const unsaved = value !== (asset.altText ?? '');
+  const unsaved = asStored(value) !== asStored(asset.altText ?? '');
   useEffect(() => onUnsaved(unsaved), [unsaved, onUnsaved]);
   const id = useId();
   const hintId = useId();

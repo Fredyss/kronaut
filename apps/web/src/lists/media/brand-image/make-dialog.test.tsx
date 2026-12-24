@@ -121,8 +121,9 @@ describe('making a brand image', () => {
     fireEvent.change(alt, { target: { value: 'A lamp at night' } });
     expect(screen.queryByRole('link', { name: 'Create post with this image' })).toBeNull();
     expect(screen.getByText('Save the alt text first, so the post gets it.')).toBeDefined();
-    fireEvent.change(alt, { target: { value: 'A lamp' } });
+    fireEvent.change(alt, { target: { value: 'A lamp ' } });
     expect(screen.getByRole('link', { name: 'Create post with this image' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Save alt text' })).toHaveProperty('disabled', true);
     cleanup();
     mountMedia({ role: 'viewer' });
     const [seen] = await screen.findAllByRole('button', { name: /^Image uploaded/ });

@@ -15,6 +15,11 @@ vi.mock('./content/editor.tsx', async () => ({
   default: (await import('./testing.tsx')).MockEditor,
 }));
 
+vi.mock('../../base/api/retry.ts', async (original) => ({
+  ...(await original<typeof import('../../base/api/retry.ts')>()),
+  sleep: () => Promise.resolve(),
+}));
+
 const URL_WITH_IMAGE = `/compose?image=${MEDIA_ID}`;
 const POSTS = '/v1/workspaces/ws_1/posts';
 const ASSET = { ...MEDIA_ASSET, altText: 'A lamp', previewUrl: 'data:image/jpeg;base64,AAAA' };
@@ -102,6 +107,20 @@ describe('a new post from a library image', () => {
       expect(screen.getByLabelText('Text')).toBe(text);
     },
   );
+
+  it('has the image when only the first read failed', async () => {
+    let reads = 0;
+    mount((call, before) => {
+      const read = answer(ASSET)(call, before);
+      if (read === undefined) return undefined;
+      reads += 1;
+      return reads === 1
+        ? Response.json({ error: { code: 'unavailable', message: '' } }, { status: 503 })
+        : read;
+    }, URL_WITH_IMAGE);
+    expect(await screen.findByDisplayValue('A lamp')).toBeDefined();
+    expect(reads).toBe(2);
+  });
 
   it('keeps the AI label the library has', async () => {
     mount(answer({ ...ASSET, aiGenerated: true }), URL_WITH_IMAGE);
