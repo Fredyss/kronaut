@@ -1,7 +1,7 @@
 # ADR-0110: Index builds wait for open transactions
 
-- **Status:** Proposed
-- **Date:** 2026-12-23
+- **Status:** Accepted
+- **Date:** 2026-12-24
 - **Deciders:** Frederik Schlentc
 - **Area:** Tenancy & data
 - **Amends:** [ADR-0024](0024-expand-deploy-contract-migrations.md): its `lock_timeout=3s` no longer covers a migration that runs `CONCURRENTLY`.

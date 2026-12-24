@@ -28,7 +28,7 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0092](0092-oauth-codes-are-a-tenant-table.md) | `oauth_codes` is a tenant table under `tenant_isolation`; `oauth_clients` stays instance-wide; six OAuth definer functions join the entry points (amends 0056, 0088) |
 | [0093](0093-media-imports-sweep.md) | `sweep_media_imports` is an allowlisted entry point: stale and expired media imports for the hourly media GC, ids only, paused with publishing (amends 0056) |
 | [0094](0094-provider-apps-workspace-column-grants.md) | The app role may update only the health, client-secret and bot-token columns and `bot_username` of `provider_apps`; row rules unchanged (amends 0056, 0067, 0075); amended by 0095 (the credential broker) |
-| [0110](0110-index-builds-wait-for-open-transactions.md) | A `CONCURRENTLY` migration waits for open transactions instead of failing after 3 s, and rebuilds an index an earlier run left behind (amends 0024); proposed |
+| [0110](0110-index-builds-wait-for-open-transactions.md) | A `CONCURRENTLY` migration waits for open transactions instead of failing after 3 s, and rebuilds an index an earlier run left behind (amends 0024) |
 
 ## Content & approval
 
