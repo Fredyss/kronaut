@@ -104,5 +104,18 @@
         "countPlural=*": "{count} videí"
       }
     }
-  ]
+  ],
+  "short_link_clicks": [
+    {
+      "declarations": ["input count", "input value", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{value} kliknutí",
+        "countPlural=few": "{value} kliknutí",
+        "countPlural=many": "{value} kliknutí",
+        "countPlural=*": "{value} kliknutí"
+      }
+    }
+  ],
+  "short_link_clicks_unread": "Kliknutí se ještě nenačetla"
 }

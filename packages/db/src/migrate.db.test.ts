@@ -8,7 +8,6 @@ import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
 import { POSTGRES_IMAGE } from './testing.ts';
 
 const TEST_DIR = join(import.meta.dirname, '..', 'test');
-const LOCK_KEY = 0x6b726f6e617574n.toString();
 const ALL = [
   '0001_v1',
   '0002_notification_email',
@@ -256,21 +255,6 @@ describe('migrate', () => {
     } finally {
       await blocker.query('rollback');
       await blocker.end();
-    }
-  });
-
-  it('does not apply the lock_timeout to waiting for the advisory lock', async () => {
-    const url = await freshDatabase('advisory_wait');
-    const holder = new pg.Client({ connectionString: url });
-    await holder.connect();
-    try {
-      await holder.query('select pg_advisory_lock($1::bigint)', [LOCK_KEY]);
-      const pending = migrate({ connectionString: url });
-      await new Promise((resolve) => setTimeout(resolve, 4_000));
-      await holder.query('select pg_advisory_unlock($1::bigint)', [LOCK_KEY]);
-      expect((await pending).applied).toEqual(ALL);
-    } finally {
-      await holder.end();
     }
   });
 

@@ -2,6 +2,7 @@ import { createApiClient } from '@kronaut/sdk';
 import { dismissToast, toast } from '@kronaut/ui';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useLayoutEffect, useRef } from 'react';
 import { beforeAll } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import { abilitiesOf } from '../../records/channels/testing/abilities.ts';
@@ -9,9 +10,17 @@ import { postTypesOf } from '../../records/channels/testing/post-types.ts';
 import { docText, textToParagraphs, toDoc } from '../../records/posts/doc.ts';
 import type { PostEditorProps } from './content/editor.tsx';
 
-export function MockEditor({ id, label, initial, onChange }: PostEditorProps) {
+export function MockEditor({ id, label, initial, revision, onChange }: PostEditorProps) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const shown = useRef(revision);
+  useLayoutEffect(() => {
+    if (shown.current === revision || box.current === null) return;
+    shown.current = revision;
+    box.current.value = initial === undefined ? '' : docText(initial);
+  });
   return (
     <textarea
+      ref={box}
       id={id}
       aria-label={label}
       defaultValue={initial === undefined ? '' : docText(initial)}
@@ -92,6 +101,14 @@ const CHANNELS = [
   channel('acct_bsky', 'bluesky', 'Ada on Bluesky'),
   channel('acct_ig', 'instagram', 'Ada on Instagram'),
 ];
+
+const GROUP = {
+  id: 'grp_1',
+  name: 'Launch',
+  channelIds: ['acct_bsky', 'acct_ig'],
+  savedTextId: null,
+  channelSettings: [],
+};
 
 export const MEDIA_ID = 'media_01jbcdefghjkmnpqrstvwxyz01';
 
@@ -212,6 +229,9 @@ export function mount(override: Override = () => undefined, url = '/compose') {
   render(<App router={router} queryClient={queryClient} client={client} />);
   return { router, queryClient, calls, mutations: () => calls.filter((c) => c.method !== 'GET') };
 }
+
+export const withGroup: Override = ({ path }) =>
+  path === '/v1/workspaces/ws_1/groups' ? Response.json({ items: [GROUP] }) : undefined;
 
 export const COLD = { timeout: 20_000 };
 

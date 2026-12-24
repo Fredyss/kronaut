@@ -41,7 +41,7 @@ export function DiscordSettings({ state, channel, pending }: DiscordSettingsProp
   if (settings === undefined) return null;
   const fields = discordFields(settings);
   const set = (field: 'silent' | 'pingEveryone', value: boolean) =>
-    state.setSettings(channel.id, { ...settings, [field]: value });
+    state.setSettings(channel, { ...settings, [field]: value });
   return (
     <fieldset className="flex flex-col gap-3 rounded-xl bg-secondary p-4">
       <legend className="sr-only">{providerUi(channel.provider).name()}</legend>
