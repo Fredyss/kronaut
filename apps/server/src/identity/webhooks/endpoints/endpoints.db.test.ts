@@ -274,6 +274,12 @@ describe('endpoint lifecycle', () => {
     const last = await Promise.all([add(), add()]);
     expect(last.map((answer) => answer.status).toSorted()).toEqual([201, 409]);
     expect((await add()).text).toContain('webhook_limit');
+    await fixture.root.withActor(SYSTEM, (trx) =>
+      trx
+        .deleteFrom('webhook_endpoints')
+        .where('workspace_id', '=', fixture.otherWorkspaceId)
+        .execute(),
+    );
   });
 
   it('answers 503 and changes nothing while the broker is down', async () => {
