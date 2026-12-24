@@ -118,6 +118,11 @@ function workspacePages(settingsRoute: SettingsRoute) {
         'ShortLinkSettingsPage',
       ),
     }),
+  ] as const;
+}
+
+function integrationPages(settingsRoute: SettingsRoute) {
+  return [
     createRoute({
       getParentRoute: () => settingsRoute,
       path: 'assistant',
@@ -126,11 +131,6 @@ function workspacePages(settingsRoute: SettingsRoute) {
         'AssistantSettingsPage',
       ),
     }),
-  ] as const;
-}
-
-function integrationPages(settingsRoute: SettingsRoute) {
-  return [
     createRoute({
       getParentRoute: () => settingsRoute,
       path: 'workspace-apps',
