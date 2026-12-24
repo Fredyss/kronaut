@@ -1,9 +1,14 @@
 import { defineRoute } from '@kronaut/contract';
-import type { Keyring } from '@kronaut/credentials';
 import * as z from 'zod';
+import type { BrokerClient } from '../../../base/broker/client.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { pathId } from '../../../base/http/params.ts';
-import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import {
+  type BoundRoute,
+  bindPreparedRoute,
+  bindRoute,
+  type RequestContext,
+} from '../../../base/http/request.ts';
 import { DISABLE_AFTER_DAYS } from '../delivery/schedule.ts';
 import {
   DELIVERIES_DEFAULT_LIMIT,
@@ -20,22 +25,17 @@ import {
   SUBSCRIBABLE,
   URL_MAX,
 } from './input.ts';
+import { PREVIOUS_SECRET_OVERLAP_HOURS, WORKSPACE_MAX } from './limits.ts';
 import {
+  changeEndpointUrl,
   createEndpoint,
   deleteEndpoint,
   type EndpointActor,
-  PREVIOUS_SECRET_OVERLAP_HOURS,
   rotateSecret,
   updateEndpoint,
   type WithSecret,
 } from './save.ts';
-import {
-  type EndpointRef,
-  type EndpointRow,
-  endpointDto,
-  listEndpoints,
-  WORKSPACE_MAX,
-} from './store.ts';
+import { type EndpointRef, type EndpointRow, endpointDto, listEndpoints } from './store.ts';
 import { sendTestEvent, TESTS_PER_HOUR } from './test-event.ts';
 
 const PATH = '/v1/workspaces/:workspaceId/webhooks';
@@ -115,7 +115,22 @@ const updateRoute = defineRoute({
   response: UpdatedEndpointSchema,
   idempotency: true,
   summary: 'Change, disable or enable a webhook endpoint',
-  description: `Disabling stops new deliveries, and the endpoint's waiting ones end as dead. Enabling clears the failure count. An endpoint that has failed every delivery for ${DISABLE_AFTER_DAYS} days is disabled with reason \`failing\`. The response leaves out the URL, which can carry a token, because it is kept for replays; \`webhooks.list\` returns it. ${RULES}`,
+  description: `A changed \`url\` is refused (422 url_needs_change_url): \`webhooks.change_url\` changes it and returns the new signing secret. Disabling stops new deliveries, and the endpoint's waiting ones end as dead. Enabling clears the failure count. An endpoint that has failed every delivery for ${DISABLE_AFTER_DAYS} days is disabled with reason \`failing\`. The response leaves out the URL, which can carry a token, because it is kept for replays; \`webhooks.list\` returns it. ${RULES}`,
+  tags: ['webhooks'],
+});
+
+const changeUrlRoute = defineRoute({
+  id: 'webhooks.change_url',
+  method: 'POST',
+  path: `${ENDPOINT_PATH}/change-url`,
+  auth: 'session',
+  action: 'webhooks:manage',
+  params: EndpointParams,
+  body: z.strictObject({ url: z.string() }),
+  response: EndpointWithSecretSchema,
+  idempotency: false,
+  summary: "Change a webhook endpoint's URL",
+  description: `The endpoint gets a new signing secret, and the old one and a previous one stop at once, so no delivery to the new URL is signed with a secret the old one knows. Waiting deliveries go to the new URL, and the failure count starts at zero. The URL it already has is refused (422 url_unchanged). ${SECRET_ONCE} ${RULES}`,
   tags: ['webhooks'],
 });
 
@@ -177,11 +192,11 @@ const deliveriesRoute = defineRoute({
   tags: ['webhooks'],
 });
 
-function actorOf(keyring: Keyring, ctx: RequestContext, workspace: string): EndpointActor {
+function actorOf(broker: BrokerClient, ctx: RequestContext, workspace: string): EndpointActor {
   const workspaceId = pathId('workspace', workspace);
   ctx.authorize('webhooks:manage', { workspaceId });
   if (ctx.session === null) throw new HttpError('internal', 'The route needs a session.');
-  return { ctx, keyring, workspaceId, userId: ctx.session.userId };
+  return { ctx, broker, workspaceId, userId: ctx.session.userId };
 }
 
 function refOf(actor: EndpointActor, webhookId: string): EndpointRef {
@@ -200,15 +215,15 @@ function optional<T, R>(value: T | undefined, map: (value: T) => R): R | undefin
   return value === undefined ? undefined : map(value);
 }
 
-export function webhookRoutes({ keyring }: { readonly keyring: Keyring }): BoundRoute[] {
+export function webhookRoutes({ broker }: { readonly broker: BrokerClient }): BoundRoute[] {
   return [
     bindRoute(listRoute, async ({ params }, ctx) => {
-      const { workspaceId } = actorOf(keyring, ctx, params.workspaceId);
+      const { workspaceId } = actorOf(broker, ctx, params.workspaceId);
       const rows = await ctx.tenant((trx) => listEndpoints(trx, workspaceId));
       return { body: { items: rows.map((row) => bodyOf(ctx, row)) } };
     }),
     bindRoute(createRoute, async ({ params, body }, ctx) => {
-      const actor = actorOf(keyring, ctx, params.workspaceId);
+      const actor = actorOf(broker, ctx, params.workspaceId);
       const created = await createEndpoint(actor, {
         url: endpointUrl(body.url),
         events: endpointEvents(body.events),
@@ -217,7 +232,7 @@ export function webhookRoutes({ keyring }: { readonly keyring: Keyring }): Bound
       return { status: 201, body: withSecret(ctx, created) };
     }),
     bindRoute(updateRoute, async ({ params, body }, ctx) => {
-      const actor = actorOf(keyring, ctx, params.workspaceId);
+      const actor = actorOf(broker, ctx, params.workspaceId);
       const row = await updateEndpoint(actor, refOf(actor, params.webhookId), {
         url: optional(body.url, endpointUrl),
         events: optional(body.events, endpointEvents),
@@ -226,22 +241,27 @@ export function webhookRoutes({ keyring }: { readonly keyring: Keyring }): Bound
       });
       return { body: UpdatedEndpointSchema.parse(endpointDto(row, ctx.now)) };
     }),
+    bindRoute(changeUrlRoute, async ({ params, body }, ctx) => {
+      const actor = actorOf(broker, ctx, params.workspaceId);
+      const ref = refOf(actor, params.webhookId);
+      return { body: withSecret(ctx, await changeEndpointUrl(actor, ref, endpointUrl(body.url))) };
+    }),
     bindRoute(rotateRoute, async ({ params }, ctx) => {
-      const actor = actorOf(keyring, ctx, params.workspaceId);
+      const actor = actorOf(broker, ctx, params.workspaceId);
       return { body: withSecret(ctx, await rotateSecret(actor, refOf(actor, params.webhookId))) };
     }),
-    bindRoute(deleteRoute, async ({ params }, ctx) => {
-      const actor = actorOf(keyring, ctx, params.workspaceId);
+    bindPreparedRoute(deleteRoute, async ({ params }, ctx) => {
+      const actor = actorOf(broker, ctx, params.workspaceId);
       await deleteEndpoint(actor, refOf(actor, params.webhookId));
-      return { body: undefined };
+      return async () => ({ body: undefined });
     }),
     bindRoute(testRoute, async ({ params }, ctx) => {
-      const actor = actorOf(keyring, ctx, params.workspaceId);
+      const actor = actorOf(broker, ctx, params.workspaceId);
       const eventId = await sendTestEvent(actor, refOf(actor, params.webhookId));
       return { status: 202, body: { eventId } };
     }),
     bindRoute(deliveriesRoute, async ({ params, query }, ctx) => {
-      const actor = actorOf(keyring, ctx, params.workspaceId);
+      const actor = actorOf(broker, ctx, params.workspaceId);
       const filter = deliveryFilter(query);
       const ref = refOf(actor, params.webhookId);
       return { body: await ctx.tenant((trx) => listDeliveries(trx, ref, filter)) };

@@ -20,18 +20,22 @@ BEGIN
   RAISE EXCEPTION 'FAIL %: expected %, no error', label, code;
 END $$;
 
--- provider_apps carries workspace_id for workspace apps (ADR-0067) but stays a global table.
-CREATE FUNCTION pg_temp.grants(r regrole) RETURNS TABLE (relname name, privs text) LANGUAGE sql AS $$
-  SELECT c.relname, concat_ws(',',
+CREATE FUNCTION pg_temp.table_grants(r regrole) RETURNS TABLE (oid oid, relname name, privs text) LANGUAGE sql AS $$
+  SELECT c.oid, c.relname, concat_ws(',',
            (SELECT string_agg(a.privilege_type, ',' ORDER BY a.privilege_type)
               FROM aclexplode(c.relacl) a WHERE a.grantee = r),
            (SELECT string_agg(x.privilege_type || '(' || att.attname || ')', ',' ORDER BY x.privilege_type, att.attname)
               FROM pg_attribute att, aclexplode(att.attacl) x WHERE att.attrelid = c.oid AND x.grantee = r))
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND NOT c.relispartition
-     AND (c.relname = 'provider_apps'
-          OR NOT EXISTS (SELECT 1 FROM pg_attribute a
-                          WHERE a.attrelid = c.oid AND a.attname = 'workspace_id' AND NOT a.attisdropped))
+$$;
+
+-- provider_apps carries workspace_id for workspace apps (ADR-0067) but stays a global table.
+CREATE FUNCTION pg_temp.grants(r regrole) RETURNS TABLE (relname name, privs text) LANGUAGE sql AS $$
+  SELECT g.relname, g.privs FROM pg_temp.table_grants(r) g
+   WHERE g.relname = 'provider_apps'
+      OR NOT EXISTS (SELECT 1 FROM pg_attribute a
+                      WHERE a.attrelid = g.oid AND a.attname = 'workspace_id' AND NOT a.attisdropped)
 $$;
 
 -- TEN-04: every global table is default-deny; only the grants ADR-0056 lists exist.
@@ -92,15 +96,32 @@ SELECT pg_temp.must('TEN-04 operator has no tenant-table privilege on ' || c.rel
    AND c.relname <> 'provider_apps'
    AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'workspace_id')
    AND has_table_privilege('kronaut_operator', c.oid, 'SELECT,INSERT,UPDATE,DELETE');
-SELECT pg_temp.must('TEN-04 broker has no privilege yet on ' || c.relname, false)
+CREATE TEMP TABLE expected_broker (relname name, privs text);
+INSERT INTO expected_broker VALUES
+  ('audit_events', 'INSERT'),
+  ('link_shorteners', 'DELETE,INSERT,SELECT,UPDATE(aad_v),UPDATE(base_url),UPDATE(domain),UPDATE(kek_version),'
+                      'UPDATE(key_ciphertext),UPDATE(key_nonce),UPDATE(key_wrapped_dek)'),
+  ('webhook_deliveries', 'SELECT'),
+  ('webhook_endpoints', 'DELETE,INSERT,SELECT,UPDATE(consecutive_failures),UPDATE(failing_since),UPDATE(kek_version),'
+                        'UPDATE(previous_secret_ciphertext),UPDATE(previous_secret_expires_at),'
+                        'UPDATE(previous_secret_nonce),UPDATE(previous_secret_wrapped_dek),UPDATE(secret_ciphertext),'
+                        'UPDATE(secret_nonce),UPDATE(secret_wrapped_dek),UPDATE(url)'),
+  ('webhook_events', 'SELECT');
+SELECT pg_temp.must('TEN-04 broker grant on ' || coalesce(g.relname, e.relname) || ': got ' || coalesce(g.privs, '')
+                    || ', expected ' || coalesce(e.privs, ''), false)
+  FROM pg_temp.table_grants('kronaut_broker') g FULL JOIN expected_broker e USING (relname)
+ WHERE coalesce(g.privs, '') <> coalesce(e.privs, '');
+SELECT pg_temp.must('TEN-04 broker has no privilege on ' || c.relname, false)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
- WHERE n.nspname = 'public'
+ WHERE n.nspname = 'public' AND c.relname NOT IN (SELECT relname FROM expected_broker)
    AND ((c.relkind IN ('r','p','v','m') AND has_any_column_privilege('kronaut_broker', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
      OR (c.relkind IN ('r','p') AND has_table_privilege('kronaut_broker', c.oid, 'DELETE,TRUNCATE,TRIGGER'))
      OR (c.relkind = 'S' AND has_sequence_privilege('kronaut_broker', c.oid, 'USAGE,SELECT,UPDATE')));
 SELECT pg_temp.must('TEN-04 broker is granted something: ' || pg_describe_object(classid, objid, objsubid), false)
   FROM pg_shdepend WHERE refclassid = 'pg_authid'::regclass AND refobjid = 'kronaut_broker'::regrole
-   AND dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()));
+   AND dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+   AND NOT (classid = 'pg_class'::regclass
+            AND objid IN (SELECT oid FROM pg_temp.table_grants('kronaut_broker') WHERE privs <> ''));
 SELECT pg_temp.must('TEN-04 broker cannot use schema ' || nspname, false)
   FROM pg_namespace WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema'
    AND (has_schema_privilege('kronaut_broker', oid, 'CREATE')

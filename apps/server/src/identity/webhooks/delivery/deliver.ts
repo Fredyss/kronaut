@@ -1,18 +1,13 @@
-import type { Keyring } from '@kronaut/credentials';
 import type { Database, SweepRow } from '@kronaut/db';
-import type { HttpClient } from '@kronaut/egress';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
-import { openWebhookSecrets } from '../../../infrastructure/credentials/webhook-secret.ts';
+import type { BrokerClient } from '../../../base/broker/client.ts';
 import { type Claimed, claimDelivery } from './claim.ts';
-import { postWebhook, type SendOutcome } from './egress.ts';
-import { type Finished, finishDelivery } from './finish.ts';
-import { webhookHeaders } from './sign.ts';
+import { type Finished, finishDelivery, type SendOutcome } from './finish.ts';
 
 export interface DeliveryDeps {
   readonly db: Database;
-  readonly keyring: Keyring;
-  readonly http: HttpClient;
+  readonly broker: BrokerClient;
   readonly logger: Logger;
   readonly now: () => Temporal.Instant;
 }
@@ -23,27 +18,23 @@ const CLAIM_BUDGET_MS = 40_000;
 
 type Counted = Finished | 'skipped' | 'failed';
 
-async function send(deps: DeliveryDeps, claimed: Claimed): Promise<SendOutcome> {
-  let headers: Record<string, string>;
-  try {
-    const aad = { endpointId: claimed.endpointId, workspaceId: claimed.workspaceId };
-    const secrets = openWebhookSecrets(deps.keyring, aad, claimed.sealed, claimed.withPrevious);
-    const timestamp = Math.floor(deps.now().epochMilliseconds / 1000);
-    headers = webhookHeaders(secrets, { id: claimed.eventId, timestamp, body: claimed.body });
-  } catch (error) {
-    deps.logger.error(
-      { deliveryId: claimed.deliveryId, errName: error instanceof Error ? error.name : 'unknown' },
-      'a webhook delivery could not be signed',
-    );
-    return { ok: false, status: null, error: 'internal' };
-  }
-  return await postWebhook(deps.http, { url: claimed.url, headers, body: claimed.body });
+// Without an answer the event may have arrived; another try carries the same id, so the receiver can tell.
+async function send({ broker }: DeliveryDeps, claimed: Claimed): Promise<SendOutcome | null> {
+  const { workspaceId, deliveryId, attempt } = claimed;
+  const reply = await broker.call('webhook.deliver', { workspaceId, deliveryId, attempt });
+  if (reply.kind !== 'answer') return { ok: false, status: null, error: 'internal' };
+  const { answer } = reply;
+  if (answer.kind === 'stale') return null;
+  return answer.kind === 'delivered'
+    ? { ok: true, status: answer.status }
+    : { ok: false, status: answer.status, error: answer.error };
 }
 
 async function deliverOne(deps: DeliveryDeps, row: SweepRow): Promise<Counted> {
   const claimed = await claimDelivery(deps.db, row);
   if (claimed === null) return 'skipped';
   const outcome = await send(deps, claimed);
+  if (outcome === null) return 'stale';
   if (!outcome.ok) {
     deps.logger.info(
       {
@@ -93,6 +84,9 @@ async function inParallel<T>(
 }
 
 export async function deliverWebhooks(deps: DeliveryDeps): Promise<string> {
+  // A claim uses up one of a delivery's attempts, so nothing is claimed while nothing can be sent.
+  const { kind } = await deps.broker.call('ping', {});
+  if (kind !== 'answer') return JSON.stringify({ broker: 'down' });
   const rows = await deps.db.sweeps.dueWebhookDeliveries(BATCH);
   const counts: Record<Counted, number> = {
     delivered: 0,

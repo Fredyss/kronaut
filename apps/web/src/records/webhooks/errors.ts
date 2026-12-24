@@ -6,6 +6,7 @@ import { m as integrationsText } from '../../i18n/integrations.ts';
 export type EndpointErrors = FieldErrors<'url'>;
 
 const FIELD_ERRORS = byPathAndCode({
+  'body.url:url_unchanged': ['url', () => integrationsText.integrations_webhooks_url_unchanged()],
   'body.url:url_invalid': ['url', () => integrationsText.integrations_webhooks_url_invalid()],
 });
 

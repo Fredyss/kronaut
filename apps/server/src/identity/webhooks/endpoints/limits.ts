@@ -1,0 +1,2 @@
+export const WORKSPACE_MAX = 20;
+export const PREVIOUS_SECRET_OVERLAP_HOURS = 24;

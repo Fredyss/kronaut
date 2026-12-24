@@ -2,9 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { encodePublicId } from '@kronaut/core';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
+import type { HttpClient } from '@kronaut/egress';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import { type Logger, pino } from 'pino';
+import type { Temporal } from 'temporal-polyfill';
+import type { BrokerClient } from '../../base/broker/client.ts';
 import {
   BASE,
   createTestInstance,
@@ -22,11 +25,14 @@ const CLI: Actor = { kind: 'cli' };
 export interface HookUrls {
   readonly appUrl: string;
   readonly ownerUrl: string;
+  readonly brokerUrl: string;
 }
 
 export interface HookFixture {
   readonly db: Database;
   readonly root: Database;
+  readonly brokerDb: Database;
+  readonly broker: BrokerClient;
   readonly keyring: Keyring;
   readonly app: Hono;
   readonly logger: Logger;
@@ -61,13 +67,19 @@ async function addMembers(root: Database, workspaceId: string, ids: Record<strin
   );
 }
 
-export async function startHooks(test: HookUrls): Promise<HookFixture> {
+export interface HookOptions {
+  readonly webhookHttp?: HttpClient;
+  readonly brokerClock?: () => Temporal.Instant;
+}
+
+export async function startHooks(test: HookUrls, options: HookOptions = {}): Promise<HookFixture> {
   const db = createDatabase({ connectionString: test.appUrl });
   const root = createDatabase({ connectionString: test.ownerUrl });
+  const brokerDb = createDatabase({ connectionString: test.brokerUrl });
   const keyring = createKeyring(new Map([[1, randomBytes(32)]]));
   const lines: string[] = [];
   const logger = pino({ level: 'debug' }, { write: (line: string) => lines.push(line) });
-  const instance = createTestInstance({ db, keyring, logger });
+  const instance = createTestInstance({ db, brokerDb, keyring, logger, ...options });
   const ids: Record<string, string> = {};
   for (const label of ['owner', 'admin', 'editor', 'viewer', 'outsider']) {
     ids[label] = await createTestUser(db, label);
@@ -94,6 +106,8 @@ export async function startHooks(test: HookUrls): Promise<HookFixture> {
   return {
     db,
     root,
+    brokerDb,
+    broker: instance.broker,
     keyring,
     app,
     logger,
@@ -108,6 +122,7 @@ export async function startHooks(test: HookUrls): Promise<HookFixture> {
 export async function stopHooks(fixture: HookFixture | undefined): Promise<void> {
   await fixture?.db.destroy();
   await fixture?.root.destroy();
+  await fixture?.brokerDb.destroy();
 }
 
 function hooksUrl(workspaceId: string, path = ''): string {

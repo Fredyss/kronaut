@@ -1,13 +1,21 @@
-import { keyringFromEnv } from '@kronaut/credentials';
+import { type Keyring, keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
+import { createHttpClient, type HttpClient } from '@kronaut/egress';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
-import { createDispatch } from './base/broker/dispatch.ts';
+import { Temporal } from 'temporal-polyfill';
+import { type BrokerHandlers, createDispatch } from './base/broker/dispatch.ts';
 import { listenOnSocket } from './base/broker/listener.ts';
 import { startWatchdog } from './base/broker/watchdog.ts';
 import type { BrokerConfig } from './base/config/broker-config.ts';
 import { ConfigError, type Env } from './base/config/config.ts';
 import { APP_VERSION } from './base/config/version.ts';
+import { checkShortener, removeShortener, saveShortener } from './broker/links/shortener.ts';
+import { tidyWorkspace } from './broker/upkeep/tidy.ts';
+import { deliverWebhook } from './broker/webhooks/deliver.ts';
+import { WEBHOOK_EGRESS } from './broker/webhooks/egress.ts';
+import { changeUrl, createEndpoint, removeEndpoint, rotateSecret } from './broker/webhooks/save.ts';
+import { SHORTENER_EGRESS } from './records/short-links/api.ts';
 
 export interface BrokerOptions {
   readonly logger: Logger;
@@ -16,6 +24,39 @@ export interface BrokerOptions {
 
 export interface StartedBroker {
   stop(): Promise<void>;
+}
+
+export interface HandlerDeps {
+  readonly db: Database;
+  readonly keyring: Keyring;
+  readonly logger: Logger;
+  readonly now?: () => Temporal.Instant;
+  readonly webhookHttp?: HttpClient;
+  readonly shortenerHttp?: HttpClient;
+}
+
+export function brokerHandlers({
+  db,
+  keyring,
+  logger,
+  now = () => Temporal.Now.instant(),
+  webhookHttp = createHttpClient(WEBHOOK_EGRESS),
+  shortenerHttp = createHttpClient(SHORTENER_EGRESS),
+}: HandlerDeps): BrokerHandlers {
+  const webhooks = { db, keyring, logger, now, http: webhookHttp };
+  const links = { db, keyring, http: shortenerHttp };
+  return {
+    ping: async () => ({ version: APP_VERSION }),
+    'webhook.create': (input) => createEndpoint(webhooks, input),
+    'webhook.change_url': (input) => changeUrl(webhooks, input),
+    'webhook.rotate': (input) => rotateSecret(webhooks, input),
+    'webhook.remove': (input) => removeEndpoint(webhooks, input),
+    'webhook.deliver': (input, signal) => deliverWebhook(webhooks, input, signal),
+    'shortener.check': (input, signal) => checkShortener(links, input, signal),
+    'shortener.save': (input) => saveShortener(links, input),
+    'shortener.remove': (input) => removeShortener(links, input),
+    'workspace.tidy': (input) => tidyWorkspace({ db }, input),
+  };
 }
 
 async function requireBrokerLogin(db: Database): Promise<void> {
@@ -58,8 +99,7 @@ export async function startBroker(
   config: BrokerConfig,
   { logger, env = process.env }: BrokerOptions,
 ): Promise<StartedBroker> {
-  // No action opens a secret yet; a broker without its KEK should still fail here, not at the first one.
-  keyringFromEnv(env);
+  const keyring = keyringFromEnv(env);
   const db = createDatabase({
     connectionString: config.databaseUrl,
     applicationName: 'kronaut-broker',
@@ -67,7 +107,7 @@ export async function startBroker(
   });
   try {
     await requireBrokerLogin(db);
-    const dispatch = createDispatch({ ping: async () => ({ version: APP_VERSION }) }, logger);
+    const dispatch = createDispatch(brokerHandlers({ db, keyring, logger }), logger);
     const probe = await listenOnSocket(config.probeSocket, dispatch);
     const listener = await listenOnSocket(config.socket, dispatch).catch(async (err: unknown) => {
       await probe.stop();

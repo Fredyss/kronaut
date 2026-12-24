@@ -38,6 +38,17 @@ function endpoint(id: string, url: string, extra: Record<string, unknown> = {}) 
 
 type Row = ReturnType<typeof endpoint>;
 
+function unprocessable(code: string) {
+  const details = [{ path: 'body.url', code }];
+  return Response.json({ error: { code: 'unprocessable', message: '', details } }, { status: 422 });
+}
+
+function edited(method: string, endpoint: Row | undefined, url: string) {
+  if (method === 'PATCH') return Response.json(endpoint);
+  if (url === 'https://lost.example.com/in') return unprocessable('url_unchanged');
+  return Response.json({ ...endpoint, url, secret: SECRET });
+}
+
 function mount(endpoints: Row[]) {
   const calls: string[] = [];
   const fetch = async (raw: Request | URL | string) => {
@@ -58,13 +69,10 @@ function mount(endpoints: Row[]) {
       );
     }
     const body = JSON.parse(text);
-    if (body.url === 'http://insecure.example') {
-      const details = [{ path: 'body.url', code: 'url_invalid' }];
-      return Response.json(
-        { error: { code: 'unprocessable', message: '', details } },
-        { status: 422 },
-      );
+    if (request.method === 'PATCH' || path.endsWith('/change-url')) {
+      return edited(request.method, endpoints[0], body.url);
     }
+    if (body.url === 'http://insecure.example') return unprocessable('url_invalid');
     const created = endpoint('whk_new', body.url, { events: body.events });
     endpoints.push(created);
     return Response.json({ ...created, secret: SECRET }, { status: 201 });
@@ -111,6 +119,36 @@ describe('webhook settings', () => {
       'POST  {"url":"http://insecure.example","events":["destination.failed","post.approved"]}',
       'POST  {"url":"https://hooks.example.com/in","events":["destination.failed","post.approved"]}',
     ]);
+  });
+
+  it('warns that a new address ends the secret, and shows the new one', async () => {
+    const calls = mount([endpoint('whk_1', 'https://hooks.example.com/in')]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit hooks.example.com' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit endpoint' });
+    expect(within(dialog).queryByText(/new signing secret/)).toBeNull();
+    const field = within(dialog).getByLabelText('Endpoint URL');
+    fireEvent.change(field, { target: { value: 'https://lost.example.com/in' } });
+    expect(within(dialog).getByText(/The old one stops working as soon as you save/)).toBeDefined();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText(/already uses this address/)).toBeDefined();
+    fireEvent.change(field, { target: { value: 'https://moved.example.com/in' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const secret = await screen.findByRole('dialog', { name: 'Signing secret' });
+    expect(secret.textContent).toContain(SECRET);
+    expect(calls.slice(-2)).toEqual([
+      'PATCH /whk_1 {"events":["destination.failed"]}',
+      'POST /whk_1/change-url {"url":"https://moved.example.com/in"}',
+    ]);
+  });
+
+  it('keeps the secret when only the events change', async () => {
+    const calls = mount([endpoint('whk_1', 'https://hooks.example.com/in')]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit hooks.example.com' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit endpoint' });
+    fireEvent.click(within(dialog).getByLabelText(/Post approved/));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(calls).toEqual(['PATCH /whk_1 {"events":["destination.failed","post.approved"]}']);
   });
 
   it('explains an endpoint turned off for failing and the test limit', async () => {

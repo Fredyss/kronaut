@@ -20,7 +20,7 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 
 | Tier | Tier folder | Features | Owns |
 |---|---|---|---|
-| Broker | `broker/` | none yet | The actions of the credential broker ([PRD-010](../specs/PRD-010-credential-broker.md)); only `start-broker.ts` imports it |
+| Broker | `broker/` | `webhooks`, `links`, `upkeep` | The actions of the credential broker ([PRD-010](../specs/PRD-010-credential-broker.md)); only `start-broker.ts` imports it |
 | Broker steps | `broker-steps/` | none yet | What several broker actions share |
 | 1. Actors | `actors/` | `series`, `evergreen`, `post-import`, `rss-feeds`, `destinations`, `media`, `meta`, `mcp`, `cli`, `system`, `standing-approvals`, `onboarding` | Whatever drives or reads posts from outside the editing flow, including RSS autopost, the MCP tools, standing approvals and the first-run progress read |
 | 2. Flow | `flow/` | `posts` | Drafts, edits, freeze, scheduling, opening an approval request, starting a series |

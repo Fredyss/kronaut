@@ -1,4 +1,5 @@
 import {
+  webhooksChangeUrl,
   webhooksCreate,
   webhooksDelete,
   webhooksRotateSecret,
@@ -14,7 +15,7 @@ import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import { TEST_SAYS } from './errors.ts';
-import { type WebhookEvent, webhooksKey } from './queries.ts';
+import { type Endpoint, type WebhookEvent, webhooksKey } from './queries.ts';
 
 interface EndpointDraft {
   readonly url: string;
@@ -37,7 +38,7 @@ function useInvalidate(workspaceId: string) {
 
 export function useSaveEndpoint(
   workspaceId: string,
-  endpointId: string | null,
+  endpoint: Pick<Endpoint, 'id' | 'url'> | null,
   onSaved: (revealed: Revealed | null) => void,
 ) {
   const client = useApiClient();
@@ -45,14 +46,18 @@ export function useSaveEndpoint(
   const key = useWriteKey('replace');
   return useMutation({
     mutationFn: async (draft: EndpointDraft): Promise<Revealed | null> => {
-      const body = { url: draft.url.trim(), events: [...draft.events] };
-      if (endpointId === null) {
+      const url = draft.url.trim();
+      const events = [...draft.events];
+      if (endpoint === null) {
+        const body = { url, events };
         const created = (await webhooksCreate({ client, path: { workspaceId }, body })).data;
         return { secret: created.secret, previousUntil: null };
       }
-      const path = { workspaceId, webhookId: endpointId };
-      await key.send({ path, body }, (keyed) => webhooksUpdate({ client, ...keyed }));
-      return null;
+      const path = { workspaceId, webhookId: endpoint.id };
+      await key.send({ path, body: { events } }, (keyed) => webhooksUpdate({ client, ...keyed }));
+      if (url === endpoint.url) return null;
+      const changed = (await webhooksChangeUrl({ client, path, body: { url } })).data;
+      return { secret: changed.secret, previousUntil: null };
     },
     onSuccess: (revealed) => {
       key.done();

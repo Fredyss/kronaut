@@ -5,7 +5,7 @@ import type { JobHelpers } from 'graphile-worker';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { idleMediaGc } from '../../actors/media/testing/db.ts';
+import { idleCronDeps } from '../../actors/media/testing/db.ts';
 import { cronTaskList } from '../../cron.ts';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { type PublishFixture, startPublishFixture } from '../../steps/publish/testing.ts';
@@ -77,7 +77,7 @@ describe('notification retention', () => {
     await insert(otherWorkspaceId, otherUserId, drop);
     const tasks = cronTaskList(fixture.db, pino({ level: 'silent' }), {
       ...fixture.deps,
-      ...idleMediaGc(),
+      ...idleCronDeps(),
     });
 
     await tasks[CRON_TASKS.notificationRetention]?.({}, {} as JobHelpers);

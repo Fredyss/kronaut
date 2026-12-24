@@ -12,16 +12,17 @@ export const WEBHOOK_EGRESS: EgressPolicy = {
   maxRedirects: 0,
 };
 
-export type DeliveryError = 'http_status' | EgressErrorCode | 'internal';
+type DeliveryError = 'http_status' | EgressErrorCode | 'internal';
 
-export type SendOutcome =
+type SendOutcome =
   | { readonly ok: true; readonly status: number }
   | { readonly ok: false; readonly status: number | null; readonly error: DeliveryError };
 
-export interface WebhookRequest {
+interface WebhookRequest {
   readonly url: string;
   readonly headers: Record<string, string>;
   readonly body: string;
+  readonly signal?: AbortSignal;
 }
 
 // Only the status leaves: the body is the receiver's and is never read, and egress messages can name the URL.
@@ -32,6 +33,7 @@ export async function postWebhook(http: HttpClient, request: WebhookRequest): Pr
       headers: request.headers,
       body: request.body,
       sensitiveHeaders: ['webhook-signature'],
+      ...(request.signal === undefined ? {} : { signal: request.signal }),
     });
     response.discard();
     const { status } = response;

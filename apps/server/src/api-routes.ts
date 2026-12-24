@@ -81,7 +81,6 @@ export interface ApiRouteDeps {
   readonly providers: ProviderRegistry;
   readonly cronTasks: readonly CronTask[];
   readonly feedHttp?: HttpClient | undefined;
-  readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
   readonly mailer?: Mailer | null | undefined;
   readonly broker: BrokerClient;
@@ -138,7 +137,6 @@ export function apiRoutes({
   providers,
   cronTasks,
   feedHttp,
-  shortenerHttp,
   metadataHttp,
   mailer = null,
   broker,
@@ -166,7 +164,7 @@ export function apiRoutes({
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),
     ...analyticsRoutes(),
-    ...shortLinkRoutes({ keyring, http: shortenerHttp }),
+    ...shortLinkRoutes({ broker }),
     ...commentRoutes(),
     ...notificationRoutes(),
     ...grantRoutes({ grantKey: http.keys.grant, onRevoked }),
@@ -176,7 +174,7 @@ export function apiRoutes({
     ...standingApprovalRoutes({ providers }),
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
-    ...webhookRoutes({ keyring }),
+    ...webhookRoutes({ broker }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins, broker }),
     ...systemProviderAppRoutes({
       providers,

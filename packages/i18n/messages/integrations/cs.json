@@ -13,6 +13,8 @@
   "integrations_webhooks_cancel": "Zrušit",
   "integrations_webhooks_saved": "Koncový bod je uložený",
   "integrations_webhooks_url_invalid": "Zadejte adresu https na standardním portu s názvem hostitele, bez uživatelského jména a hesla.",
+  "integrations_webhooks_url_new_secret": "Nová adresa dostane nový podpisový klíč. Starý přestane platit hned po uložení.",
+  "integrations_webhooks_url_unchanged": "Koncový bod už tuto adresu používá. Pokud jste nový podpisový klíč nezachytili, vyměňte ho.",
   "integrations_webhooks_limit": "Tento pracovní prostor má už tolik koncových bodů, kolik smí mít. Než přidáte další, některý smažte.",
   "integrations_webhooks_on": "Zapnuto",
   "integrations_webhooks_off": "Vypnuto",

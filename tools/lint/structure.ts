@@ -40,12 +40,13 @@ const SERVER_ENTRYPOINTS = new Set([
 ]);
 const KEYRING_USERS = new Set(['server/infrastructure/credentials', 'server/actors/cli']);
 const CREDENTIAL_READERS = new Set([
+  'server/broker/links',
+  'server/broker/webhooks',
   'server/infrastructure/credentials',
   'server/steps/publish',
   'server/access/channels',
   'server/records/analytics',
   'server/records/short-links',
-  'server/identity/webhooks',
   'server/identity/auth',
   'server/actors/meta',
   'server/actors/cli',

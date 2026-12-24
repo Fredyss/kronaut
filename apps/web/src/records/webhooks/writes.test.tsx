@@ -2,11 +2,12 @@
 import { writeContract } from '../../base/api/testing.tsx';
 import { useEndpointWrites, useSaveEndpoint } from './writes.ts';
 
+const SAVED = { id: 'wh_1', url: 'https://a.test/hook' };
 const callbacks = { onDeleted: () => undefined, onRevealed: () => undefined };
 
-writeContract(() => useSaveEndpoint('ws_1', 'wh_1', () => undefined).mutateAsync, {
+writeContract(() => useSaveEndpoint('ws_1', SAVED, () => undefined).mutateAsync, {
   kind: 'replace',
-  input: { url: 'https://a.test/hook', events: [] },
+  input: { url: SAVED.url, events: [] },
 });
 writeContract(() => useEndpointWrites('ws_1', 'wh_1', callbacks).toggle.mutateAsync, {
   kind: 'replace',
