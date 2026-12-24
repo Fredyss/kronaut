@@ -141,6 +141,7 @@ protected_paths:
   - "**/.biome.json*"
   - "**/.ignore"
   - "**/.gitignore"
+  - "**/.gitattributes"
   - .claude/**
   - .devcontainer/**
   - CLAUDE.md
@@ -153,7 +154,7 @@ protected_paths:
   - "**/tsconfig*.json"
   - vitest*.config.ts
   - apps/server/e2e/playwright.config.ts
-  - apps/web/.size-limit.*
+  - apps/web/.size-limit*
   - .jscpd.json
   - .fallowrc.json
   - .fallowrc.unused-exports.json
