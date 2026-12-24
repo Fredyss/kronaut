@@ -151,31 +151,49 @@ describe('the broker process', () => {
     ],
     [
       'the app is in its login',
-      'another login is in kronaut_broker',
+      'another role can act as kronaut_broker',
       `grant ${LOGIN} to kronaut_app_login`,
       `revoke ${LOGIN} from kronaut_app_login`,
     ],
     [
       'the app is in its role',
-      'another login is in kronaut_broker',
+      'another role can act as kronaut_broker',
       'grant kronaut_broker to kronaut_app_login',
       'revoke kronaut_broker from kronaut_app_login',
     ],
     [
       'the app acts as a superuser that owns the database',
-      'another login is in kronaut_broker: kronaut_app_login',
+      'another role can act as kronaut_broker: kronaut_app_login',
       'grant test to kronaut_app_login',
       'revoke test from kronaut_app_login',
     ],
     [
       'the app is a superuser',
-      'another login is in kronaut_broker: kronaut_app_login',
+      'another role can act as kronaut_broker: kronaut_app_login',
       'alter role kronaut_app_login superuser',
       'alter role kronaut_app_login nosuperuser',
     ],
     [
+      'the operator acts as a superuser that does not own the database',
+      'another role can act as kronaut_broker: kronaut_operator, kronaut_operator_login',
+      'create role second_admin superuser; grant second_admin to kronaut_operator',
+      'drop role second_admin',
+    ],
+    [
+      'the role of the app is a superuser',
+      'another role can act as kronaut_broker: kronaut_app, kronaut_app_login',
+      'alter role kronaut_app superuser',
+      'alter role kronaut_app nosuperuser',
+    ],
+    ...['pg_execute_server_program', 'pg_write_server_files'].map((power) => [
+      `the app is in ${power}`,
+      'another role can act as kronaut_broker: kronaut_app_login',
+      `grant ${power} to kronaut_app_login`,
+      `revoke ${power} from kronaut_app_login`,
+    ]),
+    [
       'the app acts as the owner',
-      'another login is in kronaut_broker: kronaut_app_login',
+      'another role can act as kronaut_broker: kronaut_app_login',
       `create role rented_owner; grant kronaut_broker to rented_owner;
        alter database test owner to rented_owner; grant rented_owner to kronaut_app_login`,
       'alter database test owner to test; drop role rented_owner',
@@ -207,6 +225,21 @@ describe('the broker process', () => {
       await run(
         `alter database test owner to test; drop role rented_admin; drop role rented_owner`,
       );
+      await owner.destroy();
+    }
+  });
+
+  it('runs when an administrator has a login of their own in a second superuser', async () => {
+    const owner = createDatabase({ connectionString: test.ownerUrl });
+    const run = (statement: string) =>
+      owner.withActor({ kind: 'cli' }, (trx) => sql.raw(statement).execute(trx));
+    try {
+      await run(`create role second_admin superuser; create role alice login;
+        grant second_admin to alice`);
+      launch();
+      await answering();
+    } finally {
+      await run('drop role alice; drop role second_admin');
       await owner.destroy();
     }
   });

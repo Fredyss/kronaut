@@ -68,10 +68,12 @@ async function requireBrokerLogin(db: Database): Promise<void> {
           from pg_roles other, pg_database db
          where db.datname = current_database()
            and other.rolname not in (current_user, 'kronaut_broker')
-           and (pg_has_role(other.oid, 'kronaut_broker', 'member') or exists (
-             select from pg_roles super where super.rolsuper and pg_has_role(other.oid, super.oid, 'member')))
-           and (other.rolname in ('kronaut_app', 'kronaut_app_login', 'kronaut_operator', 'kronaut_operator_login')
-                or not pg_has_role(other.oid, db.datdba, 'member')))
+           and case when other.rolname in ('kronaut_app', 'kronaut_app_login', 'kronaut_operator', 'kronaut_operator_login')
+             then pg_has_role(other.oid, 'kronaut_broker', 'member') or exists (
+               select from pg_roles power where pg_has_role(other.oid, power.oid, 'member')
+                 and (power.rolsuper or power.rolname in ('pg_execute_server_program', 'pg_write_server_files')))
+             else pg_has_role(other.oid, 'kronaut_broker', 'member')
+               and not pg_has_role(other.oid, db.datdba, 'member') end)
       select fault from login, others, lateral (values
         ('it only acts as another login', session_user <> current_user),
         ('it is not in kronaut_broker', not pg_has_role(login.oid, 'kronaut_broker', 'member')),
@@ -82,7 +84,7 @@ async function requireBrokerLogin(db: Database): Promise<void> {
         ('it is in another role', exists (
           select from pg_roles other where other.rolname not in (current_user, 'kronaut_broker')
              and pg_has_role(login.oid, other.oid, 'member'))),
-        ('another login is in kronaut_broker: ' || others.names, others.names is not null),
+        ('another role can act as kronaut_broker: ' || others.names, others.names is not null),
         ('it has grants or objects of its own', exists (
           select from pg_shdepend where refclassid = 'pg_authid'::regclass and refobjid = login.oid))
       ) as checks (fault, found) where found
