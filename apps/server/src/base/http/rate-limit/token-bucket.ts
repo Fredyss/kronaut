@@ -7,8 +7,7 @@ export interface Bucket {
 }
 
 export type Take =
-  | { readonly allowed: true }
-  | { readonly allowed: false; readonly retryAfterSeconds: number };
+  { readonly allowed: true } | { readonly allowed: false; readonly retryAfterSeconds: number };
 
 const SECONDS_PER_MINUTE = 60;
 

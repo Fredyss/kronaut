@@ -10,8 +10,7 @@ import {
 } from './rows.ts';
 
 export type FinishedRow =
-  | { readonly row: ImportRow }
-  | { readonly problems: readonly RowProblem[] };
+  { readonly row: ImportRow } | { readonly problems: readonly RowProblem[] };
 
 type Results = ReadonlyMap<string, MediaResult>;
 

@@ -42,8 +42,7 @@ export interface VerifyRun {
 }
 
 export type VerifyPrepared =
-  | { readonly kind: 'done' }
-  | { readonly kind: 'run'; readonly run: VerifyRun };
+  { readonly kind: 'done' } | { readonly kind: 'run'; readonly run: VerifyRun };
 
 export function instant(date: Date): Temporal.Instant {
   return Temporal.Instant.fromEpochMilliseconds(date.getTime());
