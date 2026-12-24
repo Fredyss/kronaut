@@ -138,8 +138,24 @@ describe('a name before a bare @', () => {
     expect(reasonsOf(text)).toEqual([['evil.com', 'malformed']]);
   });
 
-  it.each(['https://[::1]@ x', 'https://[::1])@ x'])('keeps a numeric address in %s', (text) => {
-    expect(reasonsOf(text)).toEqual([['[::1]', 'ip_address', 'malformed']]);
+  it.each([
+    ['https://[::1]@ x', '[::1]'],
+    ['https://[::1])@ x', '[::1]'],
+    ['https://[2606:4700::]@,x', '[2606:4700::]'],
+    ['https://[2606:4700::])@ x', '[2606:4700::]'],
+    ['https://[::]@ x', '[::]'],
+  ])('keeps a numeric address in %s', (text, host) => {
+    expect(reasonsOf(text)).toEqual([[host, 'ip_address', 'malformed']]);
+  });
+
+  it('keeps a numeric address behind a user name', () => {
+    expect(reasonsOf('https://u@[fe80::]@ x')).toEqual([
+      ['[fe80::]', 'credentials', 'ip_address', 'malformed'],
+    ]);
+  });
+
+  it('keeps a port that a name follows', () => {
+    expect(reasonsOf('https://a@:80evil.com)@ x')).toContainEqual([':80evil.com', 'malformed']);
   });
 });
 
@@ -157,6 +173,9 @@ describe('a longer host inside brackets or emphasis', () => {
     ['(https://a.sk,b.sk)', ['a.sk', 'b.sk']],
     ['**https://firma.sk**,**druhy.sk**', ['firma.sk', 'druhy.sk']],
     ['詳細はhttps://example.jp（example.com）', ['example.jp', 'example.com']],
+    ['“https://a.com”—“b.com”', ['a.com', 'b.com']],
+    ['「https://a.jp」や「b.jp」', ['a.jp', 'b.jp']],
+    ['(https://a.sk–b.sk)', ['a.sk', 'b.sk']],
   ])('is not made of two addresses in %s', (text, hosts) => {
     expect(reasonsOf(text)).toEqual(hosts.map((host) => [host]));
   });
@@ -178,12 +197,15 @@ describe('the address of a Markdown link', () => {
 });
 
 describe('Greek names under .gr', () => {
-  it.each(['https://ΚΙΝΗΜΑ.gr', 'https://ΝΕΑ.gr', 'https://κατοικια.gr', 'https://www.ΑΒΒ.gr'])(
-    'are no lookalikes in %s',
-    (text) => {
-      expect(links(text).flatMap((link) => link.reasons)).toEqual([]);
-    },
-  );
+  it.each([
+    'https://ΚΙΝΗΜΑ.gr',
+    'https://ΝΕΑ.gr',
+    'https://κατοικια.gr',
+    'https://www.ΑΒΒ.gr',
+    'https://ΑΒ-1.gr',
+  ])('are no lookalikes in %s', (text) => {
+    expect(links(text).flatMap((link) => link.reasons)).toEqual([]);
+  });
 
   it.each([
     'https://ΑΒΒ.com',

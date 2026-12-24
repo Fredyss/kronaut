@@ -46,7 +46,8 @@ const HOST_NEXT = /^@[\p{L}\p{N}[]/u;
 const PATH_NEXT = /^(?:\/|:\d|[?#][\p{L}\p{N}])/u;
 const BARE_PORT = /@:\d*(?![\p{L}\p{M}\p{N}_.-])/gu;
 const HOST_LAST = /[\p{L}\p{M}\p{N}]/u;
-const IPV6_OPEN = /\[[\da-f:.]*$/i;
+const IPV6_END = /\[[\da-f.]*:[\da-f:.]*\]$/i;
+const SEPARATOR = /[^\p{L}\p{M}\p{N}.\u{3002}\u{FF0E}\u{FF61}_@:%-]/u;
 const PORT = /:\d*$/;
 const HOST_RUN = /[\p{L}\p{M}\p{N}_.\u{3002}\u{FF0E}\u{FF61}-]+/gu;
 const DOT = /[.\u{3002}\u{FF0E}\u{FF61}]/u;
@@ -126,10 +127,11 @@ function splitUrl(url: string): UrlParts {
 
 // What stands after the last letter or digit, such as a closing bracket or quote, is the text around the host.
 function trimToHost(text: string): string {
+  const bracketed = text.slice(0, text.lastIndexOf(']') + 1);
   const chars = [...text];
   const last = chars.findLastIndex((char) => HOST_LAST.test(char));
   const host = chars.slice(0, last + 1).join('');
-  return text[host.length] === ']' && IPV6_OPEN.test(host) ? `${host}]` : host;
+  return bracketed.length > host.length && IPV6_END.test(bracketed) ? bracketed : host;
 }
 
 function nameBeforeSign(authority: string): string | null {
@@ -164,7 +166,7 @@ function widestHost(url: string): string[] {
   const whole = trimSentence(body.slice(0, cutAt(body, /[/\\?#]/)));
   if (endsInTld(resolve(whole) ?? '')) return [whole];
   const inner = trimToHost(whole);
-  const twoHosts = AFTER_HOST.test(inner.normalize('NFKC'));
+  const twoHosts = SEPARATOR.test(inner.replace(IGNORED, ''));
   return !twoHosts && endsInTld(resolve(inner) ?? '') ? [inner] : [];
 }
 
