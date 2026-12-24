@@ -7,6 +7,7 @@ import { readLimited } from '../input.ts';
 import { oauthFailure } from '../oauth-error.ts';
 import { clientIp } from '../rate-limit/client-ip.ts';
 import type { Challenge, Via } from '../request.ts';
+import type { Turns } from '../turns.ts';
 import type { Reentry } from './dispatch.ts';
 import { IDEMPOTENCY_RETENTION_MS } from './idempotency.ts';
 import type { HttpDeps } from './kernel.ts';
@@ -23,6 +24,7 @@ export interface Kernel {
   readonly maxBody: number;
   readonly reenter: Reentry;
   readonly slots: SlotQueue;
+  readonly outsideCalls: Turns;
 }
 
 export interface Arrival {

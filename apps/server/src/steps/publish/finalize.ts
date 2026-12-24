@@ -1,5 +1,5 @@
 import { toDate } from '@kronaut/core';
-import type { TenantDb } from '@kronaut/db';
+import { connectionWaitExpired, type TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { lockPost, SYSTEM } from '../../access/post-access/lock.ts';
@@ -200,9 +200,9 @@ export async function finalize(
       return;
     } catch (err) {
       const state = sqlState(err);
-      if (tries >= FINALIZE_TRIES || state === undefined || !RETRYABLE_SQLSTATES.has(state)) {
-        throw err;
-      }
+      const retryable =
+        connectionWaitExpired(err) || (state !== undefined && RETRYABLE_SQLSTATES.has(state));
+      if (tries >= FINALIZE_TRIES || !retryable) throw err;
       deps.logger.warn({ destinationId: claimed.job.id, sqlState: state }, 'finalize retried');
     }
   }

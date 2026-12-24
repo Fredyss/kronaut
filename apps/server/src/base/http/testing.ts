@@ -122,6 +122,16 @@ export function createTestInstance({
   return { app: createHttpApp(deps, routes), deps, routes };
 }
 
+export async function openTransactions(db: Database): Promise<number> {
+  return await db.withActor({ kind: 'system' }, async (trx) => {
+    const result = await sql<{ n: number }>`
+      select count(*)::int as n from pg_stat_activity
+       where usename = current_user and pid <> pg_backend_pid() and xact_start is not null
+    `.execute(trx);
+    return result.rows[0]?.n ?? -1;
+  });
+}
+
 export async function createTestUser(db: Database, label: string): Promise<string> {
   const hash = await hashPassword(PASSWORD);
   return await db.withActor({ kind: 'system' }, async (trx) => {

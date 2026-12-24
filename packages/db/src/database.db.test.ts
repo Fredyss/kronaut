@@ -2,7 +2,13 @@ import { sql } from 'kysely';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from './actor.ts';
-import { createDatabase, type Database, inTransaction, type TenantDb } from './database.ts';
+import {
+  connectionWaitExpired,
+  createDatabase,
+  type Database,
+  inTransaction,
+  type TenantDb,
+} from './database.ts';
 import { startTestDatabase, type TestDatabase } from './testing.ts';
 
 interface Tenant {
@@ -429,5 +435,24 @@ describe('inTransaction', () => {
     expect(await db.withActor(SYSTEM, seen)).toBe(true);
     expect(await asUser(a, seen)).toBe(true);
     expect(await seen()).toBe(false);
+  });
+});
+
+describe('waiting for a connection', () => {
+  it('ends with an error that names the wait, and the next request works', async () => {
+    const small = createDatabase({
+      connectionString: test.appUrl,
+      maxConnections: 1,
+      connectionWaitMs: 200,
+    });
+    try {
+      const error = await small.withActor(SYSTEM, () =>
+        small.withActor(SYSTEM, async () => null).catch((caught: unknown) => caught),
+      );
+      expect(connectionWaitExpired(error)).toBe(true);
+      expect(await small.withActor(SYSTEM, async () => 1)).toBe(1);
+    } finally {
+      await small.destroy();
+    }
   });
 });
