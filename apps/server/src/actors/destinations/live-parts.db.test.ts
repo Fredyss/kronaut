@@ -420,6 +420,20 @@ describe('a revoke while a part waits', () => {
     },
   );
 
+  it.each(['standing approval', 'key'])('sends one event when the %s is revoked', async (what) => {
+    const { target, revoke } = await covered();
+    await revoke(what);
+    const events = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('webhook_events')
+        .select('type')
+        .select(sql<string | null>`payload->'data'->>'attempt_id'`.as('attempt'))
+        .where('subject_id', '=', target.destinationId)
+        .execute(),
+    );
+    expect(events).toEqual([{ type: 'destination.blocked', attempt: null }]);
+  });
+
   it.each(['standing approval', 'key'])(
     'fails a part the rate limit refused when the %s is revoked',
     async (what) => {

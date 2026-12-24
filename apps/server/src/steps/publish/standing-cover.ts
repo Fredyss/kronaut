@@ -8,7 +8,12 @@ import { standingParties } from '../../policy/approval-policy/scheduling-permiss
 import { notifyStanding } from '../../records/notifications/write.ts';
 import { failRefusedItem } from './chain-step.ts';
 import { liveDestinations } from './live.ts';
-import { auditTransition, type DestinationRef, tellRestStopped, transition } from './transition.ts';
+import {
+  announceTransition,
+  auditTransition,
+  type DestinationRef,
+  transition,
+} from './transition.ts';
 import { UNFROZEN } from './unfrozen.ts';
 
 export interface CoverDestination {
@@ -65,7 +70,7 @@ async function recordEnd(
     correlationId: cause.correlationId,
     args: { approval_source: 'standing', standing_approval_id: standingId },
   });
-  if (change.state === 'blocked') await tellRestStopped(trx, ref, change.reason, change.told);
+  if (change.state === 'blocked') await announceTransition(trx, ref, change, null);
 }
 
 // A destination with a live item stops as blocked (ADR-0085): a draft would hide what is public.

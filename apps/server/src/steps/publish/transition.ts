@@ -35,6 +35,11 @@ export interface StateChange {
   readonly reason: StateReason | null;
 }
 
+// `told` holds the people who get another notice about the same stop.
+interface ToldChange extends StateChange {
+  readonly told?: readonly string[];
+}
+
 export interface TransitionTo extends StateChange {
   readonly set?: DestinationUpdate;
 }
@@ -71,8 +76,7 @@ async function failedItemPosition(
   return row === undefined ? {} : { failed_item_position: row.position };
 }
 
-// `told` holds the people who get another notice about the same stop.
-export async function tellRestStopped(
+async function tellRestStopped(
   trx: TenantDb,
   ref: DestinationRef,
   reason: StateReason | null,
@@ -97,10 +101,41 @@ export async function tellRestStopped(
   });
 }
 
+export async function announceTransition(
+  trx: TenantDb,
+  ref: DestinationRef,
+  { state, reason, told }: ToldChange,
+  attemptId: string | null,
+): Promise<void> {
+  if (!isDestinationEventState(state)) return;
+  const row = await trx
+    .selectFrom('post_destinations')
+    .select(['provider', 'remote_id', 'remote_url', 'version'])
+    .where('workspace_id', '=', ref.workspaceId)
+    .where('id', '=', ref.id)
+    .executeTakeFirstOrThrow();
+  const event = destinationEvent(ref.workspaceId, row.version, {
+    destination_id: ref.id,
+    post_id: ref.postId,
+    post_version: ref.postVersion,
+    social_account_id: ref.socialAccountId,
+    provider: row.provider,
+    state,
+    reason,
+    remote_id: row.remote_id,
+    remote_url: row.remote_url,
+    attempt_id: attemptId,
+    ...(await failedItemPosition(trx, ref, reason)),
+  });
+  await writeWebhookEvent(trx, event);
+  await notifyFor(trx, event);
+  if (state === 'blocked') await tellRestStopped(trx, ref, reason, told);
+}
+
 export async function auditTransition(
   trx: TenantDb,
   ref: DestinationRef,
-  change: StateChange & { readonly told?: readonly string[] },
+  change: ToldChange,
   attemptId: string | null,
 ): Promise<void> {
   const { state, reason } = change;
@@ -122,29 +157,6 @@ export async function auditTransition(
       correlation_id: attemptId ?? randomUUID(),
     })
     .execute();
-  if (isDestinationEventState(state)) {
-    const row = await trx
-      .selectFrom('post_destinations')
-      .select(['provider', 'remote_id', 'remote_url', 'version'])
-      .where('workspace_id', '=', ref.workspaceId)
-      .where('id', '=', ref.id)
-      .executeTakeFirstOrThrow();
-    const event = destinationEvent(ref.workspaceId, row.version, {
-      destination_id: ref.id,
-      post_id: ref.postId,
-      post_version: ref.postVersion,
-      social_account_id: ref.socialAccountId,
-      provider: row.provider,
-      state,
-      reason,
-      remote_id: row.remote_id,
-      remote_url: row.remote_url,
-      attempt_id: attemptId,
-      ...(await failedItemPosition(trx, ref, reason)),
-    });
-    await writeWebhookEvent(trx, event);
-    await notifyFor(trx, event);
-    if (state === 'blocked') await tellRestStopped(trx, ref, reason, change.told);
-  }
+  await announceTransition(trx, ref, change, attemptId);
   await recordPostSettlement(trx, ref.workspaceId, ref.postId);
 }
