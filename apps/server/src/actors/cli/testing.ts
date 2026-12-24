@@ -61,15 +61,12 @@ export async function migrationSql(name: string): Promise<string> {
   return await readFile(join(MIGRATIONS, file), 'utf8');
 }
 
-export interface LinkOwner {
+export interface RowOwner {
   readonly workspaceId: string;
   readonly userId: string;
 }
 
-export async function insertOpenLink(
-  trx: TenantDb,
-  { workspaceId, userId }: LinkOwner,
-): Promise<void> {
+async function insertOpenLink(trx: TenantDb, { workspaceId, userId }: RowOwner): Promise<void> {
   await trx
     .insertInto('review_links')
     .values({
@@ -81,4 +78,30 @@ export async function insertOpenLink(
       created_by: userId,
     })
     .execute();
+}
+
+export async function insertOptIn(trx: TenantDb, { workspaceId, userId }: RowOwner): Promise<void> {
+  await trx
+    .insertInto('assistant_settings')
+    .values({
+      workspace_id: workspaceId,
+      company: 'anthropic',
+      data_version: 1,
+      enabled_by_user_id: userId,
+      enabled_at: sql<Date>`now()`,
+    })
+    .execute();
+}
+
+export async function insertSession(trx: TenantDb, userId: string): Promise<void> {
+  await sql`
+    insert into sessions (token_hash, user_id, expires_at, idle_expires_at, reauthenticated_at)
+    values (${randomBytes(32)}, ${userId}, now() + interval '1 day', now() + interval '1 day', now())
+  `.execute(trx);
+}
+
+export async function insertAccess(trx: TenantDb, owner: RowOwner): Promise<void> {
+  await insertSession(trx, owner.userId);
+  await insertOpenLink(trx, owner);
+  await insertOptIn(trx, owner);
 }
