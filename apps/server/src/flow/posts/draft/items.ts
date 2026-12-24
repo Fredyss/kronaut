@@ -14,6 +14,7 @@ import type { PostRef } from '../../../access/post-access/locks.ts';
 import type { Resolving } from '../deps.ts';
 
 const DOC_MAX_BYTES = 65536;
+const DELAY_MAX_MINUTES = 1440;
 
 const ItemInput = z.object({
   role: z.enum(['main', 'thread', 'comment']).optional(),
@@ -22,6 +23,16 @@ const ItemInput = z.object({
     .array(z.object({ mediaId: z.string(), altText: z.string().max(1500).nullable().optional() }))
     .max(35)
     .optional(),
+  delayMinutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(DELAY_MAX_MINUTES)
+    .nullable()
+    .optional()
+    .describe(
+      'Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.',
+    ),
 });
 
 export const ItemsInput = z.array(ItemInput).min(1).max(MAX_ITEMS);
@@ -33,6 +44,7 @@ export interface ResolvedItem {
   readonly role: ItemRole;
   readonly doc: DocJson;
   readonly media: readonly { readonly assetId: string; readonly altText: string | null }[];
+  readonly delayMinutes: number | null;
 }
 
 export interface VariantRef extends PostRef {
@@ -111,18 +123,31 @@ function checkRoles({ details }: Resolving, items: ItemsBody, path: string): voi
   });
 }
 
+function checkDelays({ details }: Resolving, items: ItemsBody, path: string): void {
+  items.forEach((item, index) => {
+    if (roleAt(item, index) === 'main' && item.delayMinutes != null) {
+      details.push({ path: `${path}.${index}.delayMinutes`, code: 'delay_not_allowed' });
+    }
+  });
+  const total = items.reduce((sum, item) => sum + (item.delayMinutes ?? 0), 0);
+  if (total > DELAY_MAX_MINUTES) details.push({ path, code: 'delays_too_long' });
+}
+
 export async function resolveItems(
   resolving: Resolving,
   items: ItemsBody,
   path: string,
 ): Promise<ResolvedItem[] | null> {
   checkRoles(resolving, items, path);
+  checkDelays(resolving, items, path);
   const resolved: ResolvedItem[] = [];
   for (const [index, item] of items.entries()) {
     const at = `${path}.${index}`;
     const doc = await resolveDoc(resolving, item, at);
     const media = await resolveMedia(resolving, item, at);
-    if (doc !== null) resolved.push({ role: roleAt(item, index), doc, media });
+    if (doc === null) continue;
+    const delayMinutes = item.delayMinutes ?? null;
+    resolved.push({ role: roleAt(item, index), doc, media, delayMinutes });
   }
   return resolved.length === items.length ? resolved : null;
 }
@@ -151,6 +176,7 @@ async function insertItem(
       role: item.role,
       doc: JSON.stringify(item.doc),
       doc_schema_v: DOC_SCHEMA_V,
+      delay_minutes: item.delayMinutes,
     })
     .returning('id')
     .executeTakeFirstOrThrow();

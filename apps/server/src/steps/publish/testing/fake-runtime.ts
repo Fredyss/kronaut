@@ -19,6 +19,7 @@ export interface FakeQueues {
   readonly calls: FakeCall[];
   readonly checks: FakeCall[];
   readonly queue: FakeBehaviour[];
+  fallback?: FakeBehaviour | undefined;
   readonly verifyQueue: FakeVerify[];
   readonly pollQueue: FakePoll[];
   readonly refreshes: FakeRefreshCall[];
@@ -94,7 +95,7 @@ export async function fakePublish(
 ): Promise<PublishOutcome> {
   const events: string[] = [];
   record(q.calls, input, events);
-  const behaviour = q.queue.shift();
+  const behaviour = q.queue.shift() ?? q.fallback;
   if (behaviour === undefined) throw new Error('fake provider has no scripted behaviour');
   await upload(ctx, behaviour, events);
   if (behaviour.kind === 'pending') {

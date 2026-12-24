@@ -7,6 +7,7 @@ import {
   type LockedDestination,
   lockCurrent,
   lockDestinations,
+  partsWait,
 } from '../../../access/post-access/locks.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
@@ -37,7 +38,8 @@ export async function requestEnder(
   return { actor: await auditActor(trx, workspaceId, ctx), requestId: ctx.requestId };
 }
 
-// Retrying destinations keep their binding until the claim, which checks the cover again and voids it there.
+// A live post's open parts stop with the cover (ADR-0104). A destination that retries its main post
+// keeps its binding until the claim, which checks the cover again and voids it there.
 async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet<string>) {
   if (ids.size === 0) return [];
   const rows = await trx
@@ -45,7 +47,12 @@ async function coveredPosts(trx: TenantDb, workspaceId: string, ids: ReadonlySet
     .select('post_id')
     .distinct()
     .where('workspace_id', '=', workspaceId)
-    .where('state', '=', 'scheduled')
+    .where((eb) =>
+      eb.or([
+        eb('state', '=', 'scheduled'),
+        eb.and([eb('state', '=', 'retry_wait'), eb('published_at', 'is not', null)]),
+      ]),
+    )
     .where('standing_approval_id', 'in', [...ids])
     .orderBy('post_id')
     .execute();
@@ -68,7 +75,7 @@ export async function endCoverLocked(trx: TenantDb, end: CoverEnd): Promise<void
     const ref = destinationRef(workspaceId, postId, row, row.frozen_post_version);
     const state = await endDestinationCover(
       trx,
-      { ref, provider: row.provider, standingId },
+      { ref, provider: row.provider, standingId, waited: row.state_reason },
       cause,
     );
     if (state === 'draft') voided.push(row.id);
@@ -105,7 +112,7 @@ export async function endCover(
     const rows = await lockDestinations(trx, workspaceId, postId);
     const ended = rows.filter(
       (row) =>
-        row.state === 'scheduled' &&
+        (row.state === 'scheduled' || partsWait(row)) &&
         row.standing_approval_id !== null &&
         ids.has(row.standing_approval_id),
     );

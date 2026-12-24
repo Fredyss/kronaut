@@ -18,12 +18,12 @@ import {
   type TestInstance,
 } from '../../base/http/testing.ts';
 import { installJobQueue, jobLogger } from '../../infrastructure/jobs/job-queue.ts';
+import { JOBS } from '../../infrastructure/jobs/jobs.ts';
 import {
   deferSecurityNotice,
   enqueueSecurityNotice,
-  JOBS,
   type SecurityNoticeJob,
-} from '../../infrastructure/jobs/jobs.ts';
+} from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { issueResetToken } from './reset-token.ts';
 import { lockAccount } from './second-factor/account.ts';
 import { securityNoticeTask } from './security-notice.ts';

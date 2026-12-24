@@ -1,7 +1,6 @@
 import type { DestinationState, StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
-import type { Temporal } from 'temporal-polyfill';
 import { insertEnvelope } from './envelope.ts';
 
 const DESTINATION_EVENT_STATES = [
@@ -15,10 +14,9 @@ export type DestinationEventState = (typeof DESTINATION_EVENT_STATES)[number];
 
 const REMOTE_ID_MAX = 512;
 const REMOTE_URL_MAX = 2048;
-const CODE_MAX = 128;
 
 // provider strings have no length bound upstream; one oversized value must not push the payload past its CHECK and roll back finalize
-function bounded(value: string | null, max: number): string | null {
+export function bounded(value: string | null, max: number): string | null {
   return value !== null && value.length > max ? null : value;
 }
 
@@ -165,65 +163,6 @@ export function postApprovedEvent(workspaceId: string, ref: ApprovalRef) {
 
 export function postRejectedEvent(workspaceId: string, ref: ApprovalRef) {
   return approvalEvent('post.rejected', workspaceId, ref);
-}
-
-export function channelNeedsReauthEvent(
-  workspaceId: string,
-  statusChangedAt: Temporal.Instant,
-  data: ChannelNeedsReauthData,
-): WebhookEventInput {
-  return {
-    workspaceId,
-    type: 'channel.needs_reauth',
-    dedupeKey: `channel.needs_reauth.${data.social_account_id}.${statusChangedAt.toString()}`,
-    subjectId: data.social_account_id,
-    data,
-  };
-}
-
-export function channelExpiringEvent(
-  workspaceId: string,
-  incidentId: string,
-  data: ChannelExpiringData,
-): WebhookEventInput {
-  return {
-    workspaceId,
-    type: 'channel.expiring',
-    dedupeKey: `channel.expiring.${data.social_account_id}.${incidentId}`,
-    subjectId: data.social_account_id,
-    data,
-  };
-}
-
-export function channelReconnectedEvent(
-  workspaceId: string,
-  statusChangedAt: Temporal.Instant,
-  data: ChannelReconnectedData,
-): WebhookEventInput {
-  return {
-    workspaceId,
-    type: 'channel.reconnected',
-    dedupeKey: `channel.reconnected.${data.social_account_id}.${statusChangedAt.toString()}`,
-    subjectId: data.social_account_id,
-    data,
-  };
-}
-
-export type AppFlip = { readonly incidentId: string } | { readonly flippedAt: Temporal.Instant };
-
-export function providerAppMisconfiguredEvent(
-  workspaceId: string,
-  flip: AppFlip,
-  data: ProviderAppMisconfiguredData,
-): WebhookEventInput {
-  const occurrence = 'incidentId' in flip ? flip.incidentId : flip.flippedAt.toString();
-  return {
-    workspaceId,
-    type: 'provider_app.misconfigured',
-    dedupeKey: `provider_app.misconfigured.${data.provider_app_id}.${occurrence}`,
-    subjectId: data.provider_app_id,
-    data: { ...data, code: bounded(data.code, CODE_MAX) },
-  };
 }
 
 export async function writeWebhookEvent(trx: TenantDb, event: WebhookEventInput): Promise<boolean> {

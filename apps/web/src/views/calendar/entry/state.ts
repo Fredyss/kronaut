@@ -1,7 +1,7 @@
 import { m as calendarText } from '../../../i18n/calendar.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { statusLabel } from '../../../records/channels/status-label.ts';
-import { stateLabel } from '../../../records/posts/destinations.ts';
+import { destinationLabel, stateLabel } from '../../../records/posts/destinations.ts';
 import type { Entry, EntryDestination } from './entries.ts';
 
 type State = EntryDestination['state'];
@@ -50,10 +50,11 @@ export function askLabel({ state }: NonNullable<Entry['post']['approvalRequest']
 }
 
 function stateOf(
-  { state, accountId }: EntryDestination,
+  destination: EntryDestination,
   post: Entry['post'],
   channels: Channels,
 ): EntryState {
+  const { state, accountId } = destination;
   if (state === 'draft' && post.approvalRequest != null) {
     const label = askLabel(post.approvalRequest);
     const open = post.approvalRequest.state === 'open';
@@ -63,7 +64,8 @@ function stateOf(
   if (channel !== undefined && channel.status !== 'active') {
     return said('waiting', statusLabel(channel.status));
   }
-  return said(toneOf(state), stateLabel(state), state === 'scheduled');
+  const obvious = state === 'scheduled' && destination.publishedAt === null;
+  return said(toneOf(state), destinationLabel(destination), obvious);
 }
 
 export interface DestinationState {

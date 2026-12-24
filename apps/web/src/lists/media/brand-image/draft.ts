@@ -71,7 +71,9 @@ export function setupOf(
 }
 
 function textsOf(draft: ImageDraft, { texts }: Layout): Record<string, string> {
-  const filled = texts.map(({ id }) => [id, (draft.texts[id] ?? '').normalize('NFC').trim()]);
+  const filled = texts.map(
+    ({ id }) => [id, (draft.texts[id] ?? '').normalize('NFC').trim()] as const,
+  );
   return Object.fromEntries(filled.filter(([, text]) => text !== ''));
 }
 
@@ -116,6 +118,8 @@ export function previewOf(
   { layout }: Setup,
   nameOf: (textId: string) => string,
 ): PreviewBody {
-  const names = layout.texts.filter(({ required }) => required).map(({ id }) => [id, nameOf(id)]);
+  const names = layout.texts
+    .filter(({ required }) => required)
+    .map(({ id }) => [id, nameOf(id)] as const);
   return { ...body, texts: { ...Object.fromEntries(names), ...body.texts } };
 }

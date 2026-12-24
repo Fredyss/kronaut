@@ -37,7 +37,7 @@ Turn on **Evergreen** on the page of a good post, and Kronaut copies it into que
 ## Take a post back
 
 - **Back to draft:** open the post, select **Edit**, choose **Keep as draft** and save. It stays a draft until someone schedules it again. In a series, this skips only this one post.
-- **Delete**, in the post's menu in the **Calendar**, removes the post from Kronaut and cancels what is still scheduled. Posts that are already live stay on the network.
+- **Delete**, in the post's menu in the **Calendar**, removes the post from Kronaut and cancels what is still scheduled. Posts that are already live stay on the network. While a live post still has a reply or first comment to send, Kronaut refuses to delete it: select **Cancel the rest** on the post's page first.
 - **A series** ends with **Stop series** on the page of one of its posts. The next post is usually made already and still goes out, so take it back or delete it too.
 
 **When an agent works in your workspace,** it can schedule a draft again while your approval still counts or while it has a [standing approval](/agents/standing-approvals). To stop such a post for good, delete it.

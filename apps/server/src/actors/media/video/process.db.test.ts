@@ -9,7 +9,7 @@ import { sql } from 'kysely';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
-import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { findMediaAsset } from '../dto.ts';
 import { mediaGetRoute } from '../routes.ts';
 import type { Staging } from '../staging.ts';

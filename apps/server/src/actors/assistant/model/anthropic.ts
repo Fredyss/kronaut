@@ -142,8 +142,8 @@ function egressCode(error: unknown): string | null {
 
 // Only kinds and status numbers leave this function: the company's error text can repeat the prompt.
 function readError(error: unknown): ModelResult {
-  const status = error instanceof Anthropic.APIError ? error.status : undefined;
-  if (status === undefined) {
+  const status: unknown = error instanceof Anthropic.APIError ? error.status : undefined;
+  if (typeof status !== 'number') {
     const late = error instanceof Anthropic.APIConnectionTimeoutError;
     const code = late ? 'timeout' : egressCode(error);
     const cost = code !== null && NOTHING_SENT.has(code) ? 'nothing' : 'unknown';

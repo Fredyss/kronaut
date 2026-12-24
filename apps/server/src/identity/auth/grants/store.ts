@@ -1,7 +1,8 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import type { Temporal } from 'temporal-polyfill';
-import { type AccessIds, type GrantPage, NO_ACCESS } from './input.ts';
+import { type AccessIds, NO_ACCESS } from './input.ts';
+import type { GrantPage } from './page.ts';
 
 export interface GrantRow {
   readonly id: string;

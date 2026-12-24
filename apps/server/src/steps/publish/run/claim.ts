@@ -11,9 +11,12 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { type LockedPost, lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
-import { type DestinationJob, enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import {
+  type DestinationJob,
+  enqueuePublish,
+} from '../../../infrastructure/jobs/destination-jobs.ts';
 import { firstPullHours } from '../../../records/analytics/seed.ts';
-import { currentInput, selectItems } from '../chain.ts';
+import { currentInput, hasLateLimit, selectItems } from '../chain.ts';
 import { publishInput } from '../input.ts';
 import type { PublishDeps } from '../task.ts';
 import type { DestinationRef } from '../transition.ts';
@@ -67,6 +70,8 @@ function selectClaimable(trx: TenantDb, job: DestinationJob) {
       'social_account_id',
       'frozen_post_version',
       'deadline_at',
+      'published_at',
+      'cancel_requested_at',
       'scheduled_by_user_id',
       'scheduled_by_grant_id',
       'approval_request_id',
@@ -97,6 +102,7 @@ interface Claimable {
   readonly dest: ClaimRow;
   readonly postVersion: number;
   readonly deadlineAt: Date;
+  readonly lateLimit: boolean;
 }
 
 export interface ClaimScope extends Claimable {
@@ -134,7 +140,8 @@ async function lockClaimable(trx: TenantDb, job: DestinationJob): Promise<Claima
   if (postVersion === null || deadlineAt === null) {
     throw new Error('a claimable destination has no frozen revision or deadline');
   }
-  return { post, dest, postVersion, deadlineAt };
+  const lateLimit = hasLateLimit(await selectItems(trx, job));
+  return { post, dest, postVersion, deadlineAt, lateLimit };
 }
 
 async function casClaim(scope: ClaimScope, attemptId: string, counted: boolean) {
@@ -203,6 +210,7 @@ async function claimAttempt(
   if (cas === undefined) return NOOP;
   await resetItems(scope.trx, job, {
     items,
+    frozen: resolved.items,
     postType,
     render: () =>
       renderedTexts(scope.trx, job, {
@@ -228,7 +236,7 @@ async function claimAttempt(
       attemptId,
       attemptNo,
       attemptCount: cas.attempt_count,
-      deadlineAt: dest.main_confirmed ? null : instant(scope.deadlineAt),
+      deadlineAt: scope.lateLimit ? instant(scope.deadlineAt) : null,
       afterRefresh: dest.state === 'retry_wait' && dest.state_reason === 'auth_refreshed',
       entry,
       firstPullHours: firstPullHours(entry.manifest, dest.publish_type),

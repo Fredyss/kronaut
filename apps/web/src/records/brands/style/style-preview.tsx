@@ -1,11 +1,12 @@
 import { Label, Select } from '@kronaut/ui';
 import { useId, useState } from 'react';
 import { m as settingsText } from '../../../i18n/settings.ts';
-import { lookOf, type StyleDraft, type StyleProblems } from './draft.ts';
+import { lookOf, type StyleDraft } from './draft.ts';
 import type { ImageProblem } from './image-problem.ts';
 import { colourName, layoutName } from './names.ts';
 import { PictureFrame } from './picture-frame.tsx';
 import { type PreviewBody, usePreview } from './preview.ts';
+import type { StyleProblems } from './problems.ts';
 import { BACKGROUNDS, type Background, type Layout } from './styles.ts';
 import type { BrandRef } from './writes.ts';
 
