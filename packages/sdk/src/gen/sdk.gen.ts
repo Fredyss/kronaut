@@ -134,6 +134,8 @@ export const authLogout = <ThrowOnError extends boolean = true>(options?: Option
 
 /**
  * Set a new password with a one-time link
+ *
+ * Signs every session of the person out. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.
  */
 export const authPasswordReset = <ThrowOnError extends boolean = true>(options: Options<AuthPasswordResetData, ThrowOnError>): RequestResult<AuthPasswordResetResponses, AuthPasswordResetErrors, ThrowOnError> => (options.client ?? client).post<AuthPasswordResetResponses, AuthPasswordResetErrors, ThrowOnError>({
     url: '/v1/auth/password',
@@ -147,7 +149,7 @@ export const authPasswordReset = <ThrowOnError extends boolean = true>(options: 
 /**
  * Change my password
  *
- * Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).
+ * Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).
  */
 export const authPasswordChange = <ThrowOnError extends boolean = true>(options: Options<AuthPasswordChangeData, ThrowOnError>): RequestResult<AuthPasswordChangeResponses, AuthPasswordChangeErrors, ThrowOnError> => (options.client ?? client).post<AuthPasswordChangeResponses, AuthPasswordChangeErrors, ThrowOnError>({
     security: [{
@@ -1631,7 +1633,7 @@ export const postsCreate = <ThrowOnError extends boolean = true>(options: Option
 /**
  * Delete a post
  *
- * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified.
+ * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.
  */
 export const postsDelete = <ThrowOnError extends boolean = true>(options: Options<PostsDeleteData, ThrowOnError>): RequestResult<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError> => (options.client ?? client).delete<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError>({
     security: [{
@@ -1714,7 +1716,7 @@ export const postsRequestApproval = <ThrowOnError extends boolean = true>(option
 /**
  * Cancel a post
  *
- * Cancels every destination that has not published; one that is publishing stops after its current step.
+ * Cancels every destination that has not published; one that is publishing stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.
  */
 export const postsCancel = <ThrowOnError extends boolean = true>(options: Options<PostsCancelData, ThrowOnError>): RequestResult<PostsCancelResponses, PostsCancelErrors, ThrowOnError> => (options.client ?? client).post<PostsCancelResponses, PostsCancelErrors, ThrowOnError>({
     security: [{
@@ -1767,7 +1769,7 @@ export const commentsCreate = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Cancel a destination
  *
- * Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again.
+ * Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.
  */
 export const destinationsCancel = <ThrowOnError extends boolean = true>(options: Options<DestinationsCancelData, ThrowOnError>): RequestResult<DestinationsCancelResponses, DestinationsCancelErrors, ThrowOnError> => (options.client ?? client).post<DestinationsCancelResponses, DestinationsCancelErrors, ThrowOnError>({
     security: [{
@@ -1824,7 +1826,7 @@ export const destinationsReturnToDraft = <ThrowOnError extends boolean = true>(o
 /**
  * Send a destination again
  *
- * Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.
+ * Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.
  */
 export const destinationsSendAgain = <ThrowOnError extends boolean = true>(options: Options<DestinationsSendAgainData, ThrowOnError>): RequestResult<DestinationsSendAgainResponses, DestinationsSendAgainErrors, ThrowOnError> => (options.client ?? client).post<DestinationsSendAgainResponses, DestinationsSendAgainErrors, ThrowOnError>({
     security: [{

@@ -1,10 +1,9 @@
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
@@ -14,7 +13,7 @@ import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
 import tar from 'tar-stream';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   loadCredential,
   saveCredential,
@@ -22,56 +21,12 @@ import {
 } from '../../infrastructure/credentials/credential-store.ts';
 import { type ExportResult, exportArchive } from './backup/export.ts';
 import { type ImportDeps, importArchive } from './backup/import.ts';
-import { type PgLauncher, type PgTools, spawnPgTools } from './backup/pg-tools.ts';
+import { type PgTools, spawnPgTools } from './backup/pg-tools.ts';
+import { dockerArgs, dockerLauncher, olderMarkRestored, psql } from './testing.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
 const NOW = Temporal.Instant.from('2026-10-23T09:30:00Z');
 const BAD_KEY = `${'cd'.repeat(32)}.png`;
-
-const execFileAsync = promisify(execFile);
-
-function dockerHost(dbname: string): string {
-  const url = new URL(dbname);
-  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
-    url.hostname = 'host.docker.internal';
-  }
-  return url.toString();
-}
-
-const dockerArgs = ['run', '--rm', '-i', '--add-host=host.docker.internal:host-gateway'];
-
-const dockerLauncher: PgLauncher = (tool, args, dbname) => [
-  'docker',
-  [
-    ...dockerArgs,
-    '-e',
-    'PGPASSWORD',
-    POSTGRES_IMAGE,
-    tool,
-    ...args,
-    ...(dbname === undefined ? [] : ['--dbname', dockerHost(dbname)]),
-  ],
-];
-
-async function psql(url: string, command: string): Promise<void> {
-  const target = new URL(url);
-  const password = decodeURIComponent(target.password);
-  target.password = '';
-  await execFileAsync(
-    'docker',
-    [
-      ...dockerArgs,
-      '-e',
-      'PGPASSWORD',
-      POSTGRES_IMAGE,
-      'psql',
-      dockerHost(target.toString()),
-      '-c',
-      command,
-    ],
-    { env: { ...process.env, PGPASSWORD: password } },
-  );
-}
 
 async function dumpToSql(dump: Buffer): Promise<string> {
   const child = spawn('docker', [...dockerArgs, POSTGRES_IMAGE, 'pg_restore', '--file=-'], {
@@ -170,7 +125,14 @@ const kronautSecret = randomBytes(32).toString('base64url');
 const media = new Map<string, Buffer>();
 const logLines: string[] = [];
 const logger = pino({ base: null }, { write: (line: string) => logLines.push(line) });
-const pg = spawnPgTools(dockerLauncher);
+const pg = spawnPgTools(dockerLauncher(POSTGRES_IMAGE));
+
+function expectNoSecret(haystack: string): void {
+  const encoded = (['latin1', 'base64', 'base64url', 'hex'] as const).map((as) => kek.toString(as));
+  for (const needle of [...encoded, kronautSecret, identity, canary]) {
+    expect(haystack.includes(needle)).toBe(false);
+  }
+}
 
 function importDeps(dbname: string, overrides: Partial<ImportDeps> = {}): ImportDeps {
   return {
@@ -205,6 +167,11 @@ async function seed(): Promise<void> {
     `.execute(trx);
     return result.rows[0]?.id ?? '';
   });
+  await rows(
+    owner,
+    sql`insert into sessions (token_hash, user_id, expires_at, idle_expires_at, reauthenticated_at)
+        values (${randomBytes(32)}, ${userId}, now() + interval '1 day', now() + interval '1 day', now())`,
+  );
   const actor: Actor = { kind: 'user', id: userId };
   workspaceId = await app.withActor(actor, async (trx) => {
     const result = await sql<{ workspace_id: string }>`
@@ -277,8 +244,8 @@ beforeAll(async () => {
   identityFile = join(work, 'identity.txt');
   await writeFile(identityFile, `# backup identity\n${identity}\n`, { mode: 0o600 });
   await seed();
-  for (const name of ['restored', 'empty', 'atomic', 'rebound'])
-    await psql(test.ownerUrl, `create database ${name}`);
+  for (const name of ['restored', 'empty', 'atomic', 'rebound', 'current', 'older'])
+    await psql(POSTGRES_IMAGE, test.ownerUrl, `create database ${name}`);
 
   const previous = process.env.KRONAUT_SECRET;
   process.env.KRONAUT_SECRET = kronautSecret;
@@ -300,6 +267,10 @@ beforeAll(async () => {
   }
 });
 
+afterEach(() => {
+  expectNoSecret(logLines.splice(0).join('\n'));
+});
+
 afterAll(async () => {
   await owner?.destroy();
   await app?.destroy();
@@ -315,7 +286,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 64,
+      schema_version: 66,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
@@ -328,6 +299,7 @@ describe('kronaut export / import', () => {
 
     const deps = importDeps('restored');
     const result = await importArchive(deps, exported.path, identityFile);
+    expect(logLines.join('\n')).toContain('import complete');
     expect(result.epoch).toBe(sourceEpoch + 1);
 
     const restoredOwner = createDatabase({ connectionString: deps.migrationUrl });
@@ -437,6 +409,28 @@ describe('kronaut export / import', () => {
     }
   });
 
+  it.each([
+    { from: 'this version', target: 'current', older: false },
+    { from: 'a version before second factors', target: 'older', older: true },
+  ])('ends every session of a backup made by $from', async ({ target, older }) => {
+    expect(await rows(owner, sql`select user_id from sessions`)).toHaveLength(1);
+    const before = older ? await olderMarkRestored() : '';
+    const deps = importDeps(target, {
+      pg: {
+        ...pg,
+        restore: (connection, source, trailer) =>
+          pg.restore(connection, source, `${before}\n${trailer}`),
+      },
+    });
+    await importArchive(deps, exported.path, identityFile);
+    const restored = createDatabase({ connectionString: deps.migrationUrl });
+    try {
+      expect(await rows(restored, sql`select user_id from sessions`)).toEqual([]);
+    } finally {
+      await restored.destroy();
+    }
+  });
+
   it('rolls the whole restore back when the appended quarantine fails', async () => {
     const breaking: PgTools = {
       ...pg,
@@ -503,7 +497,7 @@ describe('kronaut export / import', () => {
     expect(await publicTables(deps.migrationUrl)).toBe(0);
   });
 
-  it('keeps keys, secrets, the identity and credential plaintext out of the archive and logs', async () => {
+  it('keeps keys, secrets, the identity and credential plaintext out of the archive', async () => {
     const plain = await decryptAll(exported.path, identity);
     const entries = await untar(plain);
     expect([...entries.keys()]).toEqual([
@@ -514,19 +508,6 @@ describe('kronaut export / import', () => {
     const script = await dumpToSql(entries.get('db.dump') ?? Buffer.alloc(0));
     expect(script).toContain('Survives a restore');
     expect(script).toContain('did:plc:backup');
-    const haystacks = [plain.toString('latin1'), script, logLines.join('\n')];
-    const needles = [
-      kek.toString('latin1'),
-      kek.toString('base64'),
-      kek.toString('base64url'),
-      kek.toString('hex'),
-      kronautSecret,
-      identity,
-      canary,
-    ];
-    expect(logLines.length).toBeGreaterThan(0);
-    for (const haystack of haystacks) {
-      for (const needle of needles) expect(haystack.includes(needle)).toBe(false);
-    }
+    for (const haystack of [plain.toString('latin1'), script]) expectNoSecret(haystack);
   });
 });

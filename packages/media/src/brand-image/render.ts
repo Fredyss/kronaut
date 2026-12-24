@@ -5,27 +5,17 @@ import { readableBackgrounds } from './palette.ts';
 import type {
   BrandImage,
   BrandImageJob,
-  BrandImageProblem,
   BrandImageReply,
   BrandImageRequest,
   DrawnImage,
   LogoErrorKind,
   LogoReply,
 } from './protocol.ts';
+import { BrandImageError, drawnIn } from './reply.ts';
 import { plainTexts } from './texts.ts';
 
 const DRAW_TIMEOUT_MS = 20_000;
 const MAX_WAITING = 20;
-
-export class BrandImageError extends Error {
-  readonly problem: BrandImageProblem;
-
-  constructor(problem: BrandImageProblem) {
-    super(problem.kind);
-    this.name = 'BrandImageError';
-    this.problem = problem;
-  }
-}
 
 export class LogoError extends Error {
   readonly kind: LogoErrorKind;
@@ -66,8 +56,7 @@ export async function drawBrandImage(request: BrandImageRequest): Promise<BrandI
     timeoutMs: DRAW_TIMEOUT_MS,
     maxWaiting: MAX_WAITING,
   });
-  if (!reply.ok) throw new BrandImageError(reply.problem);
-  const { bytes, width, height } = reply;
+  const { bytes, width, height } = drawnIn(reply);
   return { bytes, width, height, texts: job.texts, background: job.background, layoutVersion };
 }
 

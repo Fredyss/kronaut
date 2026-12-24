@@ -1,10 +1,19 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { cutToRatio, drawPage, samplePhoto } from './draw.ts';
+import { ImageWorkerLateError } from '../worker-run.ts';
+import {
+  cutToRatio,
+  drawPage,
+  PhotoError,
+  PhotoLateError,
+  photoFailure,
+  samplePhoto,
+} from './draw.ts';
 import { LAYOUTS } from './layouts/index.ts';
 import type { Layout } from './layouts/layout.ts';
 import { type Box, FORMATS, type Format } from './page.ts';
 import { channels, contrastOfLuminance, luminanceOf } from './palette.ts';
+import { BrandImageError, drawnIn, replyTo } from './reply.ts';
 import { COLOURS, FACES, type Faces, FORMAT_NAMES, inkBox, lay } from './testing.ts';
 
 const LAYOUT = LAYOUTS.find(({ id }) => id === 'photo') as Layout;
@@ -135,6 +144,20 @@ describe('a long, thin photo', () => {
     const started = performance.now();
     await samplePhoto(photo, { ...FORMATS.story, background: '#ffffff' });
     expect(performance.now() - started).toBeLessThan(5000);
+  });
+
+  it('that takes too long is not called unreadable', () => {
+    const corrupt = new Error('Input buffer is corrupt');
+    expect(photoFailure(new Error('timeout: 72% complete'), 100)).toBeInstanceOf(PhotoLateError);
+    expect(photoFailure(corrupt, 15_000)).toBeInstanceOf(PhotoLateError);
+    expect(photoFailure(corrupt, 100)).toBeInstanceOf(PhotoError);
+  });
+
+  it('that takes too long is refused like a busy server', () => {
+    const late = replyTo(new PhotoLateError('late'));
+    expect(() => drawnIn(late)).toThrow(ImageWorkerLateError);
+    const unreadable = replyTo(new PhotoError('unreadable'));
+    expect(() => drawnIn(unreadable)).toThrow(BrandImageError);
   });
 
   it('keeps an ordinary photo whole', () => {

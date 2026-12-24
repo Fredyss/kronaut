@@ -1,10 +1,11 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import sharp from 'sharp';
-import { drawPage, PhotoError, samplePhoto } from './draw.ts';
+import { drawPage, samplePhoto } from './draw.ts';
 import { HEADING_FONTS, TEXT_FONTS } from './fonts.ts';
 import { layoutById } from './layouts/index.ts';
-import { FORMATS, LayoutError, type LogoSide, type LogoSize, pageFor } from './page.ts';
+import { FORMATS, type LogoSide, type LogoSize, pageFor } from './page.ts';
 import type { BrandImageJob, BrandImageReply } from './protocol.ts';
+import { replyTo } from './reply.ts';
 import { headingFace, textFace } from './shape.ts';
 
 function facesFor({ look }: BrandImageJob) {
@@ -61,9 +62,7 @@ async function run(job: BrandImageJob): Promise<BrandImageReply> {
     });
     return { ok: true, bytes: new Uint8Array(bytes), width: page.width, height: page.height };
   } catch (error) {
-    if (error instanceof LayoutError) return { ok: false, problem: error.problem };
-    if (error instanceof PhotoError) return { ok: false, problem: { kind: 'photo_unreadable' } };
-    throw error;
+    return replyTo(error);
   }
 }
 

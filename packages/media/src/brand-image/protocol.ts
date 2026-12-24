@@ -43,7 +43,7 @@ export interface BrandImage extends DrawnImage {
 
 export type BrandImageReply =
   | ({ readonly ok: true } & DrawnImage)
-  | { readonly ok: false; readonly problem: BrandImageProblem };
+  | { readonly ok: false; readonly problem: BrandImageProblem | 'late' };
 
 export type LogoErrorKind =
   | 'unsupported'

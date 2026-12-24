@@ -8,13 +8,14 @@ import {
 } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { requestAs } from '../../../base/http/testing.ts';
+import { openTransactions, requestAs } from '../../../base/http/testing.ts';
 import { loadCredential } from '../../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../../steps/publish/testing.ts';
 import {
   app,
   asOwner,
   BASE,
+  db,
   GRANT_TOKEN,
   keyring,
   lines,
@@ -37,6 +38,7 @@ let test: TestDatabase;
 let title = 'Kronaut News';
 let withoutBot: Awaited<ReturnType<typeof connect>>;
 const seenTokens: (string | undefined)[] = [];
+const openDuringCall: number[] = [];
 
 const manifest: ProviderManifest = {
   ...fakeManifest,
@@ -66,6 +68,8 @@ const runtime: ChatRuntime = {
   identifyBot: async () => ({ id: '444444', username: 'news_bot' }),
   async connectChat(_ctx, { app: bot, chat }) {
     seenTokens.push(bot.botToken);
+    openDuringCall.push(await openTransactions(db));
+    if (chat === '@disabled_meanwhile') await setAppStatus('disabled');
     const refused = REFUSALS[chat];
     if (refused !== undefined) throw new ProviderFailure({ kind: 'permanent', code: refused });
     if (chat === '@revoked') {
@@ -102,6 +106,18 @@ async function registerBot(): Promise<void> {
   expect(response.status).toBe(200);
 }
 
+async function setAppStatus(status: string): Promise<void> {
+  const updated = await asOwner((trx) =>
+    trx
+      .updateTable('provider_apps')
+      .set({ status })
+      .where('provider', '=', TELEGRAM)
+      .returning('id')
+      .execute(),
+  );
+  expect(updated).toHaveLength(1);
+}
+
 function appStatus(): Promise<string> {
   return asOwner(async (trx) => {
     const row = await trx
@@ -127,6 +143,18 @@ afterAll(async () => {
 });
 
 describe('telegram channel connect', () => {
+  it('connects nothing when the bot is disabled during the call', async () => {
+    const answer = await connect('@disabled_meanwhile');
+    expect(answer.status).toBe(422);
+    expect(answer.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);
+  });
+
+  it('asks the network before its transaction opens', async () => {
+    openDuringCall.length = 0;
+    expect((await connect('@kronaut_news')).status).toBe(200);
+    expect(openDuringCall).toEqual([0]);
+  });
+
   it('needs the workspace bot, a session, and never takes the OAuth path', async () => {
     expect(withoutBot.status).toBe(422);
     expect(withoutBot.json.error.details).toEqual([{ path: 'body', code: 'app_config' }]);

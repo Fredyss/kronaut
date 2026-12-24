@@ -112,5 +112,11 @@
   "target_db_not_empty": "cílová databáze není prázdná",
   "target_media_not_empty": "cílová složka médií není prázdná",
   "restored_no_state": "obnovená databáze nemá stav instance",
-  "media_copy_failed": "databáze je obnovená a v karanténě (epocha obnovy {epoch}), ale kopírování médií selhalo: {reason}"
+  "media_copy_failed": "databáze je obnovená a v karanténě (epocha obnovy {epoch}), ale kopírování médií selhalo: {reason}",
+  "factor_cleared": "druhý faktor je zrušený a všechny relace této osoby jsou ukončené; k přihlášení jí teď stačí heslo",
+  "factor_guessed": "někdo hádal kódy této osoby, takže zná její heslo; nic se nezměnilo. Spusťte `kronaut user reset-password <email>`, počkejte, až si osoba nastaví nové heslo, a potom spusťte tento příkaz znovu",
+  "factor_mail_failed": "e-mail se nepodařilo zařadit k odeslání; řekněte této osobě sami, že její druhý faktor byl zrušen",
+  "admin_without_account": "účet neexistuje: {email}",
+  "restore_needs_migrate": "publikování je pozastavené, ale obnovená databáze je starší než tato verze, takže staré relace stále fungují. Spusťte `kronaut migrate` a potom znovu `kronaut restore-complete`",
+  "restore_check_people": "všechny relace jsou ukončené. Požádejte lidi, aby si zkontrolovali druhý faktor a změnili heslo, které uniklo po vytvoření této zálohy"
 }

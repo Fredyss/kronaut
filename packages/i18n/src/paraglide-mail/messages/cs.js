@@ -7,6 +7,10 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Factor_Cleared_Notice_BodyInputs */
+/** @typedef {{}} Factor_Cleared_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Cleared_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -59,6 +63,22 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Příspěvek: ${i?.excerpt}`)
+};
+
+export const factor_cleared_notice_body = /** @type {(inputs: Factor_Cleared_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Správce tohoto Kronautu zrušil vaši ověřovací aplikaci i záložní kódy a odhlásil vás ze všech zařízení. K přihlášení do účtu teď stačí heslo.`)
+};
+
+export const factor_cleared_notice_expected = /** @type {(inputs: Factor_Cleared_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste o to požádali, přihlaste se heslem.`)
+};
+
+export const factor_cleared_notice_subject = /** @type {(inputs: Factor_Cleared_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Druhý krok přihlášení do Kronautu byl zrušen`)
+};
+
+export const factor_cleared_notice_unexpected = /** @type {(inputs: Factor_Cleared_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pokud jste o to nežádali, hned se ozvěte správci tohoto Kronautu.`)
 };
 
 export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {

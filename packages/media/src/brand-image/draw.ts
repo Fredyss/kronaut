@@ -18,6 +18,8 @@ type VectorOp = Extract<Op, { readonly kind: 'rect' | 'text' }>;
 
 export class PhotoError extends Error {}
 
+export class PhotoLateError extends Error {}
+
 type PhotoOp = Extract<Op, { readonly kind: 'photo' }>;
 
 const PIXEL_LIMIT = 50_000_000;
@@ -84,14 +86,22 @@ async function openPhoto(bytes: Uint8Array, box: Size): Promise<Sharp> {
   return photo.rotate().timeout({ seconds: SHARP_SECONDS }).extract(cutToRatio(autoOrient, box));
 }
 
-const unreadable = (cause: unknown) => {
-  throw new PhotoError('the photo cannot be read', { cause });
-};
+// Another image that ends at the same moment can take the word "timeout" off the message, so the time counts too.
+export function photoFailure(cause: unknown, elapsedMs: number): Error {
+  const late = cause instanceof Error && cause.message.includes('timeout:');
+  return late || elapsedMs >= SHARP_SECONDS * 1000
+    ? new PhotoLateError('the photo took too long', { cause })
+    : new PhotoError('the photo cannot be read', { cause });
+}
 
 async function photoLayer(bytes: Uint8Array, op: PhotoOp): Promise<OverlayOptions> {
   const width = Math.round(op.width);
   const height = Math.round(op.height);
-  const photo = await openPhoto(bytes, { width, height }).catch(unreadable);
+  const started = performance.now();
+  const failed = (cause: unknown) => {
+    throw photoFailure(cause, performance.now() - started);
+  };
+  const photo = await openPhoto(bytes, { width, height }).catch(failed);
   const fitted = photo.toColorspace('srgb').resize(width, height, {
     fit: 'cover',
     position: op.crop === 'subject' ? 'attention' : 'centre',
@@ -101,7 +111,7 @@ async function photoLayer(bytes: Uint8Array, op: PhotoOp): Promise<OverlayOption
     const mask = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><circle cx="${r}" cy="${r}" r="${r}"/></svg>`;
     fitted.ensureAlpha().composite([{ input: Buffer.from(mask), blend: 'dest-in' }]);
   }
-  const input = await fitted.png().toBuffer().catch(unreadable);
+  const input = await fitted.png().toBuffer().catch(failed);
   return { input, left: Math.round(op.x), top: Math.round(op.y) };
 }
 
