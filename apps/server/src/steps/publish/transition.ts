@@ -162,7 +162,7 @@ export async function auditTransition(
   change: AuditedChange,
   attemptId: string | null,
 ): Promise<void> {
-  const { state, reason } = change;
+  const { reason } = change;
   const action = auditedAs(change);
   if (action === null) return;
   await trx
