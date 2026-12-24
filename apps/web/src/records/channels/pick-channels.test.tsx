@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import { refreshContract, writeContract } from '../../base/api/testing.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 import { usePickWrites } from './pick-channels.tsx';
 
 afterEach(cleanup);
@@ -75,6 +76,11 @@ function mount(
   render(<App router={router} queryClient={queryClient} client={client} />);
   return { router, calls };
 }
+
+warmUp(async () => {
+  mount();
+  await screen.findByRole('dialog', { name: 'Choose channels to connect' }, COLD);
+});
 
 describe('channel picker', () => {
   it('lists the offered channels unticked and connects only the ticked ones', async () => {

@@ -64,6 +64,10 @@ afterAll(async () => {
   await test?.stop();
 });
 
+beforeEach(async () => {
+  await owner.withActor(CLI, (trx) => trx.deleteFrom('rate_buckets').execute());
+});
+
 function mp4(bytes: number): Uint8Array {
   const out = new Uint8Array(bytes).fill(7);
   out.set([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70]);
@@ -106,10 +110,6 @@ async function queued(task: string, id: string) {
 }
 
 describe('creating an import', () => {
-  beforeEach(async () => {
-    await owner.withActor(CLI, (trx) => trx.deleteFrom('rate_buckets').execute());
-  });
-
   it('answers 202, stores the row and queues ids only, and never returns the URL', async () => {
     const url = `${LINK}?token=${CANARY}`;
     const response = await fx.call(a, 'POST', 'media/imports', {

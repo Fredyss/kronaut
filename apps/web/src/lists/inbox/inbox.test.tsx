@@ -131,6 +131,9 @@ function error(status: number, code: string, details?: object[]) {
 warmUp(async () => {
   mount(listOf([item('dst_u', 'unconfirmed', 'ambiguous_response')]));
   await screen.findByRole('link', { name: 'Hello dst_u' }, COLD);
+  cleanup();
+  mount(listOf([]), undefined, '/channels');
+  await screen.findByRole('heading', { name: 'Channels' }, COLD);
 });
 
 describe('posts that wait for approval', () => {

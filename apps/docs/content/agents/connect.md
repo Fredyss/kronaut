@@ -109,7 +109,7 @@ The app then shows under **Settings → API keys → Connected agents**. An app 
 
 ## Take access back
 
-**Revoke** the key or the connected app on the same page. It stops with its next request. Posts it had scheduled stop too, even approved ones: those under a [standing approval](/agents/standing-approvals) go back to draft, the others show under **Needs action** as blocked at their time. Schedule them yourself if they should still go out.
+**Revoke** the key or the connected app on the same page. It stops with its next request. Posts it had scheduled stop too, even approved ones: those under a [standing approval](/agents/standing-approvals) go back to draft, the others show under **Needs action** as blocked at their time. If they should still go out, approve and schedule them yourself.
 
 ## Next
 

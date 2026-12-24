@@ -1027,6 +1027,9 @@ export interface Sessions {
 
 export interface ShortLinks {
   attempts: Generated<number>;
+  clicks: Int8 | null;
+  clicks_due_at: Timestamp | null;
+  clicks_read_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   destination_id: string;
   error_code: string | null;
