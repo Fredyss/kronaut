@@ -110,6 +110,7 @@ describe('consent at the claim', () => {
       trx
         .selectFrom('audit_events')
         .select(['action', 'actor_kind', 'surface', 'approval_request_id', 'args_summary'])
+        .select(['decision', 'policy_version'])
         .where('resource_id', '=', seeded.destinationId)
         .execute(),
     );
@@ -120,6 +121,8 @@ describe('consent at the claim', () => {
         surface: 'worker',
         approval_request_id: null,
         args_summary: { approval_source: 'exempt' },
+        decision: null,
+        policy_version: null,
       },
     ]);
   });

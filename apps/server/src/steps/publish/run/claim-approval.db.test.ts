@@ -60,7 +60,7 @@ function trail(seeded: Seeded) {
       .selectFrom('audit_events')
       .select(['action', 'actor_kind', 'actor_id', 'surface', 'error_code'])
       .select(['post_id', 'post_version', 'social_account_ids'])
-      .select(['approval_request_id', 'args_summary'])
+      .select(['approval_request_id', 'args_summary', 'decision', 'policy_version'])
       .where('resource_id', '=', seeded.destinationId)
       .execute(),
   );
@@ -199,6 +199,8 @@ describe('scheduling permission at the claim', () => {
         post_version: 1,
         social_account_ids: [social_account_id],
         approval_request_id,
+        decision: null,
+        policy_version: null,
         args_summary: { approval_source: 'request' },
       },
     ]);

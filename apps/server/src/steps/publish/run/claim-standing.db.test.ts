@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ConsentTestSettings } from '../../../policy/approval-policy/consent/testing.ts';
 import {
   breakSnapshot,
   CLI,
@@ -315,6 +316,7 @@ function written(cover: Covered) {
     audits: await trx
       .selectFrom('audit_events')
       .select(['action', 'actor_kind', 'surface', 'error_code', 'args_summary'])
+      .select(['decision', 'policy_version'])
       .where('resource_id', '=', id)
       .where('action', 'in', ENDED)
       .execute(),
@@ -365,12 +367,30 @@ describe('what the claim writes when the cover ends', () => {
           surface: 'worker',
           error_code: 'approval_voided',
           args_summary: { approval_source: 'standing', standing_approval_id: cover.standingId },
+          decision: null,
+          policy_version: null,
         },
       ],
       events: [],
       items: 0,
       notices: [`standing_voided:${cover.seeded.destinationId}:${version}`],
     });
+  });
+
+  it('names the standing approval when the consent is what is missing', async () => {
+    const cover = await covered();
+    fake.requireConsent(ConsentTestSettings);
+    try {
+      await publish(cover.seeded);
+    } finally {
+      fake.requireConsent(undefined);
+    }
+    expect((await written(cover)).audits).toMatchObject([
+      {
+        action: 'destination.approval_voided',
+        args_summary: { approval_source: 'standing', standing_approval_id: cover.standingId },
+      },
+    ]);
   });
 
   it('audits a blocked destination as the worker and sends its event, items kept', async () => {
@@ -388,6 +408,8 @@ describe('what the claim writes when the cover ends', () => {
           surface: 'worker',
           error_code: 'policy_denied',
           args_summary: { approval_source: 'standing', standing_approval_id: cover.standingId },
+          decision: null,
+          policy_version: null,
         },
       ],
       events: ['destination.blocked'],

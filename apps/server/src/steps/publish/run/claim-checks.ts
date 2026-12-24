@@ -170,12 +170,11 @@ async function voidApproval(scope: ClaimScope): Promise<ClaimResult> {
   const { trx, ref, dest } = scope;
   const change = { state: 'draft', reason: 'approval_voided' } as const;
   await transition(trx, ref, { ...change, set: APPROVAL_UNBOUND });
-  await auditTransition(
-    trx,
-    ref,
-    { ...change, lost: { requestId: dest.approval_request_id } },
-    null,
-  );
+  const lost =
+    dest.standing_approval_id === null
+      ? { requestId: dest.approval_request_id }
+      : { standingId: dest.standing_approval_id };
+  await auditTransition(trx, ref, { ...change, lost }, null);
   return { kind: 'settled', state: change.state };
 }
 

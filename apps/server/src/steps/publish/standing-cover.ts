@@ -70,7 +70,9 @@ async function recordEnd(
     errorCode: change.reason,
     correlationId: cause.correlationId,
     args: { approval_source: 'standing', standing_approval_id: standingId },
-    policy: await postPolicy(trx, ref.workspaceId, ref.postId),
+    ...(cause.actor.actor_kind === 'system'
+      ? {}
+      : { policy: await postPolicy(trx, ref.workspaceId, ref.postId) }),
   });
   if (change.state === 'blocked') await announceTransition(trx, ref, change, null);
 }
