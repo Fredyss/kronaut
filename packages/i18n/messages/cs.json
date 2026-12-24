@@ -10,6 +10,8 @@
   "login_submitting": "Přihlašujeme vás…",
   "login_session_expired": "Platnost přihlášení vypršela. Přihlaste se znovu.",
   "login_password_set": "Heslo je nastavené. Teď se s ním můžete přihlásit.",
+  "factor_bar_text": "Přidejte si druhý krok přihlášení",
+  "factor_bar_hide": "Skrýt na týden",
   "login_code_title": "Zadejte kód",
   "login_code_label": "Kód z ověřovací aplikace",
   "login_code_recovery_label": "Záložní kód",

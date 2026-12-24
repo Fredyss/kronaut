@@ -955,7 +955,7 @@
     },
     "/v1/auth/password": {
       "post": {
-        "description": "Signs every session of the person out. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.",
+        "description": "Signs every session of the person out. The first password of a new account also opens a session, and `setup` is true: for 15 minutes that session may set up an authenticator app. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.",
         "operationId": "auth.password_reset",
         "requestBody": {
           "content": {
@@ -982,7 +982,23 @@
           "required": true
         },
         "responses": {
-          "204": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "setup": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "setup"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "OK"
           },
           "default": {
@@ -1146,6 +1162,406 @@
         ]
       }
     },
+    "/v1/auth/recovery-codes": {
+      "post": {
+        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
+        "operationId": "auth.recovery_codes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "code": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "password": {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password",
+                  "code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "recoveryCodes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "recoveryCodes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Make new recovery codes",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": "self",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/auth/setup-link": {
+      "post": {
+        "description": "Sends a one-time link, good for 15 minutes, to the account's own address, at most once a minute (429 with `Retry-After`). `mailed` is false when no email could be sent: then the operator can print a link. 409 on an account that has a second factor. This session gets no right to set one up.",
+        "operationId": "auth.setup_link",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "mailed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "mailed"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Email me a link to set up a second factor",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": "self",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/auth/setup-link/open": {
+      "post": {
+        "description": "Opens a session that may set up an authenticator app for 15 minutes. The link works once. 400 when it is used, expired, or older than a password or second factor change; 422 at `body.password` with `incorrect` for a wrong password, which counts like one at sign-in (429 with `Retry-After`).",
+        "operationId": "auth.setup_link_open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "token": {
+                    "maxLength": 512,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [],
+        "summary": "Open a setup link with the password",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": null,
+        "x-kronaut-auth": [
+          "public"
+        ]
+      }
+    },
+    "/v1/auth/totp/confirm": {
+      "post": {
+        "description": "Takes `setup` from `POST /v1/auth/totp/start` and the code that the new app shows. Answers ten new recovery codes, which no later call shows again. Every other session of the user is signed out. 422 at `body.code`: `incorrect` for a wrong code, which can be tried again, or `setup_expired` when the setup has to start again.",
+        "operationId": "auth.totp_confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "code": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "setup": {
+                    "maxLength": 544,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "setup",
+                  "code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "recoveryCodes": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "recoveryCodes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Finish setting up an authenticator app",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": "self",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/auth/totp/remove": {
+      "post": {
+        "description": "Removes the app and the recovery codes, and signs every other session of the user out. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.",
+        "operationId": "auth.totp_remove",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "code": {
+                    "maxLength": 64,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "password": {
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password",
+                  "code"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Remove my authenticator app",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": "self",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/auth/totp/start": {
+      "post": {
+        "description": "Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.",
+        "operationId": "auth.totp_start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "code": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "password": {
+                    "maxLength": 1024,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "secret": {
+                      "type": "string"
+                    },
+                    "setup": {
+                      "type": "string"
+                    },
+                    "uri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "secret",
+                    "uri",
+                    "setup"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Start setting up an authenticator app",
+        "tags": [
+          "auth"
+        ],
+        "x-kronaut-action": "self",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
     "/v1/me": {
       "get": {
         "operationId": "auth.me",
@@ -1165,6 +1581,26 @@
                     "secondFactor": {
                       "additionalProperties": false,
                       "properties": {
+                        "needed": {
+                          "type": "boolean"
+                        },
+                        "recoveryCodesLeft": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "setupUntil": {
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "totp": {
                           "enum": [
                             "on",
@@ -1175,7 +1611,10 @@
                         }
                       },
                       "required": [
-                        "totp"
+                        "totp",
+                        "recoveryCodesLeft",
+                        "needed",
+                        "setupUntil"
                       ],
                       "type": "object"
                     },

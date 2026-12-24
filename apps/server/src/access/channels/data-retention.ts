@@ -1,7 +1,8 @@
 import type { Actor, Database, DB, TenantDb } from '@kronaut/db';
 import { type ExpressionBuilder, sql } from 'kysely';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
-import { auditSystem, deleteCredentials, wipeProfile } from './disconnect.ts';
+import { auditChannel } from './audit/system-audit.ts';
+import { deleteCredentials, wipeProfile } from './disconnect.ts';
 import { GRANT_REVOKED } from './revoke.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
@@ -144,7 +145,7 @@ async function purgeAccount(trx: TenantDb, purge: DataPurge, accountId: string):
     .where('workspace_id', '=', workspaceId)
     .where('destination_id', 'in', destinations)
     .execute();
-  await auditSystem(trx, {
+  await auditChannel(trx, {
     workspaceId,
     accountId,
     action: 'channel.data_purged',

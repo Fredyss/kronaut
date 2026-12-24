@@ -28,7 +28,8 @@
     "@tiptap/react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "temporal-polyfill": "catalog:"
+    "temporal-polyfill": "catalog:",
+    "uqr": "catalog:"
   },
   "devDependencies": {
     "@inlang/paraglide-js": "catalog:",
