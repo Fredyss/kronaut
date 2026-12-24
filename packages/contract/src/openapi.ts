@@ -92,14 +92,16 @@ function openApiPath(path: string): string {
 
 function parameters(route: Route): readonly OpenApiParameter[] {
   const out: OpenApiParameter[] = [];
+  const params: Readonly<Record<string, z.ZodType>> = route.params?.shape ?? {};
   for (const name of pathParamNames(route.path)) {
-    const schema: z.ZodType | undefined = route.params?.shape[name];
+    const schema = params[name];
     if (schema === undefined) {
       throw new TypeError(`toOpenApi(${route.id}): path param ":${name}" has no params schema`);
     }
     out.push({ name, in: 'path', required: true, schema: jsonSchema(route.id, schema, 'input') });
   }
-  for (const [name, schema] of Object.entries(route.query?.shape ?? {})) {
+  const query: Readonly<Record<string, z.ZodType>> = route.query?.shape ?? {};
+  for (const [name, schema] of Object.entries(query)) {
     out.push({
       name,
       in: 'query',

@@ -12,19 +12,21 @@ import { scopeCapabilities } from '../_kit/meta-scopes.ts';
 import { callbackCode } from '../_kit/oauth-callback.ts';
 import { appSecret } from '../_kit/oauth-token.ts';
 import { postAnalytics } from './analytics.ts';
-import type { FacebookSettings } from './manifest.ts';
+import {
+  ENGAGEMENT_SCOPE,
+  FACEBOOK_SCOPES,
+  type FacebookSettings,
+  INSIGHTS_SCOPE,
+} from './manifest.ts';
 import {
   AUTHORIZE_URL,
   appScopedUserId,
-  ENGAGEMENT_SCOPE,
   exchangeCode,
-  INSIGHTS_SCOPE,
   inspectPageToken,
   listPages,
   longLivedUserToken,
   type MetaApp,
   type Page,
-  SCOPES,
 } from './oauth.ts';
 import { publishPost } from './publish.ts';
 import { pollReel } from './reel.ts';
@@ -98,7 +100,7 @@ export const facebookRuntime: ProviderRuntime<FacebookCredentials, FacebookSetti
     url.searchParams.set('redirect_uri', input.redirectUri);
     url.searchParams.set('state', input.state);
     url.searchParams.set('response_type', 'code');
-    url.searchParams.set('scope', SCOPES.join(','));
+    url.searchParams.set('scope', FACEBOOK_SCOPES.join(','));
     url.searchParams.set('auth_type', 'rerequest');
     return { authorizationUrl: url.toString(), pending: {} };
   },

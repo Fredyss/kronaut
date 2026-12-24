@@ -5,7 +5,8 @@ import { EgressError, type EgressResponse, type HttpClient } from '@kronaut/egre
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { channelExpiringEvent, writeWebhookEvent } from '../events.ts';
+import { channelExpiringEvent } from '../channel-events.ts';
+import { writeWebhookEvent } from '../events.ts';
 import { callHooks, type HookFixture, SYSTEM, startHooks, stopHooks } from '../testing.ts';
 import { claimDelivery } from './claim.ts';
 import { type DeliveryDeps, deliverWebhooks } from './deliver.ts';

@@ -16,7 +16,7 @@ import {
 import type { Task } from 'graphile-worker';
 import type { Logger } from 'pino';
 import * as z from 'zod';
-import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { removeIfUnreferenced } from '../key-lock.ts';
 import type { Staging } from '../staging.ts';
 import {

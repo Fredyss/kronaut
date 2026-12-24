@@ -4,7 +4,7 @@ import type { MediaStore } from '@kronaut/media';
 import type { Task } from 'graphile-worker';
 import type { Logger } from 'pino';
 import * as z from 'zod';
-import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { ingestImage, prepareImage } from '../ingest.ts';
 import { workerRecorder } from '../media-audit.ts';
 import { internalId } from '../routes.ts';

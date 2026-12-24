@@ -5,8 +5,8 @@ import { auditBrokenApp, auditChannel } from '../../access/channels/audit/system
 import {
   channelNeedsReauthEvent,
   providerAppMisconfiguredEvent,
-  writeWebhookEvent,
-} from '../../identity/webhooks/events.ts';
+} from '../../identity/webhooks/channel-events.ts';
+import { writeWebhookEvent } from '../../identity/webhooks/events.ts';
 import { notifyFor } from '../../records/notifications/write.ts';
 import type { AccountIncident } from './plan.ts';
 

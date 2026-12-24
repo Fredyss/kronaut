@@ -9,20 +9,14 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from '../events.ts';
 import { isInstanceAdmin } from '../instance-admins.ts';
 import { readUser } from '../profile.ts';
-import {
-  actorOf,
-  lockForSession,
-  oneProofAtATime,
-  type Proof,
-  type Refusal,
-  refuseProof,
-} from '../reauth.ts';
+import { oneProofAtATime, type Proof } from '../proof.ts';
+import { actorOf, lockForSession, type Refusal, refuseProof } from '../reauth.ts';
+import { revokeOtherSessions } from '../revoke-sessions.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from '../routes.ts';
-import { revokeOtherSessions } from '../session.ts';
 import { readUserWorkspaces } from '../store.ts';
 import { CODE_MAX_LENGTH } from './codes.ts';
 import { deleteFactor, endSetupRight, replaceRecoveryCodes } from './factor-store.ts';

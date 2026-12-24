@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { errorOf, loginAs, PASSWORD, provisionTestWorkspace } from '../../../base/http/testing.ts';
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
-import { oneProofAtATime } from '../reauth.ts';
+import { oneProofAtATime } from '../proof.ts';
 import {
   begin,
   codeFor,

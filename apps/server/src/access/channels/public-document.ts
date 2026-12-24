@@ -2,8 +2,8 @@ import { defineRoute } from '@kronaut/contract';
 import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { bindRoute } from '../../base/http/request.ts';
-import { selectAppId } from './connect.ts';
 import { type ChannelRouteDeps, loadApp, oauthEntry, PROVIDER_ID, SYSTEM } from './deps.ts';
+import { selectAppId } from './pending/pending-connect.ts';
 
 const DOCUMENT_CACHE = 'public, max-age=300';
 

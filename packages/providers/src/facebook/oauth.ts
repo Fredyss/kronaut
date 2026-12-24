@@ -3,12 +3,9 @@ import type { BaseContext } from '@kronaut/core';
 import * as z from 'zod';
 import { permanent } from '../_kit/failure.ts';
 import { graphGet } from '../_kit/meta-graph.ts';
-import { FACEBOOK_SCOPES } from './manifest.ts';
 
 export const GRAPH_VERSION = 'v26.0';
 export const AUTHORIZE_URL = `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`;
-export { ENGAGEMENT_SCOPE, INSIGHTS_SCOPE } from './manifest.ts';
-export const SCOPES = FACEBOOK_SCOPES;
 const GRAPH_HOST = 'graph.facebook.com';
 const PAGE_FIELDS = 'id,name,access_token,tasks,link,username';
 const PAGE_LIMIT = '100';

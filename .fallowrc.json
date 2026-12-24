@@ -3,6 +3,7 @@
   "entry": [
     "site/index.html",
     "apps/docs/src/build.ts",
+    "apps/docs/src/client/docs.ts",
     "apps/docs/assets/*.{css,js}",
     "packages/sdk/openapi-ts.config.ts",
     "tools/git-hooks/pre-push.ts",

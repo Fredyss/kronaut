@@ -1,6 +1,6 @@
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { Logger } from 'pino';
-import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { workerRecorder } from '../media-audit.ts';
 import { internalId } from '../routes.ts';
 import type { Staging } from '../staging.ts';

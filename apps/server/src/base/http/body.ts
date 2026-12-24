@@ -13,8 +13,10 @@ export async function readBody(request: Request, limit: number): Promise<Uint8Ar
   const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
+    const read: { readonly done: boolean; readonly value?: unknown } = await reader.read();
+    if (read.done) break;
+    const { value } = read;
+    if (!(value instanceof Uint8Array)) throw new TypeError('the request body is not bytes');
     total += value.byteLength;
     if (total > limit) {
       await reader.cancel();

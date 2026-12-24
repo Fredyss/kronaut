@@ -6,7 +6,7 @@ import { createDispatch } from './base/broker/dispatch.ts';
 import { listenOnSocket } from './base/broker/listener.ts';
 import { startWatchdog } from './base/broker/watchdog.ts';
 import type { BrokerConfig } from './base/config/broker-config.ts';
-import { ConfigError, type Env } from './base/config/config.ts';
+import { ConfigError, type Env } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
 
 export interface BrokerOptions {

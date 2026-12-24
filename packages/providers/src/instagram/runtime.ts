@@ -7,22 +7,19 @@ import {
 import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { permanent } from '../_kit/failure.ts';
+import { graphGet, longLivedToken } from '../_kit/meta-graph.ts';
 import { scopeCapabilities } from '../_kit/meta-scopes.ts';
 import { accountMetrics, mediaAnalytics } from './analytics.ts';
-import type { InstagramSettings } from './manifest.ts';
+import { INSTAGRAM_INSIGHTS_SCOPE, INSTAGRAM_SCOPES, type InstagramSettings } from './manifest.ts';
 import {
   AUTHORIZE_URL,
   COMMENTS_SCOPE,
   exchangeCode,
   GRAPH_VERSION,
-  graphGet,
   graphUrl,
-  INSIGHTS_SCOPE,
-  longLivedToken,
   PROFILE_FIELDS,
   PUBLISH_SCOPE,
   profile,
-  SCOPES,
 } from './oauth.ts';
 import { publishMedia, verifyMedia } from './publish.ts';
 
@@ -69,7 +66,7 @@ export const instagramRuntime: ProviderRuntime<InstagramCredentials, InstagramSe
     url.searchParams.set('client_id', input.app.clientId);
     url.searchParams.set('redirect_uri', input.redirectUri);
     url.searchParams.set('response_type', 'code');
-    url.searchParams.set('scope', SCOPES.join(','));
+    url.searchParams.set('scope', INSTAGRAM_SCOPES.join(','));
     url.searchParams.set('state', input.state);
     url.searchParams.set('force_reauth', 'true');
     return { authorizationUrl: url.toString(), pending: {} };
@@ -127,7 +124,7 @@ export const instagramRuntime: ProviderRuntime<InstagramCredentials, InstagramSe
         profileUrl: `https://www.instagram.com/${encodeURIComponent(me.username)}/`,
         capabilities: scopeCapabilities(exchanged.permissions, {
           comments: COMMENTS_SCOPE,
-          insights: INSIGHTS_SCOPE,
+          insights: INSTAGRAM_INSIGHTS_SCOPE,
         }),
       },
     ];

@@ -4,7 +4,6 @@ import * as z from 'zod';
 import { HttpError } from '../../base/http/errors.ts';
 import { bindRoute, type RequestContext } from '../../base/http/request.ts';
 import type { ProviderEntry } from '../../base/providers/providers.ts';
-import { newState, sealPending, sha256Hex, stateKey, storePending } from './connect.ts';
 import {
   type ChannelRouteDeps,
   loadApp,
@@ -15,6 +14,13 @@ import {
 } from './deps.ts';
 import { instanceAppId } from './instance-apps.ts';
 import { normalizeInstanceHost } from './instance-host.ts';
+import {
+  newState,
+  sealPending,
+  sha256Hex,
+  stateKey,
+  storePending,
+} from './pending/pending-connect.ts';
 import { connectAppId } from './workspace-apps/store.ts';
 
 const LOGIN_HINT_MAX = 253;

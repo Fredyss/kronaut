@@ -45,7 +45,7 @@ export function toEgressResponse(raw: RawResponse): EgressResponse {
     redirected: raw.redirected,
     bytes: read,
     text: async () => new TextDecoder().decode(await read()),
-    json: async () => JSON.parse(new TextDecoder().decode(await read())),
+    json: async (): Promise<unknown> => JSON.parse(new TextDecoder().decode(await read())),
     chunks: claim,
     discard: raw.discard,
   };

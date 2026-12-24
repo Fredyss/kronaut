@@ -5,9 +5,7 @@ import { m as settingsText } from '../../../i18n/settings.ts';
 import {
   bodyOf,
   draftFrom,
-  isSavable,
   type LogoPlace,
-  problemsOf,
   type StyleBody,
   type StyleDraft,
   sameContent,
@@ -17,6 +15,7 @@ import { LeavePrompt } from './leave-prompt.tsx';
 import { LogoFields, useLogoUpload } from './logo-fields.tsx';
 import { ColourFields, FontFields, LayoutFields } from './look-fields.tsx';
 import { colourName } from './names.ts';
+import { isSavable, problemsOf } from './problems.ts';
 import { StylePreview } from './style-preview.tsx';
 import { BACKGROUNDS, type BrandStyle, type Catalogue, type Logo } from './styles.ts';
 import { ToneFields } from './tone-fields.tsx';

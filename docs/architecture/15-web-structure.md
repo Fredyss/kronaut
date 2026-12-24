@@ -64,13 +64,13 @@ const systemSettingsRoute = createRoute({
 export { SystemSettingsPage } from '../../lists/system/settings-page.tsx';
 ```
 
-The route file stays because Vite names a lazy chunk after the module it loads, and [`.size-limit.js`](../../apps/web/.size-limit.js) budgets each route by that name. When a feature also loads a page lazily, as `post-actions` and `post-page` load the composer, the route's chunk becomes a small facade and the page gets a chunk of its own, named after its file. Each budget names its chunks exactly, so the composer entry lists both `compose` and `compose-page`; a new page chunk like that needs adding to its entry, or it counts as shared lazy.
+The route file stays because Vite names a lazy chunk after the module it loads, and [`.size-limit.ts`](../../apps/web/.size-limit.ts) budgets each route by that name. When a feature also loads a page lazily, as `post-actions` and `post-page` load the composer, the route's chunk becomes a small facade and the page gets a chunk of its own, named after its file. Each budget names its chunks exactly, so the composer entry lists both `compose` and `compose-page`; a new page chunk like that needs adding to its entry, or it counts as shared lazy.
 
 A page reads its own search and params with `getRouteApi`, as before.
 
 ## Where new code goes
 
-- **A new page:** a `<name>-page.tsx` in the feature it's about, a route file that re-exports it (in `routes/settings/` for a settings page), the route in `app.tsx` (a settings page in `settings-routes.tsx`), and a budget in `.size-limit.js`.
+- **A new page:** a `<name>-page.tsx` in the feature it's about, a route file that re-exports it (in `routes/settings/` for a settings page), the route in `app.tsx` (a settings page in `settings-routes.tsx`), and a budget in `.size-limit.ts`.
 - **A page that puts features from different tiers on one screen:** a `<name>-page` folder in `pages/`, tier 1, like `post-page` and `channels-page`.
 - **A settings page:** in the feature it configures (`content/tags/settings-page.tsx`, `views/approvals/settings-page.tsx`). Account-wide pages stay in `settings`.
 - **A rule or query that several features read about posts:** `posts`. Only `destinations.ts`, `permissions.ts`, `queries.ts`, `refusal.ts`, `reschedule.ts` and `summary.ts` there join the shell's `data` chunk ([`vite.config.ts`](../../apps/web/vite.config.ts)), so a new file stays lazy unless you add it.

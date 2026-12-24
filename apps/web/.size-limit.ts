@@ -1,18 +1,20 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
+type Budget = readonly [chunks: string | readonly string[], limit: string];
+
 const ASSETS = 'dist/web/assets';
 const HASHED = /^-[\w-]{8}\.js$/;
 
 // Only what index.html loads is the shell; chunks shared by lazy routes arrive later and are budgeted apart.
 // The preloaded English catalog is budgeted with the other catalogs.
-function shellChunks() {
+function shellChunks(): string[] {
   const html = readFileSync('dist/web/index.html', 'utf8');
   return [...new Set(html.match(/assets\/[^"']+\.js/g) ?? [])]
     .filter((path) => !path.startsWith('assets/en-'))
     .map((path) => `dist/web/${path}`);
 }
 
-const ROUTE_CATALOGS = [
+const CATALOG_LIMITS = [
   ['compose', '8 KB'],
   ['calendar', '8 KB'],
   ['media', '8 KB'],
@@ -24,14 +26,16 @@ const ROUTE_CATALOGS = [
   ['review', '8 KB'],
   ['post', '8 KB'],
   ['channels', '8 KB'],
-].flatMap(([group, limit]) =>
-  ['en', 'sk', 'cs'].map((locale) => [
+] as const;
+
+const ROUTE_CATALOGS = CATALOG_LIMITS.flatMap(([group, limit]) =>
+  ['en', 'sk', 'cs'].map((locale): [string, Budget] => [
     `${group}-${locale} messages JS`,
     [`messages-${group}-${locale}`, limit],
   ]),
 );
 
-const LAZY = {
+const LAZY: Readonly<Record<string, Budget>> = {
   'en messages JS': ['en', '12 KB'],
   'sk messages JS': ['sk', '14 KB'],
   'cs messages JS': ['cs', '14 KB'],
@@ -93,18 +97,18 @@ const LAZY = {
   ...Object.fromEntries(ROUTE_CATALOGS),
 };
 
-const PENDING = new Set();
+const PENDING = new Set<string>();
 
 const ASSET_FILES = readdirSync(ASSETS).filter((file) => file.endsWith('.js'));
 
 // A glob like post-*.js would also catch post-media-*.js, so match the chunk name exactly.
-function namedChunks(names) {
+function namedChunks(names: string | readonly string[]): string[] {
   return ASSET_FILES.filter((file) =>
     [names].flat().some((name) => file.startsWith(name) && HASHED.test(file.slice(name.length))),
   ).map((file) => `${ASSETS}/${file}`);
 }
 
-function sharedLazyChunks(shell) {
+function sharedLazyChunks(shell: readonly string[]): string[] {
   const named = Object.values(LAZY).flatMap(([names]) => namedChunks(names));
   return ASSET_FILES.map((file) => `${ASSETS}/${file}`).filter(
     (path) => !shell.includes(path) && !named.includes(path),

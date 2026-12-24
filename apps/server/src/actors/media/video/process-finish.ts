@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import type { MediaStore } from '@kronaut/media';
 import { sql } from 'kysely';
-import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { lockStorageKeys } from '../key-lock.ts';
 import {
   lastMarkedBy,

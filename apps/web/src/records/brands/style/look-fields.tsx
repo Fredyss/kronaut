@@ -1,8 +1,9 @@
 import { CheckField, Input, Label, Select, SettingsCard, SettingsRow } from '@kronaut/ui';
 import { useId } from 'react';
 import { m as settingsText } from '../../../i18n/settings.ts';
-import type { StyleDraft, StyleProblems } from './draft.ts';
+import type { StyleDraft } from './draft.ts';
 import { colourName, layoutName } from './names.ts';
+import type { StyleProblems } from './problems.ts';
 import { BACKGROUNDS, type Background, type Catalogue } from './styles.ts';
 
 interface ColourFieldProps {

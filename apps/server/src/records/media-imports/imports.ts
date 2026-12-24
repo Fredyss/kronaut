@@ -1,7 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { HttpError } from '../../base/http/errors.ts';
-import { enqueueMediaImport } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueMediaImport } from '../../infrastructure/jobs/media-jobs.ts';
 import { takeWindowQuota } from '../../infrastructure/quota/window-quota.ts';
 
 export const MEDIA_IMPORTS_PER_HOUR = 500;

@@ -3,7 +3,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import type { Temporal } from 'temporal-polyfill';
 import { type PrintedLink, printSetupLink } from '../../identity/auth/second-factor/setup-link.ts';
-import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { CommandError } from './errors.ts';
 import { findAccount } from './users.ts';
 

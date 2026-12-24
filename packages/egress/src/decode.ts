@@ -58,10 +58,10 @@ export async function* decodeChunks(
     (previous, create) => pipeline(previous, create(), noop),
     Readable.from(guarded),
   );
+  const decoded: AsyncIterable<Uint8Array> = output;
   try {
     let total = 0;
-    for await (const chunk of output) {
-      const bytes: Uint8Array = chunk;
+    for await (const bytes of decoded) {
       total += bytes.byteLength;
       if (total > limit) {
         throw new EgressError('response_too_large', 'response exceeds the size limit');

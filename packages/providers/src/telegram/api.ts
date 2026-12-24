@@ -82,7 +82,7 @@ function telegramError(
 
 function encode({ params, files }: BotCall): MultipartBody | { type: string; body: string } {
   if (files === undefined) return { type: 'application/json', body: JSON.stringify(params) };
-  const fields = Object.entries(params).map(([name, value]) => [
+  const fields = Object.entries(params).map(([name, value]): [string, string] => [
     name,
     typeof value === 'string' ? value : JSON.stringify(value),
   ]);

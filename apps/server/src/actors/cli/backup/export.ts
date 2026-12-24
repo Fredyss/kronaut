@@ -13,7 +13,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import tar from 'tar-stream';
 import type { Temporal } from 'temporal-polyfill';
-import { ConfigError } from '../../../base/config/config.ts';
+import { ConfigError } from '../../../base/config/env.ts';
 import { CommandError } from '../errors.ts';
 import {
   ARCHIVE_FORMAT,

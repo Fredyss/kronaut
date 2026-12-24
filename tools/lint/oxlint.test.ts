@@ -29,9 +29,16 @@ export function label(kind: Kind): number {
   'await-thenable': `export async function count(): Promise<number> {
   return await 1;
 }`,
+  'no-unsafe-assignment': `export const data = JSON.parse('{}');`,
+  'no-unsafe-member-access': `export const name: unknown = JSON.parse('{}').name;`,
+  'no-unsafe-call': `export const called: unknown = JSON.parse('{}')();`,
+  'no-unsafe-return': `export function read(): string {
+  return JSON.parse('"a"');
+}`,
+  'no-unsafe-argument': `export const length = encodeURIComponent(JSON.parse('"a"'));`,
 };
 
-function lint(code: string, files: Record<string, string> = {}): string {
+function lint(code: string, files: Record<string, string> = {}, name = 'case.ts'): string {
   const dir = mkdtempSync(join(tmpdir(), 'kronaut-oxlint-'));
   mkdirSync(join(dir, 'src'));
   copyFileSync(join(ROOT, '.oxlintrc.json'), join(dir, '.oxlintrc.json'));
@@ -40,7 +47,7 @@ function lint(code: string, files: Record<string, string> = {}): string {
     join(dir, 'tsconfig.json'),
     JSON.stringify({ compilerOptions: { strict: true, module: 'nodenext', target: 'es2024' } }),
   );
-  writeFileSync(join(dir, 'src', 'case.ts'), code);
+  writeFileSync(join(dir, 'src', name), code);
   const result = spawnSync(OXLINT, FLAGS, { cwd: dir, encoding: 'utf8' });
   return `${result.status}\n${result.stdout}${result.stderr}`;
 }
@@ -62,6 +69,10 @@ export function label(kind: Kind): number {
   }
 }`;
   expect(lint(code).startsWith('0\n')).toBe(true);
+});
+
+it('lets a test read untyped data', () => {
+  expect(lint(CASES['no-unsafe-assignment'], {}, 'case.test.ts').startsWith('0\n')).toBe(true);
 });
 
 it.each([

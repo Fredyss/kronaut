@@ -34,7 +34,7 @@ function serializeArray(value: readonly unknown[], ancestors: Set<object>): stri
 }
 
 function serializeObject(value: object, ancestors: Set<object>): string {
-  const proto = Object.getPrototypeOf(value);
+  const proto: unknown = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) {
     throw new TypeError('canonicalJson: object has a non-plain prototype');
   }

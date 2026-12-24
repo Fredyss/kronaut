@@ -1,7 +1,7 @@
 import { findLinks } from '@kronaut/compose';
 import type { PostTypeSpec } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import type { DestinationJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { DestinationJob } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { readResolved } from '../../../records/frozen-content/read.ts';
 import {
   publishItems,

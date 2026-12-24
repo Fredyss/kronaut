@@ -15,7 +15,8 @@ import {
   stopPosts,
 } from '../../flow/posts/testing.ts';
 import { reauthenticatedHoursAgo } from '../../steps/approvals/testing.ts';
-import { oneProofAtATime, REAUTH_MAX_FAILURES } from './reauth.ts';
+import { oneProofAtATime } from './proof.ts';
+import { REAUTH_MAX_FAILURES } from './reauth.ts';
 import { SESSION_COOKIE } from './session.ts';
 
 const WRONG = 'not the right password';
