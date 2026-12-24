@@ -33,12 +33,12 @@ export interface SecurityNoticeDeps {
   readonly logger: Logger;
 }
 
-interface Recipient {
+export interface Recipient {
   readonly email: string;
   readonly locale: string;
 }
 
-function catalogFor(locale: string): Catalog {
+export function catalogFor(locale: string): Catalog {
   return Object.hasOwn(CATALOGS, locale) ? CATALOGS[locale as keyof typeof CATALOGS] : en;
 }
 
@@ -70,6 +70,38 @@ const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>>
       messages.codes_off_notice_body({}),
       messages.codes_off_notice_expected({}),
       messages.codes_off_notice_unexpected({}),
+    ],
+  }),
+  second_factor_added: (messages) => ({
+    subject: messages.factor_added_notice_subject({}),
+    paragraphs: [
+      messages.factor_added_notice_body({}),
+      messages.factor_added_notice_expected({}),
+      messages.factor_added_notice_unexpected({}),
+    ],
+  }),
+  second_factor_replaced: (messages) => ({
+    subject: messages.factor_replaced_notice_subject({}),
+    paragraphs: [
+      messages.factor_replaced_notice_body({}),
+      messages.factor_replaced_notice_expected({}),
+      messages.factor_replaced_notice_unexpected({}),
+    ],
+  }),
+  second_factor_removed: (messages) => ({
+    subject: messages.factor_removed_notice_subject({}),
+    paragraphs: [
+      messages.factor_removed_notice_body({}),
+      messages.factor_removed_notice_expected({}),
+      messages.factor_removed_notice_unexpected({}),
+    ],
+  }),
+  recovery_codes_renewed: (messages) => ({
+    subject: messages.codes_renewed_notice_subject({}),
+    paragraphs: [
+      messages.codes_renewed_notice_body({}),
+      messages.codes_renewed_notice_expected({}),
+      messages.codes_renewed_notice_unexpected({}),
     ],
   }),
   second_factor_cleared: (messages) => ({

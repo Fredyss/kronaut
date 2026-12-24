@@ -10,6 +10,8 @@
   "login_submitting": "Prihlasujeme vás…",
   "login_session_expired": "Platnosť prihlásenia vypršala. Prihláste sa znova.",
   "login_password_set": "Heslo je nastavené. Teraz sa ním môžete prihlásiť.",
+  "factor_bar_text": "Pridajte si druhý krok prihlásenia",
+  "factor_bar_hide": "Skryť na týždeň",
   "login_code_title": "Zadajte kód",
   "login_code_label": "Kód z overovacej aplikácie",
   "login_code_recovery_label": "Záložný kód",

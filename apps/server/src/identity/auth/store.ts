@@ -32,15 +32,6 @@ export async function readUserWorkspaces(trx: TenantDb, userId: string) {
   return result.rows;
 }
 
-export function readPasswordHash(trx: TenantDb, userId: string) {
-  return trx
-    .selectFrom('users')
-    .select('password_hash')
-    .where('id', '=', userId)
-    .where('erased_at', 'is', null)
-    .executeTakeFirst();
-}
-
 export async function replacePasswordHash(
   trx: TenantDb,
   userId: string,

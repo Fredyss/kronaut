@@ -48,6 +48,7 @@ beforeAll(async () => {
     authenticate,
     guardSession,
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    mailer: null,
   };
   app = createHttpApp(httpDeps, [...authRoutes(httpDeps), ...signInRoutes(httpDeps)]);
 });
@@ -119,7 +120,7 @@ describe('owner CLI', () => {
     expect(events).toEqual([{ detail: { workspace_id: created.workspaceId } }]);
 
     const token = tokenOf(created.link);
-    expect((await setPassword(token, PASSWORD)).status).toBe(204);
+    expect((await setPassword(token, PASSWORD)).status).toBe(200);
     expect((await login('owner@example.test', PASSWORD)).status).toBe(200);
     await expect(
       createOwner(deps, {
@@ -138,16 +139,16 @@ describe('owner CLI', () => {
       workspace: 'Reset space',
       timezone: 'Europe/Prague',
     });
-    expect((await setPassword(tokenOf(created.link), PASSWORD)).status).toBe(204);
+    expect((await setPassword(tokenOf(created.link), PASSWORD)).status).toBe(200);
     expect((await login('reset@example.test', PASSWORD)).status).toBe(200);
     const sessions = sql<{ n: number }>`
       select count(*)::int as n from sessions where user_id = ${created.userId}`;
-    expect(await ownerRows(sessions)).toEqual([{ n: 1 }]);
+    expect(await ownerRows(sessions)).toEqual([{ n: 2 }]);
 
     const issued = await resetPassword(deps, ' RESET@example.test ');
     expect(await ownerRows(sessions)).toEqual([{ n: 0 }]);
     const token = tokenOf(issued.link);
-    expect((await setPassword(token, 'a brand new password')).status).toBe(204);
+    expect((await setPassword(token, 'a brand new password')).status).toBe(200);
     expect((await login('reset@example.test', PASSWORD)).status).toBe(401);
     expect((await login('reset@example.test', 'a brand new password')).status).toBe(200);
     await expect(resetPassword(deps, 'nobody@example.test')).rejects.toThrow(
@@ -198,7 +199,7 @@ describe('owner CLI', () => {
     });
     const reset = await resetPassword(deps, 'quiet@example.test');
     const issuedTokens = [tokenOf(created.link), tokenOf(reset.link)];
-    expect((await setPassword(tokenOf(reset.link), PASSWORD)).status).toBe(204);
+    expect((await setPassword(tokenOf(reset.link), PASSWORD)).status).toBe(200);
     expect(logLines.length).toBeGreaterThan(0);
     const events = await ownerRows(
       sql<{ kind: string; detail: string | null }>`
