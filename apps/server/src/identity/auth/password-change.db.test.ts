@@ -15,7 +15,7 @@ import {
   stopPosts,
 } from '../../flow/posts/testing.ts';
 import { reauthenticatedHoursAgo } from '../../steps/approvals/testing.ts';
-import { REAUTH_MAX_FAILURES } from './reauth.ts';
+import { oneProofAtATime, REAUTH_MAX_FAILURES } from './reauth.ts';
 import { SESSION_COOKIE } from './session.ts';
 
 const WRONG = 'not the right password';
@@ -184,5 +184,20 @@ describe('POST /v1/auth/password/change', () => {
     });
     expect(await eventsOf(id)).toEqual([]);
     expect((await signIn('weak', PASSWORD)).status).toBe(200);
+  });
+
+  it('waits in the same line as other password checks of the person', async () => {
+    const { id, auth } = await member('patient');
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const line = Array.from({ length: 5 }, () => oneProofAtATime(id, () => held));
+    const refused = await changePassword(auth, PASSWORD);
+    release();
+    await Promise.all(line);
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('retry-after')).toBe('5');
+    expect((await changePassword(auth, PASSWORD)).status).toBe(204);
   });
 });
