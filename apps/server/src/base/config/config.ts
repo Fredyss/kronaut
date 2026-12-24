@@ -4,6 +4,7 @@ import { isMailAddress, SMTP_TLS_MODES, type SmtpConfig, type SmtpTls } from '@k
 import { type AssistantConfig, parseAssistant } from './assistant-config.ts';
 import {
   ConfigError,
+  defaultReadFile,
   type Env,
   envValue,
   parseBaseUrl,
@@ -91,7 +92,7 @@ function parseExemptAgentAuth(value: string | undefined): boolean {
   throw new ConfigError('ACCESS_EXEMPT_AGENT_AUTH', 'must be true or false');
 }
 
-function parseAccess(env: Env, readFile?: ReadFile): AccessConfig | null {
+function parseAccess(env: Env, readFile: ReadFile): AccessConfig | null {
   const aud = envValue(env, 'ACCESS_AUD', readFile);
   const teamDomain = envValue(env, 'ACCESS_TEAM_DOMAIN', readFile);
   const exemptAgentAuth = parseExemptAgentAuth(envValue(env, 'ACCESS_EXEMPT_AGENT_AUTH', readFile));
@@ -128,7 +129,7 @@ function parseSmtpTls(value: string | undefined, port: number): SmtpTls {
   return mode;
 }
 
-function parseSmtp(env: Env, readFile?: ReadFile): SmtpConfig | null {
+function parseSmtp(env: Env, readFile: ReadFile): SmtpConfig | null {
   const host = envValue(env, 'KRONAUT_SMTP_HOST', readFile);
   if (host === undefined) return null;
   const port = parsePort('KRONAUT_SMTP_PORT', envValue(env, 'KRONAUT_SMTP_PORT', readFile), 587);
@@ -206,7 +207,7 @@ export function brokerSocket(env: Env, readFile?: ReadFile): string {
 export function loadServerConfig(
   env: Env,
   argv: readonly string[],
-  readFile?: ReadFile,
+  readFile: ReadFile = defaultReadFile,
 ): ServerConfig {
   const role = parseRole(argv);
   if (role === BROKER_ROLE) throw new ConfigError('--role', 'broker has a config of its own');
