@@ -62,7 +62,7 @@
      | `instance_state.publishing_paused` | no-op: the job ends and the row stays put |
      | `delivery_mode = 'reminder'` | `awaiting_manual` |
      | account `needs_reauth` / `disconnected` / `disabled` | `blocked/account_needs_reauth` / `account_disconnected` / `account_disabled` |
-     | bound to a standing approval (`standing_approval_id` set) and its cover no longer holds, or the key may no longer schedule ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)) | `draft/approval_voided`; `blocked/policy_denied` once the main item is live ([ADR-0085](../adr/0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md)) |
+     | bound to a standing approval (`standing_approval_id` set) and its cover no longer holds, or the agent may no longer schedule ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)) | `draft/approval_voided`; `blocked/policy_denied` once the main item is live ([ADR-0085](../adr/0085-a-partly-published-destination-that-loses-its-standing-cover-is-blocked.md)) |
      | `authorize()` is not allow | `blocked/policy_denied` |
      | the frozen revision can't be read | `failed/permanent_error`, `last_error_code = 'snapshot_invalid'` |
      | bound to a request (`approval_request_id` set) and the payload about to be sent, re-hashed from the frozen revision, ≠ `approval_request_destinations.content_hash` | `draft/approval_voided` |
@@ -315,15 +315,34 @@ The approval events are written in the transaction that opens or decides the req
 | reconciliation: re-adds a missing `verify:<id>` job for every `verifying` row (no lower time bound); the verify job itself promotes outcomes a fenced-out finalize recorded (see [Verifier](#verifier)) | 10 min |
 | async poll (IG/Threads containers, LinkedIn `PUBLISH_REQUESTED`, TikTok status) | per the manifest |
 | analytics pull (`analytics_pull`, see [Analytics](#analytics)) | 15 min |
+| short link clicks (`short_link_clicks`, see [Short links](#short-links)) | 15 min |
 | account capabilities refresh (`account_capabilities_refresh`: Mastodon `/api/v2/instance`, once per host, for accounts whose limits are over 24 h old; a failing server keeps the old values) | daily |
 | media GC | hourly |
 | tenant-table retention purge (`notification_retention`, `credential_retention`: per workspace via `sweep_workspaces`; `credential_retention` also runs the per-provider `dataRetention` purge, ADR-0060) | daily |
+| ended connections (`oauth_grant_sweep`): revokes `oauth` grants whose refresh family ran out and repeats cover left behind (see [When a connection ends](#when-a-connection-ends)) | daily |
 | instance retention (`instance_retention`: `purge_instance_retention` on the global tables and `oauth_codes` in batches of 10,000, up to 100 batches a run) | daily |
 | audit partition maintenance (ADR-0045) | daily |
 | API version sunset alarm (`api_version_sunset`, see [Operations](11-operations.md)) | daily |
 | backups | nightly |
 
 Every run is recorded in `cron_runs`, and `worker_heartbeats` feed `/readyz`.
+
+## When a connection ends
+
+A connected agent's standing approvals end with its connection ([ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)). Ending comes first: the transaction that revokes the grant and its tokens also queues one `connection_ended` job, and only that job touches posts. It tells the granter and the sponsor of each live standing approval, then takes the cover from every `scheduled` destination, in two transactions, so a failure in one never undoes or skips the other. It is tried up to 10 times.
+
+| Event | Connection | Notice that the agent ended | Posts scheduled under it |
+|---|---|---|---|
+| a person disconnects it | revoked, by that person | none: a person decided it | the job, audited as that person, with the worker as the surface |
+| the app gives up its refresh token (`client_revoked`) | revoked | once per live standing approval | the job, audited as the worker |
+| a refresh token or a sign-in code is used twice (`refresh_reused`, `code_reused`) | revoked | once per live standing approval | the job, audited as the worker |
+| the same person allows the same client again (`replaced`) | revoked; the new one starts with none | once per live standing approval | the job, audited as the worker |
+| its refresh family runs out | counts as ended from that moment: no grant, no schedule, no move; the daily sweep revokes it (`family_expired`) | once per live standing approval, after the sweep | refused at the claim until the sweep, then the job |
+| the job fails | stays ended | sent once, by its dedupe key | the claim refuses them; the job is retried |
+| the job runs twice | unchanged | not repeated | nothing left to take |
+| the job gives up, or a post was scheduled while the connection ended | stays ended | sent once | the claim refuses them; the daily sweep queues the job again under its own key |
+
+A destination that loses its cover goes to `draft/approval_voided`, or to `blocked/policy_denied` once its main item is live (ADR-0085), and the granter and the sponsor are told of each.
 
 ## Time
 
@@ -435,14 +454,21 @@ Links in a scheduled post are shortened per channel through the workspace's shor
 - **Mapping:** `short_links`, one row per `(destination, SHA-256 of the long link)`: target, short URL, shortener link id, state (`pending`, `ready`, `failed` with the error kind) and attempts.
 - **Creation:** freezing a destination with `shorten` enqueues a `short_links` job (payload: workspace and destination ids; job key per destination). Freezing for an approval request enqueues it too, so links can exist before the approval. The job reads the destination's `frozen_post_version`, or before scheduling the newest `revision_destinations` row for its channel and post type, and creates the missing links one by one. On Dub each link gets an `externalId` derived from the destination id and the long link's hash; a `409` reads the link back with `GET /links/info?externalId=ext_<id>` and accepts it only when its URL is the target. Kutt has no idempotency key, so a create that may have reached it before a crash can leave one unused extra link. Network failures, `429` and `5xx` are retried 3 times in all; anything else fails that link. Each run has 30 s for all its links and starts with those tried least; links left over wait for the job's next try or for the publish job. Queue `short-links` runs one job at a time across the instance.
 - **Rows:** `short_links` also keeps the long link as written (`long_url`), which the swap and the post page use.
-- **Kutt base URL:** stored without `/api/v2`, which the adapter adds; `kutt.it` is refused with `422 base_url_invalid`.
+- **Kutt base URL:** stored without `/api/v2`, which the adapter adds, and without a trailing dot in the host; `kutt.it` is refused with `422 base_url_invalid`.
 - **Swap:** before the claim, the publish job ensures the destination's links, outside any transaction, for at most 10 s, and only before the first claim of a destination whose snapshot has `shorten: true`. When the first claim writes `destination_items.rendered_text`, each long link with a `ready` row becomes its short URL; the claim reads `ready` rows only, and nothing is swapped without `shorten: true`. An item whose swapped text would break the post type's text limits (the validation preflight runs, compared with the long text) keeps its long links. Retries and send again reuse `rendered_text`.
 - **Fallback:** a link without a `ready` row, including one still `pending` at the first claim, is published as written, without UTM tags. Shortening never fails or blocks a post.
+- **Clicks:** each row also keeps the shortener's own total (`clicks`), when it was read (`clicks_read_at`) and when to read it next (`clicks_due_at`). There is no history, and a total not read yet is NULL, never 0.
+  - **When:** the `short_link_clicks` cron task (every 15 min) walks `sweep_workspaces` and reads the due `ready` links of `published` destinations, longest waiting first: at most 30 links and 30 s per workspace a run. A link is read hourly until its post has been out for 24 hours, every 6 hours until 7 days, then daily until GC removes the row.
+  - **Calls:** Dub `GET /links/info?linkId=` (`clicks`), which every plan has, unlike `GET /analytics`; Kutt `GET /api/v2/links/{id}/stats` (`visit_count`). An answer for another link id or without a whole count is `invalid_response`.
+  - **Failures:** the last total stays, and a failure moves back only its own link: 6 h after `rate_limited`, `unavailable` or `timed_out`, 24 h otherwise. The other links keep their place, so the next run starts with them.
+  - **Stopping a run early:** `rate_limited` ends the workspace's run. An `unauthorized` answer can be about one link, so the run then checks the key once, as a save does. A refused key ends the run and moves nothing back, a check without a clear answer ends it too, and an accepted key lets it go on. A key that can't be opened makes no request. When the 30 s run out, the remaining links stay due.
+  - After a workspace changes to another shortener, links made on the old one keep their last total: the new one doesn't know their ids, so each is only postponed again.
 - **GC:** rows go 90 days after their destination reaches a final state (`published`, `failed`, `canceled`), in the daily `credential_retention` task; the links on the shortener stay.
 - **API:**
-  - `GET|POST|PATCH|DELETE /v1/workspaces/:id/link-shortener` (`settings:write`, session only): read (`{shortener: … | null}`), connect (`201`; `409 conflict` when one exists), change the base URL, domain or key (`404` when none; `409 conflict` when, during the key check, it was replaced or its base URL changed and the request has no key), remove (`204`). The response carries `provider`, `baseUrl`, `domain`, `hasKey`, `createdAt` and `updatedAt`, never the key.
+  - `GET|POST|PATCH|DELETE /v1/workspaces/:id/link-shortener` (`settings:write`, session only): read (`{shortener: … | null}`), connect (`201`; `409 conflict` when one exists), change the base URL, domain or key (`404` when none; `409 conflict` when it changed during the key check), remove (`204`). The response carries `provider`, `baseUrl`, `domain`, `hasKey`, `createdAt` and `updatedAt`, never the key.
   - `PUT /v1/workspaces/:id/channels/:channelId/shorten-links {shortenLinks}` (`settings:write`, session only), audited as `channel.shorten_links_updated`; the channel list shows `shortenLinks`.
   - `GET /v1/workspaces/:id/posts/:postId/short-links` (`posts:read`): per destination, whether its frozen revision is shortened, and each link's `longUrl`, `shortUrl`, `state` and `error` kind.
+  - `GET /v1/workspaces/:id/posts/:postId/short-links/clicks` (`analytics:read`, so clients don't see it): each ready link of a published destination, with its `longUrl`, `shortUrl`, `clicks` and `readAt`, both null before the first read.
 
 ## Analytics
 

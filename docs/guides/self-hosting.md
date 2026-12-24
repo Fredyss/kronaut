@@ -88,7 +88,7 @@ These are the dashboard names as of 2026-10-24. Sources:
 
 1. Go to **Networking > Tunnels**, select **Create a tunnel** and give it a name.
 2. The next page shows an install command that contains the tunnel token, the long string after `--token`. Copy only the token. Don't run the command, because the `cloudflared` container is the connector.
-3. Save the token and fix its owner:
+3. From `infra/compose`, save the token and fix its owner:
 
    ```sh
    rm -f ../../secrets/cloudflared_token
@@ -165,7 +165,7 @@ With the setting off, an instance behind Access keeps today's behaviour, and cha
 
 ## 4. Start
 
-In `infra/compose`:
+Run the commands in this section from `infra/compose`.
 
 ```sh
 docker compose build
@@ -188,7 +188,7 @@ docker compose ps
   docker compose run --rm cli kronaut user create --owner --email you@example.com --name "Your Name" --workspace "My workspace" --timezone Europe/Bratislava
   ```
 
-  It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. `kronaut user reset-password <email>` issues a new one. If someone loses their authenticator app and their recovery codes, `kronaut user clear-second-factor <email>` removes both ([Operations](../architecture/11-operations.md)).
+  It prints a one-time link (`<KRONAUT_PUBLIC_URL>/reset-password#token=…`) that is valid for 15 minutes; open it to set your password. `docker compose run --rm cli kronaut user reset-password <email>` issues a new one. If someone loses their authenticator app and their recovery codes, `docker compose run --rm cli kronaut user clear-second-factor <email>` removes both ([Operations](../architecture/11-operations.md)).
 - **Instance health page:** put your email in `KRONAUT_INSTANCE_ADMINS` in `.env` if you left it empty in step 2, and run `docker compose up -d`. Settings → System then shows the publishing SLOs, background jobs, provider incidents, API version sunsets, and the network apps with their setup guides. It is off while the variable is empty.
 - **Source code link (needed once you change Kronaut):** Settings shows every signed-in user a **Source code** link. It points at the upstream repository. If you run a changed Kronaut for other people, AGPL-3.0 section 13 asks you to offer them the source of your version: publish it and set `KRONAUT_SOURCE_URL` in `.env` to its `https://` address, then run `docker compose up -d`.
 
@@ -219,6 +219,7 @@ printf '%s' "$THREADS_APP_SECRET" | docker compose run --rm -T cli kronaut provi
 printf '%s' "$META_APP_SECRET" | docker compose run --rm -T cli kronaut provider-app register facebook --client-id <meta app id>
 printf '%s' "$LINKEDIN_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app register linkedin --client-id <linkedin client id>
 printf '%s' "$GOOGLE_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app register youtube --client-id <google client id>
+printf '%s' "$TIKTOK_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app register tiktok --client-id <tiktok client key>
 printf '%s' "$PINTEREST_APP_SECRET" | docker compose run --rm -T cli kronaut provider-app register pinterest --client-id <pinterest app id>
 printf '%s' "$X_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app register x_com --client-id <x oauth 2.0 client id>
 printf '%s' "$DISCORD_CLIENT_SECRET" | docker compose run --rm -T cli kronaut provider-app register discord --client-id <discord client id>
@@ -324,7 +325,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   docker compose run --rm cli kronaut backup run --dir /backup
   ```
 
-  It prints the archive path and rotates like the nightly run. `kronaut export --out /backup/<file>.age` still writes a single archive without rotation.
+  It prints the archive path and rotates like the nightly run. `docker compose run --rm cli kronaut export --out /backup/<file>.age` still writes a single archive without rotation.
 - **Copy archives off the host.** They land in `data/backups/` and are lost with the host; sync that directory somewhere else, for example from root's cron, since only uid 65532 and root can read them.
 - **Import:** only into a fresh stack with the old `secrets/` restored. On a new server, clone the repository, go to `kronaut/infra/compose` and unpack the copy from step 2:
 
