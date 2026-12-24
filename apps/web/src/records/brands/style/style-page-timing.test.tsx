@@ -109,19 +109,18 @@ describe('the brand style page while something is under way', () => {
   });
 
   it('stops sending a logo again once the page is left', async () => {
-    const { bodies, router } = mountStyle({
-      answers: { [LOGOS]: () => refusal(503, 'unavailable') },
-    });
+    const upload = held();
+    const { bodies } = mountStyle({ answers: { [LOGOS]: upload.answer } });
     await save();
     await pickLogo(FILE);
-    await waitFor(() => expect(bodies(LOGOS).length).toBeGreaterThan(0));
+    await waitFor(() => expect(bodies(LOGOS)).toHaveLength(1));
     leave();
     const dialog = await screen.findByRole('dialog', { name: 'Leave without saving?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/brands'));
-    const sent = bodies(LOGOS).length;
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save style' })).toBeNull());
+    upload.give(refusal(503, 'unavailable'));
     await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(bodies(LOGOS)).toHaveLength(sent);
+    expect(bodies(LOGOS)).toHaveLength(1);
   });
 
   it('goes on from its own save when only the answer was lost', async () => {
