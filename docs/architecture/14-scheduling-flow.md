@@ -64,7 +64,7 @@ Every time and approval decision keeps going through `scheduleLocked` or `openAp
 ## Rejected
 
 - **A new `scheduling` folder for the flow:** it moves far more files, and `posts` would be left holding little beyond CRUD. A subfolder of `posts` can get there later.
-- **Events or injected callbacks between folders:** a dependency hidden at runtime is harder to follow, and there's no outbox for it ([Stack](01-stack.md)). The one exception is `WorkspaceFiles`: the final delete in `flow/workspace-deletion` must remove media and exports, whose files belong to two folders above it, so `cron.ts` passes it one `removeAll(workspaceId)` from each.
+- **Events or injected callbacks between folders:** a dependency hidden at runtime is harder to follow, and there's no outbox for it ([Stack](01-stack.md)). The one exception is `WorkspaceFiles`: the final delete in `flow/workspace-deletion` must remove media and exports, whose files belong to two folders above it, so `cron.ts` passes it one `removePage` from each, which runs inside the final delete's transaction.
 - **Barrels per feature:** a simulation gives a cycle across 129 of 241 server files.
 - **Keeping only the file-level check:** folders would keep mixing rules and flows, so new tools would have no clear home.
 

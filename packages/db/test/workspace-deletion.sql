@@ -96,6 +96,19 @@ SELECT pg_temp.must_fail('not for the table owner either',
   $$UPDATE workspaces SET deletion_requested_at = NULL WHERE id = '00000000-0000-7000-8000-0000000000b1'$$, 'KR001');
 UPDATE memberships SET role = 'owner' WHERE workspace_id = :WA AND user_id = :UA;
 
+-- now() stands still in this transaction, as it does for one that waited for the row lock past the 7 days.
+SET session_replication_role = replica;
+UPDATE workspaces SET deletion_requested_at = now() - interval '168 hours' + interval '1 microsecond' WHERE id = :WA;
+SET session_replication_role = origin;
+SELECT pg_temp.must('the transaction began within the 7 days',
+  (SELECT now() < deletion_requested_at + interval '168 hours' FROM workspaces WHERE id = :WA));
+SET ROLE kronaut_app;
+SELECT pg_temp.must_fail('no undo when the 7 days ended while it waited',
+  $$UPDATE workspaces SET deletion_requested_at = NULL$$, 'KR001');
+SELECT pg_temp.must('and the final delete may go on',
+  purge_workspace_audit('00000000-0000-7000-8000-0000000000b1', 0) = 0);
+RESET ROLE;
+
 SELECT pg_temp.request_was(:WA, interval '7 days 1 minute');
 SET ROLE kronaut_operator;
 SELECT pg_temp.must('the operator lists what is closed',

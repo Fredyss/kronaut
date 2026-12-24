@@ -1,9 +1,13 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { finish } from '../../flow/workspace-deletion/finish.ts';
 import { readLog } from '../../infrastructure/deletion-log/read.ts';
+import { createStaging, type Staging } from '../media/staging.ts';
 import { runExport } from '../workspace-export/run.ts';
 import { fillTenantTables } from '../workspace-export/testing/fill.ts';
 import {
@@ -18,16 +22,21 @@ import { deletionDepsOf, requestedHoursAgo, workspacePath } from './testing.ts';
 let test: TestDatabase;
 let exports: ExportsDb;
 let tenant: Tenant;
+let staged: string;
+let staging: Staging;
 let count = 0;
 
 beforeAll(async () => {
   test = await startTestDatabase();
   exports = await startExports(test);
+  staged = await mkdtemp(join(tmpdir(), 'kronaut-staging-'));
+  staging = createStaging(staged);
 });
 
 afterAll(async () => {
   await exports?.stop();
   await test?.stop();
+  await rm(staged, { recursive: true, force: true });
 });
 
 beforeEach(async () => {
@@ -112,6 +121,43 @@ async function secondWorkspace(): Promise<string> {
   return row?.id ?? '';
 }
 
+interface StoredFiles {
+  readonly master: string;
+  readonly rendition: string;
+  readonly upload: string;
+}
+
+// The upload is a video that was never finished, so it only has parts.
+async function putFiles({ workspaceId: id }: Tenant): Promise<StoredFiles> {
+  const [asset] = await exports.query(sql<{ id: string; key: string }>`
+    select id, storage_key as key from media_assets where workspace_id = ${id} and mime = 'image/png'`);
+  const rendition = `${randomBytes(32).toString('hex')}.jpg`;
+  await exports.query(sql`
+    update media_renditions set storage_key = ${rendition} where workspace_id = ${id}`);
+  await exports.store.put(rendition, Buffer.from('a poster'));
+  const upload = randomBytes(32).toString('hex');
+  await exports.query(sql`
+    insert into media_assets (workspace_id, kind, state, storage_key, mime, bytes)
+    values (${id}, 'video', 'uploading', ${upload}, 'video/mp4', 6)`);
+  await staging.place(await staging.receive(Buffer.from('a part')), upload, 1);
+  return { master: asset?.key ?? '', rendition, upload };
+}
+
+async function stored({ master, rendition, upload }: StoredFiles): Promise<boolean[]> {
+  return [
+    await exports.store.has(master),
+    await exports.store.has(rendition),
+    (await staging.parts(upload)).size === 1,
+  ];
+}
+
+async function setPaused(on: boolean): Promise<void> {
+  await exports.query(sql`
+    insert into instance_state (instance_id) values (gen_random_uuid()) on conflict do nothing`);
+  await exports.query(sql`
+    update instance_state set publishing_paused = ${on}, paused_reason = ${on ? 'operator' : null}`);
+}
+
 describe('deleting for good', () => {
   it('removes every row and file of the workspace and leaves the others alone', async () => {
     const other = await exports.tenant(`${tenant.label}-other`);
@@ -121,32 +167,32 @@ describe('deleting for good', () => {
       await addMediaFile(exports, one.workspaceId, Buffer.from('a picture'));
       await runExport(exports.deps, await exports.request(one), { final: true });
     }
-    const [own] = await exports.query(sql<{ key: string }>`
-      select storage_key as key from media_assets
-       where workspace_id = ${tenant.workspaceId} and mime = 'image/png'`);
+    const keys = await Promise.all([tenant, other].map(putFiles));
+    const [mine, theirs] = keys as [StoredFiles, StoredFiles];
     const before = await rowsPerTable(other.workspaceId);
     const files = await exports.listed();
     const organization = await organizationOf(tenant.workspaceId);
     const audited = (await rowsPerTable(tenant.workspaceId)).audit_events ?? 0;
     expect(Object.values(before).every((n) => n > 0)).toBe(true);
-    expect(await exports.store.has(own?.key ?? '')).toBe(true);
+    expect(await stored(mine)).toEqual([true, true, true]);
 
     await close();
     expect(await run()).toBe('revoking');
     await revokedLongAgo();
-    expect(await run()).toBe('deleted');
+    expect(await finish(deletionDepsOf(exports, staging), tenant.workspaceId)).toBe('deleted');
 
     const after = await rowsPerTable(tenant.workspaceId);
     expect(Object.entries(after).filter(([, n]) => n > 0)).toEqual([]);
     expect(await exists()).toBe(false);
-    expect(await exports.store.has(own?.key ?? '')).toBe(false);
+    expect(await stored(mine)).toEqual([false, false, false]);
+    expect(await stored(theirs)).toEqual([true, true, true]);
     expect(await rowsPerTable(other.workspaceId)).toEqual(before);
     expect((await exports.listed()).length).toBe(files.length - 1);
 
     const [receipt] = await receipts(tenant.workspaceId);
     expect(receipt).toMatchObject({
       subject_kind: 'workspace',
-      counts: { posts: 1, media: 2, channels: 1, members: 1 },
+      counts: { posts: 1, media: 3, channels: 1, members: 1 },
     });
     expect(receipt?.counts.audit_rows).toBeGreaterThan(audited);
     expect(await receipts(organization)).toMatchObject([{ subject_kind: 'organization' }]);
@@ -188,22 +234,46 @@ describe('when it is not time', () => {
 
   it('waits while publishing is paused', async () => {
     await close();
-    const pause = (on: boolean) =>
-      exports.query(sql`
-        update instance_state set publishing_paused = ${on}, paused_reason = ${on ? 'operator' : null}`);
-    await exports.query(sql`
-      insert into instance_state (instance_id) values (gen_random_uuid()) on conflict do nothing`);
-    await pause(true);
+    await setPaused(true);
     try {
       expect(await run()).toBe('not_due');
       expect(JSON.parse(await finishDeletions(deletionDepsOf(exports)))).toMatchObject({
         deleted: 0,
       });
     } finally {
-      await pause(false);
+      await setPaused(false);
     }
     expect(await exists()).toBe(true);
     expect(await run()).toBe('deleted');
+  });
+
+  it.each([
+    ['another page of files', 'next'],
+    ['the next kind of files', null],
+  ])('stops before %s when the server is paused or restored meanwhile', async (_what, next) => {
+    await addMediaFile(exports, tenant.workspaceId, Buffer.from('x'));
+    await close();
+    const deps = deletionDepsOf(exports);
+    let pages = 0;
+    const pausing = {
+      removePage: async () => {
+        pages++;
+        await setPaused(true);
+        return next;
+      },
+    };
+    const [asset] = await exports.query(sql<{ key: string }>`
+      select storage_key as key from media_assets where workspace_id = ${tenant.workspaceId}`);
+    try {
+      expect(await finish({ ...deps, files: [pausing, ...deps.files] }, tenant.workspaceId)).toBe(
+        'not_due',
+      );
+    } finally {
+      await setPaused(false);
+    }
+    expect(pages).toBe(1);
+    expect(await exports.store.has(asset?.key ?? '')).toBe(true);
+    expect(await exists()).toBe(true);
   });
 
   it('says so for one that is already gone', async () => {
@@ -221,7 +291,7 @@ describe('a run that dies', () => {
     await run();
     await revokedLongAgo();
     const deps = deletionDepsOf(exports);
-    const dies = { removeAll: () => Promise.reject(new Error('killed')) };
+    const dies = { removePage: () => Promise.reject(new Error('killed')) };
     await expect(
       finish({ ...deps, files: [...deps.files, dies] }, tenant.workspaceId),
     ).rejects.toThrow('killed');
@@ -258,8 +328,9 @@ describe('a run that dies', () => {
     await close(other);
     const deps = deletionDepsOf(exports);
     const picky = {
-      removeAll: async (id: string) => {
+      removePage: async (_trx: unknown, id: string) => {
         if (id === tenant.workspaceId) throw new Error('no access');
+        return null;
       },
     };
     await expect(finishDeletions({ ...deps, files: [picky] })).rejects.toThrow('"failed":1');

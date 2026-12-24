@@ -357,6 +357,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   ```
 
   It names each workspace that is back and prints the commands to run, in order; put `docker compose run --rm cli` in front of each. A command only says what it would do until you add `--yes`. If it says that the deletion log doesn't go back to the first deletion, add `--file /backup/deletions.jsonl`: that copy lies beside the archives, so copy it off the host with them and put it back into `data/backups/` first. Then review the paused posts and run `docker compose run --rm cli kronaut release`.
+- **Other ways to put the database back,** such as a volume snapshot: keep `app` stopped, run `docker compose run --rm cli kronaut restore-complete`, and only then start the stack and go on as after an import.
 - **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts.
 - **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.

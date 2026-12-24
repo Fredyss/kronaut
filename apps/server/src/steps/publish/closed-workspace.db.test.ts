@@ -1,6 +1,6 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { reapLeases } from './sweeps.ts';
 import {
   audits,
@@ -69,6 +69,29 @@ describe('a post of a closed workspace', () => {
     expect(await audits(seeded)).toMatchObject([
       { action: 'destination.canceled', error_code: 'workspace_deleted', actor_kind: 'system' },
     ]);
+  });
+
+  it('is canceled when the workspace closes after the claim has looked', async () => {
+    const seeded = await seed();
+    const calls = fake.calls.length;
+    const publishing = await owner.withActor(CLI, async (trx) => {
+      await sql`lock table provider_apps in access exclusive mode`.execute(trx);
+      const run = publish(seeded);
+      await vi.waitFor(async () => {
+        const { rows } = await sql`
+          select 1 from pg_locks where relation = 'provider_apps'::regclass and not granted`.execute(
+          trx,
+        );
+        expect(rows).toHaveLength(1);
+      });
+      await sql`update workspaces set deletion_requested_at = now() where id = ${workspaceId}`.execute(
+        trx,
+      );
+      return { run };
+    });
+    await publishing.run;
+    expect(await destination(seeded)).toMatchObject(CANCELED);
+    expect(fake.calls).toHaveLength(calls);
   });
 
   it('does not go out when the workspace closes just before the public step', async () => {

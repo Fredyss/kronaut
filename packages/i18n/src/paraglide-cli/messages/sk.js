@@ -546,7 +546,7 @@ export const workspace_slug_taken = /** @type {(inputs: Workspace_Slug_TakenInpu
 };
 
 export const workspace_undo_done = /** @type {(inputs: Workspace_Undo_DoneInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`pracovný priestor „${i?.name}“ je znova otvorený. Zrušené príspevky: ${i?.posts}, z toho stále: ${i?.evergreen}. Zdroje RSS zostávajú pozastavené.`)
+	return /** @type {LocalizedString} */ (`pracovný priestor „${i?.name}“ je znova otvorený. Zrušené príspevky: ${i?.posts}, z toho nadčasové: ${i?.evergreen}. Zdroje RSS zostávajú pozastavené.`)
 };
 
 export const workspace_undo_plan = /** @type {(inputs: Workspace_Undo_PlanInputs) => LocalizedString} */ (i) => {

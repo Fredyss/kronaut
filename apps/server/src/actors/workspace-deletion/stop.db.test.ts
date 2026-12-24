@@ -234,6 +234,28 @@ describe('undoing it', () => {
     expect(await undoIt()).toEqual({ canceledPosts: 2, evergreenPosts: 1 });
   });
 
+  it('still counts them after a restore, which starts the 7 days again', async () => {
+    const early = await planned();
+    await closeIt();
+    await undoIt();
+    await planned();
+    await closeIt();
+    await stopJob();
+    const paused = (on: boolean) =>
+      sql`update instance_state set publishing_paused = ${on}, paused_reason = ${on ? 'operator' : null}`;
+    await owner.withActor(CLI, async (trx) => {
+      await sql`insert into instance_state (instance_id) values (gen_random_uuid())
+                on conflict do nothing`.execute(trx);
+      await sql`select instance_mark_restored()`.execute(trx);
+    });
+    try {
+      expect(await undoIt()).toEqual({ canceledPosts: 1, evergreenPosts: 0 });
+    } finally {
+      await owner.withActor(CLI, (trx) => paused(false).execute(trx));
+    }
+    expect((await destination(early)).state).toBe('canceled');
+  });
+
   it('is open to the operator, who is named as such', async () => {
     await close(deps, { workspaceId, name: null }, OPERATOR_SOURCE);
     await undo(deps, workspaceId, OPERATOR_SOURCE);

@@ -11,8 +11,9 @@ const SYSTEM: Actor = { kind: 'system' };
 const REVOKE_HOURS = 2;
 const AUDIT_BATCH = 10_000;
 
+// One page at a time, inside a transaction that holds the workspace row: a pause or a restore stops the next page.
 export interface WorkspaceFiles {
-  removeAll(workspaceId: string): Promise<void>;
+  removePage(trx: TenantDb, workspaceId: string, after: string): Promise<string | null>;
 }
 
 export interface FinishDeps extends DeletionDeps {
@@ -68,6 +69,26 @@ async function stillRevoking(trx: TenantDb, workspaceId: string): Promise<boolea
   return recent !== undefined;
 }
 
+async function removeFiles(deps: FinishDeps, workspaceId: string): Promise<boolean> {
+  for (const store of deps.files) {
+    let after: string | null = '';
+    while (after !== null) {
+      const from: string = after;
+      const page: { next: string | null } | null = await deps.db.withTenant(
+        workspaceId,
+        SYSTEM,
+        async (trx) =>
+          (await lockDue(trx, workspaceId))
+            ? { next: await store.removePage(trx, workspaceId, from) }
+            : null,
+      );
+      if (page === null) return false;
+      after = page.next;
+    }
+  }
+  return true;
+}
+
 async function purgeAudit({ db }: FinishDeps, workspaceId: string): Promise<void> {
   for (;;) {
     const purged = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
@@ -81,14 +102,14 @@ async function purgeAudit({ db }: FinishDeps, workspaceId: string): Promise<void
 
 // Every step can run again: a run that died starts at the first one and finds less to do.
 export async function finish(deps: FinishDeps, workspaceId: string): Promise<FinishOutcome> {
-  const { db, log, files } = deps;
+  const { db, log } = deps;
   const ready = await db.withTenant(workspaceId, SYSTEM, async (trx) => {
     if (!(await lockDue(trx, workspaceId))) return 'not_due';
     await endChannels(deps, trx, workspaceId);
     return (await stillRevoking(trx, workspaceId)) ? 'revoking' : 'ready';
   });
   if (ready !== 'ready') return ready;
-  for (const store of files) await store.removeAll(workspaceId);
+  if (!(await removeFiles(deps, workspaceId))) return 'not_due';
   await purgeAudit(deps, workspaceId);
   await log.logged((record) =>
     db.withTenant(workspaceId, SYSTEM, async (trx) => {

@@ -120,7 +120,7 @@
   "workspace_delete_plan": "tento příkaz by pracovní prostor „{name}“ ({id}) hned zavřel a po {date} trvale smazal. Pokud to chcete udělat, přidejte --yes.",
   "workspace_delete_done": "pracovní prostor „{name}“ je zavřený a po {date} se trvale smaže. Do té doby to zrušíte příkazem: kronaut workspace undo-deletion {id} --yes",
   "workspace_undo_plan": "tento příkaz by pracovní prostor „{name}“ ({id}) znovu otevřel. Naplánované příspěvky zůstanou zrušené a zdroje RSS pozastavené. Pokud to chcete udělat, přidejte --yes.",
-  "workspace_undo_done": "pracovní prostor „{name}“ je znovu otevřený. Zrušené příspěvky: {posts}, z toho stálé: {evergreen}. Zdroje RSS zůstávají pozastavené.",
+  "workspace_undo_done": "pracovní prostor „{name}“ je znovu otevřený. Zrušené příspěvky: {posts}, z toho nadčasové: {evergreen}. Zdroje RSS zůstávají pozastavené.",
   "workspace_export_running": "export tohoto pracovního prostoru se ještě připravuje; zkuste to znovu, až bude hotový",
   "workspace_no_owner": "tento pracovní prostor nemá vlastníka, proto ho už nelze otevřít",
   "workspace_undo_too_late": "7 dní na zrušení smazání už uplynulo",

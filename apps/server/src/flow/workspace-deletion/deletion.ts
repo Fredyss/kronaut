@@ -138,13 +138,22 @@ export async function close(
   );
 }
 
-async function countStopped(trx: TenantDb, workspaceId: string, since: Date): Promise<Undone> {
+// A restore moves the date of the request, so only the audit row says when the posts began to stop.
+function requestedAt(trx: TenantDb, workspaceId: string) {
+  return trx
+    .selectFrom('audit_events')
+    .select((eb) => eb.fn.max('occurred_at').as('at'))
+    .where('workspace_id', '=', workspaceId)
+    .where('action', '=', 'workspace.deletion_requested');
+}
+
+async function countStopped(trx: TenantDb, workspaceId: string): Promise<Undone> {
   const stopped = trx
     .selectFrom('post_destinations as d')
     .where('d.workspace_id', '=', workspaceId)
     .where('d.state', '=', 'canceled')
     .where('d.state_reason', '=', 'workspace_deleted')
-    .where('d.updated_at', '>=', since);
+    .where('d.updated_at', '>=', requestedAt(trx, workspaceId));
   const posts = await stopped
     .select((eb) => eb.fn.count<string>('d.post_id').distinct().as('n'))
     .executeTakeFirstOrThrow();
@@ -185,12 +194,13 @@ export async function undo(
   return await log.logged((record) =>
     db.withTenant(workspaceId, actor, async (trx) => {
       const workspace = await lockToChange(trx, workspaceId);
-      const since = workspace?.deletionRequestedAt ?? null;
-      if (since === null) throw new DeletionRefused('not_found');
+      if (workspace === undefined || workspace.deletionRequestedAt === null) {
+        throw new DeletionRefused('not_found');
+      }
       await requireOwner(trx, workspaceId, actor);
       while (await stopBatch(trx, workspaceId));
       await pauseAll(trx, by, workspaceId);
-      const undone = await countStopped(trx, workspaceId, since);
+      const undone = await countStopped(trx, workspaceId);
       await reopen(trx, workspaceId);
       await recordChange(trx, by, workspaceId, 'workspace.deletion_undone');
       await record({ kind: 'workspace.deletion_undone', workspaceId });

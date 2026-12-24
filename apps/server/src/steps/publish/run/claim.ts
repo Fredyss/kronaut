@@ -294,6 +294,7 @@ async function claimIn(
   const access = await checkAccess(scope);
   if (access.kind !== 'access') return access;
   const inputs = await checkContent(scope, access.account);
+  if (inputs.kind === 'closed') return await cancelClosed(trx, job, post.id);
   if (inputs.kind !== 'inputs') return inputs;
   return await claimAttempt(scope, access.account, inputs);
 }

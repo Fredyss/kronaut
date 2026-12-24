@@ -53,7 +53,7 @@ function webhookDeps(db: Database, logger: Logger, sweeps: CronDeps): DeliveryDe
 
 function deletionDeps(db: Database, sweeps: CronDeps): DeletionTaskDeps {
   const { logger, providers, deletionLog: log } = sweeps;
-  const files = [mediaFiles({ ...sweeps, db }), workspaceExportFiles(db, sweeps.exportFiles)];
+  const files = [mediaFiles(sweeps), workspaceExportFiles(sweeps.exportFiles)];
   return { db, logger, providers, log, files };
 }
 
