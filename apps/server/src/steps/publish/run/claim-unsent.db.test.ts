@@ -2,6 +2,7 @@ import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { FakeBehaviour } from '../testing/fake.ts';
 import {
   fake,
   owner,
@@ -74,6 +75,16 @@ function claimAgain(seeded: Seeded) {
   );
 }
 
+async function publishedMainThenReply(...reply: readonly FakeBehaviour[]): Promise<Seeded> {
+  const media = fakeManifest.postTypes[0]?.media;
+  if (media === undefined) throw new Error('the fake provider has no post type');
+  fake.configureChain({ thread: { maxItems: 5, media } });
+  const seeded = await seed({ items: [{ role: 'thread', text: 'Ďalej' }] });
+  fake.script({ kind: 'publish', remoteId: 'r0' }, ...reply);
+  await publish(seeded);
+  return seeded;
+}
+
 describe('an item the network’s rate limit refused, when the next claim stops the destination', () => {
   it('is failed, not in flight, once a main item’s channel is disconnected', async () => {
     const seeded = await seed();
@@ -86,17 +97,22 @@ describe('an item the network’s rate limit refused, when the next claim stops 
   });
 
   it('is failed, not in flight, once a reply’s channel is disconnected', async () => {
-    const media = fakeManifest.postTypes[0]?.media;
-    if (media === undefined) throw new Error('the fake provider has no post type');
-    fake.configureChain({ thread: { maxItems: 5, media } });
-    const seeded = await seed({ items: [{ role: 'thread', text: 'Ďalej' }] });
-    fake.script({ kind: 'publish', remoteId: 'r0' }, REFUSED);
-    await publish(seeded);
+    const seeded = await publishedMainThenReply(REFUSED);
     await claimAgain(seeded);
     expect(await states(seeded)).toEqual({ state: 'retry_wait', items: ['confirmed', 'sending'] });
     await disconnect(seeded);
     await claimAgain(seeded);
     expect(await states(seeded)).toEqual({ state: 'blocked', items: ['confirmed', 'failed'] });
+  });
+
+  it('is failed when the only earlier attempt stopped before its public step', async () => {
+    const seeded = await seed();
+    fake.script({ kind: 'fail', error: { kind: 'transient' }, at: 'before_public' }, REFUSED);
+    await publish(seeded);
+    await claimAgain(seeded);
+    await disconnect(seeded);
+    await claimAgain(seeded);
+    expect(await states(seeded)).toEqual({ state: 'blocked', items: ['failed'] });
   });
 
   it('is failed, not in flight, once the deadline passed', async () => {
@@ -122,4 +138,14 @@ describe('an item that may be live, when the next claim stops the destination', 
       expect(await states(seeded)).toEqual({ state: 'blocked', items: ['sending'] });
     },
   );
+
+  it('stays in flight when a rate limit follows a send that ended otherwise', async () => {
+    const seeded = await seed();
+    fake.script({ kind: 'fail', error: { kind: 'transient' }, at: 'after_public' }, REFUSED);
+    await publish(seeded);
+    await claimAgain(seeded);
+    await disconnect(seeded);
+    await claimAgain(seeded);
+    expect(await states(seeded)).toEqual({ state: 'blocked', items: ['sending'] });
+  });
 });
