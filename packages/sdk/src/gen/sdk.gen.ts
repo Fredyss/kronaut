@@ -134,6 +134,8 @@ export const authLogout = <ThrowOnError extends boolean = true>(options?: Option
 
 /**
  * Set a new password with a one-time link
+ *
+ * Signs every session of the person out. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.
  */
 export const authPasswordReset = <ThrowOnError extends boolean = true>(options: Options<AuthPasswordResetData, ThrowOnError>): RequestResult<AuthPasswordResetResponses, AuthPasswordResetErrors, ThrowOnError> => (options.client ?? client).post<AuthPasswordResetResponses, AuthPasswordResetErrors, ThrowOnError>({
     url: '/v1/auth/password',
@@ -147,7 +149,7 @@ export const authPasswordReset = <ThrowOnError extends boolean = true>(options: 
 /**
  * Change my password
  *
- * Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).
+ * Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).
  */
 export const authPasswordChange = <ThrowOnError extends boolean = true>(options: Options<AuthPasswordChangeData, ThrowOnError>): RequestResult<AuthPasswordChangeResponses, AuthPasswordChangeErrors, ThrowOnError> => (options.client ?? client).post<AuthPasswordChangeResponses, AuthPasswordChangeErrors, ThrowOnError>({
     security: [{

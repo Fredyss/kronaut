@@ -72,6 +72,14 @@ const TEXTS: Readonly<Record<SecurityNotice, (messages: Catalog) => NoticeText>>
       messages.codes_off_notice_unexpected({}),
     ],
   }),
+  second_factor_cleared: (messages) => ({
+    subject: messages.factor_cleared_notice_subject({}),
+    paragraphs: [
+      messages.factor_cleared_notice_body({}),
+      messages.factor_cleared_notice_expected({}),
+      messages.factor_cleared_notice_unexpected({}),
+    ],
+  }),
 };
 
 function noticeMessage(notice: SecurityNotice, { email, locale }: Recipient): MailMessage {

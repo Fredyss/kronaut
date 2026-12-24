@@ -73,7 +73,8 @@ async function readSmall(stream: Entry): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-const QUARANTINE = 'SELECT public.instance_mark_restored();';
+// An older backup brings an instance_mark_restored() that leaves the sessions alone.
+const QUARANTINE = 'SELECT public.instance_mark_restored(); DELETE FROM public.sessions;';
 
 async function walkArchive(archive: FileHandle, decrypter: Decrypter, visit: Visit): Promise<void> {
   let plaintext: WebReadableStream<Uint8Array>;

@@ -226,7 +226,7 @@ function parseSmtp(env: Env, readFile: ReadFile): SmtpConfig | null {
   return { host, port, user, password, from, tls };
 }
 
-function parseInstanceAdmins(value: string | undefined): string[] {
+export function parseInstanceAdmins(value: string | undefined): string[] {
   const emails = (value ?? '')
     .split(',')
     .map((email) => email.trim().normalize('NFC').toLowerCase())

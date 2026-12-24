@@ -55,6 +55,8 @@ function usage(m: CliMessages): string {
     '  kronaut migrate',
     '  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]',
     '  kronaut user reset-password <email>',
+    '  kronaut user clear-second-factor <email>',
+    '  kronaut user second-factor-missing',
     '  kronaut restore-complete',
     '  kronaut release',
     '  kronaut export --out <file>',

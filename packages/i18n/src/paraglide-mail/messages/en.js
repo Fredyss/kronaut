@@ -7,6 +7,10 @@
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Factor_Cleared_Notice_BodyInputs */
+/** @typedef {{}} Factor_Cleared_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Cleared_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -59,6 +63,22 @@ export const email_open = /** @type {(inputs: Email_OpenInputs) => LocalizedStri
 
 export const email_post = /** @type {(inputs: Email_PostInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Post: ${i?.excerpt}`)
+};
+
+export const factor_cleared_notice_body = /** @type {(inputs: Factor_Cleared_Notice_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The person who runs this Kronaut removed your authenticator app and your recovery codes and signed you out on every device. Your password alone now opens your account.`)
+};
+
+export const factor_cleared_notice_expected = /** @type {(inputs: Factor_Cleared_Notice_ExpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you asked for this, sign in with your password.`)
+};
+
+export const factor_cleared_notice_subject = /** @type {(inputs: Factor_Cleared_Notice_SubjectInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The second step of your Kronaut sign-in was removed`)
+};
+
+export const factor_cleared_notice_unexpected = /** @type {(inputs: Factor_Cleared_Notice_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`If you didn't ask for this, tell the person who runs this Kronaut right away.`)
 };
 
 export const meta_status_completed = /** @type {(inputs: Meta_Status_CompletedInputs) => LocalizedString} */ (i) => {

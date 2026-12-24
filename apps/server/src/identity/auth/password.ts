@@ -12,7 +12,11 @@ function normalize(password: string): string {
   return password.normalize('NFC');
 }
 
-export type PasswordProblem = 'too_short' | 'too_long';
+export type PasswordProblem = 'too_short' | 'too_long' | 'unchanged';
+
+export function samePassword(one: string, other: string): boolean {
+  return normalize(one) === normalize(other);
+}
 
 export function checkPassword(password: string): PasswordProblem | null {
   const length = [...normalize(password)].length;
@@ -39,4 +43,13 @@ export async function verifyPassword(stored: string | null, password: string): P
   } catch {
     return false;
   }
+}
+
+export async function replacementProblem(
+  stored: string | null,
+  password: string,
+): Promise<PasswordProblem | null> {
+  const problem = checkPassword(password);
+  if (problem !== null || stored === null) return problem;
+  return (await verifyPassword(stored, password)) ? 'unchanged' : null;
 }

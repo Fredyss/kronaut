@@ -947,6 +947,7 @@
     },
     "/v1/auth/password": {
       "post": {
+        "description": "Signs every session of the person out. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.",
         "operationId": "auth.password_reset",
         "requestBody": {
           "content": {
@@ -1000,7 +1001,7 @@
     },
     "/v1/auth/password/change": {
       "post": {
-        "description": "Sets a new password after checking the current one. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).",
+        "description": "Sets a new password after checking the current one. The same password again is 422 with `unchanged`. Every other session of the user is signed out; this one stays and counts as just re-authenticated. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code is not accepted. A wrong current password or code is 422 at `body.currentPassword` and counts towards the same five-failure lockout as re-authentication; the fifth revokes this session (401).",
         "operationId": "auth.password_change",
         "requestBody": {
           "content": {

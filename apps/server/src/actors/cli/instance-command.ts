@@ -2,7 +2,7 @@ import { createDatabase, migrate } from '@kronaut/db';
 import { envValue, parseUuid, requireEnv } from '../../base/config/config.ts';
 import { installJobQueue, jobLogger } from '../../infrastructure/jobs/job-queue.ts';
 import { ensureBrokerLogin } from './broker-login.ts';
-import { logger, noArgs, stderrLogger, withDatabase } from './context.ts';
+import { logger, messages, noArgs, stderrLogger, withDatabase } from './context.ts';
 import { release, restoreComplete } from './instance.ts';
 
 export async function migrateCommand(args: readonly string[]): Promise<void> {
@@ -26,6 +26,7 @@ export async function restoreCompleteCommand(args: readonly string[]): Promise<v
     restoreComplete({ db, logger: stderrLogger }),
   );
   process.stdout.write(`${epoch}\n`);
+  process.stderr.write(`${messages.restore_check_people({})}\n`);
 }
 
 export async function releaseCommand(args: readonly string[]): Promise<void> {

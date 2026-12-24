@@ -134,8 +134,8 @@ The same goes when someone was guessing codes, because they know the password an
 
 The command works in this order, because no single database role may do all of it:
 
-1. As the app: find the person by address. An unknown address, or guessing with no new password since, ends the command with nothing changed.
-2. As the operator: `second_factor_clear`, in its own transaction.
+1. As the app: find the person by address. An unknown address ends the command.
+2. As the operator: `second_factor_clear`, in its own transaction. It checks for guessing under the lock on the user's row, and then returns false with nothing changed. A new password must differ from the current one (422 `unchanged`), so retyping it doesn't count as new.
 3. As the app: queue the mail `second_factor_cleared`, then make the link.
 
 If the mail can't be queued, the clear stands: the command still prints the link, and says on stderr that no mail went out and the operator should tell the person. If making the link fails, the operator runs `second-factor-link`. Running the clear again is safe.
@@ -216,7 +216,8 @@ Slice 1 and slice 2 each add a migration, with the next free number.
 **Slice 2:**
 
 - `second_factor_missing(p_rp_id text)`: id and address of each member who must have a second factor and has none. Operator only. `p_rp_id` is unused until step 3, when passkeys count.
-- `second_factor_clear(p_user uuid)`: locks the user's row, deletes recovery codes, TOTP seed, counters, switched-off marks and sessions of one person, and writes `cli.second_factor_cleared`. Operator only.
+- `second_factor_clear(p_user uuid)`: locks the user's row, deletes recovery codes, TOTP seed, counters, switched-off marks and sessions of one person, and writes `cli.second_factor_cleared`. It returns false instead while someone may be guessing codes: the newest `auth.code_failed` is compared with the newest password event by id. Operator only.
+- A partial index on `security_events (user_id, id DESC)` for the four factor events, in a migration of its own.
 - `instance_mark_restored()` also deletes every row of `sessions`. A restore to before slice 2 brings the older function back. `restore-complete` then still pauses publishing, sees that `second_factor_clear` doesn't exist, ends with an error and tells the operator to run `migrate` and then `restore-complete` again. It doesn't refuse up front, because the pause must come before the app starts.
 
 **Locks:** every path takes the user's row before any session row, `second_factor_clear` included. Confirming and the password change lock their session first today, so slice 1 turns them round.

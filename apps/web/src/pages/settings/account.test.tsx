@@ -271,6 +271,22 @@ describe('password', () => {
     );
   });
 
+  it('asks for the code once a refusal shows that a second factor was added elsewhere', async () => {
+    const me = { ...ME, secondFactor: { totp: 'none' } };
+    mount(
+      '/settings/account',
+      () => {
+        me.secondFactor.totp = 'on';
+        return failure(422, 'unprocessable', DETAIL('body.currentPassword', 'incorrect'));
+      },
+      me,
+    );
+    const card = await openPasswordForm();
+    expect(within(card).queryByLabelText('Authenticator code')).toBeNull();
+    fill(card, 'old password', 'a much longer secret');
+    expect(await within(card).findByLabelText('Authenticator code')).toBeDefined();
+  });
+
   it('asks an account with an authenticator app for its code too', async () => {
     const { sent } = mount(
       '/settings/account',

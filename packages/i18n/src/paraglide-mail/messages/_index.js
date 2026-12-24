@@ -9,6 +9,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Factor_Cleared_Notice_BodyInputs */
+/** @typedef {{}} Factor_Cleared_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Cleared_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -150,6 +154,66 @@ export const email_post = /** @type {((inputs: Email_PostInputs, options?: { loc
 	if (locale === "sk") return __sk.email_post(inputs)
 	if (locale === "cs") return __cs.email_post(inputs)
 	return __en.email_post(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The person who runs this Kronaut removed your authenticator app and your recovery codes and signed you out on every device. Your password alone now opens you..." |
+*
+* @param {Factor_Cleared_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_cleared_notice_body = /** @type {((inputs?: Factor_Cleared_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Cleared_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_cleared_notice_body(inputs)
+	if (locale === "cs") return __cs.factor_cleared_notice_body(inputs)
+	return __en.factor_cleared_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you asked for this, sign in with your password." |
+*
+* @param {Factor_Cleared_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_cleared_notice_expected = /** @type {((inputs?: Factor_Cleared_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Cleared_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_cleared_notice_expected(inputs)
+	if (locale === "cs") return __cs.factor_cleared_notice_expected(inputs)
+	return __en.factor_cleared_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The second step of your Kronaut sign-in was removed" |
+*
+* @param {Factor_Cleared_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_cleared_notice_subject = /** @type {((inputs?: Factor_Cleared_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Cleared_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_cleared_notice_subject(inputs)
+	if (locale === "cs") return __cs.factor_cleared_notice_subject(inputs)
+	return __en.factor_cleared_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you didn't ask for this, tell the person who runs this Kronaut right away." |
+*
+* @param {Factor_Cleared_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_cleared_notice_unexpected = /** @type {((inputs?: Factor_Cleared_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Cleared_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_cleared_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.factor_cleared_notice_unexpected(inputs)
+	return __en.factor_cleared_notice_unexpected(inputs)
 });
 /**
 * | countPlural | output |

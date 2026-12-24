@@ -23,7 +23,9 @@
 - `0060_short_link_clicks`: the shortener's click total per short link (ADR-0058's table). `short_links` gains `clicks`, `clicks_read_at` (null together) and `clicks_due_at`, the time of the next read.
 - `0061_account_group_presets`: `account_groups` gains `saved_text_id`, a foreign key to `saved_texts` that becomes `NULL` when the text is deleted; `account_group_members` gains `settings jsonb`, `NULL` or an object of at most 4096 bytes. Both hold a group's preset for new posts; no post reads them after it's saved.
 - `0062_account_group_saved_text_index`: the partial index `ix_account_groups_saved_text` on `account_groups (workspace_id, saved_text_id) WHERE saved_text_id IS NOT NULL`, for the lookup when a saved text is deleted.
-- `0063_credential_broker_role`: the role `kronaut_broker`, with no grants yet (ADR-0095), and `TEMPORARY` on the database taken from everyone again, since a restored backup allows it.
+- `0063_second_factor_recovery`: two functions only the operator may call (ADR-0098). `second_factor_missing(p_rp_id)` returns the id and email of each member who is an owner, admin or editor or may approve, in any workspace that isn't being deleted, and has no authenticator app; `p_rp_id` has no use until passkeys count. `second_factor_clear(p_user)` removes one person's authenticator app, recovery codes, wrong-code counts and sessions and writes `cli.second_factor_cleared`; it returns false and changes nothing while someone may be guessing codes with the current password. `instance_mark_restored()` now also ends every session.
+- `0064_factor_event_index`: the partial index `ix_secev_factor` on `security_events (user_id, id DESC)` for the four events that change a second factor, so a sign-in finds the newest without reading a person's other events.
+- `0065_credential_broker_role`: the role `kronaut_broker`, with no grants yet (ADR-0095), and `TEMPORARY` on the database taken from everyone again, since a restored backup allows it.
 
 **Conventions**
 
