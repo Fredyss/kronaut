@@ -1791,7 +1791,7 @@ export const settings_email_failures = /** @type {((inputs?: Settings_Email_Fail
 /**
 * | output |
 * | --- |
-* | "Posts that fail or need you to post manually" |
+* | "Posts that fail, stop partway or need you to post manually" |
 *
 * @param {Settings_Email_Failures_HintInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

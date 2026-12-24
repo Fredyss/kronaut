@@ -87,7 +87,7 @@ const LAZY = {
   'standing approvals JS': ['channel-section', '5 KB'],
   'standing approvals shared JS': [['standing', 'reauthenticate', 'password-dialog'], '6 KB'],
   'sign-in code JS': [['code-step', 'code-field'], '3 KB'],
-  'content warnings JS': ['content-warnings', '1 KB'],
+  'content warnings and delay JS': [['content-warnings', 'minutes'], '1 KB'],
   'TikTok consent JS': ['consent', '4 KB'],
   'approval form JS': ['approval-body', '5 KB'],
   ...Object.fromEntries(ROUTE_CATALOGS),

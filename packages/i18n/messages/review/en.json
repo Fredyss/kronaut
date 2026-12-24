@@ -24,6 +24,7 @@
   "review_unscheduled": "Not scheduled yet",
   "review_reply": "Reply",
   "review_first_comment": "First comment",
+  "review_delay": "{time} after the part before",
   "review_no_text": "No text",
   "review_video": "Video",
   "review_video_unavailable": "This video can't be played here.",

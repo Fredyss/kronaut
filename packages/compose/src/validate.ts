@@ -49,7 +49,8 @@ export type IssueCode =
   | 'alt_text_required'
   | 'alt_text_too_long'
   | 'forbidden_characters'
-  | 'setting_required';
+  | 'setting_required'
+  | 'delay_needs_automatic';
 
 export interface ValidationIssue {
   readonly code: IssueCode;

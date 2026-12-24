@@ -31,6 +31,8 @@ const ISSUES: Readonly<Record<string, () => string>> = {
   too_large: () => m.issue_too_large(),
   tag_unknown: () => m.issue_tag_unknown(),
   setting_required: () => m.issue_setting_required(),
+  delay_needs_automatic: () => m.issue_delay_needs_automatic(),
+  rest_too_late: () => m.issue_rest_too_late(),
   forbidden_characters: () => m.issue_forbidden_characters(),
   forum_channel_unsupported: () => m.issue_forum_channel_unsupported(),
   missing_permissions: () => m.issue_missing_permissions(),

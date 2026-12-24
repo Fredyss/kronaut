@@ -38,7 +38,7 @@
   "settings_policy_title": "Approval rules",
   "settings_email_title": "Email notifications",
   "settings_email_failures": "Failures",
-  "settings_email_failures_hint": "Posts that fail or need you to post manually",
+  "settings_email_failures_hint": "Posts that fail, stop partway or need you to post manually",
   "settings_email_approvals": "Approvals",
   "settings_email_approvals_hint": "Approval requests and decisions",
   "settings_email_channels": "Channel problems",

@@ -817,7 +817,7 @@ export const settings_email_failures = /** @type {(inputs: Settings_Email_Failur
 };
 
 export const settings_email_failures_hint = /** @type {(inputs: Settings_Email_Failures_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Príspevky, ktoré zlyhajú alebo ich musíte uverejniť ručne`)
+	return /** @type {LocalizedString} */ (`Príspevky, ktoré zlyhajú, zastavia sa v polovici alebo ich musíte uverejniť ručne`)
 };
 
 export const settings_email_title = /** @type {(inputs: Settings_Email_TitleInputs) => LocalizedString} */ () => {

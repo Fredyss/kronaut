@@ -382,6 +382,7 @@ export interface DestinationConsents {
 export interface DestinationItems {
   anchor: Json | null;
   confirmed_at: Timestamp | null;
+  delay_minutes: number | null;
   destination_id: string;
   position: number;
   provider_state: Generated<Json>;
@@ -1159,6 +1160,7 @@ export interface Users {
 
 export interface VariantItems {
   created_at: Generated<Timestamp>;
+  delay_minutes: number | null;
   doc: Json;
   doc_schema_v: number;
   id: Generated<string>;

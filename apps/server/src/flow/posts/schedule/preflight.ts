@@ -8,6 +8,7 @@ import {
   resolveDestination,
   SNAPSHOT_V,
 } from '../../../records/frozen-content/snapshot.ts';
+import { frozenSkips } from '../../../steps/publish/chain.ts';
 import { type Accounts, loadAccounts, shortenField, signatureField } from './accounts.ts';
 import { loadContent, mediaSnapshot } from './content.ts';
 import type { FreezeInput, FreezeTarget } from './freeze.ts';
@@ -91,6 +92,7 @@ function snapshotOf(
             doc: item.doc,
             docSchemaV: item.doc_schema_v,
             media: media.filter((m) => m.item_id === item.id).map(mediaSnapshot),
+            ...(item.delay_minutes === null ? {} : { delayMinutes: item.delay_minutes }),
           })),
       })),
     destinations: prepared.map((p) => ({
@@ -113,6 +115,15 @@ function issuePath(index: number, issue: ValidationIssue): string {
   return issue.field === undefined ? path : `${path}.settings.${issue.field}`;
 }
 
+function delayIssues(p: Prepared, { items }: Checked['resolved']): ValidationIssue[] {
+  if (p.target.deliveryMode !== 'reminder') return [];
+  const postType = p.entry.manifest.postTypes.find((type) => type.id === p.target.publishType);
+  if (postType === undefined) return [];
+  const skipped = frozenSkips(postType, items);
+  const delayed = items.some((i) => i.delayMinutes !== undefined && !skipped.has(i.position));
+  return delayed ? [{ code: 'delay_needs_automatic' }] : [];
+}
+
 function preflight(
   input: FreezeInput,
   snapshot: Snapshot,
@@ -131,6 +142,7 @@ function preflight(
         accounts.get(socialAccountId)?.capabilities,
       ),
       ...validateSettings(p.entry.manifest, p.settings),
+      ...delayIssues(p, resolved),
     ];
     for (const issue of issues) {
       if (!WARNING_CODES.has(issue.code) || !input.acknowledged.has(issue.code)) {

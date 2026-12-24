@@ -11,11 +11,15 @@ function destination(publishType: string, variant: number | null): Destination {
     ...{ scheduledAt: null, remoteUrl: null, publishedAt: null, frozenAt: null },
     ...{ lastErrorCode: null, skipSignature: false, sourceGroupId: null },
     ...{ signature: null, signatureHeld: false, standingApprovalId: null },
+    nextPartAt: null,
   };
 }
 
 function post(destinations: Destination[]) {
-  const item = { position: 0, role: 'main' as const, doc: { type: 'doc' }, media: [] };
+  const item = {
+    ...{ position: 0, role: 'main' as const, doc: { type: 'doc' }, media: [] },
+    delayMinutes: null,
+  };
   return { title: null, items: [item], variants: [{ items: [item] }], destinations };
 }
 
@@ -24,6 +28,15 @@ describe('changedParts', () => {
     const before = post([destination('post', 0), destination('reel', null)]);
     const after = post([destination('post', null), destination('reel', 0)]);
     expect(changedParts(before, after)).toEqual(['variants']);
+  });
+
+  it('sees a reply that waits longer', () => {
+    const reply = { position: 1, role: 'thread' as const, doc: { type: 'doc' }, media: [] };
+    const withDelay = (delayMinutes: number) => {
+      const saved = post([destination('post', null)]);
+      return { ...saved, items: [...saved.items, { ...reply, delayMinutes }] };
+    };
+    expect(changedParts(withDelay(5), withDelay(60))).toEqual(['items']);
   });
 
   it('ignores what an edit does not set', () => {

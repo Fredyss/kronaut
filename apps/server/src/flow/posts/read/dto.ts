@@ -22,6 +22,12 @@ const PostItemSchema = z.object({
   role: z.enum(['main', 'thread', 'comment']),
   doc: JsonObject,
   media: z.array(PostMediaSchema),
+  delayMinutes: z
+    .number()
+    .int()
+    .positive()
+    .nullable()
+    .describe('Minutes this part waits after the part before it is live; null sends it at once.'),
 });
 
 const PostDestinationSchema = z.object({
@@ -37,6 +43,9 @@ const PostDestinationSchema = z.object({
   scheduledAt: Instant.nullable(),
   remoteUrl: z.string().nullable(),
   publishedAt: Instant.nullable(),
+  nextPartAt: Instant.nullable().describe(
+    'When the next open part of a live destination is due; null when no part is waiting to be sent.',
+  ),
   frozenAt: Instant.nullable().describe(
     'When the last schedule call froze this destination for publishing; null while it is a draft.',
   ),
@@ -112,6 +121,7 @@ export const PostSummarySchema = PostSchema.pick({
       state: true,
       scheduledAt: true,
       publishedAt: true,
+      nextPartAt: true,
       remoteUrl: true,
       lastErrorCode: true,
       standingApprovalId: true,
@@ -161,6 +171,7 @@ async function loadItems(trx: TenantDb, workspaceId: string, postId: string) {
       join.onRef('v.workspace_id', '=', 'i.workspace_id').onRef('v.id', '=', 'i.variant_id'),
     )
     .select(['i.id', 'i.variant_id', 'v.is_default', 'i.position', 'i.role', 'i.doc'])
+    .select('i.delay_minutes')
     .where('i.workspace_id', '=', workspaceId)
     .where('i.post_id', '=', postId)
     .orderBy('i.position')
@@ -192,14 +203,15 @@ async function loadItems(trx: TenantDb, workspaceId: string, postId: string) {
         position: m.position,
         altText: m.alt_text,
       })),
+    delayMinutes: item.delay_minutes,
   }));
 }
 
 type LoadedItem = Awaited<ReturnType<typeof loadItems>>[number];
 type LoadedDestination = Awaited<ReturnType<typeof loadDestinations>>[number];
 
-function itemOf({ position, role, doc, media }: LoadedItem) {
-  return { position, role, doc, media };
+function itemOf({ position, role, doc, media, delayMinutes }: LoadedItem) {
+  return { position, role, doc, media, delayMinutes };
 }
 
 function indexVariants(items: readonly LoadedItem[], loaded: readonly LoadedDestination[]) {

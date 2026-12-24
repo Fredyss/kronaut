@@ -28,6 +28,7 @@ const REASONS = {
 const LINES = {
   'destination.failed': 'notification_failed',
   'destination.unconfirmed': 'notification_unconfirmed',
+  'destination.blocked': 'notification_rest_stopped',
   'destination.awaiting_manual': 'notification_awaiting_manual',
   'channel.needs_reauth': 'notification_needs_reauth',
   'channel.expiring': 'notification_expiring',

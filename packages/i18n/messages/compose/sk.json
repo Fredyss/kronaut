@@ -110,6 +110,7 @@
   "compose_edit_series_note": "Séria tento koncept naplánuje na tento termín.",
   "compose_refused_publish_type": "Príspevok sa nedá upraviť, pretože jeho typ zverejnenia nie je ten, ktorý by zvolil editor.",
   "compose_refused_rich_content": "Príspevok sa nedá upraviť, pretože text má formátovanie, ktoré editor nevie zobraziť.",
+  "compose_refused_delayed_parts": "Príspevok sa tu nedá upraviť, pretože odpoveď alebo prvý komentár má oneskorenie, ktoré editor zatiaľ nevie zobraziť.",
   "compose_tabs_label": "Obsah pre jednotlivé kanály",
   "compose_tab_all": "Všetky kanály",
   "compose_customize": "Prispôsobiť pre {channel}",

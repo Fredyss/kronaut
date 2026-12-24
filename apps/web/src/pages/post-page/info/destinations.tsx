@@ -4,13 +4,16 @@ import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
 import { issueMessage } from '../../../composer/compose/issues.ts';
 import { ShortLinks } from '../../../content/short-links/post-links.tsx';
+import { m as postText } from '../../../i18n/post.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
-import { httpsUrl, stateLabel } from '../../../records/posts/destinations.ts';
+import { destinationLabel, httpsUrl } from '../../../records/posts/destinations.ts';
 import { docText, isBlank, toDoc } from '../../../records/posts/doc.ts';
+import { CANCEL_ROLES } from '../../../records/posts/permissions.ts';
 import { shownSignature } from '../../../records/posts/post-signature.ts';
 import type { Destination, Post } from '../../../records/posts/queries.ts';
 import { Parts } from '../stage/parts.tsx';
 import { type Assets, type Item, ownItems } from '../stage/versions.ts';
+import { CancelRest } from './cancel-rest.tsx';
 import { CopyLink } from './copy-link.tsx';
 import { Facts } from './facts.tsx';
 
@@ -31,6 +34,7 @@ interface RowProps {
   readonly deciding: boolean;
   readonly shared: Shared;
   readonly shortLinks: ReactNode;
+  readonly cancelRest: ReactNode;
 }
 
 interface Shared {
@@ -41,16 +45,19 @@ interface Shared {
 }
 
 function Times({ destination, shared }: Pick<RowProps, 'destination' | 'shared'>) {
-  const { publishedAt, scheduledAt } = destination;
+  const { publishedAt, scheduledAt, nextPartAt } = destination;
   const link = httpsUrl(destination.remoteUrl);
   if (publishedAt === null && scheduledAt === null && link === null) return null;
   return (
     <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground text-sm">
       {publishedAt === null ? null : (
-        <span>{m.post_published_at({ when: shared.format(publishedAt) })}</span>
+        <span>{postText.post_published_at({ when: shared.format(publishedAt) })}</span>
       )}
       {publishedAt !== null || scheduledAt === null ? null : (
         <span>{m.post_scheduled_at({ when: shared.format(scheduledAt) })}</span>
+      )}
+      {nextPartAt == null ? null : (
+        <span>{postText.rest_next({ when: shared.format(nextPartAt) })}</span>
       )}
       {link === null ? null : (
         <>
@@ -92,7 +99,9 @@ function OwnVersion({
 }) {
   return (
     <details className="text-sm" open={deciding}>
-      <summary className="cursor-pointer text-muted-foreground">{m.post_customized()}</summary>
+      <summary className="cursor-pointer text-muted-foreground">
+        {postText.post_customized()}
+      </summary>
       <div className="mt-2 flex flex-col gap-3 rounded-lg bg-secondary p-3 [&_img]:max-h-40 [&_video]:max-h-40">
         <Parts items={items} assets={shared.assets} loading={shared.loading} />
       </div>
@@ -101,7 +110,7 @@ function OwnVersion({
 }
 
 function DestinationRow(props: RowProps) {
-  const { destination, channel, main, custom, deciding, shared, shortLinks } = props;
+  const { destination, channel, main, custom, deciding, shared, shortLinks, cancelRest } = props;
   const signature = signatureText(destination, channel, custom?.[0] ?? main);
   const network = providerUi(destination.provider).name();
   return (
@@ -112,16 +121,17 @@ function DestinationRow(props: RowProps) {
         {channel === undefined ? null : <span className="sr-only">{network}</span>}
         {deciding && destination.state === 'draft' ? null : (
           <span className="ml-auto shrink-0 text-[13px] text-muted-foreground">
-            {stateLabel(destination.state)}
+            {destinationLabel(destination)}
           </span>
         )}
       </div>
       <Times destination={destination} shared={shared} />
+      {cancelRest}
       {destination.lastErrorCode === null ? null : <Problem code={destination.lastErrorCode} />}
       <Facts destination={destination} channel={channel} />
       {signature === null ? null : (
         <p className="whitespace-pre-wrap break-words text-muted-foreground text-sm">
-          {m.post_signature({ text: signature })}
+          {postText.post_signature({ text: signature })}
         </p>
       )}
       {shortLinks}
@@ -135,11 +145,12 @@ function DestinationRow(props: RowProps) {
 interface DestinationsProps {
   readonly workspaceId: string;
   readonly post: Post;
+  readonly role: string;
   readonly channels: ReadonlyMap<string, Channel>;
   readonly shared: Shared;
 }
 
-export function Destinations({ workspaceId, post, channels, shared }: DestinationsProps) {
+export function Destinations({ workspaceId, post, role, channels, shared }: DestinationsProps) {
   if (post.destinations.length === 0) return null;
   return (
     <section className="flex flex-col gap-3">
@@ -156,12 +167,17 @@ export function Destinations({ workspaceId, post, channels, shared }: Destinatio
             custom={ownItems(post, destination)}
             deciding={post.approval?.state === 'open'}
             shared={shared}
+            cancelRest={
+              destination.nextPartAt == null || !CANCEL_ROLES.has(role) ? null : (
+                <CancelRest workspaceId={workspaceId} postId={post.id} destination={destination} />
+              )
+            }
             shortLinks={
               <ShortLinks
                 workspaceId={workspaceId}
                 postId={post.id}
                 destinationId={destination.id}
-                counted={shared.stats && destination.state === 'published'}
+                counted={shared.stats && destination.publishedAt !== null}
                 format={shared.format}
               />
             }

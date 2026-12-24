@@ -21,7 +21,12 @@ function mount(role: string, state: string) {
     [`${WS}/posts/post_1`]: waitingPost('post_1', 'Main text', {
       publishSummary: state === 'published' ? 'completed_all' : 'scheduled',
       approval: null,
-      destinations: [destinationOf('dest_1', 'bluesky', { state })],
+      destinations: [
+        destinationOf('dest_1', 'bluesky', {
+          state,
+          publishedAt: state === 'scheduled' ? null : '2026-12-23T09:00:00.000Z',
+        }),
+      ],
     }),
     [`${WS}/posts/post_1/short-links`]: {
       destinations: [{ ...destination, shorten: true, links: [link] }],
@@ -48,6 +53,11 @@ warmUp(async () => {
 describe('the clicks of a short link', () => {
   it('stand under the link once the post is published', async () => {
     mount('viewer', 'published');
+    expect(await screen.findByText('1 click')).toBeDefined();
+  });
+
+  it('stand there too while a later part of the live post waits', async () => {
+    mount('viewer', 'retry_wait');
     expect(await screen.findByText('1 click')).toBeDefined();
   });
 

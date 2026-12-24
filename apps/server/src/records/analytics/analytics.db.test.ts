@@ -21,6 +21,7 @@ import {
   postTypesSeen,
   profiles,
   publishOne,
+  publishWaiting,
   pullAt,
   pullOf,
   replies,
@@ -290,6 +291,19 @@ describe('analytics pulls', () => {
     const resumed = new Date(at.add({ hours: 1 }).epochMilliseconds).getTime();
     expect(pulls.filter((pull) => pull.next_pull_at?.getTime() === resumed)).toHaveLength(25);
     expect(pulls.every((pull) => pull.step === 0 && pull.attempts === 0)).toBe(true);
+  });
+});
+
+describe('a live post with a part still to send', () => {
+  it('is measured from the moment the main post is live', async () => {
+    const waiting = await publishWaiting('waiting');
+    replies.set(waiting.remoteId, { likes: 2 });
+    await pullAt(hoursAfter(waiting, 1));
+    expect(await pullOf(waiting)).toMatchObject({ step: 1 });
+    const response = await call('GET', `posts/${waiting.post.id}/metrics`, viewerAuth);
+    expect(await response.json()).toMatchObject({
+      destinations: [{ latest: { likes: { value: 2 } } }],
+    });
   });
 });
 

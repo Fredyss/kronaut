@@ -137,7 +137,7 @@ function Popup({ id, anchor, label, children, onClose }: PopupProps) {
 }
 
 function published(post: PostSummary): boolean {
-  return post.destinations.some((destination) => destination.state === 'published');
+  return post.destinations.some((destination) => destination.publishedAt !== null);
 }
 
 interface MenuItemsProps {

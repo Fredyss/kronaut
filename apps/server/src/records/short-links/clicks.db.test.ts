@@ -18,7 +18,7 @@ import {
   viewerAuth,
   workspaceId,
 } from '../../flow/posts/testing.ts';
-import { hoursAfter, type Published, publishOne } from '../analytics/testing.ts';
+import { hoursAfter, type Published, publishOne, publishWaiting } from '../analytics/testing.ts';
 import { pullClicks } from './clicks.ts';
 import { linkHash } from './target.ts';
 import { dubLink, type ShortenerReply, type ShortenerServer, shortenerServer } from './testing.ts';
@@ -91,7 +91,7 @@ async function unpublish(target: Published) {
     await sql`set local session_replication_role = replica`.execute(trx);
     const result = await trx
       .updateTable('post_destinations')
-      .set({ state: 'scheduled' })
+      .set({ state: 'scheduled', published_at: null })
       .where('id', '=', target.destinationId)
       .executeTakeFirst();
     expect(Number(result.numUpdatedRows)).toBe(1);
@@ -164,7 +164,27 @@ describe('the click count job', () => {
     expect(server.calls).toHaveLength(3);
   });
 
-  it('asks nothing for a post that is not published, or without a shortener', async () => {
+  it('reads for the last time in the first 90 days, whatever state the post is left in', async () => {
+    const target = await publishOne('clicks-old');
+    await connectDub();
+    await addLinks(target, 'old');
+    server.reply(counted('old', 6));
+    expect(await pull(hoursAfter(target, 90 * 24 - 1))).toMatchObject({ read: 1 });
+    expect(await pull(hoursAfter(target, 92 * 24))).toMatchObject({ read: 0 });
+    expect(server.calls).toHaveLength(1);
+  });
+
+  it('counts from the main post on, while a later part still waits', async () => {
+    const target = await publishWaiting('clicks-waiting');
+    await connectDub();
+    await addLinks(target, 'waiting');
+    server.reply(counted('waiting', 4));
+    expect(await pull(hoursAfter(target, 1))).toMatchObject({ read: 1 });
+    const reply = await call('GET', `posts/${target.post.id}/short-links/clicks`, ownerAuth);
+    expect(await reply.json()).toMatchObject({ links: [{ clicks: 4 }] });
+  });
+
+  it('asks nothing for a post that is not live, or without a shortener', async () => {
     const target = await publishOne('clicks-idle');
     await addLinks(target, 'idle');
     expect(await pull(hoursAfter(target, 1))).toMatchObject({ read: 0, stopped: 0 });
