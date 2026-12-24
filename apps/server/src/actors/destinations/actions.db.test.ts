@@ -141,7 +141,7 @@ describe('destinations.send_again', () => {
     const requests = await owner.withActor(SYSTEM, (trx) =>
       trx
         .selectFrom('audit_events')
-        .select(['action', 'request_id'])
+        .select(['action', 'request_id', 'decision', 'policy_version'])
         .where('resource_id', '=', target.destinationId)
         .where('action', 'in', ['destination.scheduled', 'destination.resent'])
         .where('request_id', 'is not', null)
@@ -150,6 +150,9 @@ describe('destinations.send_again', () => {
     const idsOf = (action: string) =>
       requests.filter((row) => row.action === action).map((row) => row.request_id);
     expect(idsOf('destination.resent')).toHaveLength(1);
+    const resent = requests.find((row) => row.action === 'destination.resent');
+    expect(resent).toMatchObject({ decision: 'allow', policy_version: expect.any(Number) });
+    expect(requests).toContainEqual({ ...resent, action: 'destination.scheduled' });
     expect(idsOf('destination.scheduled')).toEqual(
       expect.arrayContaining(idsOf('destination.resent')),
     );
