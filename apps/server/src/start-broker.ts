@@ -21,8 +21,17 @@ export interface StartedBroker {
 async function requireBrokerLogin(db: Database): Promise<void> {
   const { rows } = await db.withActor({ kind: 'system' }, (trx) =>
     sql<{ fault: string }>`
-      with login as (select oid, rolname from pg_roles where rolname = current_user)
-      select fault from login, lateral (values
+      with login as (select oid, rolname from pg_roles where rolname = current_user),
+      others as (
+        select string_agg(other.rolname, ', ' order by other.rolname) as names
+          from pg_roles other, pg_database db
+         where db.datname = current_database()
+           and other.rolname not in (current_user, 'kronaut_broker')
+           and (pg_has_role(other.oid, 'kronaut_broker', 'member') or exists (
+             select from pg_roles super where super.rolsuper and pg_has_role(other.oid, super.oid, 'member')))
+           and (other.rolname in ('kronaut_app', 'kronaut_app_login', 'kronaut_operator', 'kronaut_operator_login')
+                or not pg_has_role(other.oid, db.datdba, 'member')))
+      select fault from login, others, lateral (values
         ('it only acts as another login', session_user <> current_user),
         ('it is not in kronaut_broker', not pg_has_role(login.oid, 'kronaut_broker', 'member')),
         ('it or kronaut_broker has a role attribute such as superuser or replication', exists (
@@ -32,10 +41,7 @@ async function requireBrokerLogin(db: Database): Promise<void> {
         ('it is in another role', exists (
           select from pg_roles other where other.rolname not in (current_user, 'kronaut_broker')
              and pg_has_role(login.oid, other.oid, 'member'))),
-        ('another login is in kronaut_broker', exists (
-          select from pg_auth_members m join pg_roles r on r.oid = m.roleid
-           where r.rolname = 'kronaut_broker' and m.member <> login.oid
-             and m.member <> (select datdba from pg_database where datname = current_database()))),
+        ('another login is in kronaut_broker: ' || others.names, others.names is not null),
         ('it has grants or objects of its own', exists (
           select from pg_shdepend where refclassid = 'pg_authid'::regclass and refobjid = login.oid))
       ) as checks (fault, found) where found

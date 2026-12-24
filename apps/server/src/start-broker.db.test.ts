@@ -150,10 +150,35 @@ describe('the broker process', () => {
       `revoke admin option for kronaut_broker from ${LOGIN}`,
     ],
     [
+      'the app is in its login',
+      'another login is in kronaut_broker',
+      `grant ${LOGIN} to kronaut_app_login`,
+      `revoke ${LOGIN} from kronaut_app_login`,
+    ],
+    [
       'the app is in its role',
       'another login is in kronaut_broker',
       'grant kronaut_broker to kronaut_app_login',
       'revoke kronaut_broker from kronaut_app_login',
+    ],
+    [
+      'the app acts as a superuser that owns the database',
+      'another login is in kronaut_broker: kronaut_app_login',
+      'grant test to kronaut_app_login',
+      'revoke test from kronaut_app_login',
+    ],
+    [
+      'the app is a superuser',
+      'another login is in kronaut_broker: kronaut_app_login',
+      'alter role kronaut_app_login superuser',
+      'alter role kronaut_app_login nosuperuser',
+    ],
+    [
+      'the app acts as the owner',
+      'another login is in kronaut_broker: kronaut_app_login',
+      `create role rented_owner; grant kronaut_broker to rented_owner;
+       alter database test owner to rented_owner; grant rented_owner to kronaut_app_login`,
+      'alter database test owner to test; drop role rented_owner',
     ],
   ])('refuses to run when %s', async (_name, fault, weaken, repair) => {
     const owner = createDatabase({ connectionString: test.ownerUrl });
@@ -164,6 +189,24 @@ describe('the broker process', () => {
       await refusesLogin(test.brokerUrl, fault);
     } finally {
       await run(repair);
+      await owner.destroy();
+    }
+  });
+
+  it('runs on a rented database, where an admin is in the role of an owner without superuser', async () => {
+    const owner = createDatabase({ connectionString: test.ownerUrl });
+    const run = (statement: string) =>
+      owner.withActor({ kind: 'cli' }, (trx) => sql.raw(statement).execute(trx));
+    try {
+      await run(`create role rented_owner; grant kronaut_broker to rented_owner;
+        alter database test owner to rented_owner;
+        create role rented_admin login createrole; grant rented_owner to rented_admin`);
+      launch();
+      await answering();
+    } finally {
+      await run(
+        `alter database test owner to test; drop role rented_admin; drop role rented_owner`,
+      );
       await owner.destroy();
     }
   });
