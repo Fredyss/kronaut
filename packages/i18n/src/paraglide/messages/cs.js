@@ -173,6 +173,8 @@
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
 /** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
+/** @typedef {{}} Issue_Delay_Not_AllowedInputs */
+/** @typedef {{}} Issue_Delays_Too_LongInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -1171,6 +1173,14 @@ export const issue_credits_depleted = /** @type {(inputs: Issue_Credits_Depleted
 
 export const issue_delay_needs_automatic = /** @type {(inputs: Issue_Delay_Needs_AutomaticInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Příspěvek, který zveřejňujete ručně, nemůže mít odpověď ani první komentář se zpožděním.`)
+};
+
+export const issue_delay_not_allowed = /** @type {(inputs: Issue_Delay_Not_AllowedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hlavní příspěvek nemůže mít zpoždění.`)
+};
+
+export const issue_delays_too_long = /** @type {(inputs: Issue_Delays_Too_LongInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zpoždění odpovědí a prvního komentáře mají dohromady víc než 24 hodin.`)
 };
 
 export const issue_file_too_large = /** @type {(inputs: Issue_File_Too_LargeInputs) => LocalizedString} */ () => {

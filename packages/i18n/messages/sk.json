@@ -559,6 +559,8 @@
   "issue_tag_unknown": "Tento štítok už neexistuje. Odstráňte ho a uložte znova.",
   "issue_setting_required": "Chýba povinné nastavenie pre túto sieť.",
   "issue_delay_needs_automatic": "Príspevok, ktorý uverejňujete ručne, nemôže mať odpoveď ani prvý komentár s oneskorením.",
+  "issue_delay_not_allowed": "Hlavný príspevok nemôže mať oneskorenie.",
+  "issue_delays_too_long": "Oneskorenia odpovedí a prvého komentára majú spolu viac ako 24 hodín.",
   "issue_rest_too_late": "Schválenie platí pre zvyšok len 7 dní od uverejnenia príspevku. Zrušte zvyšok a napíšte ho ručne.",
   "issue_forbidden_characters": "Text obsahuje znaky, ktoré táto sieť nepovoľuje.",
   "issue_forum_channel_unsupported": "Kronaut nevie uverejňovať vo fórach ani v mediálnych kanáloch Discordu. Pripojte textový kanál.",

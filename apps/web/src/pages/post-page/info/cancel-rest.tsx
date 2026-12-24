@@ -4,13 +4,28 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useKeyedWrite } from '../../../base/api/keyed-write.ts';
 import { m } from '../../../i18n/post.ts';
-import { type Destination, postKey, postsKey } from '../../../records/posts/queries.ts';
+import { type Destination, type Post, postKey, postsKey } from '../../../records/posts/queries.ts';
 
 interface CancelRestProps {
   readonly workspaceId: string;
   readonly postId: string;
   readonly destination: Pick<Destination, 'id' | 'version'>;
 }
+
+type Stop = 'rest' | 'channel';
+
+const NOT_SENT: ReadonlySet<Destination['state']> = new Set(['scheduled', 'retry_wait']);
+
+export function stopOf(post: Post, { state, publishedAt, nextPartAt }: Destination): Stop | null {
+  if (nextPartAt != null) return 'rest';
+  const liveElsewhere = post.destinations.some((other) => other.publishedAt !== null);
+  return publishedAt === null && NOT_SENT.has(state) && liveElsewhere ? 'channel' : null;
+}
+
+const TEXTS = {
+  rest: { label: m.rest_cancel, title: m.rest_cancel_title, body: m.rest_cancel_body },
+  channel: { label: m.channel_cancel, title: m.channel_cancel_title, body: m.channel_cancel_body },
+} as const;
 
 export function useCancelRest({ workspaceId, postId, destination }: CancelRestProps) {
   const queryClient = useQueryClient();
@@ -31,22 +46,23 @@ export function useCancelRest({ workspaceId, postId, destination }: CancelRestPr
   );
 }
 
-export function CancelRest(props: CancelRestProps) {
+export function CancelRest({ stop, ...props }: CancelRestProps & { readonly stop: Stop }) {
+  const texts = TEXTS[stop];
   const cancel = useCancelRest(props);
   const [asking, setAsking] = useState(false);
   return (
     <>
       <div>
         <Button type="button" size="sm" variant="outline" onClick={() => setAsking(true)}>
-          {m.rest_cancel()}
+          {texts.label()}
         </Button>
       </div>
       {asking ? (
         <ConfirmDialog
-          title={m.rest_cancel_title()}
-          body={m.rest_cancel_body()}
+          title={texts.title()}
+          body={texts.body()}
           keepLabel={m.rest_cancel_keep()}
-          confirmLabel={m.rest_cancel()}
+          confirmLabel={texts.label()}
           tone="destructive"
           pending={cancel.isPending}
           onCancel={() => setAsking(false)}

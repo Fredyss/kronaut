@@ -23,6 +23,7 @@
 /** @typedef {{}} Compose_Channel_Video_UnsupportedInputs */
 /** @typedef {{}} Compose_Channels_TitleInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Check_ContentInputs */
+/** @typedef {{}} Compose_Comment_DelayInputs */
 /** @typedef {{}} Compose_Comment_LabelInputs */
 /** @typedef {{}} Compose_Connect_ChannelInputs */
 /** @typedef {{}} Compose_Consent_FirstInputs */
@@ -30,6 +31,8 @@
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Copy_UnchangedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Compose_CustomizeInputs */
 /** @typedef {{}} Compose_CustomizedInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Compose_Delay_AfterInputs */
+/** @typedef {{}} Compose_Delay_NoneInputs */
 /** @typedef {{}} Compose_Discord_Ping_EveryoneInputs */
 /** @typedef {{}} Compose_Discord_SilentInputs */
 /** @typedef {{ channels: NonNullable<unknown> }} Compose_Edit_Canceled_NoteInputs */
@@ -97,7 +100,6 @@
 /** @typedef {{}} Compose_Preview_EmptyInputs */
 /** @typedef {{}} Compose_Refused_Channel_TwiceInputs */
 /** @typedef {{}} Compose_Refused_Channel_UnavailableInputs */
-/** @typedef {{}} Compose_Refused_Delayed_PartsInputs */
 /** @typedef {{}} Compose_Refused_Item_OrderInputs */
 /** @typedef {{}} Compose_Refused_Many_VideosInputs */
 /** @typedef {{}} Compose_Refused_Media_UnavailableInputs */
@@ -110,6 +112,7 @@
 /** @typedef {{}} Compose_Reload_PostInputs */
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
+/** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_DelayInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
 /** @typedef {{}} Compose_Start_Image_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
@@ -261,6 +264,10 @@ export const compose_check_content = /** @type {(inputs: Compose_Check_ContentIn
 	return /** @type {LocalizedString} */ (`Zkontrolujte obsah pro ${i?.channels}.`)
 };
 
+export const compose_comment_delay = /** @type {(inputs: Compose_Comment_DelayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zpoždění prvního komentáře`)
+};
+
 export const compose_comment_label = /** @type {(inputs: Compose_Comment_LabelInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`První komentář`)
 };
@@ -287,6 +294,14 @@ export const compose_customize = /** @type {(inputs: Compose_CustomizeInputs) =>
 
 export const compose_customized = /** @type {(inputs: Compose_CustomizedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Přizpůsobeno`)
+};
+
+export const compose_delay_after = /** @type {(inputs: Compose_Delay_AfterInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.time} po předchozí části`)
+};
+
+export const compose_delay_none = /** @type {(inputs: Compose_Delay_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hned po předchozí části`)
 };
 
 export const compose_discord_ping_everyone = /** @type {(inputs: Compose_Discord_Ping_EveryoneInputs) => LocalizedString} */ () => {
@@ -565,10 +580,6 @@ export const compose_refused_channel_unavailable = /** @type {(inputs: Compose_R
 	return /** @type {LocalizedString} */ (`Příspěvek nejde upravit, protože jeden z jeho kanálů není dostupný.`)
 };
 
-export const compose_refused_delayed_parts = /** @type {(inputs: Compose_Refused_Delayed_PartsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Příspěvek tu nejde upravit, protože odpověď nebo první komentář má zpoždění, které editor zatím neumí zobrazit.`)
-};
-
 export const compose_refused_item_order = /** @type {(inputs: Compose_Refused_Item_OrderInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Příspěvek nejde upravit, protože jeho části jsou v pořadí, které editor neumí zobrazit.`)
 };
@@ -615,6 +626,10 @@ export const compose_remove_comment = /** @type {(inputs: Compose_Remove_Comment
 
 export const compose_remove_reply = /** @type {(inputs: Compose_Remove_ReplyInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Odebrat odpověď ${i?.position}`)
+};
+
+export const compose_reply_delay = /** @type {(inputs: Compose_Reply_DelayInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Zpoždění odpovědi ${i?.position}`)
 };
 
 export const compose_reply_label = /** @type {(inputs: Compose_Reply_LabelInputs) => LocalizedString} */ (i) => {

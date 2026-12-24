@@ -534,6 +534,8 @@
   "issue_tag_unknown": "This tag no longer exists. Remove it and save again.",
   "issue_setting_required": "A required setting for this network is missing.",
   "issue_delay_needs_automatic": "A reply or comment can't have a delay if you publish by hand.",
+  "issue_delay_not_allowed": "The main post can't have a delay.",
+  "issue_delays_too_long": "The delays of the replies and the first comment add up to more than 24 hours.",
   "issue_rest_too_late": "The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand.",
   "issue_forbidden_characters": "The text contains characters this network doesn't allow.",
   "issue_forum_channel_unsupported": "Kronaut can't post to Discord forum or media channels. Connect a text channel instead.",
