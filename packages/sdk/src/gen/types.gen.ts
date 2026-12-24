@@ -7810,6 +7810,7 @@ export type SystemStatusResponses = {
             sunsetOn: string | null;
             version: string;
         }>;
+        broker: 'ok' | 'unreachable' | 'not_answering';
         cron: Array<{
             detail: string | null;
             finishedAt: string | null;

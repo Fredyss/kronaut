@@ -33,6 +33,7 @@ interface CronDto {
 }
 
 interface StatusDto {
+  readonly broker: string;
   readonly slo: { day: Record<string, number | null>; week: Record<string, number | null> };
   readonly cron: CronDto[];
   readonly incidents: Record<string, unknown>[];
@@ -118,6 +119,7 @@ async function cronRun(task: string, ago: string, outcome: 'ok' | 'error', detai
 describe('system.status', () => {
   it('is for owners only, never an editor or an API key', async () => {
     const body = await status();
+    expect(body.broker).toBe('ok');
     expect(body.apiVersions).toEqual(
       expect.arrayContaining([expect.objectContaining({ provider: FAKE_PROVIDER })]),
     );

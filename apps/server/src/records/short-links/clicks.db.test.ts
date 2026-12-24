@@ -41,11 +41,11 @@ afterAll(async () => {
 
 afterEach(async () => {
   server.reset();
-  logs.length = 0;
   await owner.withActor(SYSTEM, async (trx) => {
     await trx.deleteFrom('short_links').execute();
     await trx.deleteFrom('link_shorteners').execute();
   });
+  expect(logs.splice(0).join('')).not.toContain(KEY);
 });
 
 async function connectDub() {
@@ -237,7 +237,6 @@ describe('the click count job', () => {
     expect(await linkRow('one')).toMatchObject(read);
     expect(await linkRow('two')).toEqual({ ...read, dueAt: date(at) });
     expect(logs.join('')).toContain('unauthorized');
-    expect(logs.join('')).not.toContain(KEY);
     server.reply(counted('one', 2), counted('two', 2));
     expect(await pull(at.add({ minutes: 15 }))).toMatchObject({ read: 2, stopped: 0 });
   });

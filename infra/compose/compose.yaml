@@ -39,6 +39,7 @@ services:
       - postgres_password
       - postgres_app_password
       - postgres_operator_password
+      - postgres_broker_password
     volumes:
       - postgres:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
@@ -56,12 +57,43 @@ services:
     command: [migrate]
     environment:
       KRONAUT_MIGRATION_DATABASE_URL_FILE: /run/secrets/migration_database_url
-    secrets: [migration_database_url]
+      KRONAUT_BROKER_LOGIN_PASSWORD_FILE: /run/secrets/broker_login_password
+    secrets: [migration_database_url, broker_login_password]
     networks: [db]
     mem_limit: 256m
     depends_on:
       postgres:
         condition: service_healthy
+
+  broker:
+    <<: *kronaut
+    command: [--role=broker]
+    environment:
+      KRONAUT_PUBLIC_URL: ${KRONAUT_PUBLIC_URL:?set KRONAUT_PUBLIC_URL in .env}
+      KRONAUT_MEDIA_URL: ${KRONAUT_MEDIA_URL:?set KRONAUT_MEDIA_URL in .env}
+      KRONAUT_LOG_LEVEL: ${KRONAUT_LOG_LEVEL:-info}
+      KRONAUT_BROKER_DATABASE_URL_FILE: /run/secrets/broker_database_url
+      KRONAUT_KEK_1_FILE: /run/secrets/kek_1
+      TZ: ${TZ:-UTC}
+    secrets: [broker_database_url, kek_1]
+    volumes:
+      - broker_socket:/run/kronaut-broker
+      - data:/data:ro
+    networks: [db, broker_egress]
+    mem_limit: 1g
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - -e
+        - "require('node:net').connect('/tmp/kronaut-broker-probe.sock', function () { this.write('{\"action\":\"ping\",\"input\":{}}\\n') }).on('data', (d) => process.exit(String(d).startsWith('{\"kind\":\"answer\"') ? 0 : 1)).on('close', () => process.exit(1)).on('error', () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   app:
     <<: *kronaut
@@ -85,6 +117,7 @@ services:
     secrets: [instance_id, kronaut_secret, database_url, kek_1, smtp_password]
     volumes:
       - data:/data
+      - broker_socket:/run/kronaut-broker:ro
     networks: [db, egress]
     mem_limit: 1g
     healthcheck:
@@ -100,6 +133,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      broker:
+        condition: service_healthy
 
   media:
     <<: *kronaut
@@ -198,6 +233,12 @@ secrets:
     file: ${KRONAUT_SECRETS_DIR:-../../secrets}/postgres_app_password
   postgres_operator_password:
     file: ${KRONAUT_SECRETS_DIR:-../../secrets}/postgres_operator_password
+  postgres_broker_password:
+    file: ${KRONAUT_SECRETS_DIR:-../../secrets}/postgres_broker_password
+  broker_login_password:
+    file: ${KRONAUT_SECRETS_DIR:-../../secrets}/broker_login_password
+  broker_database_url:
+    file: ${KRONAUT_SECRETS_DIR:-../../secrets}/broker_database_url
   migration_database_url:
     file: ${KRONAUT_SECRETS_DIR:-../../secrets}/migration_database_url
   database_url:
@@ -221,9 +262,11 @@ networks:
   db:
     internal: true
   egress: {}
+  broker_egress: {}
   media:
     internal: true
 
 volumes:
   postgres:
   data:
+  broker_socket:

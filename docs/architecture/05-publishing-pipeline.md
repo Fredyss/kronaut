@@ -24,7 +24,7 @@
 - queued = scheduled ∧ `run_at ≤ now`
 - needs action = unconfirmed ∪ failed ∪ blocked ∪ awaiting_manual
 
-**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0067_part_delays`, are the list):
+**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0068_part_delays`, are the list):
 
 | State | Reasons |
 |---|---|
@@ -259,7 +259,7 @@ The trigger locks the post row before counting, so concurrent finalizes cannot l
 
 ## Audit
 
-The worker writes one `audit_events` row for each transition it makes into `published`, `failed`, `blocked`, `unconfirmed`, `awaiting_manual` or `canceled`: `actor_kind = 'system'`, `surface = 'worker'`, `action = 'destination.<state>'`, `correlation_id` = the attempt id (a fresh one for a claim-time block). `retry_wait`, `verifying` and the claim itself are not audited. Nor is a draft the worker makes (the next post of a series, an evergreen copy, a feed item), which keeps who it was made for, or what the worker only refreshes from a network or a link shortener: metrics, click counts, and a channel's name, handle, profile link and limits. Nor is routine upkeep: renewing a channel's or an agent's tokens and warning that a sign-in expires soon, making short links, converting or rejecting an upload, noting which feed items were handled, and deleting data whose keeping time has passed. A channel's data is the exception to that last one: the purge a network's rules ask for writes `channel.data_purged` (ADR-0060), and deleting a disconnected channel's credentials after 30 days should write a row too, a known gap in [Security](06-security.md#also).
+The worker writes one `audit_events` row for each transition it makes into `published`, `failed`, `blocked`, `unconfirmed`, `awaiting_manual` or `canceled`: `actor_kind = 'system'`, `surface = 'worker'`, `action = 'destination.<state>'`, `correlation_id` = the attempt id (a fresh one for a claim-time block). `retry_wait`, `verifying` and the claim itself are not audited. Nor is a draft the worker makes (the next post of a series, an evergreen copy, a feed item), which keeps who it was made for, or what the worker only refreshes from a network or a link shortener: metrics, click counts, and a channel's name, handle, profile link and limits. Nor is routine upkeep: renewing a channel's or an agent's tokens and warning that a sign-in expires soon, making short links, converting or rejecting an upload, noting which feed items were handled, and deleting data whose keeping time has passed. A channel's data is the exception to that last one: the purge a network's rules ask for writes `channel.data_purged` (ADR-0060), and deleting a disconnected channel's credentials after 30 days writes `channel.credentials_deleted`.
 
 ## Webhook events (ADR-0031)
 
@@ -400,7 +400,7 @@ A series repeats a post on a rule in local wall time. Each occurrence is an ordi
   - `FREQ=DAILY`, `FREQ=WEEKLY;BYDAY=…` or `FREQ=MONTHLY;BYMONTHDAY=n`, each with an optional `INTERVAL` and at most one of `COUNT` and `UNTIL`.
   - It is expanded with Temporal from local wall time: never by adding 24 h or 7×24 h. A gap moves forward and an overlap takes the earlier offset, as for any schedule. A month without day `n` is skipped (RFC 5545).
   - The UI offers presets only: daily, weekly on chosen days, monthly on a day, every N, ending never, on a date or after N times. The API takes the same subset.
-- **Start:** a series is created by scheduling a post at a fixed time with `repeat` (`instant` mode only), or by requesting approval for it with a schedule and `repeat`. That post is occurrence 1, and its time is the start. An upcoming occurrence is a draft post in `instant` mode with its planned time; editing that time moves only that occurrence.
+- **Start:** a series is created by scheduling a post at a fixed time with `repeat` (`instant` mode only), or by requesting approval for it with a schedule and `repeat`. That post is occurrence 1, and its time is the start. It writes `series.started`. An upcoming occurrence is a draft post in `instant` mode with its planned time; editing that time moves only that occurrence.
 - **Manual-only channels:** scheduling with `repeat` fails with `422 preflight_failed` and `repeat_manual_only` at `destinations.<n>` when a destination's provider is manual-only ([ADR-0064](../adr/0064-manual-only-providers.md)). Scheduling or requesting approval both check it. The job never schedules or submits an occurrence that has such a destination (someone can add one to an occurrence later): it pauses the series with `advance_failed` and writes `series.paused`, and the occurrence stays a draft.
 - **No-repeat channels:** a provider whose manifest sets `noRepeats` gets the same check with `repeat_blocked` at `destinations.<n>` ([ADR-0066](../adr/0066-no-repeat-providers.md)); the job pauses the same way. A destination that is both manual-only and no-repeat reports `repeat_manual_only`. X sets it.
 - **Owner:** the series acts as the user or API key that created it. Every step re-runs `authorize()` for that owner. If the owner can no longer schedule or submit, the series pauses with `owner_lost`.
@@ -410,7 +410,7 @@ A series repeats a post on a rule in local wall time. Each occurrence is an ordi
   - **No approval is needed, or the request was approved:** schedule it at that time as the owner.
   - **A request is open:** wait. A draft whose time passes without approval stays a draft (missed), and the next occurrence follows.
   - **The newest request was rejected, withdrawn or voided:** leave the draft for a person to follow up, even when the policy no longer asks for approval.
-  - **Ending:** the series ends after `COUNT` occurrences or past `UNTIL`.
+  - **Ending:** the series ends after `COUNT` occurrences, past `UNTIL`, or once all its occurrences are deleted, and writes `series.ended` with the reason.
 - **Stopping:** `POST …/series/:seriesId/stop` (`posts:schedule`) ends the series. Already-materialised occurrences are left as they are. Deleting or cancelling one occurrence doesn't stop the series.
 - **Duplicate text:** some providers reject identical text on the same account. The composer warns when a series repeats unchanged content more often than every 7 days.
 
