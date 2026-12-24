@@ -14,11 +14,11 @@ import {
 import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import {
   authorizeParams,
-  redirectCode,
   connectAgent,
   consentAt,
   pkce,
   redeemAt,
+  redirectCode,
   registerAgent,
 } from '../oauth/testing.ts';
 import { issueResetToken } from '../reset-token.ts';
