@@ -2,6 +2,7 @@ import { brandsLogoAdd, brandsStyleSave } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { useKeyedWrite } from '../../../base/api/keyed-write.ts';
 import { freshPatience, whenFree } from '../../../base/api/when-free.ts';
+import { useWhileOpen } from '../../../base/api/while-open.ts';
 import type { Says } from '../../../base/api/write-failure.ts';
 import { m as settingsText } from '../../../i18n/settings.ts';
 import type { LogoPlace, StyleBody } from './draft.ts';
@@ -35,6 +36,7 @@ const STYLE_SAYS: Says = {
 };
 
 export function useAddLogo(ref: BrandRef, onAdded: (logo: Logo, place: LogoPlace) => void) {
+  const whileOpen = useWhileOpen();
   return useKeyedWrite(
     {
       kind: 'create',
@@ -43,7 +45,7 @@ export function useAddLogo(ref: BrandRef, onAdded: (logo: Logo, place: LogoPlace
         body: { dataBase64 },
       }),
       route: (client, keyed) =>
-        whenFree(freshPatience(), () => brandsLogoAdd({ client, ...keyed })),
+        whenFree(freshPatience(), () => brandsLogoAdd({ client, ...keyed }), whileOpen()),
     },
     {
       refresh: () => [],

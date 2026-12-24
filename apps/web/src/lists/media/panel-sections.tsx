@@ -59,9 +59,13 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
   const stored = asset.altText ?? '';
   const [draft, setDraft] = useState<string | null>(null);
   const [seen, setSeen] = useState(stored);
+  const [sent, setSent] = useState<string | null>(null);
   if (stored !== seen) {
     setSeen(stored);
-    if (draft === stored) setDraft(null);
+    // Nothing typed is lost: the words are stored now, or they were no change to begin with. Words
+    // typed back during the form's own save are a change.
+    const unchanged = draft !== null && asStored(draft) === asStored(seen) && stored !== sent;
+    if (draft === stored || unchanged) setDraft(null);
   }
   const value = draft ?? stored;
   const unsaved = actions.savingAlt || asStored(value) !== asStored(stored);
@@ -75,6 +79,7 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         event.preventDefault();
         const text = asStored(value);
         setDraft(text);
+        setSent(text);
         actions.alt.mutate(text);
       }}
     >
@@ -86,10 +91,6 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         rows={3}
         aria-describedby={hintId}
         onChange={(event) => setDraft(event.currentTarget.value)}
-        onBlur={({ currentTarget }) => {
-          // Leaving the browser tab blurs the field too, but it stays the active element.
-          if (!unsaved && document.activeElement !== currentTarget) setDraft(null);
-        }}
       />
       <p id={hintId} className="text-muted-foreground text-xs">
         {mediaText.media_alt_hint({ count: ALT_TEXT_MAX })}

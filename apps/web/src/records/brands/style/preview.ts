@@ -7,8 +7,7 @@ import {
 import { hashKey, queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useApiClient } from '../../../base/api/client.ts';
-import { isUnauthenticated } from '../../../base/api/errors.ts';
-import { isBusy } from '../../../base/api/when-free.ts';
+import { detailCodes, errorCode, isUnauthenticated } from '../../../base/api/errors.ts';
 import { type ImageProblem, imageProblem } from './image-problem.ts';
 
 export type PreviewBody = BrandImagesPreviewData['body'];
@@ -28,6 +27,10 @@ export interface PreviewRequest {
 
 const TYPING_MS = 400;
 const BUSY_RETRIES = 4;
+
+function isBusy(error: unknown): boolean {
+  return errorCode(error) === 'unavailable' && !detailCodes(error).includes('took_too_long');
+}
 
 function previewQuery(client: Client, request: PreviewRequest) {
   const { workspaceId, body, styleVersion } = request;

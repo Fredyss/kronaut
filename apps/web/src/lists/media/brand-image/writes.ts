@@ -9,6 +9,7 @@ import { toast } from '@kronaut/ui';
 import { queryOptions } from '@tanstack/react-query';
 import { useKeyedWrite } from '../../../base/api/keyed-write.ts';
 import { freshPatience, whenFree } from '../../../base/api/when-free.ts';
+import { useWhileOpen } from '../../../base/api/while-open.ts';
 import type { Says } from '../../../base/api/write-failure.ts';
 import { m as mediaText } from '../../../i18n/media.ts';
 import { libraryKey } from '../queries.ts';
@@ -32,18 +33,19 @@ export function noteQuery(client: Client, workspaceId: string, mediaId: string |
 }
 
 export function useMakeImage(workspaceId: string, onMade: (mediaId: string) => void) {
+  const whileOpen = useWhileOpen();
   return useKeyedWrite(
     {
       kind: 'create',
       request: (body: ImageBody) => ({ path: { workspaceId }, body }),
       route: (client, keyed) =>
-        whenFree(freshPatience(), () => brandImagesMake({ client, ...keyed })),
+        whenFree(freshPatience(), () => brandImagesMake({ client, ...keyed }), whileOpen()),
     },
     {
       refresh: () => [libraryKey(workspaceId)],
       done: (asset) => {
         toast(mediaText.media_brand_made());
-        onMade(asset.id);
+        if (!whileOpen().aborted) onMade(asset.id);
       },
       report: 'inline',
     },
@@ -51,11 +53,13 @@ export function useMakeImage(workspaceId: string, onMade: (mediaId: string) => v
 }
 
 export function useUploadPhoto(workspaceId: string, onUploaded: (mediaId: string) => void) {
+  const whileOpen = useWhileOpen();
   return useKeyedWrite(
     {
       kind: 'create',
       request: (body: MediaUploadData['body']) => ({ path: { workspaceId }, body }),
-      route: (client, keyed) => whenFree(freshPatience(), () => mediaUpload({ client, ...keyed })),
+      route: (client, keyed) =>
+        whenFree(freshPatience(), () => mediaUpload({ client, ...keyed }), whileOpen()),
     },
     {
       refresh: () => [libraryKey(workspaceId)],

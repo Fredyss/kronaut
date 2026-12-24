@@ -15,7 +15,7 @@ export function freshPatience(): Patience {
 }
 
 // An image that took too long to draw would take as long again.
-export function isBusy(error: unknown): boolean {
+function isBusy(error: unknown): boolean {
   if (errorStatus(error) !== 503 || errorCode(error) !== 'unavailable') return false;
   return !detailCodes(error).includes('took_too_long');
 }
@@ -25,7 +25,11 @@ function waitFor(error: unknown): number {
   return seconds === null ? DEFAULT_WAIT_MS : Math.max(seconds * 1000, SHORTEST_WAIT_MS);
 }
 
-export async function whenFree<T>(patience: Patience, send: () => Promise<T>): Promise<T> {
+export async function whenFree<T>(
+  patience: Patience,
+  send: () => Promise<T>,
+  signal = new AbortController().signal,
+): Promise<T> {
   for (;;) {
     try {
       return await send();
@@ -33,7 +37,7 @@ export async function whenFree<T>(patience: Patience, send: () => Promise<T>): P
       const wait = waitFor(error);
       if (!isBusy(error) || wait > patience.leftMs) throw error;
       patience.leftMs -= wait;
-      await sleep(wait, new AbortController().signal);
+      await sleep(wait, signal);
     }
   }
 }

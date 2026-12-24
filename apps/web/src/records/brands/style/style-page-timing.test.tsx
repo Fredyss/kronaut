@@ -5,10 +5,11 @@ import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { brandStylesKey } from './styles.ts';
 import { held, LOGO, mountStyle, pickLogo, refusal, STYLE, save, text } from './testing.tsx';
 
-vi.mock('../../../base/api/retry.ts', async (original) => ({
-  ...(await original<typeof import('../../../base/api/retry.ts')>()),
-  sleep: () => Promise.resolve(),
-}));
+vi.mock('../../../base/api/retry.ts', async (original) => {
+  const retry = await original<typeof import('../../../base/api/retry.ts')>();
+  const sleep: typeof retry.sleep = (_ms, signal) => retry.sleep(20, signal);
+  return { ...retry, sleep };
+});
 
 const LOGOS = 'POST /brands/brand_a/logos';
 const SAVE = 'PUT /brands/brand_a/style';
