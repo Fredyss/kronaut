@@ -1,0 +1,44 @@
+# ADR-0111: Agents and standing approvals wait for a person after a restore
+
+- **Status:** Accepted
+- **Date:** 2026-12-24
+- **Deciders:** Frederik Schlentc
+- **Area:** Identity, agents & security
+- **Amends:** [ADR-0020](0020-restore-quarantine-and-instance-fencing.md) (what a restore holds back), [ADR-0084](0084-standing-approval-for-an-api-key.md) and [ADR-0101](0101-standing-approval-for-a-sign-in-agent.md) (what ends the cover of a post)
+- **Enforced by:** `RES-01 restore_pause` in the [security tests](../reference/security-tests.md): db tests that after an import, also of an older backup, and after `restore-complete` no restored API key or access token gets in, no refresh token is exchanged and no post is covered, until a person confirms; that no key, agent or system job can confirm; and that a new key made after the restore works at once.
+
+## Decision
+
+Every restore puts each API key, connected agent and standing approval it brings back into a **restore pause**. A paused one does nothing until a person confirms it.
+
+- **What pauses:** everything that isn't revoked or expired when the restore ends, one by one, in every workspace. A second restore pauses all of it again.
+- **What a pause stops:** a paused key or connected agent can't read or write anything, and its app can't renew its sign-in. A paused standing approval covers no post. A post that comes due while its agent or its standing approval is paused doesn't go out. It ends as if that agent or approval had been revoked, and a person schedules it again.
+- **Who confirms:** an owner or admin, in the app, with recent authentication (ADR-0098). For a standing approval, that person must also be allowed to grant the same one today (ADR-0084). The person who granted it stays its granter.
+- **One at a time, the agent first.** There is no "confirm all". Confirming an agent doesn't confirm its standing approvals.
+- **Nothing else confirms.** No key, agent, command or passing of time does it.
+- **A confirmation changes nothing else.** The rights, the expiry, the window and the cap stay as they were, and time keeps running during the pause.
+- **Revoking works during the pause,** for the same people as always.
+- **What is made after the restore isn't paused:** a new key, or an app that a person connects again.
+- **The database enforces it,** in the one check that every use of a key, an agent or a standing approval already depends on.
+
+## Why
+
+A backup shows an earlier moment. It can't know which keys, agents and standing approvals a person ended after it was made. Only a person knows that, so a person decides.
+
+## Rejected
+
+- **End all of them, like sessions and review links.** A new link or sign-in takes a minute. A new key must be put into every integration by hand.
+- **Only warn the operator.** The person who runs the restore often isn't the one who knows the agents of each workspace, and a warning is easy to miss.
+- **One button for all.** People would press it without looking at the list.
+- **Let the operator confirm from the command line.** That person may not belong to the workspace at all.
+
+## Consequences
+
+- Integrations stand still after a restore until someone looks at each one. In a workspace with many keys that takes a few minutes.
+- A connected agent often has to sign in again anyway. Such an app gets a new sign-in token about every hour, and the backup knows only the old one. Confirming helps when the app didn't renew after the backup was made.
+- A workspace whose owners and admins may not approve posts can't confirm a standing approval. Someone who may revokes it, and it is granted again.
+- Members and their roles come back as the backup held them, so the operator checks them before anyone confirms.
+
+## Revisit when
+
+Restores become so frequent that confirming gets in people's way, or Kronaut keeps a record outside the database of what was revoked.
