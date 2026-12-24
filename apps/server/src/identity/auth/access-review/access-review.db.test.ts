@@ -292,6 +292,17 @@ describe('whose keys and agents it shows (AUTH-06)', () => {
     expect(await rights()).toEqual(expected);
   });
 
+  it('shows an agent that can no longer renew its access for as long as it still has some', async () => {
+    const who = await owner('last-hour');
+    await connectAgent(rig.instance.app, who.cookie, who.workspaceId);
+    await rig.rows(sql`
+      update grant_tokens set expires_at = now()
+       where kind = 'refresh' and workspace_id = ${who.workspaceId}`);
+    await changePassword(who.cookie);
+    expect((await listed(who.cookie)).map(({ kind }) => kind)).toEqual(['oauth']);
+    expect(await due(who.cookie)).toBe(true);
+  });
+
   it('says which agent has a checked host', async () => {
     const who = await owner('hosts');
     await addKey(who.workspaceId, who.id);
@@ -321,8 +332,7 @@ describe('whose keys and agents it shows (AUTH-06)', () => {
        where sponsor_user_id = ${who.id} and revoked_at is null`);
     await connectAgent(rig.instance.app, who.cookie, who.workspaceId);
     await rig.rows(sql`
-      update grant_tokens set expires_at = now()
-       where kind = 'refresh' and workspace_id = ${who.workspaceId}`);
+      update grant_tokens set expires_at = now() where workspace_id = ${who.workspaceId}`);
     await changePassword(who.cookie);
     expect(await listed(who.cookie)).toEqual([]);
     expect(await due(who.cookie)).toBe(false);
