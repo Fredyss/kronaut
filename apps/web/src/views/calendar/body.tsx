@@ -6,8 +6,8 @@ import type { Formats } from '../../base/locale/formats.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
 import { type Channel, channelsQuery } from '../../records/channels/queries.ts';
-import { pollDelay } from '../../records/posts/destinations.ts';
 import { canShareForReview } from '../../records/posts/permissions.ts';
+import { pollDelay } from '../../records/posts/poll-delay.ts';
 import {
   draftsQuery,
   type PostFilter,

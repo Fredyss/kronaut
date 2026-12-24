@@ -1,7 +1,7 @@
 import { toApiRequestError } from '@kronaut/sdk';
 import { expect, it } from 'vitest';
 import { m } from '../locale/i18n.ts';
-import { failureClass, failureOf, writeOutcome } from './write-failure.ts';
+import { failureClass, failureOf, refusedText, writeOutcome } from './write-failure.ts';
 
 const answered = (status: number, code?: string, details?: { path: string; code: string }[]) =>
   toApiRequestError(
@@ -57,4 +57,12 @@ it.each([
   ['a key held for another request', answered(409, 'idempotency_key_reused'), 'forget'],
 ] as const)('decides the key after %s', (_, error, outcome) => {
   expect(writeOutcome(error)).toBe(outcome);
+});
+
+it('has words for every refusal, a step-up included, and none while the outcome is open', () => {
+  const reauth = [{ path: '', code: 'reauth_required' }];
+  expect(refusedText(failureOf(answered(403, 'forbidden', reauth)))).toBe(m.error_forbidden());
+  expect(refusedText(failureOf(answered(503, 'unavailable')))).toBeNull();
+  expect(refusedText(failureOf(answered(401, 'unauthenticated')))).toBeNull();
+  expect(refusedText(null)).toBeNull();
 });

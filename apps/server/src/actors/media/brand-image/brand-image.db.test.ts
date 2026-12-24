@@ -328,6 +328,16 @@ describe('the AI label', () => {
   });
 });
 
+describe('the media library', () => {
+  it('says which images were made from a layout', async () => {
+    const [plain, made] = [await photo(), await make({ texts: { headline: 'Told apart' } })];
+    const listed = await media.call(media.a, 'GET', 'media', {});
+    const { items } = (await listed.json()) as { items: { id: string; brandImage: boolean }[] };
+    const flags = new Map(items.map((item) => [item.id, item.brandImage]));
+    expect([flags.get(plain.id), flags.get(made.id)]).toEqual([false, true]);
+  });
+});
+
 describe('the preview', () => {
   it('draws an unsaved look with a placeholder photo and stores nothing', async () => {
     const library = async () => {

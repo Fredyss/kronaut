@@ -1,7 +1,7 @@
 import { Button, Label, Textarea } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode } from '../../base/api/errors.ts';
 import { useLocale } from '../../base/locale/context.ts';
@@ -49,8 +49,27 @@ export function Details({ asset }: { readonly asset: LibraryAsset }) {
   );
 }
 
-export function AltTextForm({ asset, actions }: SectionProps) {
-  const [value, setValue] = useState(asset.altText ?? '');
+interface AltTextFormProps extends SectionProps {
+  onUnsaved(unsaved: boolean): void;
+}
+
+const asStored = (altText: string) => altText.normalize('NFC').trim();
+
+export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
+  const stored = asset.altText ?? '';
+  const [draft, setDraft] = useState<string | null>(null);
+  const [seen, setSeen] = useState(stored);
+  const [sent, setSent] = useState<string | null>(null);
+  if (stored !== seen) {
+    setSeen(stored);
+    // Nothing typed is lost: the words are stored now, or they were no change to begin with. Words
+    // typed back during the form's own save are a change.
+    const unchanged = draft !== null && asStored(draft) === asStored(seen) && stored !== sent;
+    if (draft === stored || unchanged) setDraft(null);
+  }
+  const value = draft ?? stored;
+  const unsaved = actions.savingAlt || asStored(value) !== asStored(stored);
+  useEffect(() => onUnsaved(unsaved), [unsaved, onUnsaved]);
   const id = useId();
   const hintId = useId();
   return (
@@ -58,7 +77,10 @@ export function AltTextForm({ asset, actions }: SectionProps) {
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        actions.alt.mutate(value);
+        const text = asStored(value);
+        setDraft(text);
+        setSent(text);
+        actions.alt.mutate(text);
       }}
     >
       <Label htmlFor={id}>{mediaText.media_alt_label()}</Label>
@@ -68,7 +90,7 @@ export function AltTextForm({ asset, actions }: SectionProps) {
         maxLength={ALT_TEXT_MAX}
         rows={3}
         aria-describedby={hintId}
-        onChange={(event) => setValue(event.currentTarget.value)}
+        onChange={(event) => setDraft(event.currentTarget.value)}
       />
       <p id={hintId} className="text-muted-foreground text-xs">
         {mediaText.media_alt_hint({ count: ALT_TEXT_MAX })}
@@ -77,7 +99,7 @@ export function AltTextForm({ asset, actions }: SectionProps) {
         type="submit"
         size="sm"
         className="self-start"
-        disabled={actions.alt.isPending || value === (asset.altText ?? '')}
+        disabled={actions.savingAlt || !unsaved}
       >
         {mediaText.media_alt_save()}
       </Button>

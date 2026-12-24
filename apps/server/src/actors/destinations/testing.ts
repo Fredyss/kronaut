@@ -149,3 +149,14 @@ export async function ok(response: Response): Promise<PostDto> {
   expect(response.status).toBe(200);
   return (await response.json()) as PostDto;
 }
+
+export function eventsOf(target: InState) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('webhook_events')
+      .select('type')
+      .select(sql<string | null>`payload->'data'->>'attempt_id'`.as('attempt'))
+      .where('subject_id', '=', target.destinationId)
+      .execute(),
+  );
+}

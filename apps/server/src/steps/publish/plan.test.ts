@@ -209,6 +209,7 @@ describe('reset cap', () => {
       remote_id: null,
       anchor: null,
       rendered_text: 'reply',
+      delay_minutes: null,
     });
     let at = NOW;
     for (let claim = 1; claim <= 5; claim++) {

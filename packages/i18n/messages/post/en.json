@@ -22,6 +22,12 @@
   "comments_author_reviewer_unnamed": "Reviewer",
   "item_reply": "Reply {position}",
   "item_first_comment": "First comment",
+  "item_delay": "{time} after the part before",
+  "rest_next": "Next part {when}",
+  "rest_cancel": "Cancel the rest",
+  "rest_cancel_title": "Cancel what is still to be sent?",
+  "rest_cancel_body": "The live post stays. Replies and the first comment that haven't gone out yet won't be sent.",
+  "rest_cancel_keep": "Keep it",
   "queue_title": "To approve",
   "queue_failed": "The other requests couldn't be loaded.",
   "queue_truncated": "This list is full. More posts wait for approval than it shows.",
@@ -101,6 +107,16 @@
       }
     }
   ],
+  "post_schedule_asap": "As soon as possible",
+  "post_schedule_none": "Not scheduled",
+  "post_schedule_at": "Scheduled for {when}",
+  "post_schedule_at_tz": "Scheduled for {when} ({tz})",
+  "post_published_at": "Published {when}",
+  "post_copy_link": "Copy link",
+  "post_link_copied": "Link copied.",
+  "post_link_copy_failed": "Couldn't copy the link.",
+  "post_customized": "Text customized for this channel",
+  "post_signature": "Signature: {text}",
   "short_link_clicks": [
     {
       "declarations": ["input count", "input value", "local countPlural = count: plural"],

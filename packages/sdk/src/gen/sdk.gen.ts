@@ -1399,7 +1399,7 @@ export const mcpEndpoint = <ThrowOnError extends boolean = true>(options: Option
 /**
  * List the media library
  *
- * The workspace's library assets that are ready or processing, not deleted and not a duplicate, newest first, optionally of one kind (image or video). limit 1–100, default 50; pass nextCursor as cursor for the next page. usageCount is the number of posts that use the asset; previewUrl is a signed URL of the image, or of a video's poster, valid for an hour.
+ * The workspace's library assets that are ready or processing, not deleted and not a duplicate, newest first, optionally of one kind (image or video). limit 1–100, default 50; pass nextCursor as cursor for the next page. usageCount is the number of posts that use the asset; brandImage says that it was made from a layout, so brand_images.get can read how; previewUrl is a signed URL of the image, or of a video's poster, valid for an hour.
  */
 export const mediaList = <ThrowOnError extends boolean = true>(options: Options<MediaListData, ThrowOnError>): RequestResult<MediaListResponses, MediaListErrors, ThrowOnError> => (options.client ?? client).get<MediaListResponses, MediaListErrors, ThrowOnError>({
     security: [{
@@ -1628,7 +1628,7 @@ export const destinationsNeedsAction = <ThrowOnError extends boolean = true>(opt
 /**
  * Read my notification preferences
  *
- * The caller's own email preferences in this workspace, per group: failures (failed, unconfirmed and awaiting-manual destinations), approvals (approval requests and decisions) and channels (reconnect and expiry warnings). true means emailed; the default is true for every group. In-app notifications are always shown.
+ * The caller's own email preferences in this workspace, per group: failures (failed, unconfirmed and awaiting-manual destinations, and a live post whose remaining parts were stopped), approvals (approval requests and decisions) and channels (reconnect and expiry warnings). true means emailed; the default is true for every group. In-app notifications are always shown.
  */
 export const notificationsPreferences = <ThrowOnError extends boolean = true>(options: Options<NotificationsPreferencesData, ThrowOnError>): RequestResult<NotificationsPreferencesResponses, NotificationsPreferencesErrors, ThrowOnError> => (options.client ?? client).get<NotificationsPreferencesResponses, NotificationsPreferencesErrors, ThrowOnError>({
     security: [{
@@ -1783,7 +1783,7 @@ export const postsCreate = <ThrowOnError extends boolean = true>(options: Option
 /**
  * Delete a post
  *
- * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.
+ * Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.
  */
 export const postsDelete = <ThrowOnError extends boolean = true>(options: Options<PostsDeleteData, ThrowOnError>): RequestResult<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError> => (options.client ?? client).delete<PostsDeleteResponses, PostsDeleteErrors, ThrowOnError>({
     security: [{
@@ -1866,7 +1866,7 @@ export const postsRequestApproval = <ThrowOnError extends boolean = true>(option
 /**
  * Cancel a post
  *
- * Cancels every destination that has not published; one that is publishing stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.
+ * Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.
  */
 export const postsCancel = <ThrowOnError extends boolean = true>(options: Options<PostsCancelData, ThrowOnError>): RequestResult<PostsCancelResponses, PostsCancelErrors, ThrowOnError> => (options.client ?? client).post<PostsCancelResponses, PostsCancelErrors, ThrowOnError>({
     security: [{
@@ -1919,7 +1919,7 @@ export const commentsCreate = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Cancel a destination
  *
- * Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.
+ * Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.
  */
 export const destinationsCancel = <ThrowOnError extends boolean = true>(options: Options<DestinationsCancelData, ThrowOnError>): RequestResult<DestinationsCancelResponses, DestinationsCancelErrors, ThrowOnError> => (options.client ?? client).post<DestinationsCancelResponses, DestinationsCancelErrors, ThrowOnError>({
     security: [{
@@ -1957,7 +1957,7 @@ export const destinationsMarkPublished = <ThrowOnError extends boolean = true>(o
 /**
  * Return a failed destination to draft
  *
- * Takes a failed destination whose provider needs a person's consent back to an unscheduled draft, clearing its frozen content and its approval binding; the rest of the post stays as it is. From there a person schedules it with fresh consent, or a new approval is requested. Any other provider is 409. A destination with a part that went out, or may have, is 409 destination_live: sending it again risks a duplicate public post.
+ * Takes a failed destination whose provider needs a person's consent back to an unscheduled draft, clearing its frozen content and its approval binding; the rest of the post stays as it is. From there a person schedules it with fresh consent, or a new approval is requested. Any other provider is 409, and so is a key or agent when someone asked to cancel it. A destination with a part that went out, or may have, is 409 destination_live: sending it again risks a duplicate public post.
  */
 export const destinationsReturnToDraft = <ThrowOnError extends boolean = true>(options: Options<DestinationsReturnToDraftData, ThrowOnError>): RequestResult<DestinationsReturnToDraftResponses, DestinationsReturnToDraftErrors, ThrowOnError> => (options.client ?? client).post<DestinationsReturnToDraftResponses, DestinationsReturnToDraftErrors, ThrowOnError>({
     security: [{
@@ -1976,7 +1976,7 @@ export const destinationsReturnToDraft = <ThrowOnError extends boolean = true>(o
 /**
  * Send a destination again
  *
- * Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.
+ * Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. When the main post is live, the first open part goes out at the chosen time and later ones keep their delays; from a session that doesn't move the post's scheduled time, and a person's approval covers it for 7 days after the main post went live (then 422 rest_too_late). When someone asked to cancel it before it ended here, only a person can send it again (409 conflict for a key or agent). A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.
  */
 export const destinationsSendAgain = <ThrowOnError extends boolean = true>(options: Options<DestinationsSendAgainData, ThrowOnError>): RequestResult<DestinationsSendAgainResponses, DestinationsSendAgainErrors, ThrowOnError> => (options.client ?? client).post<DestinationsSendAgainResponses, DestinationsSendAgainErrors, ThrowOnError>({
     security: [{
@@ -2138,7 +2138,7 @@ export const shortLinksPost = <ThrowOnError extends boolean = true>(options: Opt
 /**
  * Read the clicks on a post's short links
  *
- * Each short link of a published destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.
+ * Each short link of a live destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.
  */
 export const shortLinksPostClicks = <ThrowOnError extends boolean = true>(options: Options<ShortLinksPostClicksData, ThrowOnError>): RequestResult<ShortLinksPostClicksResponses, ShortLinksPostClicksErrors, ThrowOnError> => (options.client ?? client).get<ShortLinksPostClicksResponses, ShortLinksPostClicksErrors, ThrowOnError>({
     security: [{
@@ -2172,7 +2172,7 @@ export const postsTagsReplace = <ThrowOnError extends boolean = true>(options: O
 /**
  * Unschedule a post
  *
- * Every scheduled or retrying destination goes back to an editable draft.
+ * Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying.
  */
 export const postsUnschedule = <ThrowOnError extends boolean = true>(options: Options<PostsUnscheduleData, ThrowOnError>): RequestResult<PostsUnscheduleResponses, PostsUnscheduleErrors, ThrowOnError> => (options.client ?? client).post<PostsUnscheduleResponses, PostsUnscheduleErrors, ThrowOnError>({
     security: [{

@@ -127,6 +127,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Destination_State_CanceledInputs */
 /** @typedef {{}} Destination_State_DraftInputs */
 /** @typedef {{}} Destination_State_FailedInputs */
+/** @typedef {{}} Destination_State_Part_WaitingInputs */
 /** @typedef {{}} Destination_State_PublishedInputs */
 /** @typedef {{}} Destination_State_PublishingInputs */
 /** @typedef {{}} Destination_State_Retry_WaitInputs */
@@ -173,6 +174,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Board_GoneInputs */
 /** @typedef {{}} Issue_Business_Account_RequiredInputs */
 /** @typedef {{}} Issue_Credits_DepletedInputs */
+/** @typedef {{}} Issue_Delay_Needs_AutomaticInputs */
 /** @typedef {{}} Issue_File_Too_LargeInputs */
 /** @typedef {{}} Issue_Forbidden_CharactersInputs */
 /** @typedef {{}} Issue_Forum_Channel_UnsupportedInputs */
@@ -195,6 +197,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Issue_Repeat_BlockedInputs */
 /** @typedef {{}} Issue_Repeat_Manual_OnlyInputs */
 /** @typedef {{}} Issue_Resolution_Too_HighInputs */
+/** @typedef {{}} Issue_Rest_Too_LateInputs */
 /** @typedef {{}} Issue_Setting_RequiredInputs */
 /** @typedef {{}} Issue_Tag_UnknownInputs */
 /** @typedef {{}} Issue_Text_Too_LongInputs */
@@ -245,6 +248,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notification_GenericInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Needs_ReauthInputs */
 /** @typedef {{}} Notification_RejectedInputs */
+/** @typedef {{ account: NonNullable<unknown> }} Notification_Rest_StoppedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_ApprovedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_Changes_RequestedInputs */
 /** @typedef {{ account: NonNullable<unknown> }} Notification_Review_CommentedInputs */
@@ -268,8 +272,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Action_DuplicateInputs */
 /** @typedef {{}} Post_Action_EditInputs */
 /** @typedef {{}} Post_Action_StatsInputs */
-/** @typedef {{}} Post_Copy_LinkInputs */
-/** @typedef {{}} Post_CustomizedInputs */
 /** @typedef {{}} Post_Delete_BodyInputs */
 /** @typedef {{}} Post_Delete_ConfirmInputs */
 /** @typedef {{}} Post_Delete_ForbiddenInputs */
@@ -286,22 +288,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Post_Discard_TitleInputs */
 /** @typedef {{}} Post_Edit_TitleInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Post_ImagesInputs */
-/** @typedef {{}} Post_Link_CopiedInputs */
-/** @typedef {{}} Post_Link_Copy_FailedInputs */
 /** @typedef {{}} Post_New_TitleInputs */
 /** @typedef {{}} Post_Not_FoundInputs */
 /** @typedef {{}} Post_Preview_EmptyInputs */
 /** @typedef {{}} Post_Preview_TitleInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Published_AtInputs */
-/** @typedef {{}} Post_Schedule_AsapInputs */
-/** @typedef {{ when: NonNullable<unknown> }} Post_Schedule_AtInputs */
-/** @typedef {{ when: NonNullable<unknown>, tz: NonNullable<unknown> }} Post_Schedule_At_TzInputs */
-/** @typedef {{}} Post_Schedule_NoneInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Post_Scheduled_AtInputs */
 /** @typedef {{ kind: NonNullable<unknown> }} Post_Short_Link_FailedInputs */
 /** @typedef {{}} Post_Short_Link_PendingInputs */
 /** @typedef {{}} Post_Short_Links_TitleInputs */
-/** @typedef {{ text: NonNullable<unknown> }} Post_SignatureInputs */
 /** @typedef {{}} Post_Summary_CanceledInputs */
 /** @typedef {{}} Post_Summary_Completed_AllInputs */
 /** @typedef {{}} Post_Summary_Completed_FailedInputs */
@@ -2364,6 +2358,21 @@ export const destination_state_failed = /** @type {((inputs?: Destination_State_
 /**
 * | output |
 * | --- |
+* | "Live, next part to come" |
+*
+* @param {Destination_State_Part_WaitingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const destination_state_part_waiting = /** @type {((inputs?: Destination_State_Part_WaitingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Destination_State_Part_WaitingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.destination_state_part_waiting(inputs)
+	if (locale === "cs") return __cs.destination_state_part_waiting(inputs)
+	return __en.destination_state_part_waiting(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Published" |
 *
 * @param {Destination_State_PublishedInputs} inputs
@@ -3056,6 +3065,21 @@ export const issue_credits_depleted = /** @type {((inputs?: Issue_Credits_Deplet
 /**
 * | output |
 * | --- |
+* | "A reply or comment can't have a delay if you publish by hand." |
+*
+* @param {Issue_Delay_Needs_AutomaticInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_delay_needs_automatic = /** @type {((inputs?: Issue_Delay_Needs_AutomaticInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Delay_Needs_AutomaticInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_delay_needs_automatic(inputs)
+	if (locale === "cs") return __cs.issue_delay_needs_automatic(inputs)
+	return __en.issue_delay_needs_automatic(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "An image file is too large." |
 *
 * @param {Issue_File_Too_LargeInputs} inputs
@@ -3382,6 +3406,21 @@ export const issue_resolution_too_high = /** @type {((inputs?: Issue_Resolution_
 	if (locale === "sk") return __sk.issue_resolution_too_high(inputs)
 	if (locale === "cs") return __cs.issue_resolution_too_high(inputs)
 	return __en.issue_resolution_too_high(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The approval covers the rest for only 7 days after the post went live. Cancel the rest and write it by hand." |
+*
+* @param {Issue_Rest_Too_LateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const issue_rest_too_late = /** @type {((inputs?: Issue_Rest_Too_LateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Issue_Rest_Too_LateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.issue_rest_too_late(inputs)
+	if (locale === "cs") return __cs.issue_rest_too_late(inputs)
+	return __en.issue_rest_too_late(inputs)
 });
 /**
 * | output |
@@ -4136,6 +4175,21 @@ export const notification_rejected = /** @type {((inputs?: Notification_Rejected
 /**
 * | output |
 * | --- |
+* | "The post on {account} is live, but its remaining replies or comment were stopped" |
+*
+* @param {Notification_Rest_StoppedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const notification_rest_stopped = /** @type {((inputs: Notification_Rest_StoppedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notification_Rest_StoppedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.notification_rest_stopped(inputs)
+	if (locale === "cs") return __cs.notification_rest_stopped(inputs)
+	return __en.notification_rest_stopped(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "A reviewer approved a post for {account}" |
 *
 * @param {Notification_Review_ApprovedInputs} inputs
@@ -4483,36 +4537,6 @@ export const post_action_stats = /** @type {((inputs?: Post_Action_StatsInputs, 
 /**
 * | output |
 * | --- |
-* | "Copy link" |
-*
-* @param {Post_Copy_LinkInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_copy_link = /** @type {((inputs?: Post_Copy_LinkInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Copy_LinkInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_copy_link(inputs)
-	if (locale === "cs") return __cs.post_copy_link(inputs)
-	return __en.post_copy_link(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Text customized for this channel" |
-*
-* @param {Post_CustomizedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_customized = /** @type {((inputs?: Post_CustomizedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_CustomizedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_customized(inputs)
-	if (locale === "cs") return __cs.post_customized(inputs)
-	return __en.post_customized(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "It leaves the calendar and every list. Scheduled channels are canceled." |
 *
 * @param {Post_Delete_BodyInputs} inputs
@@ -4573,7 +4597,7 @@ export const post_delete_keep = /** @type {((inputs?: Post_Delete_KeepInputs, op
 /**
 * | output |
 * | --- |
-* | "This post is being published right now. Try again once it has finished." |
+* | "This post is going out or has parts left to send. Try again once it has finished, or cancel the rest first." |
 *
 * @param {Post_Delete_LiveInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
@@ -4756,36 +4780,6 @@ export const post_images = /** @type {((inputs: Post_ImagesInputs, options?: { l
 /**
 * | output |
 * | --- |
-* | "Link copied." |
-*
-* @param {Post_Link_CopiedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_link_copied = /** @type {((inputs?: Post_Link_CopiedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Link_CopiedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_link_copied(inputs)
-	if (locale === "cs") return __cs.post_link_copied(inputs)
-	return __en.post_link_copied(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Couldn't copy the link." |
-*
-* @param {Post_Link_Copy_FailedInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_link_copy_failed = /** @type {((inputs?: Post_Link_Copy_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Link_Copy_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_link_copy_failed(inputs)
-	if (locale === "cs") return __cs.post_link_copy_failed(inputs)
-	return __en.post_link_copy_failed(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "New post" |
 *
 * @param {Post_New_TitleInputs} inputs
@@ -4842,81 +4836,6 @@ export const post_preview_title = /** @type {((inputs?: Post_Preview_TitleInputs
 	if (locale === "sk") return __sk.post_preview_title(inputs)
 	if (locale === "cs") return __cs.post_preview_title(inputs)
 	return __en.post_preview_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Published {when}" |
-*
-* @param {Post_Published_AtInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_published_at = /** @type {((inputs: Post_Published_AtInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Published_AtInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_published_at(inputs)
-	if (locale === "cs") return __cs.post_published_at(inputs)
-	return __en.post_published_at(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "As soon as possible" |
-*
-* @param {Post_Schedule_AsapInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_schedule_asap = /** @type {((inputs?: Post_Schedule_AsapInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_AsapInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_schedule_asap(inputs)
-	if (locale === "cs") return __cs.post_schedule_asap(inputs)
-	return __en.post_schedule_asap(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Scheduled for {when}" |
-*
-* @param {Post_Schedule_AtInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_schedule_at = /** @type {((inputs: Post_Schedule_AtInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_AtInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_schedule_at(inputs)
-	if (locale === "cs") return __cs.post_schedule_at(inputs)
-	return __en.post_schedule_at(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Scheduled for {when} ({tz})" |
-*
-* @param {Post_Schedule_At_TzInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_schedule_at_tz = /** @type {((inputs: Post_Schedule_At_TzInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_At_TzInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_schedule_at_tz(inputs)
-	if (locale === "cs") return __cs.post_schedule_at_tz(inputs)
-	return __en.post_schedule_at_tz(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Not scheduled" |
-*
-* @param {Post_Schedule_NoneInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_schedule_none = /** @type {((inputs?: Post_Schedule_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_Schedule_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_schedule_none(inputs)
-	if (locale === "cs") return __cs.post_schedule_none(inputs)
-	return __en.post_schedule_none(inputs)
 });
 /**
 * | output |
@@ -4985,21 +4904,6 @@ export const post_short_links_title = /** @type {((inputs?: Post_Short_Links_Tit
 	if (locale === "sk") return __sk.post_short_links_title(inputs)
 	if (locale === "cs") return __cs.post_short_links_title(inputs)
 	return __en.post_short_links_title(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Signature: {text}" |
-*
-* @param {Post_SignatureInputs} inputs
-* @param {{ locale?: "en" | "sk" | "cs" }} options
-* @returns {LocalizedString}
-*/
-export const post_signature = /** @type {((inputs: Post_SignatureInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Post_SignatureInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "sk") return __sk.post_signature(inputs)
-	if (locale === "cs") return __cs.post_signature(inputs)
-	return __en.post_signature(inputs)
 });
 /**
 * | output |

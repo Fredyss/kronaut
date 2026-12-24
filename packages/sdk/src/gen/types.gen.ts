@@ -1043,6 +1043,7 @@ export type ReviewPostsResponses = {
                 channelName: string;
                 id: string;
                 items: Array<{
+                    delayMinutes: number | null;
                     doc: {
                         [key: string]: unknown;
                     };
@@ -3770,6 +3771,7 @@ export type MediaListResponses = {
         items: Array<{
             aiGenerated: boolean;
             altText: string | null;
+            brandImage: boolean;
             bytes: number | null;
             createdAt: string;
             duplicateOf: string | null;
@@ -4601,6 +4603,10 @@ export type PostsImportData = {
                 variant?: number | null;
             }>;
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4667,6 +4673,10 @@ export type PostsImportCheckData = {
                 variant?: number | null;
             }>;
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4763,6 +4773,10 @@ export type PostsListResponses = {
                 customized: boolean;
                 id: string;
                 lastErrorCode: string | null;
+                /**
+                 * When the next open part of a live destination is due; null when no part is waiting to be sent.
+                 */
+                nextPartAt: string | null;
                 provider: string;
                 publishType: string;
                 publishedAt: string | null;
@@ -4812,6 +4826,10 @@ export type PostsCreateData = {
             variant?: number | null;
         }>;
         items: Array<{
+            /**
+             * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+             */
+            delayMinutes?: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4824,6 +4842,10 @@ export type PostsCreateData = {
         title?: string;
         variants?: Array<{
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -4878,6 +4900,10 @@ export type PostsCreateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -4901,6 +4927,10 @@ export type PostsCreateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -4926,6 +4956,10 @@ export type PostsCreateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5018,6 +5052,10 @@ export type PostsGetResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5041,6 +5079,10 @@ export type PostsGetResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5066,6 +5108,10 @@ export type PostsGetResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5099,6 +5145,10 @@ export type PostsUpdateData = {
         }>;
         expectedVersion: number;
         items?: Array<{
+            /**
+             * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+             */
+            delayMinutes?: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5111,6 +5161,10 @@ export type PostsUpdateData = {
         title?: string | null;
         variants?: Array<{
             items: Array<{
+                /**
+                 * Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all.
+                 */
+                delayMinutes?: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5166,6 +5220,10 @@ export type PostsUpdateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5189,6 +5247,10 @@ export type PostsUpdateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5214,6 +5276,10 @@ export type PostsUpdateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5395,6 +5461,10 @@ export type PostsRequestApprovalResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5418,6 +5488,10 @@ export type PostsRequestApprovalResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5443,6 +5517,10 @@ export type PostsRequestApprovalResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5509,6 +5587,10 @@ export type PostsCancelResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5532,6 +5614,10 @@ export type PostsCancelResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5557,6 +5643,10 @@ export type PostsCancelResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5720,6 +5810,10 @@ export type DestinationsCancelResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5743,6 +5837,10 @@ export type DestinationsCancelResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5768,6 +5866,10 @@ export type DestinationsCancelResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5835,6 +5937,10 @@ export type DestinationsMarkPublishedResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5858,6 +5964,10 @@ export type DestinationsMarkPublishedResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5883,6 +5993,10 @@ export type DestinationsMarkPublishedResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -5950,6 +6064,10 @@ export type DestinationsReturnToDraftResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -5973,6 +6091,10 @@ export type DestinationsReturnToDraftResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -5998,6 +6120,10 @@ export type DestinationsReturnToDraftResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6081,6 +6207,10 @@ export type DestinationsSendAgainResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6104,6 +6234,10 @@ export type DestinationsSendAgainResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6129,6 +6263,10 @@ export type DestinationsSendAgainResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6193,6 +6331,10 @@ export type PostsDuplicateResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6216,6 +6358,10 @@ export type PostsDuplicateResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6241,6 +6387,10 @@ export type PostsDuplicateResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6445,6 +6595,7 @@ export type PostsPreflightResponses = {
             accountId: string;
             id: string;
             items: Array<{
+                delayMinutes: number | null;
                 mediaCount: number;
                 role: 'main' | 'thread' | 'comment';
                 text: string;
@@ -6517,6 +6668,10 @@ export type PostsRescheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6540,6 +6695,10 @@ export type PostsRescheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6565,6 +6724,10 @@ export type PostsRescheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6660,6 +6823,10 @@ export type PostsScheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6683,6 +6850,10 @@ export type PostsScheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6708,6 +6879,10 @@ export type PostsScheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
@@ -6889,6 +7064,10 @@ export type PostsUnscheduleResponses = {
             frozenAt: string | null;
             id: string;
             lastErrorCode: string | null;
+            /**
+             * When the next open part of a live destination is due; null when no part is waiting to be sent.
+             */
+            nextPartAt: string | null;
             provider: string;
             publishType: string;
             publishedAt: string | null;
@@ -6912,6 +7091,10 @@ export type PostsUnscheduleResponses = {
         evergreen: 'active' | 'removed' | null;
         id: string;
         items: Array<{
+            /**
+             * Minutes this part waits after the part before it is live; null sends it at once.
+             */
+            delayMinutes: number | null;
             doc: {
                 [key: string]: unknown;
             };
@@ -6937,6 +7120,10 @@ export type PostsUnscheduleResponses = {
         updatedAt: string;
         variants: Array<{
             items: Array<{
+                /**
+                 * Minutes this part waits after the part before it is live; null sends it at once.
+                 */
+                delayMinutes: number | null;
                 doc: {
                     [key: string]: unknown;
                 };
