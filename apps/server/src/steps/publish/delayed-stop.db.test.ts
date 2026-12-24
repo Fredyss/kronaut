@@ -161,7 +161,16 @@ describe('a stop that comes while the part before is being sent', () => {
     await sendWhile(seeded, () => revoke(what, key));
     expect(await row(seeded)).toMatchObject({ ...BLOCKED, standing_approval_id: key.standingId });
     expect(await queuedRunAt(seeded)).toBeUndefined();
-    expect((await audits(seeded)).map((entry) => entry.action)).toEqual(['destination.blocked']);
+    const attempt = await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .selectFrom('publish_attempts')
+        .select('id')
+        .where('destination_id', '=', seeded.destinationId)
+        .executeTakeFirstOrThrow(),
+    );
+    expect(await audits(seeded)).toEqual([
+      expect.objectContaining({ action: 'destination.blocked', correlation_id: attempt.id }),
+    ]);
   });
 
   it('blocks the rest when the member who scheduled it is removed', async () => {

@@ -182,7 +182,7 @@
   - known gaps, to be closed to match ADR-0103. A change found without its row and without a reason is one too:
     - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, when it moves scheduled times after a time zone rule changes, when it marks a channel as needing a new sign-in (except after a Meta deauthorization) or a provider app as misconfigured, when a series ends by itself, or when it deletes the credentials of a channel disconnected for 30 days
     - the routes that connect a channel mark a provider app as misconfigured without a row
-    - a cancel asked for while a destination is publishing doesn't record who asked
+    - a cancel asked for while a destination is publishing or verifying doesn't record who asked
     - starting a series writes no row of its own
     - a Meta deauthorization of a channel that is no longer active deletes its credentials without a row
     - setting up a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited

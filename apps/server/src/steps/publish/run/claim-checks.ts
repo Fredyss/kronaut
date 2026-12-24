@@ -105,7 +105,7 @@ async function voidStanding(scope: ClaimScope, standingId: string): Promise<Clai
     standingId,
     waited: dest.state_reason,
   };
-  const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed } as const;
+  const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed, attemptId: null } as const;
   return { kind: 'settled', state: await endDestinationCover(trx, destination, cause) };
 }
 

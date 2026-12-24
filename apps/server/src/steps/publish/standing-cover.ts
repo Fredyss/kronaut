@@ -25,7 +25,11 @@ export type CoverCause =
       readonly actor: AuditActor;
       readonly correlationId: string;
     }
-  | { readonly kind: 'claim'; readonly mainConfirmed: boolean };
+  | {
+      readonly kind: 'claim';
+      readonly mainConfirmed: boolean;
+      readonly attemptId: string | null;
+    };
 
 const BLOCKED = { state: 'blocked', reason: 'policy_denied' } as const;
 const VOIDED = { state: 'draft', reason: 'approval_voided' } as const;
@@ -46,7 +50,7 @@ async function recordEnd(
 ): Promise<void> {
   const { ref, standingId } = destination;
   if (cause.kind === 'claim') {
-    await auditTransition(trx, ref, change, null);
+    await auditTransition(trx, ref, change, cause.attemptId);
     return;
   }
   await dequeuePublish(trx, ref.id);
