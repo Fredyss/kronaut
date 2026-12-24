@@ -169,7 +169,7 @@
 
 ## Also
 
-- **Idempotency (ADR-0040):** every mutating write, UI included, goes through `idempotency_keys(workspace_id, actor_key, key)`. Same key with a different body → 409.
+- **Idempotency (ADR-0040):** every mutating write, UI included, goes through `idempotency_keys(workspace_id, actor_key, key)`. Same key with a different body → 409. In one server process, requests with the same key run one after another and the later ones replay the first answer, or run if it failed; with 8 already waiting, the next gets 409 `conflict` (`base/http/pipeline/slot-queue.test.ts`).
 - **Audit (ADR-0015):**
   - insert-only (`REVOKE UPDATE, DELETE`), `occurred_at` = transaction time, monthly partitions
   - ids and codes only, no content or tokens
