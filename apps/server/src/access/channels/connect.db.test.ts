@@ -19,7 +19,7 @@ import {
   saveCredential,
 } from '../../infrastructure/credentials/credential-store.ts';
 import { FAKE_PROVIDER, fakeManifest } from '../../steps/publish/testing.ts';
-import { stateKey } from './connect.ts';
+import { stateKey } from './pending/pending-connect.ts';
 import {
   admin,
   adminId,

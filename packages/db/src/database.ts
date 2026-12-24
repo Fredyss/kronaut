@@ -43,7 +43,7 @@ function rawString(value: string): string {
 }
 
 const typeParsers = {
-  getTypeParser(oid: number, format?: 'text' | 'binary') {
+  getTypeParser(oid: number, format?: 'text' | 'binary'): unknown {
     if (oid === TIMESTAMP_OID || oid === DATE_OID) return rawString;
     return pg.types.getTypeParser(oid, format as 'text');
   },

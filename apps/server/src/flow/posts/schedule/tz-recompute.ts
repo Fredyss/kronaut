@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { WORKER, workerActor, writeDestinationAudit } from '../../../access/audit/write.ts';
-import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import { enqueuePublish } from '../../../infrastructure/jobs/destination-jobs.ts';
 
 const TASK = 'tz_recompute';
 const WORKSPACE_PAGE = 1000;

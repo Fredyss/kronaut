@@ -14,7 +14,8 @@ import {
 import { ApiClientContext } from './base/api/client.ts';
 import { isUnauthenticated } from './base/api/errors.ts';
 import { ME_KEY, meQuery } from './base/api/me.ts';
-import { browserLanguages, loadLocale, m, pickLocale } from './base/locale/i18n.ts';
+import { loadLocale, m } from './base/locale/i18n.ts';
+import { browserLanguages, pickLocale } from './base/locale/pick-locale.ts';
 import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';

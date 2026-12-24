@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { lockPost } from '../../../access/post-access/lock.ts';
 import { PROVIDER_EGRESS } from '../../../base/providers/providers.ts';
-import type { DestinationJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { DestinationJob } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { firstPullHours } from '../../../records/analytics/seed.ts';
 import { applyPlan, type PlanContext } from '../apply.ts';
 import { currentItem, hasLateLimit, selectItems } from '../chain.ts';

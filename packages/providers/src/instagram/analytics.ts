@@ -10,8 +10,10 @@ import * as z from 'zod';
 import { countOf, eachPost } from '../_kit/analytics.ts';
 import { permanent } from '../_kit/failure.ts';
 import { graphId } from '../_kit/meta-container-state.ts';
+import { graphGet } from '../_kit/meta-graph.ts';
 import { extraInsights, type InsightNames, insights } from '../_kit/meta-insights.ts';
-import { GRAPH_VERSION, graphGet, graphUrl, INSIGHTS_SCOPE } from './oauth.ts';
+import { INSTAGRAM_INSIGHTS_SCOPE } from './manifest.ts';
+import { GRAPH_VERSION, graphUrl } from './oauth.ts';
 import type { InstagramCredentials } from './runtime.ts';
 
 const MEDIA_FIELDS = 'like_count,comments_count';
@@ -49,7 +51,7 @@ async function readMedia(
   if (!graphId.safeParse(id).success) throw permanent('remote_id_invalid');
   const counts = await graphGet(ctx, 'none', readUrl(input, id, { fields: MEDIA_FIELDS }), media);
   const basic = { likes: countOf(counts.like_count), comments: countOf(counts.comments_count) };
-  if (!input.credentials.scopes.includes(INSIGHTS_SCOPE)) return basic;
+  if (!input.credentials.scopes.includes(INSTAGRAM_INSIGHTS_SCOPE)) return basic;
   const names = insightNames(input.postTypes[id]);
   const url = readUrl(input, `${id}/insights`, { metric: Object.keys(names).join(',') });
   return { ...basic, ...(await extraInsights(() => graphGet(ctx, 'none', url, insights), names)) };
