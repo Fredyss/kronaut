@@ -12,6 +12,31 @@ const lastText = (onChange: ReturnType<typeof vi.fn<(doc: Doc) => void>>) =>
     .join('\n');
 
 describe('PostEditor history', () => {
+  it('takes a new text from outside, keeps the focus, and undoes back to the old text', () => {
+    const onChange = vi.fn<(doc: Doc) => void>();
+    const show = (text: string, revision: number) => (
+      <PostEditor
+        id="text"
+        label="Text"
+        initial={toDoc({ type: 'doc', content: textToParagraphs(text) })}
+        revision={revision}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(show('Mine', 0));
+    const editor = screen.getByRole('textbox', { name: 'Text' });
+    editor.focus();
+    rerender(show('Mine, edited elsewhere', 0));
+    expect(editor.textContent).toBe('Mine');
+
+    rerender(show('Starter', 1));
+    expect(editor.textContent).toBe('Starter');
+    expect(document.activeElement).toBe(editor);
+
+    fireEvent.keyDown(editor, { key: 'z', ctrlKey: true });
+    expect(lastText(onChange)).toBe('Mine');
+  });
+
   it('reports a paste, its undo and its redo through onChange', () => {
     const onChange = vi.fn<(doc: Doc) => void>();
     const initial = toDoc({ type: 'doc', content: textToParagraphs('Body') });

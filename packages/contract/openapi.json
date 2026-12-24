@@ -1824,7 +1824,7 @@
     },
     "/v1/review/posts": {
       "get": {
-        "description": "Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
+        "description": "Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, with the channel's signature once it is frozen for an approval or a schedule, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.",
         "operationId": "review.posts",
         "responses": {
           "200": {
@@ -1842,6 +1842,10 @@
                               {
                                 "additionalProperties": false,
                                 "properties": {
+                                  "creatorRequested": {
+                                    "description": "The link's creator, or a key they sponsor, opened this request and the policy doesn't let them approve it, so an approval here never counts (ADR-0090).",
+                                    "type": "boolean"
+                                  },
                                   "creatorVoted": {
                                     "description": "The link's creator already approved, in the app or through another of their links, so an approval here adds no vote (ADR-0090).",
                                     "type": "boolean"
@@ -1851,6 +1855,10 @@
                                       "type": "string"
                                     },
                                     "type": "array"
+                                  },
+                                  "hasUnseenSettings": {
+                                    "description": "The approval also covers network settings, such as a title or a switch turned on, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.",
+                                    "type": "boolean"
                                   },
                                   "needsConsent": {
                                     "description": "A destination of the request needs a person to consent in the app, so a reviewer cannot approve it.",
@@ -1862,8 +1870,25 @@
                                       "null"
                                     ]
                                   },
+                                  "policyAllows": {
+                                    "description": "Whether the approval policy lets a reviewer decide this request: it has to allow it now and have allowed it when the request was opened (ADR-0090).",
+                                    "type": "boolean"
+                                  },
                                   "requestId": {
                                     "type": "string"
+                                  },
+                                  "toleranceMin": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "How many minutes the post may move from its scheduled time without a new approval; null when the request binds no time, and then the post's scheduleLocal is null too."
                                   },
                                   "warnings": {
                                     "anyOf": [
@@ -1973,6 +1998,10 @@
                                   "requestId",
                                   "note",
                                   "destinationIds",
+                                  "policyAllows",
+                                  "toleranceMin",
+                                  "creatorRequested",
+                                  "hasUnseenSettings",
                                   "needsConsent",
                                   "creatorVoted",
                                   "yourDecision",
@@ -2165,7 +2194,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "While an approval request is open, the time that request binds; null when it binds none."
                           },
                           "scheduleTz": {
                             "type": [
@@ -3778,7 +3808,7 @@
     },
     "/v1/workspaces/{workspaceId}/approval-policy": {
       "get": {
-        "description": "The workspace policy (null when there is none), the brand overrides, and the policy that applies to a post without a brand. With no workspace policy the strictest default applies: approval required, no self-approval, tolerance 0.",
+        "description": "The workspace policy (null when there is none), the brand overrides, and the policy that applies to a post without a brand. With no workspace policy the strictest default applies: approval required, no self-approval, no approvals through review links, tolerance 0.",
         "operationId": "approvals.policy",
         "parameters": [
           {
@@ -3801,6 +3831,10 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "allowReviewerLinks": {
+                            "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                            "type": "boolean"
+                          },
                           "allowSelfApproval": {
                             "type": "boolean"
                           },
@@ -3843,6 +3877,7 @@
                           "mode",
                           "requiredApprovals",
                           "allowSelfApproval",
+                          "allowReviewerLinks",
                           "rescheduleToleranceMin",
                           "version",
                           "updatedAt"
@@ -3854,6 +3889,10 @@
                     "effective": {
                       "additionalProperties": false,
                       "properties": {
+                        "allowReviewerLinks": {
+                          "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                          "type": "boolean"
+                        },
                         "allowSelfApproval": {
                           "type": "boolean"
                         },
@@ -3879,6 +3918,7 @@
                         "mode",
                         "requiredApprovals",
                         "allowSelfApproval",
+                        "allowReviewerLinks",
                         "rescheduleToleranceMin"
                       ],
                       "type": "object"
@@ -3888,6 +3928,10 @@
                         {
                           "additionalProperties": false,
                           "properties": {
+                            "allowReviewerLinks": {
+                              "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                              "type": "boolean"
+                            },
                             "allowSelfApproval": {
                               "type": "boolean"
                             },
@@ -3930,6 +3974,7 @@
                             "mode",
                             "requiredApprovals",
                             "allowSelfApproval",
+                            "allowReviewerLinks",
                             "rescheduleToleranceMin",
                             "version",
                             "updatedAt"
@@ -4011,6 +4056,10 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "allowReviewerLinks": {
+                    "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                    "type": "boolean"
+                  },
                   "allowSelfApproval": {
                     "type": "boolean"
                   },
@@ -4041,6 +4090,7 @@
                   "mode",
                   "requiredApprovals",
                   "allowSelfApproval",
+                  "allowReviewerLinks",
                   "rescheduleToleranceMin"
                 ],
                 "type": "object"
@@ -4056,6 +4106,10 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "allowReviewerLinks": {
+                      "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                      "type": "boolean"
+                    },
                     "allowSelfApproval": {
                       "type": "boolean"
                     },
@@ -4098,6 +4152,7 @@
                     "mode",
                     "requiredApprovals",
                     "allowSelfApproval",
+                    "allowReviewerLinks",
                     "rescheduleToleranceMin",
                     "version",
                     "updatedAt"
@@ -4232,6 +4287,10 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "allowReviewerLinks": {
+                    "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                    "type": "boolean"
+                  },
                   "allowSelfApproval": {
                     "type": "boolean"
                   },
@@ -4262,6 +4321,7 @@
                   "mode",
                   "requiredApprovals",
                   "allowSelfApproval",
+                  "allowReviewerLinks",
                   "rescheduleToleranceMin"
                 ],
                 "type": "object"
@@ -4277,6 +4337,10 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "allowReviewerLinks": {
+                      "description": "Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.",
+                      "type": "boolean"
+                    },
                     "allowSelfApproval": {
                       "type": "boolean"
                     },
@@ -4319,6 +4383,7 @@
                     "mode",
                     "requiredApprovals",
                     "allowSelfApproval",
+                    "allowReviewerLinks",
                     "rescheduleToleranceMin",
                     "version",
                     "updatedAt"
@@ -8205,7 +8270,7 @@
     },
     "/v1/workspaces/{workspaceId}/groups": {
       "get": {
-        "description": "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. Groups never grant access.",
+        "description": "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. savedTextId (null for a key without posts:read) and channelSettings are the group's preset for new posts; the server never applies them, so a client copies the text and settings into the draft. Groups never grant access.",
         "operationId": "groups.list",
         "parameters": [
           {
@@ -8234,17 +8299,48 @@
                             },
                             "type": "array"
                           },
+                          "channelSettings": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "channelId": {
+                                  "type": "string"
+                                },
+                                "settings": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "channelId",
+                                "settings"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "string"
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "savedTextId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "id",
                           "name",
-                          "channelIds"
+                          "channelIds",
+                          "savedTextId",
+                          "channelSettings"
                         ],
                         "type": "object"
                       },
@@ -8344,17 +8440,48 @@
                       },
                       "type": "array"
                     },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "channelIds"
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
                   ],
                   "type": "object"
                 }
@@ -8512,17 +8639,48 @@
                       },
                       "type": "array"
                     },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "channelIds"
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
                   ],
                   "type": "object"
                 }
@@ -8685,6 +8843,299 @@
           }
         ],
         "summary": "Add a channel to an account group",
+        "tags": [
+          "groups"
+        ],
+        "x-kronaut-action": "groups:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/groups/{groupId}/channels/{channelId}/settings": {
+      "patch": {
+        "description": "The network settings kept for new posts on this channel. Only the fields sent change, and null clears one. The server never applies them to a post: a client copies them into the draft. Only settings that suit every post are taken, such as a Pinterest board; one that belongs to a single post, such as a title, or that the network does not know is 422 unsupported. A channel outside the group is 404, and removing a channel drops its settings. Existing posts are not changed. Owners and admins only.",
+        "operationId": "groups.update_channel_settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "settings": {
+                    "additionalProperties": {},
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "settings"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "channelIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change a channel's settings in an account group",
+        "tags": [
+          "groups"
+        ],
+        "x-kronaut-action": "groups:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/groups/{groupId}/saved-text": {
+      "put": {
+        "description": "The saved text kept as the start of new posts for the group, or null for none. The server never applies it to a post: a client copies it into the draft. An unknown saved text is 422 not_found. Existing posts are not changed. Owners and admins only.",
+        "operationId": "groups.set_saved_text",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "savedTextId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "savedTextId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "channelIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Set an account group's starter text",
         "tags": [
           "groups"
         ],
@@ -26019,7 +26470,7 @@
     },
     "/v1/workspaces/{workspaceId}/saved-texts/{savedTextId}": {
       "delete": {
-        "description": "Channels using the text lose their signature; posts that already used it keep theirs. Owners and admins only.",
+        "description": "Channels using the text lose their signature, and account groups their starter text; posts that already used it keep theirs. Owners and admins only.",
         "operationId": "saved_texts.delete",
         "parameters": [
           {
