@@ -40,6 +40,7 @@ const OVERRIDE = {
   mode: 'required',
   requiredApprovals: 2,
   allowSelfApproval: false,
+  allowReviewerLinks: false,
   rescheduleToleranceMin: 0,
 };
 

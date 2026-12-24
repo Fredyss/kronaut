@@ -5,7 +5,7 @@ import { useId } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
-import { m } from '../../base/locale/i18n.ts';
+import { m } from '../../i18n/channels.ts';
 import { type Channel, channelsKey } from '../../records/channels/queries.ts';
 import { shortenerQuery } from './queries.ts';
 

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { decodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -11,14 +12,21 @@ import {
   doc,
   draft,
   fake,
+  fetched,
+  inMinutes,
+  insertGrant,
   internal,
   owner,
   ownerAuth,
   ownerId,
   readyMedia,
   requested,
+  savedText,
+  scheduled,
+  sign,
   startPosts,
   stopPosts,
+  TZ,
   workspaceId,
 } from '../../../flow/posts/testing.ts';
 import { ConsentTestSettings } from '../../../policy/approval-policy/consent/testing.ts';
@@ -29,6 +37,7 @@ import {
   openRequestOf,
   setPolicy,
 } from '../../../steps/approvals/testing.ts';
+import { assign, newBrand } from '../../../steps/brands/testing.ts';
 import type { ReviewPostDto } from './content.ts';
 import { allowReviewers, asReviewer, makeLink, opened, verified } from './testing.ts';
 
@@ -256,6 +265,147 @@ describe('the open approval request a reviewer sees', () => {
 
     const [shown] = await postsOf(await opened(second.token));
     expect(shown?.approval?.creatorVoted).toBe(false);
+  });
+
+  it('says whether the policy lets a reviewer decide, now and when the request was opened', async () => {
+    await allowReviewers(false);
+    const early = await requested(await create(ownerAuth, draft()));
+    await allowReviewers(true);
+    const late = await requested(await create(ownerAuth, draft()));
+    const link = await makeLink(maker.auth, [early.id, late.id], { inviteeEmail: nextEmail() });
+    const cookie = await opened(link.token);
+    const allows = async () => {
+      const shown = await postsOf(cookie);
+      return [early, late].map(
+        (post) => shown.find((item) => item.id === post.id)?.approval?.policyAllows,
+      );
+    };
+    expect(await allows()).toEqual([false, true]);
+    await allowReviewers(false);
+    expect(await allows()).toEqual([false, false]);
+  });
+
+  it('follows each post’s own brand when it says whether the policy lets a reviewer decide', async () => {
+    await allowReviewers(false);
+    const brand = await newBrand('Clients decide');
+    await assign(accountB, brand);
+    try {
+      const rules = {
+        mode: 'required',
+        requiredApprovals: 1,
+        allowSelfApproval: false,
+        rescheduleToleranceMin: 0,
+      };
+      const path = `approval-policy/brands/${brand.id}`;
+      const body = { ...rules, allowReviewerLinks: true };
+      expect((await call('PUT', path, ownerAuth, body)).status).toBe(200);
+      const closed = await requested(await create(ownerAuth, draft()));
+      const open = await requested(await create(ownerAuth, draft(accountB)));
+      const link = await makeLink(maker.auth, [open.id, closed.id], { inviteeEmail: nextEmail() });
+      const shown = await postsOf(await opened(link.token));
+      const allowed = new Map(shown.map((post) => [post.id, post.approval?.policyAllows]));
+      expect(allowed.get(open.id)).toBe(true);
+      expect(allowed.get(closed.id)).toBe(false);
+    } finally {
+      await assign(accountB, null);
+    }
+  });
+
+  it('shows the time the open request binds, not one left from an earlier request', async () => {
+    await setPolicy({ reschedule_tolerance_min: 15 });
+    const schedule = { scheduleLocal: inMinutes(120), scheduleTz: TZ };
+    const post = await requested(await create(ownerAuth, draft()), { schedule });
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const cookie = await opened(link.token);
+    const [bound] = await postsOf(cookie);
+    expect(bound?.scheduleLocal?.slice(0, 16)).toBe(schedule.scheduleLocal.slice(0, 16));
+    expect(bound).toMatchObject({ scheduleTz: TZ, approval: { toleranceMin: 15 } });
+
+    const first = await openRequestOf(post);
+    const withdrawn = await call('POST', `approval-requests/${first.id}/withdraw`, ownerAuth);
+    expect(withdrawn.status).toBe(200);
+    await requested(await fetched(post));
+    const [unbound] = await postsOf(cookie);
+    expect(unbound).toMatchObject({
+      scheduleLocal: null,
+      scheduleTz: null,
+      approval: { toleranceMin: null },
+    });
+  });
+
+  it('shows the channel signature the approval binds, also after the channel drops it', async () => {
+    await sign((await savedText('Signed by the shop')).id);
+    try {
+      const post = await requested(await create(ownerAuth, draft()));
+      await sign(null);
+      const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+      const [shown] = await postsOf(await opened(link.token));
+      expect(textOf(shown?.destinations[0]?.items[0])).toContain('Signed by the shop');
+    } finally {
+      await sign(null);
+    }
+  });
+
+  it('says so too when a key the link creator sponsors asked for the approval', async () => {
+    const key = await insertGrant({
+      scopes: ['posts:read', 'posts:draft', 'posts:submit'],
+      sponsorUserId: maker.id,
+    });
+    const post = await requested(await create(key, draft()), {}, key);
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(link.token));
+    expect(shown?.approval?.creatorRequested).toBe(true);
+  });
+
+  it('shows a scheduled post with the signature it was frozen with', async () => {
+    await setPolicy({ mode: 'none' });
+    await sign((await savedText('Frozen when scheduled')).id);
+    try {
+      const post = await scheduled(await create(ownerAuth, draft()));
+      await sign(null);
+      const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+      const [shown] = await postsOf(await opened(link.token));
+      expect(shown?.approval).toBeNull();
+      expect(textOf(shown?.destinations[0]?.items[0])).toContain('Frozen when scheduled');
+    } finally {
+      await sign(null);
+    }
+  });
+
+  it('shows no alt text the post itself does not carry', async () => {
+    const media = [{ mediaId: readyMedia }];
+    await owner.withActor(CLI, (trx) =>
+      trx
+        .updateTable('media_assets')
+        .set({ alt_text: 'Library alt' })
+        .where('id', '=', decodePublicId('media', readyMedia) ?? '')
+        .executeTakeFirstOrThrow(),
+    );
+    const body = { ...draft(), items: [{ doc: doc('With a picture'), media }] };
+    const post = await create(ownerAuth, body);
+    const link = await makeLink(maker.auth, [post.id], { inviteeEmail: nextEmail() });
+    const [shown] = await postsOf(await opened(link.token));
+    expect(shown?.destinations[0]?.items[0]?.media[0]?.altText).toBeNull();
+  });
+
+  it('says when the link creator asked for the approval, so an approval here never counts (REV-04)', async () => {
+    const own = await requested(await create(maker.auth, draft()), {}, maker.auth);
+    const other = await requested(await create(ownerAuth, draft()));
+    const link = await makeLink(maker.auth, [own.id, other.id], { inviteeEmail: nextEmail() });
+    const cookie = await opened(link.token);
+    const flags = async () => {
+      const shown = await postsOf(cookie);
+      return [own, other].map(
+        (post) => shown.find((item) => item.id === post.id)?.approval?.creatorRequested,
+      );
+    };
+    expect(await flags()).toEqual([true, false]);
+    await setPolicy({ allow_self_approval: true });
+    expect(await flags()).toEqual([true, false]);
+    const later = await requested(await create(maker.auth, draft()), {}, maker.auth);
+    const again = await makeLink(maker.auth, [later.id], { inviteeEmail: nextEmail() });
+    const [allowed] = await postsOf(await opened(again.token));
+    expect(allowed?.approval?.creatorRequested).toBe(false);
   });
 
   it('says when a destination needs a person’s consent, which a reviewer cannot give (REV-07)', async () => {

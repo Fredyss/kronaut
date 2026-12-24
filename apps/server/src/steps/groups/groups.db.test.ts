@@ -74,6 +74,8 @@ describe('account groups', () => {
       id: expect.stringMatching(/^grp_/),
       name: 'Kávìčka'.normalize('NFC'),
       channelIds: [],
+      savedTextId: null,
+      channelSettings: [],
     });
     const row = await owner.withActor(SYSTEM, (trx) =>
       trx
@@ -253,6 +255,8 @@ describe('group access', () => {
       id: group.id,
       name: 'Guarded',
       channelIds: [],
+      savedTextId: null,
+      channelSettings: [],
     });
   });
 });

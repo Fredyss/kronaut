@@ -44,6 +44,8 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | layout | rozloženie | rozvržení | A ready arrangement that a brand image fills. Never "template"; that is a saved text. |
 | brand image | obrázok značky | obrázek značky | An image made from a layout in the brand's style. |
 | tone | tón | tón | How a brand writes; agents read it. |
+| preset | prednastavenie (2–4 prednastavenia, 5+ prednastavení) | přednastavení | A group's starter text and channel settings for new posts. Not "predvoľba", which is a user preference, nor "šablóna", which is a template. |
+| starter text | úvodný text | úvodní text | The saved text a new post for a group starts with. |
 
 ## Style
 

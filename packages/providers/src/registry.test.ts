@@ -128,6 +128,31 @@ describe('provider registry', () => {
     expect(manualOnly.map((manifest) => manifest.id)).toEqual(['pinterest', 'tiktok']);
   });
 
+  it('names preset settings that its schema knows, and none for a network that asks for consent', () => {
+    const presets = manifests.flatMap(({ id, presetSettings }) =>
+      presetSettings === undefined ? [] : [[id, presetSettings]],
+    );
+    expect(Object.fromEntries(presets)).toEqual({
+      discord: ['silent', 'pingEveryone'],
+      discord_bot: ['silent', 'pingEveryone'],
+      pinterest: ['boardId'],
+      youtube: ['privacy', 'madeForKids'],
+    });
+    const samples = {
+      silent: true,
+      pingEveryone: true,
+      boardId: '123',
+      privacy: 'private',
+      madeForKids: true,
+    };
+    for (const manifest of manifests) {
+      for (const field of manifest.presetSettings ?? []) {
+        const value = samples[field as keyof typeof samples];
+        expect(manifest.settings.parse({ [field]: value })).toMatchObject({ [field]: value });
+      }
+    }
+  });
+
   it('asks only tiktok for consent read against live account options', () => {
     const consent = manifests.filter((manifest) => manifest.consentSettings !== undefined);
     const live = runtimes.filter((runtime) => runtime.liveAccountOptions !== undefined);

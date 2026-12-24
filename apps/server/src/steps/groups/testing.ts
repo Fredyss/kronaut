@@ -7,6 +7,11 @@ export interface GroupDto {
   readonly id: string;
   readonly name: string;
   readonly channelIds: readonly string[];
+  readonly savedTextId: string | null;
+  readonly channelSettings: readonly {
+    readonly channelId: string;
+    readonly settings: Readonly<Record<string, unknown>>;
+  }[];
 }
 
 export async function newGroup(name: string): Promise<GroupDto> {
