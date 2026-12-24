@@ -89,7 +89,7 @@ export type RouteHandler<R extends Route> = (
   ctx: RequestContext,
 ) => Promise<RouteResult<R>>;
 
-// Runs before the route's transaction, so an outside call holds no connection; what it returns runs inside.
+// Runs before the route's transaction; what it returns runs inside.
 export type RoutePreparation<R extends Route> = (
   input: RouteInput<R>,
   ctx: RequestContext,
@@ -132,6 +132,12 @@ export function bindPreparedRoute<R extends Route>(
   route: R,
   prepare: RoutePreparation<R>,
 ): BoundRoute<R> {
+  const sessionOnly = route.auth.every((mode) => mode === 'session');
+  if (!sessionOnly || !route.idempotency || route.action === null) {
+    throw new Error(
+      `route ${route.id}: only an idempotent session route with an action is prepared`,
+    );
+  }
   const handler: RouteHandler<R> = async (input, ctx) => await (await prepare(input, ctx))();
   return { ...bindRoute(route, handler), prepare };
 }
