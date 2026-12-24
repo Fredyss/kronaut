@@ -45,5 +45,10 @@
   "export_ready_unexpected": "Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, otevřete tuto stránku: uvidíte tam jeho jméno a soubor můžete smazat.",
   "export_gone_subject": "Vznikl export prostoru {workspace}",
   "export_gone_body": "Vlastník vytvořil kopii dat a médií pracovního prostoru {workspace}. Soubor je už smazaný, předtím si ho ale mohl někdo stáhnout.",
-  "export_gone_unexpected": "Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, podívejte se sem: {url}"
+  "export_gone_unexpected": "Tento e-mail dostává každý vlastník. Pokud nevíte, kdo o export požádal, podívejte se sem: {url}",
+  "deletion_requested_subject": "Prostor {workspace} bude smazán",
+  "deletion_requested_body": "Vlastník požádal o smazání pracovního prostoru {workspace}. Kronaut ho po {date} trvale smaže i s příspěvky, médii, kanály a členy.",
+  "deletion_requested_closed": "Do té doby je prostor zavřený: nikdo ho neotevře a nic dalšího se z něj nezveřejní. Příspěvky, které už na sítích jsou, tam zůstanou.",
+  "deletion_requested_undo": "Do té doby může smazání zrušit kterýkoli vlastník. Přihlaste se a zvolte „Zrušit smazání“: {url}",
+  "deletion_requested_unexpected": "Tento e-mail dostává každý vlastník a je poslední, který o tomto prostoru pošleme."
 }

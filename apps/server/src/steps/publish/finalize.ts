@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { lockPost, SYSTEM } from '../../access/post-access/lock.ts';
 import { applyPlan } from './apply.ts';
+import { stopReason } from './cancel.ts';
 import { jsonb } from './chain.ts';
 import { type Plan, plan, type RunResult } from './plan.ts';
 import type { Claimed } from './run/claim.ts';
@@ -55,17 +56,20 @@ async function asyncElapsedMs(
   return now.epochMilliseconds - new Date(row.started_at).getTime();
 }
 
-function honourCancel(planned: Plan): Plan {
-  if (
-    planned.state === 'published' ||
-    planned.state === 'verifying' ||
-    planned.state === 'canceled'
-  ) {
-    return planned;
-  }
+// A closed workspace stops its posts without a member's cancel, and a refused step says only that it was canceled.
+async function honourCancel(
+  trx: TenantDb,
+  workspaceId: string,
+  planned: Plan,
+  requested: boolean,
+): Promise<Plan> {
+  const stops =
+    planned.state === 'canceled' ||
+    (requested && planned.state !== 'published' && planned.state !== 'verifying');
+  if (!stops) return planned;
   return {
     state: 'canceled',
-    reason: 'user_canceled',
+    reason: await stopReason(trx, workspaceId),
     outcome: planned.outcome,
     ...(planned.sideEffect === undefined ? {} : { sideEffect: planned.sideEffect }),
   };
@@ -157,14 +161,8 @@ async function finalizeIn(
     socialAccountId: claimed.socialAccountId,
     version: dest.version,
   };
-  await applyPlan(
-    trx,
-    claimed,
-    ref,
-    dest.cancel_requested_at !== null && attempt.public_send_at === null
-      ? honourCancel(planned)
-      : planned,
-  );
+  const requested = dest.cancel_requested_at !== null && attempt.public_send_at === null;
+  await applyPlan(trx, claimed, ref, await honourCancel(trx, workspaceId, planned, requested));
 }
 
 // A refused public step was never sent; closing the attempt keeps ux_attempt_open free for the next claim.

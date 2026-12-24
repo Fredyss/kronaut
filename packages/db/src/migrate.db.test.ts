@@ -73,6 +73,7 @@ const ALL = [
   '0061_account_group_presets',
   '0062_account_group_saved_text_index',
   '0063_workspace_exports',
+  '0064_workspace_deletion',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -164,7 +165,7 @@ describe('migrate', () => {
     expect(rows.map((row) => row.version)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
       27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
+      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64,
     ]);
     expect(rows[0]).toMatchObject({ version: 1, name: 'v1' });
     expect(rows[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -331,7 +332,7 @@ describe('migrate', () => {
     expect(rows[0]).toEqual({ publish_summary: 'completed_all', settle_seq: 1 });
   });
 
-  it('produces a schema that passes the privilege, workspace app, agent-dirty, approval, scheduler, summary, consent, review-link vote and review-link making test scripts', async () => {
+  it('produces a schema that passes the privilege, workspace app, agent-dirty, approval, scheduler, summary, consent, review-link vote, review-link making and workspace deletion test scripts', async () => {
     const url = await freshDatabase('scripts');
     await migrate({ connectionString: url });
     await runScript(url, 'privileges.sql');
@@ -345,6 +346,7 @@ describe('migrate', () => {
     await runScript(url, 'destination-consents.sql');
     await runScript(url, 'review-link-votes.sql');
     await runScript(url, 'review-link-making.sql');
+    await runScript(url, 'workspace-deletion.sql');
   });
 
   it('gives a database migrated from scratch the notification email column and index', async () => {

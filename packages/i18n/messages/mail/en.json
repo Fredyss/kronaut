@@ -43,5 +43,10 @@
   "export_ready_unexpected": "Every owner gets this email. If you don't know who asked for the export, open that page: it names them, and you can delete the file there.",
   "export_gone_subject": "An export of {workspace} was made",
   "export_gone_body": "An owner made a copy of the data and media of the {workspace} workspace. The file has since been deleted, but it may have been downloaded before that.",
-  "export_gone_unexpected": "Every owner gets this email. If you don't know who asked for the export, see it here: {url}"
+  "export_gone_unexpected": "Every owner gets this email. If you don't know who asked for the export, see it here: {url}",
+  "deletion_requested_subject": "{workspace} will be deleted",
+  "deletion_requested_body": "An owner asked to delete the {workspace} workspace. Kronaut removes it for good after {date}, with its posts, media, channels and members.",
+  "deletion_requested_closed": "Until then the workspace is closed: nobody can open it, and nothing more is published from it. Posts that are already on the networks stay there.",
+  "deletion_requested_undo": "Any owner can undo the deletion until that time. Sign in and choose \"Undo deletion\": {url}",
+  "deletion_requested_unexpected": "Every owner gets this email, and it is the last one about this workspace."
 }

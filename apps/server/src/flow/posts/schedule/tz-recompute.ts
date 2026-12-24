@@ -3,10 +3,11 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
+import { lockOpen } from '../../../base/workspaces/open.ts';
 import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import { visitWorkspaces } from '../../../infrastructure/jobs/workspace-sweep.ts';
 
 const TASK = 'tz_recompute';
-const WORKSPACE_PAGE = 1000;
 const BATCH = 1000;
 const SYSTEM: Actor = { kind: 'system' };
 
@@ -120,6 +121,7 @@ async function recomputeWorkspace(run: Run, workspaceId: string): Promise<void> 
   for (;;) {
     const cursor = after;
     const rows = await run.db.withTenant(workspaceId, SYSTEM, async (trx) => {
+      if (!(await lockOpen(trx, workspaceId))) return [];
       const stale = await lockStale(trx, workspaceId, run.tzdb, cursor);
       for (const row of stale) await recomputeIsolated(trx, workspaceId, row, run);
       return stale;
@@ -138,20 +140,12 @@ export async function recomputeTimes(
   if (tzdb === undefined) return 'skipped';
   const counts: Counts = { checked: 0, moved: 0, failed: 0 };
   const run: Run = { db, logger, tzdb, counts };
-  let after: string | null = null;
-  for (;;) {
-    const page = await db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) {
-      try {
-        await recomputeWorkspace(run, workspaceId);
-      } catch (err) {
-        counts.failed++;
-        logger.error({ err, task: TASK, workspaceId }, 'tz recompute failed for a workspace');
-      }
-    }
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) break;
-  }
+  const failedWorkspaces = await visitWorkspaces(
+    { db, logger },
+    { task: TASK, closed: 'skip' },
+    (workspaceId) => recomputeWorkspace(run, workspaceId),
+  );
+  counts.failed += failedWorkspaces;
   if (counts.moved > 0) {
     logger.warn({ task: TASK, moved: counts.moved, tzdb }, 'tzdata update moved scheduled posts');
   }

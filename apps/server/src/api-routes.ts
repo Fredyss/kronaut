@@ -24,6 +24,7 @@ import { seriesRoutes } from './actors/series/routes.ts';
 import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
+import { workspaceDeletionRoutes } from './actors/workspace-deletion/routes.ts';
 import type { ExportFiles } from './actors/workspace-export/files.ts';
 import { workspaceExportRoutes } from './actors/workspace-export/routes.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
@@ -44,6 +45,7 @@ import { authRoutes } from './identity/auth/routes.ts';
 import { guardSession } from './identity/auth/session-guard.ts';
 import { signInRoutes } from './identity/auth/sign-in.ts';
 import { webhookRoutes } from './identity/webhooks/endpoints/endpoint-routes.ts';
+import type { DeletionLog } from './infrastructure/deletion-log/log.ts';
 import type { CronTask } from './infrastructure/jobs/cron-tasks.ts';
 import { policyRoutes } from './policy/approval-policy/policy-routes.ts';
 import { analyticsRoutes } from './records/analytics/routes.ts';
@@ -73,6 +75,7 @@ export interface ApiRouteDeps {
   readonly signer: MediaSigner;
   readonly staging: Staging;
   readonly exportFiles: ExportFiles;
+  readonly deletionLog: DeletionLog;
   readonly keyring: Keyring;
   readonly providers: ProviderRegistry;
   readonly cronTasks: readonly CronTask[];
@@ -113,6 +116,7 @@ export function apiRoutes({
   signer,
   staging,
   exportFiles,
+  deletionLog,
   keyring,
   providers,
   cronTasks,
@@ -160,6 +164,7 @@ export function apiRoutes({
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
     ...workspaceExportRoutes(exportFiles),
+    ...workspaceDeletionRoutes({ db: http.db, log: deletionLog }),
     ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),
     ...systemProviderAppRoutes({
       providers,

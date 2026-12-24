@@ -36,8 +36,35 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Settings_Brand_Uses_WorkspaceInputs */
 /** @typedef {{}} Settings_Brands_EmptyInputs */
 /** @typedef {{}} Settings_Brands_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_CanceledInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_EvergreenInputs */
+/** @typedef {{}} Settings_Closed_KeepInputs */
+/** @typedef {{}} Settings_Closed_Not_FoundInputs */
+/** @typedef {{}} Settings_Closed_PasswordInputs */
+/** @typedef {{}} Settings_Closed_TitleInputs */
+/** @typedef {{}} Settings_Closed_Too_LateInputs */
+/** @typedef {{}} Settings_Closed_UndoInputs */
+/** @typedef {{}} Settings_Closed_Undo_BodyInputs */
+/** @typedef {{}} Settings_Closed_Undo_ConfirmInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_Undo_TitleInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_UndoneInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Closed_UntilInputs */
 /** @typedef {{}} Settings_ConflictInputs */
 /** @typedef {{}} Settings_DefaultsInputs */
+/** @typedef {{}} Settings_Delete_DaysInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Delete_DialogInputs */
+/** @typedef {{ name: NonNullable<unknown>, when: NonNullable<unknown> }} Settings_Delete_DoneInputs */
+/** @typedef {{}} Settings_Delete_ExportInputs */
+/** @typedef {{}} Settings_Delete_ExportingInputs */
+/** @typedef {{}} Settings_Delete_GoneInputs */
+/** @typedef {{}} Settings_Delete_IntroInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Delete_NameInputs */
+/** @typedef {{}} Settings_Delete_NowInputs */
+/** @typedef {{}} Settings_Delete_OpenInputs */
+/** @typedef {{}} Settings_Delete_PasswordInputs */
+/** @typedef {{}} Settings_Delete_PostsInputs */
+/** @typedef {{}} Settings_Delete_TitleInputs */
+/** @typedef {{}} Settings_Delete_Wrong_NameInputs */
 /** @typedef {{}} Settings_Display_NameInputs */
 /** @typedef {{}} Settings_Email_ApprovalsInputs */
 /** @typedef {{}} Settings_Email_Approvals_HintInputs */
@@ -875,6 +902,203 @@ export const settings_brands_title = /** @type {((inputs?: Settings_Brands_Title
 	return __en.settings_brands_title(inputs)
 });
 /**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} post was canceled. You can move it back to draft and schedule it again." |
+* | * | "{count} posts were canceled. You can move them back to draft and schedule them again." |
+*
+* @param {Settings_Closed_CanceledInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_canceled = /** @type {((inputs: Settings_Closed_CanceledInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_CanceledInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_canceled(inputs)
+	if (locale === "cs") return __cs.settings_closed_canceled(inputs)
+	return __en.settings_closed_canceled(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft." |
+* | * | "{count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft." |
+*
+* @param {Settings_Closed_EvergreenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_evergreen = /** @type {((inputs: Settings_Closed_EvergreenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_EvergreenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_evergreen(inputs)
+	if (locale === "cs") return __cs.settings_closed_evergreen(inputs)
+	return __en.settings_closed_evergreen(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Leave it closed" |
+*
+* @param {Settings_Closed_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_keep = /** @type {((inputs?: Settings_Closed_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_keep(inputs)
+	if (locale === "cs") return __cs.settings_closed_keep(inputs)
+	return __en.settings_closed_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "This workspace can't be opened again from here." |
+*
+* @param {Settings_Closed_Not_FoundInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_not_found = /** @type {((inputs?: Settings_Closed_Not_FoundInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_Not_FoundInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_not_found(inputs)
+	if (locale === "cs") return __cs.settings_closed_not_found(inputs)
+	return __en.settings_closed_not_found(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Opening a workspace again needs your password." |
+*
+* @param {Settings_Closed_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_password = /** @type {((inputs?: Settings_Closed_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_password(inputs)
+	if (locale === "cs") return __cs.settings_closed_password(inputs)
+	return __en.settings_closed_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Closed workspaces" |
+*
+* @param {Settings_Closed_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_title = /** @type {((inputs?: Settings_Closed_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_title(inputs)
+	if (locale === "cs") return __cs.settings_closed_title(inputs)
+	return __en.settings_closed_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The 7 days are over, so this workspace can't be opened again." |
+*
+* @param {Settings_Closed_Too_LateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_too_late = /** @type {((inputs?: Settings_Closed_Too_LateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_Too_LateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_too_late(inputs)
+	if (locale === "cs") return __cs.settings_closed_too_late(inputs)
+	return __en.settings_closed_too_late(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Undo deletion" |
+*
+* @param {Settings_Closed_UndoInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_undo = /** @type {((inputs?: Settings_Closed_UndoInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_UndoInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_undo(inputs)
+	if (locale === "cs") return __cs.settings_closed_undo(inputs)
+	return __en.settings_closed_undo(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them." |
+*
+* @param {Settings_Closed_Undo_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_undo_body = /** @type {((inputs?: Settings_Closed_Undo_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_Undo_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_undo_body(inputs)
+	if (locale === "cs") return __cs.settings_closed_undo_body(inputs)
+	return __en.settings_closed_undo_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open again" |
+*
+* @param {Settings_Closed_Undo_ConfirmInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_undo_confirm = /** @type {((inputs?: Settings_Closed_Undo_ConfirmInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_Undo_ConfirmInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_undo_confirm(inputs)
+	if (locale === "cs") return __cs.settings_closed_undo_confirm(inputs)
+	return __en.settings_closed_undo_confirm(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open {name} again?" |
+*
+* @param {Settings_Closed_Undo_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_undo_title = /** @type {((inputs: Settings_Closed_Undo_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_Undo_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_undo_title(inputs)
+	if (locale === "cs") return __cs.settings_closed_undo_title(inputs)
+	return __en.settings_closed_undo_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{name} is open again." |
+*
+* @param {Settings_Closed_UndoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_undone = /** @type {((inputs: Settings_Closed_UndoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_UndoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_undone(inputs)
+	if (locale === "cs") return __cs.settings_closed_undone(inputs)
+	return __en.settings_closed_undone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Will be deleted after {when}" |
+*
+* @param {Settings_Closed_UntilInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_closed_until = /** @type {((inputs: Settings_Closed_UntilInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Closed_UntilInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_closed_until(inputs)
+	if (locale === "cs") return __cs.settings_closed_until(inputs)
+	return __en.settings_closed_until(inputs)
+});
+/**
 * | output |
 * | --- |
 * | "Someone else changed these settings. The latest version is shown." |
@@ -903,6 +1127,216 @@ export const settings_defaults = /** @type {((inputs?: Settings_DefaultsInputs, 
 	if (locale === "sk") return __sk.settings_defaults(inputs)
 	if (locale === "cs") return __cs.settings_defaults(inputs)
 	return __en.settings_defaults(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "For 7 days any owner can undo this in their account settings. Every owner gets an email, if this server can send email." |
+*
+* @param {Settings_Delete_DaysInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_days = /** @type {((inputs?: Settings_Delete_DaysInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_DaysInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_days(inputs)
+	if (locale === "cs") return __cs.settings_delete_days(inputs)
+	return __en.settings_delete_days(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delete {name}?" |
+*
+* @param {Settings_Delete_DialogInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_dialog = /** @type {((inputs: Settings_Delete_DialogInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_DialogInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_dialog(inputs)
+	if (locale === "cs") return __cs.settings_delete_dialog(inputs)
+	return __en.settings_delete_dialog(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{name} is closed. It will be deleted after {when}." |
+*
+* @param {Settings_Delete_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_done = /** @type {((inputs: Settings_Delete_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_done(inputs)
+	if (locale === "cs") return __cs.settings_delete_done(inputs)
+	return __en.settings_delete_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Want to keep a copy? Make an export first." |
+*
+* @param {Settings_Delete_ExportInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_export = /** @type {((inputs?: Settings_Delete_ExportInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_ExportInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_export(inputs)
+	if (locale === "cs") return __cs.settings_delete_export(inputs)
+	return __en.settings_delete_export(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An export is still being made. Wait until it is ready, then delete the workspace." |
+*
+* @param {Settings_Delete_ExportingInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_exporting = /** @type {((inputs?: Settings_Delete_ExportingInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_ExportingInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_exporting(inputs)
+	if (locale === "cs") return __cs.settings_delete_exporting(inputs)
+	return __en.settings_delete_exporting(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "After that, posts, media, statistics, channels and the audit log are deleted for good. Backups of the server keep them until they rotate out." |
+*
+* @param {Settings_Delete_GoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_gone = /** @type {((inputs?: Settings_Delete_GoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_GoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_gone(inputs)
+	if (locale === "cs") return __cs.settings_delete_gone(inputs)
+	return __en.settings_delete_gone(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nobody can open the workspace any more, and nothing more is published from it. You have 7 days to undo this." |
+*
+* @param {Settings_Delete_IntroInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_intro = /** @type {((inputs?: Settings_Delete_IntroInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_IntroInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_intro(inputs)
+	if (locale === "cs") return __cs.settings_delete_intro(inputs)
+	return __en.settings_delete_intro(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Type the name of the workspace, {name}, to confirm" |
+*
+* @param {Settings_Delete_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_name = /** @type {((inputs: Settings_Delete_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_name(inputs)
+	if (locale === "cs") return __cs.settings_delete_name(inputs)
+	return __en.settings_delete_name(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nobody gets in any more: no members, API keys, agents or review links." |
+*
+* @param {Settings_Delete_NowInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_now = /** @type {((inputs?: Settings_Delete_NowInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_NowInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_now(inputs)
+	if (locale === "cs") return __cs.settings_delete_now(inputs)
+	return __en.settings_delete_now(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delete workspace" |
+*
+* @param {Settings_Delete_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_open = /** @type {((inputs?: Settings_Delete_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_open(inputs)
+	if (locale === "cs") return __cs.settings_delete_open(inputs)
+	return __en.settings_delete_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Deleting a workspace needs your password." |
+*
+* @param {Settings_Delete_PasswordInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_password = /** @type {((inputs?: Settings_Delete_PasswordInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_PasswordInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_password(inputs)
+	if (locale === "cs") return __cs.settings_delete_password(inputs)
+	return __en.settings_delete_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Scheduled posts are canceled. A post that is being sent right now may still go out. Posts already on the networks stay there." |
+*
+* @param {Settings_Delete_PostsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_posts = /** @type {((inputs?: Settings_Delete_PostsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_PostsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_posts(inputs)
+	if (locale === "cs") return __cs.settings_delete_posts(inputs)
+	return __en.settings_delete_posts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Delete this workspace" |
+*
+* @param {Settings_Delete_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_title = /** @type {((inputs?: Settings_Delete_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_title(inputs)
+	if (locale === "cs") return __cs.settings_delete_title(inputs)
+	return __en.settings_delete_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That is not the name of this workspace." |
+*
+* @param {Settings_Delete_Wrong_NameInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const settings_delete_wrong_name = /** @type {((inputs?: Settings_Delete_Wrong_NameInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Settings_Delete_Wrong_NameInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.settings_delete_wrong_name(inputs)
+	if (locale === "cs") return __cs.settings_delete_wrong_name(inputs)
+	return __en.settings_delete_wrong_name(inputs)
 });
 /**
 * | output |
@@ -5265,7 +5699,7 @@ export const settings_workspace_data_gone = /** @type {((inputs?: Settings_Works
 /**
 * | output |
 * | --- |
-* | "Take a copy of everything in this workspace." |
+* | "Take a copy of everything in this workspace, or delete it." |
 *
 * @param {Settings_Workspace_Data_IntroInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

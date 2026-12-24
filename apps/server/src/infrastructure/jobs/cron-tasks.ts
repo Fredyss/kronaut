@@ -21,6 +21,7 @@ export const CRON_TASKS = {
   tzRecompute: 'tz_recompute',
   webhookDelivery: 'webhook_delivery',
   webhookRetention: 'webhook_retention',
+  workspaceDeletion: 'workspace_deletion',
   workspaceExportCleanup: 'workspace_export_cleanup',
 } as const;
 
@@ -52,5 +53,6 @@ export const CRON_INTERVAL_MS: Readonly<Record<CronTask, number>> = {
   [CRON_TASKS.tzRecompute]: 60 * MINUTE_MS,
   [CRON_TASKS.webhookDelivery]: MINUTE_MS,
   [CRON_TASKS.webhookRetention]: DAY_MS,
+  [CRON_TASKS.workspaceDeletion]: 60 * MINUTE_MS,
   [CRON_TASKS.workspaceExportCleanup]: 60 * MINUTE_MS,
 };

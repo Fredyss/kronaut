@@ -6,12 +6,14 @@ import {
   PROVIDER_EGRESS,
   type ProviderEntry,
 } from '../../base/providers/providers.ts';
+import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
+import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 import type { PublishDeps } from '../../steps/publish/task.ts';
 
 export type CapabilitiesDeps = Pick<PublishDeps, 'db' | 'providers' | 'logger' | 'now'>;
 
 const CAPABILITIES_MAX_AGE = Temporal.Duration.from({ hours: 24 });
-const WORKSPACE_PAGE = 1000;
+const WALK = { task: CRON_TASKS.accountCapabilitiesRefresh, closed: 'visit' } as const;
 const SYSTEM: Actor = { kind: 'system' };
 
 type Capabilities = Readonly<Record<string, unknown>>;
@@ -23,12 +25,7 @@ interface Stale {
   readonly host: string;
 }
 
-interface Counts {
-  accounts: number;
-  hosts: number;
-  failedHosts: number;
-  updated: number;
-}
+type Counts = Record<'accounts' | 'hosts' | 'failedHosts' | 'updated' | 'failed', number>;
 
 function fetchedBefore(capabilities: unknown, cutoff: Temporal.Instant): boolean {
   const fetchedAt =
@@ -131,18 +128,12 @@ export async function refreshCapabilities(deps: CapabilitiesDeps): Promise<strin
     .list()
     .filter((entry) => entry.runtime.readInstanceCapabilities !== undefined)
     .map((entry) => entry.manifest.id);
-  const counts: Counts = { accounts: 0, hosts: 0, failedHosts: 0, updated: 0 };
+  const counts: Counts = { accounts: 0, hosts: 0, failedHosts: 0, updated: 0, failed: 0 };
   if (providers.length === 0) return JSON.stringify(counts);
   const cache = new Map<string, Promise<Capabilities | null>>();
-  let after: string | null = null;
-  for (;;) {
-    const page = await deps.db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) {
-      const stale = await staleAccounts(deps, workspaceId, providers);
-      counts.accounts += stale.length;
-      await refreshPage(deps, stale, cache, counts);
-    }
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) return JSON.stringify(counts);
-  }
+  return await sweepCron(deps, WALK, counts, async (workspaceId) => {
+    const stale = await staleAccounts(deps, workspaceId, providers);
+    counts.accounts += stale.length;
+    await refreshPage(deps, stale, cache, counts);
+  });
 }

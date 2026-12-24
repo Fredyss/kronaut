@@ -3,23 +3,36 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { Temporal } from 'temporal-polyfill';
 import { envValue, requireEnv } from '../../base/config/config.ts';
-import { type ExportDeps, exportArchive } from './backup/export.ts';
+import { type DeletionLog, deletionLogIn } from '../../infrastructure/deletion-log/log.ts';
+import { exportArchive } from './backup/export.ts';
 import { importArchive } from './backup/import.ts';
 import { spawnPgTools } from './backup/pg-tools.ts';
-import { listBackupNames, removeStaleWorkDirs, runBackup, writeStatus } from './backup/run.ts';
+import {
+  type BackupDeps,
+  listBackupNames,
+  removeStaleWorkDirs,
+  runBackup,
+  writeStatus,
+} from './backup/run.ts';
 import { parseDailyTime, runSchedule } from './backup/schedule.ts';
-import { keyring, messages, stderrLogger } from './context.ts';
+import { dataDir, keyring, messages, stderrLogger } from './context.ts';
 import { UsageError } from './errors.ts';
+import { undoReminder } from './reminder.ts';
 
 function mediaDir(): string {
-  return join(resolve(envValue(process.env, 'KRONAUT_DATA_DIR') ?? './data'), 'media');
+  return join(dataDir(), 'media');
 }
 
-function exportDeps(recipient: string): ExportDeps {
+function deletionLog(): DeletionLog {
+  return deletionLogIn(dataDir(), stderrLogger);
+}
+
+function exportDeps(recipient: string): BackupDeps {
   return {
     migrationUrl: requireEnv(process.env, 'KRONAUT_MIGRATION_DATABASE_URL'),
     recipient,
     mediaDir: mediaDir(),
+    deletionLog: deletionLog().path,
     pg: spawnPgTools(),
     now: Temporal.Now.instant(),
     logger: stderrLogger,
@@ -53,6 +66,7 @@ export async function importCommand(args: readonly string[]): Promise<void> {
     throw new UsageError((m) => m.expected_one_archive({}));
   if (values.identity === undefined)
     throw new UsageError((m) => m.option_required({ option: '--identity' }));
+  const started = Temporal.Now.instant();
   const { epoch } = await importArchive(
     {
       migrationUrl: requireEnv(process.env, 'KRONAUT_MIGRATION_DATABASE_URL'),
@@ -60,11 +74,13 @@ export async function importCommand(args: readonly string[]): Promise<void> {
       keyring: keyring(),
       pg: spawnPgTools(),
       logger: stderrLogger,
+      deletionLog: deletionLog(),
     },
     file,
     values.identity,
   );
-  process.stdout.write(`${messages.import_done({ epoch })}\n${messages.import_next({})}\n`);
+  const lines = [messages.import_done({ epoch }), messages.import_next({}), undoReminder(started)];
+  process.stdout.write(`${lines.join('\n')}\n`);
 }
 
 async function sleep(ms: number, signal: AbortSignal): Promise<void> {

@@ -5,6 +5,7 @@ import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 
 export const WEBHOOK_RETENTION_DAYS = 30;
+const WALK = { task: CRON_TASKS.webhookRetention, closed: 'visit' } as const;
 const DELETE_BATCH = 10_000;
 const SYSTEM: Actor = { kind: 'system' };
 
@@ -59,7 +60,7 @@ export async function purgeWebhookEvents(
   batch: number = DELETE_BATCH,
 ): Promise<string> {
   const counts = { workspaces: 0, events: 0, failed: 0 };
-  return await sweepCron(deps, CRON_TASKS.webhookRetention, counts, async (workspaceId) => {
+  return await sweepCron(deps, WALK, counts, async (workspaceId) => {
     counts.workspaces++;
     counts.events += await purgeWorkspace(deps.db, workspaceId, batch);
   });

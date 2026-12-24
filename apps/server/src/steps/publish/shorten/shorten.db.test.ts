@@ -411,7 +411,7 @@ describe('GC', () => {
     await agedBy(recent, 10);
     await agedBy(waiting, 200);
 
-    expect(await purgeShortLinks(db)).toBe(1);
+    expect(await purgeShortLinks({ db, logger: pino({ level: 'silent' }) })).toBe(1);
     expect(await links(old)).toEqual([]);
     expect(await links(recent)).toHaveLength(1);
     expect(await links(waiting)).toHaveLength(1);

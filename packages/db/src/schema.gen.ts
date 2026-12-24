@@ -443,6 +443,7 @@ export interface InboundEvents {
 }
 
 export interface InstanceState {
+  deletion_log_id: string | null;
   instance_id: string;
   paused_reason: string | null;
   publishing_paused: Generated<boolean>;
@@ -1200,6 +1201,7 @@ export interface WorkspaceExports {
 export interface Workspaces {
   created_at: Generated<Timestamp>;
   default_language: Generated<string>;
+  deletion_audit_rows: Generated<Int8>;
   deletion_requested_at: Timestamp | null;
   id: Generated<string>;
   name: string;

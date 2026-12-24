@@ -231,6 +231,9 @@
 /** @typedef {{}} Nav_InboxInputs */
 /** @typedef {{}} Nav_LabelInputs */
 /** @typedef {{}} Nav_MediaInputs */
+/** @typedef {{}} No_Workspace_AccountInputs */
+/** @typedef {{}} No_Workspace_BodyInputs */
+/** @typedef {{}} No_Workspace_TitleInputs */
 /** @typedef {{}} Not_Found_BackInputs */
 /** @typedef {{}} Not_Found_TitleInputs */
 /** @typedef {{}} Notification_Approval_RequestedInputs */
@@ -1396,6 +1399,18 @@ export const nav_label = /** @type {(inputs: Nav_LabelInputs) => LocalizedString
 
 export const nav_media = /** @type {(inputs: Nav_MediaInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Media`)
+};
+
+export const no_workspace_account = /** @type {(inputs: No_Workspace_AccountInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Account settings`)
+};
+
+export const no_workspace_body = /** @type {(inputs: No_Workspace_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You aren't a member of any open workspace. If you own one that was closed in the last 7 days, you can undo that in your account settings.`)
+};
+
+export const no_workspace_title = /** @type {(inputs: No_Workspace_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You have no open workspace`)
 };
 
 export const not_found_back = /** @type {(inputs: Not_Found_BackInputs) => LocalizedString} */ () => {

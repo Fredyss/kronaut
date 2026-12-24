@@ -1,13 +1,20 @@
 import { randomUUID } from 'node:crypto';
+import type { GrantPrincipal, Principal, ReviewerPrincipal, UserPrincipal } from '@kronaut/core';
 import type { Actor, TenantDb } from '@kronaut/db';
 import { HttpError } from '../../base/http/errors.ts';
-import type { RequestContext, Via } from '../../base/http/request.ts';
+import type { Via } from '../../base/http/request.ts';
 import type { LockedDestination, PostRef } from '../post-access/locks.ts';
 
 export type AuditVia = Via | { readonly surface: 'worker' };
 
+type AuditPrincipal =
+  | Pick<UserPrincipal, 'kind' | 'userId'>
+  | Pick<GrantPrincipal, 'kind' | 'grantId'>
+  | Pick<ReviewerPrincipal, 'kind' | 'reviewerId'>
+  | Exclude<Principal, UserPrincipal | GrantPrincipal | ReviewerPrincipal>;
+
 export interface AuditCaller {
-  readonly principal: RequestContext['principal'];
+  readonly principal: AuditPrincipal | null;
   readonly via: AuditVia | null;
 }
 
@@ -17,6 +24,14 @@ export interface AuditSource extends AuditCaller {
 
 export const WORKER: Pick<AuditSource, 'via' | 'requestId'> = {
   via: { surface: 'worker' },
+  requestId: null,
+};
+
+export const WORKER_SOURCE: AuditSource = { ...WORKER, principal: null };
+
+export const OPERATOR_SOURCE: AuditSource = {
+  principal: { kind: 'cli' },
+  via: null,
   requestId: null,
 };
 
@@ -61,6 +76,7 @@ export async function auditActor(trx: TenantDb, workspaceId: string, caller: Aud
   if (principal?.kind === 'reviewer') {
     return { actor_kind: 'reviewer', actor_id: principal.reviewerId, surface: 'public_link' };
   }
+  if (principal?.kind === 'cli') return { actor_kind: 'cli', surface: 'cli' };
   if (via?.surface === 'worker') return { actor_kind: 'system', surface: 'worker' };
   throw new HttpError('internal', 'No actor is bound to this request.');
 }
@@ -172,7 +188,7 @@ export interface ResourceAudit {
 
 export async function writeResourceAudit(
   trx: TenantDb,
-  ctx: RequestContext,
+  ctx: AuditSource,
   audit: ResourceAudit,
 ): Promise<void> {
   const { workspaceId, accountIds } = audit;

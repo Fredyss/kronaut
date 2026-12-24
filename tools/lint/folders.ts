@@ -8,6 +8,7 @@ const BASE_FOLDERS = new Set([
   'server/base/crypto',
   'server/base/http',
   'server/base/providers',
+  'server/base/workspaces',
   'web/base/api',
   'web/base/locale',
   'web/base/providers',

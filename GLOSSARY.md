@@ -30,6 +30,14 @@
 
 **Workspace export:** a copy of one workspace's data and media, made for an owner and kept for 3 days. Avoid: backup, which is a copy of the whole server.
 
+**Closed workspace:** a workspace whose deletion an owner or the server's operator has requested. Nobody gets in and nothing goes out from it; only an owner sees it, on their account page. Avoid: archived, deleted (it can still be opened again).
+
+**Grace period:** the 7 days a closed workspace stays before it's deleted for good. An owner can undo the deletion until they end.
+
+**Deletion receipt:** the lasting record that something was deleted for good: what kind of thing, its id, when it was asked for and done, and how many rows went. It holds no name.
+
+**Deletion log:** a file on the server with one line per deletion requested, undone or finished. After a restore it says what to delete again. Avoid: audit log, which goes with its workspace.
+
 **Role:** what a member may do in a workspace: owner, admin, editor, contributor, viewer or client. The right to approve is given to a member separately, on top of the role.
 
 **Review link:** a link a member sends to someone outside the workspace, such as a client, to read a fixed set of posts and comment on them. A deciding link also lets that person approve, after a code sent to their email. Revoking a link withdraws its approvals on open requests; a link that expires keeps them.

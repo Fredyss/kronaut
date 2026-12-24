@@ -6,6 +6,7 @@ import { decidedUnder, type PolicyBasis } from '../../../access/audit/write.ts';
 import { hmacToken } from '../../../base/crypto/crypto.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
+import { isOpen } from '../../../base/workspaces/open.ts';
 import {
   type CreatedReviewSession,
   createReviewSession,
@@ -69,6 +70,10 @@ export function actingReviewer(ctx: RequestContext): ReviewerPrincipal {
 // Each open adds a session, so a link keeps only its newest few and opening in a loop grows nothing.
 const MAX_SESSIONS = 10;
 
+function invalidLink(): HttpError {
+  return new HttpError('unauthenticated', 'The review link is invalid, expired or revoked.');
+}
+
 export async function openLink(
   db: Database,
   key: Uint8Array,
@@ -76,11 +81,10 @@ export async function openLink(
   requestId: string,
 ): Promise<CreatedReviewSession> {
   const link = await findReviewLink(db, key, token);
-  if (link === null) {
-    throw new HttpError('unauthenticated', 'The review link is invalid, expired or revoked.');
-  }
+  if (link === null) throw invalidLink();
   const actor = { kind: 'reviewer', id: link.linkId } as const;
   return await db.withTenant(link.workspaceId, actor, async (trx) => {
+    if (!(await isOpen(trx, link.workspaceId))) throw invalidLink();
     // The link row is locked before any session, in the same order as the code and decide routes.
     await trx
       .updateTable('review_links')

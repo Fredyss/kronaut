@@ -9,6 +9,7 @@ import {
   ensurePublishJob,
   ensureVerifyJob,
 } from '../../infrastructure/jobs/jobs.ts';
+import { stopReason } from './cancel.ts';
 import { currentLaterItem, failedReason, failLaterItem, failUnsentItem } from './chain-step.ts';
 import { firstCheckAt, retry } from './plan.ts';
 import type { PublishDeps } from './task.ts';
@@ -165,11 +166,8 @@ async function reap(
   }
 
   if (dest.cancel_requested_at !== null) {
-    await transition(trx, ref, {
-      state: 'canceled',
-      reason: 'user_canceled',
-      set: { lease_until: null },
-    });
+    const change = { state: 'canceled', reason: await stopReason(trx, workspaceId) } as const;
+    await transition(trx, ref, { ...change, set: { lease_until: null } });
     await trx
       .updateTable('destination_items')
       .where('workspace_id', '=', workspaceId)
@@ -177,7 +175,7 @@ async function reap(
       .set({ state: 'skipped' })
       .where('state', '=', 'pending')
       .execute();
-    await auditTransition(trx, ref, { state: 'canceled', reason: 'user_canceled' }, attemptId);
+    await auditTransition(trx, ref, change, attemptId);
     return 'canceled';
   }
 

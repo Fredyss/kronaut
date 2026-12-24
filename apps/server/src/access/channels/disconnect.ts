@@ -93,12 +93,12 @@ export async function auditSystem(trx: TenantDb, event: SystemAudit): Promise<vo
     .execute();
 }
 
-export async function disconnect(
+// Returns false when the channel was disconnected before.
+export async function endChannel(
   trx: TenantDb,
   providers: ProviderRegistry,
-  input: Disconnect,
-): Promise<void> {
-  const { workspaceId, accountId } = input;
+  { workspaceId, accountId, reason }: DisconnectTarget,
+): Promise<boolean> {
   const account = await trx
     .selectFrom('social_accounts')
     .select(['status', 'provider'])
@@ -107,11 +107,21 @@ export async function disconnect(
     .forUpdate()
     .executeTakeFirst();
   if (account === undefined) throw new HttpError('not_found', 'Not found.');
-  if (account.status === 'disconnected') return;
-  await markDisconnected(trx, { workspaceId, accountId, reason: 'user' });
+  if (account.status === 'disconnected') return false;
+  await markDisconnected(trx, { workspaceId, accountId, reason });
   if (providers.get(account.provider)?.runtime.revoke !== undefined) {
     await revokeLater(trx, workspaceId, accountId);
   }
+  return true;
+}
+
+export async function disconnect(
+  trx: TenantDb,
+  providers: ProviderRegistry,
+  input: Disconnect,
+): Promise<void> {
+  const { workspaceId, accountId } = input;
+  if (!(await endChannel(trx, providers, { workspaceId, accountId, reason: 'user' }))) return;
   await trx
     .insertInto('audit_events')
     .values({

@@ -78,6 +78,7 @@ const CHOSEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
     original_purged_at: null,
     storage_key: () => `${HEX_64()}.mp4`,
   },
+  media_renditions: { storage_key: () => `${HEX_64()}.jpg` },
   media_imports: { state: 'failed', url: null },
   notifications: { kind: 'post.failed' },
   oauth_codes: { code_challenge: 'c'.repeat(43), scopes: ['posts:read'] },

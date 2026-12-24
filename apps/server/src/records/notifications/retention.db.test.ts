@@ -93,7 +93,7 @@ describe('notification retention', () => {
     );
     expect(run.outcome).toBe('ok');
     expect(run.finished_at).not.toBeNull();
-    expect(JSON.parse(run.detail ?? '')).toEqual({ workspaces: 2, notifications: 3 });
+    expect(JSON.parse(run.detail ?? '')).toEqual({ workspaces: 2, notifications: 3, failed: 0 });
   });
 
   it('pages through more expired rows than one batch holds', async () => {
@@ -101,9 +101,11 @@ describe('notification retention', () => {
     await insert(fixture.workspaceId, fixture.ownerUserId, NOTIFICATION_RETENTION_DAYS + 5, 5);
     await insert(fixture.workspaceId, fixture.ownerUserId, 1);
 
-    const detail = JSON.parse(await purgeNotifications(fixture.db, 2));
+    const detail = JSON.parse(
+      await purgeNotifications({ db: fixture.db, logger: pino({ level: 'silent' }) }, 2),
+    );
 
-    expect(detail).toEqual({ workspaces: 2, notifications: 5 });
+    expect(detail).toEqual({ workspaces: 2, notifications: 5, failed: 0 });
     expect(await ages(fixture.workspaceId)).toEqual([1]);
   });
 });

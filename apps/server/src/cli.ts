@@ -1,6 +1,7 @@
 import type { CliMessages } from '@kronaut/i18n/cli';
 import { backupCommand, exportCommand, importCommand } from './actors/cli/backup-command.ts';
 import { locale, logger, messages, stderrLogger } from './actors/cli/context.ts';
+import { deletionsCommand } from './actors/cli/deletions-command.ts';
 import { CommandError, UsageError } from './actors/cli/errors.ts';
 import {
   migrateCommand,
@@ -9,6 +10,7 @@ import {
 } from './actors/cli/instance-command.ts';
 import { providerAppCommand } from './actors/cli/provider-apps-command.ts';
 import { userCommand } from './actors/cli/users-command.ts';
+import { workspaceCommand } from './actors/cli/workspace-command.ts';
 import { ConfigError } from './base/config/config.ts';
 import {
   type RegistrationShape,
@@ -55,6 +57,9 @@ function usage(m: CliMessages): string {
     '  kronaut migrate',
     '  kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]',
     '  kronaut user reset-password <email>',
+    '  kronaut workspace delete <workspace-id> [--yes]',
+    '  kronaut workspace undo-deletion <workspace-id> [--yes]',
+    '  kronaut deletions list [--since <date>] [--file <deletions.jsonl>]',
     '  kronaut restore-complete',
     '  kronaut release',
     '  kronaut export --out <file>',
@@ -78,6 +83,12 @@ async function run(argv: readonly string[]): Promise<void> {
       return;
     case 'user':
       await userCommand(rest);
+      return;
+    case 'workspace':
+      await workspaceCommand(rest);
+      return;
+    case 'deletions':
+      await deletionsCommand(rest);
       return;
     case 'restore-complete':
       await restoreCompleteCommand(rest);

@@ -64,7 +64,7 @@ INSERT INTO expected_app VALUES
             'UPDATE(totp_failures),UPDATE(totp_kek_version),UPDATE(totp_last_step),UPDATE(totp_nonce),'
             'UPDATE(totp_off_at),UPDATE(totp_secret_ciphertext),UPDATE(totp_wrapped_dek),UPDATE(ui_locale)'),
   ('worker_heartbeats', 'INSERT,SELECT,UPDATE'),
-  ('workspaces', 'DELETE,SELECT,UPDATE(default_language),UPDATE(deletion_requested_at),UPDATE(name),'
+  ('workspaces', 'SELECT,UPDATE(default_language),UPDATE(deletion_requested_at),UPDATE(name),'
                  'UPDATE(slug),UPDATE(timezone)');
 CREATE TEMP TABLE expected_operator (relname name, privs text);
 INSERT INTO expected_operator VALUES
@@ -228,6 +228,7 @@ INSERT INTO expected_definer VALUES
   ('auth_login_lookup(text)', true, false),
   ('auth_create_user(text,text,text,text,text)', true, false),
   ('auth_user_workspaces(uuid)', true, false),
+  ('auth_user_closed_workspaces(uuid)', true, false),
   ('workspace_member_profiles()', true, false),
   ('workspace_member_email(text)', true, false),
   ('provision_organization(text,text,text,text)', true, false),
@@ -245,6 +246,11 @@ INSERT INTO expected_definer VALUES
   ('sweep_media_gc(integer)', true, false),
   ('sweep_media_imports(integer)', true, false),
   ('sweep_workspaces(uuid,integer)', true, false),
+  ('sweep_deletable_workspaces(integer)', true, false),
+  ('purge_workspace_audit(uuid,integer)', true, false),
+  ('delete_workspace(uuid)', true, false),
+  ('instance_set_deletion_log(uuid)', true, false),
+  ('list_pending_deletions()', false, true),
   ('purge_instance_retention(integer)', true, false),
   ('maintain_audit_partitions(integer)', true, false),
   ('slo_publish_stats(timestamp with time zone,timestamp with time zone)', true, true);

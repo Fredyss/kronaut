@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
+import { lockOpen } from '../../base/workspaces/open.ts';
 import { enqueueFeedCheck } from '../../infrastructure/jobs/jobs.ts';
 import { type Attempt, attemptItem } from './attempt.ts';
 import { auditFeed, type FeedRef } from './audit.ts';
@@ -203,6 +204,7 @@ export async function settleCheck(
   s: Settling,
   fetched: Fetched | FeedError,
 ): Promise<CheckOutcome> {
+  if (!(await lockOpen(trx, s.ref.workspaceId))) return 'skipped';
   const feed = await lockFeed(trx, s);
   if (feed === null) return 'skipped';
   const revisited = await revisit(trx, s, feed);

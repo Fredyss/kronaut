@@ -2,12 +2,13 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
-import { workspaceExportJobKey } from '../../infrastructure/jobs/jobs.ts';
+import { workspaceExportJobKey } from '../../infrastructure/jobs/workspace-jobs.ts';
 import { sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 import type { ExportFile, ExportFiles } from './files.ts';
 import { type ExportRef, KEEP_ROW_DAYS, lockExport, markExpired } from './store.ts';
 
 const SYSTEM: Actor = { kind: 'system' };
+const WALK = { task: CRON_TASKS.workspaceExportCleanup, closed: 'visit' } as const;
 const JOB_KEY_PREFIX = workspaceExportJobKey('');
 
 export interface CleanUpDeps {
@@ -105,7 +106,7 @@ export async function cleanUpExports(deps: CleanUpDeps): Promise<string> {
     await deps.db.withTenant(workspaceId, SYSTEM, (trx) => forgetOldRows(trx, workspaceId));
   };
   // A failed workspace throws here, so its files are never taken for files without a row.
-  await sweepCron(deps, CRON_TASKS.workspaceExportCleanup, counts, visit);
+  await sweepCron(deps, WALK, counts, visit);
   for (const file of [...files.values()].flat()) {
     await deps.exportFiles.remove(file);
     counts.strays++;

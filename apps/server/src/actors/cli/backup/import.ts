@@ -9,6 +9,7 @@ import { Decrypter } from 'age-encryption';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import tar from 'tar-stream';
+import type { DeletionLog } from '../../../infrastructure/deletion-log/log.ts';
 import { type CliText, CommandError } from '../errors.ts';
 import {
   type ArchiveEntry,
@@ -27,6 +28,7 @@ export interface ImportDeps {
   readonly keyring: Keyring;
   readonly pg: PgTools;
   readonly logger: Logger;
+  readonly deletionLog: DeletionLog;
 }
 
 export interface ImportResult {
@@ -252,6 +254,8 @@ export async function importArchive(
     try {
       await walkArchive(archive, decrypter, async (entry, stream) => {
         if (entry.kind === 'dump') {
+          // An existing log stays as it is. A new one says that earlier deletions stand elsewhere.
+          await deps.deletionLog.ensure({ afterImport: true });
           await deps.pg.restore(deps.migrationUrl, Readable.from(stream), QUARANTINE);
           epoch = await readEpoch(deps.migrationUrl);
         } else if (entry.kind === 'media') {

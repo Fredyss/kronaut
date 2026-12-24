@@ -4,11 +4,12 @@ import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
 import { auditSystem, markDisconnected, wipeProfile } from '../../access/channels/disconnect.ts';
+import { JOBS } from '../../infrastructure/jobs/jobs.ts';
+import { visitWorkspaces } from '../../infrastructure/jobs/workspace-sweep.ts';
 import { flagAccount } from '../../steps/publish/incidents.ts';
 
 const DATA_DELETION_REASON = 'data_deletion_requested';
 const SYSTEM: Actor = { kind: 'system' };
-const WORKSPACE_PAGE = 1000;
 const BY_ACCOUNT_ID: ReadonlySet<string> = new Set(['instagram', 'threads']);
 
 const PayloadSchema = z.object({ requestId: z.uuid() });
@@ -131,16 +132,19 @@ function processWorkspace(
   });
 }
 
-export async function runMetaLifecycle(db: Database, requestId: string): Promise<number | null> {
+export async function runMetaLifecycle(
+  deps: MetaLifecycleDeps,
+  requestId: string,
+): Promise<number | null> {
+  const { db } = deps;
   const request = await loadRequest(db, requestId);
   if (request === null) return null;
-  let after: string | null = null;
-  for (;;) {
-    const page = await db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) await processWorkspace(db, workspaceId, request);
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) break;
-  }
+  const failed = await visitWorkspaces(
+    deps,
+    { task: JOBS.metaLifecycle, closed: 'visit' },
+    (workspaceId) => processWorkspace(db, workspaceId, request),
+  );
+  if (failed > 0) throw new Error(`a Meta request failed in ${failed} workspaces`);
   const done = await db.withActor(SYSTEM, (trx) =>
     trx
       .updateTable('meta_lifecycle_requests')
@@ -161,7 +165,7 @@ export function metaLifecycleTask(deps: MetaLifecycleDeps): Task {
       return;
     }
     const { requestId } = parsed.data;
-    const matched = await runMetaLifecycle(deps.db, requestId);
+    const matched = await runMetaLifecycle(deps, requestId);
     if (matched !== null) deps.logger.info({ requestId, matched }, 'meta lifecycle request done');
   };
 }

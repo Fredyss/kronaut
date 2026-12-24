@@ -1,10 +1,10 @@
 import type { Actor, Database } from '@kronaut/db';
 import { sql } from 'kysely';
+import { type SweepDeps, visitWorkspaces } from '../../infrastructure/jobs/workspace-sweep.ts';
 
 const SHORT_LINK_RETENTION_DAYS = 90;
 const FINAL_STATES = ['published', 'failed', 'canceled'] as const;
 const DELETE_BATCH = 10_000;
-const WORKSPACE_PAGE = 1000;
 const SYSTEM: Actor = { kind: 'system' };
 
 async function purgeWorkspace(db: Database, workspaceId: string, batch: number): Promise<number> {
@@ -45,13 +45,15 @@ async function purgeWorkspace(db: Database, workspaceId: string, batch: number):
   }
 }
 
-export async function purgeShortLinks(db: Database, batch: number = DELETE_BATCH): Promise<number> {
+export async function purgeShortLinks(
+  deps: SweepDeps,
+  batch: number = DELETE_BATCH,
+): Promise<number> {
   let total = 0;
-  let after: string | null = null;
-  for (;;) {
-    const page = await db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) total += await purgeWorkspace(db, workspaceId, batch);
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) return total;
-  }
+  const walk = { task: 'short_link_retention', closed: 'visit' } as const;
+  const failed = await visitWorkspaces(deps, walk, async (workspaceId) => {
+    total += await purgeWorkspace(deps.db, workspaceId, batch);
+  });
+  if (failed > 0) throw new Error(JSON.stringify({ shortLinks: total, failed }));
+  return total;
 }

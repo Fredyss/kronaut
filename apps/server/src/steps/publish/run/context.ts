@@ -1,6 +1,7 @@
 import type { PublishContext, StepEffect } from '@kronaut/core';
 import { sql } from 'kysely';
 import { lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
+import { isOpen } from '../../../base/workspaces/open.ts';
 import { stepsFor } from '../chain.ts';
 import { providerContext } from '../provider-context.ts';
 import type { PublishDeps } from '../task.ts';
@@ -45,6 +46,7 @@ async function writeAhead(deps: PublishDeps, claimed: Claimed): Promise<Refusal 
       .forUpdate()
       .executeTakeFirst();
     if (fenced !== undefined) {
+      if (!(await isOpen(trx, workspaceId))) return 'canceled';
       await trx
         .updateTable('publish_attempts')
         .set({ public_send_at: sql<Date>`coalesce(public_send_at, now())` })

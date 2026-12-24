@@ -426,7 +426,7 @@
   "settings_review_links_revoked_toast": "The link for {who} is revoked",
   "settings_review_links_ended": "Ended {when}",
   "settings_workspace_data_title": "Workspace data",
-  "settings_workspace_data_intro": "Take a copy of everything in this workspace.",
+  "settings_workspace_data_intro": "Take a copy of everything in this workspace, or delete it.",
   "settings_workspace_data_export": "Export",
   "settings_workspace_data_contents": "An export is one zip file with the posts, channels, approvals, comments, statistics and audit log of this workspace, and its media files. It holds no passwords, keys or channel sign-ins.",
   "settings_workspace_data_personal": "It does hold personal data, such as the names and email addresses of members and reviewers. Keep it somewhere safe.",
@@ -455,5 +455,50 @@
   "settings_workspace_data_too_many": "This workspace has made too many exports today. Try again tomorrow.",
   "settings_workspace_data_gone": "This export is not available any more.",
   "settings_workspace_data_password": "An export holds everything in the workspace, so it needs your password.",
-  "settings_workspace_data_owners_only": "Only owners can make and download exports."
+  "settings_workspace_data_owners_only": "Only owners can make and download exports.",
+  "settings_delete_title": "Delete this workspace",
+  "settings_delete_intro": "Nobody can open the workspace any more, and nothing more is published from it. You have 7 days to undo this.",
+  "settings_delete_open": "Delete workspace",
+  "settings_delete_dialog": "Delete {name}?",
+  "settings_delete_now": "Nobody gets in any more: no members, API keys, agents or review links.",
+  "settings_delete_posts": "Scheduled posts are canceled. A post that is being sent right now may still go out. Posts already on the networks stay there.",
+  "settings_delete_days": "For 7 days any owner can undo this in their account settings. Every owner gets an email, if this server can send email.",
+  "settings_delete_gone": "After that, posts, media, statistics, channels and the audit log are deleted for good. Backups of the server keep them until they rotate out.",
+  "settings_delete_export": "Want to keep a copy? Make an export first.",
+  "settings_delete_name": "Type the name of the workspace, {name}, to confirm",
+  "settings_delete_wrong_name": "That is not the name of this workspace.",
+  "settings_delete_exporting": "An export is still being made. Wait until it is ready, then delete the workspace.",
+  "settings_delete_done": "{name} is closed. It will be deleted after {when}.",
+  "settings_delete_password": "Deleting a workspace needs your password.",
+  "settings_closed_title": "Closed workspaces",
+  "settings_closed_until": "Will be deleted after {when}",
+  "settings_closed_undo": "Undo deletion",
+  "settings_closed_undo_title": "Open {name} again?",
+  "settings_closed_undo_body": "Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them.",
+  "settings_closed_undo_confirm": "Open again",
+  "settings_closed_password": "Opening a workspace again needs your password.",
+  "settings_closed_undone": "{name} is open again.",
+  "settings_closed_canceled": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} post was canceled. You can move it back to draft and schedule it again.",
+        "countPlural=*": "{count} posts were canceled. You can move them back to draft and schedule them again."
+      }
+    }
+  ],
+  "settings_closed_evergreen": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft.",
+        "countPlural=*": "{count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft."
+      }
+    }
+  ],
+  "settings_closed_too_late": "The 7 days are over, so this workspace can't be opened again.",
+  "settings_closed_not_found": "This workspace can't be opened again from here.",
+  "settings_closed_keep": "Leave it closed"
 }

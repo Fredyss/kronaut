@@ -315,7 +315,7 @@ describe('account capabilities refresh', () => {
     reply('GET', 'https://broken.example.test/api/v2/instance', { status: 503 });
 
     const detail = JSON.parse(await refreshCapabilities(deps));
-    expect(detail).toEqual({ accounts: 3, hosts: 2, failedHosts: 1, updated: 2 });
+    expect(detail).toEqual({ accounts: 3, hosts: 2, failedHosts: 1, updated: 2, failed: 0 });
     expect(calls.map((call) => call.url).sort()).toEqual([
       'https://broken.example.test/api/v2/instance',
       `${ORIGIN}/api/v2/instance`,

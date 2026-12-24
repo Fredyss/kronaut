@@ -1,9 +1,11 @@
 import type { Actor, Database } from '@kronaut/db';
 import { sql } from 'kysely';
+import { CRON_TASKS } from '../../infrastructure/jobs/cron-tasks.ts';
+import { type SweepDeps, sweepCron } from '../../infrastructure/jobs/workspace-sweep.ts';
 
 export const NOTIFICATION_RETENTION_DAYS = 90;
+const WALK = { task: CRON_TASKS.notificationRetention, closed: 'visit' } as const;
 const DELETE_BATCH = 10_000;
-const WORKSPACE_PAGE = 1000;
 const SYSTEM: Actor = { kind: 'system' };
 
 async function purgeWorkspace(db: Database, workspaceId: string, batch: number): Promise<number> {
@@ -35,18 +37,12 @@ async function purgeWorkspace(db: Database, workspaceId: string, batch: number):
 }
 
 export async function purgeNotifications(
-  db: Database,
+  deps: SweepDeps,
   batch: number = DELETE_BATCH,
 ): Promise<string> {
-  const counts = { workspaces: 0, notifications: 0 };
-  let after: string | null = null;
-  for (;;) {
-    const page = await db.sweeps.workspaces(after, WORKSPACE_PAGE);
-    for (const workspaceId of page) {
-      counts.workspaces++;
-      counts.notifications += await purgeWorkspace(db, workspaceId, batch);
-    }
-    after = page.at(-1) ?? null;
-    if (page.length < WORKSPACE_PAGE) return JSON.stringify(counts);
-  }
+  const counts = { workspaces: 0, notifications: 0, failed: 0 };
+  return await sweepCron(deps, WALK, counts, async (workspaceId) => {
+    counts.workspaces++;
+    counts.notifications += await purgeWorkspace(deps.db, workspaceId, batch);
+  });
 }

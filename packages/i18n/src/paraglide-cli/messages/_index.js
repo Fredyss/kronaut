@@ -23,6 +23,21 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
 /** @typedef {{}} Db_Url_PasswordInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_AfterInputs */
+/** @typedef {{}} Deletions_BackInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
+/** @typedef {{}} Deletions_ClosedInputs */
+/** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
+/** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
+/** @typedef {{ file: NonNullable<unknown> }} Deletions_Log_IncompleteInputs */
+/** @typedef {{}} Deletions_ModeInputs */
+/** @typedef {{}} Deletions_NoneInputs */
+/** @typedef {{}} Deletions_ReceiptsInputs */
+/** @typedef {{}} Deletions_RepeatInputs */
+/** @typedef {{}} Deletions_Since_InvalidInputs */
+/** @typedef {{}} Deletions_UnconfirmedInputs */
+/** @typedef {{}} Deletions_UndoneInputs */
 /** @typedef {{}} Email_InvalidInputs */
 /** @typedef {{}} Expected_One_ArchiveInputs */
 /** @typedef {{}} Expected_One_EmailInputs */
@@ -56,6 +71,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{ file: NonNullable<unknown>, date: NonNullable<unknown> }} Restore_DeletionsInputs */
 /** @typedef {{}} Restored_No_StateInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
@@ -82,7 +98,18 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Usage_TitleInputs */
 /** @typedef {{}} User_Email_TakenInputs */
 /** @typedef {{}} User_Not_FoundInputs */
+/** @typedef {{ name: NonNullable<unknown>, date: NonNullable<unknown>, id: NonNullable<unknown> }} Workspace_Delete_DoneInputs */
+/** @typedef {{ name: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Workspace_Delete_PlanInputs */
+/** @typedef {{}} Workspace_Export_RunningInputs */
+/** @typedef {{ prefix: NonNullable<unknown> }} Workspace_Id_InvalidInputs */
+/** @typedef {{}} Workspace_ModeInputs */
+/** @typedef {{}} Workspace_No_OwnerInputs */
+/** @typedef {{}} Workspace_Not_ClosedInputs */
+/** @typedef {{}} Workspace_Not_OpenInputs */
 /** @typedef {{}} Workspace_Slug_TakenInputs */
+/** @typedef {{ name: NonNullable<unknown>, posts: NonNullable<unknown>, evergreen: NonNullable<unknown> }} Workspace_Undo_DoneInputs */
+/** @typedef {{ name: NonNullable<unknown>, id: NonNullable<unknown> }} Workspace_Undo_PlanInputs */
+/** @typedef {{}} Workspace_Undo_Too_LateInputs */
 /** @typedef {{}} Wrong_Argument_CountInputs */
 import * as __en from "./en.js"
 import * as __sk from "./sk.js"
@@ -416,6 +443,231 @@ export const db_url_password = /** @type {((inputs?: Db_Url_PasswordInputs, opti
 	if (locale === "sk") return __sk.db_url_password(inputs)
 	if (locale === "cs") return __cs.db_url_password(inputs)
 	return __en.db_url_password(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{id}, deleted after {date}" |
+*
+* @param {Deletions_AfterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_after = /** @type {((inputs: Deletions_AfterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_AfterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_after(inputs)
+	if (locale === "cs") return __cs.deletions_after(inputs)
+	return __en.deletions_after(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open, but the deletion log says otherwise:" |
+*
+* @param {Deletions_BackInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_back = /** @type {((inputs?: Deletions_BackInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_BackInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_back(inputs)
+	if (locale === "cs") return __cs.deletions_back(inputs)
+	return __en.deletions_back(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{id}, deleted on {date}" |
+*
+* @param {Deletions_Back_DeletedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_back_deleted = /** @type {((inputs: Deletions_Back_DeletedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_Back_DeletedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_back_deleted(inputs)
+	if (locale === "cs") return __cs.deletions_back_deleted(inputs)
+	return __en.deletions_back_deleted(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{id}, deletion requested on {date}" |
+*
+* @param {Deletions_Back_RequestedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_back_requested = /** @type {((inputs: Deletions_Back_RequestedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_Back_RequestedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_back_requested(inputs)
+	if (locale === "cs") return __cs.deletions_back_requested(inputs)
+	return __en.deletions_back_requested(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Closed, not deleted yet:" |
+*
+* @param {Deletions_ClosedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_closed = /** @type {((inputs?: Deletions_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_closed(inputs)
+	if (locale === "cs") return __cs.deletions_closed(inputs)
+	return __en.deletions_closed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "cannot read {path}" |
+*
+* @param {Deletions_File_UnreadableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_file_unreadable = /** @type {((inputs: Deletions_File_UnreadableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_File_UnreadableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_file_unreadable(inputs)
+	if (locale === "cs") return __cs.deletions_file_unreadable(inputs)
+	return __en.deletions_file_unreadable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "{path}: line {line} cannot be read" |
+*
+* @param {Deletions_Line_UnreadableInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_line_unreadable = /** @type {((inputs: Deletions_Line_UnreadableInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_Line_UnreadableInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_line_unreadable(inputs)
+	if (locale === "cs") return __cs.deletions_line_unreadable(inputs)
+	return __en.deletions_line_unreadable(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The deletion log on this server does not go back to the first deletion. Earlier ones may stand only in the copy next to the backups: add --file <backup dir>/..." |
+*
+* @param {Deletions_Log_IncompleteInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_log_incomplete = /** @type {((inputs: Deletions_Log_IncompleteInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_Log_IncompleteInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_log_incomplete(inputs)
+	if (locale === "cs") return __cs.deletions_log_incomplete(inputs)
+	return __en.deletions_log_incomplete(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "expected `deletions list`" |
+*
+* @param {Deletions_ModeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_mode = /** @type {((inputs?: Deletions_ModeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_ModeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_mode(inputs)
+	if (locale === "cs") return __cs.deletions_mode(inputs)
+	return __en.deletions_mode(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "none" |
+*
+* @param {Deletions_NoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_none = /** @type {((inputs?: Deletions_NoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_NoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_none(inputs)
+	if (locale === "cs") return __cs.deletions_none(inputs)
+	return __en.deletions_none(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Deleted for good:" |
+*
+* @param {Deletions_ReceiptsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_receipts = /** @type {((inputs?: Deletions_ReceiptsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_ReceiptsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_receipts(inputs)
+	if (locale === "cs") return __cs.deletions_receipts(inputs)
+	return __en.deletions_receipts(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "To repeat them after a restore, run these in this order. Each one says what it would do until you add --yes:" |
+*
+* @param {Deletions_RepeatInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_repeat = /** @type {((inputs?: Deletions_RepeatInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_RepeatInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_repeat(inputs)
+	if (locale === "cs") return __cs.deletions_repeat(inputs)
+	return __en.deletions_repeat(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "--since must be a date like 2026-12-31" |
+*
+* @param {Deletions_Since_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_since_invalid = /** @type {((inputs?: Deletions_Since_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_Since_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_since_invalid(inputs)
+	if (locale === "cs") return __cs.deletions_since_invalid(inputs)
+	return __en.deletions_since_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "unconfirmed, check first" |
+*
+* @param {Deletions_UnconfirmedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_unconfirmed = /** @type {((inputs?: Deletions_UnconfirmedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_UnconfirmedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_unconfirmed(inputs)
+	if (locale === "cs") return __cs.deletions_unconfirmed(inputs)
+	return __en.deletions_unconfirmed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "undone in the log" |
+*
+* @param {Deletions_UndoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const deletions_undone = /** @type {((inputs?: Deletions_UndoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Deletions_UndoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.deletions_undone(inputs)
+	if (locale === "cs") return __cs.deletions_undone(inputs)
+	return __en.deletions_undone(inputs)
 });
 /**
 * | output |
@@ -920,6 +1172,21 @@ export const provider_unsupported = /** @type {((inputs?: Provider_UnsupportedIn
 /**
 * | output |
 * | --- |
+* | "what was deleted after the backup is back. Run `kronaut deletions list` after `kronaut migrate` and before `kronaut release`, and add --file <backup dir>/{fi..." |
+*
+* @param {Restore_DeletionsInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const restore_deletions = /** @type {((inputs: Restore_DeletionsInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Restore_DeletionsInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.restore_deletions(inputs)
+	if (locale === "cs") return __cs.restore_deletions(inputs)
+	return __en.restore_deletions(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "the restored database has no instance state" |
 *
 * @param {Restored_No_StateInputs} inputs
@@ -1310,6 +1577,126 @@ export const user_not_found = /** @type {((inputs?: User_Not_FoundInputs, option
 /**
 * | output |
 * | --- |
+* | "the workspace \"{name}\" is closed and will be deleted for good after {date}. Until then: kronaut workspace undo-deletion {id} --yes" |
+*
+* @param {Workspace_Delete_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_delete_done = /** @type {((inputs: Workspace_Delete_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Delete_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_delete_done(inputs)
+	if (locale === "cs") return __cs.workspace_delete_done(inputs)
+	return __en.workspace_delete_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this would close the workspace \"{name}\" ({id}) now and delete it for good after {date}. Add --yes to do it." |
+*
+* @param {Workspace_Delete_PlanInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_delete_plan = /** @type {((inputs: Workspace_Delete_PlanInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Delete_PlanInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_delete_plan(inputs)
+	if (locale === "cs") return __cs.workspace_delete_plan(inputs)
+	return __en.workspace_delete_plan(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "an export of this workspace is still being made; try again when it is done" |
+*
+* @param {Workspace_Export_RunningInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_export_running = /** @type {((inputs?: Workspace_Export_RunningInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Export_RunningInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_export_running(inputs)
+	if (locale === "cs") return __cs.workspace_export_running(inputs)
+	return __en.workspace_export_running(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the workspace id must be a UUID or start with {prefix}" |
+*
+* @param {Workspace_Id_InvalidInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_id_invalid = /** @type {((inputs: Workspace_Id_InvalidInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Id_InvalidInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_id_invalid(inputs)
+	if (locale === "cs") return __cs.workspace_id_invalid(inputs)
+	return __en.workspace_id_invalid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "expected `workspace delete` or `workspace undo-deletion`" |
+*
+* @param {Workspace_ModeInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_mode = /** @type {((inputs?: Workspace_ModeInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_ModeInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_mode(inputs)
+	if (locale === "cs") return __cs.workspace_mode(inputs)
+	return __en.workspace_mode(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this workspace has no owner, so it cannot be opened again" |
+*
+* @param {Workspace_No_OwnerInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_no_owner = /** @type {((inputs?: Workspace_No_OwnerInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_No_OwnerInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_no_owner(inputs)
+	if (locale === "cs") return __cs.workspace_no_owner(inputs)
+	return __en.workspace_no_owner(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "no closed workspace has this id" |
+*
+* @param {Workspace_Not_ClosedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_not_closed = /** @type {((inputs?: Workspace_Not_ClosedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Not_ClosedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_not_closed(inputs)
+	if (locale === "cs") return __cs.workspace_not_closed(inputs)
+	return __en.workspace_not_closed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "no open workspace has this id" |
+*
+* @param {Workspace_Not_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_not_open = /** @type {((inputs?: Workspace_Not_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Not_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_not_open(inputs)
+	if (locale === "cs") return __cs.workspace_not_open(inputs)
+	return __en.workspace_not_open(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "a workspace with this slug already exists; pass another --slug" |
 *
 * @param {Workspace_Slug_TakenInputs} inputs
@@ -1321,6 +1708,51 @@ export const workspace_slug_taken = /** @type {((inputs?: Workspace_Slug_TakenIn
 	if (locale === "sk") return __sk.workspace_slug_taken(inputs)
 	if (locale === "cs") return __cs.workspace_slug_taken(inputs)
 	return __en.workspace_slug_taken(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the workspace \"{name}\" is open again. Canceled posts: {posts}, of these evergreen: {evergreen}. Feeds stay paused." |
+*
+* @param {Workspace_Undo_DoneInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_undo_done = /** @type {((inputs: Workspace_Undo_DoneInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Undo_DoneInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_undo_done(inputs)
+	if (locale === "cs") return __cs.workspace_undo_done(inputs)
+	return __en.workspace_undo_done(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "this would open the workspace \"{name}\" ({id}) again. Posts that were scheduled stay canceled, and feeds stay paused. Add --yes to do it." |
+*
+* @param {Workspace_Undo_PlanInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_undo_plan = /** @type {((inputs: Workspace_Undo_PlanInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Undo_PlanInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_undo_plan(inputs)
+	if (locale === "cs") return __cs.workspace_undo_plan(inputs)
+	return __en.workspace_undo_plan(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "the 7 days to undo this deletion are over" |
+*
+* @param {Workspace_Undo_Too_LateInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const workspace_undo_too_late = /** @type {((inputs?: Workspace_Undo_Too_LateInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Workspace_Undo_Too_LateInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.workspace_undo_too_late(inputs)
+	if (locale === "cs") return __cs.workspace_undo_too_late(inputs)
+	return __en.workspace_undo_too_late(inputs)
 });
 /**
 * | output |

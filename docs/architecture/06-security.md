@@ -28,7 +28,7 @@
   - The CLI is break-glass and audited.
 - **Roles:** owner, admin, editor, contributor, viewer, client.
   - Approving is a separate `memberships.can_approve` flag, not a role.
-  - `billing:manage` and `workspace:export` belong to owners only; an admin gets 403.
+  - `billing:manage`, `workspace:export` and `workspace:delete` belong to owners only; an admin gets 403.
 - **`authorize(principal, action, resource, inputs)`** returns `allow | allow_scoped{scope} | deny{code} | require_approval`.
   - Precedence: deny > require_approval > allow.
   - It is a single pure function used by routes, every MCP tool and the worker claim.
@@ -45,7 +45,7 @@
   - reads: `brands`, `channels`, `groups`, `posts`, `media`, `analytics`, `comments`, `audit`
   - `posts:draft`, `posts:submit`, `posts:schedule`, `posts:cancel`
   - `media:write`, `comments:write`, `ai:generate`
-- **Never grantable** (a DB CHECK enforces this): `approvals:decide`, `channels:connect`, `review_links:create`, `grants:manage`, `members:manage`, `policy:write`, `webhooks:manage`, `settings:write`, `billing:manage`, `workspace:export`.
+- **Never grantable** (a DB CHECK enforces this): `approvals:decide`, `channels:connect`, `review_links:create`, `grants:manage`, `members:manage`, `policy:write`, `webhooks:manage`, `settings:write`, `billing:manage`, `workspace:export`, `workspace:delete`.
 - **No key or agent can approve.**
 - **Management (ADR-0070):** `GET`/`POST /v1/workspaces/:workspaceId/grants` and `POST …/grants/:grantId/revoke`, session only with `grants:manage` (owner, admin) and workspace-wide access; an API key gets 401.
   - Create makes an `api_key` grant: name, scopes, `resourceScope` with an `access` list of brands, locations and channels, an optional future `expiresAt` and `rateLimitPerMinute`. A never-grantable scope is `422 never_grantable`, an unknown one `422 unknown_scope`.
@@ -183,6 +183,12 @@
   - every owner is mailed when one is ready, also when the file is already deleted again, with a link to the page and never to the file; asking, downloading and deleting are in the audit log
   - it holds no secret, sealed column or token hash (SEC-01), and nothing of another workspace or of the server (TEN-03). RLS shows a workspace the server's own `provider_apps`, so every query also names its workspace
   - the file's path comes from the export's id in the database, never from a request, and the file lives 3 days at most
+- **Deleting a workspace ([ADR-0107](../adr/0107-deleting-workspaces-and-erasing-people.md)):** can't be undone after 7 days, so:
+  - only an owner's session reaches it, with a password confirmed within the last 10 minutes and the workspace's name typed; no key or agent can. The operator's command starts the same 7 days
+  - a closed workspace is refused where a member, key, agent or reviewer is bound to it (`base/workspaces/open.ts`), so no route has to check. The claim and the write-ahead check it again before anything is sent
+  - the database keeps the 7 days, not the app: a trigger sets the date only to now, refuses an undo after 7 days or without an owner, and `kronaut_app` has no `DELETE` on `workspaces`. `delete_workspace` and `purge_workspace_audit` refuse a workspace that is open, still in its 7 days, or while publishing is paused
+  - the undo names the workspace in a `self` route, which checks in the database that the caller owns it; anything else is 404
+  - its audit rows go with it. What stays is a receipt with ids and counts, and the deletion log, which holds ids and never a name or address
 - **Credentials (ADR-0021):**
   - a per-row DEK with AES-256-GCM, wrapped by `KRONAUT_KEK_<v>`
   - AAD = `aad_v|credential_id|workspace_id|provider`
@@ -202,7 +208,7 @@
     - The token is stateless, so it needs no table: an HMAC under a `KRONAUT_SECRET` purpose key over the user id, the expiry (now + 15 min) and a hash of the user's current `password_hash` (empty when unset).
     - Setting a password changes that hash, so a link works once and every older link dies with it.
     - Consuming it checks the signature, expiry and binding, runs the password policy, sets the hash, deletes the user's sessions and writes `user.password_reset`. Any bad, expired or used token gets one generic 400.
-  - The user commands run on `KRONAUT_DATABASE_URL` (app role) acting as that user; `restore-complete` and `release` run on `KRONAUT_OPERATOR_DATABASE_URL` (a login granted `kronaut_operator`, ADR-0056).
+  - The user commands run on `KRONAUT_DATABASE_URL` (app role) acting as that user; `workspace delete` and `workspace undo-deletion` also run on it, as the principal `cli`; `restore-complete` and `release` run on `KRONAUT_OPERATOR_DATABASE_URL` (a login granted `kronaut_operator`, ADR-0056), and `deletions list` reads through both.
   - Each user command writes a `security_events` row: `cli.user_created` or `cli.password_reset_issued`. `instance_mark_restored()` and `instance_release()` write their own `instance.*` rows. The link goes to stdout only; it is never logged, and no event carries the token.
 - **Account self-service:**
   - `POST /v1/auth/password/change` checks the current password under the same session lock and 5-failure lockout as `POST /v1/auth/reauthenticate` (a wrong one is 422, the fifth revokes the session). With a second factor both also need the authenticator code. Success keeps the current session, revokes every other session of the user and writes `user.password_changed`.

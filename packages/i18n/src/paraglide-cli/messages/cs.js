@@ -21,6 +21,21 @@
 /** @typedef {{}} Config_ErrorInputs */
 /** @typedef {{}} Db_Url_InvalidInputs */
 /** @typedef {{}} Db_Url_PasswordInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_AfterInputs */
+/** @typedef {{}} Deletions_BackInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_DeletedInputs */
+/** @typedef {{ id: NonNullable<unknown>, date: NonNullable<unknown> }} Deletions_Back_RequestedInputs */
+/** @typedef {{}} Deletions_ClosedInputs */
+/** @typedef {{ path: NonNullable<unknown> }} Deletions_File_UnreadableInputs */
+/** @typedef {{ path: NonNullable<unknown>, line: NonNullable<unknown> }} Deletions_Line_UnreadableInputs */
+/** @typedef {{ file: NonNullable<unknown> }} Deletions_Log_IncompleteInputs */
+/** @typedef {{}} Deletions_ModeInputs */
+/** @typedef {{}} Deletions_NoneInputs */
+/** @typedef {{}} Deletions_ReceiptsInputs */
+/** @typedef {{}} Deletions_RepeatInputs */
+/** @typedef {{}} Deletions_Since_InvalidInputs */
+/** @typedef {{}} Deletions_UnconfirmedInputs */
+/** @typedef {{}} Deletions_UndoneInputs */
 /** @typedef {{}} Email_InvalidInputs */
 /** @typedef {{}} Expected_One_ArchiveInputs */
 /** @typedef {{}} Expected_One_EmailInputs */
@@ -54,6 +69,7 @@
 /** @typedef {{ provider: NonNullable<unknown> }} Provider_App_MissingInputs */
 /** @typedef {{}} Provider_App_Not_FoundInputs */
 /** @typedef {{}} Provider_UnsupportedInputs */
+/** @typedef {{ file: NonNullable<unknown>, date: NonNullable<unknown> }} Restore_DeletionsInputs */
 /** @typedef {{}} Restored_No_StateInputs */
 /** @typedef {{}} Review_State_InvalidInputs */
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
@@ -80,7 +96,18 @@
 /** @typedef {{}} Usage_TitleInputs */
 /** @typedef {{}} User_Email_TakenInputs */
 /** @typedef {{}} User_Not_FoundInputs */
+/** @typedef {{ name: NonNullable<unknown>, date: NonNullable<unknown>, id: NonNullable<unknown> }} Workspace_Delete_DoneInputs */
+/** @typedef {{ name: NonNullable<unknown>, id: NonNullable<unknown>, date: NonNullable<unknown> }} Workspace_Delete_PlanInputs */
+/** @typedef {{}} Workspace_Export_RunningInputs */
+/** @typedef {{ prefix: NonNullable<unknown> }} Workspace_Id_InvalidInputs */
+/** @typedef {{}} Workspace_ModeInputs */
+/** @typedef {{}} Workspace_No_OwnerInputs */
+/** @typedef {{}} Workspace_Not_ClosedInputs */
+/** @typedef {{}} Workspace_Not_OpenInputs */
 /** @typedef {{}} Workspace_Slug_TakenInputs */
+/** @typedef {{ name: NonNullable<unknown>, posts: NonNullable<unknown>, evergreen: NonNullable<unknown> }} Workspace_Undo_DoneInputs */
+/** @typedef {{ name: NonNullable<unknown>, id: NonNullable<unknown> }} Workspace_Undo_PlanInputs */
+/** @typedef {{}} Workspace_Undo_Too_LateInputs */
 /** @typedef {{}} Wrong_Argument_CountInputs */
 import * as __paraglideRegistry from "../registry.js"
 
@@ -171,6 +198,66 @@ export const db_url_invalid = /** @type {(inputs: Db_Url_InvalidInputs) => Local
 
 export const db_url_password = /** @type {(inputs: Db_Url_PasswordInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`URL databáze obsahuje poškozené heslo`)
+};
+
+export const deletions_after = /** @type {(inputs: Deletions_AfterInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id}, smaže se po ${i?.date}`)
+};
+
+export const deletions_back = /** @type {(inputs: Deletions_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Otevřené, i když záznam o smazáních říká něco jiného:`)
+};
+
+export const deletions_back_deleted = /** @type {(inputs: Deletions_Back_DeletedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id}, smazáno ${i?.date}`)
+};
+
+export const deletions_back_requested = /** @type {(inputs: Deletions_Back_RequestedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.id}, o smazání požádáno ${i?.date}`)
+};
+
+export const deletions_closed = /** @type {(inputs: Deletions_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zavřené, ještě nesmazané:`)
+};
+
+export const deletions_file_unreadable = /** @type {(inputs: Deletions_File_UnreadableInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`soubor ${i?.path} nelze přečíst`)
+};
+
+export const deletions_line_unreadable = /** @type {(inputs: Deletions_Line_UnreadableInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.path}: řádek ${i?.line} nelze přečíst`)
+};
+
+export const deletions_log_incomplete = /** @type {(inputs: Deletions_Log_IncompleteInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Záznam o smazáních na tomto serveru nesahá k prvnímu smazání. Starší mohou být jen v kopii u záloh: přidejte --file <složka se zálohami>/${i?.file}`)
+};
+
+export const deletions_mode = /** @type {(inputs: Deletions_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zadejte \`deletions list\``)
+};
+
+export const deletions_none = /** @type {(inputs: Deletions_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nic`)
+};
+
+export const deletions_receipts = /** @type {(inputs: Deletions_ReceiptsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Trvale smazané:`)
+};
+
+export const deletions_repeat = /** @type {(inputs: Deletions_RepeatInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Po obnově je zopakujte těmito příkazy v tomto pořadí. Dokud nepřidáte --yes, každý jen řekne, co by udělal:`)
+};
+
+export const deletions_since_invalid = /** @type {(inputs: Deletions_Since_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`--since musí být datum ve tvaru 2026-12-31`)
+};
+
+export const deletions_unconfirmed = /** @type {(inputs: Deletions_UnconfirmedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nepotvrzeno, nejdřív ověřte`)
+};
+
+export const deletions_undone = /** @type {(inputs: Deletions_UndoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`podle záznamu zrušeno`)
 };
 
 export const email_invalid = /** @type {(inputs: Email_InvalidInputs) => LocalizedString} */ () => {
@@ -314,6 +401,10 @@ export const provider_unsupported = /** @type {(inputs: Provider_UnsupportedInpu
 	return /** @type {LocalizedString} */ (`zaregistrovat lze jen bluesky, discord, discord_bot, facebook, instagram, linkedin, pinterest, threads, tiktok, x_com nebo youtube`)
 };
 
+export const restore_deletions = /** @type {(inputs: Restore_DeletionsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`co bylo smazáno po záloze, je zpět. Po \`kronaut migrate\` a před \`kronaut release\` spusťte \`kronaut deletions list\`, a pokud je datový svazek nový, přidejte --file <složka se zálohami>/${i?.file}. Smazání, které někdo zrušil až po záloze, můžete znovu zrušit do ${i?.date}, i když je zveřejňování pozastavené`)
+};
+
 export const restored_no_state = /** @type {(inputs: Restored_No_StateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`obnovená databáze nemá stav instance`)
 };
@@ -418,8 +509,52 @@ export const user_not_found = /** @type {(inputs: User_Not_FoundInputs) => Local
 	return /** @type {LocalizedString} */ (`žádný aktivní uživatel nemá tento e-mail`)
 };
 
+export const workspace_delete_done = /** @type {(inputs: Workspace_Delete_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`pracovní prostor „${i?.name}“ je zavřený a po ${i?.date} se trvale smaže. Do té doby to zrušíte příkazem: kronaut workspace undo-deletion ${i?.id} --yes`)
+};
+
+export const workspace_delete_plan = /** @type {(inputs: Workspace_Delete_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento příkaz by pracovní prostor „${i?.name}“ (${i?.id}) hned zavřel a po ${i?.date} trvale smazal. Pokud to chcete udělat, přidejte --yes.`)
+};
+
+export const workspace_export_running = /** @type {(inputs: Workspace_Export_RunningInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`export tohoto pracovního prostoru se ještě připravuje; zkuste to znovu, až bude hotový`)
+};
+
+export const workspace_id_invalid = /** @type {(inputs: Workspace_Id_InvalidInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`ID pracovního prostoru musí být UUID nebo začínat na ${i?.prefix}`)
+};
+
+export const workspace_mode = /** @type {(inputs: Workspace_ModeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`zadejte \`workspace delete\` nebo \`workspace undo-deletion\``)
+};
+
+export const workspace_no_owner = /** @type {(inputs: Workspace_No_OwnerInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento pracovní prostor nemá vlastníka, proto ho už nelze otevřít`)
+};
+
+export const workspace_not_closed = /** @type {(inputs: Workspace_Not_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`žádný zavřený pracovní prostor nemá toto ID`)
+};
+
+export const workspace_not_open = /** @type {(inputs: Workspace_Not_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`žádný otevřený pracovní prostor nemá toto ID`)
+};
+
 export const workspace_slug_taken = /** @type {(inputs: Workspace_Slug_TakenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`pracovní prostor s tímto slugem už existuje; zadejte jiný --slug`)
+};
+
+export const workspace_undo_done = /** @type {(inputs: Workspace_Undo_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`pracovní prostor „${i?.name}“ je znovu otevřený. Zrušené příspěvky: ${i?.posts}, z toho nadčasové: ${i?.evergreen}. Zdroje RSS zůstávají pozastavené.`)
+};
+
+export const workspace_undo_plan = /** @type {(inputs: Workspace_Undo_PlanInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`tento příkaz by pracovní prostor „${i?.name}“ (${i?.id}) znovu otevřel. Naplánované příspěvky zůstanou zrušené a zdroje RSS pozastavené. Pokud to chcete udělat, přidejte --yes.`)
+};
+
+export const workspace_undo_too_late = /** @type {(inputs: Workspace_Undo_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`7 dní na zrušení smazání už uplynulo`)
 };
 
 export const wrong_argument_count = /** @type {(inputs: Wrong_Argument_CountInputs) => LocalizedString} */ () => {

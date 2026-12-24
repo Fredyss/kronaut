@@ -34,8 +34,35 @@
 /** @typedef {{}} Settings_Brand_Uses_WorkspaceInputs */
 /** @typedef {{}} Settings_Brands_EmptyInputs */
 /** @typedef {{}} Settings_Brands_TitleInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_CanceledInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Settings_Closed_EvergreenInputs */
+/** @typedef {{}} Settings_Closed_KeepInputs */
+/** @typedef {{}} Settings_Closed_Not_FoundInputs */
+/** @typedef {{}} Settings_Closed_PasswordInputs */
+/** @typedef {{}} Settings_Closed_TitleInputs */
+/** @typedef {{}} Settings_Closed_Too_LateInputs */
+/** @typedef {{}} Settings_Closed_UndoInputs */
+/** @typedef {{}} Settings_Closed_Undo_BodyInputs */
+/** @typedef {{}} Settings_Closed_Undo_ConfirmInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_Undo_TitleInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Closed_UndoneInputs */
+/** @typedef {{ when: NonNullable<unknown> }} Settings_Closed_UntilInputs */
 /** @typedef {{}} Settings_ConflictInputs */
 /** @typedef {{}} Settings_DefaultsInputs */
+/** @typedef {{}} Settings_Delete_DaysInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Delete_DialogInputs */
+/** @typedef {{ name: NonNullable<unknown>, when: NonNullable<unknown> }} Settings_Delete_DoneInputs */
+/** @typedef {{}} Settings_Delete_ExportInputs */
+/** @typedef {{}} Settings_Delete_ExportingInputs */
+/** @typedef {{}} Settings_Delete_GoneInputs */
+/** @typedef {{}} Settings_Delete_IntroInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Delete_NameInputs */
+/** @typedef {{}} Settings_Delete_NowInputs */
+/** @typedef {{}} Settings_Delete_OpenInputs */
+/** @typedef {{}} Settings_Delete_PasswordInputs */
+/** @typedef {{}} Settings_Delete_PostsInputs */
+/** @typedef {{}} Settings_Delete_TitleInputs */
+/** @typedef {{}} Settings_Delete_Wrong_NameInputs */
 /** @typedef {{}} Settings_Display_NameInputs */
 /** @typedef {{}} Settings_Email_ApprovalsInputs */
 /** @typedef {{}} Settings_Email_Approvals_HintInputs */
@@ -489,12 +516,124 @@ export const settings_brands_title = /** @type {(inputs: Settings_Brands_TitleIn
 	return /** @type {LocalizedString} */ (`Brand overrides`)
 };
 
+export const settings_closed_canceled = /** @type {(inputs: Settings_Closed_CanceledInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} post was canceled. You can move it back to draft and schedule it again.`);
+	return /** @type {LocalizedString} */ (`${i?.count} posts were canceled. You can move them back to draft and schedule them again.`)
+};
+
+export const settings_closed_evergreen = /** @type {(inputs: Settings_Closed_EvergreenInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.count} of them is an evergreen post. It isn't repeated on that channel until it is back in draft.`);
+	return /** @type {LocalizedString} */ (`${i?.count} of them are evergreen posts. They aren't repeated on those channels until they are back in draft.`)
+};
+
+export const settings_closed_keep = /** @type {(inputs: Settings_Closed_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leave it closed`)
+};
+
+export const settings_closed_not_found = /** @type {(inputs: Settings_Closed_Not_FoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This workspace can't be opened again from here.`)
+};
+
+export const settings_closed_password = /** @type {(inputs: Settings_Closed_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Opening a workspace again needs your password.`)
+};
+
+export const settings_closed_title = /** @type {(inputs: Settings_Closed_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Closed workspaces`)
+};
+
+export const settings_closed_too_late = /** @type {(inputs: Settings_Closed_Too_LateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The 7 days are over, so this workspace can't be opened again.`)
+};
+
+export const settings_closed_undo = /** @type {(inputs: Settings_Closed_UndoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Undo deletion`)
+};
+
+export const settings_closed_undo_body = /** @type {(inputs: Settings_Closed_Undo_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Members, API keys and review links work again. Posts that were scheduled stay canceled, and RSS feeds stay paused until you resume them.`)
+};
+
+export const settings_closed_undo_confirm = /** @type {(inputs: Settings_Closed_Undo_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open again`)
+};
+
+export const settings_closed_undo_title = /** @type {(inputs: Settings_Closed_Undo_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Open ${i?.name} again?`)
+};
+
+export const settings_closed_undone = /** @type {(inputs: Settings_Closed_UndoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name} is open again.`)
+};
+
+export const settings_closed_until = /** @type {(inputs: Settings_Closed_UntilInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Will be deleted after ${i?.when}`)
+};
+
 export const settings_conflict = /** @type {(inputs: Settings_ConflictInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Someone else changed these settings. The latest version is shown.`)
 };
 
 export const settings_defaults = /** @type {(inputs: Settings_DefaultsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nothing saved yet: these are the defaults.`)
+};
+
+export const settings_delete_days = /** @type {(inputs: Settings_Delete_DaysInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`For 7 days any owner can undo this in their account settings. Every owner gets an email, if this server can send email.`)
+};
+
+export const settings_delete_dialog = /** @type {(inputs: Settings_Delete_DialogInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Delete ${i?.name}?`)
+};
+
+export const settings_delete_done = /** @type {(inputs: Settings_Delete_DoneInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name} is closed. It will be deleted after ${i?.when}.`)
+};
+
+export const settings_delete_export = /** @type {(inputs: Settings_Delete_ExportInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Want to keep a copy? Make an export first.`)
+};
+
+export const settings_delete_exporting = /** @type {(inputs: Settings_Delete_ExportingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`An export is still being made. Wait until it is ready, then delete the workspace.`)
+};
+
+export const settings_delete_gone = /** @type {(inputs: Settings_Delete_GoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`After that, posts, media, statistics, channels and the audit log are deleted for good. Backups of the server keep them until they rotate out.`)
+};
+
+export const settings_delete_intro = /** @type {(inputs: Settings_Delete_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nobody can open the workspace any more, and nothing more is published from it. You have 7 days to undo this.`)
+};
+
+export const settings_delete_name = /** @type {(inputs: Settings_Delete_NameInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Type the name of the workspace, ${i?.name}, to confirm`)
+};
+
+export const settings_delete_now = /** @type {(inputs: Settings_Delete_NowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nobody gets in any more: no members, API keys, agents or review links.`)
+};
+
+export const settings_delete_open = /** @type {(inputs: Settings_Delete_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Delete workspace`)
+};
+
+export const settings_delete_password = /** @type {(inputs: Settings_Delete_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Deleting a workspace needs your password.`)
+};
+
+export const settings_delete_posts = /** @type {(inputs: Settings_Delete_PostsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Scheduled posts are canceled. A post that is being sent right now may still go out. Posts already on the networks stay there.`)
+};
+
+export const settings_delete_title = /** @type {(inputs: Settings_Delete_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Delete this workspace`)
+};
+
+export const settings_delete_wrong_name = /** @type {(inputs: Settings_Delete_Wrong_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`That is not the name of this workspace.`)
 };
 
 export const settings_display_name = /** @type {(inputs: Settings_Display_NameInputs) => LocalizedString} */ () => {
@@ -1682,7 +1821,7 @@ export const settings_workspace_data_gone = /** @type {(inputs: Settings_Workspa
 };
 
 export const settings_workspace_data_intro = /** @type {(inputs: Settings_Workspace_Data_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Take a copy of everything in this workspace.`)
+	return /** @type {LocalizedString} */ (`Take a copy of everything in this workspace, or delete it.`)
 };
 
 export const settings_workspace_data_keep = /** @type {(inputs: Settings_Workspace_Data_KeepInputs) => LocalizedString} */ () => {

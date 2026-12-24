@@ -1,15 +1,20 @@
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CredentialError, keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import { type CliLocale, type CliMessages, cliLocale, cliMessages } from '@kronaut/i18n/cli';
 import { pino } from 'pino';
-import { requireEnv } from '../../base/config/config.ts';
+import { envValue, requireEnv } from '../../base/config/config.ts';
 import { CommandError, UsageError } from './errors.ts';
 
 export const logger = pino({ base: null });
 export const stderrLogger = pino({ base: null }, pino.destination(2));
 export const locale: CliLocale = cliLocale(process.env);
 export const messages: CliMessages = cliMessages(locale);
+
+export function dataDir(): string {
+  return resolve(envValue(process.env, 'KRONAUT_DATA_DIR') ?? './data');
+}
 
 export async function withDatabase<T>(
   variable: string,

@@ -3,6 +3,11 @@
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
 /** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
+/** @typedef {{ workspace: NonNullable<unknown>, date: NonNullable<unknown> }} Deletion_Requested_BodyInputs */
+/** @typedef {{}} Deletion_Requested_ClosedInputs */
+/** @typedef {{ workspace: NonNullable<unknown> }} Deletion_Requested_SubjectInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Deletion_Requested_UndoInputs */
+/** @typedef {{}} Deletion_Requested_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
@@ -51,6 +56,26 @@ export const codes_off_notice_subject = /** @type {(inputs: Codes_Off_Notice_Sub
 
 export const codes_off_notice_unexpected = /** @type {(inputs: Codes_Off_Notice_UnexpectedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ak ste to neboli vy, niekto pozná vaše heslo. Najprv sa prihláste druhým druhom kódu a potom si v nastaveniach účtu zmeňte heslo. Ak sa prihlásiť nedá, hneď požiadajte o pomoc správcu tohto Kronautu.`)
+};
+
+export const deletion_requested_body = /** @type {(inputs: Deletion_Requested_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Vlastník požiadal o odstránenie pracovného priestoru ${i?.workspace}. Kronaut ho po ${i?.date} natrvalo odstráni aj s príspevkami, médiami, kanálmi a členmi.`)
+};
+
+export const deletion_requested_closed = /** @type {(inputs: Deletion_Requested_ClosedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dovtedy je priestor zatvorený: nikto ho neotvorí a nič ďalšie sa z neho nezverejní. Príspevky, ktoré už sú na sieťach, tam zostanú.`)
+};
+
+export const deletion_requested_subject = /** @type {(inputs: Deletion_Requested_SubjectInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Priestor ${i?.workspace} bude odstránený`)
+};
+
+export const deletion_requested_undo = /** @type {(inputs: Deletion_Requested_UndoInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Do tohto času môže odstránenie zrušiť ktorýkoľvek vlastník. Prihláste sa a zvoľte „Zrušiť odstránenie“: ${i?.url}`)
+};
+
+export const deletion_requested_unexpected = /** @type {(inputs: Deletion_Requested_UnexpectedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tento e-mail dostáva každý vlastník a je posledný, ktorý o tomto priestore pošleme.`)
 };
 
 export const email_footer = /** @type {(inputs: Email_FooterInputs) => LocalizedString} */ (i) => {
