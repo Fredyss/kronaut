@@ -6,7 +6,7 @@ import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { accessExempt, createHttpApp, deriveHttpKeys } from '../../base/http/pipeline/kernel.ts';
 import { authenticate } from '../../identity/auth/authenticate.ts';
 import { guardSession } from '../../identity/auth/session-guard.ts';
@@ -32,12 +32,15 @@ let operator: Database;
 let app: Hono;
 let freshApp: () => Hono;
 const lines: string[] = [];
+const signedRequests: string[] = [];
 const workspaces: string[] = [];
 const accounts: Record<string, string> = {};
 
 function sign(payload: unknown, secret: string): string {
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  return `${createHmac('sha256', secret).update(encoded).digest('base64url')}.${encoded}`;
+  const signed = `${createHmac('sha256', secret).update(encoded).digest('base64url')}.${encoded}`;
+  signedRequests.push(signed);
+  return signed;
 }
 
 function payload(extra: Record<string, unknown> = {}) {
@@ -235,6 +238,13 @@ beforeAll(async () => {
     },
   ]) {
     await seedAccount(fixture);
+  }
+});
+
+afterEach(() => {
+  const logged = lines.splice(0).join('\n');
+  for (const secret of [USER_ID, FB_SECRET, IG_SECRET, TH_SECRET, ...signedRequests]) {
+    expect(logged).not.toContain(secret);
   }
 });
 
@@ -483,15 +493,6 @@ describe('meta data deletion', () => {
     const first = await (await callback('facebook/deletion', signed)).json();
     const replay = await (await callback('facebook/deletion', signed)).json();
     expect(replay).toEqual(first);
-  });
-
-  it('never logs the signed request, the user id or a secret', async () => {
-    await callback('facebook/deletion', sign(payload(), FB_SECRET));
-    await callback('facebook/deletion', sign(payload(), 'not-the-secret'));
-    const logs = lines.join('\n');
-    for (const secret of [USER_ID, FB_SECRET, IG_SECRET, TH_SECRET, sign(payload(), FB_SECRET)]) {
-      expect(logs).not.toContain(secret);
-    }
   });
 
   it('exempts exactly the Meta callbacks and the status page from Access', () => {

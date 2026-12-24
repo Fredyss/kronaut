@@ -11,7 +11,7 @@ import type { HttpClient } from '@kronaut/egress';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import { pino } from 'pino';
-import { expect } from 'vitest';
+import { afterEach, expect } from 'vitest';
 import { activateKey, createKey } from '../../actors/cli/provider-apps.ts';
 import type { AccessGate } from '../../base/http/caller/access.ts';
 import { BASE, createTestInstance, createTestUser, loginAs } from '../../base/http/testing.ts';
@@ -38,11 +38,17 @@ export let app: Hono;
 export let gated: Hono;
 export let workspaceId: string;
 export let ownerId: string;
+export let adminId: string;
 export let owner: string;
 export let admin: string;
 export let editor: string;
 export let viewer: string;
 export const lines: string[] = [];
+
+afterEach(() => {
+  const logged = lines.splice(0).join('\n');
+  for (const secret of ['CANARY_', CODE]) expect(logged).not.toContain(secret);
+});
 
 function createUser(label: string): Promise<string> {
   return createTestUser(db, label);
@@ -155,7 +161,7 @@ export async function startConnect(
   gated = createTestInstance({ ...options, keys, access }).app;
 
   ownerId = await createUser('owner');
-  const adminId = await createUser('admin');
+  adminId = await createUser('admin');
   const editorId = await createUser('editor');
   const viewerId = await createUser('viewer');
   workspaceId = await db.withActor({ kind: 'user', id: ownerId }, async (trx) => {

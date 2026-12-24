@@ -77,6 +77,8 @@
 /** @typedef {{}} Queue_FailedInputs */
 /** @typedef {{}} Queue_TitleInputs */
 /** @typedef {{}} Queue_TruncatedInputs */
+/** @typedef {{ count: NonNullable<unknown>, value: NonNullable<unknown> }} Short_Link_ClicksInputs */
+/** @typedef {{}} Short_Link_Clicks_UnreadInputs */
 /** @typedef {{}} Video_PauseInputs */
 /** @typedef {{}} Video_PlayInputs */
 /** @typedef {{}} Video_PositionInputs */
@@ -399,6 +401,16 @@ export const queue_title = /** @type {(inputs: Queue_TitleInputs) => LocalizedSt
 
 export const queue_truncated = /** @type {(inputs: Queue_TruncatedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This list is full. More posts wait for approval than it shows.`)
+};
+
+export const short_link_clicks = /** @type {(inputs: Short_Link_ClicksInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.value} click`);
+	return /** @type {LocalizedString} */ (`${i?.value} clicks`)
+};
+
+export const short_link_clicks_unread = /** @type {(inputs: Short_Link_Clicks_UnreadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clicks not counted yet`)
 };
 
 export const video_pause = /** @type {(inputs: Video_PauseInputs) => LocalizedString} */ () => {

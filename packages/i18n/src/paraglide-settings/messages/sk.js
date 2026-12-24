@@ -1044,7 +1044,7 @@ export const settings_group_preset_board = /** @type {(inputs: Settings_Group_Pr
 };
 
 export const settings_group_preset_intro = /** @type {(inputs: Settings_Group_Preset_IntroInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Úvodný text a nastavenia kanálov, ktoré si skupina zapamätá. Nové príspevky ich zatiaľ nepoužívajú.`)
+	return /** @type {LocalizedString} */ (`Úvodný text a nastavenia kanálov pre nové príspevky. Editor ich vyplní, keď do príspevku pridáte túto skupinu.`)
 };
 
 export const settings_group_preset_kids = /** @type {(inputs: Settings_Group_Preset_KidsInputs) => LocalizedString} */ () => {

@@ -6,6 +6,7 @@ import { ExpectedVersion } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { cancelLocked } from '../../flow/posts/schedule/cancel-locked.ts';
+import { onlyPersonCancels } from '../../steps/publish/maybe-live.ts';
 import { DestinationParams, fromOf, lockMove, lockTarget, movableTo } from './locked.ts';
 
 const CANCELABLE = movableTo('canceled');
@@ -22,7 +23,7 @@ const destinationCancelRoute = defineRoute({
   idempotency: true,
   summary: 'Cancel a destination',
   description:
-    'Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again.',
+    'Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.',
   tags: ['destinations'],
 });
 
@@ -44,6 +45,13 @@ export function destinationCancelRoutes(): BoundRoute[] {
           throw new HttpError(
             'conflict',
             'An unconfirmed destination may already be live: mark it published or send it again.',
+          );
+        }
+        const held = await onlyPersonCancels(trx, workspaceId, ctx.principal, [row]);
+        if (held.has(row.id)) {
+          throw new HttpError(
+            'forbidden',
+            'Only a person signed in can cancel a destination that may already be live.',
           );
         }
         await bumpPost(trx, workspaceId, postId);

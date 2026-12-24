@@ -4,6 +4,8 @@ import { useLocale } from '../../../base/locale/context.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { Channel } from '../../../records/channels/queries.ts';
 import { channelHint } from '../channels/channel-picker.tsx';
+import type { GroupPreset } from '../channels/group-preset.ts';
+import { StarterNote } from '../channels/starter-note.tsx';
 import { loadTextLimits } from '../load.ts';
 import { MediaSection } from '../media/media-section.tsx';
 import { type ContentTab, ContentTabs, tabId } from './content-tabs.tsx';
@@ -24,6 +26,7 @@ const TextLimits = lazy(loadTextLimits);
 interface ContentSectionProps {
   readonly workspaceId: string;
   readonly state: ContentsState;
+  readonly preset: GroupPreset;
   readonly flagged: readonly string[];
   readonly pending: boolean;
   readonly limitsId: string;
@@ -87,7 +90,7 @@ function Extras({
 }
 
 export function ContentSection(props: ContentSectionProps) {
-  const { workspaceId, state, flagged, pending, limitsId, onIssuesChange } = props;
+  const { workspaceId, state, preset, flagged, pending, limitsId, onIssuesChange } = props;
   const [editor, setEditor] = useState<PostEditorHandle | null>(null);
   const focused = useRef<RefObject<PostEditorHandle | null> | null>(null);
   const pick = (text: string) => (focused.current?.current ?? editor)?.insertText(text);
@@ -103,8 +106,13 @@ export function ContentSection(props: ContentSectionProps) {
   const reason =
     channel === undefined ? null : channelHint(channel, state.choiceOf(channel), locale);
   const targets = limitTargets(state);
+  const focusText = () => {
+    const text = document.getElementById(editorId);
+    (text ?? document.getElementById(tabId(idPrefix, active)))?.focus();
+  };
   return (
     <div className="flex flex-col gap-5">
+      <StarterNote preset={preset} onAnswered={focusText} pending={pending} />
       {showTabs ? (
         <ContentTabs
           tabs={tabs}

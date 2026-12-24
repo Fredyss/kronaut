@@ -2,7 +2,7 @@ import { defineRoute } from '@kronaut/contract';
 import { createHttpClient, type HttpClient } from '@kronaut/egress';
 import * as z from 'zod';
 import { pathId } from '../../base/http/params.ts';
-import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
+import { type BoundRoute, bindPreparedRoute, bindRoute } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
 import { auditFeed, type FeedRef } from './audit.ts';
 import { FEED_ERRORS, RSS_EGRESS } from './fetch.ts';
@@ -144,15 +144,17 @@ export function rssFeedRoutes({
       const feeds = await ctx.tenant((trx) => listFeeds(trx, workspaceId));
       return { body: { items: feeds.map(feedBody) } };
     }),
-    bindRoute(rssFeedCreateRoute, async ({ params, body }, ctx) => {
+    bindPreparedRoute(rssFeedCreateRoute, async ({ params, body }, ctx) => {
       const workspaceId = pathId('workspace', params.workspaceId);
       ctx.authorize('settings:write', { workspaceId });
-      return { status: 201, body: savedBody(await createFeed(ctx, deps, workspaceId, body)) };
+      const save = await createFeed(ctx, deps, workspaceId, body);
+      return async () => ({ status: 201, body: savedBody(await save()) });
     }),
-    bindRoute(rssFeedUpdateRoute, async ({ params, body }, ctx) => {
+    bindPreparedRoute(rssFeedUpdateRoute, async ({ params, body }, ctx) => {
       const ref = feedRef(params);
       ctx.authorize('settings:write', { workspaceId: ref.workspaceId });
-      return { body: savedBody(await updateFeed(ctx, deps, ref, body)) };
+      const save = await updateFeed(ctx, deps, ref, body);
+      return async () => ({ body: savedBody(await save()) });
     }),
     bindRoute(rssFeedDeleteRoute, async ({ params }, ctx) => {
       const ref = feedRef(params);

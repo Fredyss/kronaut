@@ -351,7 +351,7 @@ Run the commands in this section from `infra/compose`. The `backup` service star
   Then delete the files you uploaded for this from the server: `kronaut-identity.txt`, which opens every archive, and `kronaut-secrets.tgz`. Keep both in their safe place elsewhere.
 
   Everyone has to sign in again. The instance comes up in restore quarantine. Review the paused posts, then run `docker compose run --rm cli kronaut release`.
-- **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts.
+- **Upgrade:** `git pull`, `docker compose build`, then `docker compose up -d`. `migrate` runs automatically before the new `app` starts. The app is down until `migrate` has finished, and `migrate` may wait for a running backup, so don't upgrade around `KRONAUT_BACKUP_TIME`.
 - **Logs:** `docker compose logs -f app`, or `media`, `migrate`, `backup`, `cloudflared`, `postgres`. Logs are JSON lines and never contain secrets.
 - **Local database access (debugging only):** `postgres` sits on an internal network, so a published port also needs a second network. Create `compose.override.yaml` next to `compose.yaml`; compose picks it up automatically. Delete it when you are done.
 
@@ -384,7 +384,9 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
   - `cloudflared` waits for `app` to be healthy, so check `docker compose ps` first.
 - **`migrate` fails:** run `docker compose logs migrate`.
   - `password authentication failed`: the secrets were regenerated after the database volume was created. The init script in `postgres-init/` creates the login roles only on the volume's first start. Restore the old `secrets/`, or, on a stack with no data yet, run `docker compose down -v` and start again.
-  - A checksum or lock error is a real migration problem. Don't edit the schema by hand.
+  - A checksum error is a real migration problem. Don't edit the schema by hand.
+  - `canceling statement due to lock timeout`: something else held a table for more than a few seconds. Nothing is half-applied; run `docker compose up -d` again.
+- **`migrate` doesn't finish:** it waits for a backup or another long database session, such as a forgotten `psql`, and goes on by itself once that ends. The app stays down until then. Its last log line says that it waits for open transactions. Stopping and starting it doesn't help: the database finishes the first run's work before it lets the next one in, and the log then says that another migrate run is still working.
 - **`permission denied` reading `/run/secrets/…`:**
   - The file's owner doesn't match the container user. Rerun `sh init-secrets.sh`. It sets `postgres_*` to uid 70 and everything else to uid 65532, all `0400`.
   - Rootless Docker and `userns-remap` shift uids, so the script's owners won't match there. Run the stack with rootful Docker, or chown the files to the remapped uids yourself.
