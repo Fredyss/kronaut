@@ -9,6 +9,7 @@ import {
 } from '@kronaut/compose';
 import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
+import { type RequestTexts, type Texts, withinScanLimit } from './scan-limit.ts';
 import {
   parseSnapshot,
   type ResolvedDestination,
@@ -20,7 +21,7 @@ export const RequestWarningsSchema = z.object({
   complete: z
     .boolean()
     .describe(
-      'False when the frozen content of a destination could not be read, so these warnings miss it.',
+      'False when some of the frozen content could not be read or was too long to check, so these warnings miss it.',
     ),
   hiddenCharacters: z
     .number()
@@ -54,23 +55,12 @@ export const ReviewerWarningsSchema = RequestWarningsSchema.extend({
   settings: z
     .boolean()
     .describe(
-      'Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls.',
+      'Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls, or were too long to check.',
     ),
 });
 
 type MemberWarnings = ContentWarnings & { readonly complete: boolean };
 type ReviewerWarnings = MemberWarnings & { readonly settings: boolean };
-
-interface Texts {
-  readonly content: string[];
-  readonly settings: string[];
-  readonly hasSettings: boolean;
-}
-
-export interface RequestTexts {
-  readonly complete: boolean;
-  readonly channels: readonly Texts[];
-}
 
 function requestedDestinations(trx: TenantDb, workspaceId: string, requestIds: readonly string[]) {
   return trx
@@ -167,7 +157,8 @@ function readTexts(snapshot: RevisionSnapshot | null, row: DestinationRow): Text
 
 function joined(read: readonly (Texts | null)[]): RequestTexts {
   const channels = read.filter((entry) => entry !== null);
-  return { complete: channels.length > 0 && channels.length === read.length, channels };
+  const readable = channels.length > 0 && channels.length === read.length;
+  return { readable, complete: readable, settingsSkipped: false, channels };
 }
 
 export function memberWarnings({ complete, channels }: RequestTexts): MemberWarnings {
@@ -175,12 +166,16 @@ export function memberWarnings({ complete, channels }: RequestTexts): MemberWarn
   return { complete, ...contentWarnings(texts) };
 }
 
-export function reviewerWarnings({ complete, channels }: RequestTexts): ReviewerWarnings {
+export function reviewerWarnings({
+  complete,
+  settingsSkipped,
+  channels,
+}: RequestTexts): ReviewerWarnings {
   const unseen = contentWarnings(channels.map(({ settings }) => settings));
   return {
     complete,
     ...contentWarnings(channels.map(({ content }) => content)),
-    settings: isSuspicious(unseen) || unseen.links.length > 0,
+    settings: settingsSkipped || isSuspicious(unseen) || unseen.links.length > 0,
   };
 }
 
@@ -193,11 +188,12 @@ export async function loadRequestTexts(
   if (requestIds.length === 0) return new Map();
   const destinations = await requestedDestinations(trx, workspaceId, requestIds);
   const revisions = await requestedRevisions(trx, workspaceId, requestIds);
-  return new Map(
+  const read = new Map(
     requestIds.map((id) => {
       const snapshot = snapshotOf(revisions.find((row) => row.id === id)?.snapshot);
       const own = destinations.filter((row) => row.id === id);
       return [id, joined(own.map((row) => readTexts(snapshot, row)))];
     }),
   );
+  return withinScanLimit(read);
 }
