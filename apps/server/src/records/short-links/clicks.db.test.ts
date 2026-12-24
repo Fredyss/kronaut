@@ -164,6 +164,16 @@ describe('the click count job', () => {
     expect(server.calls).toHaveLength(3);
   });
 
+  it('reads for the last time in the first 90 days, whatever state the post is left in', async () => {
+    const target = await publishOne('clicks-old');
+    await connectDub();
+    await addLinks(target, 'old');
+    server.reply(counted('old', 6));
+    expect(await pull(hoursAfter(target, 90 * 24 - 1))).toMatchObject({ read: 1 });
+    expect(await pull(hoursAfter(target, 92 * 24))).toMatchObject({ read: 0 });
+    expect(server.calls).toHaveLength(1);
+  });
+
   it('counts from the main post on, while a later part still waits', async () => {
     const target = await publishWaiting('clicks-waiting');
     await connectDub();
