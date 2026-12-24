@@ -1,8 +1,9 @@
 import { crc32 } from 'node:zlib';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { MAX_CONCURRENT_REENCODES, ReencodeError, reencodeImage } from './reencode.ts';
+import { ReencodeError, reencodeImage } from './reencode.ts';
 import { MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';
+import { MAX_CONCURRENT_IMAGE_WORKERS } from './worker-run.ts';
 
 const EXIF_SECRET = 'GPS owner Jane Doe';
 const XMP_SECRET = 'xmp-creator-secret';
@@ -214,7 +215,7 @@ describe('reencodeImage', () => {
 
   it('queues work beyond the concurrency limit and finishes all of it', async () => {
     const input = await solid(6, 6).png().toBuffer();
-    const jobs = Array.from({ length: MAX_CONCURRENT_REENCODES * 3 }, () =>
+    const jobs = Array.from({ length: MAX_CONCURRENT_IMAGE_WORKERS * 3 }, () =>
       reencodeImage(input, 'png'),
     );
     const done = await Promise.all(jobs);
@@ -259,7 +260,7 @@ describe('reencodeImage', () => {
   it('takes a waiting image out of the line and leaves the others in it', async () => {
     const input = await solid(64, 64).png().toBuffer();
     const abort = new AbortController();
-    const running = Array.from({ length: MAX_CONCURRENT_REENCODES }, () =>
+    const running = Array.from({ length: MAX_CONCURRENT_IMAGE_WORKERS }, () =>
       reencodeImage(input, 'png'),
     );
     const leaving = rejection(reencodeImage(input, 'png', { signal: abort.signal }));
@@ -279,9 +280,9 @@ describe('reencodeImage', () => {
     await new Promise((resolve) => setImmediate(resolve));
     abort.abort();
     expect(await stopped).toBeInstanceOf(Error);
-    const after = Array.from({ length: MAX_CONCURRENT_REENCODES + 1 }, () =>
+    const after = Array.from({ length: MAX_CONCURRENT_IMAGE_WORKERS + 1 }, () =>
       reencodeImage(input, 'png'),
     );
-    expect(await Promise.all(after)).toHaveLength(MAX_CONCURRENT_REENCODES + 1);
+    expect(await Promise.all(after)).toHaveLength(MAX_CONCURRENT_IMAGE_WORKERS + 1);
   });
 });

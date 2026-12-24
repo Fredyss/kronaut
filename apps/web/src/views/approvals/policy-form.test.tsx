@@ -24,6 +24,7 @@ const values = {
   mode: 'required',
   requiredApprovals: 2,
   allowSelfApproval: false,
+  allowReviewerLinks: false,
   rescheduleToleranceMin: 0,
 } as const;
 

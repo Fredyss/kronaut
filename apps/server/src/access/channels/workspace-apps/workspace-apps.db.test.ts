@@ -100,7 +100,7 @@ function flagNewApp(provider: string): Promise<string> {
       .insertInto('provider_apps')
       .values({ id, provider, client_id: `${provider}-workspace`, workspace_id: workspaceId })
       .execute();
-    await flagApp(trx, workspaceId, id, 'invalid_client');
+    await flagApp(trx, { workspaceId, providerAppId: id, code: 'invalid_client' });
     return id;
   });
 }
@@ -281,7 +281,7 @@ describe('connect start', () => {
         .execute(),
     );
     const audited = rows.filter(
-      (row) => (row.args_summary as { client_id: string }).client_id === clientId,
+      (row) => (row.args_summary as { client_id: string } | null)?.client_id === clientId,
     );
     expect(audited.map((row) => row.action)).toEqual([
       'provider_app.registered',

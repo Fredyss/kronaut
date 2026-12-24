@@ -68,7 +68,16 @@ export const ApiErrorSchema = z.object({
     code: z.string(),
     message: z.string(),
     requestId: z.string().optional(),
-    details: z.array(z.object({ path: z.string(), code: z.string() })).optional(),
+    details: z
+      .array(
+        z.object({
+          path: z.string(),
+          code: z.string(),
+          limit: z.number().int().nonnegative().optional(),
+          character: z.string().optional(),
+        }),
+      )
+      .optional(),
   }),
 });
 export type ApiError = z.infer<typeof ApiErrorSchema>;

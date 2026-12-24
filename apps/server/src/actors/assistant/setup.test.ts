@@ -1,6 +1,6 @@
 import { pino } from 'pino';
 import { describe, expect, it } from 'vitest';
-import type { AssistantConfig } from '../../base/config/config.ts';
+import type { AssistantConfig } from '../../base/config/assistant-config.ts';
 import { setUpAssistant } from './setup.ts';
 
 const KEY = 'sk-CANARY-assistant-4f1b';

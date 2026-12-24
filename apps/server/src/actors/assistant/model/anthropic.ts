@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { EgressError, type EgressPolicy, type HttpClient } from '@kronaut/egress';
 import * as z from 'zod';
-import type { AiModel } from '../../../base/config/config.ts';
+import type { AiModel } from '../../../base/config/assistant-config.ts';
 import {
   type Cost,
   type FailureReason,

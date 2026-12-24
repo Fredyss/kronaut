@@ -8,6 +8,7 @@ import { useWriteKey } from '../../base/api/write-key.ts';
 import { apiErrorMessage } from '../../base/locale/api-errors.ts';
 import { useWeekdayFormat } from '../../base/locale/format.ts';
 import { m } from '../../base/locale/i18n.ts';
+import { m as channelsText } from '../../i18n/channels.ts';
 import type { Channel } from './queries.ts';
 import { type Queue, queueQuery } from './queue.ts';
 
@@ -43,7 +44,7 @@ export function useSave({ workspaceId, channel, onClose }: EditorProps) {
     onSuccess: (queue) => {
       key.done();
       queryClient.setQueryData(queueQuery(client, workspaceId, channel.id).queryKey, queue);
-      toast(m.queue_saved());
+      toast(channelsText.queue_saved());
       onClose();
     },
     onError: (error) => {
@@ -120,7 +121,7 @@ function QueueForm({ initial, ...props }: EditorProps & { readonly initial: Queu
           </option>
         ))}
       </Select>
-      <p className="text-muted-foreground">{m.queue_evergreen()}</p>
+      <p className="text-muted-foreground">{channelsText.queue_evergreen()}</p>
       <ul className="flex flex-col gap-2">
         {rows.map((row) => (
           <SlotRow key={row.key} row={row} set={update(row.key)} />
@@ -133,7 +134,7 @@ function QueueForm({ initial, ...props }: EditorProps & { readonly initial: Queu
           variant="outline"
           onClick={() => setRows((list) => [...list, { ...NEW_SLOT, key: crypto.randomUUID() }])}
         >
-          {m.queue_add()}
+          {channelsText.queue_add()}
         </Button>
         <Button type="submit" size="sm" disabled={save.isPending}>
           {m.settings_save()}

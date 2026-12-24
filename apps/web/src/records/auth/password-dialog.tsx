@@ -1,17 +1,23 @@
 import { Button, Input, Label, trapTab } from '@kronaut/ui';
 import { useEffect, useId, useRef, useState } from 'react';
+import { errorCode } from '../../base/api/errors.ts';
 import { m } from '../../base/locale/i18n.ts';
 import { CodeField } from './code-field.tsx';
 import { type Proof, useTotpState } from './second-factor.ts';
 
 interface PasswordDialogProps {
   readonly pending: boolean;
-  readonly failed: boolean;
+  readonly error: Error | null;
   onConfirm(proof: Proof): void;
   onClose(): void;
 }
 
-export function PasswordDialog({ pending, failed, onConfirm, onClose }: PasswordDialogProps) {
+function failureText(error: Error, coded: boolean): string {
+  if (errorCode(error) === 'rate_limited') return m.error_rate_limited();
+  return coded ? m.approval_reauth_failed_code() : m.approval_reauth_failed();
+}
+
+export function PasswordDialog({ pending, error, onConfirm, onClose }: PasswordDialogProps) {
   const totp = useTotpState();
   const coded = totp !== 'none';
   const [password, setPassword] = useState('');
@@ -61,17 +67,17 @@ export function PasswordDialog({ pending, failed, onConfirm, onClose }: Password
               autoComplete="current-password"
               required
               value={password}
-              aria-invalid={failed}
+              aria-invalid={error !== null && errorCode(error) !== 'rate_limited'}
               onChange={(event) => setPassword(event.currentTarget.value)}
             />
           </div>
           {coded ? <CodeField value={code} onChange={setCode} /> : null}
           {totp === 'off' ? <p className="text-sm">{m.login_code_app_off_session()}</p> : null}
-          {failed ? (
+          {error === null ? null : (
             <p role="alert" className="text-destructive text-sm">
-              {coded ? m.approval_reauth_failed_code() : m.approval_reauth_failed()}
+              {failureText(error, coded)}
             </p>
-          ) : null}
+          )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
               {m.inbox_confirm_back()}

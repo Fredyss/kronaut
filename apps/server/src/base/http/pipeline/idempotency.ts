@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { decodePublicId, ID_PREFIXES, type IdKind } from '@kronaut/core';
+import { decodePublicId, ID_PREFIXES, type IdKind, toDate } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
@@ -23,9 +23,13 @@ export interface Retention {
   readonly retentionMs: number;
 }
 
-export type Reservation =
-  | { readonly kind: 'reserved' }
-  | { readonly kind: 'replay'; readonly status: number; readonly body: unknown };
+export interface Replay {
+  readonly kind: 'replay';
+  readonly status: number;
+  readonly body: unknown;
+}
+
+export type Reservation = { readonly kind: 'reserved' } | Replay;
 
 export function idempotencyKey(header: string | null): string {
   if (header === null) {
@@ -52,8 +56,37 @@ export function requestHash(
     .digest();
 }
 
+function stillRunning(): HttpError {
+  return new HttpError('conflict', 'A request with this Idempotency-Key is still in progress.');
+}
+
 function whereSlot(slot: IdempotencySlot) {
   return sql`workspace_id = ${slot.workspaceId} and actor_key = ${slot.actorKey} and key = ${slot.key}`;
+}
+
+export async function findReplay(
+  db: TenantDb,
+  slot: IdempotencySlot,
+  hash: Buffer,
+  now: Temporal.Instant,
+): Promise<Replay | null> {
+  const row = await db
+    .selectFrom('idempotency_keys')
+    .select(['state', 'request_hash', 'response_status', 'response_body'])
+    .where('workspace_id', '=', slot.workspaceId)
+    .where('actor_key', '=', slot.actorKey)
+    .where('key', '=', slot.key)
+    .where('expires_at', '>', toDate(now))
+    .executeTakeFirst();
+  if (row === undefined) return null;
+  if (!Buffer.from(row.request_hash).equals(hash)) {
+    throw new HttpError(
+      'idempotency_key_reused',
+      'This Idempotency-Key was already used for a different request.',
+    );
+  }
+  if (row.state !== 'completed' || row.response_status === null) throw stillRunning();
+  return { kind: 'replay', status: row.response_status, body: row.response_body };
 }
 
 export async function reserveIdempotency(
@@ -80,26 +113,9 @@ export async function reserveIdempotency(
     .returning('key')
     .executeTakeFirst();
   if (inserted !== undefined) return { kind: 'reserved' };
-  const row = await db
-    .selectFrom('idempotency_keys')
-    .select(['state', 'request_hash', 'response_status', 'response_body'])
-    .where('workspace_id', '=', slot.workspaceId)
-    .where('actor_key', '=', slot.actorKey)
-    .where('key', '=', slot.key)
-    .executeTakeFirst();
-  if (row === undefined) {
-    throw new HttpError('conflict', 'A request with this Idempotency-Key is still in progress.');
-  }
-  if (!Buffer.from(row.request_hash).equals(hash)) {
-    throw new HttpError(
-      'idempotency_key_reused',
-      'This Idempotency-Key was already used for a different request.',
-    );
-  }
-  if (row.state !== 'completed' || row.response_status === null) {
-    throw new HttpError('conflict', 'A request with this Idempotency-Key is still in progress.');
-  }
-  return { kind: 'replay', status: row.response_status, body: row.response_body };
+  const replay = await findReplay(db, slot, hash, now);
+  if (replay === null) throw stillRunning();
+  return replay;
 }
 
 function resourceIdOf(body: unknown): string | null {

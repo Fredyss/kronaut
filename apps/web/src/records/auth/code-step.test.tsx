@@ -51,8 +51,10 @@ async function enterPassword(): Promise<void> {
 }
 
 function send(label: string, value: string): void {
+  const button = screen.getByRole('button', { name: 'Sign in' });
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  button.focus();
+  fireEvent.click(button);
 }
 
 describe('the code step of signing in (AUTH-06)', () => {
@@ -77,7 +79,9 @@ describe('the code step of signing in (AUTH-06)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       "That code didn't work. Enter the one your app shows now.",
     );
-    expect((screen.getByLabelText(APP) as HTMLInputElement).value).toBe('');
+    const input = screen.getByLabelText(APP) as HTMLInputElement;
+    expect(input.value).toBe('');
+    expect(document.activeElement).toBe(input);
     send(APP, '123456');
     await waitFor(() => expect(codes).toHaveLength(2));
   });
@@ -102,7 +106,8 @@ describe('the code step of signing in (AUTH-06)', () => {
     mount(['totp', 'recovery_code'], [failure(422, 'unprocessable', 'switched_off')]);
     await enterPassword();
     send(APP, '000000');
-    expect(await screen.findByLabelText(RECOVERY)).toBeDefined();
+    const input = await screen.findByLabelText(RECOVERY);
+    expect(document.activeElement).toBe(input);
     expect(screen.getByText(/switched off after too many wrong ones/)).toBeDefined();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Use the authenticator app instead' })).toBeNull();

@@ -14,7 +14,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const draft = { provider: 'dub', baseUrl: '', domain: '', apiKey: 'k' } as const;
+const draft = {
+  provider: 'dub',
+  baseUrl: '',
+  baseUrlEdited: false,
+  domain: '',
+  domainEdited: false,
+  apiKey: 'k',
+} as const;
 
 it('resends a shortener connect under the same key after a lost answer', async () => {
   const keys = await keysAcrossLostAnswer(

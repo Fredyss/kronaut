@@ -5,10 +5,30 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Codes_Off_Notice_ExpectedInputs */
 /** @typedef {{}} Codes_Off_Notice_SubjectInputs */
 /** @typedef {{}} Codes_Off_Notice_UnexpectedInputs */
+/** @typedef {{}} Codes_Renewed_Notice_BodyInputs */
+/** @typedef {{}} Codes_Renewed_Notice_ExpectedInputs */
+/** @typedef {{}} Codes_Renewed_Notice_SubjectInputs */
+/** @typedef {{}} Codes_Renewed_Notice_UnexpectedInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Email_FooterInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_ManageInputs */
 /** @typedef {{ url: NonNullable<unknown> }} Email_OpenInputs */
 /** @typedef {{ excerpt: NonNullable<unknown> }} Email_PostInputs */
+/** @typedef {{}} Factor_Added_Notice_BodyInputs */
+/** @typedef {{}} Factor_Added_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Added_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Added_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_BodyInputs */
+/** @typedef {{}} Factor_Cleared_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Cleared_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Cleared_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Removed_Notice_BodyInputs */
+/** @typedef {{}} Factor_Removed_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Removed_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Removed_Notice_UnexpectedInputs */
+/** @typedef {{}} Factor_Replaced_Notice_BodyInputs */
+/** @typedef {{}} Factor_Replaced_Notice_ExpectedInputs */
+/** @typedef {{}} Factor_Replaced_Notice_SubjectInputs */
+/** @typedef {{}} Factor_Replaced_Notice_UnexpectedInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Meta_Status_CompletedInputs */
 /** @typedef {{}} Meta_Status_NoneInputs */
 /** @typedef {{}} Meta_Status_ReceivedInputs */
@@ -24,6 +44,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ url: NonNullable<unknown> }} Review_Invite_OpenInputs */
 /** @typedef {{}} Review_Invite_PrivateInputs */
 /** @typedef {{ workspace: NonNullable<unknown> }} Review_Invite_SubjectInputs */
+/** @typedef {{}} Setup_Link_BodyInputs */
+/** @typedef {{}} Setup_Link_ExpiryInputs */
+/** @typedef {{ url: NonNullable<unknown> }} Setup_Link_OpenInputs */
+/** @typedef {{}} Setup_Link_SubjectInputs */
+/** @typedef {{}} Setup_Link_UnexpectedInputs */
 /** @typedef {{}} Wrong_Codes_Notice_BodyInputs */
 /** @typedef {{}} Wrong_Codes_Notice_ExpectedInputs */
 /** @typedef {{}} Wrong_Codes_Notice_SubjectInputs */
@@ -94,6 +119,66 @@ export const codes_off_notice_unexpected = /** @type {((inputs?: Codes_Off_Notic
 /**
 * | output |
 * | --- |
+* | "New recovery codes were made for your Kronaut account. The old ones no longer work." |
+*
+* @param {Codes_Renewed_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_renewed_notice_body = /** @type {((inputs?: Codes_Renewed_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Renewed_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_renewed_notice_body(inputs)
+	if (locale === "cs") return __cs.codes_renewed_notice_body(inputs)
+	return __en.codes_renewed_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, keep the new codes in a safe place." |
+*
+* @param {Codes_Renewed_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_renewed_notice_expected = /** @type {((inputs?: Codes_Renewed_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Renewed_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_renewed_notice_expected(inputs)
+	if (locale === "cs") return __cs.codes_renewed_notice_expected(inputs)
+	return __en.codes_renewed_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "New recovery codes for your Kronaut account" |
+*
+* @param {Codes_Renewed_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_renewed_notice_subject = /** @type {((inputs?: Codes_Renewed_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Renewed_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_renewed_notice_subject(inputs)
+	if (locale === "cs") return __cs.codes_renewed_notice_subject(inputs)
+	return __en.codes_renewed_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone knows your password and has your authenticator app. Change your password right away and tell the person who runs this Kronaut." |
+*
+* @param {Codes_Renewed_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const codes_renewed_notice_unexpected = /** @type {((inputs?: Codes_Renewed_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Codes_Renewed_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.codes_renewed_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.codes_renewed_notice_unexpected(inputs)
+	return __en.codes_renewed_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "You're getting this email because you belong to the {workspace} workspace in Kronaut." |
 *
 * @param {Email_FooterInputs} inputs
@@ -150,6 +235,246 @@ export const email_post = /** @type {((inputs: Email_PostInputs, options?: { loc
 	if (locale === "sk") return __sk.email_post(inputs)
 	if (locale === "cs") return __cs.email_post(inputs)
 	return __en.email_post(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Signing in to your Kronaut account now needs a code from an authenticator app. Your other sessions were signed out." |
+*
+* @param {Factor_Added_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_added_notice_body = /** @type {((inputs?: Factor_Added_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Added_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_added_notice_body(inputs)
+	if (locale === "cs") return __cs.factor_added_notice_body(inputs)
+	return __en.factor_added_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, keep your recovery codes in a safe place. You need one if you lose your phone." |
+*
+* @param {Factor_Added_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_added_notice_expected = /** @type {((inputs?: Factor_Added_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Added_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_added_notice_expected(inputs)
+	if (locale === "cs") return __cs.factor_added_notice_expected(inputs)
+	return __en.factor_added_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "An authenticator app was added to your Kronaut account" |
+*
+* @param {Factor_Added_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_added_notice_subject = /** @type {((inputs?: Factor_Added_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Added_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_added_notice_subject(inputs)
+	if (locale === "cs") return __cs.factor_added_notice_subject(inputs)
+	return __en.factor_added_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away." |
+*
+* @param {Factor_Added_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_added_notice_unexpected = /** @type {((inputs?: Factor_Added_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Added_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_added_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.factor_added_notice_unexpected(inputs)
+	return __en.factor_added_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The person who runs this Kronaut removed your authenticator app and your recovery codes and signed you out on every device. Your password alone now opens you..." |
+*
+* @param {Factor_Cleared_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_cleared_notice_body = /** @type {((inputs?: Factor_Cleared_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Cleared_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_cleared_notice_body(inputs)
+	if (locale === "cs") return __cs.factor_cleared_notice_body(inputs)
+	return __en.factor_cleared_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you asked for this, sign in with your password." |
+*
+* @param {Factor_Cleared_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_cleared_notice_expected = /** @type {((inputs?: Factor_Cleared_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Cleared_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_cleared_notice_expected(inputs)
+	if (locale === "cs") return __cs.factor_cleared_notice_expected(inputs)
+	return __en.factor_cleared_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The second step of your Kronaut sign-in was removed" |
+*
+* @param {Factor_Cleared_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_cleared_notice_subject = /** @type {((inputs?: Factor_Cleared_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Cleared_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_cleared_notice_subject(inputs)
+	if (locale === "cs") return __cs.factor_cleared_notice_subject(inputs)
+	return __en.factor_cleared_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you didn't ask for this, tell the person who runs this Kronaut right away." |
+*
+* @param {Factor_Cleared_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_cleared_notice_unexpected = /** @type {((inputs?: Factor_Cleared_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Cleared_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_cleared_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.factor_cleared_notice_unexpected(inputs)
+	return __en.factor_cleared_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The authenticator app and the recovery codes of your Kronaut account were removed. Your password alone now opens your account. Your other sessions were signe..." |
+*
+* @param {Factor_Removed_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_removed_notice_body = /** @type {((inputs?: Factor_Removed_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Removed_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_removed_notice_body(inputs)
+	if (locale === "cs") return __cs.factor_removed_notice_body(inputs)
+	return __en.factor_removed_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, you don't need to do anything." |
+*
+* @param {Factor_Removed_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_removed_notice_expected = /** @type {((inputs?: Factor_Removed_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Removed_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_removed_notice_expected(inputs)
+	if (locale === "cs") return __cs.factor_removed_notice_expected(inputs)
+	return __en.factor_removed_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The authenticator app was removed from your Kronaut account" |
+*
+* @param {Factor_Removed_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_removed_notice_subject = /** @type {((inputs?: Factor_Removed_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Removed_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_removed_notice_subject(inputs)
+	if (locale === "cs") return __cs.factor_removed_notice_subject(inputs)
+	return __en.factor_removed_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, change your password right away and tell the person who runs this Kronaut." |
+*
+* @param {Factor_Removed_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_removed_notice_unexpected = /** @type {((inputs?: Factor_Removed_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Removed_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_removed_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.factor_removed_notice_unexpected(inputs)
+	return __en.factor_removed_notice_unexpected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The authenticator app of your Kronaut account was replaced. The old app and the old recovery codes no longer work, and your other sessions were signed out." |
+*
+* @param {Factor_Replaced_Notice_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replaced_notice_body = /** @type {((inputs?: Factor_Replaced_Notice_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replaced_Notice_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replaced_notice_body(inputs)
+	if (locale === "cs") return __cs.factor_replaced_notice_body(inputs)
+	return __en.factor_replaced_notice_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you did this, keep your new recovery codes in a safe place." |
+*
+* @param {Factor_Replaced_Notice_ExpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replaced_notice_expected = /** @type {((inputs?: Factor_Replaced_Notice_ExpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replaced_Notice_ExpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replaced_notice_expected(inputs)
+	if (locale === "cs") return __cs.factor_replaced_notice_expected(inputs)
+	return __en.factor_replaced_notice_expected(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The authenticator app on your Kronaut account was replaced" |
+*
+* @param {Factor_Replaced_Notice_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replaced_notice_subject = /** @type {((inputs?: Factor_Replaced_Notice_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replaced_Notice_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replaced_notice_subject(inputs)
+	if (locale === "cs") return __cs.factor_replaced_notice_subject(inputs)
+	return __en.factor_replaced_notice_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If it wasn't you, someone else controls your sign-in. Tell the person who runs this Kronaut right away." |
+*
+* @param {Factor_Replaced_Notice_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const factor_replaced_notice_unexpected = /** @type {((inputs?: Factor_Replaced_Notice_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Factor_Replaced_Notice_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.factor_replaced_notice_unexpected(inputs)
+	if (locale === "cs") return __cs.factor_replaced_notice_unexpected(inputs)
+	return __en.factor_replaced_notice_unexpected(inputs)
 });
 /**
 * | countPlural | output |
@@ -376,6 +701,81 @@ export const review_invite_subject = /** @type {((inputs: Review_Invite_SubjectI
 	if (locale === "sk") return __sk.review_invite_subject(inputs)
 	if (locale === "cs") return __cs.review_invite_subject(inputs)
 	return __en.review_invite_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You asked to add an authenticator app to your Kronaut account." |
+*
+* @param {Setup_Link_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const setup_link_body = /** @type {((inputs?: Setup_Link_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Setup_Link_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.setup_link_body(inputs)
+	if (locale === "cs") return __cs.setup_link_body(inputs)
+	return __en.setup_link_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The link works once, for 15 minutes." |
+*
+* @param {Setup_Link_ExpiryInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const setup_link_expiry = /** @type {((inputs?: Setup_Link_ExpiryInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Setup_Link_ExpiryInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.setup_link_expiry(inputs)
+	if (locale === "cs") return __cs.setup_link_expiry(inputs)
+	return __en.setup_link_expiry(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open this link and enter your password to go on: {url}" |
+*
+* @param {Setup_Link_OpenInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const setup_link_open = /** @type {((inputs: Setup_Link_OpenInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Setup_Link_OpenInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.setup_link_open(inputs)
+	if (locale === "cs") return __cs.setup_link_open(inputs)
+	return __en.setup_link_open(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Set up the second step of your Kronaut sign-in" |
+*
+* @param {Setup_Link_SubjectInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const setup_link_subject = /** @type {((inputs?: Setup_Link_SubjectInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Setup_Link_SubjectInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.setup_link_subject(inputs)
+	if (locale === "cs") return __cs.setup_link_subject(inputs)
+	return __en.setup_link_subject(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "If you didn't ask for this, someone is signed in to your account. Don't open the link. Change your password in your account settings." |
+*
+* @param {Setup_Link_UnexpectedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const setup_link_unexpected = /** @type {((inputs?: Setup_Link_UnexpectedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Setup_Link_UnexpectedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.setup_link_unexpected(inputs)
+	if (locale === "cs") return __cs.setup_link_unexpected(inputs)
+	return __en.setup_link_unexpected(inputs)
 });
 /**
 * | output |

@@ -97,7 +97,7 @@ export async function connectShortener(
   deps: SaveDeps,
   workspaceId: string,
   body: ShortenerConnect,
-): Promise<StoredShortener> {
+): Promise<() => Promise<StoredShortener>> {
   const config: ShortenerConfig = {
     provider: body.provider,
     baseUrl: shortenerBaseUrl(body.provider, body.baseUrl),
@@ -105,7 +105,7 @@ export async function connectShortener(
     key: shortenerKey(body.apiKey),
   };
   await checkKey(deps.http, config);
-  return await ctx.tenant(async (trx) => {
+  const write = async (trx: TenantDb) => {
     if ((await loadShortener(trx, workspaceId, true)) !== null) {
       throw new HttpError('conflict', 'The workspace already has a link shortener.');
     }
@@ -133,7 +133,8 @@ export async function connectShortener(
     const stored = await loadShortener(trx, workspaceId);
     if (stored === null) throw new Error('link shortener missing after insert');
     return stored;
-  });
+  };
+  return () => ctx.tenant(write);
 }
 
 function nextKey(
@@ -174,16 +175,16 @@ export async function updateShortener(
   deps: SaveDeps,
   workspaceId: string,
   body: ShortenerChange,
-): Promise<StoredShortener> {
+): Promise<() => Promise<StoredShortener>> {
   const before = await ctx.tenant((trx) => loadShortener(trx, workspaceId));
   if (before === null) throw NONE();
   const config = nextConfig(deps, workspaceId, before, body);
   await checkKey(deps.http, config);
-  return await ctx.tenant(async (trx) => {
+  const write = async (trx: TenantDb) => {
     const current = await loadShortener(trx, workspaceId, true);
     if (current === null) throw NONE();
     if (current.id !== before.id) throw CHANGED();
-    if (body.apiKey === undefined && current.base_url !== before.base_url) throw CHANGED();
+    if (current.updated_at.getTime() !== before.updated_at.getTime()) throw CHANGED();
     await trx
       .updateTable('link_shorteners')
       .set({
@@ -208,7 +209,8 @@ export async function updateShortener(
       },
     );
     return (await loadShortener(trx, workspaceId)) ?? current;
-  });
+  };
+  return () => ctx.tenant(write);
 }
 
 export async function removeShortener(ctx: Ctx, workspaceId: string): Promise<void> {

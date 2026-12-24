@@ -3,6 +3,7 @@ import { toast } from '@kronaut/ui';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m as settingsText } from '../../i18n/settings.ts';
 import { channelsKey } from '../../records/channels/queries.ts';
+import { groupsKey } from '../../records/groups/queries.ts';
 import { SAVED_TEXT_SAYS } from './error.ts';
 import { savedTextsKey } from './saved-texts.ts';
 
@@ -14,6 +15,7 @@ interface SavedTextBody {
 const touched = (workspaceId: string) => () => [
   savedTextsKey(workspaceId),
   channelsKey(workspaceId),
+  groupsKey(workspaceId),
 ];
 
 export function useCreateSavedText(workspaceId: string, onDone: () => void) {

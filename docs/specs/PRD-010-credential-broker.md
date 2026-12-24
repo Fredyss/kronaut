@@ -69,7 +69,7 @@ browser, agents ──> app ──socket──> broker ──> networks, shorten
 ```
 
 - **Process:** the same image, started with `--role=broker`. `--role=all` doesn't include it. One broker runs per instance.
-- **Code:** two new tiers above `actors` in `apps/server/src`, because folders of one tier can't import each other. `broker/` is the top one and holds the actions: `channels`, `publish`, `analytics`, `links`, `webhooks`, `meta`, `authenticator` and `upkeep`. `broker-steps/` lies right below it and holds what several of them need: `refresh`, `shorten` and `wipe`, which deletes a channel's credential and profile for `channel.drop_data` and `meta.apply`. `credential.refresh` and `app.*` belong to `broker/channels`. `start.ts` puts the actions together and answers `ping`. Opening and sealing stay in `infrastructure/credentials`. After slice 6 only the two broker tiers and `actors/cli` import that folder, only it and `actors/cli` import `@kronaut/credentials`, and only `start.ts` imports `broker/` (checked in `tools/lint`).
+- **Code:** two new tiers above `actors` in `apps/server/src`, because folders of one tier can't import each other. `broker/` is the top one and holds the actions: `channels`, `publish`, `analytics`, `links`, `webhooks`, `meta`, `authenticator` and `upkeep`. `broker-steps/` lies right below it and holds what several of them need: `refresh`, `shorten` and `wipe`, which deletes a channel's credential and profile for `channel.drop_data` and `meta.apply`. `credential.refresh` and `app.*` belong to `broker/channels`. `start-broker.ts` in the `src` root puts the actions together and answers `ping`; `main.ts` loads it only for `--role=broker`, so the broker never loads the app's modules. Opening and sealing stay in `infrastructure/credentials`. After slice 6 only the two broker tiers and `actors/cli` import that folder, only it and `actors/cli` import `@kronaut/credentials`, and only `start-broker.ts` imports `broker/` (checked in `tools/lint`).
 - **Interface:** the typed action list and the client live in the base folder `base/broker/`, and features import nothing else of the broker. A call names what is wanted by id and ends in one of four ways: the action's answer, `refused` with a reason, `not_started`, or `unknown`. Only `not_started` may be called again without a look at the tables below. The client has two adapters, the socket and the one in the same process for tests.
 - **Socket:** `/run/kronaut-broker/broker.sock` on a volume that only `app` and `broker` mount. One connection carries one action: one line of JSON in, one line out, at most 1 MiB each, both checked against the action's Zod schema. It is no HTTP server, so no route can appear on it.
 - **Unknown action or unknown field:** refused, nothing done.
@@ -420,7 +420,7 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 | The connection breaks before the request was written | the client answers "not started" |
 | It breaks afterwards | the client answers "unknown". For a post the app reads the send record; for the rest the tables above say what happens |
 
-`/readyz` doesn't depend on the broker: a red probe would take the whole app out of rotation. The container has its own health check with `ping`, but Compose only marks a failing container and doesn't restart it. So a watchdog thread in the broker sends `ping` over the socket every 15 seconds and ends the process after four misses in a row; `restart: unless-stopped` then starts it again. A send that was running stays `open` and is checked.
+`/readyz` doesn't depend on the broker: a red probe would take the whole app out of rotation. The container has its own health check with `ping`, but Compose only marks a failing container and doesn't restart it. So a watchdog thread in the broker sends `ping` every 15 seconds, over a second socket in the broker's own `/tmp` that the app can't reach and so can't fill, and ends the process after four misses in a row; `restart: unless-stopped` then starts it again. A send that was running stays `open` and is checked.
 
 ## Erasure
 
@@ -459,19 +459,19 @@ ADR-0009 stays: one lease per credential, one refresh, the new token saved befor
 ## Running it
 
 - **Container `broker`:** hardened like the others, networks `db` and a new `broker_egress`, no published port. Secrets: `broker_database_url` and `kek_*`, nothing else. It gets the public and media URLs as settings.
-- **Socket volume:** read-only in `app`, since connecting needs no write there; slice 1 proves that in a test. So the app can't replace the socket. The broker sets mode 0600, follows no link, and refuses to start if something other than a socket is in the way.
+- **Socket volume:** read-only in `app`, since connecting needs no write there; slice 1 proves that in a test. So the app can't replace the socket. The broker sets mode 0600, takes at most 64 connections, follows no link, and refuses to start if something other than a socket is in the way.
 - **Image:** contains `/run/kronaut-broker`, owned by the container user, so the shared volume starts with the right owner.
 - **`init-secrets.sh`** makes three files from one new password, also on an existing instance, where it keeps what is there: `postgres_broker_password` for the Postgres container's user, `broker_login_password` and `broker_database_url` for Kronaut's user. The script gives `postgres_*` files to Postgres alone, so `migrate` couldn't read that one.
 - **The login:** a fresh database gets it from `postgres-init`. On an existing one that script doesn't run again, so `migrate`, which has the owner login, creates the login or sets its password from `broker_login_password`. Only `migrate` mounts that file.
 - **Stopping:** the grace period is the app's 35 seconds. At start the broker removes a socket that a crash left behind, and only a socket, since the volume outlives the container.
 - **Order:** `app` starts after `broker` is healthy, and `broker` after `migrate`.
-- **Development and tests:** `pnpm dev` starts both. The test instance runs the broker in the same process behind the same client and schemas, but under its own database role, so a missing grant fails a test.
+- **Development and tests:** The e2e and verify instance (`apps/server/e2e/instance.ts`) starts both. The test instance runs the broker in the same process behind the same client and schemas, but under its own database role, so a missing grant fails a test.
 - **Several KEKs** work as today; rotation keeps ADR-0021's rules. The `cli` container keeps its KEK for operator commands and backup import.
 
 ### Memory
 
 - Before slice 1 and after slice 6, on the same machine: start the stack, connect one channel, leave it alone for 10 minutes, then read `docker stats --no-stream` five times a minute apart. The result is the sum of the medians.
-- Both numbers go into the PR, with the machine and image named. The `< 250 MB` in the [architecture README](../architecture/README.md), the "about 350 MB" in the [self-hosting guide](../guides/self-hosting.md) and the container count (5 → 6) are set to what was measured, rounded up to the next 10 MB. The two documents must then say the same.
+- Both numbers go into the PR, with the machine and image named. The `< 250 MB` in the [architecture README](../architecture/README.md), the "about 400 MB" in the [self-hosting guide](../guides/self-hosting.md) and the container count (5 → 6) are set to what was measured, rounded up to the next 10 MB. The two documents must then say the same.
 - `mem_limit` of the broker starts at the app's 1 GB, because uploads read whole videos. Slice 4 measures the largest allowed video on a network that takes uploads, and sets both limits from it. The broker caps the media bytes it holds in memory over all runs; a run that finds no room waits before it starts a `public` step, and at its deadline ends as `retry_wait`. The limit is measured at that cap, so parallel videos can't get the broker killed in the middle of other sends.
 - An action without a network call should add at most 10 ms at the 95th percentile. Slice 1 measures it with `ping`, slice 4 with a refused `publish.run`.
 
@@ -546,7 +546,7 @@ An interactive session builds each slice as its own PR into `main` in this order
 ## Rollout
 
 - **Each slice** updates the chapters it changes, among them [Security](../architecture/06-security.md), [Data model](../architecture/04-data-model.md), [Publishing pipeline](../architecture/05-publishing-pipeline.md), [Provider contract](../architecture/03-provider-contract.md), [Operations](../architecture/11-operations.md), [Code structure](../architecture/13-code-structure.md), [Scheduling flow](../architecture/14-scheduling-flow.md), [Repo layout](../architecture/02-repo-layout.md) and [Self-hosting](../guides/self-hosting.md).
-- **Upgrading to slice 1:** run `init-secrets.sh` again, then the usual upgrade. Without the new secrets, compose stops with a message that names the script.
+- **Upgrading to slice 1:** run `init-secrets.sh` again, then the usual upgrade. Without the new secrets, compose stops and names the missing file; the guide's troubleshooting says to run the script.
 - **Upgrading to slices 4, 5 and 6:** stop the app first with `docker compose stop app`, then upgrade as usual. The guide says why: nothing may be sending while the records are copied. Posts due in those minutes go out afterwards, within the late limit.
 - **Skipping releases** is fine: the migrations run in order with the app stopped.
 - **Going back:** before slice 4, by starting the older image. From slice 4 on, only by restoring the backup from before the upgrade: an older image doesn't know the send records, the moved authenticator secrets or the smaller rights. The guide says so before the upgrade.

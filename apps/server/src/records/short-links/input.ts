@@ -7,6 +7,7 @@ export const API_KEY_MAX = 1024;
 
 const API_SUFFIX = /\/api\/v2$/i;
 const TRAILING_SLASHES = /\/+$/;
+const TRAILING_DOTS = /\.+$/;
 const DOMAIN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 const HEADER_SAFE = /^[\x21-\x7e]+$/;
 const UNSAFE_HOSTS: ReadonlySet<string> = new Set(['kutt.it']);
@@ -31,6 +32,8 @@ function kuttBaseUrl(value: string | undefined): string {
   if (url === null || !plain) {
     throw baseUrlInvalid('The base URL must be an https link without credentials or query.');
   }
+  url.hostname = url.hostname.replace(TRAILING_DOTS, '');
+  if (url.hostname.endsWith('.')) throw baseUrlInvalid('The base URL has no valid host.');
   if (UNSAFE_HOSTS.has(url.hostname)) {
     throw baseUrlInvalid('kutt.it is not run by Kutt; use https://kutt.to or your own instance.');
   }

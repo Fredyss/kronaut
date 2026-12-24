@@ -2,7 +2,11 @@ import { defineRoute } from '@kronaut/contract';
 import { type BotIdentity, byKind, isChatRuntime, isProviderFailure } from '@kronaut/core';
 import * as z from 'zod';
 import { HttpError } from '../../../base/http/errors.ts';
-import { type BoundRoute, bindRoute, type RequestContext } from '../../../base/http/request.ts';
+import {
+  type BoundRoute,
+  bindPreparedRoute,
+  type RequestContext,
+} from '../../../base/http/request.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
 import { type ChannelRouteDeps, providerContext } from '../deps.ts';
 import { saveBotToken } from './bot-token.ts';
@@ -68,7 +72,7 @@ async function identify(
 
 export function botTokenRoutes(deps: ChannelRouteDeps): BoundRoute[] {
   return [
-    bindRoute(botTokenRoute, async ({ params, body }, ctx) => {
+    bindPreparedRoute(botTokenRoute, async ({ params, body }, ctx) => {
       const actor = actorOf(deps, ctx, params.workspaceId);
       const entry = supportedEntry(deps.providers, {
         provider: params.provider,
@@ -76,12 +80,14 @@ export function botTokenRoutes(deps: ChannelRouteDeps): BoundRoute[] {
         shape: 'bot_token',
       });
       const bot = await identify(deps, ctx, { entry, token: body.botToken });
-      const row = await saveBotToken(actor, {
-        provider: entry.manifest.id,
-        bot,
-        token: body.botToken,
-      });
-      return { body: itemOf(row) };
+      return async () => {
+        const row = await saveBotToken(actor, {
+          provider: entry.manifest.id,
+          bot,
+          token: body.botToken,
+        });
+        return { body: itemOf(row) };
+      };
     }),
   ];
 }

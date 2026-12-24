@@ -37,7 +37,7 @@ The tier check reads production value imports: a feature folder imports only low
 
 - **`app.tsx`** builds the route tree: paths, `validateSearch`, `beforeLoad`, and which route file each route loads, lazily unless the page is in the shell. It also creates the query client and the router. The settings pages are defined in **`settings-routes.tsx`**, which `app.tsx` mounts under its app route.
 - **`routes/`** holds one file per page, which re-exports that page from its feature, including `not-found.tsx` (from `shell/`), plus `locale-root.tsx`, the locale gate around the router. The pages that `settings-routes.tsx` loads have theirs in `routes/settings/`, so neither folder passes the 25-file limit; a file keeps its name there, and so does its chunk.
-- **`i18n/`** holds the message catalogs of the route groups (`compose`, `calendar`, `media`, `inbox`, `settings`, `integrations`, `system`, `analytics`, `review`). A file imports a group only if every route that loads it belongs to that group (checked by `i18n/route-catalogs.test.ts`).
+- **`i18n/`** holds the message catalogs of the route groups (`ROUTE_GROUPS` in [`packages/i18n/i18n.config.ts`](../../packages/i18n/i18n.config.ts)). A file imports a group only if every route that loads it belongs to that group (checked by `i18n/route-catalogs.test.ts`).
 - **`main.tsx`** applies the theme and renders the app. The `src` root holds only these three files, `styles.css`, `routes/`, `i18n/`, `base/` and the tier folders (checked).
 
 Each file in `routes/` and `i18n/` is a node of its own in the folder check, so `app.tsx` and `settings-routes.tsx` loading every page is no loop, but a feature importing a route file that imports the feature is.
@@ -73,7 +73,7 @@ A page reads its own search and params with `getRouteApi`, as before.
 - **A new page:** a `<name>-page.tsx` in the feature it's about, a route file that re-exports it (in `routes/settings/` for a settings page), the route in `app.tsx` (a settings page in `settings-routes.tsx`), and a budget in `.size-limit.js`.
 - **A page that puts features from different tiers on one screen:** a `<name>-page` folder in `pages/`, tier 1, like `post-page` and `channels-page`.
 - **A settings page:** in the feature it configures (`content/tags/settings-page.tsx`, `views/approvals/settings-page.tsx`). Account-wide pages stay in `settings`.
-- **A rule or query that several features read about posts:** `posts`. Only `destinations.ts`, `queries.ts` and `summary.ts` there join the shell's `data` chunk ([`vite.config.ts`](../../apps/web/vite.config.ts)), so a new file stays lazy unless you add it.
+- **A rule or query that several features read about posts:** `posts`. Only `destinations.ts`, `permissions.ts`, `queries.ts`, `refusal.ts`, `reschedule.ts` and `summary.ts` there join the shell's `data` chunk ([`vite.config.ts`](../../apps/web/vite.config.ts)), so a new file stays lazy unless you add it.
 - **A browser or locale read, or a date format:** `locale`.
 - **Something a lower folder needs from a higher one:** move that piece down to the folder that owns its concept, the way the moves in the [history](#history) note did. Don't add an import upward.
 

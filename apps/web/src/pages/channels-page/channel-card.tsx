@@ -8,6 +8,7 @@ import { ChannelAvatar } from '../../base/providers/icon.tsx';
 import { providerUi } from '../../base/providers/ui.ts';
 import { ChannelSignature } from '../../content/saved-texts/channel-signature.tsx';
 import { ChannelShortenLinks } from '../../content/short-links/channel-switch.tsx';
+import { m as channelsText } from '../../i18n/channels.ts';
 import { brandsQuery, groupByBrand } from '../../records/brands/queries.ts';
 import { DisconnectConfirm } from '../../records/channels/disconnect.tsx';
 import type { Channel } from '../../records/channels/queries.ts';
@@ -66,17 +67,17 @@ function CardActions({ channel, onReconnect, onDisconnect, pending, ...rest }: A
       </span>
       {onReconnect === null ? null : (
         <Button size="sm" variant="outline" disabled={pending} onClick={onReconnect}>
-          {m.channels_reconnect()}
+          {channelsText.channels_reconnect()}
         </Button>
       )}
       {queueWorkspace === null || panel !== null ? null : (
         <Button size="sm" variant="ghost" onClick={() => setPanel('queue')}>
-          {m.channels_queue()}
+          {channelsText.channels_queue()}
         </Button>
       )}
       {onDisconnect === null || panel !== null ? null : (
         <Button size="sm" variant="ghost" onClick={() => setPanel('confirm')}>
-          {m.channels_disconnect()}
+          {channelsText.channels_disconnect()}
         </Button>
       )}
       {channel.provider === 'youtube' ? (
@@ -86,7 +87,7 @@ function CardActions({ channel, onReconnect, onDisconnect, pending, ...rest }: A
           rel="noreferrer"
           className={buttonVariants({ size: 'sm', variant: 'ghost' })}
         >
-          {m.channels_google_access()}
+          {channelsText.channels_google_access()}
         </a>
       ) : null}
     </div>
@@ -122,7 +123,7 @@ function ChannelCard(props: CardProps & { readonly workspaceId: string }) {
               rel="noopener noreferrer"
               className="underline underline-offset-4"
             >
-              {m.channels_open_profile()}
+              {channelsText.channels_open_profile()}
             </a>
           )}
           {expires === null ? null : (

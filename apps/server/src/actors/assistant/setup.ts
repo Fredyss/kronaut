@@ -1,6 +1,6 @@
 import { createHttpClient } from '@kronaut/egress';
 import type { Logger } from 'pino';
-import type { AssistantConfig } from '../../base/config/config.ts';
+import type { AssistantConfig } from '../../base/config/assistant-config.ts';
 import { AI_EGRESS, createAnthropicModel } from './model/anthropic.ts';
 import type { Model } from './model/model.ts';
 

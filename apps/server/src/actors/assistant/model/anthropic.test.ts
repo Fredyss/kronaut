@@ -1,6 +1,6 @@
 import { EgressError, type HttpClient } from '@kronaut/egress';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AI_MODELS } from '../../../base/config/config.ts';
+import { AI_MODELS } from '../../../base/config/assistant-config.ts';
 import { AI_EGRESS, createAnthropicModel } from './anthropic.ts';
 import type { Prompt } from './model.ts';
 

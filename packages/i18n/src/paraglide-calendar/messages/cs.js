@@ -110,6 +110,8 @@
 /** @typedef {{}} Calendar_Share_Copy_FailedInputs */
 /** @typedef {{}} Calendar_Share_DecideInputs */
 /** @typedef {{}} Calendar_Share_Decide_HintInputs */
+/** @typedef {{}} Calendar_Share_Decide_OffInputs */
+/** @typedef {{}} Calendar_Share_Decide_SomeInputs */
 /** @typedef {{}} Calendar_Share_DoneInputs */
 /** @typedef {{}} Calendar_Share_EmailInputs */
 /** @typedef {{}} Calendar_Share_Email_HintInputs */
@@ -650,7 +652,15 @@ export const calendar_share_decide = /** @type {(inputs: Calendar_Share_DecideIn
 };
 
 export const calendar_share_decide_hint = /** @type {(inputs: Calendar_Share_Decide_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Vyžaduje vaše právo tyto příspěvky schvalovat. Potvrdí to kódem, který mu pošleme e-mailem, a jeho schválení se počítá jako vaše.`)
+	return /** @type {LocalizedString} */ (`Vyžaduje vaše právo tyto příspěvky schvalovat. Potvrdí to kódem, který mu pošleme e-mailem, a jeho schválení se počítá jako vaše. U příspěvků, které jste ke schválení poslali vy nebo vaše API klíče, se počítá, jen pokud autor žádosti může schválit vlastní příspěvek.`)
+};
+
+export const calendar_share_decide_off = /** @type {(inputs: Calendar_Share_Decide_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pravidla schvalování nedovolují rozhodovat přes odkaz k posouzení, takže nebude moct schvalovat ani zamítat. Vlastník nebo správce to zapne v Nastavení, část Schvalování. Příspěvky, které už čekají na schválení, pak potřebují novou žádost.`)
+};
+
+export const calendar_share_decide_some = /** @type {(inputs: Calendar_Share_Decide_SomeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Některá pravidla schvalování v tomto pracovním prostoru nedovolují rozhodovat přes odkaz k posouzení. Příspěvky, na které se vztahují, nebude moct schválit ani zamítnout.`)
 };
 
 export const calendar_share_done = /** @type {(inputs: Calendar_Share_DoneInputs) => LocalizedString} */ () => {

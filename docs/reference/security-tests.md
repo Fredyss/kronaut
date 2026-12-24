@@ -6,17 +6,17 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `TEN-01 idor_generated` (every id-param route/tool, B→A gets 404)
   - `TEN-02 cross_ref_db_reject` (composite FKs on groups, destinations, locations)
   - `TEN-03 worker_export_isolation`
-  - `TEN-04 global_table_default_deny` (exact grant matrix for `kronaut_app` and `kronaut_operator`; own-row and own-organization RLS; neither can create temporary tables)
-  - `TEN-05 definer_allowlist` (exact `SECURITY DEFINER` list, pinned `search_path`, no `PUBLIC` execute)
+  - `TEN-04 global_table_default_deny` (exact grant matrix for `kronaut_app`, `kronaut_operator` and `kronaut_broker`; own-row and own-organization RLS; none of them can create temporary tables)
+  - `TEN-05 definer_allowlist` (exact `SECURITY DEFINER` list, pinned `search_path`, no `PUBLIC` execute, none for `kronaut_broker`)
   - `TEN-06 sweeps_cross_workspace_bounded` (ids only, cap 1000, deterministic order, paused → empty)
-  - `TEN-07 operator_only_instance_release` (the app can fence; only the operator can release or mark restored)
+  - `TEN-07 operator_only_instance_release` (the app can fence; only the operator can release, mark restored, and list or clear second factors)
 - **Authentication and contract:**
   - `AUTH-01 route_enumeration_401`
   - `AUTH-02 contract_completeness` (auth, action, resource and response schema declared; unknown keys stripped)
   - `AUTH-03 session_lifecycle`
   - `AUTH-04 token_purpose_and_origin`
   - `AUTH-05 password_notices` (a change or a reset that replaces a password mails its owner once, in their language, without a link, address or token; a first password and a refused change mail nobody; a pause delays the mail; an expired, refused or given-up one leaves a warning with the user id only)
-  - `AUTH-06 second_factor` (a right password alone opens no session; every row of the outcome tables for a code at sign-in and in an open session; a challenge ends after 5 minutes and with every password or factor change; a sign-in beside such a change opens no session on the old state; a session opened with a recovery code can't approve until it is confirmed)
+  - `AUTH-06 second_factor` (a right password alone opens no session; every row of the outcome tables for a code at sign-in and in an open session; a challenge ends after 5 minutes and with every password or factor change; a sign-in beside such a change opens no session on the old state; a session opened with a recovery code can't approve until it is confirmed; a password alone never leads to a first factor; a setup link works once, for 15 minutes, and dies with every password or factor change; every row of the outcome table for confirming a setup; each change ends the other sessions and sends one mail; whoever must have a factor can't remove it; the operator's clear ends one person's factor and sessions, and refuses while someone guesses codes; every restore ends every member session)
 - **Authorization:**
   - `AUTHZ-01 scope_matrix_snapshot`
   - `AUTHZ-02 non_grantable_scopes` (API and DB CHECK; no API key manages API keys)

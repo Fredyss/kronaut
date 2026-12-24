@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
 import pg from 'pg';
 import { type Actor, actorSetting, isUuid } from './actor.ts';
@@ -9,6 +10,7 @@ export type TenantDb = Transaction<DB>;
 export interface DatabaseOptions {
   connectionString: string;
   maxConnections?: number;
+  connectionWaitMs?: number;
   applicationName?: string;
   onPoolError?: (err: Error) => void;
 }
@@ -19,6 +21,19 @@ export interface Database {
   sweeps: Sweeps;
   destroy(): Promise<void>;
 }
+
+const transactionScope = new AsyncLocalStorage<true>();
+
+export function inTransaction(): boolean {
+  return transactionScope.getStore() === true;
+}
+
+const CONNECTION_WAIT_MS = 30_000;
+// pg-pool gives these two errors no code: one for a full pool, one for a connection that never opens.
+const WAIT_EXPIRED: ReadonlySet<string> = new Set([
+  'timeout exceeded when trying to connect',
+  'Connection terminated due to connection timeout',
+]);
 
 const TIMESTAMP_OID = 1114;
 const DATE_OID = 1082;
@@ -34,10 +49,15 @@ const typeParsers = {
   },
 } as pg.CustomTypesConfig;
 
+export function connectionWaitExpired(err: unknown): boolean {
+  return err instanceof Error && WAIT_EXPIRED.has(err.message);
+}
+
 export function createDatabase(options: DatabaseOptions): Database {
   const config: pg.PoolConfig = {
     connectionString: options.connectionString,
     types: typeParsers,
+    connectionTimeoutMillis: options.connectionWaitMs ?? CONNECTION_WAIT_MS,
   };
   if (options.maxConnections !== undefined) config.max = options.maxConnections;
   if (options.applicationName !== undefined) config.application_name = options.applicationName;
@@ -57,14 +77,14 @@ export function createDatabase(options: DatabaseOptions): Database {
           select set_config('app.workspace_id', ${workspaceValue}, true),
                  set_config('app.actor', ${actorValue}, true)
         `.execute(trx);
-        return await fn(trx);
+        return await transactionScope.run(true, () => fn(trx));
       });
     },
     async withActor(actor, fn) {
       const actorValue = actorSetting(actor);
       return await db.transaction().execute(async (trx) => {
         await sql`select set_config('app.actor', ${actorValue}, true)`.execute(trx);
-        return await fn(trx);
+        return await transactionScope.run(true, () => fn(trx));
       });
     },
     sweeps: createSweeps(db),

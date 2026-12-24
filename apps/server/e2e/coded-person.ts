@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { type Keyring, keyringFromEnv } from '@kronaut/credentials';
 import { createDatabase, type Database } from '@kronaut/db';
 import { createOwner, type UserCommandDeps } from '../src/actors/cli/users.ts';
-import type { Env } from '../src/base/config/config.ts';
+import type { Env } from '../src/base/config/env.ts';
 import { hashPassword } from '../src/identity/auth/password.ts';
 import { addTestFactor } from '../src/identity/auth/second-factor/testing.ts';
 import { CODED_PERSON, TIME_ZONE } from './env.ts';

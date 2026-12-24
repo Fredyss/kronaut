@@ -6,7 +6,9 @@ import { type ReviewMedia, refreshPosts } from './reviewer-queries.ts';
 function Shown({ media }: { readonly media: ReviewMedia }) {
   const alt = media.altText ?? '';
   if (media.kind === 'image') {
-    if (media.previewUrl === null) return null;
+    if (media.previewUrl === null) {
+      return <p className="text-muted-foreground text-sm">{m.review_image_unavailable()}</p>;
+    }
     return (
       <img
         src={media.previewUrl}
@@ -92,6 +94,11 @@ export function MediaList({ media }: { readonly media: readonly ReviewMedia[] })
       {media.map((item, index) => (
         <li key={`${item.id}-${index}`}>
           <Shown media={item} />
+          {item.altText === null || item.altText === '' ? null : (
+            <p className="mt-1 text-muted-foreground text-xs">
+              {m.review_alt_text({ text: item.altText })}
+            </p>
+          )}
         </li>
       ))}
     </ul>

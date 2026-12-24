@@ -14,6 +14,11 @@
 /** @typedef {{ month: NonNullable<unknown>, spent: NonNullable<unknown> }} System_Assistant_Spent_No_CapInputs */
 /** @typedef {{ month: NonNullable<unknown>, spent: NonNullable<unknown>, cap: NonNullable<unknown> }} System_Assistant_Spent_Of_CapInputs */
 /** @typedef {{}} System_Assistant_TitleInputs */
+/** @typedef {{}} System_Broker_AboutInputs */
+/** @typedef {{ command: NonNullable<unknown> }} System_Broker_FixInputs */
+/** @typedef {{}} System_Broker_Not_AnsweringInputs */
+/** @typedef {{}} System_Broker_TitleInputs */
+/** @typedef {{}} System_Broker_UnreachableInputs */
 /** @typedef {{ duration: NonNullable<unknown> }} System_Cron_DurationInputs */
 /** @typedef {{}} System_Cron_FailedInputs */
 /** @typedef {{ when: NonNullable<unknown> }} System_Cron_Last_RunInputs */
@@ -186,6 +191,26 @@ export const system_assistant_spent_of_cap = /** @type {(inputs: System_Assistan
 
 export const system_assistant_title = /** @type {(inputs: System_Assistant_TitleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Built-in assistant`)
+};
+
+export const system_broker_about = /** @type {(inputs: System_Broker_AboutInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The separate part of Kronaut that will handle stored passwords and keys.`)
+};
+
+export const system_broker_fix = /** @type {(inputs: System_Broker_FixInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Kronaut can't reach the broker. Check on the server that its container is running and read its log: ${i?.command}`)
+};
+
+export const system_broker_not_answering = /** @type {(inputs: System_Broker_Not_AnsweringInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not answering`)
+};
+
+export const system_broker_title = /** @type {(inputs: System_Broker_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Broker`)
+};
+
+export const system_broker_unreachable = /** @type {(inputs: System_Broker_UnreachableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not reachable`)
 };
 
 export const system_cron_duration = /** @type {(inputs: System_Cron_DurationInputs) => LocalizedString} */ (i) => {
@@ -461,7 +486,7 @@ export const system_guide_tiktok_step_7 = /** @type {(inputs: System_Guide_Tikto
 };
 
 export const system_guide_tiktok_step_8 = /** @type {(inputs: System_Guide_Tiktok_Step_8Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private. Once the app passes the audit, run kronaut provider-app review tiktok approved on the server so Kronaut offers every privacy level.`)
+	return /** @type {LocalizedString} */ (`To make posts public, the app must pass TikTok's Direct Post audit after review. Until then, posts are visible only to their creator and every posting account must be private. Once the app passes the audit, run docker compose run --rm cli kronaut provider-app review tiktok approved on the server so Kronaut offers every privacy level.`)
 };
 
 export const system_guide_x_com_step_1 = /** @type {(inputs: System_Guide_X_Com_Step_1Inputs) => LocalizedString} */ () => {

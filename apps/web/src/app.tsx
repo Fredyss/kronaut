@@ -19,11 +19,10 @@ import { composeSearch, postSearch } from './composer/compose/search.ts';
 import { consentSearch, parseSearch, stringifySearch } from './lists/api-keys/consent/search.ts';
 import { inboxSearch } from './lists/inbox/search.ts';
 import { analyticsSearch } from './pages/analytics-page/search.ts';
-import { ChannelsPage, type ChannelsSearch } from './routes/channels.tsx';
+import type { ChannelsSearch } from './routes/channels.tsx';
 import { LocaleRoot } from './routes/locale-root.tsx';
 import { LoginPage, type LoginSearch } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
-import { ResetPasswordPage } from './routes/reset-password.tsx';
 import { AppShell } from './routes/shell.tsx';
 import { settingsRoutes } from './settings-routes.tsx';
 import { calendarSearch } from './views/calendar/search.ts';
@@ -62,7 +61,16 @@ const loginRoute = createRoute({
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password',
-  component: ResetPasswordPage,
+  component: lazyRouteComponent(() => import('./routes/reset-password.tsx'), 'ResetPasswordPage'),
+});
+
+const setupLinkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/setup-link',
+  component: lazyRouteComponent(
+    () => import('./routes/settings/settings-setup-link.tsx'),
+    'SetupLinkPage',
+  ),
 });
 
 const reviewRoute = createRoute({
@@ -112,6 +120,15 @@ const agentConsentRoute = createRoute({
   ),
 });
 
+const secondFactorRoute = createRoute({
+  getParentRoute: () => signedInRoute,
+  path: '/second-factor',
+  component: lazyRouteComponent(
+    () => import('./routes/settings/settings-second-factor.tsx'),
+    'SecondFactorPage',
+  ),
+});
+
 export type AppRoute = typeof appRoute;
 
 const homeRoute = createRoute({
@@ -141,7 +158,7 @@ const channelsRoute = createRoute({
       ...(pick === undefined ? {} : { pick }),
     };
   },
-  component: ChannelsPage,
+  component: lazyRouteComponent(() => import('./routes/channels.tsx'), 'ChannelsPage'),
 });
 
 const composeRoute = createRoute({
@@ -181,8 +198,9 @@ const postRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   loginRoute,
   resetPasswordRoute,
+  setupLinkRoute,
   reviewRoute,
-  signedInRoute.addChildren([agentConsentRoute]),
+  signedInRoute.addChildren([agentConsentRoute, secondFactorRoute]),
   appRoute.addChildren([
     homeRoute,
     channelsRoute,

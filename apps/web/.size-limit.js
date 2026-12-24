@@ -23,6 +23,7 @@ const ROUTE_CATALOGS = [
   ['analytics', '8 KB'],
   ['review', '8 KB'],
   ['post', '8 KB'],
+  ['channels', '8 KB'],
 ].flatMap(([group, limit]) =>
   ['en', 'sk', 'cs'].map((locale) => [
     `${group}-${locale} messages JS`,
@@ -37,10 +38,16 @@ const LAZY = {
   'composer route JS': [['compose', 'compose-page'], '40 KB'],
   'post status route JS': ['post', '40 KB'],
   'calendar route JS': ['calendar', '40 KB'],
+  'channels route JS': [['channels', 'connect-option'], '40 KB'],
   'inbox route JS': ['inbox', '40 KB'],
   'media library route JS': ['media', '40 KB'],
   'settings layout JS': ['settings-layout', '40 KB'],
   'account settings route JS': ['settings-account', '40 KB'],
+  'second factor route JS': [
+    ['settings-second-factor', 'settings-setup-link', 'recovery-codes', 'second-factor-bar'],
+    '15 KB',
+  ],
+  'reset password route JS': [['reset-password', 'link-token'], '3 KB'],
   'approval settings route JS': ['settings-approvals', '40 KB'],
   'notification settings route JS': ['settings-notifications', '40 KB'],
   'tag settings route JS': ['settings-tags', '40 KB'],

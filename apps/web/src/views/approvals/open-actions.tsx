@@ -142,7 +142,7 @@ export function DecideActions(props: DecideActionsProps) {
       {dialog === null ? null : (
         <PasswordDialog
           pending={dialog.pending}
-          failed={dialog.failed}
+          error={dialog.error}
           onConfirm={dialog.confirm}
           onClose={dialog.close}
         />

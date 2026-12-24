@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
-import { cleanup } from '@testing-library/react';
+import { createApiClient } from '@kronaut/sdk';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, expect, it } from 'vitest';
+import { ApiClientContext } from '../../base/api/client.ts';
 import { keysAcrossLostAnswer, writeContract } from '../../base/api/testing.tsx';
+import { groupsKey } from '../../records/groups/queries.ts';
 import { useCreateSavedText, useSavedTextWrites } from './writes.ts';
 
 afterEach(cleanup);
@@ -24,4 +29,21 @@ writeContract(() => useSavedTextWrites('ws_1', 'st_1', () => undefined).update.m
 writeContract(() => useSavedTextWrites('ws_1', 'st_1', () => undefined).remove.mutateAsync, {
   kind: 'delete',
   input: undefined,
+});
+
+it('refreshes the groups after a delete, since one may start with the text', async () => {
+  const queries = new QueryClient();
+  queries.setQueryData(groupsKey('ws_1'), []);
+  const fetch = async () => new Response(null, { status: 204 });
+  const client = createApiClient({ baseUrl: 'http://kronaut.test', fetch });
+  const wrapper = ({ children }: { readonly children: ReactNode }) => (
+    <QueryClientProvider client={queries}>
+      <ApiClientContext.Provider value={client}>{children}</ApiClientContext.Provider>
+    </QueryClientProvider>
+  );
+  const { result } = renderHook(() => useSavedTextWrites('ws_1', 'st_1', () => undefined), {
+    wrapper,
+  });
+  await result.current.remove.mutateAsync();
+  expect(queries.getQueryState(groupsKey('ws_1'))?.isInvalidated).toBe(true);
 });

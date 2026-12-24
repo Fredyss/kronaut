@@ -79,6 +79,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Queue_FailedInputs */
 /** @typedef {{}} Queue_TitleInputs */
 /** @typedef {{}} Queue_TruncatedInputs */
+/** @typedef {{ count: NonNullable<unknown>, value: NonNullable<unknown> }} Short_Link_ClicksInputs */
+/** @typedef {{}} Short_Link_Clicks_UnreadInputs */
 /** @typedef {{}} Video_PauseInputs */
 /** @typedef {{}} Video_PlayInputs */
 /** @typedef {{}} Video_PositionInputs */
@@ -1258,6 +1260,37 @@ export const queue_truncated = /** @type {((inputs?: Queue_TruncatedInputs, opti
 	if (locale === "sk") return __sk.queue_truncated(inputs)
 	if (locale === "cs") return __cs.queue_truncated(inputs)
 	return __en.queue_truncated(inputs)
+});
+/**
+* | countPlural | output |
+* | --- | --- |
+* | "one" | "{value} click" |
+* | * | "{value} clicks" |
+*
+* @param {Short_Link_ClicksInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const short_link_clicks = /** @type {((inputs: Short_Link_ClicksInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Short_Link_ClicksInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.short_link_clicks(inputs)
+	if (locale === "cs") return __cs.short_link_clicks(inputs)
+	return __en.short_link_clicks(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Clicks not counted yet" |
+*
+* @param {Short_Link_Clicks_UnreadInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const short_link_clicks_unread = /** @type {((inputs?: Short_Link_Clicks_UnreadInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Short_Link_Clicks_UnreadInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.short_link_clicks_unread(inputs)
+	if (locale === "cs") return __cs.short_link_clicks_unread(inputs)
+	return __en.short_link_clicks_unread(inputs)
 });
 /**
 * | output |

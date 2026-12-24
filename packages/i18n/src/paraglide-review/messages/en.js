@@ -1,5 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
-/** @typedef {{ note: NonNullable<unknown> }} Review_Approval_NoteInputs */
+/** @typedef {{ text: NonNullable<unknown> }} Review_Alt_TextInputs */
 /** @typedef {{}} Review_Approval_TitleInputs */
 /** @typedef {{}} Review_ApproveInputs */
 /** @typedef {{}} Review_Closed_BodyInputs */
@@ -26,6 +26,7 @@
 /** @typedef {{}} Review_Comments_FailedInputs */
 /** @typedef {{}} Review_Comments_MoreInputs */
 /** @typedef {{}} Review_Comments_TitleInputs */
+/** @typedef {{}} Review_Creator_RequestedInputs */
 /** @typedef {{}} Review_Creator_VotedInputs */
 /** @typedef {{}} Review_Decide_ClosedInputs */
 /** @typedef {{}} Review_Decide_Code_ExpiredInputs */
@@ -40,14 +41,20 @@
 /** @typedef {{}} Review_EmptyInputs */
 /** @typedef {{}} Review_First_CommentInputs */
 /** @typedef {{ name: NonNullable<unknown>, date: NonNullable<unknown> }} Review_GreetingInputs */
+/** @typedef {{}} Review_Image_UnavailableInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Review_IntroInputs */
 /** @typedef {{}} Review_LanguageInputs */
 /** @typedef {{}} Review_Load_FailedInputs */
 /** @typedef {{}} Review_LockedInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Review_May_MoveInputs */
 /** @typedef {{}} Review_Needs_ConsentInputs */
 /** @typedef {{}} Review_No_TextInputs */
+/** @typedef {{}} Review_No_Time_BoundInputs */
+/** @typedef {{}} Review_Note_TitleInputs */
 /** @typedef {{}} Review_Open_FailedInputs */
 /** @typedef {{}} Review_OpeningInputs */
+/** @typedef {{}} Review_Outside_ApprovalInputs */
+/** @typedef {{}} Review_Policy_OffInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Review_Post_CountInputs */
 /** @typedef {{}} Review_RejectInputs */
 /** @typedef {{}} Review_ReplyInputs */
@@ -58,6 +65,7 @@
 /** @typedef {{}} Review_Sending_CodeInputs */
 /** @typedef {{}} Review_TitleInputs */
 /** @typedef {{}} Review_UnscheduledInputs */
+/** @typedef {{}} Review_Unseen_SettingsInputs */
 /** @typedef {{ time: NonNullable<unknown> }} Review_Verified_UntilInputs */
 /** @typedef {{}} Review_VerifyInputs */
 /** @typedef {{}} Review_Verify_BodyInputs */
@@ -69,8 +77,8 @@
 import * as __paraglideRegistry from "../registry.js"
 
 
-export const review_approval_note = /** @type {(inputs: Review_Approval_NoteInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Note from the requester: ${i?.note}`)
+export const review_alt_text = /** @type {(inputs: Review_Alt_TextInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Text for people who can't see it: ${i?.text}`)
 };
 
 export const review_approval_title = /** @type {(inputs: Review_Approval_TitleInputs) => LocalizedString} */ () => {
@@ -177,6 +185,10 @@ export const review_comments_title = /** @type {(inputs: Review_Comments_TitleIn
 	return /** @type {LocalizedString} */ (`Comments`)
 };
 
+export const review_creator_requested = /** @type {(inputs: Review_Creator_RequestedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your approval wouldn't count here: the person who sent you this link, or their agent, asked for the approval. Someone else on the team has to approve. You can still ask for changes or reject.`)
+};
+
 export const review_creator_voted = /** @type {(inputs: Review_Creator_VotedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your approval won't add a vote: the person who sent you this link has already approved this post.`)
 };
@@ -233,6 +245,10 @@ export const review_greeting = /** @type {(inputs: Review_GreetingInputs) => Loc
 	return /** @type {LocalizedString} */ (`Hello ${i?.name}, these posts are shared with you until ${i?.date}.`)
 };
 
+export const review_image_unavailable = /** @type {(inputs: Review_Image_UnavailableInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This image can't be shown here.`)
+};
+
 export const review_intro = /** @type {(inputs: Review_IntroInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`These posts are shared with you until ${i?.date}.`)
 };
@@ -249,6 +265,12 @@ export const review_locked = /** @type {(inputs: Review_LockedInputs) => Localiz
 	return /** @type {LocalizedString} */ (`Too many wrong codes: this link can no longer approve or reject. You can still read and comment.`)
 };
 
+export const review_may_move = /** @type {(inputs: Review_May_MoveInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`The team may move it by up to ${i?.count} minute without asking again.`);
+	return /** @type {LocalizedString} */ (`The team may move it by up to ${i?.count} minutes without asking again.`)
+};
+
 export const review_needs_consent = /** @type {(inputs: Review_Needs_ConsentInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This post goes to a network where a team member has to confirm the settings in the app, so it can't be approved here. You can still comment.`)
 };
@@ -257,12 +279,28 @@ export const review_no_text = /** @type {(inputs: Review_No_TextInputs) => Local
 	return /** @type {LocalizedString} */ (`No text`)
 };
 
+export const review_no_time_bound = /** @type {(inputs: Review_No_Time_BoundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This request sets no publishing time. The team picks one after the approval.`)
+};
+
+export const review_note_title = /** @type {(inputs: Review_Note_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Note from the requester`)
+};
+
 export const review_open_failed = /** @type {(inputs: Review_Open_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The link couldn't be opened right now. Check your connection and try again.`)
 };
 
 export const review_opening = /** @type {(inputs: Review_OpeningInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Opening your review link…`)
+};
+
+export const review_outside_approval = /** @type {(inputs: Review_Outside_ApprovalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This channel isn't part of this approval.`)
+};
+
+export const review_policy_off = /** @type {(inputs: Review_Policy_OffInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This post can't be approved or rejected through this link. Ask the person who sent it to you.`)
 };
 
 export const review_post_count = /** @type {(inputs: Review_Post_CountInputs) => LocalizedString} */ (i) => {
@@ -305,6 +343,10 @@ export const review_title = /** @type {(inputs: Review_TitleInputs) => Localized
 
 export const review_unscheduled = /** @type {(inputs: Review_UnscheduledInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Not scheduled yet`)
+};
+
+export const review_unseen_settings = /** @type {(inputs: Review_Unseen_SettingsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your approval also covers network settings, such as a title, that this page doesn't show. Ask the person who sent you this link about them.`)
 };
 
 export const review_verified_until = /** @type {(inputs: Review_Verified_UntilInputs) => LocalizedString} */ (i) => {

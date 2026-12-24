@@ -37,8 +37,17 @@ export function policyForBrands(
     mode: required.length > 0 ? 'required' : 'none',
     requiredApprovals: Math.max(1, ...counted.map((source) => source.requiredApprovals)),
     allowSelfApproval: sources.every((source) => source.allowSelfApproval),
+    allowReviewerLinks: sources.every((source) => source.allowReviewerLinks),
     rescheduleToleranceMin: Math.min(...sources.map((source) => source.rescheduleToleranceMin)),
   };
+}
+
+export type ReviewerApprovals = 'everywhere' | 'somewhere' | 'nowhere';
+
+export function reviewerApprovals(policy: PolicyResponse): ReviewerApprovals {
+  const sources = [policy.effective, ...policy.brands];
+  if (sources.every((source) => source.allowReviewerLinks)) return 'everywhere';
+  return sources.some((source) => source.allowReviewerLinks) ? 'somewhere' : 'nowhere';
 }
 
 export function approvalRequired(

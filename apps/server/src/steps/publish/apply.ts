@@ -31,16 +31,24 @@ async function applySideEffect(
   context: PlanContext,
   effect: SideEffect,
 ): Promise<void> {
+  const { workspaceId } = context.job;
+  const correlationId = context.attemptId;
   if (effect.kind === 'account') {
     await flagAccount(trx, {
-      workspaceId: context.job.workspaceId,
+      workspaceId,
       socialAccountId: context.socialAccountId,
       fence: context.credential,
       incident: effect.incident,
+      correlationId,
     });
     return;
   }
-  await flagApp(trx, context.job.workspaceId, context.providerAppId, effect.code);
+  await flagApp(trx, {
+    workspaceId,
+    providerAppId: context.providerAppId,
+    code: effect.code,
+    correlationId,
+  });
 }
 
 function destinationSet(step: ChainStep): DestinationUpdate {

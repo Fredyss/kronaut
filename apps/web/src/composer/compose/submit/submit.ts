@@ -5,11 +5,13 @@ import {
   postsSchedule,
   postsUpdate,
 } from '@kronaut/sdk';
+import { Temporal } from 'temporal-polyfill';
 import { errorCode, isAmbiguous } from '../../../base/api/errors.ts';
 import { idempotency } from '../../../base/api/idempotency.ts';
 import type { Post } from '../../../records/posts/queries.ts';
+import { hasPassed } from '../when/passed.ts';
 import { approvalBody } from './approval-body.ts';
-import type { ComposeInput, ScheduleWhen } from './compose-input.ts';
+import type { ComposeInput, ComposeWhen, ScheduleWhen } from './compose-input.ts';
 import { consentBody } from './consent-body.ts';
 import { type DraftBody, draftBody } from './draft-body.ts';
 import {
@@ -20,7 +22,7 @@ import {
   refresh,
   type SaveSession,
 } from './save-session.ts';
-import { SubmitError, type SubmitTarget } from './submit-error.ts';
+import { PastTimeError, SubmitError, type SubmitTarget } from './submit-error.ts';
 import { uploadMedia } from './submit-media.ts';
 import {
   adoptVoided,
@@ -31,9 +33,15 @@ import {
   unschedule,
 } from './submit-opened.ts';
 
+function isPast(when: ComposeWhen): boolean {
+  if (when.mode !== 'instant') return false;
+  return hasPassed(Temporal.PlainDateTime.from(when.scheduleLocal), when.scheduleTz);
+}
+
 export type Submit = (input: ComposeInput) => Promise<Post>;
 
 interface NextDraft {
+  readonly when: ComposeWhen;
   readonly body: DraftBody;
   readonly fingerprint: string;
 }
@@ -43,8 +51,9 @@ async function ensureDraft(
   next: NextDraft,
   accounts: readonly SubmitTarget[],
 ): Promise<Post> {
-  const { body, fingerprint } = next;
+  const { body, fingerprint, when } = next;
   if (s.opened && s.draft !== null && isScheduled(s.draft.post)) {
+    if (isPast(when)) throw new SubmitError('unschedule', new PastTimeError(), accounts);
     s.draft.post = await unschedule(s, s.draft.post, accounts);
   }
   if (s.draft?.fingerprint === fingerprint) return s.draft.post;
@@ -157,8 +166,8 @@ function finish(
 async function publish(s: SaveSession, input: ComposeInput): Promise<Post> {
   const accounts = input.destinations.map(({ accountId, variant }) => ({ accountId, variant }));
   const body = draftBody(input, await uploadMedia(s, input, accounts));
-  const next = { body, fingerprint: JSON.stringify(body) };
   const { when } = input;
+  const next = { when, body, fingerprint: JSON.stringify(body) };
   await settlePending(s, when, accounts);
   if (s.opened && s.draft !== null) await saveTags(s, s.draft.post, input, accounts);
   const moved = await moveOpened(s, input, next.fingerprint, accounts);

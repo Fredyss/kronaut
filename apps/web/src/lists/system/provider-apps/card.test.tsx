@@ -20,6 +20,7 @@ const OTHER_CARDS = ['Publishing goals', 'Background jobs', 'Network incidents']
 
 const WINDOW = { autoTotal: 0, duplicates: 0, onTimePct: null, unconfirmedPct: null };
 const SYSTEM_STATUS = {
+  broker: 'ok',
   slo: { day: WINDOW, week: WINDOW, targets: { duplicates: 0, onTimePct: 99, unconfirmedPct: 1 } },
   cron: [],
   incidents: [],

@@ -1,5 +1,19 @@
+export type { Catalogue } from './brand-image/catalogue.ts';
+export { BRAND_IMAGE_CATALOGUE } from './brand-image/catalogue.ts';
+export type { HeadingFontId, TextFontId } from './brand-image/fonts.ts';
+export type { Format } from './brand-image/page.ts';
+export type { Background } from './brand-image/palette.ts';
+export { BACKGROUNDS, readableBackgrounds } from './brand-image/palette.ts';
+export type {
+  BrandImage,
+  BrandImageProblem,
+  BrandImageRequest,
+  BrandLook,
+  DrawnImage,
+} from './brand-image/protocol.ts';
+export { BrandImageError, drawBrandImage, LogoError, prepareLogo } from './brand-image/render.ts';
 export type { ByteRange, MediaStore } from './local-store.ts';
-export { createLocalStore } from './local-store.ts';
+export { createLocalStore, readObject } from './local-store.ts';
 export { ReencodeError, reencodeImage } from './reencode.ts';
 export type { ReencodedImage, ReencodeErrorKind, ReencodeFormat } from './reencode-protocol.ts';
 export { MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';
@@ -17,3 +31,4 @@ export type { VideoProbe, VideoStreamInfo } from './video-probe.ts';
 export { probeVideo } from './video-probe.ts';
 export type { VideoToolErrorKind, VideoToolOptions } from './video-run.ts';
 export { VIDEO_TOOL_TIMEOUT_MS, VideoToolError } from './video-run.ts';
+export { ImageWorkersBusyError } from './worker-run.ts';

@@ -1,4 +1,4 @@
-import type { AiModel } from '../../../base/config/config.ts';
+import type { AiModel } from '../../../base/config/assistant-config.ts';
 import type { Prompt, TokenUse } from './model.ts';
 
 export const MAX_OUTPUT_TOKENS = 12_000;

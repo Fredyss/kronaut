@@ -1,6 +1,7 @@
 import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
+import { auditBrokenApp, auditChannel } from '../../access/channels/audit/system-audit.ts';
 import {
   channelNeedsReauthEvent,
   providerAppMisconfiguredEvent,
@@ -69,6 +70,8 @@ export async function flagAccount(
     readonly fence: CredentialFence;
     readonly incident: AccountIncident;
     readonly statusReason?: string;
+    readonly action?: string;
+    readonly correlationId?: string;
   },
 ): Promise<boolean> {
   const { workspaceId, socialAccountId, fence, incident } = target;
@@ -101,6 +104,13 @@ export async function flagAccount(
     .returning(['provider', 'status_changed_at'])
     .executeTakeFirst();
   if (flagged === undefined) return false;
+  await auditChannel(trx, {
+    workspaceId,
+    accountId: socialAccountId,
+    action: target.action ?? 'channel.needs_reauth',
+    errorCode: target.statusReason ?? incident,
+    correlationId: target.correlationId,
+  });
   const incidentId = await openChannelIncident(trx, workspaceId, socialAccountId, incident);
   const event = channelNeedsReauthEvent(
     workspaceId,
@@ -134,10 +144,14 @@ function openAppIncident(trx: TenantDb, providerAppId: string, code: string) {
 // A workspace's own app shows in that workspace's settings, never as an instance incident (ADR-0067).
 export async function flagApp(
   trx: TenantDb,
-  workspaceId: string,
-  providerAppId: string,
-  code: string,
+  target: {
+    readonly workspaceId: string;
+    readonly providerAppId: string;
+    readonly code: string;
+    readonly correlationId?: string;
+  },
 ): Promise<void> {
+  const { workspaceId, providerAppId, code } = target;
   const owner = await trx
     .selectFrom('provider_apps')
     .select('workspace_id')
@@ -153,6 +167,13 @@ export async function flagApp(
   const incident =
     owner.workspace_id === null ? await openAppIncident(trx, providerAppId, code) : null;
   if (flipped === undefined) return;
+  await auditBrokenApp(trx, {
+    workspaceId,
+    surface: 'worker',
+    appId: providerAppId,
+    errorCode: code,
+    correlationId: target.correlationId,
+  });
   const flip =
     incident === null
       ? { flippedAt: Temporal.Instant.fromEpochMilliseconds(flipped.updated_at.getTime()) }
