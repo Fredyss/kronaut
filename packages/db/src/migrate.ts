@@ -262,6 +262,8 @@ export async function migrate(options: MigrateOptions): Promise<MigrateResult> {
     connectionString: options.connectionString,
     application_name: 'kronaut-migrate',
   });
+  // Without a listener, a lost connection ends the process before the run can report its own error.
+  client.on('error', (error) => log(`lost the database connection: ${error.message}`));
   await client.connect();
   try {
     await acquireLock(client, log);

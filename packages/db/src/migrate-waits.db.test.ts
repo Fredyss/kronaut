@@ -26,12 +26,15 @@ async function openSnapshot(url: string): Promise<pg.Client> {
   return client;
 }
 
-async function cancelBuild(url: string): Promise<void> {
+async function interruptBuild(
+  url: string,
+  how: 'pg_cancel_backend' | 'pg_terminate_backend',
+): Promise<void> {
   await vi.waitFor(
     async () => {
       const rows = await query(
         url,
-        `select pg_cancel_backend(pid) from pg_stat_activity
+        `select ${how}(pid) from pg_stat_activity
           where datname = current_database() and wait_event_type = 'Lock'
             and query ilike 'create index concurrently%'`,
       );
@@ -159,7 +162,7 @@ describe('what migrate waits for', () => {
     const backup = await openSnapshot(url);
     try {
       const failed = expect(migrate({ connectionString: url })).rejects.toThrow(/canceling/);
-      await cancelBuild(url);
+      await interruptBuild(url, 'pg_cancel_backend');
       await failed;
     } finally {
       await backup.end();
@@ -169,6 +172,25 @@ describe('what migrate waits for', () => {
     await query(url, BUILD);
 
     await expect(migrate({ connectionString: url })).rejects.toThrow(/already exists/);
+    expect(await indexState(url)).toEqual([true]);
+  });
+
+  it('names the cause and rebuilds the index when the server ends the connection', async () => {
+    const url = await beforeTheIndex('index_disconnected');
+    const backup = await openSnapshot(url);
+    try {
+      const failed = expect(migrate({ connectionString: url })).rejects.toThrow(
+        /terminating connection/,
+      );
+      await interruptBuild(url, 'pg_terminate_backend');
+      await failed;
+    } finally {
+      await backup.end();
+    }
+    const records = 'select index_name from kronaut_meta.index_builds where version = 3';
+    expect(await query(url, records)).toEqual([{ index_name: INDEX }]);
+
+    await migrate({ connectionString: url });
     expect(await indexState(url)).toEqual([true]);
   });
 
@@ -188,6 +210,25 @@ describe('what migrate waits for', () => {
       'select max(version) as last from kronaut_meta.migrations',
     );
     expect(rows[0]?.last).toBe(4);
+  });
+
+  it('says so when it loses the connection between two queries', async () => {
+    const url = await createDatabaseIn(container, 'advisory_disconnected');
+    const holder = new pg.Client({ connectionString: url });
+    await holder.connect();
+    try {
+      await holder.query('select pg_advisory_lock($1::bigint)', [LOCK_KEY]);
+      const lines: string[] = [];
+      const pending = migrate({ connectionString: url, log: (line) => lines.push(line) });
+      const failed = expect(pending).rejects.toThrow();
+      await vi.waitFor(() => expect(lines).toHaveLength(1));
+      await holder.query(`select pg_terminate_backend(pid) from pg_stat_activity
+        where application_name = 'kronaut-migrate' and datname = current_database()`);
+      await failed;
+      expect(lines[1]).toMatch(/^lost the database connection: /);
+    } finally {
+      await holder.end();
+    }
   });
 
   it('does not apply the lock_timeout to waiting for the advisory lock', async () => {
