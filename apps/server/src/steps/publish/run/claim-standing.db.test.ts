@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from 'node:crypto';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +13,7 @@ import {
   seed,
   startHarness,
   stopHarness,
+  updateDestination,
   workspaceId,
 } from '../testing/harness.ts';
 import type { Seeded } from '../testing.ts';
@@ -120,6 +122,30 @@ function revokeStanding(cover: Covered) {
   });
 }
 
+function asConnection(cover: Covered, refreshExpires: 'past' | 'future') {
+  return owner.withActor(SYSTEM, async (trx) => {
+    await sql`set local session_replication_role = replica`.execute(trx);
+    await trx
+      .updateTable('access_grants')
+      .set({ kind: 'oauth', oauth_client_id: randomUUID() })
+      .where('id', '=', cover.keyId)
+      .execute();
+    await trx
+      .insertInto('grant_tokens')
+      .values({
+        workspace_id: workspaceId,
+        grant_id: cover.keyId,
+        kind: 'refresh',
+        key_id: randomBytes(8).toString('hex'),
+        token_hash: randomBytes(32),
+        hash_key_version: 1,
+        family_id: randomUUID(),
+        expires_at: sql<Date>`now() + ${refreshExpires === 'past' ? '-1 second' : '1 day'}::interval`,
+      })
+      .execute();
+  });
+}
+
 function markMainLive(cover: Covered) {
   return owner.withActor(SYSTEM, (trx) =>
     trx
@@ -136,6 +162,35 @@ function markMainLive(cover: Covered) {
       })
       .execute(),
   );
+}
+
+async function addRefusedReply(cover: Covered) {
+  await updateDestination(cover.seeded, sql`state_reason = 'rate_limited'`);
+  await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .insertInto('destination_items')
+      .values({
+        workspace_id: workspaceId,
+        destination_id: cover.seeded.destinationId,
+        position: 1,
+        role: 'thread',
+        state: 'sending',
+        send_started_at: new Date(),
+      })
+      .execute(),
+  );
+}
+
+function itemStates(cover: Covered) {
+  return owner.withActor(SYSTEM, async (trx) => {
+    const rows = await trx
+      .selectFrom('destination_items')
+      .select('state')
+      .where('destination_id', '=', cover.seeded.destinationId)
+      .orderBy('position')
+      .execute();
+    return rows.map((row) => row.state);
+  });
 }
 
 function destination(cover: Covered) {
@@ -168,8 +223,17 @@ describe('a standing approval at the claim', () => {
     expect((await destination(cover)).state).toBe('published');
   });
 
+  it('publishes for a connected agent whose sign-in is still live', async () => {
+    const cover = await covered();
+    await asConnection(cover, 'future');
+    fake.script({ kind: 'publish', remoteId: 'r-connection' });
+    await publish(cover.seeded);
+    expect((await destination(cover)).state).toBe('published');
+  });
+
   it.each([
     ['revoked', revokeStanding],
+    ['its connection expired', (cover: Covered) => asConnection(cover, 'past')],
     ['the policy now asks for two approvals', () => setPolicy({ required_approvals: 2 })],
   ])('sends it back to draft when %s, without calling the network', async (_, lose) => {
     const cover = await covered();
@@ -277,6 +341,16 @@ function written(cover: Covered) {
 }
 
 describe('what the claim writes when the cover ends', () => {
+  it('fails a reply the network’s rate limit refused, so nothing stays in flight', async () => {
+    const cover = await covered({ betweenItems: true });
+    await markMainLive(cover);
+    await addRefusedReply(cover);
+    await revokeStanding(cover);
+    await publish(cover.seeded);
+    expect((await destination(cover)).state).toBe('blocked');
+    expect(await itemStates(cover)).toEqual(['confirmed', 'failed']);
+  });
+
   it('unbinds a voided destination but keeps its freeze, with no audit row or event', async () => {
     const cover = await covered();
     await revokeStanding(cover);

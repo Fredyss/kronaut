@@ -5,6 +5,7 @@ import { pathId } from '../../../../base/http/params.ts';
 import type { RequestContext } from '../../../../base/http/request.ts';
 import { type AccessIds, grantAccess, grantScopes, refused } from '../../grants/input.ts';
 import { checkAccess } from '../../grants/save.ts';
+import { verifiedHost } from '../clients.ts';
 import { storeCode } from '../codes.ts';
 import { isLoopbackRedirect } from '../redirect.ts';
 import type { ClientSource } from '../resolve-client.ts';
@@ -74,8 +75,7 @@ export async function describeRequest(
   return {
     client: {
       name: client.name,
-      verifiedHost:
-        client.registration === 'metadata_document' ? new URL(client.clientId).host : null,
+      verifiedHost: verifiedHost(client),
     },
     redirectHost: new URL(redirectUri).host,
     loopback: isLoopbackRedirect(redirectUri),

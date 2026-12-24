@@ -108,8 +108,9 @@ function stop(video) {
 
 function play(video) {
   if (!video.src) video.src = video.dataset.src;
+  if (video.error) video.load();
   video.play().catch(({ name }) => {
-    if (name === 'NotAllowedError') stop(video);
+    if (name !== 'AbortError') stop(video);
   });
 }
 
@@ -147,7 +148,7 @@ addEventListener('load', () => {
 });
 
 const CAPTIONS = [
-  'Posts, reels and every brand share one calendar. Drag a scheduled post to another day to move it. An approved one needs a new yes for its new time.',
+  'Posts, reels and every brand share one calendar. Drag a scheduled post to another day to move it. A post approved for a set time stays put until you approve the new one.',
   'The post sits next to the decision, so you always see what you are approving.',
   'Write once, then adjust the text for each network and check the preview.',
 ];

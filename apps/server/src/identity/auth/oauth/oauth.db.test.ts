@@ -12,6 +12,7 @@ import {
   createTestUser,
   provisionTestWorkspace,
 } from '../../../base/http/testing.ts';
+import { installJobQueue } from '../../../infrastructure/jobs/job-queue.ts';
 import {
   type FetchedDocument,
   findClient,
@@ -119,6 +120,7 @@ async function brands(token: string): Promise<Response> {
 beforeAll(async () => {
   test = await startTestDatabase();
   root = createDatabase({ connectionString: test.ownerUrl });
+  await installJobQueue(test.ownerUrl, root);
   db = createDatabase({ connectionString: test.appUrl });
   const instance = createTestInstance({ db });
   app = instance.app;

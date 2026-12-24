@@ -45,10 +45,24 @@ function ProviderField({
 function initialDraft(shortener: Shortener | null): ShortenerDraft {
   return {
     provider: shortener?.provider ?? 'dub',
-    baseUrl: shortener?.provider === 'kutt' ? shortener.baseUrl : '',
+    baseUrl: shortener?.baseUrl ?? '',
+    baseUrlEdited: false,
     domain: shortener?.domain ?? '',
+    domainEdited: false,
     apiKey: '',
   };
+}
+
+function keepKeyHint(provider: ShortenerProvider): string {
+  return provider === 'kutt'
+    ? settingsText.settings_short_links_api_key_keep_base_url()
+    : settingsText.settings_short_links_api_key_keep();
+}
+
+function canSave(draft: ShortenerDraft, connected: boolean): boolean {
+  if (draft.provider === 'kutt' && draft.baseUrl.trim() === '') return false;
+  const edited = connected && (draft.baseUrlEdited || draft.domainEdited);
+  return edited || draft.apiKey.trim() !== '';
 }
 
 export interface ShortenerFormProps {
@@ -69,7 +83,7 @@ export function ShortenerForm({ workspaceId, shortener, onDone }: ShortenerFormP
     resetUnconfirmed(save);
     setDraft((current) => ({ ...current, ...change }));
   };
-  const ready = (!kutt || draft.baseUrl.trim() !== '') && (connected || draft.apiKey.trim() !== '');
+  const ready = canSave(draft, connected);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (ready && !save.isPending) save.mutate(draft);
@@ -92,7 +106,7 @@ export function ShortenerForm({ workspaceId, shortener, onDone }: ShortenerFormP
             autoCapitalize="none"
             spellCheck={false}
             error={errors.baseUrl}
-            onValueChange={(baseUrl) => set({ baseUrl })}
+            onValueChange={(baseUrl) => set({ baseUrl, baseUrlEdited: true })}
           />
         ) : null}
         <TextField
@@ -102,11 +116,11 @@ export function ShortenerForm({ workspaceId, shortener, onDone }: ShortenerFormP
           autoCapitalize="none"
           spellCheck={false}
           error={errors.domain}
-          onValueChange={(domain) => set({ domain })}
+          onValueChange={(domain) => set({ domain, domainEdited: true })}
         />
         <TextField
           label={settingsText.settings_short_links_api_key()}
-          hint={connected ? settingsText.settings_short_links_api_key_keep() : undefined}
+          hint={connected ? keepKeyHint(draft.provider) : undefined}
           type="password"
           autoComplete="off"
           value={draft.apiKey}

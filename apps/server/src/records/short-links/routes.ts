@@ -6,6 +6,7 @@ import { pathId } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { SHORTENER_EGRESS } from './api.ts';
 import { API_KEY_MAX, BASE_URL_MAX, DOMAIN_MAX } from './input.ts';
+import { bindPostLinkClicks } from './post-clicks.ts';
 import { bindPostShortLinks } from './post-links.ts';
 import { connectShortener, removeShortener, updateShortener } from './save.ts';
 import { DUB_BASE_URL, SHORTENER_PROVIDERS } from './shortener.ts';
@@ -24,7 +25,7 @@ const ShortenerSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-const KEY_RULES = `The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is \`${DUB_BASE_URL}\` for Dub; for Kutt it is required, an \`https\` link of up to ${BASE_URL_MAX} characters to \`https://kutt.to\` or your own instance, stored without \`/api/v2\` (422 base_url_invalid; \`kutt.it\` is refused). The domain is an optional custom short domain of up to ${DOMAIN_MAX} characters (422 domain_invalid). The key has up to ${API_KEY_MAX} printable characters (422 api_key_invalid). Owners and admins only.`;
+const KEY_RULES = `The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is \`${DUB_BASE_URL}\` for Dub; for Kutt it is required, an \`https\` link of up to ${BASE_URL_MAX} characters to \`https://kutt.to\` or your own instance, stored without \`/api/v2\` and without a trailing dot in the host (422 base_url_invalid; \`kutt.it\` is refused). The domain is an optional custom short domain of up to ${DOMAIN_MAX} characters (422 domain_invalid). The key has up to ${API_KEY_MAX} printable characters (422 api_key_invalid). Owners and admins only.`;
 
 const shortenerGetRoute = defineRoute({
   id: 'link_shortener.get',
@@ -75,7 +76,7 @@ const shortenerUpdateRoute = defineRoute({
   response: ShortenerSchema,
   idempotency: true,
   summary: 'Change the link shortener',
-  description: `Changes the base URL, the domain or the key; a different provider needs removing and connecting again. 404 when there is none. ${KEY_RULES}`,
+  description: `Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when it changed during the key check. ${KEY_RULES}`,
   tags: ['short-links'],
 });
 
@@ -133,5 +134,6 @@ export function shortLinkRoutes({
       return { body: undefined };
     }),
     bindPostShortLinks(),
+    bindPostLinkClicks(),
   ];
 }

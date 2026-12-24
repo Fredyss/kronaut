@@ -101,6 +101,8 @@ One-way doors: decisions that are expensive to change once code exists. Anything
 | [0099](0099-built-in-assistant-drafts-only.md) | A built-in assistant proposes posts with zero tools; a person saves them, they count as agent content; off by default, one operator model key per instance (amends 0039); its first known limit is closed by 0100 |
 | [0103](0103-the-audit-log-records-what-went-through.md) | The audit log records changes; a refused action writes no row and a read needs none (amends 0029) |
 | [0106](0106-team-members-join-by-invite.md) | Team members join by a mailed one-time invite, with their second factor set up first; admins manage members who cannot approve, only owners give owner, admin and approval rights; removing someone revokes what acts in their name (amends 0028, 0056, 0084, 0090, 0098, 0101) |
+| [0108](0108-send-again-until-signed-publishing.md) | Until 0096 enforces sign-offs, the broker sends a part that may already be live once more when a person confirms it with "Send again" (amends 0095); proposed |
+| [0109](0109-the-brokers-global-tables.md) | Authenticator secrets get a global table only the broker reads, and the broker role's access to global tables is a fixed list (amends 0056, 0095); proposed |
 
 ## Providers & product
 

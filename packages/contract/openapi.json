@@ -2655,7 +2655,7 @@
     },
     "/v1/workspaces/{workspaceId}/agent-auth/connected": {
       "get": {
-        "description": "The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "description": "The live OAuth grants agents hold after a person allowed them, newest first, at most 200. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. `redirectHost` is where the app received its sign-in, null for a connection made before it was recorded; `loopback` says it is the person's own device, and `verifiedHost` is null for an app that registered itself. `lastUsedAt` is when the agent last got a token. API keys are listed by grants.list. Owners and admins with access to the whole workspace only, signed in; never an API key.",
         "operationId": "agent_auth.connected_list",
         "parameters": [
           {
@@ -2737,6 +2737,15 @@
                               }
                             ]
                           },
+                          "loopback": {
+                            "type": "boolean"
+                          },
+                          "redirectHost": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "resourceScope": {
                             "enum": [
                               "workspace",
@@ -2758,11 +2767,20 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "verifiedHost": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "id",
                           "clientName",
+                          "verifiedHost",
+                          "redirectHost",
+                          "loopback",
                           "sponsorId",
                           "sponsorName",
                           "scopes",
@@ -2813,7 +2831,7 @@
     },
     "/v1/workspaces/{workspaceId}/agent-auth/connected/{grantId}/revoke": {
       "post": {
-        "description": "Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. Owners and admins with access to the whole workspace only, signed in; never an API key.",
+        "description": "Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Posts it scheduled under a standing approval lose that cover right after, not in this call. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. Owners and admins with access to the whole workspace only, signed in; never an API key.",
         "operationId": "agent_auth.connected_revoke",
         "parameters": [
           {
@@ -3232,7 +3250,7 @@
     },
     "/v1/workspaces/{workspaceId}/analytics/summary": {
       "get": {
-        "description": "What was published in [from, to] (UTC dates by publish time, both included; default from 30 days before today up to today; at most 366 days) and how it did, from the latest value of each metric. `destinations` counts published destinations, so a post published to three channels counts three times. `metrics` sums each metric over them: a metric no network reported is absent, and one reported only as missing is null. `engagements` sums likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves; `viewed` holds the engagements and views of the destinations that report both, for an engagement rate. `channels` lists each channel with a destination in the range or a follower count, with its daily follower counts as in the channel metrics route. `days` lists the publish days that have a destination. `topPosts` holds at most 10 destinations, most engagements first, then most views; a key without posts:read gets excerpt and remoteUrl null. A restricted key sees only its channels and the posts it may read whole. channel, brand (\"none\" for channels without a brand) and group narrow the channels; an unknown id gives an empty summary, and a key without groups:read gets 403 for group. Filters combine. Excerpts are untrusted.",
+        "description": "What was published in [from, to] (UTC dates by publish time, both included; default from 30 days before today up to today; at most 366 days) and how it did, from the latest value of each metric. `destinations` counts published destinations, so a post published to three channels counts three times. `metrics` sums each metric over them: a metric no network reported is absent, and one reported only as missing is null. `engagements` sums likes, reposts, replies, quotes, comments, shares, reactions, bookmarks and saves; `viewed` holds the engagements and views of the destinations that report both, for an engagement rate. `channels` lists each channel with a destination in the range or a follower count, with its daily follower counts as in the channel metrics route. `days` lists the publish days that have a destination. `topPosts` holds at most 10 destinations, most engagements first, then most views; a key without posts:read gets excerpt and remoteUrl null. A restricted key sees only its channels and the posts it may read whole. channel, brand (\"none\" for channels without a brand) and group narrow the channels; an unknown id gives an empty summary, and a key without groups:read gets 403 for group. publishType (as on a post's destinations, such as post, reel or video) narrows the destinations, not the channels: follower counts stay whole. Filters combine. Excerpts are untrusted.",
         "operationId": "analytics.summary",
         "parameters": [
           {
@@ -3278,6 +3296,14 @@
           {
             "in": "query",
             "name": "group",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "publishType",
             "required": false,
             "schema": {
               "type": "string"
@@ -8827,7 +8853,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the base URL, the domain or the key; a different provider needs removing and connecting again. 404 when there is none. The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
+        "description": "Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when it changed during the key check. The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` and without a trailing dot in the host (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
         "operationId": "link_shortener.update",
         "parameters": [
           {
@@ -8951,7 +8977,7 @@
         ]
       },
       "post": {
-        "description": "Links in posts frozen afterwards are shortened per channel, with UTM tags, when the post is sent. One shortener per workspace (409 conflict). The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
+        "description": "Links in posts frozen afterwards are shortened per channel, with UTM tags, when the post is sent. One shortener per workspace (409 conflict). The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` and without a trailing dot in the host (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
         "operationId": "link_shortener.connect",
         "parameters": [
           {
@@ -19769,7 +19795,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/send-again": {
       "post": {
-        "description": "Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.",
+        "description": "Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.",
         "operationId": "destinations.send_again",
         "parameters": [
           {
@@ -23273,6 +23299,124 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/posts/{postId}/short-links/clicks": {
+      "get": {
+        "description": "Each short link of a published destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.",
+        "operationId": "short_links.post_clicks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "postId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "links": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "clicks": {
+                            "anyOf": [
+                              {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "destinationId": {
+                            "type": "string"
+                          },
+                          "longUrl": {
+                            "type": "string"
+                          },
+                          "readAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "shortUrl": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "destinationId",
+                          "longUrl",
+                          "shortUrl",
+                          "clicks",
+                          "readAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "links"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "grant": []
+          }
+        ],
+        "summary": "Read the clicks on a post's short links",
+        "tags": [
+          "short-links"
+        ],
+        "x-kronaut-action": "analytics:read",
+        "x-kronaut-auth": [
+          "session",
+          "grant"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/posts/{postId}/tags": {
       "put": {
         "description": "Tags are internal and never published, so this works in any state, doesn't change the post's version and leaves an approval alone. At most 20 tags, each of this workspace (422 tag_unknown at the id). 404 for a deleted post.",
@@ -26614,7 +26758,7 @@
     },
     "/v1/workspaces/{workspaceId}/standing-approvals": {
       "get": {
-        "description": "Newest first, at most 200. Filter by channel or by API key; live=true leaves out revoked ones. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).",
+        "description": "Newest first, at most 200, or all with live=true (one for each agent and channel). Filter by channel or by agent (an API key or a connected agent); live=true leaves out revoked ones, and those whose agent has ended (`agent.ended`: revoked, expired or disconnected) once no waiting post uses them. `used` counts the destinations scheduled under it that are not back in draft or canceled; a canceled one that went out, or may have, still counts. A member limited to some channels sees only those. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).",
         "operationId": "standing_approvals.list",
         "parameters": [
           {
@@ -26665,6 +26809,30 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "agent": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "ended": {
+                                "type": "boolean"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "api_key",
+                                  "oauth"
+                                ],
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "kind",
+                              "ended"
+                            ],
+                            "type": "object"
+                          },
                           "channelId": {
                             "type": "string"
                           },
@@ -26712,6 +26880,7 @@
                         "required": [
                           "id",
                           "grantId",
+                          "agent",
                           "channelId",
                           "grantedBy",
                           "windowStart",
@@ -26762,7 +26931,7 @@
         ]
       },
       "post": {
-        "description": "Posts this API key writes for this channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most 90 days from now; the daily cap (default 3, at most 20) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the key's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A key that already has a live one on the channel is 409: revoke it first. It can't be changed. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).",
+        "description": "One for each channel in `channelIds`, all with this window and cap, answered in that order; if one channel is refused, none is granted, and the detail path names it (403 out_of_scope or self_approval, 422 not_found, and the codes below). Posts this agent (an API key or a connected agent) writes for the channel, scheduled inside the window, may be scheduled without an approval of each one. The window starts now or later and ends at most 90 days from now; the daily cap (default 3, at most 20) counts the destinations scheduled for one calendar day in the workspace's time zone. It needs the right to approve on the channel and a recent sign-in, like an approval; the agent's sponsor may grant one only where the channel's policy allows self-approval. A policy that asks for more than one approval is 422 policy_needs_more_approvals, and a channel whose provider needs a person's consent on each post is 422 cannot_schedule. A connected agent without `posts:schedule` is 422 cannot_schedule, and one whose redirect host was never recorded is 422 reconnect_first. An agent that already has one on the channel is 409 already_granted: revoke it first. It can't be changed. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).",
         "operationId": "standing_approvals.grant",
         "parameters": [
           {
@@ -26790,8 +26959,13 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "channelId": {
-                    "type": "string"
+                  "channelIds": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "type": "array"
                   },
                   "dailyCap": {
                     "maximum": 20,
@@ -26814,7 +26988,7 @@
                 },
                 "required": [
                   "grantId",
-                  "channelId",
+                  "channelIds",
                   "windowEnd"
                 ],
                 "type": "object"
@@ -26830,62 +27004,99 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "channelId": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": "string"
-                    },
-                    "dailyCap": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
-                    },
-                    "grantId": {
-                      "type": "string"
-                    },
-                    "grantedBy": {
-                      "type": "string"
-                    },
-                    "id": {
-                      "type": "string"
-                    },
-                    "revokedAt": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "revokedBy": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "used": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
-                    },
-                    "windowEnd": {
-                      "type": "string"
-                    },
-                    "windowStart": {
-                      "type": "string"
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "agent": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "ended": {
+                                "type": "boolean"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "api_key",
+                                  "oauth"
+                                ],
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "kind",
+                              "ended"
+                            ],
+                            "type": "object"
+                          },
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "dailyCap": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "grantId": {
+                            "type": "string"
+                          },
+                          "grantedBy": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "revokedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "revokedBy": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "used": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "windowEnd": {
+                            "type": "string"
+                          },
+                          "windowStart": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "grantId",
+                          "agent",
+                          "channelId",
+                          "grantedBy",
+                          "windowStart",
+                          "windowEnd",
+                          "dailyCap",
+                          "createdAt",
+                          "revokedAt",
+                          "revokedBy",
+                          "used"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
-                    "id",
-                    "grantId",
-                    "channelId",
-                    "grantedBy",
-                    "windowStart",
-                    "windowEnd",
-                    "dailyCap",
-                    "createdAt",
-                    "revokedAt",
-                    "revokedBy",
-                    "used"
+                    "items"
                   ],
                   "type": "object"
                 }
@@ -26909,7 +27120,7 @@
             "session": []
           }
         ],
-        "summary": "Grant a standing approval",
+        "summary": "Grant standing approvals",
         "tags": [
           "standing-approvals"
         ],
@@ -26921,7 +27132,7 @@
     },
     "/v1/workspaces/{workspaceId}/standing-approvals/{standingApprovalId}/revoke": {
       "post": {
-        "description": "Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the key's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. Session only: no API key can list, grant, change or revoke a standing approval, not even the key it covers (ADR-0084).",
+        "description": "Every destination still scheduled under it goes back to draft at once (approval_voided), or to blocked (policy_denied) if part of it is already live; one retrying loses its cover at its next attempt. Anyone who may cancel posts on the channel may revoke it, as may its granter and the agent's sponsor, without a recent sign-in. Revoking a revoked one changes nothing. Session only: no agent can list, grant, change or revoke a standing approval, not even the one it covers (ADR-0084, ADR-0101).",
         "operationId": "standing_approvals.revoke",
         "parameters": [
           {

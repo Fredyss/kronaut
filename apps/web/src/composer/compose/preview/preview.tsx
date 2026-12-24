@@ -8,6 +8,7 @@ import { MediaGrid } from './media-grid.tsx';
 import type { CardProps, PreviewImage } from './parts.tsx';
 import { ProFeed } from './pro-feed.tsx';
 import { Reel } from './reel.tsx';
+import { type PreviewReply, WithReplies } from './replies.tsx';
 import { ShortFeed } from './short-feed.tsx';
 
 export interface PreviewTarget {
@@ -17,6 +18,7 @@ export interface PreviewTarget {
   readonly video: string | null;
   readonly poster?: string | null;
   readonly publishType: string;
+  readonly replies?: readonly PreviewReply[];
 }
 
 export interface PreviewsProps {
@@ -52,16 +54,23 @@ export default function Previews({
   const cards = targets.flatMap((target) => {
     const Card = cardFor(target);
     if (Card === undefined) return [];
-    return [
+    const { channel, replies } = target;
+    const card = (
       <Card
-        key={target.channel.id}
-        channel={target.channel}
+        key={channel.id}
+        channel={channel}
         text={toPlainText(target.doc)}
         images={target.images}
         video={target.video}
         poster={target.poster ?? null}
         aspect={aspectOf(target)}
-      />,
+      />
+    );
+    if (replies === undefined) return [card];
+    return [
+      <WithReplies key={channel.id} channel={channel} replies={replies}>
+        {card}
+      </WithReplies>,
     ];
   });
   if (cards.length === 0) return empty;

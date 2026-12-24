@@ -35,6 +35,7 @@ export interface ShortenerChange {
 type Ctx = Pick<RequestContext, 'tenant' | 'principal' | 'requestId' | 'via'>;
 
 const NONE = () => new HttpError('not_found', 'The workspace has no link shortener.');
+const CHANGED = () => new HttpError('conflict', 'The link shortener changed.');
 
 async function checkKey(http: HttpClient, config: ShortenerConfig): Promise<void> {
   try {
@@ -135,6 +136,22 @@ export async function connectShortener(
   });
 }
 
+function nextKey(
+  deps: SaveDeps,
+  workspaceId: string,
+  stored: StoredShortener,
+  next: { readonly baseUrl: string; readonly apiKey: string | undefined },
+): string {
+  if (next.apiKey !== undefined) return shortenerKey(next.apiKey);
+  if (next.baseUrl !== stored.base_url) {
+    throw new HttpError('unprocessable', 'A new base URL needs the API key again.', {
+      details: [{ path: 'body.apiKey', code: 'api_key_required' }],
+    });
+  }
+  const { id, provider } = stored;
+  return openShortenerKey(deps.keyring, { shortenerId: id, workspaceId, provider }, stored);
+}
+
 function nextConfig(
   deps: SaveDeps,
   workspaceId: string,
@@ -142,15 +159,13 @@ function nextConfig(
   body: ShortenerChange,
 ) {
   const { provider } = stored;
+  const baseUrl =
+    body.baseUrl === undefined ? stored.base_url : shortenerBaseUrl(provider, body.baseUrl);
   return {
     provider,
-    baseUrl:
-      body.baseUrl === undefined ? stored.base_url : shortenerBaseUrl(provider, body.baseUrl),
+    baseUrl,
     domain: body.domain === undefined ? stored.domain : shortenerDomain(body.domain),
-    key:
-      body.apiKey === undefined
-        ? openShortenerKey(deps.keyring, { shortenerId: stored.id, workspaceId, provider }, stored)
-        : shortenerKey(body.apiKey),
+    key: nextKey(deps, workspaceId, stored, { baseUrl, apiKey: body.apiKey }),
   } satisfies ShortenerConfig;
 }
 
@@ -167,7 +182,8 @@ export async function updateShortener(
   return await ctx.tenant(async (trx) => {
     const current = await loadShortener(trx, workspaceId, true);
     if (current === null) throw NONE();
-    if (current.id !== before.id) throw new HttpError('conflict', 'The link shortener changed.');
+    if (current.id !== before.id) throw CHANGED();
+    if (current.updated_at.getTime() !== before.updated_at.getTime()) throw CHANGED();
     await trx
       .updateTable('link_shorteners')
       .set({
