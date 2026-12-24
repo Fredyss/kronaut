@@ -1156,7 +1156,7 @@
     },
     "/v1/auth/recovery-codes": {
       "post": {
-        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor.",
+        "description": "Answers ten new recovery codes, which no later call shows again; the old ones stop working. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
         "operationId": "auth.recovery_codes",
         "requestBody": {
           "content": {
@@ -1418,7 +1418,7 @@
     },
     "/v1/auth/totp/remove": {
       "post": {
-        "description": "Removes the app and the recovery codes, and signs every other session of the user out. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. 422 with `second_factor_needed` for a person who must have a second factor.",
+        "description": "Removes the app and the recovery codes, and signs every other session of the user out. Needs the password and a current code of the authenticator app; a recovery code is not accepted. A wrong one is 422 at `body.password` with `incorrect` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). 409 on an account without a second factor. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. 422 with `second_factor_needed` for a person who must have a second factor.",
         "operationId": "auth.totp_remove",
         "requestBody": {
           "content": {
@@ -1478,7 +1478,7 @@
     },
     "/v1/auth/totp/start": {
       "post": {
-        "description": "Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.",
+        "description": "Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.",
         "operationId": "auth.totp_start",
         "requestBody": {
           "content": {

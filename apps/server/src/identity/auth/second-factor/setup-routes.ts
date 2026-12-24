@@ -44,7 +44,7 @@ const startRoute = defineRoute({
   idempotency: false,
   summary: 'Start setting up an authenticator app',
   description:
-    'Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.',
+    'Answers a new secret and stores nothing. A first app needs a session that a setup link or a first password opened within the last 15 minutes: otherwise 403 with `setup_link_needed`. Replacing an app needs `password` and `code`, or a session that a recovery code opened within the last 15 minutes. A wrong password or code is 422 at `body.password` and counts towards the five-failure lockout of re-authentication; the fifth revokes this session (401). Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`. Send `setup` back to `POST /v1/auth/totp/confirm` within 10 minutes.',
   tags: ['auth'],
 });
 

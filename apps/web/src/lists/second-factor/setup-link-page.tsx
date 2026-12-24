@@ -87,7 +87,7 @@ export function SetupLinkPage() {
               {m.reset_missing_token()}
             </p>
           ) : (
-            <PasswordForm token={token} />
+            <PasswordForm key={token} token={token} />
           )}
         </CardContent>
       </Card>

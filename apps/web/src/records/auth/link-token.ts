@@ -9,9 +9,11 @@ function tokenFrom(hash: string): string | null {
 export function useLinkToken(): string | null {
   const location = useLocation();
   const router = useRouter();
-  const [token] = useState(() => tokenFrom(location.hash));
+  const [token, setToken] = useState(() => tokenFrom(location.hash));
   useEffect(() => {
-    if (location.hash !== '') router.history.replace(location.pathname);
+    if (location.hash === '') return;
+    setToken((current) => tokenFrom(location.hash) ?? current);
+    router.history.replace(location.pathname);
   }, [location.hash, location.pathname, router]);
   return token;
 }

@@ -106,7 +106,7 @@ function useCreate(workspaceId: string, onMade: (made: Made) => void) {
   const password = needsReauth(create.error)
     ? {
         pending: reauth.isPending,
-        failed: reauth.error !== null,
+        error: reauth.error,
         confirm: (value: Proof) =>
           reauth.mutate(value, {
             onSuccess: () => {
@@ -234,7 +234,7 @@ export function ShareDialog({ workspaceId, postIds, onClose, onShared }: ShareDi
       {form.password === null ? null : (
         <PasswordDialog
           pending={form.password.pending}
-          failed={form.password.failed}
+          error={form.password.error}
           onConfirm={form.password.confirm}
           onClose={form.password.close}
         />

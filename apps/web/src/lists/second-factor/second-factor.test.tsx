@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApiClient } from '@kronaut/sdk';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
 import type { Me } from '../../base/api/me.ts';
@@ -215,6 +215,22 @@ describe('opening a setup link (AUTH-06)', () => {
     type('Password', PROOF.password);
     await click('Continue');
     expect((await screen.findByRole('alert')).textContent).toBe(text);
+  });
+
+  it('takes a newer link opened in the same tab', async () => {
+    const { sent, history } = mount('/setup-link#token=kro_sul_old', null, {
+      'setup-link/open': () => failure(400, 'invalid_request'),
+    });
+    await screen.findByLabelText('Password', { selector: 'input' });
+    act(() => history.push('/setup-link#token=kro_sul_new'));
+    await waitFor(() => expect(history.location.hash).toBe(''));
+    type('Password', PROOF.password);
+    await click('Continue');
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { path: 'setup-link/open', body: { token: 'kro_sul_new', password: PROOF.password } },
+      ]),
+    );
   });
 
   it('says when the address has no token', async () => {

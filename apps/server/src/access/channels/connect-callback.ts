@@ -12,6 +12,7 @@ import {
   TOO_MANY_ACCOUNTS,
   type UserPrincipal,
 } from '@kronaut/core';
+import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { constantTimeEqual } from '../../base/crypto/crypto.ts';
 import {
@@ -206,11 +207,33 @@ async function connectFinish(
   }
 }
 
-async function saveConnections(
+async function saveAsCaller<T>(
   deps: ChannelRouteDeps,
   ctx: RequestContext,
-  { session, record, entry, accounts }: Connected,
+  { session, record }: Pick<Connected, 'session' | 'record'>,
+  save: (trx: TenantDb) => Promise<T>,
+): Promise<T> {
+  const { workspace_id: workspaceId, user_id: id } = record;
+  try {
+    return await deps.db.withTenant(workspaceId, { kind: 'user', id }, async (trx) => {
+      const open = await sessionOpen(trx, session.sessionId);
+      if (!open) throw new ConnectFailure('session_mismatch');
+      requireConnect(await bindUserForWrite(trx, workspaceId, session), workspaceId, ctx.now);
+      return await save(trx);
+    });
+  } catch (err) {
+    if (err instanceof ConnectFailure) throw err;
+    ctx.logger.error({ err }, 'channel connect could not be saved');
+    throw new ConnectFailure('server_error');
+  }
+}
+
+function saveConnections(
+  deps: ChannelRouteDeps,
+  ctx: RequestContext,
+  connected: Connected,
 ): Promise<string[]> {
+  const { record, entry, accounts } = connected;
   const target = {
     workspaceId: record.workspace_id,
     userId: record.user_id,
@@ -220,23 +243,9 @@ async function saveConnections(
     credentialKind: entry.manifest.auth.kind,
     requestId: ctx.requestId,
   };
-  try {
-    return await deps.db.withTenant(
-      record.workspace_id,
-      { kind: 'user', id: record.user_id },
-      async (trx) => {
-        const open = await sessionOpen(trx, session.sessionId);
-        if (!open) throw new ConnectFailure('session_mismatch');
-        const bound = await bindUserForWrite(trx, record.workspace_id, session);
-        requireConnect(bound, record.workspace_id, ctx.now);
-        return await persistConnections(trx, deps.keyring, target, accounts);
-      },
-    );
-  } catch (err) {
-    if (err instanceof ConnectFailure) throw err;
-    ctx.logger.error({ err }, 'channel connect could not be saved');
-    throw new ConnectFailure('server_error');
-  }
+  return saveAsCaller(deps, ctx, connected, (trx) =>
+    persistConnections(trx, deps.keyring, target, accounts),
+  );
 }
 
 async function finish(
@@ -277,7 +286,10 @@ async function finish(
   });
   if (accounts.length === 0) throw new ConnectFailure('no_accounts');
   if (entry.manifest.auth.connectPicker === 'kronaut') {
-    return { kind: 'pick', selectionId: await offerSelection(deps, record, accounts) };
+    const selectionId = await saveAsCaller(deps, ctx, { session, record }, (trx) =>
+      offerSelection(trx, deps, record, accounts),
+    );
+    return { kind: 'pick', selectionId };
   }
   if (accounts.length > MAX_CONNECT_ACCOUNTS) throw new ConnectFailure('too_many_accounts');
   const connected = { session, record, entry, accounts };
