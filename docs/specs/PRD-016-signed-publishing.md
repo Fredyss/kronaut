@@ -49,6 +49,7 @@ The [Glossary](../../GLOSSARY.md) gains these, each in the slice that builds it:
 - **Sign-off key:** a passkey that a member uses only for sign-offs in one workspace. Avoid: key alone (that is an API key), sign-in passkey (that opens a session).
 - **Main sign-off key:** the owner's sign-off key that the workspace's list of signers starts from. Avoid in user-facing text: root (ADR-0096 and the code).
 - **Signing right:** what a member may sign off on one channel: scheduling, approving or both. An owner gives it with a sign-off of their own. Avoid in user-facing text: signer entry (ADR-0096 and the code).
+- **Sign-off request:** asking other members to sign a stopped post, or its rest, for a new time. Not an approval request, which starts from a draft.
 - **Standing sign-off:** a sign-off given ahead of time for one agent, feed, series or a person's evergreen posts on one channel, with a time window and a daily cap. A standing approval needs one to publish.
 - **Waiting change:** a change that gives someone publishing power and takes effect 24 hours after its signing notice arrived.
 - **Signing notice:** the mail in which the broker announces such a change or a lost right, with a link that stops a waiting one. Avoid: security notice (the app's mail about a person's account).
@@ -80,7 +81,7 @@ A person's act (schedule, approve, publish now, give a right) takes three steps:
 2. **Touch.** The page shows what the statement says, computes the challenge from that same text and asks for the passkey.
 3. **Do.** The browser sends the act again, now with the assertion. The app calls `signing.accept` first and then runs the act in its own transaction, as today.
 
-The sign-off comes before the act, so a person who closes the prompt has scheduled nothing. If the act fails afterwards, for example because the post changed, the app withdraws the unused sign-off and says why.
+The sign-off comes before the act, so a person who closes the prompt has scheduled nothing. A statement names destinations by id, so a new post is saved as a draft first.
 
 ### The modules
 
@@ -107,6 +108,28 @@ The sign-off comes before the act, so a person who closes the prompt has schedul
 `signing.withdraw` needs no sign-off. The app authorizes the person first, as for any act.
 
 **The app may say no, never yes.** The broker reads the app's tables for what is about to be sent and for anything that stops it: a cancel, a revoked key, an ended connection. It never takes from them that something is allowed.
+
+### Every act that withdraws
+
+A "no" in the app's tables can be taken back there, so it isn't enough. Each of these acts also calls `signing.withdraw`, and what it ended never counts again:
+
+| Act | What ends in the broker |
+| --- | --- |
+| A post or destination is canceled, unscheduled, deleted or edited | every sign-off for the destinations concerned |
+| An approval request is rejected, withdrawn or voided | the sign-offs given for it |
+| A deciding review link is revoked | the member's sign-offs given for it, on versions that don't have enough yet |
+| An API key is revoked, or a connection ends for any reason | every standing sign-off of that agent |
+| A standing approval is revoked | its standing sign-off and a waiting renewal |
+| A feed, series or evergreen post is stopped by a person or by a removal | its standing sign-off. A pause keeps it |
+| A sign-off was accepted, but its act then failed | that sign-off |
+
+| Event | Outcome |
+| --- | --- |
+| Moving a post, within the tolerance or not | no withdrawal; the time decides which sign-offs count |
+| The broker is down, or the answer is lost | the act stands. A job that was queued in the act's own transaction repeats the call until it is answered. Until then the app's row stops the send |
+| The same withdrawal twice | the second changes nothing |
+| The send has already started | that part goes out; the parts after it don't |
+| The app is broken into and drops the call | the limit ADR-0096 names; the notice link and the break-glass command bypass the app |
 
 ## What is signed
 
@@ -135,7 +158,7 @@ A statement has a kind, a format version, the workspace, the signer, the nonce a
 | The answer to the act is lost, and the browser sends the same act and assertion again | the broker returns what it recorded for that nonce, and the act runs or replays under its idempotency key |
 | The same nonce comes with another assertion | refused `used` |
 | The content, channels, requester or time changed between prepare and accept | refused `changed`; the page shows the new state |
-| The act fails after the sign-off was accepted | the app withdraws it. If that call is lost, the sign-off names a version nobody scheduled, and `upkeep` ends it |
+| The act fails after the sign-off was accepted | the app withdraws it, through the job if need be, and says why |
 | The key is waiting, withdrawn, retired, or belongs to another member | refused `key_not_valid` |
 | Wrong origin, `crossOrigin`, RP ID or challenge, or no user verification | refused `assertion_invalid` |
 | The member lacks the right on one of the channels | the whole statement is refused `right_missing`, naming the channels |
@@ -161,7 +184,7 @@ One function in `packages/signing`, `signedInstant(local, zone, offset)`, turns 
 | It doesn't exist (a gap) | moved forward by the length of the gap, as today |
 | The zone is unknown to the broker's tzdata | not covered |
 
-- **Do two times match?** They have the same zone, and their instants differ by at most the tolerance. Today's check compares wall times; it changes to this one, so both sides agree across a clock change.
+- **Do two times match?** They have the same zone, and their instants differ by at most the tolerance. Today's check compares wall times, in `slot.ts` and in the constraint `ck_dest_schedule_binding`. Both change to this one, so app, database and broker agree across a clock change.
 - **After a tzdata update** the app's `tz_recompute` uses the same function, with the offset the destination had. A claim that meets a destination with an old `tzdb_version` recomputes that one first. App and broker run the same image, so they have the same tzdata once both restarted.
 
 | What is sent | Covered from | Covered until |
@@ -169,15 +192,17 @@ One function in `packages/signing`, `signedInstant(local, zone, offset)`, turns 
 | The main post | the signed time − tolerance − 60 seconds | the signed time + tolerance + 6 hours |
 | The main post, signed `unbound` | any time | any time; the app's own deadline applies |
 | The main post under a standing sign-off | the planned time − 60 seconds, when the planned time lies in the window | the planned time + 6 hours |
-| A later part before the first delay | when the part before it is confirmed | 7 days after the main post went live |
-| A part from the first delay on | its due time, from the broker's own `settled_at` of the part before (ADR-0104) | its due time + 6 hours, and never more than 7 days after the main post |
-| The first part of a rest that is sent later | the time of the sign-off with `from`. Under a standing sign-off, the time the destination names, which must lie in the window | that time + 6 hours, within the same 7 days, or later with [full sign-offs](#sending-again-and-sending-the-rest) |
+| A later part before the first delay | when the part before it is confirmed | no end once the main post is live (ADR-0104) |
+| A part from the first delay on | its due time, from the broker's own `settled_at` of the part before (ADR-0104) | its due time + 6 hours |
+| The first part of a rest that is sent later | the time of the sign-off with `from`. Without one, the due time the destination holds (`dueTimeOf` in PRD-013), when it lies in the signed slot or the standing window | that time + 6 hours. The time itself is at most 7 days after the main post went live (ADR-0104) |
 
 - Six hours is today's deadline, `PUBLISH_DEADLINE_MS`. The tolerance is added so that a post moved within it keeps its full six hours.
-- Today a thread that has started has no deadline (ADR-0055). The broker needs an end, or an old sign-off would stay usable for good. Seven days is the limit ADR-0104 already gives the rest of a post.
+- A part without an end is still sent once at most, in its order, with the signed text.
 - 60 seconds is the allowance for clocks that differ. The broker uses its own clock for every row.
 
 ### Which sign-offs count
+
+This is for a post that goes out from its start. A sign-off with `from` has [its own rules](#sending-again-and-sending-the-rest) and takes no part here.
 
 1. Take the sign-off accepted last for this destination. Its hash, channels, requester and time are the **current signed version**.
 2. An older one belongs to the same version when its hash and requester are the same, its channels include all channels of the newest, and its time matches within the tolerance or one of the two is `unbound`. Every other older one ended when the newest was accepted, for good.
@@ -186,7 +211,7 @@ One function in `packages/signing`, `signedInstant(local, zone, offset)`, turns 
 
 - **Which policy:** for each field the stricter of two: the signed policy in effect now, and the one in effect when the newest sign-off was accepted. Tightening therefore works at once, and loosening approves nothing by itself (ADR-0042). A new sign-off always brings the policy of its day.
 - **Tolerance** follows the same rule, for each sign-off on its own: the smaller of the value then and now. This answers how a tightened tolerance applies: at once. A post that was moved further than the new tolerance is held.
-- **Rights are judged when the sign-off is accepted.** A signer who later loses a right or leaves doesn't undo it, as ADR-0104 and ADR-0106 have it for an approval. A sign-off from a **revoked** key does end ([Keys](#keys-and-rights)).
+- **Rights are judged when the sign-off is accepted, and again until the version has enough.** Once it has, a signer who loses a right or leaves doesn't undo it: a finished approval stands (ADR-0104, ADR-0106). While it still lacks some, losing the right on one of its channels ends that member's sign-off for good, as it ends their vote. A sign-off from a **revoked** key does end ([Keys](#keys-and-rights)).
 - **Self-approval:** for agent-written content and for a key's sponsor, the requester's own sign-off counts only where both policies allow it. A person who schedules their own post under `none` may always sign it.
 
 ### When a sign-off is used up
@@ -203,23 +228,43 @@ The send record must therefore outlive the sign-offs. PRD-010 deletes a record 1
 
 ### Sending again and sending the rest
 
-Both need a person, and one touch by them. The statement carries `from`.
+A person signs a statement with `from`. A key needs none where the sign-offs it relies on still stand.
 
 | Case | Sign-offs needed |
 | --- | --- |
-| The main post may be live (`open`), and a person sends it again | as many as the policy asks, each naming that `send_id`. The time is new, so it is a new signed version |
-| The main post is live under sign-offs that still stand, and the rest goes out within 7 days of it | one, by a member who may schedule there. The others already allowed this text (ADR-0104) |
-| The main post is live, and it went out under a standing sign-off, or later than 7 days ago, or a sign-off that covered it was withdrawn | as many as the policy asks |
-| The key sends the rest under a standing sign-off that still holds | none (ADR-0085) |
-| A part of the rest may be live | as in its row above, and `from` names that part and its `send_id` |
+| The main post may be live (`open`), and a person sends it again | as many as the policy asks, each naming that `send_id` and the same time |
+| The main post is live under sign-offs that still stand, and a person sends the rest | one, by a member who may schedule there. The others already allowed this text (ADR-0104) |
+| The same, but a sign-off that covered the main post was withdrawn since | as many as the policy asks |
+| The main post went out under a standing sign-off alone | a person can't send the rest (ADR-0104): the key does, or it is canceled |
+| A key sends the rest of a post that a person approved, at a time in the approved slot, and no part is `open` | none; the first sign-offs still cover it |
+| A key sends the rest under a standing sign-off that still holds | none (ADR-0085) |
+| A part of the rest may be live | a person, as in the rows above; `from` names that part and its `send_id` |
+| The rest would go out more than 7 days after the main post | nobody can; it is canceled (ADR-0104) |
 
-- **Releasing `blocked`:** the destination keeps its planned time (ADR-0085). The sign-off names the time chosen for the rest, or the present time for "now". So a planned time long past is no obstacle.
-- **The sign-off with `from` doesn't end the version of the main post,** which has gone out. It covers only the parts from `position` on.
+- **How they count:** the hash, post, channel and requester must match as always. All counted ones carry the same `from` and the same time, and are compared only with each other. They cover the parts from `position` on and leave the sign-offs of the parts before alone.
+- **The time** in them is compared with the due time of the first part to go, not with the planned time. So a `blocked` destination keeps its planned time (ADR-0085), however long past.
+- **A new one with `from`** ends an earlier one for the same destination that has another time, part or `send_id`.
+
+**When more than one person must sign,** the post has already left draft, so it can't get an approval request (ADR-0085). ADR-0096 makes new sign-offs the way out, and the app needs a place to collect them, the **sign-off request**:
+
+| Event | Outcome |
+| --- | --- |
+| A member who may schedule asks to send a stopped post again, or its rest, at a time they pick | if their own touch is enough, it is scheduled. Otherwise a request opens, with their touch in it if it counts |
+| Who is asked | everyone who may approve on that channel, in the same inbox as approvals, with the text, the time and what may already be live |
+| Enough have signed | the destination is scheduled for that time. For the app and its database guard, the finished request takes the place of an approval |
+| "Now" was picked, and others must sign | not offered; they pick a time |
+| The time comes and sign-offs are missing | the request ends, the sign-offs with it, and the post stays stopped. Someone asks again |
+| Someone declines, or the asker takes it back | the same |
+| The asker is removed or loses the right | the same |
+| A second request for the same destination | replaces the first |
+| The post is canceled, or marked published | the request ends |
+| A key or agent asks | 403; a person has to |
+
 - **ADR-0108 ends with release 2.** In release 1 a re-send works as today, with `resend_send_id`, and a sign-off is asked beside it. From slice 6 on nothing reads that column, and a later release drops it.
 
 ### "Publish now"
 
-`signing.prepare` puts the broker's present time, to the second and in the post's zone, into the entry as its scheduled time. The act then schedules the destination for exactly that time. Nothing in the statement or in `judgeCover` is special for it. The person has 5 minutes to touch, and the 6 hours start at the signed time.
+`signing.prepare` puts the broker's present time, to the second and in the post's zone, into the entry as its scheduled time. The act then schedules the destination for exactly that time. The act takes that time from the accepted statement and skips the check that a time isn't in the past. Nothing in the statement or in `judgeCover` is special for it. The person has 5 minutes to touch, and the 6 hours start at the signed time.
 
 An approved post whose approval left the time open needs no touch from whoever publishes it now.
 
@@ -270,6 +315,7 @@ An approved post whose approval left the time open needs no touch from whoever p
 
 - **In a session only.** The field `signoff` on these routes gets 403 from a key or connected agent, and MCP tools don't offer it.
 - **A key's schedule is refused early.** Where the app sees that no sign-off covers it, it answers 422 `signoff_required`, or `signoff_waiting` with the hour the standing sign-off starts. The agent can report that instead of finding a held post later.
+- **An import** first makes all posts as drafts, all or none as today, and then signs and schedules them in batches. Closing the prompt halfway leaves the rest as drafts, and the page says how many of each there are.
 - **A calendar drag** asks for the touch when it is dropped. Closing the prompt puts the post back.
 - **Two factors of time stay:** approving still needs a sign-in from the last 12 hours, and settings one from the last 10 minutes (ADR-0098). A sign-off replaces neither.
 
@@ -307,29 +353,27 @@ An approved post whose approval left the time open needs no touch from whoever p
 
 ### The daily cap
 
-- The broker counts a destination when the first `public` step of its main post starts, in the write-ahead transaction, one after the other for each subject and channel.
-- It counts for the calendar day of the **planned** time, in the zone the entry names. Because a planned time covers only the next 6 hours, a broken-into app can shift a post by one day at most and never gets more than the caps of the days involved.
-- A destination counts once, however many parts, retries or re-sends it has. If its send was clearly refused and it is planned for another day, the count moves with it.
-- A sent, unclear or canceled one keeps its place.
+- The broker counts the main posts whose send record is `open` or `confirmed` for that subject, channel and day. It does so in the write-ahead transaction, one after the other for each subject and channel. So there is no second list to keep right.
+- The day is that of the **planned** time, in the zone the entry names. Because a planned time covers only the next 6 hours, a broken-into app can shift a post by one day at most and never gets more than the caps of the days involved.
+- A post counts once, however many parts it has. A clear refusal frees its place, because the record is `ready` again. One that is unclear, live or canceled after it went out keeps it.
 - The app keeps its own count of what is **scheduled**, and that one is never lower. So an honest app is never surprised. It uses the zone of the entry from slice 4 on, also when the workspace's zone changes later.
 
 ### Renewing one
 
-A window ends at most 90 days after the touch, and a new one waits 24 hours. So a renewal overlaps:
+A window ends at most 90 days after the touch, and a new one waits 24 hours. So a renewal is signed ahead:
 
-- **One successor.** While one is in effect, the same subject and channel can have one more that is signed ahead. Its window starts at least 24 hours later.
-- **It takes over when its window starts and it is in effect, whichever is later.** From that planned time on, the old one covers nothing. So there is still one at a time (ADR-0084), and never two caps on one post.
-- **The count of a day continues** across the two, so renewing gives no second cap that day.
-- **Changing the cap or the window** works the same way, without a day's gap. To stop at once, a person revokes.
-- Posts already scheduled for the time after the takeover move to the successor by themselves, up to its cap. The app holds the others and says so.
+- **A renewal** has the same subject, channel, zone and cap. Its window starts exactly when the current one ends, and ends at most 90 days after the renewal was signed.
+- **Still one at a time** (ADR-0084): the two windows never overlap, so no planned time has two.
+- **The count of a day** goes over both, so the day of the change has one cap.
+- **Another cap or window** is no renewal. As ADR-0084 says, a person revokes and grants a new one, and it waits its 24 hours.
 - The granter, the owner and the sponsor are reminded 14 and 3 days before the end. Without a renewal, posts planned after it are refused when scheduled.
 
 | Event | Outcome |
 | --- | --- |
-| The successor's notice can't be delivered | it isn't in effect; the old one runs to its end |
-| The old one is revoked while a successor waits | both end. A revoke is a brake |
-| The successor is withdrawn | the old one runs to its end |
-| A second successor is signed | it replaces the first, and its 24 hours start anew |
+| The renewal's notice arrives less than 24 hours before the end, or never | posts planned before it takes effect are held; the current one runs to its end |
+| The current one is revoked | the renewal ends too. A revoke is a brake |
+| The renewal is withdrawn | the current one runs to its end |
+| A second renewal is signed | it replaces the first, and its 24 hours start anew |
 
 ## Keys and rights
 
@@ -368,7 +412,7 @@ A link works once and for 24 hours. The received key must be signed within the s
 | First root of a workspace | the new key itself | at once | trusted on first use. Its fingerprint is mailed and shown. The policies in the same statement apply too |
 | Two owners set up the first root at once | each | – | the first one accepted wins; the other is told and becomes a signer like any member |
 | A new root | the old main key | waits | the old key becomes an ordinary key of its member. If the RP ID is new, every old key is retired (ADR-0096) |
-| Rights on channels, more or fewer | an owner | at once | cancels the member's waiting entries, and says so |
+| Rights on channels, more or fewer | an owner | at once | cancels the member's waiting entries, and says so. Fewer: also ends their sign-offs on versions that still lack some |
 | Someone becomes an owner | an owner | waits; the rest of the entry applies at once | – |
 | An owner stops being one, or leaves | another owner | at once | a notice to every owner and the person |
 | The last owner, or the root's holder, is to go | – | – | refused; change the root or use the break-glass command |
@@ -393,6 +437,7 @@ A link works once and for 24 hours. The received key must be signed within the s
 
 - So the revoke screen asks **"Lost or replaced?"**. For a replaced one it first offers to sign the scheduled posts again with another key. For a lost one it lists what an owner should look at: the rights, keys and policies this key signed in the last 90 days.
 - **The main key** can't be revoked alone. Its holder signs a new root with it, and then revokes it. If it is lost, only the break-glass command helps.
+- **The last key of a member:** when it is revoked, the broker tells the member and the owners.
 - **Every key lost:** the lost keys are revoked first, the broker mails a new link, and an owner signs the new key. For the root's holder: the break-glass command.
 
 ### Notices and the 24 hours
@@ -403,7 +448,8 @@ A link works once and for 24 hours. The received key must be signed within the s
 
 | Event | Outcome |
 | --- | --- |
-| Accepted for a counting owner | the 24 hours start |
+| Accepted for a counting owner at a confirmed address | the 24 hours start |
+| Accepted, but the address isn't confirmed yet | the clock starts when its owner confirms it, never from the delivery |
 | The mail server fails for now | sent again after 1, 2, 4 … up to 60 minutes. The clock doesn't run |
 | It refuses the address for good | that address no longer counts as confirmed; the others are still tried |
 | No counting owner reached within 7 days | the change ends as "could not be announced", and its signer is told in the app |
@@ -415,8 +461,11 @@ A link works once and for 24 hours. The received key must be signed within the s
 | The link is used after the change took effect | the page says so and names what can still be done: revoke in the app, or the break-glass command |
 | Two people confirm at once | the second sees that it was already stopped |
 | The broker is down for a while | the clock runs on, as it is a stored time. Notices not yet sent wait |
+| A notice that doesn't count can't be sent, to the person named or the old address | it is tried for 7 days; the clock of the change doesn't wait for it |
 | A change that applies at once can't be announced | it applies all the same; the mail is tried for 7 days |
 | A backup is restored | the chain is as the backup held it (ADR-0096). Changes that were waiting are announced again, and their 24 hours start anew |
+
+**Who sends them.** The broker sends a notice within the action that causes it. It repeats failed ones on a timer of its own while it runs, and sends whatever is due in a workspace before any decision there. After a restart it learns of a workspace's open notices from the next action in it; the app's job calls `signing.upkeep` for each, and any send does the same. A broken-into app can hold back repeats after a restart, but no change starts without a counting notice.
 
 **Where a person sees it:** Settings → Signing lists every waiting change with its state: "being announced", "starts on Friday at 14:20", "could not be announced". `kronaut doctor` reports owners without a confirmed address, refused addresses and changes that can't start.
 
@@ -425,7 +474,7 @@ A link works once and for 24 hours. The received key must be signed within the s
 `kronaut signing reroot`, `signing add-owner` and `signing withdraw` write a request with the database owner login. They work when the app can't be trusted or no owner can sign.
 
 - **`break_glass_requests` is a tenant table.** Only the owner login writes it. The app has no right on it at all, and the broker may only read it. The broker notes in its own table which requests it took.
-- **Nobody can hold a request back.** The broker reads a workspace's open requests before each decision in that workspace: a send, an accepted statement, a link. The command also wakes the broker directly through the database (`NOTIFY` with the workspace's id), and says whether the broker took the request. So a withdrawal is in force before the next send, even while the app is broken into.
+- **Nobody can hold a request back.** The broker reads a workspace's open requests before each decision in that workspace: a send, an accepted statement, a link. The command also wakes the broker directly through the database (`NOTIFY` with the workspace's id). It repeats that every few seconds until the broker took the request, and `kronaut signing status` does the same later. So a withdrawal is in force before the next send, even while the app is broken into.
 - **A request that gives power always names an address,** and its clock starts with the notice to that address, which counts as confirmed once the enrolment link sent there was used. The owners at the addresses in effect are warned at once as well.
 
 | Event | Outcome |
@@ -435,7 +484,12 @@ A link works once and for 24 hours. The received key must be signed within the s
 | `reroot` while an earlier one waits | the newer one replaces it |
 | `withdraw` of a key, a right, a standing sign-off or a waiting change | at once, without a mail having to arrive |
 | `withdraw` of the main key | at once. Other owners' keys keep working; a new root needs `reroot` |
-| The broker is down | the request stays; the command says it is waiting |
+| `add-owner` for someone new, or for a member | sets owner, every right and the address, and mails the link. The key that arrives through it needs no touch: the request names it. Rights, address and key take effect together, 24 hours after the notice |
+| `add-owner` for a member who still has keys or waiting changes | those keys are revoked and the changes withdrawn at once, since the command is for someone who lost them |
+| `add-owner` changes the address | this doesn't void the key its own link brings |
+| Someone asks in the app for a link for the same member | refused while a break-glass link is open; it never replaces one |
+| `add-owner` twice for one member | the newer one replaces the older |
+| The broker is down | the request stays. The command waits for ten minutes, then says how to go on |
 | The request names an unknown member or key | refused by the command |
 | The new key isn't enrolled in time | the request ends; run it again |
 
@@ -473,13 +527,13 @@ All tables are tenant tables under `tenant_isolation`, so [ADR-0109](../adr/0109
 | `signing_changes` | what waits, when it was announced, when it takes effect, how it ended | – |
 | `signing_notices` | recipient, tries, state | the token hash |
 | `signing_links` | enrolment links | everything |
-| `signing_cap_uses` | subject, channel, day, destination | – |
 | `break_glass_requests` | requests of the owner login, which alone writes them | everything |
 
 - **State isn't stored twice.** Whether something is in effect follows from `signing_changes` and the clock, so a missed job never leaves a right open or closed.
-- **`destination_sends`** gains the ids that covered each send, and in release 1 the verdict of `judgeCover`.
+- **`destination_sends`** gains the ids that covered each send, the planned day it counts for, and in release 1 the verdict of `judgeCover`.
 - **Two new reasons** in `destination_state_reasons`: `('draft','signoff_required')` and `('blocked','signoff_required')`.
-- **The standing approval's unique index** changes so that one successor fits beside the one in effect.
+- **The standing approval's unique index** changes so that one renewal fits beside the current one, and a constraint keeps their windows apart.
+- **`signoff_requests`** is the app's own table. The guard on `post_destinations` accepts a finished one where it accepts an approval today, and `ck_dest_schedule_binding` compares instants.
 - **A link names its workspace** (`/enrol#<workspace>.<token>`), so the broker finds it without a look across workspaces. Tokens are 32 random bytes, stored as SHA-256. They are in the fragment, so no server or proxy logs them.
 - **Deleting:** statements, sign-offs and standing sign-offs go 180 days after they can no longer cover anything. Notice addresses go 30 days after the notice is settled. Rights, keys and policies stay as long as the workspace.
 - **Export and erasure (PRD-012):** an export holds sign-offs, rights, public keys and policies, never a token or nonce. Erasing a person deletes their address and salt; their id stays, as in the audit log.
@@ -490,7 +544,7 @@ All tables are tenant tables under `tenant_isolation`, so [ADR-0109](../adr/0109
 - **The signing host** is a first-level host under the RP ID, for example `sign.example.com` beside `kronaut.example.com`. New settings: `KRONAUT_SIGNING_URL`, `KRONAUT_BROKER_SMTP_*` with the secret `broker_smtp_password`, and `KRONAUT_RELATED_ORIGINS` for a move.
 - **Network:** a second listener in the broker's container, on a new network that only `broker` and `cloudflared` join. No published port. The compose check holds that `app` isn't on it.
 - **The pages** are two small documents served by the broker, in English, Slovak and Czech, with a strict CSP, `no-referrer`, `noindex`, no cookie and no third-party file. Their routes go through `defineRoute` and have a committed snapshot of their own. Opening a page changes nothing; only its button does.
-- **Rate limit:** each request counts, 30 a minute for an address and 300 a minute in all. The counters are in the broker's memory: a restart forgets them, and the tokens are too long to guess either way.
+- **Rate limit:** each request counts, 30 a minute for an address and 300 a minute in all. The address is the one `cloudflared` reports, which can be trusted because nothing else reaches this listener. A request with a valid open token counts only against that token, 20 a minute, so nobody can crowd out the person who wants to stop a change. The counters are in the broker's memory: a restart forgets them, and the tokens are too long to guess either way.
 - **Cloudflare Access** must let the signing host through without a login. The guide says why.
 - **`kronaut doctor`** is a new command. It checks HTTPS, the two hosts and the RP ID, that the signing host reaches the broker and not the app, the broker's mail login with a test mail, and that it isn't the app's login. It lists members without a right or key, uncovered posts and automations, and owners who can't be reached. It exits with an error when the upgrade would refuse.
 - **Development** uses `localhost` as RP ID, with the app and the signing host on `app.localhost` and `sign.localhost`. Slice 1 proves that with Chromium's virtual authenticator. If a browser refuses it, the guide for contributors names a local domain with a certificate instead.
@@ -517,6 +571,7 @@ Slice 6 has one test for each, through the broker's client as a broken-into app 
 | copies a destination, or makes one again under the same id | the destination's id in the entry; the send record |
 | sends early, late, or reports another time | the broker's clock |
 | reverts a post to a version signed earlier | that version ended |
+| brings back a post that a person canceled, or a key that was revoked | the withdrawal in the broker |
 | adds a channel with a looser policy | the signed channels and policy |
 | lowers the approval count, or turns self-approval on, in the app's tables | only the signed policy counts |
 | makes themselves an owner, or gives themselves a right, in the app's tables | only signed entries count |
@@ -553,7 +608,7 @@ An interactive session builds each slice as its own PR into `main`, in this orde
 
 **Slice 3: sign-offs in a person's flows.** Prepare, touch, do, for each row of [Who touches, and when](#who-touches-and-when), with `judgeCover` for sign-offs. Done when:
 
-1. Every row of the tables for [sign-offs](#every-outcome-of-a-sign-off), [time](#time) and [sending again and the rest](#sending-again-and-sending-the-rest) behaves as written.
+1. Every row of the tables for [withdrawals](#every-act-that-withdraws), [sign-offs](#every-outcome-of-a-sign-off), [time](#time) and [sending again and the rest](#sending-again-and-sending-the-rest) behaves as written.
 2. A property test over random edits, moves, sibling changes and sign-offs never finds a covered send whose content, channel or time nobody signed.
 3. The times agree between app and broker on both sides of a clock change, in a gap, and after a changed tzdata.
 4. 250 imported posts take three touches; a changed one in between refuses only its batch.
@@ -563,7 +618,7 @@ An interactive session builds each slice as its own PR into `main`, in this orde
 
 1. Every row of [How ADR-0084's conditions are checked](#how-adr-0084s-conditions-are-checked) and of the renewal table behaves as written.
 2. Two sends at once at the edge of the cap: one goes out.
-3. A renewal leaves no gap and gives no second cap on the day it takes over.
+3. A renewal leaves no gap and gives no second cap on the day of the change.
 4. A loss of the signer's right stops the next send; giving it back lets later ones go; a removal ends it for good.
 
 **Slice 5: release 1.** Report mode, the setup guide in the app, the upgrade check. Done when:
@@ -622,8 +677,10 @@ That takes at least two days, so the release notes ask for a week between the tw
 | Changes in effect survive the key that signed them | Otherwise one lost phone would take every right and policy with it |
 | A notice counts on a confirmed address only | Accepted by a mail server alone would let a typing mistake start the clock |
 | Seven days to announce, then the change ends | Nothing waits forever, and a forgotten change can't start months later |
-| The cap counts by the planned day | By the day of sending, a post delayed past midnight would take the next day's place |
-| A successor instead of a longer window | It closes the gap without breaking 90 days or "one at a time" |
+| The cap is counted from the send records, by the planned day | By the day of sending, a post delayed past midnight would take the next day's place |
+| A renewal starts where the current window ends | It closes the gap without breaking 90 days or "one at a time", and no post has to change its cover |
+| The rest of a post under a standing sign-off alone stays with the key | ADR-0096 lets new sign-offs release a `blocked` post; ADR-0104 came later and names this case |
+| Every cancel, edit and revoke is told to the broker | A "no" that only stands in the app's tables could be taken back there |
 | The broker reads break-glass requests before each decision, and is woken by the database | A job in the app could be held back, and a look across workspaces would need a new ADR |
 | An address is signed as a salted hash | A person can be erased without breaking a statement that names others |
 | One key per workspace | Accepting a key known from another workspace would need a look across workspaces |
