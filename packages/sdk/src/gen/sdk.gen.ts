@@ -326,7 +326,7 @@ export const reviewOpen = <ThrowOnError extends boolean = true>(options: Options
 /**
  * The posts of this cookie's review link
  *
- * Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.
+ * Every post in the link's set as it stands now, deleted ones left out, by scheduled wall time: for each destination the channel's name and network, the text, with the channel's signature once it is frozen for an approval or a schedule, the media and the first comment, and the post's open approval request. Media preview URLs work for 10 minutes; read the posts again for fresh ones. A video carries its poster as previewUrl and the file as playUrl, while its original is kept. For the invitee of a review link only, through the cookie that opening the link sets (ADR-0090). A write must come from this origin.
  */
 export const reviewPosts = <ThrowOnError extends boolean = true>(options?: Options<ReviewPostsData, ThrowOnError>): RequestResult<ReviewPostsResponses, ReviewPostsErrors, ThrowOnError> => (options?.client ?? client).get<ReviewPostsResponses, ReviewPostsErrors, ThrowOnError>({
     security: [{
@@ -469,7 +469,7 @@ export const analyticsSummary = <ThrowOnError extends boolean = true>(options: O
 /**
  * Read the workspace's approval policy
  *
- * The workspace policy (null when there is none), the brand overrides, and the policy that applies to a post without a brand. With no workspace policy the strictest default applies: approval required, no self-approval, tolerance 0.
+ * The workspace policy (null when there is none), the brand overrides, and the policy that applies to a post without a brand. With no workspace policy the strictest default applies: approval required, no self-approval, no approvals through review links, tolerance 0.
  */
 export const approvalsPolicy = <ThrowOnError extends boolean = true>(options: Options<ApprovalsPolicyData, ThrowOnError>): RequestResult<ApprovalsPolicyResponses, ApprovalsPolicyErrors, ThrowOnError> => (options.client ?? client).get<ApprovalsPolicyResponses, ApprovalsPolicyErrors, ThrowOnError>({
     security: [{

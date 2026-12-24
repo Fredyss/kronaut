@@ -1,13 +1,5 @@
 import { approvalsBrandPolicyUpdate, approvalsPolicyUpdate } from '@kronaut/sdk';
-import {
-  Button,
-  type ControlIds,
-  Input,
-  Select,
-  SettingsCard,
-  SettingsRow,
-  toast,
-} from '@kronaut/ui';
+import { Button, Input, Select, SettingsCard, SettingsRow, toast } from '@kronaut/ui';
 import { useState } from 'react';
 import { errorCode } from '../../base/api/errors.ts';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
@@ -21,8 +13,15 @@ const APPROVAL_COUNTS = [1, 2, 3, 4, 5] as const;
 const TOLERANCE_MAX = 525_600;
 
 function valuesOf(policy: PolicyValues): PolicyValues {
-  const { mode, requiredApprovals, allowSelfApproval, rescheduleToleranceMin } = policy;
-  return { mode, requiredApprovals, allowSelfApproval, rescheduleToleranceMin };
+  const { mode, requiredApprovals, allowSelfApproval, allowReviewerLinks } = policy;
+  const { rescheduleToleranceMin } = policy;
+  return {
+    mode,
+    requiredApprovals,
+    allowSelfApproval,
+    allowReviewerLinks,
+    rescheduleToleranceMin,
+  };
 }
 
 interface PolicyTarget {
@@ -73,26 +72,28 @@ interface PolicyFormProps extends PolicyTarget {
   readonly editable: boolean;
 }
 
-function Checkbox({
-  ids,
-  checked,
-  disabled,
-  onChange,
-}: {
-  readonly ids: ControlIds;
+interface CheckRowProps {
+  readonly label: string;
+  readonly description?: string;
   readonly checked: boolean;
   readonly disabled: boolean;
   onChange(checked: boolean): void;
-}) {
+}
+
+function CheckRow({ checked, disabled, onChange, ...row }: CheckRowProps) {
   return (
-    <input
-      {...ids}
-      type="checkbox"
-      checked={checked}
-      disabled={disabled}
-      onChange={(event) => onChange(event.currentTarget.checked)}
-      className="size-4 accent-primary"
-    />
+    <SettingsRow {...row}>
+      {(ids) => (
+        <input
+          {...ids}
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(event) => onChange(event.currentTarget.checked)}
+          className="size-4 accent-primary"
+        />
+      )}
+    </SettingsRow>
   );
 }
 
@@ -139,16 +140,12 @@ export function PolicyForm({ title, initial, editable, ...target }: PolicyFormPr
       }}
     >
       <SettingsCard title={title} footer={<SaveFooter save={save} editable={editable} />}>
-        <SettingsRow label={settingsText.settings_approval_required()}>
-          {(ids) => (
-            <Checkbox
-              ids={ids}
-              checked={values.mode === 'required'}
-              disabled={disabled}
-              onChange={(on) => set({ mode: on ? 'required' : 'none' })}
-            />
-          )}
-        </SettingsRow>
+        <CheckRow
+          label={settingsText.settings_approval_required()}
+          checked={values.mode === 'required'}
+          disabled={disabled}
+          onChange={(on) => set({ mode: on ? 'required' : 'none' })}
+        />
         <SettingsRow label={settingsText.settings_required_approvals()}>
           {(ids) => (
             <Select
@@ -166,16 +163,19 @@ export function PolicyForm({ title, initial, editable, ...target }: PolicyFormPr
             </Select>
           )}
         </SettingsRow>
-        <SettingsRow label={settingsText.settings_allow_self()}>
-          {(ids) => (
-            <Checkbox
-              ids={ids}
-              checked={values.allowSelfApproval}
-              disabled={disabled}
-              onChange={(on) => set({ allowSelfApproval: on })}
-            />
-          )}
-        </SettingsRow>
+        <CheckRow
+          label={settingsText.settings_allow_self()}
+          checked={values.allowSelfApproval}
+          disabled={disabled}
+          onChange={(on) => set({ allowSelfApproval: on })}
+        />
+        <CheckRow
+          label={settingsText.settings_allow_reviewers()}
+          description={settingsText.settings_allow_reviewers_hint()}
+          checked={values.allowReviewerLinks}
+          disabled={disabled}
+          onChange={(on) => set({ allowReviewerLinks: on })}
+        />
         <SettingsRow label={settingsText.settings_tolerance()}>
           {(ids) => (
             <Input

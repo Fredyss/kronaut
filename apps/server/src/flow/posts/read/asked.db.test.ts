@@ -290,7 +290,12 @@ describe('posts waiting for my decision', () => {
     const strict = await newBrand('Asked strict');
     await assign(accountA, strict);
     const path = `approval-policy/brands/${strict.id}`;
-    const rule = { mode: 'required', requiredApprovals: 1, rescheduleToleranceMin: 0 };
+    const rule = {
+      mode: 'required',
+      requiredApprovals: 1,
+      allowReviewerLinks: false,
+      rescheduleToleranceMin: 0,
+    };
     const put = async (allowSelfApproval: boolean) =>
       expect((await call('PUT', path, ownerAuth, { ...rule, allowSelfApproval })).status).toBe(200);
     await put(true);
