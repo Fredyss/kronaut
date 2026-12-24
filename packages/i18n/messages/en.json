@@ -666,6 +666,6 @@
   "warning_link_masked": "{host}: the link text names a different site.",
   "warning_link_malformed": "{host}: the address is written incorrectly and may lead somewhere else.",
   "warning_incomplete": "Part of the content couldn't be checked. Read it carefully.",
-  "warning_settings": "The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.",
+  "warning_settings": "The network settings, which this page doesn't show, contain or may contain a link or hidden characters. Ask the sender about them.",
   "warning_links": "Links lead to:"
 }

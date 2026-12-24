@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   baseLeaks,
+  brokerLeaks,
   credentialLeaks,
   fatRoutes,
   featureImports,
@@ -81,6 +82,10 @@ describe('repo structure', () => {
 
   it('lets only the named folders read credentials', () => {
     expect(credentialLeaks(graph)).toEqual([]);
+  });
+
+  it('lets only start-broker.ts import the broker tier', () => {
+    expect(brokerLeaks(graph)).toEqual([]);
   });
 
   it('keeps every source directory at 25 files or fewer', () => {
@@ -241,6 +246,24 @@ describe('the structure rules', () => {
       'apps/server/src/media/probe.ts -> packages/credentials/src/keyring.ts',
       'apps/server/src/posts/list.ts -> apps/server/src/infrastructure/credentials/credential-store.ts',
       'apps/server/src/start.ts -> apps/server/src/infrastructure/credentials/credential-store.ts',
+    ]);
+  });
+
+  it('flags any other file that imports the broker tier, src root files included', () => {
+    const app = (target: string) => `apps/server/src/${target}`;
+    const publish = app('broker/publish/run.ts');
+    const imports: ImportGraph = new Map([
+      [app('start-broker.ts'), [publish]],
+      [app('start.ts'), [publish, app('base/broker/client.ts')]],
+      [app('actors/mcp/routes.ts'), [publish]],
+      [app('broker/publish/check.ts'), [publish]],
+      [app('actors/mcp/routes.db.test.ts'), [publish]],
+      [app('broker-steps/refresh/refresh.ts'), [publish]],
+    ]);
+    expect(brokerLeaks(imports)).toEqual([
+      'apps/server/src/actors/mcp/routes.ts -> apps/server/src/broker/publish/run.ts',
+      'apps/server/src/broker-steps/refresh/refresh.ts -> apps/server/src/broker/publish/run.ts',
+      'apps/server/src/start.ts -> apps/server/src/broker/publish/run.ts',
     ]);
   });
 

@@ -77,6 +77,29 @@ it('REV-02 ends every link on a restore, its verified cookie and its open approv
   expect(await counted()).toBe(0);
 });
 
+it('REV-02 deletes the reviewer sessions on a restore and records how many links it ended', async () => {
+  const post = await create(ownerAuth, draft());
+  const second = await makeLink(ownerAuth, [post.id], { inviteeEmail: 'second@outside.test' });
+  const first = await makeLink(ownerAuth, [post.id], { inviteeEmail: 'first@outside.test' });
+  await verified(first, 'first@outside.test');
+  await verified(second, 'second@outside.test');
+  const sessions = () =>
+    owner.withActor(CLI, (trx) => trx.selectFrom('review_sessions').select('id').execute());
+  expect(await sessions()).toHaveLength(2);
+
+  await markRestored();
+
+  expect(await sessions()).toEqual([]);
+  const event = await owner.withActor(CLI, (trx) =>
+    trx
+      .selectFrom('security_events')
+      .select('detail')
+      .where('kind', '=', 'instance.restored')
+      .executeTakeFirstOrThrow(),
+  );
+  expect(event.detail).toMatchObject({ review_links_ended: 2 });
+});
+
 it('REV-02 ends a link that is still being made while the restore is marked', async () => {
   const token = randomBytes(32);
   await whileHeld(

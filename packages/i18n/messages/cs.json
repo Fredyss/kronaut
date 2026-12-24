@@ -699,6 +699,6 @@
   "warning_link_masked": "{host}: text odkazu uvádí jiný web.",
   "warning_link_malformed": "{host}: adresa je zapsaná chybně a může vést jinam.",
   "warning_incomplete": "Část obsahu se nepodařilo zkontrolovat. Přečtěte si ho pozorně.",
-  "warning_settings": "Nastavení sítě, které tato stránka nezobrazuje, obsahuje odkaz nebo skryté znaky. Zeptejte se na ně odesílatele.",
+  "warning_settings": "Nastavení sítě, které tato stránka nezobrazuje, obsahuje nebo může obsahovat odkaz nebo skryté znaky. Zeptejte se na ně odesílatele.",
   "warning_links": "Odkazy vedou na:"
 }

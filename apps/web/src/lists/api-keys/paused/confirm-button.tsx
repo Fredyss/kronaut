@@ -34,7 +34,7 @@ export function ConfirmButton({ workspaceId, item, name }: ConfirmButtonProps) {
       {failure?.class === 'step-up' ? (
         <PasswordDialog
           pending={reauth.isPending}
-          failed={reauth.error !== null}
+          error={reauth.error}
           onConfirm={(proof) =>
             reauth.mutate(proof, {
               onSuccess: () => {

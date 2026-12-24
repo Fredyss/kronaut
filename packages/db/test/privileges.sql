@@ -92,6 +92,26 @@ SELECT pg_temp.must('TEN-04 operator has no tenant-table privilege on ' || c.rel
    AND c.relname <> 'provider_apps'
    AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'workspace_id')
    AND has_table_privilege('kronaut_operator', c.oid, 'SELECT,INSERT,UPDATE,DELETE');
+SELECT pg_temp.must('TEN-04 broker has no privilege yet on ' || c.relname, false)
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = 'public'
+   AND ((c.relkind IN ('r','p','v','m') AND has_any_column_privilege('kronaut_broker', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
+     OR (c.relkind IN ('r','p') AND has_table_privilege('kronaut_broker', c.oid, 'DELETE,TRUNCATE,TRIGGER'))
+     OR (c.relkind = 'S' AND has_sequence_privilege('kronaut_broker', c.oid, 'USAGE,SELECT,UPDATE')));
+SELECT pg_temp.must('TEN-04 broker is granted something: ' || pg_describe_object(classid, objid, objsubid), false)
+  FROM pg_shdepend WHERE refclassid = 'pg_authid'::regclass AND refobjid = 'kronaut_broker'::regrole
+   AND dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()));
+SELECT pg_temp.must('TEN-04 broker cannot use schema ' || nspname, false)
+  FROM pg_namespace WHERE nspname NOT LIKE 'pg\_%' AND nspname <> 'information_schema'
+   AND (has_schema_privilege('kronaut_broker', oid, 'CREATE')
+        OR (nspname <> 'public' AND has_schema_privilege('kronaut_broker', oid, 'USAGE')));
+SELECT pg_temp.must('TEN-04 broker cannot create temporary tables',
+  NOT has_database_privilege('kronaut_broker', current_database(), 'TEMPORARY'));
+SELECT pg_temp.must('TEN-04 only its own login is a member of the broker role, not ' || member::regrole, false)
+  FROM pg_auth_members WHERE roleid = 'kronaut_broker'::regrole AND member::regrole::text <> 'kronaut_broker_login';
+SELECT pg_temp.must('TEN-04 broker is bound by row-level security and is in no other role',
+  (SELECT NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication OR rolcanlogin) FROM pg_roles WHERE rolname = 'kronaut_broker')
+  AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member = 'kronaut_broker'::regrole));
 SELECT pg_temp.must('TEN-04 no privilege for PUBLIC on ' || c.relname, false)
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, aclexplode(c.relacl) a
  WHERE n.nspname = 'public' AND c.relkind IN ('r','p') AND a.grantee = 0;
@@ -285,6 +305,8 @@ SELECT pg_temp.must('TEN-05 EXECUTE mismatch on ' || e.fn, false)
   FROM actual_definer a JOIN expected_definer e USING (fn)
  WHERE has_function_privilege('kronaut_app', a.oid, 'EXECUTE') <> e.app
     OR has_function_privilege('kronaut_operator', a.oid, 'EXECUTE') <> e.operator;
+SELECT pg_temp.must('TEN-05 broker can execute ' || fn, false)
+  FROM actual_definer WHERE has_function_privilege('kronaut_broker', oid, 'EXECUTE');
 SELECT pg_temp.must('TEN-06 sweep returns more than ids: ' || p.oid::regprocedure::text, false)
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
  WHERE n.nspname = 'public' AND p.proname LIKE 'sweep\_%'

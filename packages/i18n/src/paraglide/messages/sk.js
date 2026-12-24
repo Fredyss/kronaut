@@ -2324,7 +2324,7 @@ export const warning_links = /** @type {(inputs: Warning_LinksInputs) => Localiz
 };
 
 export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.`)
+	return /** @type {LocalizedString} */ (`Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú alebo môžu obsahovať odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.`)
 };
 
 export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {

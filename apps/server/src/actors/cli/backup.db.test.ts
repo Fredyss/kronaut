@@ -1,17 +1,16 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database } from '@kronaut/db';
 import { POSTGRES_IMAGE, startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { createLocalStore, storageKey } from '@kronaut/media';
-import { Decrypter, Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
+import { Encrypter, generateIdentity, identityToRecipient } from 'age-encryption';
 import { type RawBuilder, sql } from 'kysely';
 import { pino } from 'pino';
-import tar from 'tar-stream';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -22,6 +21,7 @@ import {
 import { type ExportResult, exportArchive } from './backup/export.ts';
 import { type ImportDeps, importArchive } from './backup/import.ts';
 import { type PgTools, spawnPgTools } from './backup/pg-tools.ts';
+import { decryptAll, packTar, untar } from './testing/archive.ts';
 import {
   beforePause,
   dockerArgs,
@@ -74,45 +74,6 @@ async function publicTables(url: string): Promise<number> {
   }
 }
 
-async function decryptAll(file: string, identity: string): Promise<Buffer> {
-  const decrypter = new Decrypter();
-  decrypter.addIdentity(identity);
-  return Buffer.from(await decrypter.decrypt(await readFile(file)));
-}
-
-async function untar(bytes: Buffer): Promise<Map<string, Buffer>> {
-  const entries = new Map<string, Buffer>();
-  const extract = tar.extract();
-  extract.end(bytes);
-  for await (const entry of extract) {
-    const chunks: Buffer[] = [];
-    for await (const chunk of entry) chunks.push(chunk as Buffer);
-    entries.set(entry.header.name, Buffer.concat(chunks));
-  }
-  return entries;
-}
-
-async function packTar(
-  entries: { name: string; body: Buffer; type?: 'file' | 'symlink'; linkname?: string }[],
-): Promise<Buffer> {
-  const pack = tar.pack();
-  for (const entry of entries) {
-    pack.entry(
-      {
-        name: entry.name,
-        type: entry.type ?? 'file',
-        size: entry.type === 'symlink' ? 0 : entry.body.byteLength,
-        ...(entry.linkname === undefined ? {} : { linkname: entry.linkname }),
-      },
-      entry.body,
-    );
-  }
-  pack.finalize();
-  const chunks: Buffer[] = [];
-  for await (const chunk of pack) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
-}
-
 let test: TestDatabase;
 let owner: Database;
 let app: Database;
@@ -120,6 +81,7 @@ let operator: Database;
 let keyring: Keyring;
 let kek: Buffer;
 let identity: string;
+const identities: string[] = [];
 let recipient: string;
 let work: string;
 let identityFile: string;
@@ -136,9 +98,15 @@ const logLines: string[] = [];
 const logger = pino({ base: null }, { write: (line: string) => logLines.push(line) });
 const pg = spawnPgTools(dockerLauncher(POSTGRES_IMAGE));
 
+async function newIdentity(): Promise<string> {
+  const created = await generateIdentity();
+  identities.push(created);
+  return created;
+}
+
 function expectNoSecret(haystack: string): void {
   const encoded = (['latin1', 'base64', 'base64url', 'hex'] as const).map((as) => kek.toString(as));
-  for (const needle of [...encoded, kronautSecret, identity, canary]) {
+  for (const needle of [...encoded, kronautSecret, ...identities, canary]) {
     expect(haystack.includes(needle)).toBe(false);
   }
 }
@@ -250,7 +218,7 @@ beforeAll(async () => {
   kek = randomBytes(32);
   keyring = createKeyring(new Map([[1, kek]]));
   work = await mkdtemp(join(tmpdir(), 'kronaut-backup-'));
-  identity = await generateIdentity();
+  identity = await newIdentity();
   recipient = await identityToRecipient(identity);
   identityFile = join(work, 'identity.txt');
   await writeFile(identityFile, `# backup identity\n${identity}\n`, { mode: 0o600 });
@@ -297,7 +265,7 @@ describe('kronaut export / import', () => {
     expect(exported.manifest).toMatchObject({
       format: 1,
       created_at: '2026-10-23T09:30:00.000Z',
-      schema_version: 68,
+      schema_version: 69,
       kek_versions: [1],
       media: { files: 2, bytes: 71_234, skipped: 0 },
     });
@@ -331,6 +299,13 @@ describe('kronaut export / import', () => {
           paused_reason: 'restore_quarantine',
         },
       ]);
+      expect(
+        await rows(
+          restoredOwner,
+          sql`select rolname from pg_roles where rolname in ('kronaut_app', 'kronaut_operator', 'kronaut_broker')
+                 and has_database_privilege(oid, current_database(), 'TEMPORARY')`,
+        ),
+      ).toEqual([]);
       const credential = await restoredApp.withTenant(
         workspaceId,
         { kind: 'user', id: userId },
@@ -510,7 +485,7 @@ describe('kronaut export / import', () => {
 
   it('fails clearly with the wrong identity', async () => {
     const other = join(work, 'other-identity.txt');
-    await writeFile(other, `${await generateIdentity()}\n`, { mode: 0o600 });
+    await writeFile(other, `${await newIdentity()}\n`, { mode: 0o600 });
     const deps = importDeps('empty');
     await expect(importArchive(deps, exported.path, other)).rejects.toThrow(
       'cannot decrypt the archive: wrong identity or not an age file',

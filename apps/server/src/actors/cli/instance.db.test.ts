@@ -79,10 +79,16 @@ describe('kronaut restore-complete', () => {
       { publishing_paused: true },
     ]);
 
+    const pauses = () =>
+      rows(
+        sql`select detail from security_events where kind = 'instance.access_paused' order by id`,
+      );
+    const before = await pauses();
     await rows(sql.raw(await migrationSql('restore_pause')));
-    expect(
-      await rows(sql`select detail from security_events where kind = 'instance.access_paused'`),
-    ).toEqual([{ detail: { agents_paused: 0, standing_approvals_paused: 0 } }]);
+    expect(await pauses()).toEqual([
+      ...before,
+      { detail: { agents_paused: 0, standing_approvals_paused: 0 } },
+    ]);
     await restoreComplete({ db: operator, logger });
     await release({ db: operator, logger }, randomUUID());
   });

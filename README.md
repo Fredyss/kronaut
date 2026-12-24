@@ -6,7 +6,7 @@ Self-hostable social media scheduler. Plan, approve and publish posts to many ne
 
 ## Design goals
 
-- **One process, one database.** Node 24 + Postgres 17. Five containers, about 350 MB idle.
+- **One image, one database.** Node 24 + Postgres 17. Six containers, about 400 MB idle.
 - **Zero duplicate posts.** A public send that times out is verified, never blindly retried.
 - **Secure by construction.** Row-level tenancy, envelope-encrypted provider tokens, a single egress path with SSRF protection.
 - **Honest previews.** The composer and the publisher share one provider manifest.
