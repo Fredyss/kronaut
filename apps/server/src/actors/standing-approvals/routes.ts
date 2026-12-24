@@ -93,7 +93,7 @@ const confirmRoute = defineRoute({
   status: 204,
   idempotency: true,
   summary: 'Confirm a standing approval after a restore',
-  description: `A restore pauses every standing approval it brings back (\`paused\`), and it covers no post until it is confirmed here. That takes an owner or admin with the whole workspace who could grant the same one today, with a sign-in of the last 10 minutes (403 reauth_required). Its granter, window and cap stay. While its agent is paused it is 409 agent_paused, one that has ended is 409 ended, and one whose granter could no longer grant it is 409 granter: revoke it and grant it again. Confirming one that isn't paused changes nothing. ${RULES}`,
+  description: `A restore pauses every standing approval it brings back (\`paused\`), and it covers no post until it is confirmed here. That takes an owner or admin with the whole workspace who could grant the same one today, with a sign-in of the last 10 minutes (403 reauth_required). Its granter, window and cap stay. While its agent is paused it is 409 agent_paused, one that has ended is 409 ended, and one whose granter could no longer grant it is 409 granter: revoke it, and someone who may approve grants a new one. Confirming one that isn't paused changes nothing. ${RULES}`,
   tags: ['standing-approvals'],
 });
 

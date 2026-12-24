@@ -856,7 +856,7 @@ export const integrations_paused_ended = /** @type {(inputs: Integrations_Paused
 };
 
 export const integrations_paused_granter = /** @type {(inputs: Integrations_Paused_GranterInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Whoever granted it may no longer do so. Revoke it and grant it again.`)
+	return /** @type {LocalizedString} */ (`Whoever granted it may no longer do so, so it can't be confirmed. Revoke it. Someone who may approve posts of this agent on this channel can grant a new one.`)
 };
 
 export const integrations_paused_key = /** @type {(inputs: Integrations_Paused_KeyInputs) => LocalizedString} */ () => {

@@ -2484,7 +2484,7 @@ export const integrations_paused_ended = /** @type {((inputs?: Integrations_Paus
 /**
 * | output |
 * | --- |
-* | "Whoever granted it may no longer do so. Revoke it and grant it again." |
+* | "Whoever granted it may no longer do so, so it can't be confirmed. Revoke it. Someone who may approve posts of this agent on this channel can grant a new one." |
 *
 * @param {Integrations_Paused_GranterInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options

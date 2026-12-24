@@ -864,7 +864,7 @@ export const integrations_paused_ended = /** @type {(inputs: Integrations_Paused
 };
 
 export const integrations_paused_granter = /** @type {(inputs: Integrations_Paused_GranterInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Kto toto schválenie udelil, už na to nemá oprávnenie. Zrušte ho a udeľte ho znova.`)
+	return /** @type {LocalizedString} */ (`Kto toto schválenie udelil, už na to nemá oprávnenie, preto sa nedá potvrdiť. Zrušte ho. Nové môže udeliť niekto, kto smie na tomto kanáli schvaľovať príspevky tohto agenta.`)
 };
 
 export const integrations_paused_key = /** @type {(inputs: Integrations_Paused_KeyInputs) => LocalizedString} */ () => {

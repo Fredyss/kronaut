@@ -313,7 +313,7 @@
   "integrations_paused_not_approver": "Toto schválení nemůžete potvrdit. Může to vlastník nebo administrátor, který smí schvalovat příspěvky na tomto kanálu. Dá se také zrušit a udělit znovu.",
   "integrations_paused_self_approval": "Za tohoto agenta odpovídáte vy a na tomto kanálu nemůžete schvalovat vlastní příspěvky. Potvrdit to může jiný vlastník nebo administrátor, který smí schvalovat.",
   "integrations_paused_ended": "Už skončilo, proto se nedá potvrdit.",
-  "integrations_paused_granter": "Kdo toto schválení udělil, už k tomu nemá oprávnění. Zrušte ho a udělte ho znovu.",
+  "integrations_paused_granter": "Kdo toto schválení udělil, už k tomu nemá oprávnění, proto se nedá potvrdit. Zrušte ho. Nové může udělit někdo, kdo smí na tomto kanálu schvalovat příspěvky tohoto agenta.",
   "integrations_api_keys_by_you": "Vytvořili jste vy",
   "integrations_api_keys_by": "Vytvořil(a) {name}",
   "integrations_api_keys_by_member": "Vytvořil jiný člen",

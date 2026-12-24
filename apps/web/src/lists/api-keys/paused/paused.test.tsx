@@ -169,7 +169,7 @@ it('says why a standing approval was refused', async () => {
 });
 
 it.each([
-  ['granter', 'Revoke it and grant it again'],
+  ['granter', 'can grant a new one'],
   ['policy_needs_more_approvals', 'now asks for more than one approval'],
   ['cannot_schedule', "need a person's consent each time"],
 ])('names what stands in the way: %s', async (code, text) => {

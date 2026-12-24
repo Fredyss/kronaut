@@ -66,7 +66,7 @@ export async function confirmStanding(
   if (waits && !(await granterStillCounts(trx, workspaceId, row))) {
     throw refusal(
       'granter',
-      'Whoever granted it may no longer do so. Revoke it and grant it again.',
+      'Whoever granted it may no longer do so. Revoke it, and let someone who may approve grant a new one.',
     );
   }
   await mayCover(trx, ctx, {
