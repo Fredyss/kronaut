@@ -152,7 +152,7 @@ export const TOOL_DEFINITIONS: readonly ToolDefinition[] = [
   {
     name: 'cancel_scheduled_post',
     description:
-      'Cancel every destination of a post that has not published. body is { expectedVersion }.',
+      'Cancel every destination of a post that has not published. One that stopped and may already be live can stay as it is, for a person to settle. body is { expectedVersion }.',
     route: 'posts.cancel',
     keyed: 'generated',
     readOnly: false,

@@ -80,6 +80,7 @@ const PLAIN =
 export function Info(props: InfoProps) {
   const { workspaceId, post, role, channels, assets, loading } = props;
   const format = useFormat(post.scheduleTz);
+  const stats = ANALYTICS_ROLES.has(role);
   return (
     <div className={cn('flex flex-col gap-8 px-5 py-6 lg:px-6', PLAIN)}>
       <Head workspaceId={workspaceId} post={post} role={role} />
@@ -88,7 +89,7 @@ export function Info(props: InfoProps) {
         workspaceId={workspaceId}
         post={post}
         channels={channels}
-        shared={{ assets, loading, format }}
+        shared={{ assets, loading, stats, format }}
       />
       {post.approval?.state === 'open' ? (
         <Checks workspaceId={workspaceId} post={post} channels={channels} />
@@ -101,7 +102,7 @@ export function Info(props: InfoProps) {
         post={post}
         channels={channels}
         format={format}
-        readable={ANALYTICS_ROLES.has(role)}
+        readable={stats}
       />
       <Suspense fallback={null}>
         <PostTags workspaceId={workspaceId} post={post} editable={DRAFT_ROLES.has(role)} />

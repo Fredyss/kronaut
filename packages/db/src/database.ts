@@ -9,6 +9,7 @@ export type TenantDb = Transaction<DB>;
 export interface DatabaseOptions {
   connectionString: string;
   maxConnections?: number;
+  connectionWaitMs?: number;
   applicationName?: string;
   onPoolError?: (err: Error) => void;
 }
@@ -19,6 +20,13 @@ export interface Database {
   sweeps: Sweeps;
   destroy(): Promise<void>;
 }
+
+const CONNECTION_WAIT_MS = 30_000;
+// pg-pool gives these two errors no code: one for a full pool, one for a connection that never opens.
+const WAIT_EXPIRED: ReadonlySet<string> = new Set([
+  'timeout exceeded when trying to connect',
+  'Connection terminated due to connection timeout',
+]);
 
 const TIMESTAMP_OID = 1114;
 const DATE_OID = 1082;
@@ -34,10 +42,15 @@ const typeParsers = {
   },
 } as pg.CustomTypesConfig;
 
+export function connectionWaitExpired(err: unknown): boolean {
+  return err instanceof Error && WAIT_EXPIRED.has(err.message);
+}
+
 export function createDatabase(options: DatabaseOptions): Database {
   const config: pg.PoolConfig = {
     connectionString: options.connectionString,
     types: typeParsers,
+    connectionTimeoutMillis: options.connectionWaitMs ?? CONNECTION_WAIT_MS,
   };
   if (options.maxConnections !== undefined) config.max = options.maxConnections;
   if (options.applicationName !== undefined) config.application_name = options.applicationName;

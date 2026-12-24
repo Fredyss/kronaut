@@ -1,3 +1,4 @@
+import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { expect, type Page } from '@playwright/test';
 import { type Drive, type DriveContext, url } from './support.ts';
@@ -71,6 +72,36 @@ export const groupPreset: Drive = {
         ).toBeVisible();
         const textId = await idOf(page, ctx, 'saved-texts', textName(ctx));
         await expect(await openPreset(page, ctx)).toHaveValue(textId);
+      },
+    },
+    {
+      name: 'Add the group to a new post and see the starter text filled in',
+      run: async (page, ctx) => {
+        await page.goto(url(ctx, '/compose'));
+        const text = page.getByRole('textbox', { name: composeEn.compose_text_label({}) });
+        await expect(text).toBeEmpty();
+        await page
+          .getByRole('button', { name: composeEn.compose_group_add_of({ name: groupName(ctx) }) })
+          .click();
+        await expect(text).toHaveText('Good morning!');
+      },
+    },
+    {
+      name: 'Write over it, add the group again and choose the starter text',
+      run: async (page, ctx) => {
+        const text = page.getByRole('textbox', { name: composeEn.compose_text_label({}) });
+        await text.fill('My own words');
+        await page.getByRole('checkbox', { checked: true }).first().click();
+        await page
+          .getByRole('button', { name: composeEn.compose_group_add_of({ name: groupName(ctx) }) })
+          .click();
+        await expect(
+          page.getByText(composeEn.compose_starter_ask({ name: groupName(ctx) })),
+        ).toBeVisible();
+        await expect(text).toHaveText('My own words');
+        await page.getByRole('button', { name: composeEn.compose_starter_replace({}) }).click();
+        await expect(text).toHaveText('Good morning!');
+        await expect(text).toBeFocused();
       },
     },
   ],

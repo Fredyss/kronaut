@@ -72,7 +72,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
   - Brand UI and account groups: done.
   - CSV bulk import: done.
   - RSS autopost: done.
-  - Short-link adapter (Dub/Kutt): done. Click totals: read from the shortener and in the API; not on the post page yet.
+  - Short-link adapter (Dub/Kutt): done. Click totals on the post page: done.
 - **Collaboration:** review links with comments + OTP: done.
 - **Integrations:**
   - Webhooks UI: done.

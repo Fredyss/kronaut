@@ -14,6 +14,11 @@ const LOCK_POLL_MS = 200;
 const NON_CODE =
   /--[^\n]*|\/\*[\s\S]*?\*\/|\b[eE]'(?:[^'\\]|\\[\s\S]|'')*'|'(?:[^']|'')*'|"(?:[^"]|"")*"|\$([A-Za-z_][A-Za-z0-9_]*)?\$[\s\S]*?\$\1\$/g;
 const CONCURRENTLY = /\bconcurrently\b/i;
+const CREATE_INDEX = /^create\s+(?:unique\s+)?index\b/i;
+const INDEX_NAME =
+  /^create\s+(?:unique\s+)?index\s+concurrently\s+(?!(?:on|if)\b)([a-z_][a-z0-9_]*)\s+on\b/i;
+const DROP_INDEX = /^drop\s+index\b/i;
+const REPEATABLE_DROP = /^drop\s+index\s+concurrently\s+if\s+exists\b/i;
 const TRANSACTION_CONTROL = /^(begin|start\s+transaction|commit|rollback|abort)\b/i;
 
 const BOOKKEEPING_DDL = `
@@ -23,6 +28,11 @@ create table if not exists kronaut_meta.migrations (
   name text not null,
   sha256 text not null,
   applied_at timestamptz not null default now()
+);
+create table if not exists kronaut_meta.index_builds (
+  version integer primary key,
+  index_name text not null,
+  started_at timestamptz not null default now()
 );
 `;
 
@@ -42,6 +52,7 @@ export interface Migration {
   sql: string;
   sha256: string;
   transactional: boolean;
+  builtIndex: string | null;
 }
 
 function statementsOf(sql: string): string[] {
@@ -50,6 +61,20 @@ function statementsOf(sql: string): string[] {
     .split(';')
     .map((statement) => statement.trim())
     .filter((statement) => statement !== '');
+}
+
+function builtIndexOf(label: string, statement: string): string | null {
+  if (DROP_INDEX.test(statement) && !REPEATABLE_DROP.test(statement)) {
+    throw new Error(`migration ${label}: DROP INDEX CONCURRENTLY needs IF EXISTS`);
+  }
+  if (!CREATE_INDEX.test(statement)) return null;
+  const name = INDEX_NAME.exec(statement)?.[1];
+  if (name === undefined) {
+    throw new Error(
+      `migration ${label}: CREATE INDEX CONCURRENTLY needs a plain, unquoted index name and no IF NOT EXISTS`,
+    );
+  }
+  return name;
 }
 
 async function readMigration(version: number, name: string, file: string): Promise<Migration> {
@@ -72,6 +97,7 @@ async function readMigration(version: number, name: string, file: string): Promi
     sql,
     sha256: createHash('sha256').update(sql).digest('hex'),
     transactional: !concurrent,
+    builtIndex: concurrent ? builtIndexOf(label, statements[0] ?? '') : null,
   };
 }
 
@@ -138,15 +164,55 @@ async function assertBaselineRecorded(client: pg.Client, recorded: Recorded): Pr
 
 // A runner blocked inside pg_advisory_lock holds a snapshot, and CREATE INDEX CONCURRENTLY in the
 // lock holder waits for every older snapshot: the two would deadlock. Polling holds none between tries.
-async function acquireLock(client: pg.Client): Promise<void> {
-  for (;;) {
+async function acquireLock(client: pg.Client, log: (msg: string) => void): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
     const result = await client.query<{ locked: boolean }>(
       'select pg_try_advisory_lock($1::bigint) as locked',
       [LOCK_KEY],
     );
     if (result.rows[0]?.locked === true) return;
+    if (attempt === 0) log('another migrate run is still working in the database; waiting for it');
     await sleep(LOCK_POLL_MS);
   }
+}
+
+// Cut short, or finished by a server whose runner had died, a concurrent build leaves an index the
+// next run would trip over. Only an invalid index, or one this migration started, is such a leftover;
+// any other index of that name belongs to someone else, and Postgres then refuses the build.
+async function clearLeftover(client: pg.Client, version: number, index: string): Promise<void> {
+  const { rows } = await client.query<{ started: boolean; valid: boolean | null }>(
+    `select exists (select from kronaut_meta.index_builds
+                     where version = $1 and index_name = $2) as started,
+            (select i.indisvalid from pg_index i join pg_class c on c.oid = i.indexrelid
+              where c.oid = to_regclass($2) and c.relkind = 'i') as valid`,
+    [version, index],
+  );
+  const { started, valid } = rows[0] ?? { started: false, valid: null };
+  if (valid === true && !started) return;
+  if (valid !== null) await client.query(`drop index concurrently if exists ${index}`);
+  await client.query(
+    `insert into kronaut_meta.index_builds (version, index_name) values ($1, $2)
+     on conflict (version) do update set index_name = excluded.index_name, started_at = now()`,
+    [version, index],
+  );
+}
+
+// The build waits for every older transaction, such as a running backup, without blocking reads or
+// writes, so it runs without the lock timeout.
+async function applyConcurrent(client: pg.Client, migration: Migration): Promise<void> {
+  await client.query('set lock_timeout = 0');
+  if (migration.builtIndex !== null) {
+    await clearLeftover(client, migration.version, migration.builtIndex);
+  }
+  await client.query(migration.sql);
+  await client.query(`set lock_timeout = '${LOCK_TIMEOUT}'`);
+}
+
+async function record(client: pg.Client, migration: Migration): Promise<void> {
+  await client.query(
+    'insert into kronaut_meta.migrations (version, name, sha256) values ($1, $2, $3)',
+    [migration.version, migration.name, migration.sha256],
+  );
 }
 
 async function applyPending(
@@ -158,14 +224,19 @@ async function applyPending(
   const applied: string[] = [];
   for (const migration of migrations) {
     if (recorded.has(migration.version)) continue;
-    log(`applying ${migration.label}`);
-    if (migration.transactional) await client.query('begin');
-    await client.query(migration.sql);
-    await client.query(
-      'insert into kronaut_meta.migrations (version, name, sha256) values ($1, $2, $3)',
-      [migration.version, migration.name, migration.sha256],
-    );
-    if (migration.transactional) await client.query('commit');
+    if (migration.transactional) {
+      log(`applying ${migration.label}`);
+      await client.query('begin');
+      await client.query(migration.sql);
+      await record(client, migration);
+      await client.query('commit');
+    } else {
+      log(
+        `applying ${migration.label}; this waits for open transactions, such as a running backup`,
+      );
+      await applyConcurrent(client, migration);
+      await record(client, migration);
+    }
     applied.push(migration.label);
   }
   return applied;
@@ -180,7 +251,7 @@ export async function migrate(options: MigrateOptions): Promise<MigrateResult> {
   });
   await client.connect();
   try {
-    await acquireLock(client);
+    await acquireLock(client, log);
     await client.query(`set lock_timeout = '${LOCK_TIMEOUT}'`);
     await client.query(BOOKKEEPING_DDL);
 

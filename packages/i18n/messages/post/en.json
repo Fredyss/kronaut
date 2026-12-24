@@ -100,5 +100,16 @@
         "countPlural=*": "{count} videos"
       }
     }
-  ]
+  ],
+  "short_link_clicks": [
+    {
+      "declarations": ["input count", "input value", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{value} click",
+        "countPlural=*": "{value} clicks"
+      }
+    }
+  ],
+  "short_link_clicks_unread": "Clicks not counted yet"
 }

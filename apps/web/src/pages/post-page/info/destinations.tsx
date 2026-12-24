@@ -36,6 +36,7 @@ interface RowProps {
 interface Shared {
   readonly assets: Assets;
   readonly loading: boolean;
+  readonly stats: boolean;
   format(iso: string): string;
 }
 
@@ -160,6 +161,8 @@ export function Destinations({ workspaceId, post, channels, shared }: Destinatio
                 workspaceId={workspaceId}
                 postId={post.id}
                 destinationId={destination.id}
+                counted={shared.stats && destination.state === 'published'}
+                format={shared.format}
               />
             }
           />

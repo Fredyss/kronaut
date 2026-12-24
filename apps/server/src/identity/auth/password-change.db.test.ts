@@ -1,6 +1,6 @@
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   type Auth,
   app,
@@ -27,6 +27,11 @@ let test: TestDatabase;
 beforeAll(async () => {
   test = await startTestDatabase();
   await startPosts(test, pino({ level: 'debug' }, { write: (line: string) => lines.push(line) }));
+});
+
+afterEach(() => {
+  const logged = lines.splice(0).join('\n');
+  for (const password of [PASSWORD, WRONG, NEW_PASSWORD]) expect(logged).not.toContain(password);
 });
 
 afterAll(async () => {
@@ -179,15 +184,5 @@ describe('POST /v1/auth/password/change', () => {
     });
     expect(await eventsOf(id)).toEqual([]);
     expect((await signIn('weak', PASSWORD)).status).toBe(200);
-  });
-
-  it('never logs a password', async () => {
-    const { auth } = await member('change-logs');
-    expect((await changePassword(auth, WRONG)).status).toBe(422);
-    expect((await changePassword(auth, PASSWORD)).status).toBe(204);
-    const logged = lines.join('\n');
-    expect(logged).not.toContain(PASSWORD);
-    expect(logged).not.toContain(WRONG);
-    expect(logged).not.toContain(NEW_PASSWORD);
   });
 });

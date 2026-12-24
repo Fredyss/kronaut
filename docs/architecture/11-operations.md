@@ -2,6 +2,7 @@
 
 - **Self-host setup:** step by step in the [self-hosting guide](../guides/self-hosting.md) (compose stack, secrets, Cloudflare Tunnel and Access).
 - **FFmpeg and x264 pins (ADR-0054):** to bump them, change the `ARG`s of the `ffmpeg` stage in `infra/docker/Dockerfile` (FFmpeg release tarball from ffmpeg.org, x264 commit on its `stable` branch, each with a sha256 you computed) and the same values in `tools/licenses/native.ts`; a test fails if the two differ. If ffmpeg.org is unreachable, the build falls back to Debian's byte-identical `ffmpeg_<version>.orig.tar.xz` from deb.debian.org; its URL follows `FFMPEG_VERSION` and the same sha256 applies. The fallback is best effort: Debian's pool keeps only the current version of each release line, so it 404s once Debian moves past the pin.
+- **Database connections:** a server process waits at most 30 s for a free connection. A request then gets 503 `unavailable`, a job fails and is retried as usual, and recording a publish result is tried three times.
 - **CLI language:** `kronaut` speaks English, Slovak or Czech.
   - It picks the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set and non-empty, and uses its language part (`sk_SK.UTF-8` → `sk`). Anything else, `C` or `POSIX` included, gives English. The compose `cli` service passes the host's `LC_ALL`, `LC_MESSAGES` and `LANG` through.
   - Translated: the usage text, errors, prompts and confirmations. Never translated: command and flag names, ids, key ids, file paths, machine-readable output and the pino logs.
@@ -121,6 +122,7 @@
 - **Migrations (ADR-0024)**
   - Changes follow expand → deploy → contract.
   - The migrator enforces `lock_timeout=3s`, `CREATE INDEX CONCURRENTLY` and `NOT VALID` + `VALIDATE`.
+  - A `CONCURRENTLY` migration has no lock timeout: it waits for older transactions, such as a backup, and rebuilds an index an earlier run left behind (ADR-0110).
   - Each migration is tested against the previous release's data.
   - After the Kronaut migrations, the migration role installs or upgrades the `graphile_worker` schema and re-applies the app role's grants on it (ADR-0046).
 - **SLOs**

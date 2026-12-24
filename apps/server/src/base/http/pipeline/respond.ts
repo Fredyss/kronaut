@@ -1,4 +1,5 @@
 import type { ResponseEncoding } from '@kronaut/contract';
+import { connectionWaitExpired } from '@kronaut/db';
 import type { Logger } from 'pino';
 import { errorBody, HttpError } from '../errors.ts';
 
@@ -41,6 +42,10 @@ export function failure(err: unknown, requestId: string, logger: Logger, hsts: b
     return respond(err.status, errorBody(err, requestId), headers);
   }
   logger.error({ err, requestId }, 'request failed');
+  if (connectionWaitExpired(err)) {
+    const busy = new HttpError('unavailable', 'The server is busy; try again shortly.');
+    return respond(busy.status, errorBody(busy, requestId), headersFor(requestId, hsts));
+  }
   const internal = new HttpError('internal', GENERIC_FAILURE);
   return respond(500, errorBody(internal, requestId), headersFor(requestId, hsts));
 }

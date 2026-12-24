@@ -53,7 +53,7 @@ interface PickerProps {
   readonly selected: ReadonlySet<string>;
   readonly disabled: boolean;
   readonly toggle: (ids: readonly string[], on: boolean) => void;
-  readonly addGroup: (groupId: string, ids: readonly string[]) => void;
+  readonly addGroup: (group: Group, ids: readonly string[]) => void;
 }
 
 function Pills({
@@ -164,6 +164,8 @@ interface ChannelsFieldsetProps {
   readonly setSelected: Dispatch<SetStateAction<ReadonlySet<string>>>;
   readonly sources: Sources;
   readonly setSources: Dispatch<SetStateAction<Sources>>;
+  readonly onGroup: (group: Group, ids: readonly string[]) => void;
+  readonly onByHand: (ids: readonly string[]) => void;
   readonly pending: boolean;
 }
 
@@ -178,6 +180,8 @@ export function ChannelsFieldset({
   setSelected,
   sources,
   setSources,
+  onGroup,
+  onByHand,
   pending,
 }: ChannelsFieldsetProps) {
   const client = useApiClient();
@@ -202,11 +206,13 @@ export function ChannelsFieldset({
           selected={selected}
           disabled={pending}
           toggle={(ids, on) => {
+            onByHand(ids.filter((id) => selected.has(id) !== on));
             setSources(manualSources(sources, selected, ids, on));
             setSelected(toggled(selected, ids, on));
           }}
-          addGroup={(groupId, ids) => {
-            setSources(groupSources(sources, selected, groupId, ids));
+          addGroup={(group, ids) => {
+            onGroup(group, ids);
+            setSources(groupSources(sources, selected, group.id, ids));
             setSelected(toggled(selected, ids, true));
           }}
         />
