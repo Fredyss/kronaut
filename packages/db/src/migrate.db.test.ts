@@ -69,8 +69,8 @@ const ALL = [
   '0057_agent_mark_stays',
   '0058_second_factor',
   '0059_standing_approval_connections',
-  '0060_account_group_presets',
-  '0061_account_group_saved_text_index',
+  '0061_account_group_presets',
+  '0062_account_group_saved_text_index',
 ];
 
 let container: StartedPostgreSqlContainer;
