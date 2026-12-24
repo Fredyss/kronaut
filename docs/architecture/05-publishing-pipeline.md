@@ -24,7 +24,7 @@
 - queued = scheduled ∧ `run_at ≤ now`
 - needs action = unconfirmed ∪ failed ∪ blocked ∪ awaiting_manual
 
-**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0063_part_delays`, are the list):
+**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0065_part_delays`, are the list):
 
 | State | Reasons |
 |---|---|
@@ -259,7 +259,7 @@ The trigger locks the post row before counting, so concurrent finalizes cannot l
 
 ## Audit
 
-The worker writes one `audit_events` row for each transition it makes into `published`, `failed`, `blocked`, `unconfirmed`, `awaiting_manual` or `canceled`: `actor_kind = 'system'`, `surface = 'worker'`, `action = 'destination.<state>'`, `correlation_id` = the attempt id (a fresh one for a claim-time block). `retry_wait`, `verifying` and the claim itself are not audited.
+The worker writes one `audit_events` row for each transition it makes into `published`, `failed`, `blocked`, `unconfirmed`, `awaiting_manual` or `canceled`: `actor_kind = 'system'`, `surface = 'worker'`, `action = 'destination.<state>'`, `correlation_id` = the attempt id (a fresh one for a claim-time block). `retry_wait`, `verifying` and the claim itself are not audited. Nor is a draft the worker makes (the next post of a series, an evergreen copy, a feed item), which keeps who it was made for, or what the worker only refreshes from a network or a link shortener: metrics, click counts, and a channel's name, handle, profile link and limits. Nor is routine upkeep: renewing a channel's or an agent's tokens and warning that a sign-in expires soon, making short links, converting or rejecting an upload, noting which feed items were handled, and deleting data whose keeping time has passed. A channel's data is the exception to that last one: the purge a network's rules ask for writes `channel.data_purged` (ADR-0060), and deleting a disconnected channel's credentials after 30 days should write a row too, a known gap in [Security](06-security.md#also).
 
 ## Webhook events (ADR-0031)
 

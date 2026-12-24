@@ -33,8 +33,9 @@ export interface CreatedOwner extends IssuedLink {
 }
 
 interface LoginRow {
-  user_id: string;
-  password_hash: string | null;
+  readonly user_id: string;
+  readonly password_hash: string | null;
+  readonly totp_enabled: boolean;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -163,13 +164,17 @@ export async function createOwner(
   return { ...created, link: resetLink(deps.publicUrl, token) };
 }
 
-export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {
-  const account = await deps.db.withActor({ kind: 'system' }, async (trx) => {
+export async function findAccount(db: Database, rawEmail: string): Promise<LoginRow | undefined> {
+  return await db.withActor({ kind: 'system' }, async (trx) => {
     const result = await sql<LoginRow>`
-      select user_id, password_hash from auth_login_lookup(${normalizeEmail(rawEmail)})
+      select user_id, password_hash, totp_enabled from auth_login_lookup(${normalizeEmail(rawEmail)})
     `.execute(trx);
     return result.rows[0];
   });
+}
+
+export async function resetPassword(deps: UserCommandDeps, rawEmail: string): Promise<IssuedLink> {
+  const account = await findAccount(deps.db, rawEmail);
   if (account === undefined) throw new CommandError((m) => m.user_not_found({}));
 
   const userId = account.user_id;

@@ -75,6 +75,7 @@
     }
   ],
   "password_too_long": "Heslo je príliš dlhé.",
+  "password_unchanged": "Toto je vaše súčasné heslo. Zvoľte si iné.",
   "not_found_title": "Stránka sa nenašla",
   "not_found_back": "Prejsť na úvodnú stránku",
   "dismiss": "Zavrieť",

@@ -75,6 +75,7 @@
     }
   ],
   "password_too_long": "Heslo je příliš dlouhé.",
+  "password_unchanged": "Tohle je vaše současné heslo. Zvolte si jiné.",
   "not_found_title": "Stránka nenalezena",
   "not_found_back": "Přejít na úvodní stránku",
   "dismiss": "Zavřít",

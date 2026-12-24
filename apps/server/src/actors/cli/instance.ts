@@ -1,10 +1,21 @@
 import type { Database } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
+import { CommandError } from './errors.ts';
 
 export interface InstanceCommandDeps {
   readonly db: Database;
   readonly logger: Logger;
+}
+
+// A database restored to before second_factor_clear existed marks the restore without ending the sessions.
+async function endsSessions(db: Database): Promise<boolean> {
+  return await db.withActor({ kind: 'cli' }, async (trx) => {
+    const result = await sql<{ found: boolean }>`
+      select to_regprocedure('public.second_factor_clear(uuid)') is not null as found
+    `.execute(trx);
+    return result.rows[0]?.found === true;
+  });
 }
 
 export async function restoreComplete(deps: InstanceCommandDeps): Promise<number> {
@@ -17,6 +28,9 @@ export async function restoreComplete(deps: InstanceCommandDeps): Promise<number
     return row.epoch;
   });
   deps.logger.info({ epoch }, 'restore marked complete; publishing paused');
+  if (!(await endsSessions(deps.db))) {
+    throw new CommandError((m) => m.restore_needs_migrate({}));
+  }
   return epoch;
 }
 

@@ -164,6 +164,16 @@ describe('POST /v1/auth/password/change', () => {
     expect((await signIn('guesser', PASSWORD)).status).toBe(200);
   });
 
+  it('refuses the same password again', async () => {
+    const { id, auth } = await member('same-again');
+    const response = await changePassword(auth, PASSWORD, PASSWORD);
+    expect(response.status).toBe(422);
+    expect(await errorOf(response)).toMatchObject({
+      details: [{ path: 'body.newPassword', code: 'unchanged' }],
+    });
+    expect(await eventsOf(id)).toEqual([]);
+  });
+
   it('refuses a new password that fails the policy', async () => {
     const { id, auth } = await member('weak');
     const response = await changePassword(auth, PASSWORD, 'short');
