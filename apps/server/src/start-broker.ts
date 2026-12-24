@@ -25,9 +25,10 @@ async function requireBrokerLogin(db: Database): Promise<void> {
       others as (
         select string_agg(other.rolname, ', ' order by other.rolname) as names
           from pg_roles other, pg_database db
-         where db.datname = current_database() and not other.rolsuper
+         where db.datname = current_database()
            and other.rolname not in (current_user, 'kronaut_broker')
-           and pg_has_role(other.oid, 'kronaut_broker', 'member')
+           and (pg_has_role(other.oid, 'kronaut_broker', 'member') or exists (
+             select from pg_roles super where super.rolsuper and pg_has_role(other.oid, super.oid, 'member')))
            and (other.rolname in ('kronaut_app', 'kronaut_app_login', 'kronaut_operator', 'kronaut_operator_login')
                 or not pg_has_role(other.oid, db.datdba, 'member')))
       select fault from login, others, lateral (values

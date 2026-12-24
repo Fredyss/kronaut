@@ -162,6 +162,18 @@ describe('the broker process', () => {
       'revoke kronaut_broker from kronaut_app_login',
     ],
     [
+      'the app acts as a superuser that owns the database',
+      'another login is in kronaut_broker: kronaut_app_login',
+      'grant test to kronaut_app_login',
+      'revoke test from kronaut_app_login',
+    ],
+    [
+      'the app is a superuser',
+      'another login is in kronaut_broker: kronaut_app_login',
+      'alter role kronaut_app_login superuser',
+      'alter role kronaut_app_login nosuperuser',
+    ],
+    [
       'the app acts as the owner',
       'another login is in kronaut_broker: kronaut_app_login',
       `create role rented_owner; grant kronaut_broker to rented_owner;
