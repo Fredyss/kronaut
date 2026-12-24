@@ -1,0 +1,103 @@
+[
+  {
+    "id": "anton",
+    "name": "Anton",
+    "package": "@expo-google-fonts/anton@0.4.2",
+    "files": {
+      "Anton_400Regular.ttf": "97aae409210d255fb3b92f18c8af2ed14941e10a1ee134a35bb91f52086de1d0"
+    }
+  },
+  {
+    "id": "archivo",
+    "name": "Archivo",
+    "package": "@expo-google-fonts/archivo@0.4.2",
+    "files": {
+      "Archivo_800ExtraBold.ttf": "5c1ec76c6dfe0a41da6720bb0d26584cf59ee134aba61fa01e12736d2f2e94b8"
+    }
+  },
+  {
+    "id": "bricolage-grotesque",
+    "name": "Bricolage Grotesque",
+    "package": "@expo-google-fonts/bricolage-grotesque@0.4.2",
+    "files": {
+      "BricolageGrotesque_800ExtraBold.ttf": "1b388794a690020404db308fc090729c4cc1ada08088771597dc3f7360ea1db5"
+    }
+  },
+  {
+    "id": "dm-sans",
+    "name": "DM Sans",
+    "package": "@expo-google-fonts/dm-sans@0.4.2",
+    "files": {
+      "DMSans_400Regular.ttf": "20ccb90498d8ca511bb0be31a74eccd5f29fbe1161852ef72781b703929e98ec",
+      "DMSans_600SemiBold.ttf": "b3ee9c6f271318066adae56c3033e6e4192f88f5d127cb507686d89a0a269168"
+    }
+  },
+  {
+    "id": "fraunces",
+    "name": "Fraunces",
+    "package": "@expo-google-fonts/fraunces@0.4.3",
+    "files": {
+      "Fraunces_600SemiBold.ttf": "f961f1622301f4038cd58a20a70d751fb3f4b04111c5483f82c0d53d4ae6e8a0"
+    }
+  },
+  {
+    "id": "geist",
+    "name": "Geist",
+    "package": "@expo-google-fonts/geist@0.4.2",
+    "files": {
+      "Geist_400Regular.ttf": "cf1737280af17d036786e06d0eb49b2ce83fc303169a0a438c3f4b2f80ee8e06",
+      "Geist_600SemiBold.ttf": "dabe7a1eb584ae744d2d284228c5065e28b0381ef11185f6e7a406e08f85fa0f"
+    }
+  },
+  {
+    "id": "instrument-serif",
+    "name": "Instrument Serif",
+    "package": "@expo-google-fonts/instrument-serif@0.4.1",
+    "files": {
+      "InstrumentSerif_400Regular.ttf": "56ac3be03ac3ba283196b3e77850ab2ffcf56cfb6fd3212c5620109a972f8c99"
+    }
+  },
+  {
+    "id": "inter",
+    "name": "Inter",
+    "package": "@expo-google-fonts/inter@0.4.3",
+    "files": {
+      "Inter_400Regular.ttf": "a414b48aa577ef2c62ebb135341ddeef33ee26a4f5dc9f787f93c1aab08ebb50",
+      "Inter_600SemiBold.ttf": "f30e9d2574c3bec5144347ff965f9841c8f06857f0b7383000f8c9489a161841"
+    }
+  },
+  {
+    "id": "source-serif-4",
+    "name": "Source Serif 4",
+    "package": "@expo-google-fonts/source-serif-4@0.4.2",
+    "files": {
+      "SourceSerif4_400Regular.ttf": "c8f9ad25c4ccb22953933af7cd50eb0cdaa7d09982f6c999a3727cb27592a6d0",
+      "SourceSerif4_600SemiBold.ttf": "f8ca116c25700ca7aafe73ca5c9939b48420d32c0dd8192dcac042c7373cbfd8"
+    }
+  },
+  {
+    "id": "space-grotesk",
+    "name": "Space Grotesk",
+    "package": "@expo-google-fonts/space-grotesk@0.4.1",
+    "files": {
+      "SpaceGrotesk_400Regular.ttf": "637578d47b0e70e02b3eb5056847dd9add17bd683234d28f5d11a6cf66ff2725",
+      "SpaceGrotesk_700Bold.ttf": "8fb63865c6afd083723dc1775548306b7751f20397bebcb79646032c598c81b9"
+    }
+  },
+  {
+    "id": "syne",
+    "name": "Syne",
+    "package": "@expo-google-fonts/syne@0.4.2",
+    "files": {
+      "Syne_800ExtraBold.ttf": "d84d119deba177715dd6ee2fd0d23b72b2591f5885d2394e6903c47cf9461587"
+    }
+  },
+  {
+    "id": "unbounded",
+    "name": "Unbounded",
+    "package": "@expo-google-fonts/unbounded@0.4.1",
+    "files": {
+      "Unbounded_700Bold.ttf": "a9f663beb8f7e99e94e61a775c742486a09f53fe7f90e1af7997ee317b199f66"
+    }
+  }
+]
