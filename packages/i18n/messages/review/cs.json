@@ -31,7 +31,6 @@
   "review_video": "Video",
   "review_video_unavailable": "Toto video tu nelze přehrát.",
   "review_approval_title": "Schválení",
-  "review_approval_note": "Poznámka od žadatele: {note}",
   "review_approve": "Schválit",
   "review_reject": "Zamítnout",
   "review_request_changes": "Požádat o úpravy",
@@ -41,6 +40,26 @@
   "review_decided_request_changes": "U tohoto příspěvku jste požádali o úpravy.",
   "review_creator_voted": "Vaše schválení nepřidá další hlas: ten, kdo vám poslal tento odkaz, už příspěvek schválil.",
   "review_needs_consent": "Tento příspěvek míří do sítě, kde musí nastavení potvrdit člen týmu v aplikaci, takže ho tu nelze schválit. Komentovat ho ale můžete.",
+  "review_policy_off": "Tento příspěvek přes tento odkaz nelze schválit ani zamítnout. Obraťte se na toho, kdo vám ho poslal.",
+  "review_creator_requested": "Vaše schválení by se tu nepočítalo: o schválení požádal ten, kdo vám poslal tento odkaz, nebo jeho agent. Schválit ho musí někdo jiný z týmu. Pořád můžete požádat o úpravy nebo příspěvek zamítnout.",
+  "review_unseen_settings": "Schválení se vztahuje i na nastavení sítě, například název, která tato stránka nezobrazuje. Zeptejte se na ně toho, kdo vám poslal tento odkaz.",
+  "review_outside_approval": "Tento kanál není součástí tohoto schválení.",
+  "review_image_unavailable": "Tento obrázek tu nelze zobrazit.",
+  "review_alt_text": "Text pro lidi, kteří obsah nevidí: {text}",
+  "review_note_title": "Poznámka od žadatele",
+  "review_no_time_bound": "Tato žádost neurčuje čas zveřejnění. Tým ho vybere až po schválení.",
+  "review_may_move": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Tým ho může bez dalšího schválení posunout nejvýše o {count} minutu.",
+        "countPlural=few": "Tým ho může bez dalšího schválení posunout nejvýše o {count} minuty.",
+        "countPlural=many": "Tým ho může bez dalšího schválení posunout nejvýše o {count} minuty.",
+        "countPlural=*": "Tým ho může bez dalšího schválení posunout nejvýše o {count} minut."
+      }
+    }
+  ],
   "review_verify_to_decide": "Chcete-li schválit nebo zamítnout, nejdřív výše potvrďte svůj e-mail.",
   "review_decide_refused": "Vaše rozhodnutí se neuložilo: přes tento odkaz už o této žádosti nelze rozhodnout.",
   "review_decide_closed": "Tato žádost je už uzavřená nebo rozhodnutá.",

@@ -1008,7 +1008,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
       "annotations": {
         "readOnlyHint": true,
       },
-      "description": "The account groups and the channels in each.",
+      "description": "The account groups and the channels in each, with a preset each group keeps for new posts. The server never applies the preset: to use it, put the text and the settings into the draft yourself. savedTextId is the id of a saved text, which get_brand_context gives as a template or a signature to a key with brands:read, posts:read and channels:read; channelSettings holds the destination settings for each channel that has some.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -1030,17 +1030,48 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                   },
                   "type": "array",
                 },
+                "channelSettings": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "channelId": {
+                        "type": "string",
+                      },
+                      "settings": {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string",
+                        },
+                        "type": "object",
+                      },
+                    },
+                    "required": [
+                      "channelId",
+                      "settings",
+                    ],
+                    "type": "object",
+                  },
+                  "type": "array",
+                },
                 "id": {
                   "type": "string",
                 },
                 "name": {
                   "type": "string",
                 },
+                "savedTextId": {
+                  "type": [
+                    "string",
+                    "null",
+                  ],
+                },
               },
               "required": [
                 "id",
                 "name",
                 "channelIds",
+                "savedTextId",
+                "channelSettings",
               ],
               "type": "object",
             },
@@ -3074,7 +3105,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
         "idempotentHint": false,
         "readOnlyHint": false,
       },
-      "description": "Cancel every destination of a post that has not published. body is { expectedVersion }.",
+      "description": "Cancel every destination of a post that has not published. One that stopped and may already be live can stay as it is, for a person to settle. body is { expectedVersion }.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,

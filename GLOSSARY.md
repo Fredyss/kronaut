@@ -72,6 +72,8 @@
 
 **Account group:** a saved set of channels for picking them together in the composer and filtering the calendar. A group never gives anyone access to its channels.
 
+**Preset:** what an account group keeps for new posts: one saved text as the starter text, and network settings per channel. The composer fills it into a new post when the group is picked; it never changes a post that exists.
+
 **Queue slot:** a weekly time on one channel's timetable, such as Monday 9:00 in that channel's time zone. "Add to queue" gives each destination the next free slot of its own channel.
 
 **Series:** a post that repeats on a rule, such as every Monday, counted in local time. Each repeat is an ordinary post that is approved and published on its own; only the next one exists at a time.

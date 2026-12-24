@@ -1,7 +1,5 @@
 import { defineRoute } from '@kronaut/contract';
-import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
-import type { LockedDestination } from '../../access/post-access/locks.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import { unprocessable } from '../../base/http/issues.ts';
 import { InstantFields } from '../../base/http/params.ts';
@@ -17,6 +15,7 @@ import {
   type ScheduleRun,
   scheduleLocked,
 } from '../../flow/posts/schedule/schedule.ts';
+import { maybeLive } from '../../steps/publish/maybe-live.ts';
 import { auditResolution, DestinationParams, lockMove, lockTarget, movableTo } from './locked.ts';
 
 const RESENDABLE = movableTo('scheduled');
@@ -43,7 +42,7 @@ const sendAgainRoute = defineRoute({
   response: PostSchema,
   idempotency: true,
   summary: 'Send a destination again',
-  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. When the main post is live, the first open part goes out at the chosen time and later ones keep their delays; from a session that doesn't move the post's scheduled time, and a person's approval covers it for 7 days after the main post went live (then 422 rest_too_late). When someone asked to cancel it before it ended here, only a person can send it again (409 conflict for a key or agent). ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
+  description: `Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. When the main post is live, the first open part goes out at the chosen time and later ones keep their delays; from a session that doesn't move the post's scheduled time, and a person's approval covers it for 7 days after the main post went live (then 422 rest_too_late). When someone asked to cancel it before it ended here, only a person can send it again (409 conflict for a key or agent). ${CONSENT_RULE} After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.`,
   tags: ['destinations'],
 });
 
@@ -54,22 +53,6 @@ function refuseKeyAcknowledgement(
   if (acknowledged !== undefined && principal?.kind !== 'user') {
     throw new HttpError('forbidden', KEY_ACKNOWLEDGES);
   }
-}
-
-async function mayBeLive(
-  trx: TenantDb,
-  workspaceId: string,
-  row: LockedDestination,
-): Promise<boolean> {
-  if (row.state === 'unconfirmed') return true;
-  const sent = await trx
-    .selectFrom('destination_items')
-    .select('position')
-    .where('workspace_id', '=', workspaceId)
-    .where('destination_id', '=', row.id)
-    .where('state', 'in', ['sending', 'unconfirmed'])
-    .executeTakeFirst();
-  return sent !== undefined;
 }
 
 export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
@@ -87,7 +70,8 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           from: RESENDABLE,
         });
         refuseAskedCancel(ctx.principal, [row]);
-        if (body.acknowledgeDuplicate !== true && (await mayBeLive(trx, workspaceId, row))) {
+        const doubted = await maybeLive(trx, workspaceId, [row]);
+        if (body.acknowledgeDuplicate !== true && doubted.has(row.id)) {
           throw unprocessable([{ path: 'body.acknowledgeDuplicate', code: 'duplicate_risk' }]);
         }
         const run: ScheduleRun = {

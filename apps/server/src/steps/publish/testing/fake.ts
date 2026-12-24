@@ -136,7 +136,7 @@ export const fakeManifest: ProviderManifest & { readonly auth: RedirectAuth } = 
       async: { pollIntervalMs: 1000, giveUpAfterMs: 3_600_000 },
     },
   ],
-  settings: z.object({ link: z.string().optional() }),
+  settings: z.object({ link: z.string().optional(), loud: z.boolean().optional() }),
   cost: { model: 'free' },
   verify: { mode: 'none', windowMs: 0 },
   rateLimits: [],

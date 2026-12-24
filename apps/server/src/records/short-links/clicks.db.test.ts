@@ -284,6 +284,44 @@ describe('the click count job', () => {
     for (const id of ids) expect(await linkRow(id)).toMatchObject({ clicks: '5' });
   });
 
+  it('ends the run after one 429 and moves back only that link', async () => {
+    const target = await publishOne('clicks-429-stop');
+    const at = hoursAfter(target, 1);
+    await connectDub();
+    await addLinks(target, 'one', 'two');
+    await setLink('one', { clicks_due_at: date(at.subtract({ minutes: 1 })) });
+    await setLink('two', { clicks_due_at: date(at) });
+    server.reply({ status: 429 });
+    expect(await pull(at)).toEqual({ read: 0, postponed: 1, stopped: 1, failed: 0 });
+    expect(server.calls).toHaveLength(1);
+    expect(await linkRow('one')).toMatchObject({ dueAt: date(at.add({ hours: 6 })) });
+    expect(await linkRow('two')).toMatchObject({ dueAt: date(at) });
+  });
+
+  it('reads a ready link past a full run of links that are not ready', async () => {
+    const target = await publishOne('clicks-not-ready');
+    const at = hoursAfter(target, 1);
+    await connectDub();
+    await owner.withActor(SYSTEM, (trx) =>
+      trx
+        .insertInto('short_links')
+        .values(
+          Array.from({ length: 30 }, (_, index) => ({
+            workspace_id: workspaceId,
+            destination_id: target.destinationId,
+            url_sha256: linkHash(`waiting-${index}`),
+            long_url: `https://blog.example.test/waiting-${index}`,
+            target: `https://blog.example.test/waiting-${index}`,
+          })),
+        )
+        .execute(),
+    );
+    await addLinks(target, 'ready');
+    await setLink('ready', { clicks_due_at: date(at) });
+    server.reply(counted('ready', 4));
+    expect(await pull(at)).toMatchObject({ read: 1 });
+  });
+
   it('keeps reading the others while one link always answers 429', async () => {
     const target = await publishOne('clicks-one-429');
     await connectDub();

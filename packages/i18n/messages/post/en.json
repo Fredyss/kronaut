@@ -116,5 +116,16 @@
   "post_link_copied": "Link copied.",
   "post_link_copy_failed": "Couldn't copy the link.",
   "post_customized": "Text customized for this channel",
-  "post_signature": "Signature: {text}"
+  "post_signature": "Signature: {text}",
+  "short_link_clicks": [
+    {
+      "declarations": ["input count", "input value", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{value} click",
+        "countPlural=*": "{value} clicks"
+      }
+    }
+  ],
+  "short_link_clicks_unread": "Clicks not counted yet"
 }

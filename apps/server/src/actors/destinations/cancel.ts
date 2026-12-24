@@ -7,6 +7,7 @@ import { ExpectedVersion } from '../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import { PostSchema, readPost } from '../../flow/posts/read/dto.ts';
 import { cancelLocked } from '../../flow/posts/schedule/cancel-locked.ts';
+import { onlyPersonCancels } from '../../steps/publish/maybe-live.ts';
 import { DestinationParams, fromOf, lockMove, lockTarget, movableTo } from './locked.ts';
 
 const WITH_OPEN_PARTS: ReadonlySet<DestinationState> = new Set(['scheduled', 'retry_wait']);
@@ -37,7 +38,7 @@ const destinationCancelRoute = defineRoute({
   idempotency: true,
   summary: 'Cancel a destination',
   description:
-    'Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. An unconfirmed one may already be live, so it is refused: mark it published or send it again.',
+    'Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.',
   tags: ['destinations'],
 });
 
@@ -55,6 +56,13 @@ export function destinationCancelRoutes(): BoundRoute[] {
           from: CANCELABLE,
         });
         refuseUncancelable(row);
+        const held = await onlyPersonCancels(trx, workspaceId, ctx.principal, [row]);
+        if (held.has(row.id)) {
+          throw new HttpError(
+            'forbidden',
+            'Only a person signed in can cancel a destination that may already be live.',
+          );
+        }
         await bumpPost(trx, workspaceId, postId);
         const reason = row.state === 'awaiting_manual' ? 'skipped_manual' : 'user_canceled';
         await cancelLocked(trx, ctx, target, [{ row, reason, args: fromOf(row) }]);

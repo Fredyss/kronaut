@@ -1,4 +1,6 @@
 import { type Client, mediaUpload } from '@kronaut/sdk';
+import { errorCode, errorStatus } from '../../../base/api/errors.ts';
+import { sleep } from '../../../base/api/retry.ts';
 import { distinctImages } from '../content/contents.ts';
 import { toBase64 } from '../media/media.ts';
 import type { ComposeImage, ComposeInput } from './compose-input.ts';
@@ -8,6 +10,9 @@ import {
   SubmitError,
   type SubmitTarget,
 } from './submit-error.ts';
+
+const RESENDS_WHILE_BUSY = 4;
+const RESEND_AFTER_MS = 5000;
 
 interface UploadEntry {
   readonly key: string;
@@ -39,6 +44,21 @@ async function send(s: MediaTarget, image: NewImage, key: string) {
   return { id: data.id, marked: data.aiGenerated };
 }
 
+function isBusy(error: unknown): boolean {
+  return errorStatus(error) === 503 && errorCode(error) === 'unavailable';
+}
+
+async function sendWhenFree(s: MediaTarget, image: NewImage, key: string) {
+  for (let resends = 0; ; resends++) {
+    try {
+      return await send(s, image, key);
+    } catch (error) {
+      if (resends === RESENDS_WHILE_BUSY || !isBusy(error)) throw error;
+      await sleep(RESEND_AFTER_MS, new AbortController().signal);
+    }
+  }
+}
+
 async function upload(
   s: MediaTarget,
   image: NewImage,
@@ -49,7 +69,7 @@ async function upload(
   const entry = s.uploads.get(cacheKey) ?? { key: crypto.randomUUID(), uploaded: null };
   s.uploads.set(cacheKey, entry);
   try {
-    entry.uploaded ??= await send(s, image, entry.key);
+    entry.uploaded ??= await sendWhenFree(s, image, entry.key);
   } catch (error) {
     throw new SubmitError('upload', error, targets, failed);
   }

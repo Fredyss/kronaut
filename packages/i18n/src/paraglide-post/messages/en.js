@@ -93,6 +93,8 @@
 /** @typedef {{}} Rest_Cancel_KeepInputs */
 /** @typedef {{}} Rest_Cancel_TitleInputs */
 /** @typedef {{ when: NonNullable<unknown> }} Rest_NextInputs */
+/** @typedef {{ count: NonNullable<unknown>, value: NonNullable<unknown> }} Short_Link_ClicksInputs */
+/** @typedef {{}} Short_Link_Clicks_UnreadInputs */
 /** @typedef {{}} Video_PauseInputs */
 /** @typedef {{}} Video_PlayInputs */
 /** @typedef {{}} Video_PositionInputs */
@@ -479,6 +481,16 @@ export const rest_cancel_title = /** @type {(inputs: Rest_Cancel_TitleInputs) =>
 
 export const rest_next = /** @type {(inputs: Rest_NextInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Next part ${i?.when}`)
+};
+
+export const short_link_clicks = /** @type {(inputs: Short_Link_ClicksInputs) => LocalizedString} */ (i) => {
+	const countPlural = __paraglideRegistry.plural("en", i?.count, {}, true);
+	if (countPlural === "one") return /** @type {LocalizedString} */ (`${i?.value} click`);
+	return /** @type {LocalizedString} */ (`${i?.value} clicks`)
+};
+
+export const short_link_clicks_unread = /** @type {(inputs: Short_Link_Clicks_UnreadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clicks not counted yet`)
 };
 
 export const video_pause = /** @type {(inputs: Video_PauseInputs) => LocalizedString} */ () => {

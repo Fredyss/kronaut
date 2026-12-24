@@ -29,7 +29,7 @@ describe('what a reviewer sees of a post', () => {
     };
     render(
       <LocaleContext value={{ locale: 'en', choose: () => undefined }}>
-        <DestinationView destination={destination} />
+        <DestinationView outsideApproval={false} destination={destination} />
       </LocaleContext>,
     );
     const [delay, ...others] = screen.getAllByText(/after the part before$/);

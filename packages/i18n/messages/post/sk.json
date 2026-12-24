@@ -120,5 +120,18 @@
   "post_link_copied": "Odkaz je skopírovaný.",
   "post_link_copy_failed": "Odkaz sa nepodarilo skopírovať.",
   "post_customized": "Text upravený pre tento kanál",
-  "post_signature": "Podpis: {text}"
+  "post_signature": "Podpis: {text}",
+  "short_link_clicks": [
+    {
+      "declarations": ["input count", "input value", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{value} kliknutie",
+        "countPlural=few": "{value} kliknutia",
+        "countPlural=many": "{value} kliknutia",
+        "countPlural=*": "{value} kliknutí"
+      }
+    }
+  ],
+  "short_link_clicks_unread": "Kliknutia sa ešte nenačítali"
 }

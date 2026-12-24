@@ -97,17 +97,13 @@ function byPosition(variant: VariantSnapshot): ItemSnapshot[] {
   return [...variant.items].sort((a, b) => a.position - b.position);
 }
 
+export function signedDoc(doc: unknown, docSchemaV: number, signature: unknown) {
+  return appendSignature(canonicalizeDoc(doc, docSchemaV), canonicalizeDoc(signature, docSchemaV));
+}
+
 function signed(items: readonly ItemSnapshot[], signature: unknown): ItemSnapshot[] {
   return items.map((item) =>
-    item.role === 'main'
-      ? {
-          ...item,
-          doc: appendSignature(
-            canonicalizeDoc(item.doc, item.docSchemaV),
-            canonicalizeDoc(signature, item.docSchemaV),
-          ),
-        }
-      : item,
+    item.role === 'main' ? { ...item, doc: signedDoc(item.doc, item.docSchemaV, signature) } : item,
   );
 }
 

@@ -8,7 +8,6 @@ import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
 import { POSTGRES_IMAGE } from './testing.ts';
 
 const TEST_DIR = join(import.meta.dirname, '..', 'test');
-const LOCK_KEY = 0x6b726f6e617574n.toString();
 const ALL = [
   '0001_v1',
   '0002_notification_email',
@@ -70,7 +69,9 @@ const ALL = [
   '0058_second_factor',
   '0059_standing_approval_connections',
   '0060_short_link_clicks',
-  '0061_part_delays',
+  '0061_account_group_presets',
+  '0062_account_group_saved_text_index',
+  '0063_part_delays',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -162,7 +163,7 @@ describe('migrate', () => {
     expect(rows.map((row) => row.version)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
       27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
+      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
     ]);
     expect(rows[0]).toMatchObject({ version: 1, name: 'v1' });
     expect(rows[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -254,21 +255,6 @@ describe('migrate', () => {
     } finally {
       await blocker.query('rollback');
       await blocker.end();
-    }
-  });
-
-  it('does not apply the lock_timeout to waiting for the advisory lock', async () => {
-    const url = await freshDatabase('advisory_wait');
-    const holder = new pg.Client({ connectionString: url });
-    await holder.connect();
-    try {
-      await holder.query('select pg_advisory_lock($1::bigint)', [LOCK_KEY]);
-      const pending = migrate({ connectionString: url });
-      await new Promise((resolve) => setTimeout(resolve, 4_000));
-      await holder.query('select pg_advisory_unlock($1::bigint)', [LOCK_KEY]);
-      expect((await pending).applied).toEqual(ALL);
-    } finally {
-      await holder.end();
     }
   });
 

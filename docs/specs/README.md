@@ -48,7 +48,7 @@ Every user-visible string goes through Paraglide in en, sk and cs (`packages/i18
 |---|---|---|
 | `messages/{en,sk,cs}.json` | `project.inlang` → `src/paraglide` | The shell and shared web UI, and what the server shares with it: notification lines, provider error reasons |
 | `messages/mail/{en,sk,cs}.json` | `mail.inlang` → `src/paraglide-mail` | Text that only the server shows: emails and the data deletion status page; never in the browser |
-| `messages/<group>/{en,sk,cs}.json` | `<group>.inlang` → `src/paraglide-<group>` | One web route group each: `compose`, `calendar`, `media`, `inbox`, `settings`, `integrations`, `system` |
+| `messages/<group>/{en,sk,cs}.json` | `<group>.inlang` → `src/paraglide-<group>` | One web route group each, listed as `ROUTE_GROUPS` in `packages/i18n/i18n.config.ts` |
 | `messages/cli/{en,sk,cs}.json` | `cli.inlang` → `src/paraglide-cli` | The owner CLI |
 
 - A web file imports a group catalogue only if every route that loads it belongs to that group (checked by `apps/web/src/i18n/route-catalogs.test.ts`; see [Web structure](../architecture/15-web-structure.md#wiring)).

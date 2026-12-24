@@ -24,7 +24,7 @@
 - queued = scheduled ∧ `run_at ≤ now`
 - needs action = unconfirmed ∪ failed ∪ blocked ∪ awaiting_manual
 
-**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0061_part_delays`, are the list):
+**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0063_part_delays`, are the list):
 
 | State | Reasons |
 |---|---|
@@ -74,7 +74,7 @@
      | `validate()` errors not in `preflight_acked_codes` | `failed/permanent_error`, `last_error_code = 'preflight_invalid'` |
      | all pass | CAS to `publishing` |
    - A claim that reaches `publishing` inserts a `publish_attempts` row and increments `attempt_count`. A re-claim after `retry_wait/provider_processing` is recorded with `counted = false` and does not increment it. A lease the reaper expired still counts, so a post that keeps crashing workers runs out of attempts.
-   - On the first claim, every publish item gets a `destination_items` row (`rendered_text`, `rendered_sha256`). The provider input takes each item's text from its `rendered_text`, so retries and send again send what the first claim froze; media, settings and everything else are built from the snapshot as before. A `thread` item on a post type without `thread`, or past its `thread.maxItems`, and a `comment` item on a post type without `comment`, are frozen as `skipped`. Each claim sends one item: the lowest position that is not `confirmed` or `skipped` (see [Reply chains](#reply-chains)). Finalize marks it `confirmed` with its remote id, and a `sending` item becomes `failed` when the destination fails or blocks and `unconfirmed` when it ends `unconfirmed`. A later claim or a revoke that blocks or fails the destination marks it `failed` only after a `rate_limited` refusal; after any other wait, and in the restore quarantine, a main item stays `sending` and a blocked reply does too, so sending it again needs the duplicate acknowledgement. A later claim, and send again, reset `sending`, `unconfirmed` and `failed` items to `pending`; `skipped` stays.
+   - On the first claim, every publish item gets a `destination_items` row (`rendered_text`, `rendered_sha256`). The provider input takes each item's text from its `rendered_text`, so retries and send again send what the first claim froze; media, settings and everything else are built from the snapshot as before. A `thread` item on a post type without `thread`, or past its `thread.maxItems`, and a `comment` item on a post type without `comment`, are frozen as `skipped`. Each claim sends one item: the lowest position that is not `confirmed` or `skipped` (see [Reply chains](#reply-chains)). Finalize marks it `confirmed` with its remote id, and a `sending` item becomes `failed` when the destination fails or blocks and `unconfirmed` when it ends `unconfirmed`. A later claim or a revoke that blocks or fails the destination marks it `failed` only after a `rate_limited` refusal, and only when every earlier send of that item was refused the same way. Otherwise, and in the restore quarantine, it stays `sending`, so sending it again needs the duplicate acknowledgement. A later item that a claim fails is `failed` in any case ([Reply chains](#reply-chains)). The item's last state decides. A later claim, and send again, reset `sending`, `unconfirmed` and `failed` items to `pending`; `skipped` stays.
 3. **Write-ahead (ADR-0008):** commit `publish_attempts.public_send_at` **before** any step whose effect is `public`. One transaction fences it: it locks the post, then the destination `WHERE state = 'publishing' AND claimed_attempt_id = $me AND lease_until > now() AND cancel_requested_at IS NULL`, and sets `public_send_at` **only if that matched one row**. On zero rows no marker is written, the step is **not sent**, and the worker re-reads the destination:
    - `cancel_requested_at` set (still `publishing` with my attempt) → finalize `canceled/user_canceled` (allowed, since `public_send_at` is unset). Finalize also re-reads `cancel_requested_at`: a run that ends in `retry_wait`, `failed` or `blocked` without a `public_send_at` becomes `canceled/user_canceled` (side effects still apply);
    - still `publishing` with my attempt but the lease expired → return; the reaper finds no marker and moves it to `retry_wait/interrupted_safe`;
@@ -97,7 +97,7 @@
 | `auth_expired` | refresh, then one retry |
 | `auth_revoked` (confirmed) | `blocked/account_needs_reauth` + `channel.needs_reauth`. The same transaction sets `social_accounts.status = 'needs_reauth'` and opens (or bumps) a `channel_incidents` `auth_revoked` row, both only if the account is unchanged since it was read |
 | `app_config` | `blocked/app_credentials_invalid`; sets `provider_apps.status = 'misconfigured'` and, for an instance app, opens a `provider_app_incidents` row (instance-level); a workspace's own app (ADR-0067) gets no incident. Never flags the account |
-| `auth_*` / `app_config` after `public_send_at` | `unconfirmed/ambiguous_response` with the same side effects: the write-ahead marker means the post may be live, and `unconfirmed` makes "send again" ask for the duplicate acknowledgement, which `blocked → scheduled` would not |
+| `auth_*` / `app_config` after `public_send_at` | `unconfirmed/ambiguous_response` with the same side effects: the write-ahead marker means the post may be live, and `unconfirmed` makes "send again" ask for the duplicate acknowledgement whatever its items say |
 | `permanent` | `failed` with a localised message ([Frontend](08-frontend.md)) |
 | `duplicate` | `published` if a remoteId is known, otherwise `verifying` |
 | `ambiguous` before `public_send_at` | `retry_wait/interrupted_safe` |
@@ -320,9 +320,9 @@ The approval events are written in the transaction that opens or decides the req
 
 - After a restore (`restore_epoch` bump), or when the DB and config `instance_id` differ, publishing pauses.
 - Every sweep that leads to an external side effect (due, lease reaper, verifier, token refresh, webhooks, media GC) returns nothing while paused.
-- `sweep_quarantine_destinations` lists past-due `scheduled` and `retry_wait` rows → `blocked/restore_quarantine`.
+- `sweep_quarantine_destinations` lists past-due `scheduled` and `retry_wait` rows → `blocked/restore_quarantine`. The backup can't say whether they went out later, so each may be live: a person sends it again with the duplicate acknowledgement, or cancels it. A grant can do neither.
 - `publishing` and `verifying` rows are left as they are. After release, the lease reaper and the verifier classify them by `public_send_at`, so a restore never turns an ambiguous send into a fresh one.
-- Only the operator CLI releases the instance (`instance_release`). Quarantined destinations are then released per workspace, in bulk, with a preview.
+- Only the operator CLI releases the instance (`instance_release`). Each held destination is then resolved in the needs-action inbox; a bulk release with a preview is not built yet.
 
 ## Cron jobs
 

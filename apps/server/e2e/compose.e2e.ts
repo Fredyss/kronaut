@@ -1,4 +1,5 @@
 import * as calendarEn from '@kronaut/i18n/calendar/messages/en';
+import * as channelsEn from '@kronaut/i18n/channels/messages/en';
 import * as composeEn from '@kronaut/i18n/compose/messages/en';
 import * as en from '@kronaut/i18n/messages/en';
 import * as postEn from '@kronaut/i18n/post/messages/en';
@@ -180,7 +181,7 @@ test('adds a channel signature to the preview and the scheduled post', async ({ 
   await expect(main.getByText(SIGNED_TEXT)).toBeVisible();
 
   await page.goto(appUrl('/channels'));
-  const signature = page.getByRole('combobox', { name: en.channels_signature({}) });
+  const signature = page.getByRole('combobox', { name: channelsEn.channels_signature({}) });
   await signature.selectOption({ label: SIGNED_NAME });
   await expect(signature).not.toHaveValue('');
 
@@ -197,7 +198,7 @@ test('adds a channel signature to the preview and the scheduled post', async ({ 
   await expect(page.getByText(postEn.post_signature({ text: SIGNED_TEXT }))).toBeVisible();
 
   await page.goto(appUrl('/channels'));
-  await signature.selectOption({ label: en.channels_signature_none({}) });
+  await signature.selectOption({ label: channelsEn.channels_signature_none({}) });
   await expect(signature).toHaveValue('');
 });
 

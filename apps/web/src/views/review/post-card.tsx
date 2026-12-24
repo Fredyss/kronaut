@@ -46,7 +46,12 @@ function ItemView({ item }: { readonly item: ReviewItem }) {
   );
 }
 
-export function DestinationView({ destination }: { readonly destination: ReviewDestination }) {
+interface DestinationProps {
+  readonly destination: ReviewDestination;
+  readonly outsideApproval: boolean;
+}
+
+export function DestinationView({ destination, outsideApproval }: DestinationProps) {
   const network = providerUi(destination.network);
   return (
     <section className="flex flex-col gap-3 border-t pt-3 first:border-t-0 first:pt-0">
@@ -55,6 +60,9 @@ export function DestinationView({ destination }: { readonly destination: ReviewD
         <span>{destination.channelName}</span>
         <span className="font-normal text-muted-foreground">{network.name()}</span>
       </h3>
+      {outsideApproval ? (
+        <p className="text-muted-foreground text-sm">{m.review_outside_approval()}</p>
+      ) : null}
       {destination.items.map((item, index) => (
         <ItemView key={`${item.role}:${index}`} item={item} />
       ))}
@@ -73,6 +81,7 @@ interface PostCardProps {
 export function PostCard({ post, canComment, canDecide, verified, locked }: PostCardProps) {
   const wall = useWallFormat();
   const [outcome, setOutcome] = useOutcome(post.id);
+  const covered = canDecide ? post.approval?.destinationIds : undefined;
   const openId = post.approval?.requestId ?? null;
   const stale = outcome !== null && openId !== null && outcome.requestId !== openId;
   useEffect(() => {
@@ -92,7 +101,11 @@ export function PostCard({ post, canComment, canDecide, verified, locked }: Post
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {post.destinations.map((destination) => (
-          <DestinationView key={destination.id} destination={destination} />
+          <DestinationView
+            key={destination.id}
+            destination={destination}
+            outsideApproval={covered !== undefined && !covered.includes(destination.id)}
+          />
         ))}
         {post.approval !== null && canDecide ? (
           <Decision

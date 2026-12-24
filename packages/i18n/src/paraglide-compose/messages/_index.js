@@ -113,6 +113,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FailedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FilledInputs */
+/** @typedef {{}} Compose_Starter_KeepInputs */
+/** @typedef {{}} Compose_Starter_ReplaceInputs */
 /** @typedef {{}} Compose_Tab_AllInputs */
 /** @typedef {{}} Compose_Tab_ProblemsInputs */
 /** @typedef {{}} Compose_Tabs_LabelInputs */
@@ -1836,6 +1841,81 @@ export const compose_reply_label = /** @type {((inputs: Compose_Reply_LabelInput
 	if (locale === "sk") return __sk.compose_reply_label(inputs)
 	if (locale === "cs") return __cs.compose_reply_label(inputs)
 	return __en.compose_reply_label(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace your text with the starter text of group {name}?" |
+*
+* @param {Compose_Starter_AskInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_starter_ask = /** @type {((inputs: Compose_Starter_AskInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Starter_AskInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_starter_ask(inputs)
+	if (locale === "cs") return __cs.compose_starter_ask(inputs)
+	return __en.compose_starter_ask(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The starter text of group {name} couldn't be loaded." |
+*
+* @param {Compose_Starter_FailedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_starter_failed = /** @type {((inputs: Compose_Starter_FailedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Starter_FailedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_starter_failed(inputs)
+	if (locale === "cs") return __cs.compose_starter_failed(inputs)
+	return __en.compose_starter_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The starter text of group {name} is filled in." |
+*
+* @param {Compose_Starter_FilledInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_starter_filled = /** @type {((inputs: Compose_Starter_FilledInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Starter_FilledInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_starter_filled(inputs)
+	if (locale === "cs") return __cs.compose_starter_filled(inputs)
+	return __en.compose_starter_filled(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Keep my text" |
+*
+* @param {Compose_Starter_KeepInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_starter_keep = /** @type {((inputs?: Compose_Starter_KeepInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Starter_KeepInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_starter_keep(inputs)
+	if (locale === "cs") return __cs.compose_starter_keep(inputs)
+	return __en.compose_starter_keep(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Replace" |
+*
+* @param {Compose_Starter_ReplaceInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const compose_starter_replace = /** @type {((inputs?: Compose_Starter_ReplaceInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Compose_Starter_ReplaceInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.compose_starter_replace(inputs)
+	if (locale === "cs") return __cs.compose_starter_replace(inputs)
+	return __en.compose_starter_replace(inputs)
 });
 /**
 * | output |

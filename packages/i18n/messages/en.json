@@ -78,116 +78,18 @@
   "dismiss": "Dismiss",
   "nav_label": "Main",
   "nav_channels": "Channels",
-  "channels_title": "Channels",
-  "channels_subtitle": "The social accounts this workspace publishes to.",
   "channels_empty_title": "No channels yet",
-  "channels_empty_body": "Add a channel to start publishing.",
-  "channels_add": "Add channel",
-  "channels_all_networks": "All networks",
-  "channels_not_set_up": "Not set up",
   "dialog_close": "Close",
-  "channels_connect_title": "Connect a channel",
-  "channels_connect_body": "You'll sign in on the network, then come back here.",
-  "channels_connect_none": "No networks are set up on this server yet. Ask the server admin to register one.",
-  "channels_connect_button": "Connect {name}",
-  "channels_handle_label": "Your handle (optional)",
-  "channels_handle_placeholder": "yourname.bsky.social",
-  "channels_server_label": "Your {name} server",
-  "channels_server_placeholder": "mastodon.social",
-  "channels_server_invalid": "Enter a server name like mastodon.social.",
-  "channels_server_rejected": "That server didn't accept Kronaut. Check the name or try another server.",
-  "channels_server_rate_limited": "Too many servers were set up recently. Try again in an hour.",
-  "channels_server_unreachable": "That server couldn't be reached. Try again later.",
-  "channels_reconnect": "Reconnect",
-  "channels_disconnect": "Disconnect",
-  "channels_queue": "Queue",
   "queue_zone": "Time zone",
-  "queue_add": "Add time",
-  "queue_saved": "Queue saved.",
-  "queue_evergreen": "Free slots are filled from evergreen posts 24 h ahead.",
-  "channels_disconnect_body": "Disconnect {name}? Scheduled posts to it won't be published. You can connect it again later.",
   "channels_disconnect_google": "This also revokes Kronaut's access at Google. Other YouTube channels connected with the same Google account will need to reconnect.",
   "channels_disconnect_discord": "This also removes Kronaut's webhook from the Discord channel.",
   "channels_disconnect_discord_bot": "Kronaut's bot stays in the Discord server until you remove it in the server settings.",
-  "channels_chat_label": "Channel username or ID",
-  "channels_chat_placeholder": "@yourchannel",
-  "channels_chat_hint": "First make your workspace's bot an admin of the channel with the right to post messages.",
-  "channels_chat_not_found": "Telegram can't find this channel. Check the username, or add your bot to the channel first.",
-  "channels_chat_not_a_channel": "This is a group or a person. Only channels can be added.",
-  "channels_chat_bot_not_admin": "Your bot isn't an admin of this channel with the right to post messages. Change that in the channel's settings and try again.",
-  "channels_chat_no_bot": "Your workspace has no working Telegram bot. An owner or admin can add one in Settings, Own apps.",
-  "channels_chat_own_apps": "Set up the bot",
   "channels_disconnect_telegram": "Kronaut only forgets this channel. To stop the bot from posting, remove it from the channel's admins in Telegram.",
-  "channels_disconnect_data": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Kronaut deletes this channel's name and stats within {count} day after you disconnect it.",
-        "countPlural=*": "Kronaut deletes this channel's name and stats within {count} days after you disconnect it."
-      }
-    }
-  ],
-  "channels_disconnect_confirm": "Disconnect channel",
-  "channels_disconnected": "{name} disconnected.",
-  "channels_open_profile": "Open profile",
-  "channels_youtube_terms": "YouTube Terms of Service",
-  "channels_google_privacy": "Google Privacy Policy",
-  "channels_google_access": "Manage access at Google",
   "channels_expires": "Access expires {date}",
-  "channels_connected_named": "{name} is connected.",
-  "channels_connected_list": "Connected: {names}.",
-  "channels_connected": "The channel is connected.",
-  "channels_pick_title": "Choose channels to connect",
-  "channels_pick_body": "Pick the channels Kronaut should post to. You can connect more later.",
-  "channels_pick_confirm": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "Connect {count} channel",
-        "countPlural=*": "Connect {count} channels"
-      }
-    }
-  ],
-  "channels_pick_expired": "This selection expired. Connect again to choose channels.",
-  "channels_pick_connected": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} channel is connected.",
-        "countPlural=*": "{count} channels are connected."
-      }
-    }
-  ],
   "channel_status_active": "Active",
   "channel_status_needs_reauth": "Needs reconnecting",
   "channel_status_disabled": "Disabled",
   "channel_status_disconnected": "Disconnected",
-  "channels_error_state_invalid": "The connection link expired or was already used. Start again.",
-  "channels_error_session_mismatch": "The connection finished under a different sign-in. Start again.",
-  "channels_error_forbidden": "You can't connect channels in this workspace.",
-  "channels_error_provider_denied": "The connection was cancelled on the network.",
-  "channels_error_provider_error": "The network didn't finish the connection. Try again.",
-  "channels_error_app_config": "This network isn't set up correctly on this server. Ask the server admin.",
-  "channels_error_no_accounts": "No account was shared. Connect again and select at least one Page you can post to.",
-  "channels_error_too_many_accounts": [
-    {
-      "declarations": ["input max", "local maxPlural = max: plural"],
-      "selectors": ["maxPlural"],
-      "match": {
-        "maxPlural=one": "Too many accounts were shared. Connect again and select at most {max} account.",
-        "maxPlural=*": "Too many accounts were shared. Connect again and select at most {max} accounts."
-      }
-    }
-  ],
-  "channels_error_server_error": "The channel couldn't be saved. Try again.",
-  "channels_error_generic": "Connecting the channel didn't work. Try again.",
-  "channels_connect_not_set_up": "This network isn't set up on this server.",
-  "channels_connect_check_handle": "The network didn't accept this. Check the handle and try again.",
-  "channels_connect_unavailable": "The network can't be reached right now. Try again later.",
-  "channels_connect_bad_url": "The network returned an unsafe sign-in address, so connecting stopped.",
   "provider_bluesky": "Bluesky",
   "provider_discord": "Discord",
   "provider_discord_bot": "Discord (bot)",
@@ -565,8 +467,6 @@
   "analytics_missing": "—",
   "analytics_not_reported": "not reported",
   "analytics_as_of": "As of {when}",
-  "channels_followers": "Followers: {value}",
-  "channels_followers_change": "{change} in 30 days",
   "approval_void_post_deleted": "The post was deleted.",
   "close": "Close",
   "post_action_stats": "Stats",
@@ -597,7 +497,6 @@
   "post_discard_body": "What you've written so far isn't saved.",
   "post_discard_confirm": "Discard",
   "post_discard_keep": "Keep editing",
-  "channels_insights_reconnect": "Reconnect to add insights",
   "post_delete_forbidden": "Your role can't cancel this post's pending channels, so you can't delete it. Ask an editor or admin.",
   "post_delete_unconfirmed": [
     {
@@ -639,13 +538,6 @@
   "issue_business_account_required": "Pinterest lets Kronaut publish only for business accounts. Switch this Pinterest account to a business account, then connect it again.",
   "issue_board_gone": "This Pinterest board is gone, or Kronaut can no longer post to it. Connect the channel again to refresh its boards, then choose another board.",
   "issue_credits_depleted": "Your X app has run out of API credits, so Kronaut can't post to any X channel. Buy credits in the X developer console, then send the post again.",
-  "channels_signature": "Signature",
-  "channels_signature_none": "None",
-  "channels_signature_named": "Signature: {name}",
-  "channels_signature_saved": "Signature saved",
-  "channels_shorten_links": "Shorten links",
-  "channels_shorten_links_on": "Links on this channel will be shortened",
-  "channels_shorten_links_off": "Links on this channel won't be shortened",
   "post_short_links_title": "Short links",
   "post_short_link_pending": "Will be shortened when published",
   "post_short_link_failed": [
@@ -669,16 +561,10 @@
   "brand_filter_all": "All brands",
   "brand_filter_gone": "Selected brand",
   "brand_none": "No brand",
-  "channels_brand_of": "Brand of {name}",
-  "channels_brand_saved": "Channel moved to another brand",
   "channels_brand_archived": "That brand is archived. Pick another one.",
   "group_filter": "Filter by group",
   "group_filter_all": "All groups",
   "group_filter_gone": "Selected group",
-  "channels_groups_of": "Groups of {name}",
-  "channels_groups_edit": "Groups",
-  "channels_groups_edit_of": "Change the groups of {name}",
-  "standing_row_title": "API key standing approval",
   "standing_row_until": "Until {date}",
   "standing_row_cap": [
     {

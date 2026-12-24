@@ -10,9 +10,11 @@ import {
   requestHash,
   reserveIdempotency,
 } from './idempotency.ts';
+import type { SlotQueue } from './slot-queue.ts';
 
 export interface IdempotentRun {
   readonly db: Database;
+  readonly slots: SlotQueue;
   readonly request: Request;
   readonly url: URL;
   readonly raw: Uint8Array;
@@ -27,7 +29,7 @@ export type Settled =
   | ({ readonly replayed: false } & Outcome);
 
 export async function executeIdempotent(run: IdempotentRun): Promise<Settled> {
-  const { request, url, target, now, execution } = run;
+  const { request, url, target, execution } = run;
   const bound = execution.bound.route;
   const key = idempotencyKey(request.headers.get(IDEMPOTENCY_HEADER));
   if (target === null) {
@@ -39,8 +41,18 @@ export async function executeIdempotent(run: IdempotentRun): Promise<Settled> {
     key,
   };
   const hash = requestHash(bound.id, url.pathname, url.search.slice(1), run.raw);
+  return await run.slots(slot, () => reserveAndRun(run, target, slot, hash));
+}
+
+async function reserveAndRun(
+  run: IdempotentRun,
+  target: TenantTarget,
+  slot: IdempotencySlot,
+  hash: Buffer,
+): Promise<Settled> {
+  const { now, execution } = run;
   // One transaction: a failed write rolls the reservation back, and a concurrent retry of
-  // the same key waits on the key's row instead of seeing a half-finished request.
+  // the same key in another process waits on the key's row instead of seeing a half-finished request.
   return await run.db.withTenant(
     target.workspaceId,
     target.actor,

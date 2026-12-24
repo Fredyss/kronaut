@@ -14,6 +14,7 @@ import { postUnits } from '../../../access/post-access/units.ts';
 import { HttpError } from '../../../base/http/errors.ts';
 import { ExpectedVersion, PostParams, pathId } from '../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../base/http/request.ts';
+import { onlyPersonCancels } from '../../../steps/publish/maybe-live.ts';
 import { PostSchema, readPost } from '../read/dto.ts';
 import { cancelLocked } from './cancel-locked.ts';
 
@@ -40,7 +41,7 @@ const postCancelRoute = defineRoute({
   idempotency: true,
   summary: 'Cancel a post',
   description:
-    'Cancels every destination that has not published; one that is publishing or being verified stops after its current step.',
+    'Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.',
   tags: ['posts'],
 });
 
@@ -74,7 +75,8 @@ export function cancelRoutes(): BoundRoute[] {
         ctx.authorize('posts:cancel', { workspaceId, postId, units });
         checkVersion(locked, body.expectedVersion);
         const rows = await lockDestinations(trx, workspaceId, postId);
-        const canceled = rows.filter((row) => CANCELABLE.has(row.state));
+        const held = await onlyPersonCancels(trx, workspaceId, ctx.principal, rows);
+        const canceled = rows.filter((row) => CANCELABLE.has(row.state) && !held.has(row.id));
         const stopping = rows.filter(
           (row) => IN_FLIGHT.has(row.state) && row.cancel_requested_at === null,
         );
