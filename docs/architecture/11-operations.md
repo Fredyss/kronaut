@@ -121,6 +121,7 @@
 - **Migrations (ADR-0024)**
   - Changes follow expand → deploy → contract.
   - The migrator enforces `lock_timeout=3s`, `CREATE INDEX CONCURRENTLY` and `NOT VALID` + `VALIDATE`.
+  - A `CONCURRENTLY` migration has no lock timeout: it waits for older transactions, such as a backup, and rebuilds an index an earlier run left behind (ADR-0110).
   - Each migration is tested against the previous release's data.
   - After the Kronaut migrations, the migration role installs or upgrades the `graphile_worker` schema and re-applies the app role's grants on it (ADR-0046).
 - **SLOs**

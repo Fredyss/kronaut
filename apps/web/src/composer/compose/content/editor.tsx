@@ -21,6 +21,7 @@ export interface PostEditorProps {
   readonly label: string;
   readonly disabled?: boolean;
   readonly initial?: Doc;
+  readonly revision?: number;
   readonly onChange: (doc: Doc) => void;
   readonly onFocus?: () => void;
 }
@@ -36,6 +37,12 @@ function insertPlainText(view: EditorView, text: string, at?: number): void {
   view.dispatch(
     closeHistory(tr.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste')),
   );
+}
+
+function replaceDoc({ state, dispatch }: EditorView, doc: Doc): void {
+  const { content } = state.schema.nodeFromJSON(doc);
+  const tr = state.tr.replaceWith(0, state.doc.content.size, content);
+  dispatch(closeHistory(tr.setSelection(Selection.atEnd(tr.doc))));
 }
 
 // ProseMirror parses pasted or dropped HTML through innerHTML, which Trusted Types blocks; only plain text is read.
@@ -62,6 +69,7 @@ export default function PostEditor({
   label,
   disabled = false,
   initial = EMPTY_DOC,
+  revision = 0,
   onChange,
   onFocus,
 }: PostEditorProps) {
@@ -113,5 +121,11 @@ export default function PostEditor({
   useLayoutEffect(() => {
     editor.setEditable(!disabled, false);
   }, [editor, disabled]);
+  const shown = useRef(revision);
+  useLayoutEffect(() => {
+    if (shown.current === revision) return;
+    shown.current = revision;
+    replaceDoc(editor.view, initial);
+  }, [editor, revision, initial]);
   return <EditorContent editor={editor} />;
 }

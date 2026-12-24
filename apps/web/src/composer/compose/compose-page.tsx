@@ -11,6 +11,7 @@ import { m as composeText } from '../../i18n/compose.ts';
 import { DRAFT_ROLES, editableBy } from '../../records/posts/permissions.ts';
 import type { Post } from '../../records/posts/queries.ts';
 import { ChannelsFieldset } from './channels/channel-picker.tsx';
+import { useGroupPreset } from './channels/group-preset.ts';
 import { ComposeBar } from './compose-bar.tsx';
 import { ConsentSection } from './consent/consent-section.tsx';
 import { ContentSection } from './content/content-section.tsx';
@@ -49,7 +50,9 @@ interface WriteColumnProps {
 
 function WriteColumn(props: WriteColumnProps) {
   const { workspaceId, role, form, stored, limitsId, consentId } = props;
-  const { channels, content, pending } = form;
+  const { channels, list, content, pending } = form;
+  const fresh = stored === undefined;
+  const preset = useGroupPreset(workspaceId, { fresh, list, content, pending });
   return (
     <div className="flex w-full max-w-4xl flex-col gap-7">
       <ChannelsFieldset
@@ -63,11 +66,14 @@ function WriteColumn(props: WriteColumnProps) {
         setSelected={form.setSelected}
         sources={form.picks.sources}
         setSources={form.picks.setSources}
+        onGroup={preset.pick}
+        onByHand={preset.byHand}
         pending={pending}
       />
       <ContentSection
         workspaceId={workspaceId}
         state={content}
+        preset={preset}
         flagged={form.flagged}
         pending={pending}
         limitsId={limitsId}

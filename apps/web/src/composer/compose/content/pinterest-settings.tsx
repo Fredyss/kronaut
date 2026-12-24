@@ -163,7 +163,7 @@ export function PinterestSettings({ state, channel, pending }: PinterestSettings
   if (settings === undefined) return null;
   const fields = pinterestFields(settings);
   const set = (field: string) => (value: string) =>
-    state.setSettings(channel.id, withField(settings, field, value === '' ? undefined : value));
+    state.setSettings(channel, withField(settings, field, value === '' ? undefined : value));
   return (
     <fieldset className="flex flex-col gap-4 rounded-xl bg-secondary p-4">
       <legend className="sr-only">{providerUi(channel.provider).name()}</legend>

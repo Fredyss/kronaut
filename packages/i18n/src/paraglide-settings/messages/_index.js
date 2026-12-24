@@ -2130,7 +2130,7 @@ export const settings_group_preset_board = /** @type {((inputs?: Settings_Group_
 /**
 * | output |
 * | --- |
-* | "A starter text and channel settings to keep with this group. New posts don't use them yet." |
+* | "A starter text and channel settings for new posts. The composer fills them in when you add this group." |
 *
 * @param {Settings_Group_Preset_IntroInputs} inputs
 * @param {{ locale?: "en" | "sk" | "cs" }} options
