@@ -20,7 +20,7 @@ export function StandingApprovalRow({
   const when = useFormat(null);
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
         <span className="font-medium">{title}</span>
         <span className="flex flex-wrap gap-x-3 text-muted-foreground">
           {approval.paused ? <span>{m.standing_row_paused()}</span> : null}

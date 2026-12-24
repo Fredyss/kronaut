@@ -53,7 +53,7 @@ function Details({ apiKey }: { readonly apiKey: ApiKey }) {
   const list = new Intl.ListFormat(locale);
   const times = useTimes(apiKey);
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+    <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm">
       <span className="flex flex-wrap items-baseline gap-2">
         <span className="truncate font-medium">{apiKey.name}</span>
         <span className="text-muted-foreground">{STATUS[apiKey.status]()}</span>

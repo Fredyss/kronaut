@@ -27,7 +27,7 @@ export function ConfirmButton({ workspaceId, item, name }: ConfirmButtonProps) {
         {integrationsText.integrations_paused_confirm()}
       </Button>
       {quiet ? null : (
-        <p role="alert" className="basis-full text-destructive text-sm">
+        <p role="alert" className="order-last basis-full text-destructive text-sm">
           {failure.text}
         </p>
       )}
