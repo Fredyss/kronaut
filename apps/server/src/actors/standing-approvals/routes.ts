@@ -4,8 +4,10 @@ import { Temporal } from 'temporal-polyfill';
 import * as z from 'zod';
 import { unprocessable } from '../../base/http/issues.ts';
 import { pathId } from '../../base/http/params.ts';
+import { requireRecentReauth } from '../../base/http/recent-reauth.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
+import { confirmStanding } from './confirm.ts';
 import { grantStanding } from './grant.ts';
 import { revokeStanding } from './revoke.ts';
 import {
@@ -80,6 +82,21 @@ const revokeRoute = defineRoute({
   tags: ['standing-approvals'],
 });
 
+const confirmRoute = defineRoute({
+  id: 'standing_approvals.confirm',
+  method: 'POST',
+  path: `${PATH}/:standingApprovalId/confirm`,
+  auth: 'session',
+  action: 'approvals:decide',
+  params: z.object({ workspaceId: z.string(), standingApprovalId: z.string() }),
+  response: z.undefined(),
+  status: 204,
+  idempotency: true,
+  summary: 'Confirm a standing approval after a restore',
+  description: `A restore pauses every standing approval it brings back (\`paused\`), and it covers no post until it is confirmed here. That takes an owner or admin with the whole workspace who could grant the same one today, with a sign-in of the last 10 minutes (403 reauth_required). Its granter, window and cap stay. While its agent is paused it is 409 agent_paused, one that has ended is 409 ended, and one whose granter could no longer grant it is 409 granter: revoke it, and someone who may approve grants a new one. Confirming one that isn't paused changes nothing. ${RULES}`,
+  tags: ['standing-approvals'],
+});
+
 function optionalId(
   kind: 'socialAccount' | 'grant',
   value: string | undefined,
@@ -148,6 +165,13 @@ export function standingApprovalRoutes(deps: StandingRouteDeps): BoundRoute[] {
       const workspaceId = pathId('workspace', params.workspaceId);
       const id = pathId('standingApproval', params.standingApprovalId);
       await ctx.tenant((trx) => revokeStanding(trx, ctx, workspaceId, id));
+      return { status: 204, body: undefined };
+    }),
+    bindRoute(confirmRoute, async ({ params }, ctx) => {
+      const workspaceId = pathId('workspace', params.workspaceId);
+      const id = pathId('standingApproval', params.standingApprovalId);
+      requireRecentReauth(ctx);
+      await ctx.tenant((trx) => confirmStanding(trx, ctx, { workspaceId, id }, deps.providers));
       return { status: 204, body: undefined };
     }),
   ];

@@ -627,6 +627,20 @@
   "standing_keep": "Ponechat",
   "standing_revoked": "Trvalé schválení je zrušeno.",
   "standing_notice": "Naplánoval to API klíč na základě trvalého schválení. Pokud to přesunete, zrušíte plán nebo příspěvek zrušíte, klíč to může naplánovat znovu.",
+  "standing_row_paused": "Pozastavené po obnově",
+  "restore_pause_notice": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Po obnově je pozastavená {count} položka mezi API klíči, agenty a trvalými schváleními. Dokud ji nepotvrdíte, nic nedělá.",
+        "countPlural=few": "Po obnově jsou pozastavené {count} položky mezi API klíči, agenty a trvalými schváleními. Dokud je nepotvrdíte, nic nedělají.",
+        "countPlural=many": "Po obnově je pozastaveno {count} položky mezi API klíči, agenty a trvalými schváleními. Dokud je nepotvrdíte, nic nedělají.",
+        "countPlural=*": "Po obnově je pozastaveno {count} položek mezi API klíči, agenty a trvalými schváleními. Dokud je nepotvrdíte, nic nedělají."
+      }
+    }
+  ],
+  "restore_pause_review": "Zkontrolovat",
   "tiktok_panel_title": "TikTok: {channel}",
   "tiktok_unreachable": "TikTok teď není dostupný.",
   "tiktok_retry": "Zkusit znovu",

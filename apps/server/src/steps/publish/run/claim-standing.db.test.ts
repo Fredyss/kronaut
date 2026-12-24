@@ -122,6 +122,17 @@ function revokeStanding(cover: Covered) {
   });
 }
 
+function pause(table: 'access_grants' | 'standing_approvals') {
+  return (cover: Covered) =>
+    owner.withActor({ kind: 'cli' }, (trx) =>
+      trx
+        .updateTable(table)
+        .set({ paused_at: sql<Date>`now()` })
+        .where('id', '=', table === 'access_grants' ? cover.keyId : cover.standingId)
+        .execute(),
+    );
+}
+
 function asConnection(cover: Covered, refreshExpires: 'past' | 'future') {
   return owner.withActor(SYSTEM, async (trx) => {
     await sql`set local session_replication_role = replica`.execute(trx);
@@ -233,6 +244,8 @@ describe('a standing approval at the claim', () => {
 
   it.each([
     ['revoked', revokeStanding],
+    ['a restore paused it', pause('standing_approvals')],
+    ['a restore paused its agent', pause('access_grants')],
     ['its connection expired', (cover: Covered) => asConnection(cover, 'past')],
     ['the policy now asks for two approvals', () => setPolicy({ required_approvals: 2 })],
   ])('sends it back to draft when %s, without calling the network', async (_, lose) => {

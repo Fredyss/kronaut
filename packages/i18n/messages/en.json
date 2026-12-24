@@ -598,6 +598,18 @@
   "standing_keep": "Keep",
   "standing_revoked": "Standing approval revoked.",
   "standing_notice": "Scheduled by an API key under a standing approval. If you move, unschedule or cancel it, the key can schedule it again.",
+  "standing_row_paused": "Paused after a restore",
+  "restore_pause_notice": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} API key, agent or standing approval is paused after a restore. It does nothing until you confirm it.",
+        "countPlural=*": "{count} API keys, agents and standing approvals are paused after a restore. They do nothing until you confirm each one."
+      }
+    }
+  ],
+  "restore_pause_review": "Review",
   "tiktok_panel_title": "TikTok: {channel}",
   "tiktok_unreachable": "TikTok can't be reached right now.",
   "tiktok_retry": "Try again",

@@ -1,5 +1,6 @@
 import { encodePublicId } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import type { Temporal } from 'temporal-polyfill';
 import { type AccessIds, type GrantPage, NO_ACCESS } from './input.ts';
 
@@ -13,6 +14,7 @@ export interface GrantRow {
   readonly sponsor_user_id: string;
   readonly expires_at: Date | null;
   readonly revoked_at: Date | null;
+  readonly paused_at: Date | null;
   readonly created_at: Date;
 }
 
@@ -20,6 +22,7 @@ export interface ListedGrant {
   readonly row: GrantRow;
   readonly keyId: string | null;
   readonly access: AccessIds;
+  readonly sponsorName: string | null;
 }
 
 export const GRANT_COLUMNS = [
@@ -32,6 +35,7 @@ export const GRANT_COLUMNS = [
   'sponsor_user_id',
   'expires_at',
   'revoked_at',
+  'paused_at',
   'created_at',
 ] as const;
 
@@ -86,6 +90,13 @@ export async function scopeRowsOf(
   return byGrant(rows);
 }
 
+export async function sponsorNames(trx: TenantDb): Promise<ReadonlyMap<string, string | null>> {
+  const { rows } = await sql<{ user_id: string; name: string | null }>`
+    select user_id, coalesce(nullif(display_name, ''), email) as name
+      from workspace_member_profiles()`.execute(trx);
+  return new Map(rows.map((row) => [row.user_id, row.name]));
+}
+
 export async function listGrants(
   trx: TenantDb,
   workspaceId: string,
@@ -113,8 +124,10 @@ export async function listGrants(
     .execute();
   const keyOf = byGrant(keys);
   const scopesOf = await scopeRowsOf(trx, workspaceId, ids);
+  const names = await sponsorNames(trx);
   const grants = rows.map((row) => ({
     row,
+    sponsorName: names.get(row.sponsor_user_id) ?? null,
     keyId: keyOf.get(row.id)?.[0]?.key_id ?? null,
     access: row.resource_scope === 'restricted' ? accessOf(scopesOf.get(row.id) ?? []) : NO_ACCESS,
   }));
@@ -122,11 +135,13 @@ export async function listGrants(
   return { grants, nextAfter: fetched.length > page.limit && last !== undefined ? last.id : null };
 }
 
-function statusOf(row: GrantRow, now: Temporal.Instant): 'active' | 'expired' | 'revoked' {
+export type GrantStatus = 'active' | 'paused' | 'expired' | 'revoked';
+
+function statusOf(row: GrantRow, now: Temporal.Instant): GrantStatus {
   if (row.revoked_at !== null) return 'revoked';
   if (row.expires_at !== null && row.expires_at.getTime() <= now.epochMilliseconds)
     return 'expired';
-  return 'active';
+  return row.paused_at === null ? 'active' : 'paused';
 }
 
 function iso(value: Date | null): string | null {
@@ -141,7 +156,7 @@ export function accessDto(access: AccessIds) {
   };
 }
 
-export function grantDto({ row, keyId, access }: ListedGrant, now: Temporal.Instant) {
+export function grantDto({ row, keyId, access, sponsorName }: ListedGrant, now: Temporal.Instant) {
   const restricted = row.resource_scope === 'restricted';
   return {
     id: encodePublicId('grant', row.id),
@@ -154,6 +169,7 @@ export function grantDto({ row, keyId, access }: ListedGrant, now: Temporal.Inst
     tokenPrefix: keyId === null ? null : `kro_${keyId}`,
     rateLimitPerMinute: row.rate_limit_per_min,
     sponsorId: encodePublicId('user', row.sponsor_user_id),
+    sponsorName,
     expiresAt: iso(row.expires_at),
     revokedAt: iso(row.revoked_at),
     createdAt: row.created_at.toISOString(),

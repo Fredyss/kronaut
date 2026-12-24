@@ -13,8 +13,8 @@ import {
   type TestInstance,
 } from '../../base/http/testing.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
-import { restoreComplete } from './instance.ts';
-import { migrationSql, olderMarkRestored } from './testing.ts';
+import { release, restoreComplete } from './instance.ts';
+import { beforePause, migrationSql, olderMarkRestored } from './testing.ts';
 
 const CLI = { kind: 'cli' } as const;
 const CLI_PATH = join(import.meta.dirname, '../../cli.ts');
@@ -69,17 +69,32 @@ describe('kronaut restore-complete', () => {
     expect(await anySession()).toBe(0);
   });
 
-  it('asks to migrate when the schema ends sessions but no review links', async () => {
-    await rows(sql`drop function restore_end_review_links()`);
-    await rows(sql`drop function second_factor_missing(text), second_factor_clear(uuid)`);
-    await rows(sql.raw(await migrationSql('second_factor_recovery')));
+  it('asks to migrate when the schema ends links but pauses no agents, and releases nothing', async () => {
+    await rows(sql.raw(await beforePause()));
     await expect(restoreComplete({ db: operator, logger })).rejects.toThrow('kronaut migrate');
+    await expect(release({ db: operator, logger }, randomUUID())).rejects.toThrow(
+      'kronaut migrate',
+    );
+    expect(await rows(sql`select publishing_paused from instance_state`)).toEqual([
+      { publishing_paused: true },
+    ]);
 
-    await rows(sql.raw(await migrationSql('restore_ends_review_links')));
+    const pauses = () =>
+      rows(
+        sql`select detail from security_events where kind = 'instance.access_paused' order by id`,
+      );
+    const before = await pauses();
+    await rows(sql.raw(await migrationSql('restore_pause')));
+    expect(await pauses()).toEqual([
+      ...before,
+      { detail: { agents_paused: 0, standing_approvals_paused: 0 } },
+    ]);
     await restoreComplete({ db: operator, logger });
+    await release({ db: operator, logger }, randomUUID());
   });
 
   it('pauses an older schema, asks to migrate, and works after that', async () => {
+    await rows(sql.raw(await beforePause()));
     await rows(sql`drop function restore_end_review_links()`);
     await rows(sql`drop function second_factor_missing(text), second_factor_clear(uuid)`);
     await rows(sql.raw(await olderMarkRestored()));
@@ -95,6 +110,7 @@ describe('kronaut restore-complete', () => {
 
     await rows(sql.raw(await migrationSql('second_factor_recovery')));
     await rows(sql.raw(await migrationSql('restore_ends_review_links')));
+    await rows(sql.raw(await migrationSql('restore_pause')));
     await restoreComplete({ db: operator, logger });
     expect(await anySession()).toBe(0);
   });

@@ -4,6 +4,7 @@ import { type Role, roleAllows } from './roles.ts';
 
 export const POLICY_VERSION = 1;
 export const APPROVAL_REAUTH_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+export const RECENT_REAUTH_MAX_AGE_MS = 10 * 60 * 1000;
 
 const REVIEWER_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   'posts:read',

@@ -1,19 +1,25 @@
 import { Button, ConfirmDelete } from '@kronaut/ui';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useApiClient } from '../../base/api/client.ts';
+import { meQuery } from '../../base/api/me.ts';
 import { useLocale } from '../../base/locale/context.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import type { Channel } from '../../records/channels/queries.ts';
 import type { StandingApproval } from '../../records/standing-approvals/queries.ts';
+import { ConfirmButton } from './paused/confirm-button.tsx';
 import { type ApiKey, DEFAULT_RATE_LIMIT } from './queries.ts';
 import { reachText } from './reach.ts';
 import { scopeLabel } from './scopes.ts';
+import { createdBy } from './sponsor.ts';
 import { GrantStandingDialog } from './standing/grant-dialog.tsx';
 import { KeyStandingApprovals } from './standing/key-standing.tsx';
 import { useRevokeApiKey } from './writes.ts';
 
 const STATUS: Readonly<Record<ApiKey['status'], () => string>> = {
   active: () => integrationsText.integrations_api_keys_status_active(),
+  paused: () => integrationsText.integrations_api_keys_status_paused(),
   expired: () => integrationsText.integrations_api_keys_status_expired(),
   revoked: () => integrationsText.integrations_api_keys_status_revoked(),
 };
@@ -49,9 +55,11 @@ function useTimes(key: ApiKey): string[] {
 function Details({ apiKey }: { readonly apiKey: ApiKey }) {
   const { locale } = useLocale();
   const list = new Intl.ListFormat(locale);
-  const times = useTimes(apiKey);
+  const client = useApiClient();
+  const userId = useQuery(meQuery(client)).data?.user.id;
+  const times = [...useTimes(apiKey), createdBy(apiKey, userId)];
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+    <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm">
       <span className="flex flex-wrap items-baseline gap-2">
         <span className="truncate font-medium">{apiKey.name}</span>
         <span className="text-muted-foreground">{STATUS[apiKey.status]()}</span>
@@ -69,6 +77,9 @@ function Details({ apiKey }: { readonly apiKey: ApiKey }) {
         )}
       </span>
       <span className="text-muted-foreground">{joined(times)}</span>
+      {apiKey.status === 'paused' ? (
+        <span>{integrationsText.integrations_paused_key()}</span>
+      ) : null}
     </div>
   );
 }
@@ -104,11 +115,18 @@ export function KeyRow({ workspaceId, apiKey, approvals, channels }: KeyRowProps
   const live = apiKey.status === 'active';
   return (
     <li
-      className={`flex flex-wrap items-center gap-3 px-6 py-3 ${live ? '' : 'text-muted-foreground opacity-70'}`}
+      className={`flex flex-wrap items-center gap-3 px-6 py-3 ${live || apiKey.status === 'paused' ? '' : 'text-muted-foreground opacity-70'}`}
     >
       <Details apiKey={apiKey} />
       {live && apiKey.scopes.includes('posts:schedule') ? (
         <GrantButton workspaceId={workspaceId} apiKey={apiKey} />
+      ) : null}
+      {apiKey.status === 'paused' ? (
+        <ConfirmButton
+          workspaceId={workspaceId}
+          item={{ kind: 'key', id: apiKey.id }}
+          name={apiKey.name}
+        />
       ) : null}
       {apiKey.status === 'revoked' ? null : (
         <Button
@@ -134,7 +152,7 @@ export function KeyRow({ workspaceId, apiKey, approvals, channels }: KeyRowProps
       ) : null}
       <KeyStandingApprovals
         workspaceId={workspaceId}
-        apiKey={apiKey}
+        grantId={apiKey.id}
         approvals={approvals}
         channels={channels}
       />

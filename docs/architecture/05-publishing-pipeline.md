@@ -54,7 +54,7 @@
    - The claim re-runs `authorize()` as the principal that scheduled, never as `system` (which `authorize()` always denies):
      - a trigger records that principal in `scheduled_by_user_id` / `scheduled_by_grant_id` from `app.actor` each time a user or grant schedules or reschedules, and clears it on unschedule;
      - the claim rebuilds it from the current membership or grant and calls `authorize(principal, 'posts:schedule', …)`. The `approval` input is `approved` when the destination is bound to an approved request; otherwise it comes from the post's current combined policy (ADR-0059): `exempt` or `missing`;
-     - any decision other than allow is `blocked/policy_denied`. That covers a `deny` (a member who left, a revoked or expired grant, a missing scope) and a `require_approval` (a tightened approval policy, ADR-0042).
+     - any decision other than allow is `blocked/policy_denied`. That covers a `deny` (a member who left, a revoked, expired or paused grant, a missing scope) and a `require_approval` (a tightened approval policy, ADR-0042).
    - The table has no `publishing → draft`, so every pre-check runs while the row is still `scheduled` or `retry_wait`, in the claim transaction, with the post locked and then the destination locked. The first match wins:
 
      | Check | Outcome |
@@ -322,6 +322,7 @@ The approval events are written in the transaction that opens or decides the req
 - Every sweep that leads to an external side effect (due, lease reaper, verifier, token refresh, webhooks, media GC) returns nothing while paused.
 - `sweep_quarantine_destinations` lists past-due `scheduled` and `retry_wait` rows → `blocked/restore_quarantine`. The backup can't say whether they went out later, so each may be live: a person sends it again with the duplicate acknowledgement, or cancels it. A grant can do neither.
 - `publishing` and `verifying` rows are left as they are. After release, the lease reaper and the verifier classify them by `public_send_at`, so a restore never turns an ambiguous send into a fresh one.
+- A restore also pauses every API key, connected agent and standing approval until a person confirms each one ([ADR-0111](../adr/0111-agents-wait-after-a-restore.md)). A post that comes due before that isn't sent: under a paused standing approval it goes back to draft, or to `blocked/policy_denied` when its main post is already live and a reply or first comment was waiting; one a paused agent scheduled after a person's approval is also `blocked/policy_denied`. A series or evergreen post that belongs to a paused agent waits, stays active and goes on after the confirmation. So people confirm first and the operator releases after.
 - Only the operator CLI releases the instance (`instance_release`). Each held destination is then resolved in the needs-action inbox; a bulk release with a preview is not built yet.
 
 ## Cron jobs

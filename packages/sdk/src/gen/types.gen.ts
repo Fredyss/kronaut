@@ -1237,6 +1237,7 @@ export type AgentAuthConnectedListResponses = {
             id: string;
             lastUsedAt: string | null;
             loopback: boolean;
+            paused: boolean;
             redirectHost: string | null;
             resourceScope: 'workspace' | 'restricted';
             scopes: Array<string>;
@@ -1248,6 +1249,37 @@ export type AgentAuthConnectedListResponses = {
 };
 
 export type AgentAuthConnectedListResponse = AgentAuthConnectedListResponses[keyof AgentAuthConnectedListResponses];
+
+export type AgentAuthConnectedConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        grantId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/agent-auth/connected/{grantId}/confirm';
+};
+
+export type AgentAuthConnectedConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AgentAuthConnectedConfirmError = AgentAuthConnectedConfirmErrors[keyof AgentAuthConnectedConfirmErrors];
+
+export type AgentAuthConnectedConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type AgentAuthConnectedConfirmResponse = AgentAuthConnectedConfirmResponses[keyof AgentAuthConnectedConfirmResponses];
 
 export type AgentAuthConnectedRevokeData = {
     body?: never;
@@ -3059,7 +3091,8 @@ export type GrantsListResponses = {
             revokedAt: string | null;
             scopes: Array<string>;
             sponsorId: string;
-            status: 'active' | 'expired' | 'revoked';
+            sponsorName: string | null;
+            status: 'active' | 'paused' | 'expired' | 'revoked';
             tokenPrefix: string | null;
         }>;
         nextCursor: string | null;
@@ -3117,13 +3150,75 @@ export type GrantsCreateResponses = {
         revokedAt: string | null;
         scopes: Array<string>;
         sponsorId: string;
-        status: 'active' | 'expired' | 'revoked';
+        sponsorName: string | null;
+        status: 'active' | 'paused' | 'expired' | 'revoked';
         token: string;
         tokenPrefix: string | null;
     };
 };
 
 export type GrantsCreateResponse = GrantsCreateResponses[keyof GrantsCreateResponses];
+
+export type GrantsPausedData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/grants/paused';
+};
+
+export type GrantsPausedErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GrantsPausedError = GrantsPausedErrors[keyof GrantsPausedErrors];
+
+export type GrantsPausedResponses = {
+    /**
+     * OK
+     */
+    200: {
+        agents: number;
+        standingApprovals: number;
+    };
+};
+
+export type GrantsPausedResponse = GrantsPausedResponses[keyof GrantsPausedResponses];
+
+export type GrantsConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        grantId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/grants/{grantId}/confirm';
+};
+
+export type GrantsConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type GrantsConfirmError = GrantsConfirmErrors[keyof GrantsConfirmErrors];
+
+export type GrantsConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type GrantsConfirmResponse = GrantsConfirmResponses[keyof GrantsConfirmResponses];
 
 export type GrantsRevokeData = {
     body?: never;
@@ -7857,6 +7952,7 @@ export type StandingApprovalsListResponses = {
                 ended: boolean;
                 kind: 'api_key' | 'oauth';
                 name: string;
+                paused: boolean;
             };
             channelId: string;
             createdAt: string;
@@ -7864,6 +7960,7 @@ export type StandingApprovalsListResponses = {
             grantId: string;
             grantedBy: string;
             id: string;
+            paused: boolean;
             revokedAt: string | null;
             revokedBy: string | null;
             used: number;
@@ -7912,6 +8009,7 @@ export type StandingApprovalsGrantResponses = {
                 ended: boolean;
                 kind: 'api_key' | 'oauth';
                 name: string;
+                paused: boolean;
             };
             channelId: string;
             createdAt: string;
@@ -7919,6 +8017,7 @@ export type StandingApprovalsGrantResponses = {
             grantId: string;
             grantedBy: string;
             id: string;
+            paused: boolean;
             revokedAt: string | null;
             revokedBy: string | null;
             used: number;
@@ -7929,6 +8028,37 @@ export type StandingApprovalsGrantResponses = {
 };
 
 export type StandingApprovalsGrantResponse = StandingApprovalsGrantResponses[keyof StandingApprovalsGrantResponses];
+
+export type StandingApprovalsConfirmData = {
+    body?: never;
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        standingApprovalId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/standing-approvals/{standingApprovalId}/confirm';
+};
+
+export type StandingApprovalsConfirmErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type StandingApprovalsConfirmError = StandingApprovalsConfirmErrors[keyof StandingApprovalsConfirmErrors];
+
+export type StandingApprovalsConfirmResponses = {
+    /**
+     * OK
+     */
+    204: void;
+};
+
+export type StandingApprovalsConfirmResponse = StandingApprovalsConfirmResponses[keyof StandingApprovalsConfirmResponses];
 
 export type StandingApprovalsRevokeData = {
     body?: never;

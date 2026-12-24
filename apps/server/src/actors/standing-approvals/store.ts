@@ -13,7 +13,13 @@ export const HISTORY_MAX = 200;
 export const StandingApprovalSchema = z.object({
   id: z.string(),
   grantId: z.string(),
-  agent: z.object({ name: z.string(), kind: z.enum(['api_key', 'oauth']), ended: z.boolean() }),
+  agent: z.object({
+    name: z.string(),
+    kind: z.enum(['api_key', 'oauth']),
+    ended: z.boolean(),
+    paused: z.boolean(),
+  }),
+  paused: z.boolean(),
   channelId: z.string(),
   grantedBy: z.string(),
   windowStart: z.string(),
@@ -27,10 +33,10 @@ export const StandingApprovalSchema = z.object({
 
 export type StandingApprovalDto = z.output<typeof StandingApprovalSchema>;
 
-const AGENT_LIVE = sql<boolean>`standing_agent_live(s.workspace_id, s.grant_id)`;
+const AGENT_ENDED = sql<boolean>`access_grant_ended(s.workspace_id, s.grant_id)`;
 
 // One whose agent has ended stays until no waiting post uses it: its revoke is how those posts are stopped early.
-const STILL_LISTED = sql<boolean>`(s.revoked_at is null and (${AGENT_LIVE} or exists (
+const STILL_LISTED = sql<boolean>`(s.revoked_at is null and (not ${AGENT_ENDED} or exists (
   select 1 from post_destinations d
    where d.workspace_id = s.workspace_id and d.standing_approval_id = s.id
      and d.state in ('scheduled', 'retry_wait'))))`;
@@ -63,7 +69,9 @@ function listQuery(trx: TenantDb, filter: StandingFilter) {
       's.revoked_by_user_id',
       'g.name as agent_name',
       'g.kind as agent_kind',
-      AGENT_LIVE.as('agent_live'),
+      's.paused_at',
+      'g.paused_at as agent_paused_at',
+      AGENT_ENDED.as('agent_ended'),
     ])
     .select((eb) =>
       eb
@@ -108,8 +116,10 @@ function standingDto(row: Row): StandingApprovalDto {
     agent: {
       name: row.agent_name,
       kind: row.agent_kind === 'oauth' ? 'oauth' : 'api_key',
-      ended: !row.agent_live,
+      ended: row.agent_ended,
+      paused: row.agent_paused_at !== null,
     },
+    paused: row.paused_at !== null,
     channelId: encodePublicId('socialAccount', row.social_account_id),
     grantedBy: encodePublicId('user', row.granted_by_user_id),
     windowStart: iso(row.window_start),

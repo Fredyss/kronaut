@@ -7,16 +7,15 @@ import { useLocale } from '../../base/locale/context.ts';
 import { useFormat } from '../../base/locale/format.ts';
 import { LoadState } from '../../base/ui/load-state.tsx';
 import { m as integrationsText } from '../../i18n/integrations.ts';
+import { channelsQuery } from '../../records/channels/queries.ts';
+import { standingApprovalsQuery } from '../../records/standing-approvals/queries.ts';
 import { type ConnectedAgent, connectedAgentsQuery, useRevokeAgent } from './connected.ts';
+import { ConfirmButton } from './paused/confirm-button.tsx';
+import { pausedFirst } from './paused/order.ts';
 import { reachText } from './reach.ts';
 import { scopeLabel } from './scopes.ts';
-
-function sponsorText(agent: ConnectedAgent, userId: string | undefined): string {
-  if (agent.sponsorId === userId) return integrationsText.integrations_connected_by_you();
-  return agent.sponsorName === null
-    ? integrationsText.integrations_connected_by_member()
-    : integrationsText.integrations_connected_by({ name: agent.sponsorName });
-}
+import { connectedBy } from './sponsor.ts';
+import { KeyStandingApprovals } from './standing/key-standing.tsx';
 
 function AgentDetails({ agent }: { readonly agent: ConnectedAgent }) {
   const client = useApiClient();
@@ -30,17 +29,25 @@ function AgentDetails({ agent }: { readonly agent: ConnectedAgent }) {
       ? []
       : [integrationsText.integrations_connected_last_used({ time: when(agent.lastUsedAt) })]),
   ];
-  const details = [sponsorText(agent, userId), reachText(agent, list)];
+  const details = [connectedBy(agent, userId), reachText(agent, list)];
   const join = (parts: string[]) =>
     parts.reduce((joined, part) =>
       integrationsText.integrations_detail_join({ list: joined, part }),
     );
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-      <span className="truncate font-medium">{agent.clientName}</span>
+    <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm">
+      <span className="flex flex-wrap items-baseline gap-2">
+        <span className="truncate font-medium">{agent.clientName}</span>
+        {agent.paused ? (
+          <span className="text-muted-foreground">
+            {integrationsText.integrations_api_keys_status_paused()}
+          </span>
+        ) : null}
+      </span>
       <span className="text-muted-foreground">{list.format(agent.scopes.map(scopeLabel))}</span>
       <span className="text-muted-foreground">{join(details)}</span>
       <span className="text-muted-foreground">{join(times)}</span>
+      {agent.paused ? <span>{integrationsText.integrations_paused_agent()}</span> : null}
     </div>
   );
 }
@@ -52,11 +59,21 @@ function AgentRow({
   readonly workspaceId: string;
   readonly agent: ConnectedAgent;
 }) {
+  const client = useApiClient();
+  const approvals = useQuery(standingApprovalsQuery(client, workspaceId)).data ?? [];
+  const channels = useQuery(channelsQuery(client, workspaceId)).data ?? [];
   const revoke = useRevokeAgent(workspaceId, agent.id);
   const [asking, setAsking] = useState(false);
   return (
     <li className="flex flex-wrap items-center gap-3 px-6 py-3">
       <AgentDetails agent={agent} />
+      {agent.paused ? (
+        <ConfirmButton
+          workspaceId={workspaceId}
+          item={{ kind: 'agent', id: agent.id }}
+          name={agent.clientName}
+        />
+      ) : null}
       <Button
         type="button"
         size="sm"
@@ -79,6 +96,12 @@ function AgentRow({
           onConfirm={() => revoke.mutate(undefined, { onSettled: () => setAsking(false) })}
         />
       ) : null}
+      <KeyStandingApprovals
+        workspaceId={workspaceId}
+        grantId={agent.id}
+        approvals={approvals}
+        channels={channels}
+      />
     </li>
   );
 }
@@ -101,7 +124,7 @@ export function ConnectedAgents({ workspaceId }: { readonly workspaceId: string 
         </p>
       ) : (
         <ul className="flex flex-col divide-y">
-          {agents.data.map((agent) => (
+          {pausedFirst(agents.data, ({ paused }) => paused).map((agent) => (
             <AgentRow key={agent.id} workspaceId={workspaceId} agent={agent} />
           ))}
         </ul>
