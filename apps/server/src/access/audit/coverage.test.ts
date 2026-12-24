@@ -175,6 +175,10 @@ const RECORDED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'groups.remove_channel': 'account_group.channel_removed',
     'groups.update': 'account_group.renamed',
   },
+  'steps/groups/presets.db.test.ts': {
+    'groups.update_channel_settings': 'account_group.channel_settings_updated',
+    'groups.set_saved_text': 'account_group.saved_text_updated',
+  },
   'steps/queue/queue.db.test.ts': {
     'channels.queue_update': 'channel.queue_updated',
   },

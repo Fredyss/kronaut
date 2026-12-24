@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-- The workspace approval rule in settings: posts need approval, how many approvals, whether requesters can approve their own posts, and the tolerance for later edits.
+- The workspace approval rule in settings: posts need approval, how many approvals, whether requesters can approve their own posts, whether clients can approve through a review link, and the tolerance for later edits.
 - A request from the composer (**Request approval**) or from a draft's post page.
 - The warnings an approver sees while a request is open: hidden characters, direction controls, suspicious links, and the list of every host the content links to. They sit right above the decision buttons, or in the approval section for someone who can't decide.
 - The decision on the post page: Approve, Reject or Ask for changes in the bar at the bottom, or Withdraw for your own request. After a decision the next waiting post opens, with a notice on top that says what was decided. After an approval the notice also says that the post isn't scheduled yet and offers to schedule it at the approved time, or links to the post to pick a time; when more approvals are needed, it says that instead. Approved posts without a schedule stay in the notice until they are scheduled or the person leaves the post page.

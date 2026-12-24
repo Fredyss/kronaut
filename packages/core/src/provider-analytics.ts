@@ -1,6 +1,12 @@
 import type { RefreshInput } from './provider-contract.ts';
 import { type ByKind, byKind, type ProviderError } from './provider-error.ts';
 
+export interface ProviderAnalytics {
+  readonly pullHours?: readonly number[];
+  readonly followersEveryDays?: number;
+  readonly purgeOnMissing?: boolean;
+}
+
 export const POST_METRICS = [
   'likes',
   'reposts',

@@ -26,7 +26,7 @@ export interface PolicyRow {
   readonly reschedule_tolerance_min: number;
 }
 
-const STRICTEST_POLICY: EffectivePolicy = {
+export const STRICTEST_POLICY: EffectivePolicy = {
   id: null,
   version: null,
   mode: 'required',
@@ -109,24 +109,24 @@ export async function workspacePolicy(
   return policyOf(row);
 }
 
-export async function postPolicy(
+export async function postPolicies(
   trx: TenantDb,
   workspaceId: string,
-  postId: string,
-): Promise<EffectivePolicy> {
+  postIds: readonly string[],
+): Promise<Map<string, EffectivePolicy>> {
+  if (postIds.length === 0) return new Map();
   const destinations = await trx
     .selectFrom('post_destinations as d')
     .innerJoin('social_accounts as a', (join) =>
       join.onRef('a.workspace_id', '=', 'd.workspace_id').onRef('a.id', '=', 'd.social_account_id'),
     )
-    .select('a.brand_id')
+    .select(['d.post_id', 'a.brand_id'])
     .distinct()
     .where('d.workspace_id', '=', workspaceId)
-    .where('d.post_id', '=', postId)
+    .where('d.post_id', 'in', postIds)
     .where('d.state', '<>', 'canceled')
     .execute();
-  const brands = destinations.map((row) => row.brand_id);
-  const brandIds = brands.filter((brandId) => brandId !== null);
+  const brandIds = destinations.map((row) => row.brand_id).filter((brandId) => brandId !== null);
   const rows = await trx
     .selectFrom('approval_policies')
     .select(POLICY_COLUMNS)
@@ -137,7 +137,17 @@ export async function postPolicy(
         : eb.or([eb('brand_id', 'is', null), eb('brand_id', 'in', brandIds)]),
     )
     .execute();
-  return combinePolicies(brands, rows);
+  const brandsOf = (postId: string) =>
+    destinations.filter((row) => row.post_id === postId).map((row) => row.brand_id);
+  return new Map(postIds.map((postId) => [postId, combinePolicies(brandsOf(postId), rows)]));
+}
+
+export async function postPolicy(
+  trx: TenantDb,
+  workspaceId: string,
+  postId: string,
+): Promise<EffectivePolicy> {
+  return (await postPolicies(trx, workspaceId, [postId])).get(postId) ?? STRICTEST_POLICY;
 }
 
 export function policySnapshot(policy: EffectivePolicy): string {

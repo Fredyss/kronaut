@@ -1,6 +1,6 @@
 # Share posts for review
 
-Let one person outside the workspace read posts and comment, without an account.
+Let one person outside the workspace read posts, comment and, if you allow it, approve them, without an account.
 
 ## Make a link
 
@@ -12,7 +12,7 @@ Let one person outside the workspace read posts and comment, without an account.
 4. Pick the language of their page and the day the link ends, at most 90 days ahead.
 5. Select **Make link**. Kronaut emails it. If the email doesn't go out, copy the link and send it yourself; it is shown only once.
 
-> **Approving through a link can't be turned on in the app yet.** The code is there, but a decision through a link is refused until the workspace's approval rules allow it, and no setting for that exists in this version. Until then, use links for reading and comments, and approve in Kronaut.
+> **A decision through a link counts only when the workspace allows it.** An owner or admin turns on **Clients can approve through a review link** in **Settings → Approvals**. It is off at first, and it covers only approvals asked for after it was turned on.
 
 ## What the person sees
 
@@ -22,7 +22,7 @@ Only the posts you picked: the text, the media, the channel names, the planned t
 
 To approve or reject, they ask for a 6-digit code by email. It works for 10 minutes, and one code lets them decide for 12 hours. After five wrong codes the link can no longer approve, but it can still be read.
 
-**Their approval counts as yours.** If you already approved the post, theirs doesn't add a second vote.
+**Their approval counts as yours.** If you already approved the post, theirs doesn't add a second vote. For a post that you or your API key sent for approval, it counts only when **Requesters can approve their own posts** was on at that time and still is.
 
 A TikTok post can't be approved through a link, because someone in the workspace has to confirm TikTok's own settings.
 
