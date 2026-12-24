@@ -83,13 +83,13 @@ const QUEUE_DESCRIPTION =
   'A channel\'s weekly queue slots and the next free slots that schedule_approved_post with mode "queue" would take. A channel without slots has a null timezone.';
 
 const RESCHEDULE_DESCRIPTION =
-  "Move a scheduled post to a new time. body is the posts.reschedule request body, with expectedVersion. The move is checked like scheduling: it needs the post's approval, or a live standing approval of this key for each channel that covers the new time. Moving a post that another key scheduled under its standing approval ends that cover: those destinations go back to draft instead of moving, and the call still succeeds.";
+  "Move a scheduled post to a new time. body is the posts.reschedule request body, with expectedVersion. The move is checked like scheduling: it needs the post's approval, or a live standing approval of this agent for each channel that covers the new time. Moving a post that another agent scheduled under its standing approval ends that cover: those destinations go back to draft instead of moving, and the call still succeeds.";
 
 const UNSCHEDULE_DESCRIPTION =
-  'Take a scheduled post back to draft. body is { expectedVersion }. Scheduling it again needs a new approval, or a live standing approval of this key.';
+  'Take a scheduled post back to draft. body is { expectedVersion }. Scheduling it again needs a new approval, or a live standing approval of this agent.';
 
 const SCHEDULE_DESCRIPTION =
-  'Schedule a post. It needs a person\'s approval (approval.state from get_publish_status is approved), or a live standing approval of this key for each channel whose window and daily cap cover the scheduled time. An edit of the content or the destinations after an approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. mode "queue" takes each channel\'s next free queue slot (see get_channel_queue). body is the posts.schedule request body, with expectedVersion.';
+  'Schedule a post. It needs a person\'s approval (approval.state from get_publish_status is approved), or a live standing approval of this agent for each channel whose window and daily cap cover the scheduled time. An edit of the content or the destinations after an approval voids it: then this answers approval_required although approval.state is still approved, and the post needs a new request_approval. mode "queue" takes each channel\'s next free queue slot (see get_channel_queue). body is the posts.schedule request body, with expectedVersion.';
 
 const ORDER = [
   'get_brand_context',

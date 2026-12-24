@@ -15,6 +15,7 @@ export interface CreatedLink {
 
 export interface Shortener {
   create(target: string, externalId?: string): Promise<CreatedLink>;
+  readClicks(linkId: string): Promise<number>;
   checkKey(): Promise<void>;
 }
 

@@ -37,7 +37,7 @@ Each tier imports only tiers below it. Folders in one tier don't import each oth
 ## Where new code goes
 
 - **It creates or schedules posts** (CSV import, RSS autopost): a new folder in `actors/`, tier 1. One that acts within a member's request, like `post-import`, calls `scheduleLocked` or `openApprovalRequest` as that member. One that acts later on its own, like `evergreen`, schedules as the owner through `flow/posts/owner/turn.ts`.
-- **It changes who may schedule or publish** (a new approval source, such as a standing approval for an API key or a review link): `policy/approval-policy/scheduling-permission/`. Every scheduling flow and the claim read its verdicts, so a new source is one change there.
+- **It changes who may schedule or publish** (a new approval source, such as a standing approval for an agent or a review link): `policy/approval-policy/scheduling-permission/`. Every scheduling flow and the claim read its verdicts, so a new source is one change there.
 - **Scheduling consults it** (a new rule on times or content): a module in tier 3 or 5 with no import of `posts`, which `flow/posts/schedule/` calls.
 - **It reshapes a draft** (signatures, templates): `flow/posts/draft/`, or its own folder below `posts` if it needs its own routes and tables.
 - **It reads or locks a post for another feature:** `post-access`.

@@ -5,6 +5,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, createApp } from '../../app.tsx';
+import { COLD, warmUp } from '../../composer/compose/testing.tsx';
 
 afterEach(() => {
   cleanup();
@@ -117,6 +118,11 @@ async function openConfirm() {
   fireEvent.click(within(card('Channel A')).getByRole('button', { name: 'Revoke' }));
   return screen.getByRole('alertdialog', { name: 'Revoke this standing approval?' });
 }
+
+warmUp(async () => {
+  mount();
+  await screen.findByText('API key standing approval', {}, COLD);
+});
 
 describe('standing approvals on the channels page', () => {
   it("shows a channel's live standing approval with one list request for the page", async () => {

@@ -16,12 +16,12 @@ import {
 import {
   agentAuthUrl,
   authorizeParams,
-  codeOf,
   consentAt,
   mcpToolsList,
   pkce,
   REDIRECT,
   redeemAt,
+  redirectCode,
   registerAgent,
   STATE,
 } from '../testing.ts';
@@ -29,6 +29,7 @@ import { mcpResource } from '../tokens.ts';
 
 const CLI = { kind: 'cli' } as const;
 const DOCUMENT_ID = 'https://agent.example.test/oauth/client.json';
+const KEPT_DOCUMENT_ID = 'https://kept.example.test/oauth/client.json';
 
 let test: TestDatabase;
 let root: Database;
@@ -265,11 +266,37 @@ describe('consent submit', () => {
     expect(`${url.origin}${url.pathname}`).toBe(REDIRECT);
     expect(url.searchParams.get('state')).toBe(STATE);
 
-    const tokens = await redeemAt(app, { clientId, code: codeOf(redirectUrl), verifier });
+    const tokens = await redeemAt(app, { clientId, code: redirectCode(redirectUrl), verifier });
     expect(tokens.status).toBe(200);
     const body = (await tokens.json()) as { access_token: string; scope: string };
     expect(body.scope).toBe('posts:read posts:draft');
     expect((await mcpToolsList(app, workspaceId, body.access_token)).status).toBe(200);
+  });
+
+  it('keeps the verified host of a metadata document client on its connection', async () => {
+    documentBody = {
+      client_id: KEPT_DOCUMENT_ID,
+      client_name: 'Kept agent',
+      redirect_uris: [REDIRECT],
+    };
+    const { verifier, challenge } = pkce();
+    const query = authorizeParams(KEPT_DOCUMENT_ID, workspaceId, challenge);
+    const { redirectUrl } = (await (await consentAs('owner', { ...query, scopes: [] })).json()) as {
+      redirectUrl: string;
+    };
+    const fields = { clientId: KEPT_DOCUMENT_ID, code: redirectCode(redirectUrl), verifier };
+    expect((await redeemAt(app, fields)).status).toBe(200);
+    const kept = await root.withActor({ kind: 'system' }, (trx) =>
+      trx
+        .selectFrom('access_grants')
+        .select(['oauth_client_host', 'oauth_redirect_origin'])
+        .where('name', '=', 'Kept agent')
+        .executeTakeFirstOrThrow(),
+    );
+    expect(kept).toEqual({
+      oauth_client_host: 'kept.example.test',
+      oauth_redirect_origin: 'https://chat.example.test',
+    });
   });
 
   it('always includes posts:read', async () => {
@@ -277,7 +304,7 @@ describe('consent submit', () => {
     const { redirectUrl } = (await (await consentAs('owner', { ...query, scopes: [] })).json()) as {
       redirectUrl: string;
     };
-    const tokens = await redeemAt(app, { clientId, code: codeOf(redirectUrl), verifier });
+    const tokens = await redeemAt(app, { clientId, code: redirectCode(redirectUrl), verifier });
     expect(((await tokens.json()) as { scope: string }).scope).toBe('posts:read');
   });
 

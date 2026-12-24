@@ -230,7 +230,7 @@ describe('GET /onboarding', () => {
     expect(await progressOf()).toMatchObject({ agentDraft: true, agentApproved: false });
     const grant = await call('POST', 'standing-approvals', approver.auth, {
       grantId: await agentGrantId(),
-      channelId: accountA,
+      channelIds: [accountA],
       windowEnd: Temporal.Now.instant()
         .add({ hours: 24 * 7 })
         .toString(),

@@ -5,7 +5,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
 ## Status (2026-12-22)
 
 - **Soak in the background:** one reel a day on a test Instagram professional account, approved by hand. It passes after 5–7 consecutive days with a permalink, no `unconfirmed`, and the conversion done in time. It gates moving a production account to Kronaut, not Phase 2 work.
-- **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3.
+- **Built, not live-tested:** a standing approval for API keys ([ADR-0084](../adr/0084-standing-approval-for-an-api-key.md)): server, schema and web screens (#222). That builds Outcome 3. For agents that sign in ([ADR-0101](../adr/0101-standing-approval-for-a-sign-in-agent.md)) the server and the schema are built and the screens come next.
 - **Built for Outcome 1:** the MCP planning tools (#233), the Connect-an-agent screen with its first-run checklist (#234), and the proof judge with its fixed brief (#237, #238; [Agent proof run](../guides/agent-proof-run.md)).
 - **Next:** the first-release proof runs from [Goal, What counts as proof](../GOAL.md#what-counts-as-proof). The owner picks two proof networks, connects their test channels and grants the standing approvals; then two agents from different vendors run the brief, and the judge scores each run.
 - **Built since:** review links with an email code, comments and decisions ([ADR-0016](../adr/0016-client-review-links.md), [ADR-0090](../adr/0090-what-a-reviewer-sees-and-decides.md)); TikTok with a person's consent ([ADR-0087](../adr/0087-tiktok-posts-need-a-persons-consent.md)).
@@ -72,7 +72,7 @@ The order of work comes from the [Goal](../GOAL.md), not from the Status section
   - Brand UI and account groups: done.
   - CSV bulk import: done.
   - RSS autopost: done.
-  - Short-link adapter (Dub/Kutt): done.
+  - Short-link adapter (Dub/Kutt): done. Click totals: read from the shortener and in the API; not on the post page yet.
 - **Collaboration:** review links with comments + OTP: done.
 - **Integrations:**
   - Webhooks UI: done.

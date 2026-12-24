@@ -11,5 +11,6 @@
 
 - [Website](https://kronautai.com/)
 - [Source code](https://github.com/Fredyss/kronaut)
-- [Self-hosting guide](https://github.com/Fredyss/kronaut/blob/main/docs/guides/self-hosting.md)
-- [Connect an agent](https://github.com/Fredyss/kronaut/blob/main/docs/guides/connect-an-agent.md)
+- [Docs](https://docs.kronautai.com/), listed for agents in [llms.txt](https://docs.kronautai.com/llms.txt)
+- [Self-hosting guide](https://docs.kronautai.com/self-hosting)
+- [Connect an agent](https://docs.kronautai.com/agents/connect)

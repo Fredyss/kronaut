@@ -135,7 +135,7 @@ The same goes when someone was guessing codes, because they know the password an
 The command works in this order, because no single database role may do all of it:
 
 1. As the app: find the person by address. An unknown address ends the command.
-2. As the operator: `second_factor_clear`, in its own transaction. It checks for guessing under the lock on the user's row, and then returns false with nothing changed.
+2. As the operator: `second_factor_clear`, in its own transaction. It checks for guessing under the lock on the user's row, and then returns false with nothing changed. A new password must differ from the current one (422 `unchanged`), so retyping it doesn't count as new.
 3. As the app: queue the mail `second_factor_cleared`, then make the link.
 
 If the mail can't be queued, the clear stands: the command still prints the link, and says on stderr that no mail went out and the operator should tell the person. If making the link fails, the operator runs `second-factor-link`. Running the clear again is safe.

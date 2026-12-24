@@ -229,19 +229,39 @@ describe('changing the base URL', () => {
     expect(server.calls[0]?.headers['x-api-key']).toBe(KEY);
   });
 
-  it('refuses a change without a key when the base URL changed during the check', async () => {
+  it('checks a key only with the base URL sent with it', async () => {
+    await connectKutt();
+    server.reply({ status: 404 });
+    const saved = await shortenerCall('PATCH', { baseUrl: 'https://api.dub.co', apiKey: NEW_KEY });
+    expect(saved.status).toBe(422);
+    expect(server.calls.map((seen) => new URL(seen.url).origin)).toEqual(['https://api.dub.co']);
+    expect(await storedRows()).toMatchObject([{ provider: 'kutt', base_url: OLD_URL }]);
+  });
+
+  const MOVED = { baseUrl: NEW_URL, apiKey: NEW_KEY };
+
+  it.each([
+    ['a domain', { domain: 'go.example.test' }, MOVED, { base_url: NEW_URL, domain: null }],
+    ['a key', { apiKey: KEY }, MOVED, { base_url: NEW_URL, domain: null }],
+    [
+      'a second domain',
+      { domain: 'go.example.test' },
+      { domain: 'first.example.test' },
+      { base_url: OLD_URL, domain: 'first.example.test' },
+    ],
+  ])('refuses %s when another change was saved during the check', async (_, late, first, kept) => {
     await connectKutt();
     server.reply({
       body: {},
       before: async () => {
         server.reply({ body: {} });
-        const other = await shortenerCall('PATCH', { baseUrl: NEW_URL, apiKey: NEW_KEY });
-        expect(other.status).toBe(200);
+        expect((await shortenerCall('PATCH', first)).status).toBe(200);
       },
     });
-    const late = await shortenerCall('PATCH', { domain: 'go.example.test' });
-    expect(late.status).toBe(409);
-    expect(await storedRows()).toMatchObject([{ base_url: NEW_URL, domain: null }]);
+    const refused = await shortenerCall('PATCH', late);
+    expect(refused.status).toBe(409);
+    expect(refused.json.error.code).toBe('conflict');
+    expect(await storedRows()).toMatchObject([kept]);
   });
 });
 

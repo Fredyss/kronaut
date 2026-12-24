@@ -52,6 +52,9 @@ const ITEMS = ['Calendar', 'Needs action', 'Media', 'Analytics', 'Channels', 'Se
 warmUp(async () => {
   mount('/?view=month');
   await screen.findByRole('navigation', { name: 'Main' }, COLD);
+  cleanup();
+  mount('/channels');
+  await screen.findByRole('navigation', { name: 'Main' }, COLD);
 });
 
 describe('icon rail', () => {

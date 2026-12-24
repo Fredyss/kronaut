@@ -3,7 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import * as z from 'zod';
 import { pathId } from '../../../../base/http/params.ts';
 import { type BoundRoute, bindRoute } from '../../../../base/http/request.ts';
-import type { GrantRevokedHook } from '../../grants/grant-routes.ts';
+import { enqueueConnectionEnded } from '../../../../infrastructure/jobs/jobs.ts';
 import { grantActor, revokeGrant } from '../../grants/save.ts';
 import { CONNECTED_MAX, connectedDto, listConnected } from './connected.ts';
 
@@ -14,6 +14,9 @@ const RULES =
 const ConnectedSchema = z.object({
   id: z.string(),
   clientName: z.string(),
+  verifiedHost: z.string().nullable(),
+  redirectHost: z.string().nullable(),
+  loopback: z.boolean(),
   sponsorId: z.string(),
   sponsorName: z.string().nullable(),
   scopes: z.array(z.string()),
@@ -38,7 +41,7 @@ const listRoute = defineRoute({
   params: z.object({ workspaceId: z.string() }),
   response: z.object({ items: z.array(ConnectedSchema) }),
   summary: "List the workspace's connected agents",
-  description: `The live OAuth grants agents hold after a person allowed them, newest first, at most ${CONNECTED_MAX}. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. \`lastUsedAt\` is when the agent last got a token. API keys are listed by grants.list. ${RULES}`,
+  description: `The live OAuth grants agents hold after a person allowed them, newest first, at most ${CONNECTED_MAX}. A revoked connection, or one whose refresh tokens all ran out (30 days unused, or 365 days after consent), is not listed. \`redirectHost\` is where the app received its sign-in, null for a connection made before it was recorded; \`loopback\` says it is the person's own device, and \`verifiedHost\` is null for an app that registered itself. \`lastUsedAt\` is when the agent last got a token. API keys are listed by grants.list. ${RULES}`,
   tags: ['agent-auth'],
 });
 
@@ -53,16 +56,15 @@ const revokeRoute = defineRoute({
   status: 204,
   idempotency: true,
   summary: 'Disconnect an agent',
-  description: `Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. ${RULES}`,
+  description: `Revokes the OAuth grant and every access and refresh token it holds, so the agent's next request fails and it must be allowed again. Posts it scheduled under a standing approval lose that cover right after, not in this call. Only OAuth grants can be revoked here; any other grant is 404. Revoking a revoked grant changes nothing. ${RULES}`,
   tags: ['agent-auth'],
 });
 
 export interface ConnectedRouteDeps {
   readonly grantKey: Uint8Array;
-  readonly onRevoked: GrantRevokedHook;
 }
 
-export function connectedAgentRoutes({ grantKey, onRevoked }: ConnectedRouteDeps): BoundRoute[] {
+export function connectedAgentRoutes({ grantKey }: ConnectedRouteDeps): BoundRoute[] {
   return [
     bindRoute(listRoute, async ({ params }, ctx) => {
       const { workspaceId } = grantActor(grantKey, ctx, params.workspaceId);
@@ -71,8 +73,9 @@ export function connectedAgentRoutes({ grantKey, onRevoked }: ConnectedRouteDeps
     }),
     bindRoute(revokeRoute, async ({ params }, ctx) => {
       const actor = grantActor(grantKey, ctx, params.workspaceId);
+      const { workspaceId, userId } = actor;
       const ended = (trx: TenantDb, grantId: string) =>
-        onRevoked(trx, ctx, actor.workspaceId, grantId);
+        enqueueConnectionEnded(trx, { workspaceId, grantId, endedBy: userId });
       await revokeGrant(actor, pathId('grant', params.grantId), ended, 'oauth');
       return { body: undefined };
     }),

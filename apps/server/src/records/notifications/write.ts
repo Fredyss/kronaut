@@ -182,7 +182,8 @@ export interface StandingNotice {
   readonly kind:
     | 'standing_approval.used'
     | 'standing_approval.voided'
-    | 'standing_approval.revoked';
+    | 'standing_approval.revoked'
+    | 'standing_approval.agent_ended';
   readonly dedupeKey: string;
   readonly provider: string;
   readonly socialAccountId: string;

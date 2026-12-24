@@ -107,11 +107,12 @@ describe('audit_coverage of single writes (AUD-01)', () => {
   it('records a granted and a revoked standing approval', async () => {
     await insertGrant({ scopes: ['posts:read', 'posts:draft', 'posts:schedule'] });
     const windowEnd = Temporal.Now.instant().add({ hours: 24 }).toString();
-    const body = { grantId: await newestGrant(), channelId: accountA, windowEnd };
+    const body = { grantId: await newestGrant(), channelIds: [accountA], windowEnd };
     let granted = '';
     const grant = async () => {
       const response = await call('POST', 'standing-approvals', ownerAuth, body);
-      granted = ((await response.clone().json()) as { id: string }).id;
+      const { items } = (await response.clone().json()) as { items: { id: string }[] };
+      granted = items[0]?.id ?? '';
       return response;
     };
     expect(await writtenBy(grant, 201)).toEqual(['standing_approval.granted']);
