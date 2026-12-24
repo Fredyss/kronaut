@@ -61,10 +61,10 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
   const [seen, setSeen] = useState(stored);
   if (stored !== seen) {
     setSeen(stored);
-    if (draft !== null && asStored(draft) === asStored(stored)) setDraft(null);
+    if (draft === stored) setDraft(null);
   }
   const value = draft ?? stored;
-  const unsaved = asStored(value) !== asStored(stored);
+  const unsaved = actions.alt.isPending || asStored(value) !== asStored(stored);
   useEffect(() => onUnsaved(unsaved), [unsaved, onUnsaved]);
   const id = useId();
   const hintId = useId();
@@ -84,6 +84,9 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         rows={3}
         aria-describedby={hintId}
         onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={() => {
+          if (!unsaved) setDraft(null);
+        }}
       />
       <p id={hintId} className="text-muted-foreground text-xs">
         {mediaText.media_alt_hint({ count: ALT_TEXT_MAX })}

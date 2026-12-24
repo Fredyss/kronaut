@@ -173,9 +173,14 @@ describe('making a brand image', () => {
     expect(alt).toHaveProperty('value', 'At night, lit ');
     fireEvent.click(button);
     await locked(true);
+    fireEvent.change(alt, { target: { value: 'At night' } });
+    expect(screen.queryByRole('link', { name: 'Create post with this image' })).toBeNull();
+    fireEvent.change(alt, { target: { value: 'At night, lit ' } });
     answer();
-    await waitFor(() => expect(alt).toHaveProperty('value', 'At night, lit'));
-    expect(screen.getByRole('link', { name: 'Create post with this image' })).toBeDefined();
+    await screen.findByRole('link', { name: 'Create post with this image' });
+    expect(alt).toHaveProperty('value', 'At night, lit ');
+    fireEvent.blur(alt);
+    expect(alt).toHaveProperty('value', 'At night, lit');
   });
 
   it('offers no second make for an image that wasn’t made from a layout', async () => {
