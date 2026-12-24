@@ -115,7 +115,7 @@ export function useDecide(
       ? null
       : {
           pending: reauth.isPending,
-          failed: reauth.error !== null,
+          error: reauth.error,
           confirm,
           close,
         };

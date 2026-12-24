@@ -11,6 +11,7 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../base/http/request.ts';
+import { createWaitingLines } from '../../base/http/waiting-lines.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { verifyPassword } from './password.ts';
 import { SESSION_INVALID } from './profile.ts';
@@ -25,6 +26,17 @@ export const REAUTH_MAX_FAILURES = 5;
 const WRONG_PASSWORD = 'The password is incorrect.';
 export const LOCKED_OUT = 'Too many failed attempts: sign in again.';
 const WRONG_PASSWORD_OR_CODE = 'The password or the code is incorrect.';
+
+const MAX_WAITING_PER_PERSON = 4;
+const RETRY_AFTER_SECONDS = 5;
+
+export const oneProofAtATime = createWaitingLines({
+  maxWaiting: MAX_WAITING_PER_PERSON,
+  refusal: () =>
+    new HttpError('rate_limited', 'Too many requests. Try again later.', {
+      retryAfterSeconds: RETRY_AFTER_SECONDS,
+    }),
+});
 
 export const SessionCode = z.string().max(CODE_MAX_LENGTH).optional();
 
@@ -42,7 +54,7 @@ const reauthenticateRoute = defineRoute({
   idempotency: false,
   summary: 'Confirm the password for the current session',
   description:
-    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session.",
+    "Refreshes the session's re-authentication time, which approving needs within the last 12 h. An account with a second factor also needs `code`, the current code of its authenticator app; a recovery code isn't accepted. A wrong code answers like a wrong password. The session token stays the same. Five failures since the last confirmation revoke the session. Password checks of one person run one after another; with 4 waiting, the next gets 429 with `Retry-After`.",
   tags: ['auth'],
 });
 
@@ -181,10 +193,11 @@ async function attempt(
 export function reauthRoutes(deps: AuthDeps): BoundRoute[] {
   return [
     bindRoute(reauthenticateRoute, async ({ body }, ctx) => {
-      const outcome = await attempt(deps, ctx, requireSession(ctx), {
-        password: body.password,
-        code: body.code,
-      });
+      const session = requireSession(ctx);
+      const proof = { password: body.password, code: body.code };
+      const outcome = await oneProofAtATime(session.userId, () =>
+        attempt(deps, ctx, session, proof),
+      );
       if (outcome.kind === 'refused') {
         throw new HttpError('unauthenticated', outcome.revoked ? LOCKED_OUT : outcome.message);
       }
