@@ -40,9 +40,9 @@ function useContentMedia(
   const images = useImages({
     images: content.images,
     edit: (change) => edit((c) => ({ ...c, images: change(c.images) })),
-    setThumb: (id, thumb) =>
+    patchFile: (id, patch) =>
       setContents((current) =>
-        editImages(current, (image) => (image.id === id ? { ...image, thumb } : image)),
+        editImages(current, (image) => (image.id === id ? { ...image, ...patch } : image)),
       ),
   });
   return useMedia({

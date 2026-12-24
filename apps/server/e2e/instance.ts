@@ -10,6 +10,7 @@ import { pino } from 'pino';
 import { DEFAULT_SOURCE_URL, type ServerConfig } from '../src/base/config/config.ts';
 import { installJobQueue } from '../src/infrastructure/jobs/job-queue.ts';
 import { type StartedServer, startServer } from '../src/start.ts';
+import { type StartedBroker, startBroker } from '../src/start-broker.ts';
 import { type Seeded, seed } from './seed.ts';
 
 const WEB_DIR = resolve(import.meta.dirname, '../../web/dist/web');
@@ -64,13 +65,14 @@ function config(
     smtp: null,
     instanceAdmins: [],
     sourceUrl: DEFAULT_SOURCE_URL,
+    brokerSocket: join(dataDir, 'broker.sock'),
   };
 }
 
 async function boot(
   test: TestDatabase,
   dataDir: string,
-): Promise<Seeded & { server: StartedServer; baseUrl: string }> {
+): Promise<Seeded & { server: StartedServer; broker: StartedBroker; baseUrl: string }> {
   const logger = pino({ level: process.env.E2E_LOG === undefined ? 'silent' : 'info' });
   const env = { KRONAUT_KEK_1: randomBytes(32).toString('base64') };
   const mediaPort = await freePort();
@@ -83,6 +85,17 @@ async function boot(
     env,
     logger,
   });
+  const broker = await startBroker(
+    {
+      databaseUrl: test.brokerUrl,
+      socket: settings.brokerSocket,
+      probeSocket: join(dataDir, 'probe.sock'),
+      logLevel: settings.logLevel,
+      publicUrl: settings.publicUrl,
+      mediaUrl: settings.mediaUrl,
+    },
+    { logger, env },
+  );
   const options = {
     logger,
     env,
@@ -91,7 +104,7 @@ async function boot(
   const media = await startServer({ ...settings, role: 'media', port: mediaPort }, options);
   const api = await startServer(settings, options);
   const server = { ...api, stop: async () => void (await Promise.all([api.stop(), media.stop()])) };
-  return { server, baseUrl: settings.publicUrl.origin, ...seeded };
+  return { server, broker, baseUrl: settings.publicUrl.origin, ...seeded };
 }
 
 export async function startInstance(): Promise<Instance> {
@@ -115,6 +128,7 @@ export async function startInstance(): Promise<Instance> {
     stop: async () => {
       try {
         await booted.server.stop();
+        await booted.broker.stop();
       } finally {
         await test.stop();
         await rm(dataDir, { recursive: true, force: true });

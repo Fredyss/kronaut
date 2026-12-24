@@ -5,6 +5,8 @@ import { isMailAddress, SMTP_TLS_MODES, type SmtpConfig, type SmtpTls } from '@k
 
 const SERVER_ROLES = ['all', 'api', 'worker', 'media'] as const;
 export type ServerRole = (typeof SERVER_ROLES)[number];
+const BROKER_ROLE = 'broker';
+export type ProcessRole = ServerRole | typeof BROKER_ROLE;
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
@@ -44,6 +46,7 @@ export interface ServerConfig {
   readonly smtp: SmtpConfig | null;
   readonly instanceAdmins: readonly string[];
   readonly sourceUrl: string;
+  readonly brokerSocket: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -53,6 +56,7 @@ const WORKER_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const MIN_SECRET_BYTES = 32;
 const SMTPS_PORT = 465;
 const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
+const DEFAULT_BROKER_SOCKET = '/run/kronaut-broker/broker.sock';
 export const DEFAULT_SOURCE_URL = 'https://github.com/Fredyss/kronaut';
 
 function defaultReadFile(path: string): string {
@@ -92,7 +96,7 @@ export function requireEnv(env: Env, name: string, readFile?: ReadFile): string 
   return value;
 }
 
-export function parseRole(argv: readonly string[]): ServerRole {
+export function parseRole(argv: readonly string[]): ProcessRole {
   let value: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -100,10 +104,11 @@ export function parseRole(argv: readonly string[]): ServerRole {
     else if (arg?.startsWith('--role=')) value = arg.slice('--role='.length);
   }
   if (value === undefined) return 'all';
-  if (!(SERVER_ROLES as readonly string[]).includes(value)) {
-    throw new ConfigError('--role', `must be one of ${SERVER_ROLES.join(', ')}`);
+  const roles: readonly string[] = [...SERVER_ROLES, BROKER_ROLE];
+  if (!roles.includes(value)) {
+    throw new ConfigError('--role', `must be one of ${roles.join(', ')}`);
   }
-  return value as ServerRole;
+  return value as ProcessRole;
 }
 
 export function parseBaseUrl(name: string, value: string): URL {
@@ -152,7 +157,7 @@ function parsePort(name: string, value: string | undefined, fallback: number): n
   return port;
 }
 
-function parseLogLevel(value: string | undefined): LogLevel {
+export function parseLogLevel(value: string | undefined): LogLevel {
   if (value === undefined) return 'info';
   if (!(LOG_LEVELS as readonly string[]).includes(value)) {
     throw new ConfigError('KRONAUT_LOG_LEVEL', `must be one of ${LOG_LEVELS.join(', ')}`);
@@ -251,11 +256,12 @@ function parseWebDir(value: string | undefined): string | null {
   return value === undefined ? null : resolve(value);
 }
 
-export function loadServerConfig(
-  env: Env,
-  argv: readonly string[],
-  readFile: ReadFile = defaultReadFile,
-): ServerConfig {
+export interface PublicUrls {
+  readonly publicUrl: URL;
+  readonly mediaUrl: URL;
+}
+
+export function parsePublicUrls(env: Env, readFile?: ReadFile): PublicUrls {
   const publicUrl = parseBaseUrl(
     'KRONAUT_PUBLIC_URL',
     requireEnv(env, 'KRONAUT_PUBLIC_URL', readFile),
@@ -270,7 +276,21 @@ export function loadServerConfig(
       'must be a different origin from KRONAUT_PUBLIC_URL',
     );
   }
+  return { publicUrl, mediaUrl };
+}
+
+export function brokerSocket(env: Env, readFile?: ReadFile): string {
+  return resolve(envValue(env, 'KRONAUT_BROKER_SOCKET', readFile) ?? DEFAULT_BROKER_SOCKET);
+}
+
+export function loadServerConfig(
+  env: Env,
+  argv: readonly string[],
+  readFile: ReadFile = defaultReadFile,
+): ServerConfig {
   const role = parseRole(argv);
+  if (role === BROKER_ROLE) throw new ConfigError('--role', 'broker has a config of its own');
+  const { publicUrl, mediaUrl } = parsePublicUrls(env, readFile);
   return {
     role,
     port: parsePort('KRONAUT_PORT', envValue(env, 'KRONAUT_PORT', readFile), 3000),
@@ -287,5 +307,6 @@ export function loadServerConfig(
     smtp: parseSmtp(env, readFile),
     instanceAdmins: parseInstanceAdmins(envValue(env, 'KRONAUT_INSTANCE_ADMINS', readFile)),
     sourceUrl: parseSourceUrl(envValue(env, 'KRONAUT_SOURCE_URL', readFile)),
+    brokerSocket: brokerSocket(env, readFile),
   };
 }
