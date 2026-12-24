@@ -11,16 +11,18 @@ import {
 } from './present.ts';
 import {
   BrandContextResult,
-  channelsResult,
-  fixed,
   MediaImportResult,
-  mediaListResult,
   PostStatusResult,
   PreviewResult,
-  postListResult,
-  routeResult,
   ValidationResult,
 } from './results.ts';
+import {
+  channelsResult,
+  fixed,
+  mediaListResult,
+  postListResult,
+  routeResult,
+} from './route-results.ts';
 import { buildTool, type Invoke, type Tool, type ToolArgs, type ToolDefinition } from './tool.ts';
 
 async function importThenRead(invoke: Invoke, args: ToolArgs) {

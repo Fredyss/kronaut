@@ -13,7 +13,7 @@ import {
   SECURITY_NOTICES,
   type SecurityNotice,
   type SecurityNoticeJob,
-} from '../../infrastructure/jobs/jobs.ts';
+} from '../../infrastructure/jobs/security-notice-jobs.ts';
 
 const CATALOGS = { en, sk, cs } as const;
 type Catalog = (typeof CATALOGS)[keyof typeof CATALOGS];

@@ -2,7 +2,8 @@ import { authMeUpdate, type Client } from '@kronaut/sdk';
 import { toast } from '@kronaut/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { browserLanguages, type Locale, m, pickLocale } from '../locale/i18n.ts';
+import { type Locale, m } from '../locale/i18n.ts';
+import { browserLanguages, pickLocale } from '../locale/pick-locale.ts';
 import { isUnauthenticated } from './errors.ts';
 import { type Me, meQuery } from './me.ts';
 

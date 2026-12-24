@@ -69,6 +69,7 @@ Use this table before you create a file or move one.
 
 - **Lint configs and ignore files sit only at the repo root (checked).** Biome obeys a nested `biome.json`, `.biome.json`, `.ignore` or `.gitignore`, and oxlint a nested `.gitignore`, so one of them could switch a gate rule off for its folder without touching the protected root config. The rule also keeps every other linter config (oxlint, ESLint, jscpd, fallow) at the root, so a rule change always goes through a reviewed root file. [`tools/lint/lint-configs.ts`](../../tools/lint/lint-configs.ts) holds the list.
 - **Name a file for its concept,** in kebab-case (checked by Biome). Catch-all names (`utils`, `helpers`, `common`, `misc`, `types`) hide the owner.
+- **A source file exports at most 10 values (checked).** Types and a package's `src/index.ts` don't count. [TypeScript rules](../guides/typescript.md) has the reason and an example.
 - **Types live with their owner.**
 - **Code stays with its only user.** A module becomes shared once a second module imports it. Repeated logic gets abstracted on the third copy, not the second.
 - **Split by step or branch** when a file nears the Biome limit of 300 lines (500 for tests), and pass more than four values as an object. The goal is a clearer owner, not a lower line count.

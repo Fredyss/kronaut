@@ -5,7 +5,7 @@ import {
   type DestinationJob,
   enqueuePublish,
   enqueueVerify,
-} from '../../infrastructure/jobs/jobs.ts';
+} from '../../infrastructure/jobs/destination-jobs.ts';
 import { seedPulls } from '../../records/analytics/seed.ts';
 import { type ChainStep, chainStep, settleChainItems } from './chain-step.ts';
 import { type CredentialFence, flagAccount, flagApp } from './incidents.ts';

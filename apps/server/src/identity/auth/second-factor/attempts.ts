@@ -3,7 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import { hmacToken } from '../../../base/crypto/crypto.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent } from '../events.ts';
 import { waitAfter } from '../login-attempts.ts';
 import type { CodeKind, LockedAccount } from './account.ts';

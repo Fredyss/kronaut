@@ -152,7 +152,7 @@ async function listPosts(
   const askOf = await loadAsks(trx, workspaceId, ids);
   const thumbnailOf =
     previews === null
-      ? new Map()
+      ? new Map<string, Thumbnail>()
       : await loadThumbnails(trx, previews, { workspaceId, items, now });
 
   const mainOf = new Map(items.map((item) => [item.post_id, item]));

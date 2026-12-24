@@ -14,7 +14,7 @@ import {
 import { ExpectedVersion, InstantFields } from '../../../base/http/params.ts';
 import type { ProviderRegistry } from '../../../base/providers/providers.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
-import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import { enqueuePublish } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { ConsentBody } from '../../../policy/approval-policy/consent/consent-settings.ts';
 import type { Binding } from '../../../policy/approval-policy/scheduling-permission/bindings.ts';
 import {

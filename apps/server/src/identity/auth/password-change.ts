@@ -10,7 +10,7 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { checkPassword, hashPassword, samePassword } from './password.ts';
 import {

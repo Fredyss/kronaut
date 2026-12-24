@@ -147,7 +147,8 @@ async function finish(kernel: Kernel, prepared: Prepared): Promise<Response> {
   }
 
   for (const cookie of setCookies) headers.append('Set-Cookie', cookie);
-  for (const [name, value] of Object.entries(outcome.headers ?? {})) {
+  const routeHeaders: Readonly<Record<string, string | undefined>> = { ...outcome.headers };
+  for (const [name, value] of Object.entries(routeHeaders)) {
     if (value !== undefined) headers.set(name, value);
   }
   return respond(outcome.status, outcome.body, headers, execution.bound.route.responseEncoding);

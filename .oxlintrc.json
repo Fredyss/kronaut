@@ -19,7 +19,12 @@
         "considerDefaultExhaustiveForUnions": true
       }
     ],
-    "typescript/await-thenable": "error"
+    "typescript/await-thenable": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error"
   },
   "ignorePatterns": [
     "**/dist/**",
@@ -27,5 +32,28 @@
     "packages/sdk/src/gen/**",
     "packages/db/src/schema.gen.ts",
     "packages/i18n/src/paraglide*/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/testing.ts",
+        "**/testing.tsx",
+        "**/testing/**",
+        "apps/server/e2e/**",
+        "packages/db/test/**",
+        "tools/**",
+        "site/**",
+        "apps/docs/assets/**"
+      ],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
+      }
+    }
   ]
 }

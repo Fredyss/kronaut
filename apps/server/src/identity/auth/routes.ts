@@ -6,7 +6,7 @@ import { DEFAULT_SOURCE_URL } from '../../base/config/config.ts';
 import { HttpError } from '../../base/http/errors.ts';
 import type { HttpDeps } from '../../base/http/pipeline/kernel.ts';
 import { type BoundRoute, bindRoute } from '../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession } from './events.ts';
 import { isInstanceAdmin } from './instance-admins.ts';
 import { hashPassword, replacementProblem } from './password.ts';

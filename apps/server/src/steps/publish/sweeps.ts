@@ -8,7 +8,7 @@ import {
   enqueueVerify,
   ensurePublishJob,
   ensureVerifyJob,
-} from '../../infrastructure/jobs/jobs.ts';
+} from '../../infrastructure/jobs/destination-jobs.ts';
 import { currentLaterItem, failedReason, failLaterItem, failUnsentItem } from './chain-step.ts';
 import { firstCheckAt, retry } from './plan.ts';
 import type { PublishDeps } from './task.ts';

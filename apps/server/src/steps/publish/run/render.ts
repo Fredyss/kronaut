@@ -1,7 +1,7 @@
 import { type DraftItem, replaceLinks, type ValidationIssue, validate } from '@kronaut/compose';
 import type { TenantDb } from '@kronaut/db';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
-import type { DestinationJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { DestinationJob } from '../../../infrastructure/jobs/destination-jobs.ts';
 import {
   draftItems,
   publishItems,

@@ -8,7 +8,7 @@ import {
 } from '../../../access/post-access/locks.ts';
 import type { RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
-import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import { dequeuePublish } from '../../../infrastructure/jobs/destination-jobs.ts';
 import { transition } from '../../../steps/publish/transition.ts';
 
 export interface CancelTarget {

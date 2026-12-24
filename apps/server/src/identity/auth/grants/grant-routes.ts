@@ -10,13 +10,11 @@ import {
   grantAccess,
   grantExpiry,
   grantName,
-  grantPage,
   grantScopes,
-  LIST_DEFAULT_LIMIT,
-  LIST_MAX_LIMIT,
   NAME_MAX,
   RATE_LIMIT_MAX,
 } from './input.ts';
+import { grantPage, LIST_DEFAULT_LIMIT, LIST_MAX_LIMIT } from './page.ts';
 import { createGrant, grantActor, revokeGrant } from './save.ts';
 import { grantDto, type ListedGrant, listGrants } from './store.ts';
 

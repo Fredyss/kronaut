@@ -11,7 +11,10 @@ import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
 import { type LockedPost, lockPost, SYSTEM } from '../../../access/post-access/lock.ts';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
-import { type DestinationJob, enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import {
+  type DestinationJob,
+  enqueuePublish,
+} from '../../../infrastructure/jobs/destination-jobs.ts';
 import { firstPullHours } from '../../../records/analytics/seed.ts';
 import { currentInput, selectItems } from '../chain.ts';
 import { publishInput } from '../input.ts';

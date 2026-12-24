@@ -109,11 +109,12 @@ function toRawResponse({ response, hop, limit, deadline, fail }: Arrival): RawRe
   }
 
   const stream = response.body;
+  const received: AsyncIterable<Uint8Array> = stream;
   const rawHeaders = toHeaders(response.headers);
   const chunks = (async function* (): AsyncGenerator<Uint8Array> {
     try {
       let total = 0;
-      for await (const chunk of stream) {
+      for await (const chunk of received) {
         total += chunk.byteLength;
         if (total > limit) {
           throw new EgressError('response_too_large', 'response exceeds the size limit');
