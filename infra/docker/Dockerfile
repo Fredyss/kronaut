@@ -160,6 +160,7 @@ COPY packages/sdk/package.json packages/sdk/
 COPY packages/ui/package.json packages/ui/
 RUN pnpm install --frozen-lockfile --prod --filter '@kronaut/server...' --filter '@kronaut/web...'
 COPY tools/licenses tools/licenses
+COPY packages/media/fonts packages/media/fonts
 RUN node tools/licenses/notices.ts /app/THIRD_PARTY_NOTICES
 
 FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
