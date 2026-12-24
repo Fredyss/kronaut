@@ -14,9 +14,9 @@ import {
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { SESSION_INVALID } from './profile.ts';
 import { oneProofAtATime, type Proof, SessionCode, verifyProof, wrongProof } from './proof.ts';
+import { revokeSession } from './revoke-sessions.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
 import { type LockedAccount, lockAccount } from './second-factor/account.ts';
-import { revokeSession } from './session.ts';
 
 export const REAUTH_MAX_FAILURES = 5;
 

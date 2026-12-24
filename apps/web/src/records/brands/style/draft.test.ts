@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bodyOf, draftFrom, isSavable, problemsOf, sameStyle, sampleOf, wordsOf } from './draft.ts';
+import { bodyOf, draftFrom, sameStyle, sampleOf, wordsOf } from './draft.ts';
+import { isSavable, problemsOf } from './problems.ts';
 import { CATALOGUE, LOGO, STYLE } from './testing.tsx';
 
 const saved = draftFrom(STYLE, CATALOGUE);

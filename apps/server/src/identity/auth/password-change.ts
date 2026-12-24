@@ -21,8 +21,8 @@ import {
   markReauthenticated,
   recordFailure,
 } from './reauth.ts';
+import { revokeOtherSessions } from './revoke-sessions.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
-import { revokeOtherSessions } from './session.ts';
 
 const passwordChangeRoute = defineRoute({
   id: 'auth.password_change',

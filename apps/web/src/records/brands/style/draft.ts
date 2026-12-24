@@ -1,18 +1,6 @@
 import type { BrandsStyleSaveData } from '@kronaut/sdk';
 import { hashKey } from '@tanstack/react-query';
-import {
-  BACKGROUNDS,
-  type Background,
-  type BrandStyle,
-  type Catalogue,
-  type Logo,
-} from './styles.ts';
-
-export const DESCRIPTION_MAX = 1000;
-export const WORD_MAX = 40;
-export const WORDS_MAX = 40;
-export const SAMPLE_MAX = 800;
-export const SAMPLES_MAX = 5;
+import type { Background, BrandStyle, Catalogue, Logo } from './styles.ts';
 
 export type StyleBody = BrandsStyleSaveData['body'];
 export type LogoPlace = 'onLight' | 'onDark';
@@ -35,15 +23,6 @@ export interface StyleDraft {
   readonly samples: readonly Sample[];
 }
 
-export interface StyleProblems {
-  readonly logo: boolean;
-  readonly colours: ReadonlySet<Background>;
-  readonly layouts: boolean;
-  readonly use: boolean;
-  readonly avoid: boolean;
-}
-
-const HEX = /^#[0-9a-f]{6}$/i;
 const CONTROL_BUT_NEWLINE = /(?!\n)[\p{Cc}\p{Cs}]/gu;
 const START_COLOURS = { main: '#111111', accent: '#2F5BFF', light: '#FFFFFF', dark: '#111111' };
 
@@ -100,25 +79,6 @@ export function wordsOf(text: string): string[] {
 function samplesOf({ samples }: StyleDraft): string[] {
   const texts = samples.map((sample) => cleaned(sample.text));
   return [...new Set(texts.filter((text) => text !== ''))];
-}
-
-function wordsProblem(text: string): boolean {
-  const words = wordsOf(text);
-  return words.length > WORDS_MAX || words.some((word) => word.length > WORD_MAX);
-}
-
-export function problemsOf(draft: StyleDraft): StyleProblems {
-  return {
-    logo: draft.logos.onLight === null && draft.logos.onDark === null,
-    colours: new Set(BACKGROUNDS.filter((name) => !HEX.test(draft.colours[name]))),
-    layouts: draft.layouts.size === 0,
-    use: wordsProblem(draft.use),
-    avoid: wordsProblem(draft.avoid),
-  };
-}
-
-export function isSavable({ logo, colours, layouts, use, avoid }: StyleProblems): boolean {
-  return colours.size === 0 && !(logo || layouts || use || avoid);
 }
 
 export function lookOf({ colours, headingFont, textFont, logos }: StyleDraft) {

@@ -15,9 +15,10 @@ import { openSession, setSessionCookie } from './open-session.ts';
 import { hashPassword, replacementProblem } from './password.ts';
 import { readUser, SESSION_INVALID, UserSchema } from './profile.ts';
 import { passwordBinding, RESET_TOKEN_MAX_LENGTH, verifyResetToken } from './reset-token.ts';
+import { revokeAllSessions, revokeSession } from './revoke-sessions.ts';
 import { lockAccount } from './second-factor/account.ts';
 import { needsSecondFactor, readFactorState, SecondFactorSchema } from './second-factor/state.ts';
-import { revokeAllSessions, revokeSession, SESSION_COOKIE } from './session.ts';
+import { SESSION_COOKIE } from './session.ts';
 import type { VerifiedToken } from './signed-token.ts';
 import { readUserWorkspaces, replacePasswordHash } from './store.ts';
 
