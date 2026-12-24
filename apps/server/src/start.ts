@@ -2,17 +2,17 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { keyringFromEnv } from '@kronaut/credentials';
-import { type Actor, createDatabase, type Database } from '@kronaut/db';
+import { createDatabase, type Database } from '@kronaut/db';
 import { createHttpClient } from '@kronaut/egress';
 import type { Mailer } from '@kronaut/egress/smtp';
 import { createLocalStore, deriveMediaSigningKey } from '@kronaut/media';
 import { manifests } from '@kronaut/providers/manifests';
 import { runtimes } from '@kronaut/providers/runtime';
 import { type Runner, run, type Task } from 'graphile-worker';
-import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { revokeTask } from './access/channels/revoke.ts';
+import { assistantReady } from './actors/assistant/ready.ts';
 import { createMediaAccess, createMediaSigner } from './actors/media/access.ts';
 import { MEDIA_IMPORT_EGRESS, mediaImportTask } from './actors/media/import/import.ts';
 import { createMediaServer } from './actors/media/server.ts';
@@ -23,8 +23,9 @@ import { connectionEndedTask } from './actors/standing-approvals/connection-ende
 import { API_BODY_LIMITS, API_SIGN_IN, apiRoutes } from './api-routes.ts';
 import { createBrokerClient } from './base/broker/client.ts';
 import { overSocket } from './base/broker/socket-exchange.ts';
-import type { Env, ServerConfig, ServerRole } from './base/config/config.ts';
-import { ConfigError } from './base/config/config.ts';
+import type { ServerConfig, ServerRole } from './base/config/config.ts';
+import type { Env } from './base/config/env.ts';
+import { ConfigError } from './base/config/env.ts';
 import { APP_VERSION } from './base/config/version.ts';
 import { type AccessVerifier, bootAccess } from './base/http/caller/access.ts';
 import { drain, listen } from './base/http/listen.ts';
@@ -34,6 +35,7 @@ import { createProviderRegistry } from './base/providers/providers.ts';
 import { cronItems, cronTaskList, cronTasks } from './cron.ts';
 import { securityNoticeTask } from './identity/auth/security-notice.ts';
 import { type Heartbeat, startHeartbeat, workerAlive } from './infrastructure/jobs/heartbeat.ts';
+import { fence } from './infrastructure/jobs/instance-fence.ts';
 import { type LockSweep, openJobSession, startJobLocks } from './infrastructure/jobs/job-locks.ts';
 import { jobLogger } from './infrastructure/jobs/job-queue.ts';
 import { JOBS } from './infrastructure/jobs/jobs.ts';
@@ -47,7 +49,6 @@ import { verifyTask } from './steps/publish/verify/verify.ts';
 // The feed check runs from the cron list; nothing queues refresh_credential.
 type WorkerJob = Exclude<(typeof JOBS)[keyof typeof JOBS], 'rss' | 'refresh_credential'>;
 
-const SYSTEM: Actor = { kind: 'system' };
 const WORKER_CONCURRENCY = 4;
 
 export interface StartOptions {
@@ -72,16 +73,6 @@ function started(http: Server | null, stop: () => Promise<void>): StartedServer 
       return stopping;
     },
   };
-}
-
-async function fence(db: Database, instanceId: string, logger: Logger): Promise<void> {
-  const paused = await db.withActor(SYSTEM, async (trx) => {
-    const result = await sql<{
-      paused: boolean;
-    }>`select instance_fence(${instanceId}::uuid) as paused`.execute(trx);
-    return result.rows[0]?.paused === true;
-  });
-  if (paused) logger.warn({ instanceId }, 'publishing is paused');
 }
 
 async function startMedia(config: ServerConfig, clock: Clock): Promise<StartedServer> {
@@ -260,6 +251,7 @@ async function startApi(boot: Boot): Promise<void> {
     providers,
     cronTasks: cronTasks(config.smtp !== null),
     mailer: state.apiMailer,
+    assistantConfigured: assistantReady(config.assistant, logger),
     broker: createBrokerClient(overSocket(config.brokerSocket)),
   });
   const api = createHttpApp(deps, routes);

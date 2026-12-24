@@ -62,6 +62,7 @@ export interface TestInstanceOptions {
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
   readonly mailer?: Mailer | null;
+  readonly assistantConfigured?: boolean;
   readonly broker?: BrokerClient;
 }
 
@@ -95,6 +96,7 @@ export function createTestInstance({
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
   mailer = null,
+  assistantConfigured,
   broker = createBrokerClient(
     inProcess(createDispatch({ ping: async () => ({ version: 'test' }) }, logger)),
   ),
@@ -119,6 +121,7 @@ export function createTestInstance({
     ...{ store, signer, staging, keyring, providers, cronTasks, feedHttp, shortenerHttp },
     metadataHttp,
     mailer,
+    assistantConfigured,
     broker,
   });
   return { app: createHttpApp(deps, routes), deps, routes };

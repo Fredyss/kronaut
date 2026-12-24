@@ -72,6 +72,12 @@
   - `KRONAUT_SMTP_TLS`: `starttls` (required STARTTLS, the default), `tls` (implicit TLS, the default on port 465) or `none` (a local relay only). Certificates are always verified.
   - Every minute the worker emails each in-app notification from the last day to its recipient, in their UI language, as plain text. Delivery is at most once and best effort; the in-app notification stays the source of truth.
   - **Account notices (`security_notice`, queue `security-notice`):** the worker also emails a person whose password was changed or reset, whose authenticator app was added, replaced, removed or cleared, who made new recovery codes, who had five wrong sign-in codes in a row, or whose sign-in codes were switched off ([Security](06-security.md)). A temporary mail error is tried up to 10 times over about 3.5 hours; a crash right after the send can send it twice. While publishing is paused the notice waits, 15 minutes at a time. It is dropped 24 hours after the event. A refused recipient, a last failed attempt and a dropped notice each log a warning with the user id only. Without SMTP the job ends without sending or a warning.
+- **Built-in assistant**: optional, off without a key. Nothing calls a model yet ([PRD-011](../specs/PRD-011-built-in-assistant.md)). Setup is in [Self-hosting](../guides/self-hosting.md#built-in-assistant-optional).
+  - `KRONAUT_AI_API_KEY` or `KRONAUT_AI_API_KEY_FILE`: the AI company's key. An empty file counts as no key.
+  - `KRONAUT_AI_MODEL`: `claude-opus-5-6`, `claude-sonnet-5-6` or `claude-haiku-5-5`. A key without a model logs a warning at start, and the assistant stays off.
+  - `KRONAUT_AI_MONTHLY_CAP_USD`: whole US dollars per calendar month for the whole instance; 0 stops every call. Without it the server logs a warning at start.
+  - A wrong model or cap stops the start, also without a key.
+  - **Compose:** `compose.assistant.yaml` adds the `ai_api_key` secret and these settings to `app`. `compose.yaml` doesn't name the secret, because a missing secret file would stop servers that don't use the assistant.
 - **Meta data deletion and deauthorize (ADR-0057)**
   - Meta posts a `signed_request` to `/v1/meta/<provider>/deletion` or `/deauthorize`. Kronaut verifies it with that provider's app secret, answers with a status URL and a confirmation code, and the `meta_lifecycle` job does the work.
   - **Deletion:** in every workspace, the matching channels are disconnected, their tokens are deleted at once and their name, handle and profile URL are wiped. Posts stay.

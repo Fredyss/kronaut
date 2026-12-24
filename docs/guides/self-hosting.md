@@ -207,6 +207,24 @@ Kronaut can email in-app notifications, such as approval requests, through your 
 
 3. Apply both: `docker compose up -d --force-recreate app`.
 
+### Built-in assistant (optional)
+
+Kronaut is getting an assistant that suggests posts from a short brief. This version only has its settings: with a key set, owners and admins can turn it on at `/settings/assistant`, but nothing is sent to an AI company yet. It uses Claude from Anthropic, on your account and at your cost.
+
+1. In the [Claude Console](https://platform.claude.com/settings/workspaces), create a workspace for Kronaut and set its **Monthly spend limit** under **Spend limits**. This limit holds even when Kronaut's own count is wrong, for example after you restore a backup.
+2. On the [API keys](https://platform.claude.com/settings/keys) page, choose that workspace and select **Create key**. Put the key on the server and fix its owner:
+
+   ```sh
+   rm -f ../../secrets/ai_api_key
+   (umask 077; cat > ../../secrets/ai_api_key)   # paste the key, press Enter, then Ctrl-D
+   sh init-secrets.sh
+   ```
+
+3. In `.env`, set `KRONAUT_AI_MODEL` and `KRONAUT_AI_MONTHLY_CAP_USD`; the comments in `.env.example` list the models. Then add `COMPOSE_FILE=compose.yaml:compose.assistant.yaml`, or add `:compose.assistant.yaml` to that line if you already have one, for example for the [website and docs](website-and-docs.md). With this line set, Docker no longer reads a `compose.override.yaml` by itself; add it to the end of the list if you use one.
+4. Apply it: `docker compose up -d --force-recreate app`.
+
+To take the key away again, remove `:compose.assistant.yaml` from the line and run the same command.
+
 ## 5. Provider apps
 
 Each network needs an app in its developer console before anyone can connect a channel. Open **Settings → System → Network apps**: each network there has a guide with the console steps, this server's callback URL, the permissions Kronaut asks for, the caveats with the date they were checked, and the exact register command to copy.
@@ -395,4 +413,4 @@ Run the commands in this section on the server, from `infra/compose`, unless it 
   - The file's owner doesn't match the container user. Rerun `sh init-secrets.sh`. It sets `postgres_*` to uid 70 and everything else to uid 65532, all `0400`.
   - Rootless Docker and `userns-remap` shift uids, so the script's owners won't match there. Run the stack with rootful Docker, or chown the files to the remapped uids yourself.
   - On SELinux hosts, the bind-mounted files may also need a label: `chcon -t container_file_t ../../secrets/*`.
-- **`bind source path does not exist` for a secret:** a file is missing from `secrets/`. Rerun `init-secrets.sh`; it prints what it created. `cloudflared_token` is the only file you add yourself.
+- **`bind source path does not exist` for a secret:** a file is missing from `secrets/`. Rerun `init-secrets.sh`; it prints what it created. The files you add yourself are `cloudflared_token` and, with the [assistant](#built-in-assistant-optional), `ai_api_key`.

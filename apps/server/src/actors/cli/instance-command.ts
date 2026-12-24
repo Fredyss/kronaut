@@ -1,5 +1,6 @@
 import { createDatabase, migrate } from '@kronaut/db';
-import { envValue, parseUuid, requireEnv } from '../../base/config/config.ts';
+import { parseUuid } from '../../base/config/config.ts';
+import { envValue, requireEnv } from '../../base/config/env.ts';
 import { installJobQueue, jobLogger } from '../../infrastructure/jobs/job-queue.ts';
 import { ensureBrokerLogin } from './broker-login.ts';
 import { logger, messages, noArgs, stderrLogger, withDatabase } from './context.ts';

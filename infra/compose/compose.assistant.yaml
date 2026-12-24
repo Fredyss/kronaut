@@ -1,0 +1,11 @@
+services:
+  app:
+    environment:
+      KRONAUT_AI_API_KEY_FILE: /run/secrets/ai_api_key
+      KRONAUT_AI_MODEL: ${KRONAUT_AI_MODEL:-}
+      KRONAUT_AI_MONTHLY_CAP_USD: ${KRONAUT_AI_MONTHLY_CAP_USD:-}
+    secrets: [ai_api_key]
+
+secrets:
+  ai_api_key:
+    file: ${KRONAUT_SECRETS_DIR:-../../secrets}/ai_api_key

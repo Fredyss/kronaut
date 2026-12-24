@@ -1871,6 +1871,85 @@ export type ApprovalsWithdrawResponses = {
 
 export type ApprovalsWithdrawResponse = ApprovalsWithdrawResponses[keyof ApprovalsWithdrawResponses];
 
+export type AssistantGetData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/assistant';
+};
+
+export type AssistantGetErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AssistantGetError = AssistantGetErrors[keyof AssistantGetErrors];
+
+export type AssistantGetResponses = {
+    /**
+     * OK
+     */
+    200: {
+        company: string;
+        configured: boolean;
+        dataVersion: number;
+        enabledAt: string | null;
+        kinds: Array<'brief' | 'rewrite_text' | 'brand' | 'channels' | 'free_times' | 'recent_posts' | 'images'>;
+        mayAsk: boolean;
+        on: boolean;
+    };
+};
+
+export type AssistantGetResponse = AssistantGetResponses[keyof AssistantGetResponses];
+
+export type AssistantUpdateData = {
+    body: {
+        company: string;
+        dataVersion: number;
+        on: true;
+    } | {
+        on: false;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/assistant';
+};
+
+export type AssistantUpdateErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type AssistantUpdateError = AssistantUpdateErrors[keyof AssistantUpdateErrors];
+
+export type AssistantUpdateResponses = {
+    /**
+     * OK
+     */
+    200: {
+        company: string;
+        configured: boolean;
+        dataVersion: number;
+        enabledAt: string | null;
+        kinds: Array<'brief' | 'rewrite_text' | 'brand' | 'channels' | 'free_times' | 'recent_posts' | 'images'>;
+        mayAsk: boolean;
+        on: boolean;
+    };
+};
+
+export type AssistantUpdateResponse = AssistantUpdateResponses[keyof AssistantUpdateResponses];
+
 export type BrandImagesMakeData = {
     body: {
         /**

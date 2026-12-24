@@ -184,6 +184,30 @@ export interface ApprovalRequests {
   workspace_id: string;
 }
 
+export interface AssistantRuns {
+  answer: Json | null;
+  cost_micro_usd: Int8 | null;
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  id: Generated<string>;
+  idempotency_key: string;
+  model: string;
+  month: string;
+  request_hash: Buffer;
+  reserved_micro_usd: Int8;
+  state: Generated<string>;
+  user_id: string;
+  workspace_id: string;
+}
+
+export interface AssistantSettings {
+  company: string;
+  data_version: number;
+  enabled_at: Timestamp;
+  enabled_by_user_id: string;
+  workspace_id: string;
+}
+
 export interface AuditEvents {
   account_group_id: string | null;
   action: string;
@@ -1254,6 +1278,8 @@ export interface DB {
   approval_policies: ApprovalPolicies;
   approval_request_destinations: ApprovalRequestDestinations;
   approval_requests: ApprovalRequests;
+  assistant_runs: AssistantRuns;
+  assistant_settings: AssistantSettings;
   audit_events: AuditEvents;
   audit_seals: AuditSeals;
   brand_images: BrandImages;

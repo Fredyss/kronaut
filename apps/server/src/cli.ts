@@ -9,7 +9,7 @@ import {
 } from './actors/cli/instance-command.ts';
 import { providerAppCommand } from './actors/cli/provider-apps-command.ts';
 import { userCommand } from './actors/cli/users-command.ts';
-import { ConfigError } from './base/config/config.ts';
+import { ConfigError } from './base/config/env.ts';
 import {
   type RegistrationShape,
   registerArgs,

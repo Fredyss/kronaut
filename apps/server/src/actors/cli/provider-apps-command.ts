@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import type { ClientSecretRegistration } from '@kronaut/core';
-import { parseBaseUrl, parseUuid, requireEnv } from '../../base/config/config.ts';
+import { parseBaseUrl, parseUuid } from '../../base/config/config.ts';
+import { requireEnv } from '../../base/config/env.ts';
 import { cliRegistration, type StdinShape } from '../../base/providers/registration.ts';
 import { keyring, positionals, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';

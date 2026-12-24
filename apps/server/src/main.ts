@@ -1,7 +1,8 @@
 import { installGlobalDispatcher } from '@kronaut/egress';
 import { type Logger, pino } from 'pino';
 import { loadBrokerConfig } from './base/config/broker-config.ts';
-import { ConfigError, type LogLevel, loadServerConfig, parseRole } from './base/config/config.ts';
+import { type LogLevel, loadServerConfig, parseRole } from './base/config/config.ts';
+import { ConfigError } from './base/config/env.ts';
 import type { StartedBroker } from './start-broker.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 30_000;

@@ -2,6 +2,7 @@ import { agentConsent } from './agent-consent.ts';
 import { analytics } from './analytics.ts';
 import { apiKeys } from './api-keys.ts';
 import { approvals } from './approvals.ts';
+import { assistantSettings } from './assistant-settings.ts';
 import { calendarPostMenu } from './calendar-post-menu.ts';
 import { channelConnect } from './channel-connect.ts';
 import { composer } from './composer.ts';
@@ -19,6 +20,7 @@ export const drives: Readonly<Record<string, Drive>> = {
   'agent-consent': agentConsent,
   'channel-connect': channelConnect,
   approvals,
+  'assistant-settings': assistantSettings,
   analytics,
   'source-code-link': sourceCodeLink,
   'review-page': reviewPage,

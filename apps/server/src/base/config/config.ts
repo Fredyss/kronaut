@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { resolve } from 'node:path';
 import { isMailAddress, SMTP_TLS_MODES, type SmtpConfig, type SmtpTls } from '@kronaut/egress/smtp';
+import { type AssistantConfig, parseAssistant } from './assistant-config.ts';
+import { ConfigError, type Env, envValue, type ReadFile, requireEnv } from './env.ts';
 
 const SERVER_ROLES = ['all', 'api', 'worker', 'media'] as const;
 export type ServerRole = (typeof SERVER_ROLES)[number];
@@ -10,19 +11,6 @@ export type ProcessRole = ServerRole | typeof BROKER_ROLE;
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
-
-export type Env = Readonly<Record<string, string | undefined>>;
-export type ReadFile = (path: string) => string;
-
-export class ConfigError extends Error {
-  readonly variable: string;
-
-  constructor(variable: string, message: string) {
-    super(`${variable}: ${message}`);
-    this.name = 'ConfigError';
-    this.variable = variable;
-  }
-}
 
 export interface AccessConfig {
   readonly aud: string;
@@ -44,6 +32,7 @@ export interface ServerConfig {
   readonly workerId: string;
   readonly webDir: string | null;
   readonly smtp: SmtpConfig | null;
+  readonly assistant: AssistantConfig | null;
   readonly instanceAdmins: readonly string[];
   readonly sourceUrl: string;
   readonly brokerSocket: string;
@@ -58,43 +47,6 @@ const SMTPS_PORT = 465;
 const LOCAL_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
 const DEFAULT_BROKER_SOCKET = '/run/kronaut-broker/broker.sock';
 export const DEFAULT_SOURCE_URL = 'https://github.com/Fredyss/kronaut';
-
-function defaultReadFile(path: string): string {
-  return readFileSync(path, 'utf8');
-}
-
-function present(value: string | undefined): value is string {
-  return value !== undefined && value !== '';
-}
-
-export function envValue(
-  env: Env,
-  name: string,
-  readFile: ReadFile = defaultReadFile,
-): string | undefined {
-  const direct = env[name];
-  const file = env[`${name}_FILE`];
-  if (present(direct) && present(file)) {
-    throw new ConfigError(name, 'set the variable or its _FILE form, not both');
-  }
-  if (present(file)) {
-    let content: string;
-    try {
-      content = readFile(file);
-    } catch {
-      throw new ConfigError(name, 'cannot read the _FILE path');
-    }
-    const trimmed = content.trim();
-    return trimmed === '' ? undefined : trimmed;
-  }
-  return present(direct) ? direct : undefined;
-}
-
-export function requireEnv(env: Env, name: string, readFile?: ReadFile): string {
-  const value = envValue(env, name, readFile);
-  if (value === undefined) throw new ConfigError(name, 'is required');
-  return value;
-}
 
 export function parseRole(argv: readonly string[]): ProcessRole {
   let value: string | undefined;
@@ -171,7 +123,7 @@ function parseExemptAgentAuth(value: string | undefined): boolean {
   throw new ConfigError('ACCESS_EXEMPT_AGENT_AUTH', 'must be true or false');
 }
 
-function parseAccess(env: Env, readFile: ReadFile): AccessConfig | null {
+function parseAccess(env: Env, readFile?: ReadFile): AccessConfig | null {
   const aud = envValue(env, 'ACCESS_AUD', readFile);
   const teamDomain = envValue(env, 'ACCESS_TEAM_DOMAIN', readFile);
   const exemptAgentAuth = parseExemptAgentAuth(envValue(env, 'ACCESS_EXEMPT_AGENT_AUTH', readFile));
@@ -208,7 +160,7 @@ function parseSmtpTls(value: string | undefined, port: number): SmtpTls {
   return mode;
 }
 
-function parseSmtp(env: Env, readFile: ReadFile): SmtpConfig | null {
+function parseSmtp(env: Env, readFile?: ReadFile): SmtpConfig | null {
   const host = envValue(env, 'KRONAUT_SMTP_HOST', readFile);
   if (host === undefined) return null;
   const port = parsePort('KRONAUT_SMTP_PORT', envValue(env, 'KRONAUT_SMTP_PORT', readFile), 587);
@@ -286,7 +238,7 @@ export function brokerSocket(env: Env, readFile?: ReadFile): string {
 export function loadServerConfig(
   env: Env,
   argv: readonly string[],
-  readFile: ReadFile = defaultReadFile,
+  readFile?: ReadFile,
 ): ServerConfig {
   const role = parseRole(argv);
   if (role === BROKER_ROLE) throw new ConfigError('--role', 'broker has a config of its own');
@@ -305,6 +257,7 @@ export function loadServerConfig(
     workerId: parseWorkerId(envValue(env, 'KRONAUT_WORKER_ID', readFile), role),
     webDir: parseWebDir(envValue(env, 'KRONAUT_WEB_DIR', readFile)),
     smtp: parseSmtp(env, readFile),
+    assistant: parseAssistant(env, readFile),
     instanceAdmins: parseInstanceAdmins(envValue(env, 'KRONAUT_INSTANCE_ADMINS', readFile)),
     sourceUrl: parseSourceUrl(envValue(env, 'KRONAUT_SOURCE_URL', readFile)),
     brokerSocket: brokerSocket(env, readFile),

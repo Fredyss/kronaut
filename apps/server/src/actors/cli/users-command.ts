@@ -1,12 +1,7 @@
 import { parseArgs } from 'node:util';
 import { Temporal } from 'temporal-polyfill';
-import {
-  envValue,
-  parseBaseUrl,
-  parseInstanceAdmins,
-  parseSecret,
-  requireEnv,
-} from '../../base/config/config.ts';
+import { parseBaseUrl, parseInstanceAdmins, parseSecret } from '../../base/config/config.ts';
+import { envValue, requireEnv } from '../../base/config/env.ts';
 import { type KeyPurpose, purposeKey } from '../../base/crypto/crypto.ts';
 import { messages, noArgs, stderrLogger, withDatabase } from './context.ts';
 import { UsageError } from './errors.ts';
