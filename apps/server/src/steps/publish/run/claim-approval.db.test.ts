@@ -54,6 +54,18 @@ function destination(seeded: Seeded) {
   );
 }
 
+function trail(seeded: Seeded) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('audit_events')
+      .select(['action', 'actor_kind', 'actor_id', 'surface', 'error_code'])
+      .select(['post_id', 'post_version', 'social_account_ids'])
+      .select(['approval_request_id', 'args_summary', 'decision', 'policy_version'])
+      .where('resource_id', '=', seeded.destinationId)
+      .execute(),
+  );
+}
+
 interface BoundRequest {
   readonly state: 'approved' | 'withdrawn';
   readonly contentHash?: Buffer;
@@ -168,6 +180,30 @@ describe('scheduling permission at the claim', () => {
       approved_tolerance_min: null,
     });
     expect(fake.calls.length).toBe(calls);
+  });
+
+  it('records the worker and the lost request when it sends the destination back to draft', async () => {
+    const seeded = await seed();
+    await bindRequest(seeded, { state: 'approved', contentHash: OTHER_HASH });
+    const { social_account_id, approval_request_id } = await destination(seeded);
+    expect(approval_request_id).not.toBeNull();
+    await publish(seeded);
+    expect(await trail(seeded)).toEqual([
+      {
+        action: 'destination.approval_voided',
+        actor_kind: 'system',
+        actor_id: null,
+        surface: 'worker',
+        error_code: 'approval_voided',
+        post_id: seeded.postId,
+        post_version: 1,
+        social_account_ids: [social_account_id],
+        approval_request_id,
+        decision: null,
+        policy_version: null,
+        args_summary: { approval_source: 'request' },
+      },
+    ]);
   });
 
   it('rehashes the frozen content, so text changed in the database is never sent (APR-02)', async () => {

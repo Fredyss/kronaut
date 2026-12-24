@@ -236,7 +236,7 @@ export function voidedBy(destinationId: string) {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('audit_events')
-      .select(['actor_kind', 'actor_id', 'surface'])
+      .select(['actor_kind', 'actor_id', 'surface', 'decision', 'policy_version'])
       .where('resource_id', '=', destinationId)
       .where('action', '=', 'destination.approval_voided')
       .execute(),

@@ -3,6 +3,7 @@ import type { TenantDb } from '@kronaut/db';
 import { type AuditActor, writeDestinationAudit } from '../../access/audit/write.ts';
 import type { RequestContext } from '../../base/http/request.ts';
 import { dequeuePublish } from '../../infrastructure/jobs/jobs.ts';
+import { postPolicy } from '../../policy/approval-policy/policy.ts';
 import { APPROVAL_UNBOUND } from '../../policy/approval-policy/scheduling-permission/bindings.ts';
 import { standingParties } from '../../policy/approval-policy/scheduling-permission/standing.ts';
 import { notifyStanding } from '../../records/notifications/write.ts';
@@ -55,7 +56,7 @@ async function recordEnd(
 ): Promise<void> {
   const { ref, standingId } = destination;
   if (cause.kind === 'claim') {
-    await auditTransition(trx, ref, change, cause.attemptId);
+    await auditTransition(trx, ref, { ...change, lost: { standingId } }, cause.attemptId);
     return;
   }
   await dequeuePublish(trx, ref.id);
@@ -69,6 +70,9 @@ async function recordEnd(
     errorCode: change.reason,
     correlationId: cause.correlationId,
     args: { approval_source: 'standing', standing_approval_id: standingId },
+    ...(cause.actor.actor_kind === 'system'
+      ? {}
+      : { policy: await postPolicy(trx, ref.workspaceId, ref.postId) }),
   });
   if (change.state === 'blocked') await announceTransition(trx, ref, change, null);
 }
