@@ -93,6 +93,11 @@ describe('composer reply chains', () => {
     await type('Delay of reply 2', '');
     await type('Delay of the first comment', '120');
     await type('First comment', 'Link again');
+    await waitFor(() =>
+      expect(
+        screen.getByText(/^30\smin after the part before$/, { selector: 'span' }),
+      ).toBeDefined(),
+    );
     fireEvent.click(button('Publish now'));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/posts/post_1'));

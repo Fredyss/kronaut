@@ -1,5 +1,6 @@
 import { Segmented } from '@kronaut/ui';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
+import { useLocale } from '../../../base/locale/context.ts';
 import { m } from '../../../base/locale/i18n.ts';
 import { ProviderIcon } from '../../../base/providers/icon.tsx';
 import { providerUi } from '../../../base/providers/ui.ts';
@@ -43,7 +44,8 @@ function segmentIcon(channel: Channel, named: boolean): ReactNode {
 }
 
 export function PreviewPane({ state }: { readonly state: ContentsState }) {
-  const targets = previewTargets(state);
+  const { locale } = useLocale();
+  const targets = previewTargets(state, locale);
   const [picked, setPicked] = useState<string | null>(null);
   const shown = targets.find(({ channel }) => channel.id === picked) ?? targets[0];
   return (

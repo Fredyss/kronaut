@@ -62,14 +62,14 @@ describe('network previews', () => {
   it('lists what follows the post in order, without the empty ones', () => {
     show('media-grid', {
       replies: [
-        { label: 'Reply 1', text: 'More', delayMinutes: null },
-        { label: 'Reply 2', text: ' ', delayMinutes: null },
-        { label: 'First comment', text: 'Link', delayMinutes: 30 },
+        { label: 'Reply 1', text: 'More', delay: null },
+        { label: 'Reply 2', text: ' ', delay: null },
+        { label: 'First comment', text: 'Link', delay: '30 min later' },
       ],
     });
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       expect.stringContaining('Reply 1More'),
-      expect.stringMatching(/First comment30\smin after the part beforeLink/),
+      expect.stringContaining('First comment30 min laterLink'),
     ]);
   });
 

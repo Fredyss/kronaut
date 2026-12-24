@@ -1,4 +1,5 @@
 import { appendSignature, toPlainText } from '@kronaut/compose/text';
+import { minutesText } from '../../../base/locale/minutes.ts';
 import { m as composeText } from '../../../i18n/compose.ts';
 import type { PreviewTarget } from '../preview/preview.tsx';
 import type { PreviewReply } from '../preview/replies.tsx';
@@ -28,15 +29,19 @@ export function limitTargets(state: ContentsState): LimitTarget[] {
   });
 }
 
-function toReply({ item, doc, delayMinutes }: ItemDoc): PreviewReply {
+function toReply({ item, doc, delayMinutes }: ItemDoc, locale: string): PreviewReply {
   const label =
     item.kind === 'comment'
       ? composeText.compose_comment_label()
       : composeText.compose_reply_label({ position: item.position });
-  return { label, text: toPlainText(doc), delayMinutes };
+  const delay =
+    delayMinutes === null
+      ? null
+      : composeText.compose_delay_after({ time: minutesText(locale, delayMinutes) });
+  return { label, text: toPlainText(doc), delay };
 }
 
-export function previewTargets(state: ContentsState): PreviewTarget[] {
+export function previewTargets(state: ContentsState, locale: string): PreviewTarget[] {
   return limitTargets(state).flatMap(({ channel, doc, media, shown, items: all }) => {
     const choice = state.choiceOf(channel);
     if (!shown || choice.kind !== 'ok') return [];
@@ -47,7 +52,7 @@ export function previewTargets(state: ContentsState): PreviewTarget[] {
     const postType = postTypeFor(channel, media);
     const replies = all
       .filter(({ item }) => postType !== undefined && takesItem(postType, item))
-      .map(toReply);
+      .map((entry) => toReply(entry, locale));
     return [{ channel, doc, images, video, poster, publishType: choice.publishType, replies }];
   });
 }
