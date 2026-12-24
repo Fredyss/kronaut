@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
+import { COLD, clearToasts, warmUp } from '../../../composer/compose/testing.tsx';
 import { held, refusal, STYLE } from '../../../records/brands/style/testing.tsx';
 import { mountMedia, open, PHOTO, type } from './testing.tsx';
 
@@ -13,7 +13,10 @@ vi.mock('../../../base/api/retry.ts', async (original) => {
 
 const FILE = new File([new Uint8Array([255, 216])], 'lamp.jpg', { type: 'image/jpeg' });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearToasts();
+});
 
 warmUp(async () => {
   mountMedia();
@@ -73,6 +76,18 @@ describe('the brand image dialog while something is under way', () => {
     const sent = bodies('/brand-images').length;
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(bodies('/brand-images')).toHaveLength(sent);
+  });
+
+  it('stops sending a photo again once the dialog is canceled', async () => {
+    const bodies = mountMedia({ answers: { '/media': () => refusal(503, 'unavailable') } });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    upload(dialog);
+    await waitFor(() => expect(bodies('/media').length).toBeGreaterThan(0));
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    const sent = bodies('/media').length;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(bodies('/media')).toHaveLength(sent);
   });
 
   it('leaves a new dialog open when the image of a canceled one is made', async () => {

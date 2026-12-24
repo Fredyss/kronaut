@@ -108,6 +108,22 @@ describe('the brand style page while something is under way', () => {
     expect(bodies(LOGOS)).toHaveLength(3);
   });
 
+  it('stops sending a logo again once the page is left', async () => {
+    const { bodies, router } = mountStyle({
+      answers: { [LOGOS]: () => refusal(503, 'unavailable') },
+    });
+    await save();
+    await pickLogo(FILE);
+    await waitFor(() => expect(bodies(LOGOS).length).toBeGreaterThan(0));
+    leave();
+    const dialog = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/settings/brands'));
+    const sent = bodies(LOGOS).length;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(bodies(LOGOS)).toHaveLength(sent);
+  });
+
   it('goes on from its own save when only the answer was lost', async () => {
     const lost = { ...STYLE, version: 4, colours: { ...STYLE.colours, main: '#112233' } };
     const { bodies, change } = mountStyle({
