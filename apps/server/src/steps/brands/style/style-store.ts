@@ -135,13 +135,13 @@ export async function requireLogos(
 }
 
 function cleaned(values: readonly string[]): string[] {
-  const texts = values.map((value) => value.normalize('NFC').trim());
+  const texts = values.map((value) => value.trim());
   return [...new Set(texts.filter((text) => text !== ''))];
 }
 
 function cleanTone(tone: Tone): Tone {
   return {
-    description: tone.description.normalize('NFC').trim(),
+    description: tone.description.trim(),
     use: cleaned(tone.use),
     avoid: cleaned(tone.avoid),
     samples: cleaned(tone.samples),

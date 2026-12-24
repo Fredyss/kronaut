@@ -73,7 +73,7 @@ Formats: `square` 1080 × 1080, `portrait` 1080 × 1350, `story` 1080 × 1920, `
 - The number of characters is the most a text may have. A long word can fit less; the refusal then says how much did fit.
 - Characters that draw nothing, such as a zero-width space, are dropped before anything is counted.
 - Text shrinks between a largest and a smallest size and never below it.
-- Text over a photo stays readable: Kronaut measures the photo behind each text and lays just enough of the brand's colour over it.
+- Text over a photo stays readable: Kronaut measures the photo behind each text and lays just enough of the brand's colour over it. The colour under one text never reaches the other.
 - Each heading font has its own spacing, and some are set in capitals. So the same layout looks different for each brand.
 - The background is one of the brand's colours. Left out, it is the first readable one of main, accent, light and dark.
 
@@ -89,11 +89,11 @@ Formats: `square` 1080 × 1080, `portrait` 1080 × 1350, `story` 1080 × 1920, `
 
 ### Whose words they are
 
-An image has an **agent's words** when a key or agent made it, when it is based on an image that has them, or when its photo is itself an image that has them. The database sets this from the actor; nothing can clear it.
+An image has an **agent's words** when a key or agent made it, when it is based on an image that has them, or when its photo is itself an image that has them. The database sets this from the actor and keeps which agent wrote them; nothing can clear or change it.
 
 The library keeps one image for the same picture. When a key makes one that a person made before, the image gets the mark from then on. A post that already uses it stays as it is: a person wrote those words when it was written.
 
-A post that uses such an image, in its shared content or for one channel, is agent-written from then on (ADR-0100), whoever added the image. It needs a person's approval or a standing approval even where the policy asks for none.
+A post that uses such an image, in its shared content or for one channel, is agent-written from then on (ADR-0100), whoever added the image. It needs a person's approval or a standing approval even where the policy asks for none. A standing approval covers only the words of the agent it was given to: an image with the words of another agent, or of several, counts as another agent's edit of the post (ADR-0084).
 
 **Known limit:** a person who types an agent's words again by hand, without `basedOn`, makes an image with a person's words. Text typed into a post has the same limit today.
 
@@ -145,8 +145,8 @@ All paths start with `/v1/workspaces/:workspaceId`. The preview also takes a sty
 
 Two migrations, both only adding:
 
-- `brand_logos`, `brand_styles` and `brand_images`, each with row-level security. The app can't delete a row of `brand_images`, and can change only the agent's words, never back, and a photo that was lost.
-- A trigger that sets the agent's words on `brand_images`, one that passes on an AI label, and one on `item_media` and `destination_media` that marks the post.
+- `brand_logos`, `brand_styles` and `brand_images`, each with row-level security. The app can't delete a row of `brand_images`, and can change only the agent's words and who wrote them, never back, and a photo that was lost.
+- A trigger that sets the agent's words and their agent on `brand_images`, one that passes on an AI label, and one on `item_media` and `destination_media` that marks the post.
 
 A brand with images can't be deleted from the database, because that would take the agent mark off images that stay. The app has no such delete.
 
@@ -154,7 +154,7 @@ A brand with images can't be deleted from the database, because that would take 
 
 - **Logos and photos** are decoded in a worker thread by the same code as every upload, with the same limits, and never served as they came.
 - **Texts** become outlines by the font's own shapes. The drawing holds only paths, rectangles, gradients and pictures that Kronaut made itself, so no text can be read as markup or load anything.
-- **Drawing** runs one at a time in a worker of its own, apart from uploads, and stops after 20 seconds. The server makes at most 2 images at once and takes 1 logo; more is refused at once, never queued. Previews: 4 for a workspace, 12 for the server.
+- **Drawing** runs one at a time in a worker of its own, apart from uploads, and stops after 20 seconds. A photo that is far longer than its place is first cut around its middle, so a long, thin one can't become a huge strip. The server makes at most 2 images at once and takes 1 logo; more is refused at once, never queued. Previews: 4 for a workspace, 12 for the server.
 - **Colours, fonts and layouts** come from fixed lists or a strict pattern.
 - **The tone** reaches an agent only as marked, untrusted text.
 - **The fonts** ship with Kronaut and are checked against recorded hashes. Nobody can upload one.

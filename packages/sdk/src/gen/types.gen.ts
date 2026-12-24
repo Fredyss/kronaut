@@ -1799,9 +1799,6 @@ export type BrandImagesPreviewData = {
             [key: string]: string;
         };
     };
-    headers: {
-        'Idempotency-Key': string;
-    };
     path: {
         workspaceId: string;
     };

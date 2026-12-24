@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createDatabase, type Database } from '@kronaut/db';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Auth } from '../../../base/http/testing.ts';
 import { picture, styleBody } from '../../../steps/brands/style/testing.ts';
@@ -251,6 +252,57 @@ describe('who wrote the words', () => {
   });
 });
 
+describe('which agent wrote the words', () => {
+  async function writer(image: MediaAssetDto) {
+    const row = await owner.withActor({ kind: 'cli' }, (trx) =>
+      trx
+        .selectFrom('brand_images')
+        .select(['agent_words', 'words_grant_id', 'created_by_grant_id'])
+        .where('media_asset_id', '=', uuidOf(image))
+        .executeTakeFirstOrThrow(),
+    );
+    return row;
+  }
+
+  it('is kept when a person changes them, and is nobody in particular once two agents wrote', async () => {
+    const first = await media.grant(media.a, ['media:write']);
+    const second = await media.grant(media.a, ['media:write']);
+    const own = await make({ texts: { headline: 'First agent' } }, first.auth);
+    const { created_by_grant_id: firstId } = await writer(own);
+    expect(await writer(own)).toMatchObject({ agent_words: true, words_grant_id: firstId });
+    const edited = await make({ texts: { headline: 'A person after it' }, basedOn: own.id });
+    expect(await writer(edited)).toMatchObject({ words_grant_id: firstId });
+    const mixed = await make(
+      { texts: { headline: 'Second agent' }, basedOn: edited.id },
+      second.auth,
+    );
+    expect(await writer(mixed)).toMatchObject({ agent_words: true, words_grant_id: null });
+    const after = await make({ texts: { headline: 'A person again' }, basedOn: mixed.id });
+    expect(await writer(after)).toMatchObject({ agent_words: true, words_grant_id: null });
+    const over = await make({ texts: { headline: 'On its photo' }, photoId: own.id }, second.auth);
+    expect(await writer(over)).toMatchObject({ agent_words: true, words_grant_id: null });
+  });
+
+  it('stays the first agent when another one makes the same image', async () => {
+    const first = await media.grant(media.a, ['media:write']);
+    const second = await media.grant(media.a, ['media:write']);
+    const texts = { headline: 'Same words twice' };
+    const image = await make({ texts }, first.auth);
+    const before = await writer(image);
+    expect((await make({ texts }, second.auth)).id).toBe(image.id);
+    expect(await writer(image)).toEqual(before);
+    await expect(
+      media.db.withTenant(media.a.workspaceId, { kind: 'user', id: media.a.userId }, (trx) =>
+        trx
+          .updateTable('brand_images')
+          .set({ words_grant_id: null })
+          .where('media_asset_id', '=', uuidOf(image))
+          .execute(),
+      ),
+    ).rejects.toMatchObject({ code: 'KR005' });
+  });
+});
+
 describe('the AI label', () => {
   it('comes from the photo, and stays locked when it is locked there', async () => {
     const labelled = await photo(true);
@@ -298,6 +350,10 @@ describe('the preview', () => {
       image: { format: 'jpeg', width: 1080, height: 1350 },
     });
     expect(await library()).toBe(before);
+    const kept = await owner.withActor({ kind: 'cli' }, (trx) =>
+      sql`select key from idempotency_keys where response_body ? 'dataBase64'`.execute(trx),
+    );
+    expect(kept.rows).toEqual([]);
   });
 
   it('is closed to keys', async () => {

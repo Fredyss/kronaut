@@ -5469,16 +5469,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "maxLength": 255,
-              "minLength": 1,
-              "type": "string"
-            }
           }
         ],
         "requestBody": {
@@ -6126,7 +6116,7 @@
                               "avoid": {
                                 "items": {
                                   "maxLength": 40,
-                                  "pattern": "^\\P{Cc}*$",
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                                   "type": "string"
                                 },
                                 "maxItems": 40,
@@ -6134,13 +6124,13 @@
                               },
                               "description": {
                                 "maxLength": 1000,
-                                "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                                "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                                 "type": "string"
                               },
                               "samples": {
                                 "items": {
                                   "maxLength": 800,
-                                  "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                                   "type": "string"
                                 },
                                 "maxItems": 5,
@@ -6149,7 +6139,7 @@
                               "use": {
                                 "items": {
                                   "maxLength": 40,
-                                  "pattern": "^\\P{Cc}*$",
+                                  "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                                   "type": "string"
                                 },
                                 "maxItems": 40,
@@ -6832,7 +6822,7 @@
                       "avoid": {
                         "items": {
                           "maxLength": 40,
-                          "pattern": "^\\P{Cc}*$",
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                           "type": "string"
                         },
                         "maxItems": 40,
@@ -6840,13 +6830,13 @@
                       },
                       "description": {
                         "maxLength": 1000,
-                        "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                        "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                         "type": "string"
                       },
                       "samples": {
                         "items": {
                           "maxLength": 800,
-                          "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                           "type": "string"
                         },
                         "maxItems": 5,
@@ -6855,7 +6845,7 @@
                       "use": {
                         "items": {
                           "maxLength": 40,
-                          "pattern": "^\\P{Cc}*$",
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                           "type": "string"
                         },
                         "maxItems": 40,
@@ -7036,7 +7026,7 @@
                         "avoid": {
                           "items": {
                             "maxLength": 40,
-                            "pattern": "^\\P{Cc}*$",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                             "type": "string"
                           },
                           "maxItems": 40,
@@ -7044,13 +7034,13 @@
                         },
                         "description": {
                           "maxLength": 1000,
-                          "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                          "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                           "type": "string"
                         },
                         "samples": {
                           "items": {
                             "maxLength": 800,
-                            "pattern": "^[^\\p{Cc}]*(\\n[^\\p{Cc}]*)*$",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*(\\n[^\\p{Cc}\\p{Cs}]*)*$",
                             "type": "string"
                           },
                           "maxItems": 5,
@@ -7059,7 +7049,7 @@
                         "use": {
                           "items": {
                             "maxLength": 40,
-                            "pattern": "^\\P{Cc}*$",
+                            "pattern": "^[^\\p{Cc}\\p{Cs}]*$",
                             "type": "string"
                           },
                           "maxItems": 40,

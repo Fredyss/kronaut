@@ -16,12 +16,12 @@ interface Rows {
   readonly size: number;
 }
 
-function rowsAt(page: Page, size: number, indent: number): Rows {
+function rowsAt(page: Page, size: number, width: number): Rows {
   const blocks = POINTS.flatMap((textId) => {
     const block = page.optional(textId, {
       face: page.faces.heading,
       sizes: [size],
-      width: page.safe.width - indent,
+      width,
       height: size * 2.7,
     });
     return block === null ? [] : [block];
@@ -29,36 +29,37 @@ function rowsAt(page: Page, size: number, indent: number): Rows {
   return { blocks, size };
 }
 
-function tooMuch(page: Page, indent: number, size: number): LayoutError {
-  const [textId = 'point1', text = ''] = Object.entries(page.texts)
-    .filter(([id]) => id !== 'title')
-    .reduce((longest, next) => (next[1].length > longest[1].length ? next : longest));
+// Five points of one line always have room, so a point that takes more lines is the one to shorten.
+function tooMuch(page: Page, { blocks, size }: Rows, width: number): LayoutError {
+  const ids = POINTS.filter((id) => page.texts[id] !== undefined);
+  const lines = blocks.map((block) => block.lines.length);
+  const index = lines.indexOf(Math.max(...lines));
+  const [textId = 'point1', block] = [ids[index], blocks[index]];
   const fits = charactersThatFit({
-    text,
+    text: page.texts[textId] ?? '',
     face: page.faces.heading,
     sizes: [size],
-    width: page.safe.width - indent,
-    height: size * 1.4,
+    width,
+    height: (block?.height ?? 0) - size / 2,
   });
   return new LayoutError({ kind: 'text_too_long', textId, fits });
 }
 
-function fitRows(page: Page, room: number, indent: number): Rows {
+function fitRows(page: Page, room: number, width: number): Rows {
   const pad = 2 * page.px(ROW_PADDING);
-  const sizes = page.steps(74, 67, 60, 54, 48, 43, 38);
   let last: LayoutError | null = null;
-  for (const size of sizes) {
+  for (const size of page.steps(74, 67, 60, 54, 48, 43, 38)) {
     try {
-      const rows = rowsAt(page, size, indent);
+      const rows = rowsAt(page, size, width);
       const height = rows.blocks.reduce((sum, block) => sum + rowHeight(block) + pad, 0);
       if (height <= room) return rows;
-      last = null;
+      last = tooMuch(page, rows, width);
     } catch (error) {
       if (!(error instanceof LayoutError)) throw error;
       last = error;
     }
   }
-  throw last ?? tooMuch(page, indent, sizes.at(-1) ?? 0);
+  throw last;
 }
 
 function draw(page: Page): void {
@@ -72,14 +73,17 @@ function draw(page: Page): void {
   });
   page.text(title, { x: safe.x, y: safe.y, fill: paint.ink });
   const top = safe.y + title.height + page.px(48);
-  const room = safe.y + safe.height - logo.height - page.px(36) - top;
+  // A wide page is short, so there the logo stands beside the points.
+  const width = page.wide ? safe.width - logo.width - page.px(72) : safe.width;
+  const under = page.wide ? 0 : logo.height + page.px(36);
+  const room = safe.y + safe.height - under - top;
   const indent = page.px(72);
-  const { blocks, size } = fitRows(page, room, indent);
+  const { blocks, size } = fitRows(page, room, width - indent);
   const used = blocks.reduce((sum, block) => sum + rowHeight(block), 0);
   const spare = Math.min((room - used) / blocks.length, page.px(110));
   let y = top;
   for (const [index, block] of blocks.entries()) {
-    page.rect({ x: safe.x, y, width: safe.width, height: page.px(2) }, paint.ink);
+    page.rect({ x: safe.x, y, width, height: page.px(2) }, paint.ink);
     const line = y + spare / 2 + page.px(6);
     const capTop = line - (block.top - block.face.capHeight * size);
     const digit = setBlock(faces.strong, page.px(32), [String(index + 1)]);

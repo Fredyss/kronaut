@@ -12,6 +12,7 @@ import {
   db,
   doc,
   errorOf,
+  insertGrant,
   internal,
   owner,
   ownerAuth,
@@ -69,6 +70,31 @@ function withImage() {
     items: [{ doc: doc('Ahoj'), media: [{ mediaId: readyMedia }] }],
     destinations: [{ accountId: accountA, publishType: 'post' }],
   };
+}
+
+async function newKey() {
+  const auth = await insertGrant({ scopes: ['posts:read', 'posts:draft', 'media:read'] });
+  const { id } = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('access_grants')
+      .select('id')
+      .orderBy('created_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(1)
+      .executeTakeFirstOrThrow(),
+  );
+  return { auth, id };
+}
+
+async function otherKeyWrote(postId: string): Promise<boolean> {
+  const row = await owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('posts')
+      .select('other_key_edited')
+      .where('id', '=', internal(postId))
+      .executeTakeFirstOrThrow(),
+  );
+  return row.other_key_edited;
 }
 
 async function dirty(postId: string): Promise<boolean> {
@@ -135,5 +161,26 @@ describe('a post with a brand image', () => {
     await brandImageBy({ kind: 'user', id: ownerId });
     const post = await create(ownerAuth, withImage());
     expect(await dirty(post.id)).toBe(false);
+  });
+
+  it("counts another key's words as that key's edit, and its own words as its own", async () => {
+    const [writer, other] = [await newKey(), await newKey()];
+    await brandImageBy({ kind: 'grant', id: writer.id });
+    expect(await otherKeyWrote((await create(writer.auth, withImage())).id)).toBe(false);
+    expect(await otherKeyWrote((await create(other.auth, withImage())).id)).toBe(true);
+  });
+
+  it("counts another key's words too when a person adds the image", async () => {
+    const [writer, other] = [await newKey(), await newKey()];
+    await brandImageBy({ kind: 'grant', id: writer.id });
+    for (const [key, wrote] of [
+      [writer, false],
+      [other, true],
+    ] as const) {
+      const post = await create(key.auth, { ...withImage(), items: [{ doc: doc('Ahoj') }] });
+      const change = { expectedVersion: post.version, items: withImage().items };
+      expect((await call('PATCH', `posts/${post.id}`, ownerAuth, change)).status).toBe(200);
+      expect(await otherKeyWrote(post.id)).toBe(wrote);
+    }
   });
 });

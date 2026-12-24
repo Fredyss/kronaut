@@ -70,9 +70,11 @@ CREATE TABLE brand_images (
   texts jsonb NOT NULL CHECK (octet_length(texts::text) <= 16384),
   photo_id uuid,
   agent_words boolean NOT NULL DEFAULT false,
+  words_grant_id uuid,
   created_by_user_id uuid, created_by_grant_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (workspace_id, media_asset_id),
+  CONSTRAINT ck_brand_images_words CHECK (agent_words OR words_grant_id IS NULL),
   FOREIGN KEY (workspace_id, media_asset_id) REFERENCES media_assets ON DELETE CASCADE,
   FOREIGN KEY (workspace_id, brand_id) REFERENCES brands,
   FOREIGN KEY (workspace_id, photo_id) REFERENCES media_assets ON DELETE SET NULL (photo_id)
@@ -86,25 +88,33 @@ CREATE POLICY tenant_isolation ON brand_images USING (workspace_id = app_workspa
   WITH CHECK (workspace_id = app_workspace_id());
 
 -- What an image shows never changes. The same image made again can only add the mark or a photo that was lost.
-GRANT SELECT, INSERT, UPDATE (agent_words, photo_id) ON brand_images TO kronaut_app;
+GRANT SELECT, INSERT, UPDATE (agent_words, words_grant_id, photo_id) ON brand_images TO kronaut_app;
 
 CREATE FUNCTION trg_agent_words_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  RAISE EXCEPTION 'agent_words is never cleared' USING ERRCODE = 'KR005';
+  RAISE EXCEPTION 'the words of an agent stay with the agent that wrote them' USING ERRCODE = 'KR005';
 END $$;
 
-CREATE TRIGGER trg_agent_words_guard BEFORE UPDATE OF agent_words ON brand_images
-  FOR EACH ROW WHEN (OLD.agent_words AND NOT NEW.agent_words)
+CREATE TRIGGER trg_agent_words_guard BEFORE UPDATE OF agent_words, words_grant_id ON brand_images
+  FOR EACH ROW WHEN (OLD.agent_words
+    AND (NOT NEW.agent_words OR NEW.words_grant_id IS DISTINCT FROM OLD.words_grant_id))
   EXECUTE FUNCTION trg_agent_words_guard();
 
 -- The actor decides, so a grant can't write an image down as a person's words. A photo can be a brand image itself.
+-- An agent's words without a grant are the words of several agents.
 CREATE FUNCTION trg_brand_image_provenance() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE photo record; writers uuid[]; several boolean;
 BEGIN
   NEW.created_by_user_id := app_actor_id('user');
   NEW.created_by_grant_id := app_actor_id('grant');
-  NEW.agent_words := NEW.agent_words OR NEW.created_by_grant_id IS NOT NULL OR EXISTS (
-    SELECT 1 FROM public.brand_images
-     WHERE workspace_id = NEW.workspace_id AND media_asset_id = NEW.photo_id AND agent_words);
+  SELECT words_grant_id AS writer INTO photo FROM public.brand_images
+   WHERE workspace_id = NEW.workspace_id AND media_asset_id = NEW.photo_id AND agent_words;
+  several := (NEW.agent_words AND NEW.words_grant_id IS NULL) OR (FOUND AND photo.writer IS NULL);
+  writers := ARRAY(SELECT DISTINCT w FROM unnest(ARRAY[
+    CASE WHEN NEW.agent_words THEN NEW.words_grant_id END, NEW.created_by_grant_id, photo.writer]) w
+    WHERE w IS NOT NULL);
+  NEW.agent_words := several OR cardinality(writers) > 0;
+  NEW.words_grant_id := CASE WHEN NOT several AND cardinality(writers) = 1 THEN writers[1] END;
   RETURN NEW;
 END $$;
 

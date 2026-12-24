@@ -19,20 +19,20 @@ export interface SaveInput {
   readonly basedOn: string | undefined;
 }
 
-async function agentWordsOf(trx: TenantDb, workspaceId: string, basedOn: string | undefined) {
-  if (basedOn === undefined) return false;
+async function wordsOf(trx: TenantDb, workspaceId: string, basedOn: string | undefined) {
+  if (basedOn === undefined) return { agent_words: false, words_grant_id: null };
   const id = decodePublicId('media', basedOn);
   const row =
     id === null
       ? undefined
       : await trx
           .selectFrom('brand_images')
-          .select('agent_words')
+          .select(['agent_words', 'words_grant_id'])
           .where('workspace_id', '=', workspaceId)
           .where('media_asset_id', '=', id)
           .executeTakeFirst();
   if (row === undefined) throw refused({ path: 'body.basedOn', code: 'image_unknown' });
-  return row.agent_words;
+  return row;
 }
 
 // Locked, so a label set on the photo meanwhile waits and then reaches the new image through its note.
@@ -64,7 +64,7 @@ export async function saveImage(
 ): Promise<MediaAssetDto> {
   const { brand, request, photoId, styleVersion } = gathered;
   const { layout, format } = request;
-  const agentWords = await agentWordsOf(trx, workspaceId, basedOn);
+  const words = await wordsOf(trx, workspaceId, basedOn);
   const label = await labelOf(trx, workspaceId, photoId);
   const prepared = drawnImage(image.bytes, `${brand.slug}-${layout}-${format}.jpg`);
   const recorder = await recorderOf(trx, workspaceId, ctx);
@@ -83,11 +83,14 @@ export async function saveImage(
       background: image.background,
       texts: JSON.stringify(image.texts),
       photo_id: photoId,
-      agent_words: agentWords,
+      ...words,
     })
     .onConflict((oc) =>
       oc.columns(['workspace_id', 'media_asset_id']).doUpdateSet({
         agent_words: sql<boolean>`brand_images.agent_words or excluded.agent_words`,
+        words_grant_id: sql<
+          string | null
+        >`case when brand_images.agent_words then brand_images.words_grant_id else excluded.words_grant_id end`,
         photo_id: sql<string | null>`coalesce(brand_images.photo_id, excluded.photo_id)`,
       }),
     )
