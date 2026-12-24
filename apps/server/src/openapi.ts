@@ -44,6 +44,7 @@ export function renderOpenApi(): string {
     staging: createStaging('/nonexistent'),
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
     providers: createProviderRegistry([], []),
+    assistant: null,
     broker: { call: inert },
   });
   const document = routeRegistry(routes).openapi({ title: 'Kronaut API', version: '0' });

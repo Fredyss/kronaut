@@ -3,11 +3,13 @@ import * as cs from '@kronaut/i18n/settings/messages/cs';
 import * as en from '@kronaut/i18n/settings/messages/en';
 import * as sk from '@kronaut/i18n/settings/messages/sk';
 import { createApiClient } from '@kronaut/sdk';
+import { toast } from '@kronaut/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientContext } from '../../base/api/client.ts';
 import { LocaleContext } from '../../base/locale/context.ts';
+import { COMPANY_RETENTION } from './kinds.ts';
 import type { AssistantStatus } from './queries.ts';
 import { AssistantSettingsPage } from './settings-page.tsx';
 import { SHOWN_LIST } from './shown-list.ts';
@@ -29,7 +31,11 @@ const OFF: AssistantStatus = {
 };
 const ON: AssistantStatus = { ...OFF, on: true, enabledAt: '2026-12-23T10:00:00.000Z' };
 
-function open(status: AssistantStatus, role = 'owner') {
+const withdrawn = (from: AssistantStatus) => ({ ...from, on: false, enabledAt: null });
+
+type Answer = (next: AssistantStatus) => Response | Promise<Response>;
+
+function open(status: AssistantStatus, role = 'owner', answer: Answer = Response.json) {
   const bodies: unknown[] = [];
   let current = status;
   const fetch = async (raw: Request | URL | string) => {
@@ -43,7 +49,8 @@ function open(status: AssistantStatus, role = 'owner') {
     if (request.method === 'PUT') {
       const body = (await request.json()) as { on: boolean };
       bodies.push(body);
-      current = body.on ? ON : OFF;
+      current = body.on ? { ...current, on: true, enabledAt: ON.enabledAt } : withdrawn(current);
+      return await answer(current);
     }
     return Response.json(current);
   };
@@ -76,11 +83,16 @@ describe('the assistant settings page', () => {
       en.settings_assistant_kind_posts({}),
       en.settings_assistant_kind_images({}),
       en.settings_assistant_know_names({}),
+      en.settings_assistant_know_retention({}),
       en.settings_assistant_know_cost({}),
       en.settings_assistant_know_approval({}),
     ]) {
       expect(items.some((item) => item?.startsWith(text))).toBe(true);
     }
+    const retention = screen.getByRole('link', {
+      name: en.settings_assistant_know_retention_link({}),
+    });
+    expect(retention.getAttribute('href')).toBe(COMPANY_RETENTION);
     expect(turnOn()).not.toBeNull();
   });
 
@@ -126,6 +138,43 @@ describe('the assistant settings page', () => {
     );
     expect(turnOn()).toBeNull();
     expect(turnOff()).not.toBeNull();
+  });
+
+  it('moves the focus to the status when taking an opt-in back leaves no switch', async () => {
+    open({ ...ON, configured: false, on: false });
+    const button = await screen.findByRole('button', { name: en.settings_assistant_turn_off({}) });
+    button.focus();
+    fireEvent.click(button);
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('status')));
+    expect(turnOff()).toBeNull();
+  });
+
+  it('sends one request for a second press while it saves', async () => {
+    const held = Promise.withResolvers<void>();
+    const bodies = open(OFF, 'owner', async (next) => {
+      await held.promise;
+      return Response.json(next);
+    });
+    const button = await screen.findByRole('button', { name: en.settings_assistant_turn_on({}) });
+    fireEvent.click(button);
+    await vi.waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(button);
+    held.resolve();
+    await screen.findByRole('button', { name: en.settings_assistant_turn_off({}) });
+    expect(bodies).toHaveLength(1);
+  });
+
+  it('says that the page is out of date when the server refuses its list', async () => {
+    open(OFF, 'owner', () =>
+      Response.json(
+        { type: 'about:blank', title: 'Conflict', status: 409, code: 'conflict' },
+        { status: 409, headers: { 'content-type': 'application/problem+json' } },
+      ),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: en.settings_assistant_turn_on({}) }));
+    await vi.waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(en.settings_assistant_outdated({}), 'destructive'),
+    );
   });
 
   it('shows an editor the list and no switch', async () => {

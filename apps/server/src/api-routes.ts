@@ -89,7 +89,7 @@ export interface ApiRouteDeps {
   readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
   readonly mailer?: Mailer | null | undefined;
-  readonly assistant?: AssistantSetup | null | undefined;
+  readonly assistant: AssistantSetup | null;
   readonly broker: BrokerClient;
 }
 
@@ -111,7 +111,7 @@ function reviewRoutes({ http, providers, signer, mailer }: ReviewRouteDeps) {
 type AssistantRouteDeps = Pick<ApiRouteDeps, 'http' | 'store' | 'providers' | 'assistant'>;
 
 function assistantDeps({ http, store, providers, assistant }: AssistantRouteDeps): AskDeps | null {
-  if (assistant === null || assistant === undefined) return null;
+  if (assistant === null) return null;
   const { db, clock, logger } = http;
   const { model, monthlyCapUsd } = assistant;
   return {
@@ -186,7 +186,7 @@ export function apiRoutes({
   shortenerHttp,
   metadataHttp,
   mailer = null,
-  assistant = null,
+  assistant,
   broker,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;

@@ -63,7 +63,7 @@ export interface TestInstanceOptions {
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
   readonly mailer?: Mailer | null;
-  readonly assistant?: AssistantSetup;
+  readonly assistant?: AssistantSetup | null;
   readonly broker?: BrokerClient;
 }
 
@@ -97,7 +97,7 @@ export function createTestInstance({
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
   mailer = null,
-  assistant,
+  assistant = null,
   broker = createBrokerClient(
     inProcess(createDispatch({ ping: async () => ({ version: 'test' }) }, logger)),
   ),

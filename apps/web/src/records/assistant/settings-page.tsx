@@ -1,5 +1,6 @@
 import { Button, SettingsCard, SettingsPage } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
+import { type RefObject, useEffect, useRef } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
 import { useFormat } from '../../base/locale/format.ts';
@@ -13,7 +14,14 @@ interface StatusProps {
   readonly status: AssistantStatus;
 }
 
-function StatusLine({ status, mayConfirm }: StatusProps & { readonly mayConfirm: boolean }) {
+type Line = RefObject<HTMLParagraphElement | null>;
+
+interface StatusLineProps extends StatusProps {
+  readonly mayConfirm: boolean;
+  readonly line: Line;
+}
+
+function StatusLine({ status, mayConfirm, line }: StatusLineProps) {
   const format = useFormat(null);
   const when = status.enabledAt === null ? '' : format(status.enabledAt);
   const text = () => {
@@ -24,7 +32,7 @@ function StatusLine({ status, mayConfirm }: StatusProps & { readonly mayConfirm:
       : settingsText.settings_assistant_off();
   };
   return (
-    <p role="status" className="text-sm">
+    <p ref={line} role="status" tabIndex={-1} className="text-sm outline-none">
       {text()}
     </p>
   );
@@ -87,24 +95,42 @@ function GoodToKnow() {
   );
 }
 
-function SwitchButton({ workspaceId, status }: StatusProps & { readonly workspaceId: string }) {
+// An opt-in that no longer counts can still be taken back, but confirming it again comes first.
+function offeredSwitch(status: AssistantStatus): 'on' | 'off' | null {
+  if (status.configured && !status.on && describesList(status)) return 'on';
+  return status.enabledAt === null ? null : 'off';
+}
+
+interface SwitchProps extends StatusProps {
+  readonly workspaceId: string;
+  readonly line: Line;
+}
+
+function SwitchButton({ workspaceId, status, line }: SwitchProps) {
   const change = useSwitchAssistant(workspaceId);
-  const mayTurnOn = status.configured && !status.on && describesList(status);
-  // An opt-in that no longer counts can still be taken back, but confirming it again comes first.
-  const mayTurnOff = !mayTurnOn && status.enabledAt !== null;
-  if (!mayTurnOn && !mayTurnOff) return null;
+  const offered = offeredSwitch(status);
+  const pressed = useRef(false);
+  useEffect(() => {
+    const lostFocus = document.activeElement === document.body;
+    if (offered === null && pressed.current && lostFocus) line.current?.focus();
+    pressed.current = false;
+  }, [offered, line]);
+  if (offered === null) return null;
+  const press = () => {
+    if (change.isPending) return;
+    pressed.current = true;
+    change.mutate(offered === 'on');
+  };
   // Not disabled while it saves: that would drop the keyboard's focus.
   return (
     <div>
       <Button
         type="button"
-        variant={mayTurnOn ? 'default' : 'outline'}
+        variant={offered === 'on' ? 'default' : 'outline'}
         aria-disabled={change.isPending}
-        onClick={() => {
-          if (!change.isPending) change.mutate(mayTurnOn);
-        }}
+        onClick={press}
       >
-        {mayTurnOn
+        {offered === 'on'
           ? settingsText.settings_assistant_turn_on()
           : settingsText.settings_assistant_turn_off()}
       </Button>
@@ -115,6 +141,7 @@ function SwitchButton({ workspaceId, status }: StatusProps & { readonly workspac
 function AssistantSettings({ workspaceId, role }: { workspaceId: string; role: string }) {
   const client = useApiClient();
   const status = useQuery(assistantQuery(client, workspaceId));
+  const line = useRef<HTMLParagraphElement>(null);
   if (status.data === undefined) {
     return status.isError ? (
       <p role="alert" className="text-destructive text-sm">
@@ -126,7 +153,7 @@ function AssistantSettings({ workspaceId, role }: { workspaceId: string; role: s
   }
   return (
     <>
-      <StatusLine status={status.data} mayConfirm={isManager(role)} />
+      <StatusLine status={status.data} mayConfirm={isManager(role)} line={line} />
       {describesList(status.data) ? (
         <>
           <SentList status={status.data} />
@@ -136,7 +163,7 @@ function AssistantSettings({ workspaceId, role }: { workspaceId: string; role: s
         <Outdated />
       )}
       {isManager(role) ? (
-        <SwitchButton workspaceId={workspaceId} status={status.data} />
+        <SwitchButton workspaceId={workspaceId} status={status.data} line={line} />
       ) : (
         <p className="text-muted-foreground text-sm">{settingsText.settings_read_only()}</p>
       )}
