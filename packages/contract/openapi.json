@@ -947,6 +947,7 @@
     },
     "/v1/auth/password": {
       "post": {
+        "description": "Signs every session of the person out. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.",
         "operationId": "auth.password_reset",
         "requestBody": {
           "content": {

@@ -46,6 +46,8 @@ const passwordResetRoute = defineRoute({
   response: z.undefined(),
   status: 204,
   summary: 'Set a new password with a one-time link',
+  description:
+    'Signs every session of the person out. 422 at `password` when the new password breaks the policy, with `unchanged` when it is the current one.',
   tags: ['auth'],
 });
 
