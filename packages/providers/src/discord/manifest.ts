@@ -26,6 +26,7 @@ export const discordManifest: ProviderManifest<DiscordMessageSettings> = {
   },
   postTypes: [DISCORD_MESSAGE],
   settings: discordMessageSettings,
+  presetSettings: ['silent', 'pingEveryone'],
   cost: { model: 'free' },
   verify: { mode: 'none', windowMs: 0 },
   rateLimits: [],

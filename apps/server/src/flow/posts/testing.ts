@@ -4,6 +4,8 @@ import { createKeyring, type Keyring } from '@kronaut/credentials';
 import { type Actor, createDatabase, type Database, type TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
 import type { Mailer, MailMessage } from '@kronaut/egress/smtp';
+import { manifests } from '@kronaut/providers/manifests';
+import { runtimes } from '@kronaut/providers/runtime';
 import type { Hono } from 'hono';
 import { sql } from 'kysely';
 import { type Logger, pino } from 'pino';
@@ -67,6 +69,7 @@ const GRANT_TOKEN = `kro_${'a'.repeat(16)}_${'b'.repeat(32)}`;
 export const TZ = 'Europe/Bratislava';
 export const MANUAL_PROVIDER = 'fake_manual';
 export const NO_REPEAT_PROVIDER = 'fake_no_repeat';
+const PRESET_PROVIDERS: ReadonlySet<string> = new Set(['pinterest', 'youtube']);
 
 export let keyring: Keyring;
 export let fake: FakeProvider;
@@ -199,11 +202,13 @@ export async function startPosts(
       fake.manifest,
       { ...fakeManifest, id: MANUAL_PROVIDER, manualOnly: true },
       { ...fakeManifest, id: NO_REPEAT_PROVIDER, noRepeats: true, warnDuplicateText: true },
+      ...manifests.filter(({ id }) => PRESET_PROVIDERS.has(id)),
     ],
     [
       fake.runtime,
       { ...fake.runtime, id: MANUAL_PROVIDER },
       { ...fake.runtime, id: NO_REPEAT_PROVIDER },
+      ...runtimes.filter(({ id }) => PRESET_PROVIDERS.has(id)),
     ],
     () => ({}) as HttpClient,
   );

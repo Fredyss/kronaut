@@ -41,6 +41,8 @@ Use these terms in every catalog so the UI speaks one language. English is the s
 | archive / restore (a brand) | archivovať / obnoviť | archivovat / obnovit | An archived brand stays in history but can't take channels. |
 | workspace export | export pracovného priestoru | export pracovního prostoru | A copy of one workspace for its owner. Never "záloha"; that is a backup of the whole server. |
 | group | skupina (2–4 skupiny, 5+ skupín) | skupina (2–4 skupiny, 5+ skupin) | A saved set of channels the composer adds at once. It never grants access; not a brand. |
+| preset | prednastavenie (2–4 prednastavenia, 5+ prednastavení) | přednastavení | A group's starter text and channel settings for new posts. Not "predvoľba", which is a user preference, nor "šablóna", which is a template. |
+| starter text | úvodný text | úvodní text | The saved text a new post for a group starts with. |
 
 ## Style
 

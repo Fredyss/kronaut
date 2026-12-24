@@ -116,9 +116,12 @@ const CHANNELS: readonly ExportedTable[] = [
   ),
   exported(
     'account_groups',
-    'workspace_id id name description created_by archived_at created_at updated_at',
+    'workspace_id id name description saved_text_id created_by archived_at created_at updated_at',
   ),
-  exported('account_group_members', 'workspace_id group_id social_account_id added_by added_at'),
+  exported(
+    'account_group_members',
+    'workspace_id group_id social_account_id settings added_by added_at',
+  ),
   exported('queue_slots', 'workspace_id social_account_id weekday local_time timezone created_at'),
   exported(
     'rss_feeds',
