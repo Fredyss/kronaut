@@ -69,7 +69,18 @@ describe('kronaut restore-complete', () => {
     expect(await anySession()).toBe(0);
   });
 
+  it('asks to migrate when the schema ends sessions but no review links', async () => {
+    await rows(sql`drop function restore_end_review_links()`);
+    await rows(sql`drop function second_factor_missing(text), second_factor_clear(uuid)`);
+    await rows(sql.raw(await migrationSql('second_factor_recovery')));
+    await expect(restoreComplete({ db: operator, logger })).rejects.toThrow('kronaut migrate');
+
+    await rows(sql.raw(await migrationSql('restore_ends_review_links')));
+    await restoreComplete({ db: operator, logger });
+  });
+
   it('pauses an older schema, asks to migrate, and works after that', async () => {
+    await rows(sql`drop function restore_end_review_links()`);
     await rows(sql`drop function second_factor_missing(text), second_factor_clear(uuid)`);
     await rows(sql.raw(await olderMarkRestored()));
     await rows(sql`update instance_state set publishing_paused = false, paused_reason = null`);
@@ -83,6 +94,7 @@ describe('kronaut restore-complete', () => {
     expect(await anySession()).toBe(1);
 
     await rows(sql.raw(await migrationSql('second_factor_recovery')));
+    await rows(sql.raw(await migrationSql('restore_ends_review_links')));
     await restoreComplete({ db: operator, logger });
     expect(await anySession()).toBe(0);
   });

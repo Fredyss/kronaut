@@ -76,7 +76,8 @@ const ALL = [
   '0065_brand_styles',
   '0066_agent_words_in_images',
   '0067_credential_broker_role',
-  '0068_part_delays',
+  '0068_restore_ends_review_links',
+  '0069_part_delays',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -168,7 +169,7 @@ describe('migrate', () => {
     expect(rows.map((row) => row.version)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
       27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68,
+      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
     ]);
     expect(rows[0]).toMatchObject({ version: 1, name: 'v1' });
     expect(rows[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -195,6 +196,17 @@ describe('migrate', () => {
     ]);
     expect(results.flatMap((result) => result.applied)).toEqual(ALL.slice(1));
     await expectNotificationEmailSchema(url);
+  });
+
+  it('runs as an owner that is not a superuser', async () => {
+    await migrate({ connectionString: await freshDatabase('role_maker') });
+    const url = new URL(await freshDatabase('plain_owner'));
+    await query(url.href, "create role plain_owner login createrole password 'plain'");
+    await query(url.href, 'grant kronaut_app, kronaut_operator to plain_owner with admin option');
+    await query(url.href, 'alter database plain_owner owner to plain_owner');
+    url.username = 'plain_owner';
+    url.password = 'plain';
+    expect((await migrate({ connectionString: url.href })).applied).toEqual(ALL);
   });
 
   it('refuses to run when a recorded checksum no longer matches', async () => {

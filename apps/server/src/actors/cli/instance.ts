@@ -8,11 +8,11 @@ export interface InstanceCommandDeps {
   readonly logger: Logger;
 }
 
-// A database restored to before second_factor_clear existed marks the restore without ending the sessions.
-async function endsSessions(db: Database): Promise<boolean> {
+// A database restored to before restore_end_review_links existed marks the restore without ending every access.
+async function endsAccess(db: Database): Promise<boolean> {
   return await db.withActor({ kind: 'cli' }, async (trx) => {
     const result = await sql<{ found: boolean }>`
-      select to_regprocedure('public.second_factor_clear(uuid)') is not null as found
+      select to_regprocedure('public.restore_end_review_links()') is not null as found
     `.execute(trx);
     return result.rows[0]?.found === true;
   });
@@ -28,7 +28,7 @@ export async function restoreComplete(deps: InstanceCommandDeps): Promise<number
     return row.epoch;
   });
   deps.logger.info({ epoch }, 'restore marked complete; publishing paused');
-  if (!(await endsSessions(deps.db))) {
+  if (!(await endsAccess(deps.db))) {
     throw new CommandError((m) => m.restore_needs_migrate({}));
   }
   return epoch;
