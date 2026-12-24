@@ -1,9 +1,15 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { brandStylesKey } from './styles.ts';
 import { held, LOGO, mountStyle, pickLogo, refusal, STYLE, save, text } from './testing.tsx';
+
+vi.mock('../../../base/api/retry.ts', async (original) => {
+  const retry = await original<typeof import('../../../base/api/retry.ts')>();
+  const sleep: typeof retry.sleep = (_ms, signal) => retry.sleep(20, signal);
+  return { ...retry, sleep };
+});
 
 const LOGOS = 'POST /brands/brand_a/logos';
 const SAVE = 'PUT /brands/brand_a/style';
@@ -84,6 +90,37 @@ describe('the brand style page while something is under way', () => {
     await changeAndSave('#112233');
     await waitFor(() => expect(bodies(SAVE)).toHaveLength(1));
     expect(bodies(SAVE)[0]).toMatchObject({ expectedVersion: 8, headingFont: 'geist' });
+  });
+
+  it('sends a logo again by itself while the server is busy', async () => {
+    let busy = 2;
+    const { bodies } = mountStyle({
+      answers: {
+        [LOGOS]: () =>
+          busy-- > 0
+            ? refusal(503, 'unavailable')
+            : Response.json({ ...LOGO, id: 'brand_logo_b' }, { status: 201 }),
+      },
+    });
+    await save();
+    await pickLogo(FILE);
+    await waitFor(async () => expect(await save()).toHaveProperty('disabled', false));
+    expect(bodies(LOGOS)).toHaveLength(3);
+  });
+
+  it('stops sending a logo again once the page is left', async () => {
+    const upload = held();
+    const { bodies } = mountStyle({ answers: { [LOGOS]: upload.answer } });
+    await save();
+    await pickLogo(FILE);
+    await waitFor(() => expect(bodies(LOGOS)).toHaveLength(1));
+    leave();
+    const dialog = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save style' })).toBeNull());
+    upload.give(refusal(503, 'unavailable'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(bodies(LOGOS)).toHaveLength(1);
   });
 
   it('goes on from its own save when only the answer was lost', async () => {
