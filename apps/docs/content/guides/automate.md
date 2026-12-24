@@ -32,3 +32,5 @@ A Pinterest channel can only be in a feed that saves drafts. TikTok and YouTube 
 ## Shorten links
 
 Under **Settings → Short links**, connect your account at Dub or Kutt. Then turn on **Shorten links** on the **Channels** page for each channel that should use it. Kronaut makes one short link per channel and adds UTM tags, so you can tell the clicks apart. If the service can't be reached, the post goes out with the original link.
+
+Once the post is out, its page shows the clicks on each short link and when they were counted. The number comes from Dub or Kutt, so it can include bots. Clients don't see it.
