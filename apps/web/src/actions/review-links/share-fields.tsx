@@ -2,6 +2,7 @@ import { Label, Select, TextField } from '@kronaut/ui';
 import { useId } from 'react';
 import { m } from '../../base/locale/i18n.ts';
 import { m as calendarText } from '../../i18n/calendar.ts';
+import type { ReviewerApprovals } from '../../records/approval-policy/queries.ts';
 import {
   type LinkLanguage,
   NAME_MAX,
@@ -32,16 +33,22 @@ export function problemText(problem: ShareProblem): string {
 interface CheckProps {
   readonly label: string;
   readonly hint?: string | undefined;
+  readonly notice?: string | undefined;
   readonly error?: string | undefined;
   readonly checked: boolean;
   onChange(checked: boolean): void;
 }
 
-function Check({ label, hint, error, checked, onChange }: CheckProps) {
+function Check({ label, hint, notice, error, checked, onChange }: CheckProps) {
   const id = useId();
   const hintId = useId();
+  const noticeId = useId();
   const errorId = useId();
-  const describedBy = [hint === undefined ? null : hintId, error === undefined ? null : errorId]
+  const describedBy = [
+    hint === undefined ? null : hintId,
+    notice === undefined ? null : noticeId,
+    error === undefined ? null : errorId,
+  ]
     .filter((part) => part !== null)
     .join(' ');
   return (
@@ -65,6 +72,11 @@ function Check({ label, hint, error, checked, onChange }: CheckProps) {
           {hint}
         </p>
       )}
+      {notice === undefined ? null : (
+        <p id={noticeId} className="ps-7 text-sm">
+          {notice}
+        </p>
+      )}
       {error === undefined ? null : (
         <p id={errorId} className="ps-7 text-destructive text-sm">
           {error}
@@ -74,14 +86,21 @@ function Check({ label, hint, error, checked, onChange }: CheckProps) {
   );
 }
 
+const DECIDE_NOTICES: Readonly<Record<ReviewerApprovals, (() => string) | null>> = {
+  everywhere: null,
+  somewhere: () => calendarText.calendar_share_decide_some(),
+  nowhere: () => calendarText.calendar_share_decide_off(),
+};
+
 interface ShareFieldsProps {
+  readonly approvals: ReviewerApprovals | undefined;
   readonly draft: ShareDraft;
   readonly errors: FieldErrors;
   readonly bounds: { readonly min: string; readonly max: string };
   onChange(change: Partial<ShareDraft>): void;
 }
 
-export function ShareFields({ draft, errors, bounds, onChange }: ShareFieldsProps) {
+export function ShareFields({ approvals, draft, errors, bounds, onChange }: ShareFieldsProps) {
   const languageId = useId();
   return (
     <>
@@ -109,6 +128,7 @@ export function ShareFields({ draft, errors, bounds, onChange }: ShareFieldsProp
       <Check
         label={calendarText.calendar_share_decide()}
         hint={calendarText.calendar_share_decide_hint()}
+        notice={approvals === undefined ? undefined : DECIDE_NOTICES[approvals]?.()}
         error={errors.decide}
         checked={draft.canDecide}
         onChange={(canDecide) => onChange({ canDecide })}

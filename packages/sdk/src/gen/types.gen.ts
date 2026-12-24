@@ -787,16 +787,32 @@ export type ReviewPostsResponses = {
         items: Array<{
             approval: {
                 /**
+                 * The link's creator, or a key they sponsor, opened this request and the policy doesn't let them approve it, so an approval here never counts (ADR-0090).
+                 */
+                creatorRequested: boolean;
+                /**
                  * The link's creator already approved, in the app or through another of their links, so an approval here adds no vote (ADR-0090).
                  */
                 creatorVoted: boolean;
                 destinationIds: Array<string>;
                 /**
+                 * The approval also covers network settings, such as a title or a switch turned on, which a reviewer never sees (ADR-0090). True as well when the frozen content could not be read.
+                 */
+                hasUnseenSettings: boolean;
+                /**
                  * A destination of the request needs a person to consent in the app, so a reviewer cannot approve it.
                  */
                 needsConsent: boolean;
                 note: string | null;
+                /**
+                 * Whether the approval policy lets a reviewer decide this request: it has to allow it now and have allowed it when the request was opened (ADR-0090).
+                 */
+                policyAllows: boolean;
                 requestId: string;
+                /**
+                 * How many minutes the post may move from its scheduled time without a new approval; null when the request binds no time, and then the post's scheduleLocal is null too.
+                 */
+                toleranceMin: number | null;
                 /**
                  * What to look at in the frozen content before deciding. A warning never blocks an approval.
                  */
@@ -868,6 +884,9 @@ export type ReviewPostsResponses = {
                 state: 'draft' | 'scheduled' | 'publishing' | 'retry_wait' | 'verifying' | 'published' | 'unconfirmed' | 'failed' | 'blocked' | 'awaiting_manual' | 'canceled';
             }>;
             id: string;
+            /**
+             * While an approval request is open, the time that request binds; null when it binds none.
+             */
             scheduleLocal: string | null;
             scheduleTz: string | null;
         }>;
@@ -1285,6 +1304,10 @@ export type ApprovalsPolicyResponses = {
      */
     200: {
         brands: Array<{
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             brandId: string | null;
             mode: 'none' | 'required';
@@ -1294,12 +1317,20 @@ export type ApprovalsPolicyResponses = {
             version: number;
         }>;
         effective: {
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             mode: 'none' | 'required';
             requiredApprovals: number;
             rescheduleToleranceMin: number;
         };
         workspace: {
+            /**
+             * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+             */
+            allowReviewerLinks: boolean;
             allowSelfApproval: boolean;
             brandId: string | null;
             mode: 'none' | 'required';
@@ -1315,6 +1346,10 @@ export type ApprovalsPolicyResponse = ApprovalsPolicyResponses[keyof ApprovalsPo
 
 export type ApprovalsPolicyUpdateData = {
     body: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         expectedVersion?: number;
         mode: 'none' | 'required';
@@ -1345,6 +1380,10 @@ export type ApprovalsPolicyUpdateResponses = {
      * OK
      */
     200: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         brandId: string | null;
         mode: 'none' | 'required';
@@ -1390,6 +1429,10 @@ export type ApprovalsBrandPolicyDeleteResponse = ApprovalsBrandPolicyDeleteRespo
 
 export type ApprovalsBrandPolicyUpdateData = {
     body: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         expectedVersion?: number;
         mode: 'none' | 'required';
@@ -1421,6 +1464,10 @@ export type ApprovalsBrandPolicyUpdateResponses = {
      * OK
      */
     200: {
+        /**
+         * Whether approvals through a review link count (ADR-0090). It holds for requests opened while it is on; turning it off stops them at once.
+         */
+        allowReviewerLinks: boolean;
         allowSelfApproval: boolean;
         brandId: string | null;
         mode: 'none' | 'required';

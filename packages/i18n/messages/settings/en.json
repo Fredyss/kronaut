@@ -5,6 +5,8 @@
   "settings_approval_required": "Posts need approval",
   "settings_required_approvals": "Approvals needed",
   "settings_allow_self": "Requesters can approve their own posts",
+  "settings_allow_reviewers": "Clients can approve through a review link",
+  "settings_allow_reviewers_hint": "Someone outside the workspace can then approve or reject posts, also ones an agent wrote. It counts as the vote of the member who made the link. Works for approval requests sent while this is on.",
   "settings_tolerance": "Allowed shift after approval (minutes)",
   "settings_saving": "Saving…",
   "settings_saved": "Approval settings saved.",

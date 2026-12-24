@@ -64,6 +64,7 @@ type ReviewerWarnings = MemberWarnings & { readonly settings: boolean };
 interface Texts {
   readonly content: string[];
   readonly settings: string[];
+  readonly hasSettings: boolean;
 }
 
 export interface RequestTexts {
@@ -125,6 +126,12 @@ function stringsIn(value: unknown): string[] {
   return Object.values(value).flatMap(stringsIn);
 }
 
+// A switch left off or an empty field changes nothing about what goes out.
+function isSet(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return Boolean(value);
+  return Object.values(value).some(isSet);
+}
+
 function textsOf({ items, destination }: ResolvedDestination): Texts {
   return {
     content: items.flatMap((item) => [
@@ -132,6 +139,7 @@ function textsOf({ items, destination }: ResolvedDestination): Texts {
       ...item.media.flatMap((media) => (media.altText === null ? [] : [media.altText])),
     ]),
     settings: stringsIn(destination.settings),
+    hasSettings: isSet(destination.settings),
   };
 }
 
