@@ -337,8 +337,8 @@ describe('RES-01 a standing approval after a restore', () => {
     expect((await confirmStanding(standing, await login('approver'))).status).toBe(403);
     await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: false });
     expect(await details(await confirmStanding(standing, auth))).toEqual({
-      status: 403,
-      codes: ['self_approval'],
+      status: 409,
+      codes: ['granter'],
     });
     await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: true });
     await reauthenticatedHoursAgo(ownerId, 1);
@@ -346,6 +346,46 @@ describe('RES-01 a standing approval after a restore', () => {
       status: 403,
       codes: ['reauth_required'],
     });
+  });
+
+  it('is past confirming once its granter may no longer approve, whoever tries', async () => {
+    const agent = await connect();
+    const [standing] = await granted(agent);
+    const granterId = await memberId();
+    const id = decodePublicId('standingApproval', standing?.id ?? '') ?? '';
+    await owner.withActor(SYSTEM, async (trx) => {
+      await sql`set local session_replication_role = replica`.execute(trx);
+      await trx
+        .updateTable('standing_approvals')
+        .set({ granted_by_user_id: granterId })
+        .where('id', '=', id)
+        .execute();
+    });
+    const approves = (canApprove: boolean) =>
+      owner.withActor(CLI, (trx) =>
+        trx
+          .updateTable('memberships')
+          .set({ can_approve: canApprove })
+          .where('user_id', '=', granterId)
+          .execute(),
+      );
+    const auth = await restored();
+    expect((await confirmAgent(agent, auth)).status).toBe(204);
+    await approves(false);
+    expect(await details(await confirmStanding(standing, auth))).toEqual({
+      status: 409,
+      codes: ['granter'],
+    });
+    expect(await paused(auth)).toEqual({ agents: 0, standingApprovals: 1 });
+
+    await approves(true);
+    await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: false });
+    expect(await details(await confirmStanding(standing, auth))).toEqual({
+      status: 403,
+      codes: ['self_approval'],
+    });
+    await setPolicy({ mode: 'none', required_approvals: 1, allow_self_approval: true });
+    expect((await confirmStanding(standing, auth)).status).toBe(204);
   });
 
   it('covers no late post once its window has ended, and stays past confirming', async () => {

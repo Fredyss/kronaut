@@ -147,6 +147,7 @@
 /** @typedef {{ name: NonNullable<unknown> }} Integrations_Paused_Confirm_NamedInputs */
 /** @typedef {{}} Integrations_Paused_ConfirmedInputs */
 /** @typedef {{}} Integrations_Paused_EndedInputs */
+/** @typedef {{}} Integrations_Paused_GranterInputs */
 /** @typedef {{}} Integrations_Paused_KeyInputs */
 /** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
 /** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
@@ -860,6 +861,10 @@ export const integrations_paused_confirmed = /** @type {(inputs: Integrations_Pa
 
 export const integrations_paused_ended = /** @type {(inputs: Integrations_Paused_EndedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Už sa skončilo, preto sa nedá potvrdiť.`)
+};
+
+export const integrations_paused_granter = /** @type {(inputs: Integrations_Paused_GranterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Kto toto schválenie udelil, už na to nemá oprávnenie. Zrušte ho a udeľte ho znova.`)
 };
 
 export const integrations_paused_key = /** @type {(inputs: Integrations_Paused_KeyInputs) => LocalizedString} */ () => {

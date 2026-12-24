@@ -44,6 +44,7 @@ export function useConfirmPaused(workspaceId: string, { kind, id }: PausedItem) 
           agent_paused: () => integrationsText.integrations_paused_agent_first(),
           policy_needs_more_approvals: () => integrationsText.integrations_paused_more_approvals(),
           cannot_schedule: () => integrationsText.integrations_paused_needs_consent(),
+          granter: () => integrationsText.integrations_paused_granter(),
           ended: () => integrationsText.integrations_paused_ended(),
         },
       },

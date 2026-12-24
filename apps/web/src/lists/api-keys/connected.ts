@@ -9,6 +9,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { useKeyedWrite } from '../../base/api/keyed-write.ts';
 import { m as integrationsText } from '../../i18n/integrations.ts';
 import { restorePauseKey } from '../../records/restore-pause/queries.ts';
+import { standingApprovalsKey } from '../../records/standing-approvals/queries.ts';
 
 export type ConnectedAgent = AgentAuthConnectedListResponse['items'][number];
 
@@ -32,7 +33,11 @@ export function useRevokeAgent(workspaceId: string, grantId: string) {
       route: (client, keyed) => agentAuthConnectedRevoke({ client, ...keyed }),
     },
     {
-      refresh: () => [connectedKey(workspaceId), restorePauseKey(workspaceId)],
+      refresh: () => [
+        connectedKey(workspaceId),
+        standingApprovalsKey(workspaceId),
+        restorePauseKey(workspaceId),
+      ],
       done: () => toast(integrationsText.integrations_connected_revoked()),
       report: 'toast',
     },

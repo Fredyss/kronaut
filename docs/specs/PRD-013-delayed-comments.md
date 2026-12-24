@@ -63,7 +63,6 @@ Each row of ADR-0104's table, with the place that enforces it:
 | Scheduler, or the sponsor of its key or agent, is no longer a member | when the part before is confirmed, and when due. The removal itself comes with the ADR-0106 build, which stops waiting parts in its own request | `blocked` / `policy_denied` |
 | Key expired, granter may no longer approve | claim | `blocked` / `policy_denied` |
 | Standing window over | not checked against the clock, as today | goes out |
-| A restore paused the key, the agent or the standing approval (ADR-0111), even with its window over | claim | `blocked` / `policy_denied` |
 | Approver left | not checked, as today | goes out |
 | Scheduler or sponsor lost the right to schedule; the key of a person-approved post revoked or expired | claim | `blocked` / `policy_denied` |
 | Stricter approval rules | claim | goes out if a person approved it, otherwise `blocked` / `policy_denied` |

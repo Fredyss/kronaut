@@ -301,6 +301,7 @@
   "integrations_paused_not_approver": "You can't confirm this one: it takes an owner or admin who may approve posts on this channel. It can also be revoked and granted again.",
   "integrations_paused_self_approval": "You're responsible for this agent, and this channel doesn't let you approve your own posts. Another owner or admin who may approve can confirm it.",
   "integrations_paused_ended": "It has ended, so it can't be confirmed any more.",
+  "integrations_paused_granter": "Whoever granted it may no longer do so. Revoke it and grant it again.",
   "integrations_api_keys_by_you": "Created by you",
   "integrations_api_keys_by": "Created by {name}",
   "integrations_api_keys_by_member": "Created by a member",

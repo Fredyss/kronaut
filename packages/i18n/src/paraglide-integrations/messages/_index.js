@@ -149,6 +149,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ name: NonNullable<unknown> }} Integrations_Paused_Confirm_NamedInputs */
 /** @typedef {{}} Integrations_Paused_ConfirmedInputs */
 /** @typedef {{}} Integrations_Paused_EndedInputs */
+/** @typedef {{}} Integrations_Paused_GranterInputs */
 /** @typedef {{}} Integrations_Paused_KeyInputs */
 /** @typedef {{}} Integrations_Paused_More_ApprovalsInputs */
 /** @typedef {{}} Integrations_Paused_Needs_ConsentInputs */
@@ -2479,6 +2480,21 @@ export const integrations_paused_ended = /** @type {((inputs?: Integrations_Paus
 	if (locale === "sk") return __sk.integrations_paused_ended(inputs)
 	if (locale === "cs") return __cs.integrations_paused_ended(inputs)
 	return __en.integrations_paused_ended(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Whoever granted it may no longer do so. Revoke it and grant it again." |
+*
+* @param {Integrations_Paused_GranterInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const integrations_paused_granter = /** @type {((inputs?: Integrations_Paused_GranterInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Integrations_Paused_GranterInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.integrations_paused_granter(inputs)
+	if (locale === "cs") return __cs.integrations_paused_granter(inputs)
+	return __en.integrations_paused_granter(inputs)
 });
 /**
 * | output |

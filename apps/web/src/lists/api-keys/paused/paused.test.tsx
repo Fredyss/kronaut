@@ -2,7 +2,7 @@
 import { createApiClient } from '@kronaut/sdk';
 import { Toaster } from '@kronaut/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { ApiClientContext } from '../../../base/api/client.ts';
 import { LocaleContext } from '../../../base/locale/context.ts';
@@ -169,6 +169,7 @@ it('says why a standing approval was refused', async () => {
 });
 
 it.each([
+  ['granter', 'Revoke it and grant it again'],
   ['policy_needs_more_approvals', 'now asks for more than one approval'],
   ['cannot_schedule', "need a person's consent each time"],
 ])('names what stands in the way: %s', async (code, text) => {
@@ -230,4 +231,24 @@ it('loads no further page for a paused standing approval whose window has ended'
   await new Promise((resolve) => setTimeout(resolve, 100));
   expect(document.body.textContent).toContain('kro_grt_top');
   expect(document.body.textContent).not.toContain('kro_grt_late');
+});
+
+it.each([
+  ['key', 'New', 'sta_2', () => screen.queryByRole('button', { name: 'Confirm Studio feed' })],
+  ['agent', 'Chat app', 'sta_1', () => screen.queryByText('Confirm the agent first.')],
+])('stops offering a standing approval once its %s is revoked', async (_, name, id, offer) => {
+  const path = `${WS}/standing-approvals`;
+  const before = approval('sta_1', 'grt_chat', 'acc_1', true);
+  const items = [before, approval('sta_2', 'grt_new', 'acc_2', false)];
+  const gets: Record<string, unknown> = { [path]: { items } };
+  const writes = mount([], gets);
+  await waitFor(() => expect(offer()).not.toBeNull());
+  gets[path] = {
+    items: items.map((it) => (it.id === id ? { ...it, agent: { ...it.agent, ended: true } } : it)),
+  };
+  fireEvent.click(await screen.findByRole('button', { name: `Revoke ${name}` }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  fireEvent.click(dialog.getByRole('button', { name: 'Revoke' }));
+  await waitFor(() => expect(offer()).toBeNull());
+  expect(writes).toHaveLength(1);
 });
