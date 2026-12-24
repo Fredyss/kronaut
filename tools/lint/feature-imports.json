@@ -241,6 +241,7 @@
   "web/content/saved-texts -> records/groups/queries.ts",
   "web/content/saved-texts -> records/posts/doc.ts",
   "web/content/short-links -> i18n/channels.ts",
+  "web/content/short-links -> i18n/post.ts",
   "web/content/short-links -> i18n/settings.ts",
   "web/content/short-links -> records/channels/queries.ts",
   "web/content/short-links -> records/posts/destinations.ts",
