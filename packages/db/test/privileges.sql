@@ -107,8 +107,9 @@ SELECT pg_temp.must('TEN-04 broker cannot use schema ' || nspname, false)
         OR (nspname <> 'public' AND has_schema_privilege('kronaut_broker', oid, 'USAGE')));
 SELECT pg_temp.must('TEN-04 broker cannot create temporary tables',
   NOT has_database_privilege('kronaut_broker', current_database(), 'TEMPORARY'));
-SELECT pg_temp.must('TEN-04 only its own login is a member of the broker role, not ' || member::regrole, false)
-  FROM pg_auth_members WHERE roleid = 'kronaut_broker'::regrole AND member::regrole::text <> 'kronaut_broker_login';
+SELECT pg_temp.must('TEN-04 only its own login is a member of the broker role, not ' || rolname, false)
+  FROM pg_roles WHERE rolname NOT IN ('kronaut_broker', 'kronaut_broker_login') AND NOT rolsuper
+   AND pg_has_role(oid, 'kronaut_broker', 'MEMBER');
 SELECT pg_temp.must('TEN-04 broker is bound by row-level security and is in no other role',
   (SELECT NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication OR rolcanlogin) FROM pg_roles WHERE rolname = 'kronaut_broker')
   AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member = 'kronaut_broker'::regrole));

@@ -129,7 +129,7 @@
   - The migrator enforces `lock_timeout=3s`, `CREATE INDEX CONCURRENTLY` and `NOT VALID` + `VALIDATE`.
   - A `CONCURRENTLY` migration has no lock timeout: it waits for older transactions, such as a backup, and rebuilds an index an earlier run left behind (ADR-0110).
   - Each migration is tested against the previous release's data.
-  - `kronaut migrate` ends by setting the broker's login (above).
+  - `kronaut migrate` ends by setting the broker's login (above) and a connection limit of 75 on `kronaut_app_login`, so the other logins find a free connection with PostgreSQL's default of 100. It keeps a limit that is already set, but replaces "no limit". A migration role that may not change that login gets a warning with the statement to run; setting the broker's login still needs a superuser. The app opens at most 20 connections per `all` or `worker` process and 10 per `api` process: with more replicas, raise `max_connections` and set a higher limit yourself (`ALTER ROLE kronaut_app_login CONNECTION LIMIT <n>`).
   - After the Kronaut migrations, the migration role installs or upgrades the `graphile_worker` schema and re-applies the app role's grants on it (ADR-0046).
 - **SLOs**
   - ≥ 99.5% of auto destinations are published ≤ 60 s after `scheduled_at` (provider 5xx excluded).
