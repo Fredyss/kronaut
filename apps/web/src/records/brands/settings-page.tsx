@@ -1,5 +1,6 @@
 import { Button, Input, SettingsCard, SettingsPage } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { type FormEvent, useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { isManager, meQuery } from '../../base/api/me.ts';
@@ -87,6 +88,17 @@ function EditableRow({
         onRename={(name, onRefused) => update.mutate({ name }, { onError: onRefused })}
       />
       <BrandFacts brand={brand} />
+      {archived ? null : (
+        <Button asChild size="sm" variant="outline">
+          <Link
+            to="/settings/brands/$brandId"
+            params={{ brandId: brand.id }}
+            aria-label={settingsText.settings_style_open_of({ name: brand.name })}
+          >
+            {settingsText.settings_style_open()}
+          </Link>
+        </Button>
+      )}
       <Button
         type="button"
         size="sm"

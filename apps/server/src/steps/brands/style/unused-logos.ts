@@ -41,7 +41,7 @@ export async function removeUnusedLogos({ db, store, logger }: UnusedLogoDeps): 
     counts.logos += keys.length;
     for (const key of keys) {
       await store.delete(key).catch((err: unknown) => {
-        logger.error({ err, workspaceId }, 'the file of an unused logo could not be removed');
+        logger.error({ err, workspaceId, key }, 'the file of an unused logo could not be removed');
         counts.orphaned += 1;
       });
     }

@@ -110,6 +110,7 @@
 /** @typedef {{}} Compose_Remove_CommentInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Remove_ReplyInputs */
 /** @typedef {{ position: NonNullable<unknown> }} Compose_Reply_LabelInputs */
+/** @typedef {{}} Compose_Start_Image_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_AskInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Compose_Starter_FilledInputs */
@@ -605,6 +606,10 @@ export const compose_remove_reply = /** @type {(inputs: Compose_Remove_ReplyInpu
 
 export const compose_reply_label = /** @type {(inputs: Compose_Reply_LabelInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Reply ${i?.position}`)
+};
+
+export const compose_start_image_failed = /** @type {(inputs: Compose_Start_Image_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The image couldn't be added. It may have been deleted.`)
 };
 
 export const compose_starter_ask = /** @type {(inputs: Compose_Starter_AskInputs) => LocalizedString} */ (i) => {

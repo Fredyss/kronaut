@@ -1,13 +1,10 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate } from './migrate.ts';
-import { createDatabaseIn, query, recordThrough } from './testing/migrate.ts';
+import { createDatabaseIn, query, recordThrough, runScript } from './testing/migrate.ts';
 import { POSTGRES_IMAGE } from './testing.ts';
 
-const TEST_DIR = join(import.meta.dirname, '..', 'test');
 const ALL = [
   '0001_v1',
   '0002_notification_email',
@@ -76,8 +73,9 @@ const ALL = [
   '0065_brand_styles',
   '0066_agent_words_in_images',
   '0067_credential_broker_role',
-  '0068_assistant',
-  '0069_access_grants_assistant_index',
+  '0068_restore_ends_review_links',
+  '0069_assistant',
+  '0070_access_grants_assistant_index',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -92,33 +90,6 @@ afterAll(async () => {
 
 function freshDatabase(name: string): Promise<string> {
   return createDatabaseIn(container, name);
-}
-
-function withoutPsqlMetaCommands(script: string): string {
-  const variables = new Map<string, string>();
-  const kept: string[] = [];
-  for (const line of script.split('\n')) {
-    const assignment = /^\\set\s+(\w+)\s+'((?:[^']|'')*)'\s*$/.exec(line);
-    if (assignment?.[1] !== undefined && assignment[2] !== undefined) {
-      variables.set(assignment[1], assignment[2].replaceAll("''", "'"));
-      continue;
-    }
-    if (!line.startsWith('\\')) kept.push(line);
-  }
-  return kept
-    .join('\n')
-    .replace(/(?<!:):([A-Z][A-Z0-9]*)\b/g, (match, name: string) => variables.get(name) ?? match);
-}
-
-async function runScript(connectionString: string, file: string): Promise<void> {
-  const script = withoutPsqlMetaCommands(await readFile(join(TEST_DIR, file), 'utf8'));
-  const client = new pg.Client({ connectionString });
-  await client.connect();
-  try {
-    await client.query(script);
-  } finally {
-    await client.end();
-  }
 }
 
 async function expectNotificationEmailSchema(url: string): Promise<void> {
@@ -169,7 +140,7 @@ describe('migrate', () => {
     expect(rows.map((row) => row.version)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
       27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+      50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70,
     ]);
     expect(rows[0]).toMatchObject({ version: 1, name: 'v1' });
     expect(rows[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -196,6 +167,17 @@ describe('migrate', () => {
     ]);
     expect(results.flatMap((result) => result.applied)).toEqual(ALL.slice(1));
     await expectNotificationEmailSchema(url);
+  });
+
+  it('runs as an owner that is not a superuser', async () => {
+    await migrate({ connectionString: await freshDatabase('role_maker') });
+    const url = new URL(await freshDatabase('plain_owner'));
+    await query(url.href, "create role plain_owner login createrole password 'plain'");
+    await query(url.href, 'grant kronaut_app, kronaut_operator to plain_owner with admin option');
+    await query(url.href, 'alter database plain_owner owner to plain_owner');
+    url.username = 'plain_owner';
+    url.password = 'plain';
+    expect((await migrate({ connectionString: url.href })).applied).toEqual(ALL);
   });
 
   it('refuses to run when a recorded checksum no longer matches', async () => {

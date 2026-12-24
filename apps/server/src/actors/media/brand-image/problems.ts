@@ -4,6 +4,7 @@ import {
   type BrandImageProblem,
   type BrandImageRequest,
   drawBrandImage,
+  ImageWorkerLateError,
   ImageWorkersBusyError,
 } from '@kronaut/media';
 import { HttpError, type IssueDetail } from '../../../base/http/errors.ts';
@@ -38,6 +39,11 @@ export async function draw(request: BrandImageRequest): Promise<BrandImage> {
     return await drawBrandImage(request);
   } catch (error) {
     if (error instanceof BrandImageError) throw refused(detailOf(error.problem));
+    if (error instanceof ImageWorkerLateError) {
+      throw new HttpError('unavailable', 'The image took too long to draw.', {
+        details: [{ path: 'body', code: 'took_too_long' }],
+      });
+    }
     if (error instanceof ImageWorkersBusyError) {
       throw new HttpError('unavailable', 'Too many images are being made; try again shortly.');
     }

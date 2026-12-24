@@ -3929,6 +3929,7 @@ export type MediaListResponses = {
         items: Array<{
             aiGenerated: boolean;
             altText: string | null;
+            brandImage: boolean;
             bytes: number | null;
             createdAt: string;
             duplicateOf: string | null;

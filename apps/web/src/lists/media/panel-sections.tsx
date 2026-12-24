@@ -1,7 +1,7 @@
 import { Button, Label, Textarea } from '@kronaut/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useApiClient } from '../../base/api/client.ts';
 import { errorCode } from '../../base/api/errors.ts';
 import { useLocale } from '../../base/locale/context.ts';
@@ -49,8 +49,23 @@ export function Details({ asset }: { readonly asset: LibraryAsset }) {
   );
 }
 
-export function AltTextForm({ asset, actions }: SectionProps) {
-  const [value, setValue] = useState(asset.altText ?? '');
+interface AltTextFormProps extends SectionProps {
+  onUnsaved(unsaved: boolean): void;
+}
+
+const asStored = (altText: string) => altText.normalize('NFC').trim();
+
+export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
+  const stored = asset.altText ?? '';
+  const [draft, setDraft] = useState<string | null>(null);
+  const [seen, setSeen] = useState(stored);
+  if (stored !== seen) {
+    setSeen(stored);
+    if (draft === stored) setDraft(null);
+  }
+  const value = draft ?? stored;
+  const unsaved = actions.alt.isPending || asStored(value) !== asStored(stored);
+  useEffect(() => onUnsaved(unsaved), [unsaved, onUnsaved]);
   const id = useId();
   const hintId = useId();
   return (
@@ -68,7 +83,10 @@ export function AltTextForm({ asset, actions }: SectionProps) {
         maxLength={ALT_TEXT_MAX}
         rows={3}
         aria-describedby={hintId}
-        onChange={(event) => setValue(event.currentTarget.value)}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={() => {
+          if (!unsaved) setDraft(null);
+        }}
       />
       <p id={hintId} className="text-muted-foreground text-xs">
         {mediaText.media_alt_hint({ count: ALT_TEXT_MAX })}
@@ -77,7 +95,7 @@ export function AltTextForm({ asset, actions }: SectionProps) {
         type="submit"
         size="sm"
         className="self-start"
-        disabled={actions.alt.isPending || value === (asset.altText ?? '')}
+        disabled={actions.alt.isPending || !unsaved}
       >
         {mediaText.media_alt_save()}
       </Button>
