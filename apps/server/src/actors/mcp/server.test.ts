@@ -6,7 +6,7 @@ import * as z from 'zod';
 import type { RouteReply } from '../../base/http/request.ts';
 import { TOOL_DEFINITIONS } from './catalog.ts';
 import { asIs } from './present.ts';
-import { routeResult } from './results.ts';
+import { routeResult } from './route-results.ts';
 import { MCP_OUTPUT_LIMIT_BYTES, mcpServer } from './server.ts';
 import { buildTool, type Invoke, type Tool, type ToolArgs, type ToolDefinition } from './tool.ts';
 

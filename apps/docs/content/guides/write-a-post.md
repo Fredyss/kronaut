@@ -29,7 +29,7 @@ Kronaut converts each video to an MP4 that the networks accept. A network may ta
 ## Threads and first comments
 
 - **Add reply** makes a thread on Bluesky, Mastodon, Threads and X. Each reply is text.
-- **Add first comment** adds a comment right after the post on Instagram and Facebook.
+- **Add first comment** adds a comment after the post on Instagram and Facebook.
 
 A channel that can't do either publishes the main post only, and the composer tells you.
 

@@ -10,23 +10,19 @@ import {
   type RequestContext,
   type SessionInfo,
 } from '../../base/http/request.ts';
-import { enqueueSecurityNotice } from '../../infrastructure/jobs/jobs.ts';
+import { enqueueSecurityNotice } from '../../infrastructure/jobs/security-notice-jobs.ts';
 import { recordEvent, requireSession, underLock } from './events.ts';
 import { checkPassword, hashPassword, samePassword } from './password.ts';
+import { oneProofAtATime, type Proof, SessionCode, verifyProof, wrongProof } from './proof.ts';
 import {
   actorOf,
   LOCKED_OUT,
   lockForSession,
   markReauthenticated,
-  oneProofAtATime,
-  type Proof,
   recordFailure,
-  SessionCode,
-  verifyProof,
-  wrongProof,
 } from './reauth.ts';
+import { revokeOtherSessions } from './revoke-sessions.ts';
 import { type AuthDeps, LOGIN_PASSWORD_MAX_LENGTH } from './routes.ts';
-import { revokeOtherSessions } from './session.ts';
 
 const passwordChangeRoute = defineRoute({
   id: 'auth.password_change',

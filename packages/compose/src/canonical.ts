@@ -23,7 +23,7 @@ function copyArray(value: unknown[], depth: number, ancestors: Set<object>): unk
 }
 
 function copyRecord(value: object, depth: number, ancestors: Set<object>): unknown {
-  const proto = Object.getPrototypeOf(value);
+  const proto: unknown = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) {
     throw new DocError('invalid_doc');
   }

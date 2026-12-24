@@ -452,7 +452,7 @@ describe('what a revoke writes when the cover ends', () => {
     });
   });
 
-  it('blocks a live destination with its freeze and items kept, and sends no event', async () => {
+  it('blocks a live destination with its freeze and items kept, and sends the event', async () => {
     const { post, before } = await revokedAfter('confirmed');
     expect(await jobRunAt(before.id)).toBeUndefined();
     expect(await written(before.id, post)).toEqual({
@@ -470,7 +470,7 @@ describe('what a revoke writes when the cover ends', () => {
           },
         },
       ],
-      events: [],
+      events: ['destination.blocked'],
       items: 1,
       notices: [`standing_voided:${before.id}:${before.version}`],
     });

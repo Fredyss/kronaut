@@ -1,4 +1,4 @@
-import type { DestinationState, StateReason } from '@kronaut/core';
+import { type DestinationState, dueTimeOf, type StateReason } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
 import { Temporal } from 'temporal-polyfill';
 import type { ProviderEntry } from '../../../base/providers/providers.ts';
@@ -8,12 +8,14 @@ import {
   type ClaimCover,
   claimCover,
 } from '../../../policy/approval-policy/scheduling-permission/claim.ts';
+import { withinRestWindow } from '../../../policy/approval-policy/scheduling-permission/rest-window.ts';
 import { readFrozen } from '../../../records/frozen-content/read.ts';
 import type { ResolvedDestination } from '../../../records/frozen-content/snapshot.ts';
-import { currentLaterItem, failedReason, failLaterItem, failUnsentItem } from '../chain-step.ts';
+import { currentLaterItem, failedReason, failLaterItem, failRefusedItem } from '../chain-step.ts';
 import { prepareInput, type Ready } from '../input.ts';
 import { schedulerPrincipal } from '../principal.ts';
 import { endDestinationCover } from '../standing-cover.ts';
+import { CANCELED, skipOpenItems } from '../stop-waiting.ts';
 import { auditTransition, type DestinationUpdate, transition } from '../transition.ts';
 import type { ClaimResult, ClaimScope } from './claim.ts';
 
@@ -56,27 +58,6 @@ export interface Inputs {
   readonly consent: unknown;
 }
 
-// Any other wait, or an earlier send that ended otherwise, leaves the item in flight, so sending it again needs a person's acknowledgement.
-async function failRefusedItem({ trx, job, dest }: ClaimScope): Promise<void> {
-  if (dest.state_reason !== 'rate_limited') return;
-  const doubted = await trx
-    .selectFrom('publish_attempts as a')
-    .innerJoin('destination_items as i', (join) =>
-      join
-        .onRef('i.workspace_id', '=', 'a.workspace_id')
-        .onRef('i.destination_id', '=', 'a.destination_id')
-        .onRef('i.position', '=', 'a.item_position'),
-    )
-    .select('a.id')
-    .where('a.workspace_id', '=', job.workspaceId)
-    .where('a.destination_id', '=', job.id)
-    .where('a.public_send_at', 'is not', null)
-    .where('a.outcome', 'is distinct from', 'rate_limited')
-    .where('i.state', '=', 'sending')
-    .executeTakeFirst();
-  if (doubted === undefined) await failUnsentItem(trx, job);
-}
-
 async function settle(
   scope: ClaimScope,
   state: DestinationState,
@@ -89,7 +70,8 @@ async function settle(
   const reason = failedReason(planned, later);
   await transition(trx, scope.ref, { state, reason, set });
   if (later !== undefined) await failLaterItem(trx, job, later);
-  else if (state === 'failed' || state === 'blocked') await failRefusedItem(scope);
+  else if (state === 'failed' || state === 'blocked')
+    await failRefusedItem(trx, job, dest.state_reason);
   await auditTransition(trx, scope.ref, { state, reason }, null);
   return { kind: 'settled', state };
 }
@@ -101,29 +83,49 @@ function fail(scope: ClaimScope, code: string, message: string | null = null) {
   });
 }
 
+function instant(date: Date): Temporal.Instant {
+  return Temporal.Instant.fromEpochMilliseconds(date.getTime());
+}
+
 function claimStanding(scope: ClaimScope) {
   const { dest } = scope;
   if (dest.standing_approval_id === null || dest.scheduled_at === null) return null;
   return {
     standingId: dest.standing_approval_id,
     grantId: dest.scheduled_by_grant_id,
-    scheduledAt: Temporal.Instant.fromEpochMilliseconds(dest.scheduled_at.getTime()),
+    scheduledAt: instant(dest.scheduled_at),
   };
 }
 
 async function voidStanding(scope: ClaimScope, standingId: string): Promise<ClaimResult> {
   const { trx, dest } = scope;
-  const destination = { ref: scope.ref, provider: dest.provider, standingId };
-  const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed } as const;
-  const state = await endDestinationCover(trx, destination, cause);
-  if (state === 'blocked') await failRefusedItem(scope);
-  return { kind: 'settled', state };
+  const destination = {
+    ref: scope.ref,
+    provider: dest.provider,
+    standingId,
+    waited: dest.state_reason,
+  };
+  const cause = { kind: 'claim', mainConfirmed: dest.main_confirmed, attemptId: null } as const;
+  return { kind: 'settled', state: await endDestinationCover(trx, destination, cause) };
+}
+
+function pastRestWindow({ dest, deadlineAt }: ClaimScope): boolean {
+  if (dest.approval_request_id === null || dest.published_at === null) return false;
+  return !withinRestWindow(dueTimeOf(instant(deadlineAt)), instant(dest.published_at));
+}
+
+// The cancel comes first: any other end could be scheduled again, which drops the request.
+async function dropCanceled(scope: ClaimScope): Promise<ClaimResult> {
+  await skipOpenItems(scope.trx, scope.ref);
+  return await settle(scope, CANCELED.state, CANCELED.reason);
 }
 
 export async function checkAccess(scope: ClaimScope): Promise<ClaimResult | Access> {
   const { trx, job, dest } = scope;
+  if (dest.cancel_requested_at !== null) return dropCanceled(scope);
   if (dest.delivery_mode === 'reminder') return settle(scope, 'awaiting_manual', null);
-  if (dest.late && !dest.main_confirmed) return settle(scope, 'failed', 'late_window_exceeded');
+  if (dest.late && scope.lateLimit) return settle(scope, 'failed', 'late_window_exceeded');
+  if (pastRestWindow(scope)) return settle(scope, 'blocked', 'policy_denied');
 
   const account = await selectAccount(trx, job.workspaceId, dest.social_account_id);
   const accountBlock = ACCOUNT_BLOCKS[account.status];

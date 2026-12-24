@@ -1,6 +1,6 @@
 import type { ProviderManifest } from '@kronaut/core';
 import type { TenantDb } from '@kronaut/db';
-import { selectAppId } from '../connect.ts';
+import { selectAppId } from '../pending/pending-connect.ts';
 
 export interface WorkspaceAppRow {
   readonly id: string;

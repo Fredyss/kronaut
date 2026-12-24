@@ -3,7 +3,7 @@ import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import { Temporal } from 'temporal-polyfill';
-import { enqueuePublish } from '../../../infrastructure/jobs/jobs.ts';
+import { enqueuePublish } from '../../../infrastructure/jobs/destination-jobs.ts';
 
 const TASK = 'tz_recompute';
 const WORKSPACE_PAGE = 1000;
@@ -33,6 +33,7 @@ function lockStale(trx: TenantDb, workspaceId: string, tzdb: string, after: stri
     .select(['id', 'version', 'scheduled_local', 'scheduled_tz', 'scheduled_at', 'deadline_at'])
     .where('workspace_id', '=', workspaceId)
     .where('state', '=', 'scheduled')
+    .where('published_at', 'is', null)
     .where('scheduled_local', 'is not', null)
     .where('scheduled_tz', 'is not', null)
     .where(sql<boolean>`tzdb_version is distinct from ${tzdb}`)

@@ -2,7 +2,7 @@ import { encodePublicId } from '@kronaut/core';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import * as z from 'zod';
-import type { MediaJob } from '../../../infrastructure/jobs/jobs.ts';
+import type { MediaJob } from '../../../infrastructure/jobs/media-jobs.ts';
 import { insertImport, type NewImport } from '../../../records/media-imports/imports.ts';
 import { findMediaAsset, MediaAssetSchema } from '../dto.ts';
 import { MediaError } from '../errors.ts';

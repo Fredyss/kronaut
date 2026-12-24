@@ -29,14 +29,7 @@ import {
   type SessionRecord,
   sessionActive,
 } from '../../identity/auth/session.ts';
-import {
-  consumePending,
-  openPending,
-  type PendingRecord,
-  persistConnections,
-  sha256Hex,
-  stateKey,
-} from './connect.ts';
+import { persistConnections } from './connect.ts';
 import { ConnectFailure, loggable, providerReason } from './connect-failure.ts';
 import {
   type ChannelRouteDeps,
@@ -46,6 +39,13 @@ import {
   redirectUri,
 } from './deps.ts';
 import { markAppMisconfigured } from './instance-apps.ts';
+import {
+  consumePending,
+  openPending,
+  type PendingRecord,
+  sha256Hex,
+  stateKey,
+} from './pending/pending-connect.ts';
 import { offerSelection } from './selection/pending.ts';
 
 const connectCallbackRoute = defineRoute({

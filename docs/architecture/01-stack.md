@@ -21,7 +21,7 @@
 | i18n | Paraglide JS 2 | i18next | compiled, tree-shaken, type-safe keys; `en`, `sk`, `cs` from Phase 1 (see [Frontend → i18n](08-frontend.md#i18n-english-slovak-czech)) |
 | AI | Vercel AI SDK, single layer | raw fetch | one AI layer for every provider |
 | MCP | `@modelcontextprotocol/sdk`, tools generated from the route registry | — | same auth/scopes as REST; draft-only |
-| Tooling | pnpm workspaces + catalogs, Biome 2 + GritQL plugins, oxlint (type-aware rules only), Knip, Vitest, MSW fixtures, Playwright, testcontainers | ESLint | Biome covers restricted imports/globals, no-danger; GritQL for `Math.random` and `selectAll` bans. oxlint runs only the four rules that need types, which Biome can't check (floating and misused promises, exhaustive switches, awaiting a non-promise) |
+| Tooling | pnpm workspaces + catalogs, Biome 2 + GritQL plugins, oxlint (type-aware rules only), Knip, Vitest, MSW fixtures, Playwright, testcontainers | ESLint | Biome covers restricted imports/globals, no-danger; GritQL for `Math.random` and `selectAll` bans. oxlint runs only rules that need types, which Biome can't check (floating and misused promises, exhaustive switches, awaiting a non-promise, unsafe use of a hidden `any`) |
 | Logs/ops | pino with redaction list, `/healthz` + `/readyz`, jobs admin page | OTel (SaaS) | |
 | Deploy | one distroless nonroot image, roles `all \| api \| worker \| media`; compose pinned by digest | — | |
 

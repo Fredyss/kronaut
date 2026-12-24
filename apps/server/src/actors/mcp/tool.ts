@@ -3,7 +3,7 @@ import type { Route } from '@kronaut/contract';
 import { type GrantableScope, isGrantableScope } from '@kronaut/core';
 import * as z from 'zod';
 import type { RouteReply } from '../../base/http/request.ts';
-import type { ResultOf, ResultSchema } from './results.ts';
+import type { ResultOf, ResultSchema } from './route-results.ts';
 
 export const MCP_IDEMPOTENCY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 

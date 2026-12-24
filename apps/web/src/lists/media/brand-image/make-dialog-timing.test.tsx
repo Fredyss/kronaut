@@ -1,13 +1,22 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { COLD, clearToasts, warmUp } from '../../../composer/compose/testing.tsx';
 import { held, refusal, STYLE } from '../../../records/brands/style/testing.tsx';
 import { mountMedia, open, PHOTO, type } from './testing.tsx';
 
+vi.mock('../../../base/api/retry.ts', async (original) => {
+  const retry = await original<typeof import('../../../base/api/retry.ts')>();
+  const sleep: typeof retry.sleep = (_ms, signal) => retry.sleep(20, signal);
+  return { ...retry, sleep };
+});
+
 const FILE = new File([new Uint8Array([255, 216])], 'lamp.jpg', { type: 'image/jpeg' });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearToasts();
+});
 
 warmUp(async () => {
   mountMedia();
@@ -39,10 +48,68 @@ describe('the brand image dialog while something is under way', () => {
     expect(bodies('/brand-images')[0]).toMatchObject({ photoId: 'media_photo' });
   });
 
+  it('sends a photo and an image again by itself while the server is busy', async () => {
+    const [photos, images] = [[1, 2], [1]];
+    const answer = (busy: number[], done: object) => () =>
+      busy.pop() === undefined ? Response.json(done, { status: 201 }) : refusal(503, 'unavailable');
+    const bodies = mountMedia({
+      answers: { '/media': answer(photos, PHOTO), '/brand-images': answer(images, PHOTO) },
+    });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    upload(dialog);
+    const picked = () => dialog.getByRole('radio', { name: 'A lamp' });
+    await waitFor(() => expect(picked()).toHaveProperty('checked', true));
+    expect(bodies('/media')).toHaveLength(3);
+    fireEvent.click(dialog.getByRole('button', { name: 'Add to library' }));
+    await screen.findByRole('dialog', { name: 'Image' });
+    expect(bodies('/brand-images')).toHaveLength(2);
+  });
+
+  it('stops sending an image again once the dialog is canceled', async () => {
+    const bodies = mountMedia({ answers: { '/brand-images': () => refusal(503, 'unavailable') } });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    fireEvent.click(dialog.getByRole('button', { name: 'Add to library' }));
+    await waitFor(() => expect(bodies('/brand-images').length).toBeGreaterThan(0));
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    const sent = bodies('/brand-images').length;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(bodies('/brand-images')).toHaveLength(sent);
+  });
+
+  it('stops sending a photo again once the dialog is canceled', async () => {
+    const bodies = mountMedia({ answers: { '/media': () => refusal(503, 'unavailable') } });
+    const dialog = await open();
+    await type(dialog, 'Headline', 'Lamps');
+    upload(dialog);
+    await waitFor(() => expect(bodies('/media').length).toBeGreaterThan(0));
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+    const sent = bodies('/media').length;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(bodies('/media')).toHaveLength(sent);
+  });
+
+  it('leaves a new dialog open when the image of a canceled one is made', async () => {
+    const image = held();
+    const bodies = mountMedia({ answers: { '/brand-images': image.answer } });
+    const first = await open();
+    await type(first, 'Headline', 'Lamps');
+    fireEvent.click(first.getByRole('button', { name: 'Add to library' }));
+    await waitFor(() => expect(bodies('/brand-images')).toHaveLength(1));
+    fireEvent.click(first.getByRole('button', { name: 'Cancel' }));
+    const second = await open();
+    await type(second, 'Headline', 'Chairs');
+    image.give(Response.json(PHOTO, { status: 201 }));
+    await screen.findByText('The image is in the media library.');
+    expect(second.getByRole('textbox', { name: 'Headline' })).toHaveProperty('value', 'Chairs');
+    expect(screen.getByRole('dialog', { name: 'Make a brand image' })).toBeDefined();
+  });
+
   it('sends an unconfirmed image again only once a photo has finished uploading', async () => {
     const photo = held();
     mountMedia({
-      answers: { '/media': photo.answer, '/brand-images': () => refusal(503, 'unavailable') },
+      answers: { '/media': photo.answer, '/brand-images': () => refusal(500, 'internal') },
     });
     const dialog = await open();
     await type(dialog, 'Headline', 'Lamps');

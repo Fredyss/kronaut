@@ -22,6 +22,12 @@
   "comments_author_reviewer_unnamed": "Recenzent",
   "item_reply": "Odpoveď {position}",
   "item_first_comment": "Prvý komentár",
+  "item_delay": "{time} po predchádzajúcej časti",
+  "rest_next": "Ďalšia časť: {when}",
+  "rest_cancel": "Zrušiť zvyšok",
+  "rest_cancel_title": "Zrušiť to, čo sa ešte neodoslalo?",
+  "rest_cancel_body": "Uverejnený príspevok zostane. Odpovede a prvý komentár, ktoré ešte nevyšli, sa už neodošlú.",
+  "rest_cancel_keep": "Ponechať",
   "queue_title": "Na schválenie",
   "queue_failed": "Ostatné žiadosti sa nepodarilo načítať.",
   "queue_truncated": "Zoznam je plný. Na schválenie čaká viac príspevkov, ako ukazuje.",
@@ -105,6 +111,16 @@
       }
     }
   ],
+  "post_schedule_asap": "Čo najskôr",
+  "post_schedule_none": "Nenaplánovaný",
+  "post_schedule_at": "Naplánovaný na {when}",
+  "post_schedule_at_tz": "Naplánovaný na {when} ({tz})",
+  "post_published_at": "Uverejnené {when}",
+  "post_copy_link": "Kopírovať odkaz",
+  "post_link_copied": "Odkaz je skopírovaný.",
+  "post_link_copy_failed": "Odkaz sa nepodarilo skopírovať.",
+  "post_customized": "Text upravený pre tento kanál",
+  "post_signature": "Podpis: {text}",
   "short_link_clicks": [
     {
       "declarations": ["input count", "input value", "local countPlural = count: plural"],

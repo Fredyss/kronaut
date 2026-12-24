@@ -82,6 +82,19 @@ async function claimedWithOldTzdb(id: string): Promise<void> {
 }
 
 describe('tz_recompute', () => {
+  it('leaves the open parts of a live destination at the time a person chose', async () => {
+    const post = await scheduled(await create(ownerAuth, draft()));
+    const { id } = await destinationOf(post);
+    await resolvedByOldTzdb(id);
+    await owner.withActor(SYSTEM, (trx) =>
+      sql`update post_destinations set published_at = now(), run_at = now() + interval '1 day'
+           where id = ${id}`.execute(trx),
+    );
+    const before = await destinationOf(post);
+    expect(await recomputeTimes(db, logger)).toContain('checked 0, moved 0');
+    expect(await destinationOf(post)).toEqual(before);
+  });
+
   it('tzdata_update_recompute: re-derives the instants from the wall time', async () => {
     const post = await scheduled(await create(ownerAuth, draft()));
     const sending = await scheduled(await create(ownerAuth, draft(accountB)));

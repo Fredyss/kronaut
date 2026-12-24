@@ -2476,6 +2476,18 @@
                                   "items": {
                                     "additionalProperties": false,
                                     "properties": {
+                                      "delayMinutes": {
+                                        "anyOf": [
+                                          {
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
                                       "doc": {
                                         "additionalProperties": {},
                                         "propertyNames": {
@@ -2576,7 +2588,8 @@
                                     "required": [
                                       "role",
                                       "doc",
-                                      "media"
+                                      "media",
+                                      "delayMinutes"
                                     ],
                                     "type": "object"
                                   },
@@ -15084,7 +15097,7 @@
     },
     "/v1/workspaces/{workspaceId}/notification-preferences": {
       "get": {
-        "description": "The caller's own email preferences in this workspace, per group: failures (failed, unconfirmed and awaiting-manual destinations), approvals (approval requests and decisions) and channels (reconnect and expiry warnings). true means emailed; the default is true for every group. In-app notifications are always shown.",
+        "description": "The caller's own email preferences in this workspace, per group: failures (failed, unconfirmed and awaiting-manual destinations, and a live post whose remaining parts were stopped), approvals (approval requests and decisions) and channels (reconnect and expiry warnings). true means emailed; the default is true for every group. In-app notifications are always shown.",
         "operationId": "notifications.preferences",
         "parameters": [
           {
@@ -15734,6 +15747,19 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "delayMinutes": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 1440,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
+                              },
                               "doc": {
                                 "additionalProperties": {},
                                 "propertyNames": {
@@ -16000,6 +16026,19 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "delayMinutes": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 1440,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
+                              },
                               "doc": {
                                 "additionalProperties": {},
                                 "propertyNames": {
@@ -16332,6 +16371,19 @@
                                     "null"
                                   ]
                                 },
+                                "nextPartAt": {
+                                  "anyOf": [
+                                    {
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                                },
                                 "provider": {
                                   "type": "string"
                                 },
@@ -16399,6 +16451,7 @@
                                 "state",
                                 "scheduledAt",
                                 "publishedAt",
+                                "nextPartAt",
                                 "remoteUrl",
                                 "lastErrorCode",
                                 "standingApprovalId",
@@ -16698,6 +16751,19 @@
                   "items": {
                     "items": {
                       "properties": {
+                        "delayMinutes": {
+                          "anyOf": [
+                            {
+                              "maximum": 1440,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
+                        },
                         "doc": {
                           "additionalProperties": {},
                           "propertyNames": {
@@ -16759,6 +16825,19 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "delayMinutes": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 1440,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
+                              },
                               "doc": {
                                 "additionalProperties": {},
                                 "propertyNames": {
@@ -16928,6 +17007,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -17056,6 +17148,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -17090,6 +17183,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -17143,7 +17249,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -17247,6 +17354,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -17300,7 +17420,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -17376,7 +17497,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}": {
       "delete": {
-        "description": "Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.",
+        "description": "Every destination that can still be canceled (scheduled, awaiting manual publishing, blocked, failed) is canceled, which also needs posts:cancel, and an open approval request is voided. Published content stays on the network. 409 destination_live while a destination is publishing, retrying or being verified, or is live with parts still scheduled: cancel those first. For an API key it is 403 forbidden while a stopped or unconfirmed destination may already be live.",
         "operationId": "posts.delete",
         "parameters": [
           {
@@ -17559,6 +17680,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -17687,6 +17821,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -17721,6 +17856,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -17774,7 +17922,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -17878,6 +18027,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -17931,7 +18093,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -18102,6 +18265,19 @@
                   "items": {
                     "items": {
                       "properties": {
+                        "delayMinutes": {
+                          "anyOf": [
+                            {
+                              "maximum": 1440,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
+                        },
                         "doc": {
                           "additionalProperties": {},
                           "propertyNames": {
@@ -18170,6 +18346,19 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "delayMinutes": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 1440,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Minutes a reply or first comment waits after the part before it is live; not on the main post, at most 1440 in all."
+                              },
                               "doc": {
                                 "additionalProperties": {},
                                 "propertyNames": {
@@ -18339,6 +18528,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -18467,6 +18669,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -18501,6 +18704,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -18554,7 +18770,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -18658,6 +18875,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -18711,7 +18941,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -19373,6 +19604,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -19501,6 +19745,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -19535,6 +19780,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -19588,7 +19846,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -19692,6 +19951,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -19745,7 +20017,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -19821,7 +20094,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/cancel": {
       "post": {
-        "description": "Cancels every destination that has not published; one that is publishing stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.",
+        "description": "Cancels every destination that has not published; one that is publishing or being verified stops after its current step. An unconfirmed one stays as it is, and so does, for an API key, a stopped one that destinations.cancel would refuse it.",
         "operationId": "posts.cancel",
         "parameters": [
           {
@@ -19970,6 +20243,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -20098,6 +20384,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -20132,6 +20419,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -20185,7 +20485,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -20289,6 +20590,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -20342,7 +20656,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -20777,7 +21092,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/cancel": {
       "post": {
-        "description": "Cancels a failed, blocked or awaiting-manual destination. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.",
+        "description": "Cancels a failed, blocked or awaiting-manual destination, or the parts a live one still has to send. An unconfirmed one may already be live, so it is refused: mark it published or send it again. For an API key a stopped one that may already be live is 403 forbidden, unless a part of it is confirmed live and no restore holds it.",
         "operationId": "destinations.cancel",
         "parameters": [
           {
@@ -20934,6 +21249,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -21062,6 +21390,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -21096,6 +21425,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -21149,7 +21491,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -21253,6 +21596,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -21306,7 +21662,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -21539,6 +21896,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -21667,6 +22037,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -21701,6 +22072,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -21754,7 +22138,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -21858,6 +22243,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -21911,7 +22309,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -21983,7 +22382,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/return-to-draft": {
       "post": {
-        "description": "Takes a failed destination whose provider needs a person's consent back to an unscheduled draft, clearing its frozen content and its approval binding; the rest of the post stays as it is. From there a person schedules it with fresh consent, or a new approval is requested. Any other provider is 409. A destination with a part that went out, or may have, is 409 destination_live: sending it again risks a duplicate public post.",
+        "description": "Takes a failed destination whose provider needs a person's consent back to an unscheduled draft, clearing its frozen content and its approval binding; the rest of the post stays as it is. From there a person schedules it with fresh consent, or a new approval is requested. Any other provider is 409, and so is a key or agent when someone asked to cancel it. A destination with a part that went out, or may have, is 409 destination_live: sending it again risks a duplicate public post.",
         "operationId": "destinations.return_to_draft",
         "parameters": [
           {
@@ -22140,6 +22539,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -22268,6 +22680,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -22302,6 +22715,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -22355,7 +22781,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -22459,6 +22886,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -22512,7 +22952,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -22588,7 +23029,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/destinations/{destinationId}/send-again": {
       "post": {
-        "description": "Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.",
+        "description": "Freezes and schedules a failed, blocked or unconfirmed destination again; parts already confirmed live are not sent twice. An unconfirmed one, one held back after a restore, or one with a part whose send was never confirmed, may already be live, so it needs acknowledgeDuplicate from a session; an API key sending that field is 403 forbidden. When the main post is live, the first open part goes out at the chosen time and later ones keep their delays; from a session that doesn't move the post's scheduled time, and a person's approval covers it for 7 days after the main post went live (then 422 rest_too_late). When someone asked to cancel it before it ended here, only a person can send it again (409 conflict for a key or agent). A destination whose provider needs a person's consent (see the channel's live options) is sent only with a matching consent: the approver's, when an approval binds it, else consent from a session, keyed by destination id. Without one it is 422 preflight_failed setting_required at destinations.<n>.consent.<field>. An API key sending consent, or consent for a destination an approval binds, is 403 forbidden. After a permanent failure the earlier consent no longer counts; a destination an approval binds then goes back to draft through return_to_draft.",
         "operationId": "destinations.send_again",
         "parameters": [
           {
@@ -22822,6 +23263,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -22950,6 +23404,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -22984,6 +23439,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -23037,7 +23505,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -23141,6 +23610,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -23194,7 +23676,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -23399,6 +23882,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -23527,6 +24023,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -23561,6 +24058,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -23614,7 +24124,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -23718,6 +24229,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -23771,7 +24295,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -24452,6 +24977,18 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "mediaCount": {
                                   "maximum": 9007199254740991,
                                   "minimum": 0,
@@ -24472,7 +25009,8 @@
                               "required": [
                                 "role",
                                 "text",
-                                "mediaCount"
+                                "mediaCount",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -24744,6 +25282,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -24872,6 +25423,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -24906,6 +25458,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -24959,7 +25524,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -25063,6 +25629,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -25116,7 +25695,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -25501,6 +26081,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -25629,6 +26222,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -25663,6 +26257,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -25716,7 +26323,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -25820,6 +26428,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -25873,7 +26494,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
@@ -26094,7 +26716,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/short-links/clicks": {
       "get": {
-        "description": "Each short link of a published destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.",
+        "description": "Each short link of a live destination, with the total clicks its shortener reported and when that was read. Both are null until the first read. The total is the shortener's own count, so it can include bots and clicks from outside the post.",
         "operationId": "short_links.post_clicks",
         "parameters": [
           {
@@ -26347,7 +26969,7 @@
     },
     "/v1/workspaces/{workspaceId}/posts/{postId}/unschedule": {
       "post": {
-        "description": "Every scheduled or retrying destination goes back to an editable draft.",
+        "description": "Every scheduled or retrying destination goes back to an editable draft. 409 for a key or agent when someone asked to cancel one that is retrying.",
         "operationId": "posts.unschedule",
         "parameters": [
           {
@@ -26496,6 +27118,19 @@
                               "null"
                             ]
                           },
+                          "nextPartAt": {
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the next open part of a live destination is due; null when no part is waiting to be sent."
+                          },
                           "provider": {
                             "type": "string"
                           },
@@ -26624,6 +27259,7 @@
                           "scheduledAt",
                           "remoteUrl",
                           "publishedAt",
+                          "nextPartAt",
                           "frozenAt",
                           "lastErrorCode",
                           "variant",
@@ -26658,6 +27294,19 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "delayMinutes": {
+                            "anyOf": [
+                              {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                          },
                           "doc": {
                             "additionalProperties": {},
                             "propertyNames": {
@@ -26711,7 +27360,8 @@
                           "position",
                           "role",
                           "doc",
-                          "media"
+                          "media",
+                          "delayMinutes"
                         ],
                         "type": "object"
                       },
@@ -26815,6 +27465,19 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "delayMinutes": {
+                                  "anyOf": [
+                                    {
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Minutes this part waits after the part before it is live; null sends it at once."
+                                },
                                 "doc": {
                                   "additionalProperties": {},
                                   "propertyNames": {
@@ -26868,7 +27531,8 @@
                                 "position",
                                 "role",
                                 "doc",
-                                "media"
+                                "media",
+                                "delayMinutes"
                               ],
                               "type": "object"
                             },
