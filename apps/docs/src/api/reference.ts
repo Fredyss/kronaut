@@ -39,9 +39,9 @@ const TOPICS: Readonly<Record<string, Topic>> = {
     lead: 'Read where a key can post: channels, their queues, brands and groups.',
   },
   media: {
-    tags: ['media'],
+    tags: ['media', 'brand-images'],
     title: 'Media',
-    lead: 'Upload images and videos, import them from a link and manage the library.',
+    lead: "Upload images and videos, import them from a link, make them in a brand's style and manage the library.",
   },
   analytics: {
     tags: ['analytics'],
