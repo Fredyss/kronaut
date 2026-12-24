@@ -126,5 +126,9 @@
   "admin_without_account": "no account: {email}",
   "release_needs_migrate": "the database is older than this version, so nothing was released. Run `kronaut migrate` first",
   "restore_needs_migrate": "publishing is paused, but the restored database is older than this version, so old sessions, review links, API keys or agents may still work. Run `kronaut migrate`, then `kronaut restore-complete` again",
-  "restore_check_people": "every session and every review link has ended, and API keys, agents and standing approvals are paused until an owner or admin confirms each one in the app. Send clients new links. Ask people to check their second factor, and to change any password that leaked after this backup was made"
+  "restore_check_people": "every session and every review link has ended, and API keys, agents and standing approvals are paused until an owner or admin confirms each one in the app. Send clients new links. Ask people to check their second factor, and to change any password that leaked after this backup was made",
+  "factor_link_hint": "they can set up a new one with this link, once, within 15 minutes; they need their password",
+  "factor_link_failed": "no setup link could be made; run `kronaut user second-factor-link <email>`",
+  "setup_link_has_factor": "this account has a second factor already; clear it first if the person lost it",
+  "setup_link_no_password": "this account has no password yet; run `kronaut user reset-password <email>` instead"
 }

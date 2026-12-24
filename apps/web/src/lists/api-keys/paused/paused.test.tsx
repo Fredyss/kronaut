@@ -51,7 +51,7 @@ const approval = (id: string, grantId: string, channelId: string, agentPaused: b
   agent: { name: 'Agent', kind: 'oauth', ended: false, paused: agentPaused },
   grantedBy: 'usr_1',
   windowStart: STAMP,
-  windowEnd: '2027-01-24T07:00:00.000Z',
+  windowEnd: '2099-01-24T07:00:00.000Z',
   dailyCap: 3,
   createdAt: STAMP,
   revokedAt: null,
@@ -188,6 +188,14 @@ it('offers nothing for a standing approval whose agent has ended', async () => {
   await screen.findByRole('button', { name: 'Confirm Chat app' });
   await screen.findByText(/Until/);
   expect(screen.queryByText('Confirm the agent first.')).toBeNull();
+});
+
+it('offers nothing for a paused standing approval whose window has ended', async () => {
+  const over = { ...approval('sta_2', 'grt_new', 'acc_2', false), windowEnd: STAMP };
+  mount([], { [`${WS}/standing-approvals`]: { items: [over] } });
+  await screen.findByRole('button', { name: 'Confirm Chat app' });
+  await screen.findByText(/Until/);
+  expect(screen.queryByRole('button', { name: 'Confirm Studio feed' })).toBeNull();
 });
 
 it('loads the page that a paused key waits on', async () => {

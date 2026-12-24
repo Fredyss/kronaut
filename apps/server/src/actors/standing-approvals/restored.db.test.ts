@@ -1,4 +1,4 @@
-import { decodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { sql } from 'kysely';
 import { Temporal } from 'temporal-polyfill';
@@ -345,6 +345,39 @@ describe('RES-01 a standing approval after a restore', () => {
     expect(await details(await confirmStanding(standing, auth))).toEqual({
       status: 403,
       codes: ['reauth_required'],
+    });
+  });
+
+  it('covers no late post once its window has ended, and stays past confirming', async () => {
+    const agent = await connect();
+    const { id: destinationId } = await destinationOf(await drafted(agent));
+    const { rows } = await owner.withActor({ kind: 'user', id: ownerId }, (trx) =>
+      sql<{ id: string }>`
+        insert into standing_approvals (workspace_id, grant_id, social_account_id,
+          granted_by_user_id, window_start, window_end, daily_cap)
+        select ${workspaceId}::uuid, ${agent.id}::uuid, social_account_id, ${ownerId}::uuid,
+               now(), now() + interval '1 microsecond', 1
+          from post_destinations where id = ${destinationId}::uuid returning id`.execute(trx),
+    );
+    const id = rows[0]?.id ?? '';
+    const problem = () =>
+      owner.withActor(SYSTEM, async (trx) => {
+        const answer = await sql<{ problem: string | null }>`
+          select standing_cover_problem(workspace_id, id, grant_id, ${destinationId}::uuid,
+                   window_start) as problem
+            from standing_approvals where id = ${id}::uuid`.execute(trx);
+        return answer.rows[0]?.problem;
+      });
+    expect(await problem()).toBeNull();
+
+    const auth = await restored();
+    expect(await paused(auth)).toEqual({ agents: 1, standingApprovals: 0 });
+    expect((await confirmAgent(agent, auth)).status).toBe(204);
+    expect(await problem()).toBe('paused');
+    const path = `standing-approvals/${encodePublicId('standingApproval', id)}/confirm`;
+    expect(await details(await call('POST', path, auth))).toEqual({
+      status: 409,
+      codes: ['ended'],
     });
   });
 

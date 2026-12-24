@@ -179,7 +179,8 @@ REVOKE ALL ON FUNCTION auth_lookup_grant_token(bytea) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION auth_lookup_grant_token(bytea) TO kronaut_app;
 
 -- Only instance_mark_restored() calls this; the command line tool looks for it to tell whether a restored schema can.
--- The locks wait for one that is still being made. A sign-in code would open a connection that never paused.
+-- The locks wait for one that is still being made. A sign-in code would open a connection that never paused. A standing
+-- approval pauses even after its window, because it still covers a post that goes out late.
 CREATE FUNCTION restore_pause_access()
 RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
@@ -193,7 +194,7 @@ BEGIN
      AND (expires_at IS NULL OR expires_at > now());
   GET DIAGNOSTICS agents = ROW_COUNT;
   UPDATE standing_approvals SET paused_at = now()
-   WHERE paused_at IS NULL AND revoked_at IS NULL AND window_end > now();
+   WHERE paused_at IS NULL AND revoked_at IS NULL;
   GET DIAGNOSTICS standing = ROW_COUNT;
   RETURN jsonb_build_object('agents_paused', agents, 'standing_approvals_paused', standing);
 END $$;

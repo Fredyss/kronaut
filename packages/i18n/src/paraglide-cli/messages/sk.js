@@ -29,6 +29,8 @@
 /** @typedef {{}} Expected_Review_ArgsInputs */
 /** @typedef {{}} Factor_ClearedInputs */
 /** @typedef {{}} Factor_GuessedInputs */
+/** @typedef {{}} Factor_Link_FailedInputs */
+/** @typedef {{}} Factor_Link_HintInputs */
 /** @typedef {{}} Factor_Mail_FailedInputs */
 /** @typedef {{}} Identity_EmptyInputs */
 /** @typedef {{}} Identity_InvalidInputs */
@@ -66,6 +68,8 @@
 /** @typedef {{}} Secret_Stdin_EmptyInputs */
 /** @typedef {{}} Secret_Stdin_LinesInputs */
 /** @typedef {{}} Secret_Stdin_TtyInputs */
+/** @typedef {{}} Setup_Link_Has_FactorInputs */
+/** @typedef {{}} Setup_Link_No_PasswordInputs */
 /** @typedef {{ pattern: NonNullable<unknown> }} Slug_InvalidInputs */
 /** @typedef {{}} Slug_UnderivableInputs */
 /** @typedef {{}} Target_Db_Not_EmptyInputs */
@@ -210,6 +214,14 @@ export const factor_cleared = /** @type {(inputs: Factor_ClearedInputs) => Local
 
 export const factor_guessed = /** @type {(inputs: Factor_GuessedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`niekto hádal kódy tejto osoby, takže pozná jej heslo; nič sa nezmenilo. Spustite \`kronaut user reset-password <email>\`, počkajte, kým si osoba nastaví nové heslo, a potom spustite tento príkaz znova`)
+};
+
+export const factor_link_failed = /** @type {(inputs: Factor_Link_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`odkaz na nastavenie sa nepodarilo vytvoriť; spustite \`kronaut user second-factor-link <email>\``)
+};
+
+export const factor_link_hint = /** @type {(inputs: Factor_Link_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`nový si môže nastaviť týmto odkazom, raz a do 15 minút; bude potrebovať svoje heslo`)
 };
 
 export const factor_mail_failed = /** @type {(inputs: Factor_Mail_FailedInputs) => LocalizedString} */ () => {
@@ -367,6 +379,14 @@ export const secret_stdin_lines = /** @type {(inputs: Secret_Stdin_LinesInputs) 
 
 export const secret_stdin_tty = /** @type {(inputs: Secret_Stdin_TtyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`pošlite tajný kľúč aplikácie rúrou na stdin`)
+};
+
+export const setup_link_has_factor = /** @type {(inputs: Setup_Link_Has_FactorInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento účet už druhý faktor má; ak ho osoba stratila, najprv ho zrušte`)
+};
+
+export const setup_link_no_password = /** @type {(inputs: Setup_Link_No_PasswordInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`tento účet ešte nemá heslo; spustite radšej \`kronaut user reset-password <email>\``)
 };
 
 export const slug_invalid = /** @type {(inputs: Slug_InvalidInputs) => LocalizedString} */ (i) => {
