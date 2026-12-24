@@ -287,6 +287,95 @@
 /** @typedef {{}} Settings_Short_Links_UnauthorizedInputs */
 /** @typedef {{}} Settings_Short_Links_UnreachableInputs */
 /** @typedef {{}} Settings_Source_Code_LinkInputs */
+/** @typedef {{}} Settings_Style_ArchivedInputs */
+/** @typedef {{}} Settings_Style_BackInputs */
+/** @typedef {{}} Settings_Style_ChangedInputs */
+/** @typedef {{}} Settings_Style_Color_AccentInputs */
+/** @typedef {{}} Settings_Style_Color_DarkInputs */
+/** @typedef {{}} Settings_Style_Color_InvalidInputs */
+/** @typedef {{}} Settings_Style_Color_LightInputs */
+/** @typedef {{}} Settings_Style_Color_MainInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_Color_PickInputs */
+/** @typedef {{}} Settings_Style_ColorsInputs */
+/** @typedef {{}} Settings_Style_Example_DateInputs */
+/** @typedef {{}} Settings_Style_Example_FactInputs */
+/** @typedef {{}} Settings_Style_Example_HeadlineInputs */
+/** @typedef {{}} Settings_Style_Example_LabelInputs */
+/** @typedef {{}} Settings_Style_Example_NameInputs */
+/** @typedef {{}} Settings_Style_Example_NumberInputs */
+/** @typedef {{}} Settings_Style_Example_PlaceInputs */
+/** @typedef {{}} Settings_Style_Example_Point1Inputs */
+/** @typedef {{}} Settings_Style_Example_Point2Inputs */
+/** @typedef {{}} Settings_Style_Example_Point3Inputs */
+/** @typedef {{}} Settings_Style_Example_PriceInputs */
+/** @typedef {{}} Settings_Style_Example_ProductInputs */
+/** @typedef {{}} Settings_Style_Example_QuoteInputs */
+/** @typedef {{}} Settings_Style_Example_RoleInputs */
+/** @typedef {{}} Settings_Style_Example_TextInputs */
+/** @typedef {{}} Settings_Style_Example_TitleInputs */
+/** @typedef {{}} Settings_Style_Font_HeadingInputs */
+/** @typedef {{}} Settings_Style_Font_TextInputs */
+/** @typedef {{}} Settings_Style_FontsInputs */
+/** @typedef {{}} Settings_Style_IntroInputs */
+/** @typedef {{}} Settings_Style_Layout_EventInputs */
+/** @typedef {{}} Settings_Style_Layout_HeadlineInputs */
+/** @typedef {{}} Settings_Style_Layout_ListInputs */
+/** @typedef {{}} Settings_Style_Layout_NumberInputs */
+/** @typedef {{}} Settings_Style_Layout_PhotoInputs */
+/** @typedef {{}} Settings_Style_Layout_ProductInputs */
+/** @typedef {{}} Settings_Style_Layout_QuoteInputs */
+/** @typedef {{}} Settings_Style_LayoutsInputs */
+/** @typedef {{}} Settings_Style_Layouts_HintInputs */
+/** @typedef {{}} Settings_Style_Layouts_MissingInputs */
+/** @typedef {{}} Settings_Style_Leave_BodyInputs */
+/** @typedef {{}} Settings_Style_Leave_ConfirmInputs */
+/** @typedef {{}} Settings_Style_Leave_KeepInputs */
+/** @typedef {{}} Settings_Style_Leave_TitleInputs */
+/** @typedef {{}} Settings_Style_LogoInputs */
+/** @typedef {{}} Settings_Style_Logo_BrokenInputs */
+/** @typedef {{}} Settings_Style_Logo_EmptyInputs */
+/** @typedef {{}} Settings_Style_Logo_HintInputs */
+/** @typedef {{}} Settings_Style_Logo_ManyInputs */
+/** @typedef {{}} Settings_Style_Logo_MissingInputs */
+/** @typedef {{}} Settings_Style_Logo_NarrowInputs */
+/** @typedef {{}} Settings_Style_Logo_NoneInputs */
+/** @typedef {{}} Settings_Style_Logo_On_DarkInputs */
+/** @typedef {{}} Settings_Style_Logo_On_LightInputs */
+/** @typedef {{}} Settings_Style_Logo_PixelsInputs */
+/** @typedef {{}} Settings_Style_Logo_RemoveInputs */
+/** @typedef {{}} Settings_Style_Logo_ReplaceInputs */
+/** @typedef {{}} Settings_Style_Logo_SizeInputs */
+/** @typedef {{}} Settings_Style_Logo_TypeInputs */
+/** @typedef {{}} Settings_Style_Logo_UploadInputs */
+/** @typedef {{}} Settings_Style_Logo_UploadingInputs */
+/** @typedef {{}} Settings_Style_OpenInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_Open_OfInputs */
+/** @typedef {{}} Settings_Style_PreviewInputs */
+/** @typedef {{}} Settings_Style_Preview_AltInputs */
+/** @typedef {{}} Settings_Style_Preview_BackgroundInputs */
+/** @typedef {{}} Settings_Style_Preview_Background_AutoInputs */
+/** @typedef {{}} Settings_Style_Preview_ContrastInputs */
+/** @typedef {{}} Settings_Style_Preview_FailedInputs */
+/** @typedef {{}} Settings_Style_Preview_FixInputs */
+/** @typedef {{}} Settings_Style_Preview_LayoutInputs */
+/** @typedef {{}} Settings_Style_Preview_No_LogoInputs */
+/** @typedef {{}} Settings_Style_ReloadInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Settings_Style_SampleInputs */
+/** @typedef {{}} Settings_Style_Sample_AddInputs */
+/** @typedef {{ number: NonNullable<unknown> }} Settings_Style_Sample_RemoveInputs */
+/** @typedef {{}} Settings_Style_SamplesInputs */
+/** @typedef {{}} Settings_Style_SaveInputs */
+/** @typedef {{}} Settings_Style_SavedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Style_TitleInputs */
+/** @typedef {{}} Settings_Style_ToneInputs */
+/** @typedef {{}} Settings_Style_Tone_AvoidInputs */
+/** @typedef {{}} Settings_Style_Tone_DescriptionInputs */
+/** @typedef {{}} Settings_Style_Tone_HintInputs */
+/** @typedef {{}} Settings_Style_Tone_UseInputs */
+/** @typedef {{}} Settings_Style_UnknownInputs */
+/** @typedef {{ colors: NonNullable<unknown> }} Settings_Style_UnreadableInputs */
+/** @typedef {{}} Settings_Style_Words_HintInputs */
+/** @typedef {{ words: NonNullable<unknown>, characters: NonNullable<unknown> }} Settings_Style_Words_LimitInputs */
 /** @typedef {{}} Settings_System_TitleInputs */
 /** @typedef {{ color: NonNullable<unknown> }} Settings_Tag_ColorInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Settings_Tag_Color_OfInputs */
@@ -1531,6 +1620,362 @@ export const settings_short_links_unreachable = /** @type {(inputs: Settings_Sho
 
 export const settings_source_code_link = /** @type {(inputs: Settings_Source_Code_LinkInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Source code`)
+};
+
+export const settings_style_archived = /** @type {(inputs: Settings_Style_ArchivedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This brand is archived. Restore it to change its style.`)
+};
+
+export const settings_style_back = /** @type {(inputs: Settings_Style_BackInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`All brands`)
+};
+
+export const settings_style_changed = /** @type {(inputs: Settings_Style_ChangedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Someone else changed this style meanwhile. Load it to see their changes; yours will be lost.`)
+};
+
+export const settings_style_color_accent = /** @type {(inputs: Settings_Style_Color_AccentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Accent`)
+};
+
+export const settings_style_color_dark = /** @type {(inputs: Settings_Style_Color_DarkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dark`)
+};
+
+export const settings_style_color_invalid = /** @type {(inputs: Settings_Style_Color_InvalidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Enter a color code such as #1A2B3C.`)
+};
+
+export const settings_style_color_light = /** @type {(inputs: Settings_Style_Color_LightInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Light`)
+};
+
+export const settings_style_color_main = /** @type {(inputs: Settings_Style_Color_MainInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Main`)
+};
+
+export const settings_style_color_pick = /** @type {(inputs: Settings_Style_Color_PickInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Pick the color: ${i?.name}`)
+};
+
+export const settings_style_colors = /** @type {(inputs: Settings_Style_ColorsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Colors`)
+};
+
+export const settings_style_example_date = /** @type {(inputs: Settings_Style_Example_DateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`12 June`)
+};
+
+export const settings_style_example_fact = /** @type {(inputs: Settings_Style_Example_FactInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`of our orders ship within a day`)
+};
+
+export const settings_style_example_headline = /** @type {(inputs: Settings_Style_Example_HeadlineInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The new season starts today`)
+};
+
+export const settings_style_example_label = /** @type {(inputs: Settings_Style_Example_LabelInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`New in`)
+};
+
+export const settings_style_example_name = /** @type {(inputs: Settings_Style_Example_NameInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Alex Novak`)
+};
+
+export const settings_style_example_number = /** @type {(inputs: Settings_Style_Example_NumberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`87%`)
+};
+
+export const settings_style_example_place = /** @type {(inputs: Settings_Style_Example_PlaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Main hall`)
+};
+
+export const settings_style_example_point1 = /** @type {(inputs: Settings_Style_Example_Point1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Plan the week on Monday`)
+};
+
+export const settings_style_example_point2 = /** @type {(inputs: Settings_Style_Example_Point2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep one idea per post`)
+};
+
+export const settings_style_example_point3 = /** @type {(inputs: Settings_Style_Example_Point3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Reply within a day`)
+};
+
+export const settings_style_example_price = /** @type {(inputs: Settings_Style_Example_PriceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`€79`)
+};
+
+export const settings_style_example_product = /** @type {(inputs: Settings_Style_Example_ProductInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Everyday backpack`)
+};
+
+export const settings_style_example_quote = /** @type {(inputs: Settings_Style_Example_QuoteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`We make fewer things, and we make them well.`)
+};
+
+export const settings_style_example_role = /** @type {(inputs: Settings_Style_Example_RoleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Studio lead`)
+};
+
+export const settings_style_example_text = /** @type {(inputs: Settings_Style_Example_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Doors open at nine. Come early.`)
+};
+
+export const settings_style_example_title = /** @type {(inputs: Settings_Style_Example_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open studio night`)
+};
+
+export const settings_style_font_heading = /** @type {(inputs: Settings_Style_Font_HeadingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Headings`)
+};
+
+export const settings_style_font_text = /** @type {(inputs: Settings_Style_Font_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text`)
+};
+
+export const settings_style_fonts = /** @type {(inputs: Settings_Style_FontsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fonts`)
+};
+
+export const settings_style_intro = /** @type {(inputs: Settings_Style_IntroInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Every image made for this brand gets this logo, these colors and these fonts. The tone tells connected agents how the brand writes.`)
+};
+
+export const settings_style_layout_event = /** @type {(inputs: Settings_Style_Layout_EventInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Event`)
+};
+
+export const settings_style_layout_headline = /** @type {(inputs: Settings_Style_Layout_HeadlineInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Headline`)
+};
+
+export const settings_style_layout_list = /** @type {(inputs: Settings_Style_Layout_ListInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`List`)
+};
+
+export const settings_style_layout_number = /** @type {(inputs: Settings_Style_Layout_NumberInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Number`)
+};
+
+export const settings_style_layout_photo = /** @type {(inputs: Settings_Style_Layout_PhotoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Photo`)
+};
+
+export const settings_style_layout_product = /** @type {(inputs: Settings_Style_Layout_ProductInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Product`)
+};
+
+export const settings_style_layout_quote = /** @type {(inputs: Settings_Style_Layout_QuoteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Quote`)
+};
+
+export const settings_style_layouts = /** @type {(inputs: Settings_Style_LayoutsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Layouts`)
+};
+
+export const settings_style_layouts_hint = /** @type {(inputs: Settings_Style_Layouts_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Choose the layouts this brand uses.`)
+};
+
+export const settings_style_layouts_missing = /** @type {(inputs: Settings_Style_Layouts_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Choose at least one layout.`)
+};
+
+export const settings_style_leave_body = /** @type {(inputs: Settings_Style_Leave_BodyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your changes to this style aren't saved.`)
+};
+
+export const settings_style_leave_confirm = /** @type {(inputs: Settings_Style_Leave_ConfirmInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leave`)
+};
+
+export const settings_style_leave_keep = /** @type {(inputs: Settings_Style_Leave_KeepInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Keep editing`)
+};
+
+export const settings_style_leave_title = /** @type {(inputs: Settings_Style_Leave_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leave without saving?`)
+};
+
+export const settings_style_logo = /** @type {(inputs: Settings_Style_LogoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Logo`)
+};
+
+export const settings_style_logo_broken = /** @type {(inputs: Settings_Style_Logo_BrokenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This file is damaged. Try to export the logo again.`)
+};
+
+export const settings_style_logo_empty = /** @type {(inputs: Settings_Style_Logo_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The logo is fully transparent.`)
+};
+
+export const settings_style_logo_hint = /** @type {(inputs: Settings_Style_Logo_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`PNG or WebP, up to 2 MB. One logo is enough. With both, it stays easy to see on every background.`)
+};
+
+export const settings_style_logo_many = /** @type {(inputs: Settings_Style_Logo_ManyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Too many logos were uploaded and not used. Try again tomorrow.`)
+};
+
+export const settings_style_logo_missing = /** @type {(inputs: Settings_Style_Logo_MissingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add at least one logo.`)
+};
+
+export const settings_style_logo_narrow = /** @type {(inputs: Settings_Style_Logo_NarrowInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The logo is too small or too narrow.`)
+};
+
+export const settings_style_logo_none = /** @type {(inputs: Settings_Style_Logo_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No logo`)
+};
+
+export const settings_style_logo_on_dark = /** @type {(inputs: Settings_Style_Logo_On_DarkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`For dark backgrounds`)
+};
+
+export const settings_style_logo_on_light = /** @type {(inputs: Settings_Style_Logo_On_LightInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`For light backgrounds`)
+};
+
+export const settings_style_logo_pixels = /** @type {(inputs: Settings_Style_Logo_PixelsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The logo has more than 25 megapixels. Make it smaller.`)
+};
+
+export const settings_style_logo_remove = /** @type {(inputs: Settings_Style_Logo_RemoveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Remove`)
+};
+
+export const settings_style_logo_replace = /** @type {(inputs: Settings_Style_Logo_ReplaceInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Replace`)
+};
+
+export const settings_style_logo_size = /** @type {(inputs: Settings_Style_Logo_SizeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The logo is larger than 2 MB.`)
+};
+
+export const settings_style_logo_type = /** @type {(inputs: Settings_Style_Logo_TypeInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`A logo has to be a PNG or WebP image.`)
+};
+
+export const settings_style_logo_upload = /** @type {(inputs: Settings_Style_Logo_UploadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Upload`)
+};
+
+export const settings_style_logo_uploading = /** @type {(inputs: Settings_Style_Logo_UploadingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Uploading…`)
+};
+
+export const settings_style_open = /** @type {(inputs: Settings_Style_OpenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Style`)
+};
+
+export const settings_style_open_of = /** @type {(inputs: Settings_Style_Open_OfInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Style of brand ${i?.name}`)
+};
+
+export const settings_style_preview = /** @type {(inputs: Settings_Style_PreviewInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Preview`)
+};
+
+export const settings_style_preview_alt = /** @type {(inputs: Settings_Style_Preview_AltInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Example image in the brand's style`)
+};
+
+export const settings_style_preview_background = /** @type {(inputs: Settings_Style_Preview_BackgroundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Background`)
+};
+
+export const settings_style_preview_background_auto = /** @type {(inputs: Settings_Style_Preview_Background_AutoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Automatic`)
+};
+
+export const settings_style_preview_contrast = /** @type {(inputs: Settings_Style_Preview_ContrastInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Text is hard to read on this background. Choose a lighter or a darker color.`)
+};
+
+export const settings_style_preview_failed = /** @type {(inputs: Settings_Style_Preview_FailedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The example image can't be shown right now.`)
+};
+
+export const settings_style_preview_fix = /** @type {(inputs: Settings_Style_Preview_FixInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fix the marked fields to see an example image.`)
+};
+
+export const settings_style_preview_layout = /** @type {(inputs: Settings_Style_Preview_LayoutInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Layout`)
+};
+
+export const settings_style_preview_no_logo = /** @type {(inputs: Settings_Style_Preview_No_LogoInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Upload a logo to see an example image.`)
+};
+
+export const settings_style_reload = /** @type {(inputs: Settings_Style_ReloadInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Load the saved style`)
+};
+
+export const settings_style_sample = /** @type {(inputs: Settings_Style_SampleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Sample text ${i?.number}`)
+};
+
+export const settings_style_sample_add = /** @type {(inputs: Settings_Style_Sample_AddInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add a sample text`)
+};
+
+export const settings_style_sample_remove = /** @type {(inputs: Settings_Style_Sample_RemoveInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Remove sample text ${i?.number}`)
+};
+
+export const settings_style_samples = /** @type {(inputs: Settings_Style_SamplesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sample texts`)
+};
+
+export const settings_style_save = /** @type {(inputs: Settings_Style_SaveInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save style`)
+};
+
+export const settings_style_saved = /** @type {(inputs: Settings_Style_SavedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Style saved`)
+};
+
+export const settings_style_title = /** @type {(inputs: Settings_Style_TitleInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Style of ${i?.name}`)
+};
+
+export const settings_style_tone = /** @type {(inputs: Settings_Style_ToneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tone`)
+};
+
+export const settings_style_tone_avoid = /** @type {(inputs: Settings_Style_Tone_AvoidInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Words to avoid`)
+};
+
+export const settings_style_tone_description = /** @type {(inputs: Settings_Style_Tone_DescriptionInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`How the brand writes`)
+};
+
+export const settings_style_tone_hint = /** @type {(inputs: Settings_Style_Tone_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Agents you connect read this before they write for the brand.`)
+};
+
+export const settings_style_tone_use = /** @type {(inputs: Settings_Style_Tone_UseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Words to use`)
+};
+
+export const settings_style_unknown = /** @type {(inputs: Settings_Style_UnknownInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This brand doesn't exist.`)
+};
+
+export const settings_style_unreadable = /** @type {(inputs: Settings_Style_UnreadableInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Text is hard to read on these colors, so images don't use them as a background: ${i?.colors}.`)
+};
+
+export const settings_style_words_hint = /** @type {(inputs: Settings_Style_Words_HintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Separate them with commas.`)
+};
+
+export const settings_style_words_limit = /** @type {(inputs: Settings_Style_Words_LimitInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Up to ${i?.words} words or phrases, each up to ${i?.characters} characters long.`)
 };
 
 export const settings_system_title = /** @type {(inputs: Settings_System_TitleInputs) => LocalizedString} */ () => {

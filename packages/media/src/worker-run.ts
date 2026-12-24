@@ -40,6 +40,8 @@ export interface WorkerRun {
 
 export class ImageWorkersBusyError extends Error {}
 
+export class ImageWorkerLateError extends ImageWorkersBusyError {}
+
 function start<Reply>(run: WorkerRun): Promise<Reply> {
   return new Promise((resolve, reject) => {
     let timer: NodeJS.Timeout | undefined;
@@ -72,7 +74,7 @@ function start<Reply>(run: WorkerRun): Promise<Reply> {
       settle(() =>
         reject(
           late
-            ? new ImageWorkersBusyError(`the ${run.name} worker took too long`)
+            ? new ImageWorkerLateError(`the ${run.name} worker took too long`)
             : new Error(`${run.name} worker exited with code ${code} without a result`),
         ),
       );

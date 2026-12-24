@@ -21,7 +21,12 @@ export function editing<T>(write: Retryable, set: (value: T) => void): (value: T
   };
 }
 
-export function Unconfirmed({ write }: { readonly write: Retryable }) {
+interface UnconfirmedProps {
+  readonly write: Retryable;
+  readonly blocked?: boolean;
+}
+
+export function Unconfirmed({ write, blocked = false }: UnconfirmedProps) {
   if (write.failure?.class !== 'ambiguous') return null;
   return (
     <div role="alert" className="flex flex-col gap-2 text-destructive text-sm">
@@ -31,7 +36,7 @@ export function Unconfirmed({ write }: { readonly write: Retryable }) {
           type="button"
           size="sm"
           variant="outline"
-          disabled={write.isPending}
+          disabled={write.isPending || blocked}
           onClick={() => write.retry()}
         >
           {m.write_retry()}

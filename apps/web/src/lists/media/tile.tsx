@@ -1,3 +1,4 @@
+import { cn } from '@kronaut/ui';
 import { useLocale } from '../../base/locale/context.ts';
 import { m as mediaText } from '../../i18n/media.ts';
 import { kindLabel, stateLabel } from './format.ts';
@@ -21,15 +22,21 @@ export function Preview({
   asset,
   iconClassName,
   alt = '',
+  whole = false,
 }: {
   readonly asset: LibraryAsset;
   readonly iconClassName: string;
   readonly alt?: string;
+  readonly whole?: boolean;
 }) {
   return asset.previewUrl === null ? (
     <KindIcon kind={asset.kind} className={iconClassName} />
   ) : (
-    <img src={asset.previewUrl} alt={alt} className="size-full object-cover" />
+    <img
+      src={asset.previewUrl}
+      alt={alt}
+      className={cn('size-full', whole ? 'object-contain' : 'object-cover')}
+    />
   );
 }
 

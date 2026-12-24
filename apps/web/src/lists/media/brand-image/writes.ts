@@ -1,0 +1,65 @@
+import {
+  brandImagesGet,
+  brandImagesMake,
+  type Client,
+  type MediaUploadData,
+  mediaUpload,
+} from '@kronaut/sdk';
+import { toast } from '@kronaut/ui';
+import { queryOptions } from '@tanstack/react-query';
+import { useKeyedWrite } from '../../../base/api/keyed-write.ts';
+import type { Says } from '../../../base/api/write-failure.ts';
+import { m as mediaText } from '../../../i18n/media.ts';
+import { libraryKey } from '../queries.ts';
+import type { ImageBody } from './draft.ts';
+
+const PHOTO_SAYS: Says = {
+  codes: {
+    unsupported_media_type: () => mediaText.media_brand_photo_type(),
+    payload_too_large: () => mediaText.media_brand_photo_size(),
+  },
+};
+
+export function noteQuery(client: Client, workspaceId: string, mediaId: string | null) {
+  return queryOptions({
+    queryKey: [...libraryKey(workspaceId), 'brand-image', mediaId],
+    queryFn: async () => {
+      if (mediaId === null) return null;
+      return (await brandImagesGet({ client, path: { workspaceId, mediaId } })).data;
+    },
+  });
+}
+
+export function useMakeImage(workspaceId: string, onMade: (mediaId: string) => void) {
+  return useKeyedWrite(
+    {
+      kind: 'create',
+      request: (body: ImageBody) => ({ path: { workspaceId }, body }),
+      route: (client, keyed) => brandImagesMake({ client, ...keyed }),
+    },
+    {
+      refresh: () => [libraryKey(workspaceId)],
+      done: (asset) => {
+        toast(mediaText.media_brand_made());
+        onMade(asset.id);
+      },
+      report: 'inline',
+    },
+  );
+}
+
+export function useUploadPhoto(workspaceId: string, onUploaded: (mediaId: string) => void) {
+  return useKeyedWrite(
+    {
+      kind: 'create',
+      request: (body: MediaUploadData['body']) => ({ path: { workspaceId }, body }),
+      route: (client, keyed) => mediaUpload({ client, ...keyed }),
+    },
+    {
+      refresh: () => [libraryKey(workspaceId)],
+      done: (asset) => onUploaded(asset.id),
+      report: 'inline',
+      says: PHOTO_SAYS,
+    },
+  );
+}

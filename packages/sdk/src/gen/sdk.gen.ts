@@ -1354,7 +1354,7 @@ export const mcpEndpoint = <ThrowOnError extends boolean = true>(options: Option
 /**
  * List the media library
  *
- * The workspace's library assets that are ready or processing, not deleted and not a duplicate, newest first, optionally of one kind (image or video). limit 1–100, default 50; pass nextCursor as cursor for the next page. usageCount is the number of posts that use the asset; previewUrl is a signed URL of the image, or of a video's poster, valid for an hour.
+ * The workspace's library assets that are ready or processing, not deleted and not a duplicate, newest first, optionally of one kind (image or video). limit 1–100, default 50; pass nextCursor as cursor for the next page. usageCount is the number of posts that use the asset; brandImage says that it was made from a layout, so brand_images.get can read how; previewUrl is a signed URL of the image, or of a video's poster, valid for an hour.
  */
 export const mediaList = <ThrowOnError extends boolean = true>(options: Options<MediaListData, ThrowOnError>): RequestResult<MediaListResponses, MediaListErrors, ThrowOnError> => (options.client ?? client).get<MediaListResponses, MediaListErrors, ThrowOnError>({
     security: [{
