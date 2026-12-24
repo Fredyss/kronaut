@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { Actor, Database, TenantDb } from '@kronaut/db';
 import { sql } from 'kysely';
 import type { ProviderRegistry } from '../../base/providers/providers.ts';
+import { auditChannel } from './audit/system-audit.ts';
 import { purgeLapsedData, retentionRules } from './data-retention.ts';
-import { auditSystem, deleteCredentials } from './disconnect.ts';
+import { deleteCredentials } from './disconnect.ts';
 
 export const DISCONNECTED_CREDENTIAL_DAYS = 30;
 const ACCOUNT_BATCH = 100;
@@ -52,7 +53,7 @@ async function purgeWorkspace(db: Database, purge: CredentialPurge): Promise<num
         const deleted = await deleteCredentials(trx, { workspaceId, accountId });
         if (deleted === 0) continue;
         total += deleted;
-        await auditSystem(trx, {
+        await auditChannel(trx, {
           workspaceId,
           accountId,
           action: 'channel.credentials_deleted',
