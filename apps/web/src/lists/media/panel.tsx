@@ -153,12 +153,7 @@ export function AssetPanel({ workspaceId, asset, canDraft, onMakeAgain, onClose 
           altUnsaved={altUnsaved}
         />
         <Details asset={asset} />
-        <AltTextForm
-          key={asset.altText ?? ''}
-          asset={asset}
-          actions={actions}
-          onUnsaved={setAltUnsaved}
-        />
+        <AltTextForm asset={asset} actions={actions} onUnsaved={setAltUnsaved} />
         <AiLabel asset={asset} actions={actions} />
         <Usage workspaceId={workspaceId} mediaId={asset.id} />
         <DeleteSection asset={asset} actions={actions} />

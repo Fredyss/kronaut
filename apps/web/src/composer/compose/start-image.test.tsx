@@ -146,7 +146,7 @@ describe('a new post from a library image', () => {
       });
     }, URL_WITH_IMAGE);
     await waitFor(() => expect(reads).toBe(1));
-    await router.navigate({ to: '/media' });
+    await router.navigate({ to: '/' });
     fail();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(reads).toBe(1);

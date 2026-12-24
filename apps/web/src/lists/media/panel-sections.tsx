@@ -56,8 +56,15 @@ interface AltTextFormProps extends SectionProps {
 const asStored = (altText: string) => altText.normalize('NFC').trim();
 
 export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
-  const [value, setValue] = useState(asset.altText ?? '');
-  const unsaved = asStored(value) !== asStored(asset.altText ?? '');
+  const stored = asset.altText ?? '';
+  const [draft, setDraft] = useState<string | null>(null);
+  const [seen, setSeen] = useState(stored);
+  if (stored !== seen) {
+    setSeen(stored);
+    if (draft !== null && asStored(draft) === asStored(stored)) setDraft(null);
+  }
+  const value = draft ?? stored;
+  const unsaved = asStored(value) !== asStored(stored);
   useEffect(() => onUnsaved(unsaved), [unsaved, onUnsaved]);
   const id = useId();
   const hintId = useId();
@@ -75,9 +82,8 @@ export function AltTextForm({ asset, actions, onUnsaved }: AltTextFormProps) {
         value={value}
         maxLength={ALT_TEXT_MAX}
         rows={3}
-        readOnly={actions.alt.isPending}
         aria-describedby={hintId}
-        onChange={(event) => setValue(event.currentTarget.value)}
+        onChange={(event) => setDraft(event.currentTarget.value)}
       />
       <p id={hintId} className="text-muted-foreground text-xs">
         {mediaText.media_alt_hint({ count: ALT_TEXT_MAX })}

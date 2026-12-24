@@ -142,14 +142,40 @@ describe('making a brand image', () => {
     expect(screen.getByRole('link', { name: 'Create post with this image' })).toBeDefined();
   });
 
-  it('takes no more words for the alt text while it is saved', async () => {
-    mountMedia({ answers: { '/media/media_photo': () => new Promise<Response>(() => {}) } });
-    const [tile] = await screen.findAllByRole('button', { name: /^Image uploaded/ });
-    fireEvent.click(tile as HTMLElement);
+  it('keeps the words typed while the alt text is saved, and shows it as stored', async () => {
+    let altText = 'A lamp';
+    let answer = () => {};
+    const save = (stored: string) =>
+      new Promise<Response>((resolve) => {
+        answer = () => {
+          altText = stored;
+          resolve(Response.json({ ...PHOTO, altText }));
+        };
+      });
+    const stored = ['At night', 'At night, lit'];
+    mountMedia({
+      gets: {
+        '/media': () => Response.json({ items: [{ ...PHOTO, altText }], nextCursor: null }),
+      },
+      answers: { '/media/media_photo': () => save(stored.shift() ?? '') },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /^Image uploaded/ }));
     const alt = await screen.findByRole('textbox', { name: 'Alt text' });
-    fireEvent.change(alt, { target: { value: 'A lamp at night' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save alt text' }));
-    await waitFor(() => expect(alt).toHaveProperty('readOnly', true));
+    const button = screen.getByRole('button', { name: 'Save alt text' });
+    const locked = (disabled: boolean) =>
+      waitFor(() => expect(button).toHaveProperty('disabled', disabled));
+    fireEvent.change(alt, { target: { value: 'At night' } });
+    fireEvent.click(button);
+    await locked(true);
+    fireEvent.change(alt, { target: { value: 'At night, lit ' } });
+    answer();
+    await locked(false);
+    expect(alt).toHaveProperty('value', 'At night, lit ');
+    fireEvent.click(button);
+    await locked(true);
+    answer();
+    await waitFor(() => expect(alt).toHaveProperty('value', 'At night, lit'));
+    expect(screen.getByRole('link', { name: 'Create post with this image' })).toBeDefined();
   });
 
   it('offers no second make for an image that wasn’t made from a layout', async () => {
