@@ -26,7 +26,7 @@
     - **Not in the archive:** KEKs and `KRONAUT_SECRET`. Back up `secrets/` separately. Import refuses before restoring anything if the keyring lacks a `kek_version` named in the manifest.
     - **Import:**
       - Only into an empty database (no tables in `public`) and an empty media dir; there is no `--force`.
-      - It creates the `kronaut_app` and `kronaut_operator` roles if missing, then pipes `pg_restore --no-owner -f -` into `psql -v ON_ERROR_STOP=1` as the migration role, wrapped in an explicit `BEGIN` … `SELECT public.instance_mark_restored(); DELETE FROM public.sessions; COMMIT;`. `COMMIT` is sent only after `pg_restore` exits cleanly; `psql --single-transaction` is not used because it commits whenever its input ends, even early. The restore and the quarantine commit together or not at all, so no connection ever sees the restored data unquarantined or an old session alive.
+      - It creates the `kronaut_app`, `kronaut_operator` and `kronaut_broker` roles if missing, takes temporary tables on the database away from everyone, as `v1.sql` does, then pipes `pg_restore --no-owner -f -` into `psql -v ON_ERROR_STOP=1` as the migration role, wrapped in an explicit `BEGIN` … `SELECT public.instance_mark_restored(); DELETE FROM public.sessions; COMMIT;`. `COMMIT` is sent only after `pg_restore` exits cleanly; `psql --single-transaction` is not used because it commits whenever its input ends, even early. The restore and the quarantine commit together or not at all, so no connection ever sees the restored data unquarantined or an old session alive.
       - Tar entries are whitelisted: exactly `db.dump` first, `media/<valid storage key>` entries, and `manifest.json` last, as regular files only. Anything else aborts the import (the zip-slip test).
       - The archive is opened once, and both passes (validate, then restore) read that same open file. If its size or timestamps change between passes, the import stops.
       - Media is written after the database commits, and the CLI prints the restore epoch and the `kronaut release` step.
@@ -119,11 +119,17 @@
   - Hosted workspace deletion has a 7-day grace period, then a cascade, then a `deletion_receipts` row.
   - A disconnected account → its destinations go to `blocked/account_disconnected`, its token is revoked at networks that support it (Mastodon, YouTube, X; Discord deletes its webhook; the Discord bot stays in the server until its admins remove it), and credentials are purged after 30 d.
   - A provider whose manifest sets `dataRetention` (YouTube, Pinterest, X) goes further (ADR-0060): the daily `credential_retention` task purges a channel `disconnected` longer than `disconnectedDays` or `needs_reauth` longer than `lapsedDays` (`disconnectedDays` when the reason is `grant_revoked`: a sibling channel of a revoked shared grant), each minus a 2-day margin so a missed daily run still lands inside the policy deadline. The purge deletes its credentials, wipes its name, handle, profile URL and subject id, deletes its `account_daily_metrics` and the `post_metric_snapshots` and `destination_metric_pulls` of its destinations, and writes one `channel.data_purged` audit event. Posts and destinations, with their remote ids and permalinks, stay. The run summary counts `purgedAccounts`; reconnecting refills the name and handle.
+- **Credential broker (`--role=broker`, [ADR-0095](../adr/0095-credential-broker.md))**
+  - **Start:** it needs `KRONAUT_BROKER_DATABASE_URL`, at least one KEK (`KRONAUT_KEK_<v>`) and the socket directory. A KEK added to `app` must be added to `broker` too. It refuses to start when its login or role has more rights than intended ([Security](06-security.md)), when another broker answers on the socket, or when the socket's path holds something else.
+  - **Its login:** `kronaut migrate` creates `kronaut_broker_login` from the secret `broker_login_password`, or sets its password again, on every run (a fresh volume gets it from `postgres-init` first). It sends Postgres a SCRAM verifier, so the password never reaches the database log.
+  - **When it is down:** a running app keeps working, and `/readyz` stays green. Compose starts `app` only after `broker` is healthy, so a broker that can't start also holds up an upgrade. Settings → System shows `broker` as `unreachable` or `not_answering`. A `ping` gives up after 5 s.
+  - **When it hangs:** a thread of its own pings the process every 15 s, over a second socket in the container's `/tmp`, and kills it after four missed answers, so Docker starts it again. The compose health check uses the same socket and only reports.
 - **Migrations (ADR-0024)**
   - Changes follow expand → deploy → contract.
   - The migrator enforces `lock_timeout=3s`, `CREATE INDEX CONCURRENTLY` and `NOT VALID` + `VALIDATE`.
   - A `CONCURRENTLY` migration has no lock timeout: it waits for older transactions, such as a backup, and rebuilds an index an earlier run left behind (ADR-0110).
   - Each migration is tested against the previous release's data.
+  - `kronaut migrate` ends by setting the broker's login (above).
   - After the Kronaut migrations, the migration role installs or upgrades the `graphile_worker` schema and re-applies the app role's grants on it (ADR-0046).
 - **SLOs**
   - ≥ 99.5% of auto destinations are published ≤ 60 s after `scheduled_at` (provider 5xx excluded).
