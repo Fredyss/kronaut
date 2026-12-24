@@ -12,7 +12,7 @@ When it is done:
 
 - every hour the new rows of each workspace get a seal, chained to the one before;
 - `kronaut audit verify` checks all of them and names each batch that doesn't match;
-- emptying `ip_prefix` and `ua_hash`, dropping old months, deleting a workspace, erasing a person and restoring a backup never look like tampering. The one exception is a workspace opened again after a restore brought it back half deleted: its rows really are missing, and the command says why.
+- emptying `ip_prefix` and `ua_hash`, dropping old months, deleting a workspace, erasing a person and restoring a backup never look like tampering. There are two exceptions, and the command names both: a workspace opened again after a restore brought it back half deleted, whose rows really are missing, and an old server that kept running after its data was imported elsewhere.
 
 ## Scope
 
@@ -57,7 +57,7 @@ kronaut audit verify
 | `infrastructure/jobs/audit-seals.ts` | `sealAudit(deps)` → the summary for `cron_runs` | the walk over workspaces, repeating until nothing is left, the copies |
 | `actors/cli/audit/` | `verifyAudit(db, files)` → one finding per workspace, and the command around it | the queries, the hash versions, every outcome below |
 
-The command computes the hashes with its own query and never calls the function in the database, because whoever can change rows can also change the function. It sets `search_path` to `pg_catalog` for its session and names the schema of each table, so a function of the same name can't take the place of `sha256` either. Before it reads, it looks in the system catalog whether `audit_events`, its partitions, `audit_seals` and `workspaces` are the tables the migrations made, with no other rule, row policy, trigger or parent. So the form exists twice, once in the migration and once in the command, and a test holds them together.
+The command computes the hashes with its own query and never calls the function in the database, because whoever can change rows can also change the function. It sets `search_path` to `pg_catalog` for its session and names the schema of each table, so a function of the same name can't take the place of `sha256` either. Before it reads, it looks in the system catalog whether `audit_events`, its partitions, `audit_seals` and `workspaces` are the tables that the migrations and `maintain_audit_partitions` made, with no other rule, row policy, trigger or parent. So the form exists twice, once in the migration and once in the command, and a test holds them together.
 
 ## Sealing
 
@@ -94,7 +94,7 @@ Columns, in order: `workspace_id`, `id`, `occurred_at`, `actor_kind`, `actor_id`
 | The first run on an existing instance | seals everything that is there, month by month. A change made before that can't be shown; the command names the day the sealing began, from the first seal's `sealed_at` |
 | The server's clock was ahead and is set back by more than an hour | the newest seal's `to_at` is then less than two hours old, or in the future. The run fails for that workspace with a log line that names the clock, and seals nothing until the clock has caught up; then it goes on by itself. Rows written in between fall into a range that is already sealed, and the command shows that |
 | More than one batch is waiting | the job calls again until nothing is left, at most 100 batches for each workspace and run. The next run goes on |
-| The lock on the table doesn't come in time | the walk ends there, because the next workspace would wait for the same transaction and hold up everyone's audit rows again. The copies are still written, the run is recorded as failed, and the next one starts with the workspaces that are left. Nothing is lost |
+| The lock on the table doesn't come in time | the walk ends there, because the next workspace would wait for the same transaction and hold up everyone's audit rows again. The copies are still written, the run is recorded as failed, and the next one goes on. Nothing is lost. The function has its own error code for this lock, and the walk takes workspaces without a seal first, then those with the oldest newest seal, so none is left out for long |
 | The lock on one workspace doesn't come in time | that workspace counts as failed and the others go on; the run is recorded as failed |
 | Two runs at once | an advisory lock for each workspace; the second waits up to `lock_timeout`, then finds nothing left or gives up |
 | The app was down for a day or longer | the next run seals the rest, as rows don't get lost |
@@ -124,7 +124,7 @@ Each run appends a line for every seal it made to `<data dir>/audit-seals.jsonl`
   1. `kronaut import` and `kronaut restore-complete` write "restore begins" after every check that can still refuse, and directly before they change anything. `import` takes `taken` from the archive's `created_at`, which is set before the dump starts. `restore-complete` has no archive, so it gets the new required option `--taken <time>` for the time of the snapshot; if it isn't known exactly, the operator gives the earliest it can be. Both times need an offset and may not be later than now, or the command refuses. When an archive comes from a server whose clock was ahead, `import` takes `--taken` too. If the line can't be written, they end with an error and nothing has changed.
   2. They note the newest seal of each workspace right after the database is there, `import` before it copies the media.
   3. If a command is cut off before step 2, or the writing fails, the hourly job does step 2 before it makes its first seal. The state is still the same then.
-  4. A command that fails and leaves the database as it was writes "restore failed". Such a restore is never noted and explains nothing. If it can't tell, it writes nothing, says so, and the operator looks at it.
+  4. A command that fails and leaves the database as it was writes "restore failed". Such a restore is never noted and explains nothing. If it can't tell, it writes nothing and says so, and the next run of the job notes the restore as in step 3. After a failed `restore-complete` the snapshot is in place all the same, so its message says to run it again with the same `--taken`.
 - **An older backup** may come from before the migration. The lines need only columns that `audit_seals` always had, so step 2 works there too and finds no seals.
 - **Rights:** reading the seals of every workspace takes the migration login, which the `cli` container has. `kronaut_operator` gets no right on them.
 - **Size:** about 250 bytes an hour for a busy workspace, so about 2 MB a year. It is never shortened, so the job, the backup and the command read it line by line and never hold a whole file in memory. That is why the backup can't use the deletion log's `copyNewLines`.
@@ -161,7 +161,8 @@ It goes through each chain from the oldest seal to the newest and doesn't stop a
 | A restore isn't noted yet | it counts as noted with the seals that are there now, with a warning to let the job run once | 0 |
 | A seal's hash version isn't the one in its copy, or this release doesn't know it although the database has no newer migration | "the hash version was changed", with the batch | 1 |
 | A hash version this release doesn't know, and the database has newer migrations | "use the release this database was upgraded to" | 2 |
-| A table isn't the one the migrations made | "this table was replaced or changed", with its name | 1 |
+| A table isn't the one that was made, and the database has no newer migration | "this table was replaced or changed", with its name | 1 |
+| The same, and the database has newer migrations | "use the release this database was upgraded to" | 2 |
 | The database can't be reached | the error | 2 |
 
 When several apply, 1 wins over 2, and 2 over 0. With `--workspace`, the rest isn't looked at, and an unknown id ends with 2 unless a copy names it.
@@ -174,7 +175,7 @@ When several apply, 1 wins over 2, and 2 over 0. With `--workspace`, the rest is
 
 So a restore explains only what it really lost, whatever was restored before it. A copy written before the backup was taken must still be in the chain, because its seal was already there. `sealed_at` plays no part, because whoever can make a seal again can also choose its time. Tried with a small model: 100,000 random orders of seals, backups and restores gave no false alarm, and a chain made again before a backup always showed after its restore.
 
-**Is a workspace being deleted, or did someone remove it?** The deletion log tells. An entry that was aborted doesn't count; one that was never confirmed does. The log is read with the same walk as the copies: an entry from a time a restore jumped over doesn't count, because the restore took back what it did. So an old deletion doesn't hide that a workspace which came back was removed later, and a request counts again when the restore took back its undo. The log is complete under the same rule as in `kronaut deletions list`.
+**Is a workspace being deleted, or did someone remove it?** The deletion log tells. An entry that was aborted doesn't count; one that was never confirmed does. The log is read with the same walk as the copies: a request or an undo from a time a restore jumped over doesn't count, because the restore took it back. A deletion from such a time stops counting only when a copy of that workspace was written since that restore began, its noted lines included. Such a copy shows that the workspace came back, so the old deletion can't hide a later removal. Without one the deletion still counts, because `taken` may be earlier than the real snapshot. The log is complete under the same rule as in `kronaut deletions list`.
 
 | In the database | In the deletion log | It says | Ends with |
 | --- | --- | --- | --- |
@@ -183,8 +184,9 @@ So a restore explains only what it really lost, whatever was restored before it.
 | Gone | no deletion that counts, no such restore, the log is complete | "this workspace disappeared" | 1 |
 | Gone | no deletion that counts, no such restore, the log isn't complete | "can't be told without the whole deletion log", and to name the backup directory | 2 |
 | Closed, with `deletion_audit_rows` over 0 | a request that counts, with no undo that counts after it | "its deletion has begun"; only the chain and the copies are checked | 0 |
-| The same | no such request, the log is complete | "marked as deleted without a request"; checked like any other | 1 |
-| The same | no such request, the log isn't complete | as above, "can't be told" | 2 |
+| The same | no such request, but one from a time a restore jumped over | as above, "can't be told" | 2 |
+| The same | no request at all, the log is complete | "marked as deleted without a request"; checked like any other | 1 |
+| The same | no request at all, the log isn't complete | as above, "can't be told" | 2 |
 | Open, with `deletion_audit_rows` over 0 | anything | checked like any other. If rows are missing, it adds that a deletion had begun before the workspace was opened again, which only a restore makes possible | 1 if rows are missing |
 | Closed, with none deleted yet, also after the 7 days | anything | checked like any other | as for any other |
 
@@ -230,7 +232,7 @@ An interactive session builds both, each as its own PR into `main`. There are no
 2. `AUD-02` covers a changed row, a removed row, an added row, `ip_prefix` and `ua_hash` emptied by `maintain_audit_partitions`, and a month it dropped.
 3. Rewriting a row and every seal after it passes without the files and fails with them, also in a workspace that got no new seal since the last restore.
 4. The function and the command give the same hashes for random rows, with every column filled and with every optional one empty.
-5. These end with 0 and without a warning: two restores of one backup; an older backup, one run, then a newer backup; an older one, a new backup, a newer one, then that new backup; a backup several days old; a workspace made after the backup; a workspace made an hour ago; an import into an empty data directory with the old copies given by `--copies`; and a further seal after each. The import without them ends with the warning about how far the copies go back.
+5. These end with 0 and without a warning: two restores of one backup; an older backup, one run, then a newer backup; an older one, a new backup, a newer one, then that new backup; a backup several days old; a workspace made after the backup; a workspace made an hour ago; a workspace deleted between the given `--taken` and the real snapshot; an import into an empty data directory with the old copies given by `--copies`; and a further seal after each. The import without them ends with the warning about how far the copies go back.
 6. These still end with 1 after a backup and its restore: a chain made again with earlier `sealed_at`, all seals of a workspace removed, its newest seals removed with their rows, and a workspace removed as a whole, also one that was deleted before and came back with a restore. So do a changed chain followed by a restore that failed, a row added in a month without a seal, and `audit_events` replaced by a view.
 7. After a tampered row, a second one in a later batch is reported too.
 
