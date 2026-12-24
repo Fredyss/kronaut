@@ -146,8 +146,10 @@ function auditOf(post: PostDto) {
   return owner.withActor(SYSTEM, (trx) =>
     trx
       .selectFrom('audit_events')
-      .select(['action', 'actor_kind', 'error_code'])
+      .select(['action', 'actor_kind', 'actor_id', 'error_code'])
       .where('resource_id', '=', decodePublicId('series', post.seriesId ?? ''))
+      .orderBy('occurred_at')
+      .orderBy('id')
       .execute(),
   );
 }
@@ -395,7 +397,13 @@ describe('advancing a series', () => {
     await advance();
     expect(await seriesOf(post)).toMatchObject({ state: 'paused', stateReason: 'advance_failed' });
     expect(await auditOf(post)).toEqual([
-      { action: 'series.paused', actor_kind: 'system', error_code: 'preflight_failed' },
+      { action: 'series.started', actor_kind: 'user', actor_id: ownerId, error_code: null },
+      {
+        action: 'series.paused',
+        actor_kind: 'system',
+        actor_id: null,
+        error_code: 'preflight_failed',
+      },
     ]);
   });
 
@@ -418,7 +426,13 @@ describe('advancing a series', () => {
     await advance();
     expect(await seriesOf(post)).toMatchObject({ state: 'paused', stateReason: 'advance_failed' });
     expect(await auditOf(post)).toEqual([
-      { action: 'series.paused', actor_kind: 'system', error_code: 'preflight_failed' },
+      { action: 'series.started', actor_kind: 'user', actor_id: ownerId, error_code: null },
+      {
+        action: 'series.paused',
+        actor_kind: 'system',
+        actor_id: null,
+        error_code: 'preflight_failed',
+      },
     ]);
   });
 
@@ -463,14 +477,10 @@ describe('advancing a series', () => {
     at('2027-01-08T08:00:00Z');
     await advance();
     expect(await occurrences(post)).toHaveLength(1);
-    const audit = await owner.withActor(SYSTEM, (trx) =>
-      trx
-        .selectFrom('audit_events')
-        .select(['action', 'actor_id'])
-        .where('resource_id', '=', decodePublicId('series', post.seriesId ?? ''))
-        .execute(),
-    );
-    expect(audit).toEqual([{ action: 'series.stopped', actor_id: ownerId }]);
+    expect(await auditOf(post)).toEqual([
+      { action: 'series.started', actor_kind: 'user', actor_id: ownerId, error_code: null },
+      { action: 'series.stopped', actor_kind: 'user', actor_id: ownerId, error_code: null },
+    ]);
   });
 
   it('pauses when its owner may no longer schedule', async () => {
@@ -499,16 +509,8 @@ describe('advancing a series', () => {
     });
     await call('POST', `series/${post.seriesId}/stop`, ownerAuth);
     expect((await resume()).status).toBe(409);
-    const audit = await owner.withActor(SYSTEM, (trx) =>
-      trx
-        .selectFrom('audit_events')
-        .select('action')
-        .where('resource_id', '=', decodePublicId('series', post.seriesId ?? ''))
-        .orderBy('occurred_at')
-        .orderBy('id')
-        .execute(),
-    );
-    expect(audit.map((a) => a.action)).toEqual([
+    expect((await auditOf(post)).map((a) => a.action)).toEqual([
+      'series.started',
       'series.paused',
       'series.resumed',
       'series.stopped',

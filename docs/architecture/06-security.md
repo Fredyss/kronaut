@@ -185,13 +185,13 @@
   - a row about editing, scheduling or approving a post fills `decision` and `policy_version`. A post whose channels fall under several approval policies has no single version, so `policy_version` is null and `args_summary` lists up to 40 of them
   - work a job finishes for a member or a key (a series step, an evergreen copy, a feed item, an import, a video conversion) names that member or key as the actor with `surface = 'worker'`
   - an approval request that ends because its time passed writes `post.approval_voided`. Nobody decided it, so the actor is the system and `decision` and `policy_version` stay null
+  - a series writes `series.started` (with the post and the rule), `.stopped` and `.resumed` for the member or key that asked, and `.paused` and `.ended` (with the reason) for the system. None names a policy version: the row that schedules or submits each occurrence does
+  - credentials deleted without another row about the same channel write `channel.credentials_deleted`, with the reason: `retention` 30 days after a disconnect, or `deauthorized` when Meta deauthorizes a channel without flagging it for a new sign-in, such as one already disconnected
   - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`. When a photo is marked, the brand images made from it are marked too; the photo's row covers them, and `brand_images.photo_id` says which they are
   - known gaps, to be closed to match ADR-0103. A change found without its row and without a reason is one too:
-    - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, when it moves scheduled times after a time zone rule changes, when it marks a channel as needing a new sign-in (except after a Meta deauthorization) or a provider app as misconfigured, when a series ends by itself, or when it deletes the credentials of a channel disconnected for 30 days
+    - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, when it moves scheduled times after a time zone rule changes, or when it marks a channel as needing a new sign-in (except after a Meta deauthorization) or a provider app as misconfigured
     - the routes that connect a channel mark a provider app as misconfigured without a row
     - a cancel asked for while a destination is publishing doesn't record who asked
-    - starting a series writes no row of its own
-    - a Meta deauthorization of a channel that is no longer active deletes its credentials without a row
     - setting up a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited
     - `destination.returned_to_draft` and `destination.approval_voided` name no policy version
   - a new upload or import writes no row of its own: the media keeps who added it
@@ -203,6 +203,12 @@
   - AAD = `aad_v|credential_id|workspace_id|provider`
   - KEK rotation re-wraps DEKs only
   - webhook secrets rotate with a `previous_secret` overlap of 24 h; both are sealed with AAD `endpoint id|workspace id|webhook_endpoint` (ADR-0069)
+- **Credential broker ([ADR-0095](../adr/0095-credential-broker.md), partly built):** a process of its own, `--role=broker`, that will be the only running part able to open a stored secret ([PRD-010](../specs/PRD-010-credential-broker.md)).
+  - **Today** it runs and answers `ping`, nothing more. The app still opens stored secrets itself and still holds the KEK, so the broker protects nothing yet.
+  - **Reaching it:** one line of JSON in and one out, at most 1 MiB each, over a Unix socket on a volume that only `app` and `broker` mount, read-only in `app`. The socket has mode 0600. It is no HTTP server. An unknown action or field is refused.
+  - **Flooding:** at most 64 connections, and a request nested deeper than 32 levels is refused before it is parsed. The watchdog and the container's health check use a second socket that only the broker's container sees, so a full shared socket doesn't look like a hung broker.
+  - **Its login** may hold `kronaut_broker` and nothing else: the broker refuses to start with another login behind it, when it or its role is a superuser, bypasses RLS, may replicate or may create roles or databases, when it is in any other role, when it has grants or objects of its own, or when another login is in `kronaut_broker`.
+  - **Enforced by:** `tools/compose/broker-rules.ts` (who mounts the socket and its secrets), `packages/db/test/privileges.sql` (TEN-04, TEN-05), `packages/db/src/readonly-socket.db.test.ts`, `base/broker/broker.test.ts` and `start-broker.db.test.ts`.
 - **Entitlements (ADR-0019):** a single `entitlements.check()` in the service layer at 5 points, with conditional counter UPDATEs. Self-host is unlimited. Checking `MODE==='saas'` is banned outside the entitlements module.
 - **CF Access fail-closed:** the app verifies `Cf-Access-Jwt-Assertion` (aud + JWKS) when `ACCESS_AUD` is set.
   - **Checks:** RS256 against the team JWKS (`https://<ACCESS_TEAM_DOMAIN>/cdn-cgi/access/certs`), `aud` contains `ACCESS_AUD`, `iss` is the team domain, and `exp`/`nbf` hold with 60 s leeway. `jose` verifies; the JWKS is fetched through `packages/egress` and handed to `jose` as a local key set.
