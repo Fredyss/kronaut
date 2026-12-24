@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-const UNTRUSTED_SOURCES = ['post', 'provider'] as const;
+const UNTRUSTED_SOURCES = ['post', 'provider', 'brand'] as const;
 
 export type UntrustedSource = (typeof UNTRUSTED_SOURCES)[number];
 

@@ -6,8 +6,8 @@ An id counts as covered when the title of a test names it, such as `it('… (TEN
   - `TEN-01 idor_generated` (every id-param route/tool, B→A gets 404)
   - `TEN-02 cross_ref_db_reject` (composite FKs on groups, destinations, locations)
   - `TEN-03 worker_export_isolation`
-  - `TEN-04 global_table_default_deny` (exact grant matrix for `kronaut_app` and `kronaut_operator`; own-row and own-organization RLS; neither can create temporary tables)
-  - `TEN-05 definer_allowlist` (exact `SECURITY DEFINER` list, pinned `search_path`, no `PUBLIC` execute)
+  - `TEN-04 global_table_default_deny` (exact grant matrix for `kronaut_app`, `kronaut_operator` and `kronaut_broker`; own-row and own-organization RLS; none of them can create temporary tables)
+  - `TEN-05 definer_allowlist` (exact `SECURITY DEFINER` list, pinned `search_path`, no `PUBLIC` execute, none for `kronaut_broker`)
   - `TEN-06 sweeps_cross_workspace_bounded` (ids only, cap 1000, deterministic order, paused → empty)
   - `TEN-07 operator_only_instance_release` (the app can fence; only the operator can release, mark restored, and list or clear second factors)
 - **Authentication and contract:**

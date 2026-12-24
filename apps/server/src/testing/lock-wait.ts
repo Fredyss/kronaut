@@ -18,12 +18,12 @@ export function advisoryLock(key: string) {
     sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(trx);
 }
 
-export async function whileHeld(
+export async function whileHeld<T = Response>(
   db: Database,
   hold: (trx: TenantDb) => Promise<unknown>,
-  request: () => Promise<Response>,
+  request: () => Promise<T>,
   onceWaiting: () => void = () => {},
-): Promise<Response> {
+): Promise<T> {
   const [pending] = await db.withActor(SYSTEM, async (trx) => {
     await hold(trx);
     const calls = [request()];

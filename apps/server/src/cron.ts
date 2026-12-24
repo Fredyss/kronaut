@@ -28,6 +28,7 @@ import { purgeNotifications } from './records/notifications/retention.ts';
 import { SHORTENER_EGRESS } from './records/short-links/api.ts';
 import { pullClicks } from './records/short-links/clicks.ts';
 import { purgeShortLinks } from './records/short-links/gc.ts';
+import { removeUnusedLogos } from './steps/brands/style/unused-logos.ts';
 import { flagAccount } from './steps/publish/incidents.ts';
 import { type RefreshDeps, refreshExpiring } from './steps/publish/refresh/refresh.ts';
 import { reapLeases, reconcile, type SweepDeps, sweepDue } from './steps/publish/sweeps.ts';
@@ -197,6 +198,14 @@ function recorded(db: Database, task: CronTask, run: () => Promise<string>) {
   };
 }
 
+// One clean-up that fails doesn't keep the other from running, and the run still counts as failed.
+async function cleanMedia(db: Database, sweeps: CronDeps): Promise<string> {
+  const runs = await Promise.allSettled([collectMedia(db, sweeps), removeUnusedLogos(sweeps)]);
+  const details = runs.map((run) => (run.status === 'fulfilled' ? run.value : String(run.reason)));
+  if (runs.some((run) => run.status === 'rejected')) throw new Error(details.join(' '));
+  return details.join(' ');
+}
+
 function outsideTasks(db: Database, logger: Logger, sweeps: CronDeps): TaskList {
   const webhooks = webhookDeps(db, logger, sweeps);
   const http = sweeps.shortLinks?.http ?? createHttpClient(SHORTENER_EGRESS);
@@ -267,7 +276,7 @@ export function cronTaskList(
     [CRON_TASKS.instanceRetention]: async () => {
       await recordCronRun(db, CRON_TASKS.instanceRetention, () => purgeInstanceRetention(db));
     },
-    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => collectMedia(db, sweeps)),
+    [CRON_TASKS.mediaGc]: recorded(db, CRON_TASKS.mediaGc, () => cleanMedia(db, sweeps)),
     [CRON_TASKS.notificationRetention]: async () => {
       await recordCronRun(db, CRON_TASKS.notificationRetention, () => purgeNotifications(db));
     },

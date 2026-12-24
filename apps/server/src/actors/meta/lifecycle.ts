@@ -3,7 +3,12 @@ import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
-import { auditSystem, markDisconnected, wipeProfile } from '../../access/channels/disconnect.ts';
+import {
+  auditSystem,
+  deleteCredentials,
+  markDisconnected,
+  wipeProfile,
+} from '../../access/channels/disconnect.ts';
 import { flagAccount } from '../../steps/publish/incidents.ts';
 
 const DATA_DELETION_REASON = 'data_deletion_requested';
@@ -68,22 +73,15 @@ function matching(trx: TenantDb, workspaceId: string, request: LifecycleRequest)
     .execute();
 }
 
-async function deleteCredentials({ trx, workspaceId, account }: Step): Promise<void> {
-  await trx
-    .deleteFrom('account_credentials')
-    .where('workspace_id', '=', workspaceId)
-    .where('social_account_id', '=', account.id)
-    .execute();
-}
-
-function audit(step: Step, action: string): Promise<void> {
+function audit(step: Step, action: string, reason?: string): Promise<void> {
   const { trx, workspaceId, account, requestId } = step;
-  return auditSystem(trx, { workspaceId, accountId: account.id, action, correlationId: requestId });
+  const event = { workspaceId, accountId: account.id, action, correlationId: requestId };
+  return auditSystem(trx, reason === undefined ? event : { ...event, reason });
 }
 
 async function deleteData(step: Step): Promise<boolean> {
   const { trx, workspaceId, account } = step;
-  await deleteCredentials(step);
+  await deleteCredentials(trx, { workspaceId, accountId: account.id });
   if (account.status === 'disconnected' && account.status_reason === DATA_DELETION_REASON) {
     return false;
   }
@@ -105,8 +103,9 @@ async function deauthorize(step: Step): Promise<boolean> {
       incident: 'auth_revoked',
     });
   }
-  await deleteCredentials(step);
+  const deleted = await deleteCredentials(trx, { workspaceId, accountId: account.id });
   if (flagged) await audit(step, 'channel.deauthorized');
+  else if (deleted > 0) await audit(step, 'channel.credentials_deleted', 'deauthorized');
   return flagged;
 }
 

@@ -1,8 +1,9 @@
 import { crc32 } from 'node:zlib';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { MAX_CONCURRENT_REENCODES, ReencodeError, reencodeImage } from './reencode.ts';
+import { ReencodeError, reencodeImage } from './reencode.ts';
 import { MEDIA_IMAGE_MAX_PIXELS } from './reencode-protocol.ts';
+import { MAX_CONCURRENT_IMAGE_WORKERS } from './worker-run.ts';
 
 const EXIF_SECRET = 'GPS owner Jane Doe';
 const XMP_SECRET = 'xmp-creator-secret';
@@ -214,7 +215,7 @@ describe('reencodeImage', () => {
 
   it('queues work beyond the concurrency limit and finishes all of it', async () => {
     const input = await solid(6, 6).png().toBuffer();
-    const jobs = Array.from({ length: MAX_CONCURRENT_REENCODES * 3 }, () =>
+    const jobs = Array.from({ length: MAX_CONCURRENT_IMAGE_WORKERS * 3 }, () =>
       reencodeImage(input, 'png'),
     );
     const done = await Promise.all(jobs);

@@ -216,7 +216,7 @@ async function readEpoch(migrationUrl: string): Promise<number> {
   );
 }
 
-async function createRoles(migrationUrl: string): Promise<void> {
+async function prepareDatabase(migrationUrl: string): Promise<void> {
   await withDatabase(migrationUrl, (db) =>
     db.withActor({ kind: 'cli' }, (trx) =>
       sql`
@@ -227,6 +227,11 @@ async function createRoles(migrationUrl: string): Promise<void> {
           IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kronaut_operator') THEN
             CREATE ROLE kronaut_operator NOLOGIN;
           END IF;
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kronaut_broker') THEN
+            CREATE ROLE kronaut_broker NOLOGIN;
+          END IF;
+          -- An archive holds no rights on the database itself, and a new one allows everyone temporary tables.
+          EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
         END $$`.execute(trx),
     ),
   );
@@ -246,7 +251,7 @@ export async function importArchive(
     const scanned = await scanArchive(archive, decrypter);
     checkManifest(scanned, deps.keyring);
     await requireUnchanged(archive, stats);
-    await createRoles(deps.migrationUrl);
+    await prepareDatabase(deps.migrationUrl);
 
     const store = createLocalStore(deps.mediaDir);
     let epoch: number | undefined;

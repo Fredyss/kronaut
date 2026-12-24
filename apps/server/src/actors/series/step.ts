@@ -14,6 +14,7 @@ import {
 } from '../../flow/posts/owner/turn.ts';
 import { voidMissedRequest } from '../../steps/approvals/missed.ts';
 import {
+  auditSeriesSystem,
   latestOccurrence,
   type Occurrence,
   occurrenceInstant,
@@ -39,6 +40,12 @@ async function end(trx: TenantDb, env: StepEnv, row: SeriesRow, reason: EndReaso
     .where('workspace_id', '=', env.workspaceId)
     .where('id', '=', row.id)
     .execute();
+  await auditSeriesSystem(trx, {
+    workspaceId: env.workspaceId,
+    seriesId: row.id,
+    action: 'series.ended',
+    reason,
+  });
   return 'ended' as const;
 }
 

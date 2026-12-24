@@ -8,6 +8,7 @@ import { destinationRoutes } from './actors/destinations/routes.ts';
 import { evergreenRoutes } from './actors/evergreen/routes.ts';
 import { mcpRoutes } from './actors/mcp/routes.ts';
 import type { MediaSigner } from './actors/media/access.ts';
+import { brandImageRoutes } from './actors/media/brand-image/routes.ts';
 import { importRoutes } from './actors/media/import/import-routes.ts';
 import { libraryRoutes } from './actors/media/library/library-routes.ts';
 import { assetPreviews } from './actors/media/preview.ts';
@@ -24,6 +25,7 @@ import { seriesRoutes } from './actors/series/routes.ts';
 import { standingApprovalRoutes } from './actors/standing-approvals/routes.ts';
 import { systemProviderAppRoutes } from './actors/system/provider-app-routes.ts';
 import { systemStatusRoutes } from './actors/system/routes.ts';
+import type { BrokerClient } from './base/broker/client.ts';
 import type { HttpDeps } from './base/http/pipeline/kernel.ts';
 import type { BoundRoute, RequestContext } from './base/http/request.ts';
 import { systemRoutes } from './base/http/system-routes.ts';
@@ -54,6 +56,7 @@ import { notificationRoutes } from './records/notifications/routes.ts';
 import { shortLinkRoutes } from './records/short-links/routes.ts';
 import { approvalRoutes } from './steps/approvals/routes.ts';
 import { brandRoutes } from './steps/brands/routes.ts';
+import { BRAND_BODY_LIMITS, styleRoutes } from './steps/brands/style/routes.ts';
 import { groupRoutes } from './steps/groups/routes.ts';
 import { queueRoutes } from './steps/queue/routes.ts';
 import { savedTextRoutes } from './steps/saved-texts/routes.ts';
@@ -62,6 +65,7 @@ import { tagRoutes } from './steps/tags/routes.ts';
 export const API_BODY_LIMITS: Readonly<Record<string, number>> = {
   ...MEDIA_BODY_LIMITS,
   ...META_BODY_LIMITS,
+  ...BRAND_BODY_LIMITS,
 };
 
 export const API_SIGN_IN: Pick<HttpDeps, 'authenticate' | 'guardSession'> = {
@@ -81,6 +85,7 @@ export interface ApiRouteDeps {
   readonly shortenerHttp?: HttpClient | undefined;
   readonly metadataHttp?: HttpClient | undefined;
   readonly mailer?: Mailer | null | undefined;
+  readonly broker: BrokerClient;
 }
 
 interface ReviewRouteDeps {
@@ -112,6 +117,10 @@ function accountRoutes(deps: AuthDeps) {
   ];
 }
 
+function allBrandRoutes(store: MediaStore, signer: MediaSigner) {
+  return [...brandRoutes(), ...styleRoutes({ store, signer }), ...brandImageRoutes({ store })];
+}
+
 async function onRevoked(
   trx: TenantDb,
   ctx: RequestContext,
@@ -134,8 +143,10 @@ export function apiRoutes({
   shortenerHttp,
   metadataHttp,
   mailer = null,
+  broker,
 }: ApiRouteDeps): BoundRoute[] {
   const origin = new URL(http.publicBaseUrl).origin;
+  const instanceAdmins = http.instanceAdmins ?? [];
   const routes = [
     ...systemRoutes(http),
     ...accountRoutes({ ...http, keyring, mailer }),
@@ -152,7 +163,7 @@ export function apiRoutes({
     ...seriesRoutes(),
     ...evergreenRoutes(),
     ...tagRoutes(),
-    ...brandRoutes(),
+    ...allBrandRoutes(store, signer),
     ...groupRoutes({ providers }),
     ...savedTextRoutes(),
     ...rssFeedRoutes({ providers, http: feedHttp }),
@@ -168,10 +179,10 @@ export function apiRoutes({
     ...reviewRoutes({ http, providers, signer, mailer }),
     ...onboardingRoutes(),
     ...webhookRoutes({ keyring }),
-    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins: http.instanceAdmins ?? [] }),
+    ...systemStatusRoutes({ providers, cronTasks, instanceAdmins, broker }),
     ...systemProviderAppRoutes({
       providers,
-      instanceAdmins: http.instanceAdmins ?? [],
+      instanceAdmins,
       publicBaseUrl: http.publicBaseUrl,
     }),
     ...channelRoutes({

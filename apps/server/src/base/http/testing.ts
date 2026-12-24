@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createKeyring, type Keyring } from '@kronaut/credentials';
 import type { Database, TenantDb } from '@kronaut/db';
 import type { HttpClient } from '@kronaut/egress';
@@ -16,6 +18,8 @@ import { hashGrantToken } from '../../identity/auth/grant.ts';
 import { hashPassword } from '../../identity/auth/password.ts';
 import { SESSION_COOKIE } from '../../identity/auth/session.ts';
 import type { CronTask } from '../../infrastructure/jobs/cron-tasks.ts';
+import { type BrokerClient, createBrokerClient, inProcess } from '../broker/client.ts';
+import { createDispatch } from '../broker/dispatch.ts';
 import { createProviderRegistry, type ProviderRegistry } from '../providers/providers.ts';
 import type { AccessGate } from './caller/access.ts';
 import { createHttpApp, deriveHttpKeys, type HttpDeps, type HttpKeys } from './pipeline/kernel.ts';
@@ -58,6 +62,7 @@ export interface TestInstanceOptions {
   readonly trustCloudflareIp?: boolean;
   readonly accessExemptAgentAuth?: boolean;
   readonly mailer?: Mailer | null;
+  readonly broker?: BrokerClient;
 }
 
 export interface TestInstance {
@@ -71,7 +76,7 @@ export function createTestInstance({
   keys = deriveHttpKeys(randomBytes(32)),
   keyring = createKeyring(new Map([[1, randomBytes(32)]])),
   providers = createProviderRegistry([], [], () => ({}) as HttpClient),
-  store = createLocalStore(NOWHERE),
+  store = createLocalStore(join(tmpdir(), `kronaut-test-${randomUUID()}`)),
   logger = pino({ level: 'silent' }),
   clock = () => Temporal.Now.instant(),
   signer = createMediaSigner({
@@ -90,6 +95,9 @@ export function createTestInstance({
   trustCloudflareIp = false,
   accessExemptAgentAuth = false,
   mailer = null,
+  broker = createBrokerClient(
+    inProcess(createDispatch({ ping: async () => ({ version: 'test' }) }, logger)),
+  ),
 }: TestInstanceOptions): TestInstance {
   const deps: HttpDeps = {
     db,
@@ -111,6 +119,7 @@ export function createTestInstance({
     ...{ store, signer, staging, keyring, providers, cronTasks, feedHttp, shortenerHttp },
     metadataHttp,
     mailer,
+    broker,
   });
   return { app: createHttpApp(deps, routes), deps, routes };
 }

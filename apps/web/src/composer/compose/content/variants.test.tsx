@@ -173,6 +173,47 @@ describe('composer variants', () => {
     });
   });
 
+  it('uploads an image with the AI label ticked only in a customized channel', async () => {
+    const { router, mutations } = start();
+    await selectBoth('Hello');
+    pickFiles([jpeg('cat.jpg')]);
+    await screen.findByLabelText('Alt text for image 1');
+    customize('Ada on Mastodon');
+    const label = () =>
+      screen.getByRole('checkbox', { name: 'Image 1 is AI-generated' }) as HTMLInputElement;
+    fireEvent.click(label());
+    fireEvent.click(screen.getByRole('tab', { name: /All channels/ }));
+    expect(label().checked).toBe(true);
+    fireEvent.click(submitButton());
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/posts/post_1'));
+    const uploads = mutations().filter((c) => c.path.endsWith('/media'));
+    expect(uploads.map((c) => c.body)).toEqual([
+      expect.objectContaining({ filename: 'cat.jpg', aiGenerated: true }),
+    ]);
+  });
+
+  it('clears the AI label of an image in every version at once', async () => {
+    const { router, mutations } = start();
+    await selectBoth('Hello');
+    pickFiles([jpeg('cat.jpg')]);
+    await screen.findByLabelText('Alt text for image 1');
+    const label = () =>
+      screen.getByRole('checkbox', { name: 'Image 1 is AI-generated' }) as HTMLInputElement;
+    fireEvent.click(label());
+    customize('Ada on Mastodon');
+    expect(label().checked).toBe(true);
+    fireEvent.click(label());
+    fireEvent.click(screen.getByRole('tab', { name: /All channels/ }));
+    expect(label().checked).toBe(false);
+    fireEvent.click(submitButton());
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/posts/post_1'));
+    const uploads = mutations().filter((c) => c.path.endsWith('/media'));
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]?.body).not.toHaveProperty('aiGenerated');
+  });
+
   it('keeps the tab of a customized channel over its image limit and blocks until deselected', async () => {
     start();
     await selectBoth('Hello');

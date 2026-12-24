@@ -23,6 +23,7 @@ const ROOT_ENTRYPOINTS = new Set([
   'apps/server/src/cron.ts',
   'apps/server/src/main.ts',
   'apps/server/src/openapi.ts',
+  'apps/server/src/start-broker.ts',
   'apps/server/src/start.ts',
   'apps/web/src/app.tsx',
   'apps/web/src/main.tsx',
@@ -30,7 +31,13 @@ const ROOT_ENTRYPOINTS = new Set([
 ]);
 const CREDENTIAL_PACKAGE = /^(?:packages\/credentials\/|@kronaut\/credentials(?:\/|$))/;
 const CREDENTIAL_STORES = /^apps\/server\/src\/infrastructure\/credentials\//;
-const SERVER_ENTRYPOINTS = new Set(['apps/server/src/start.ts', 'apps/server/src/openapi.ts']);
+const BROKER_TIER = /^apps\/server\/src\/broker\//;
+const BROKER_ENTRYPOINT = 'apps/server/src/start-broker.ts';
+const SERVER_ENTRYPOINTS = new Set([
+  'apps/server/src/start.ts',
+  BROKER_ENTRYPOINT,
+  'apps/server/src/openapi.ts',
+]);
 const KEYRING_USERS = new Set(['server/infrastructure/credentials', 'server/actors/cli']);
 const CREDENTIAL_READERS = new Set([
   'server/infrastructure/credentials',
@@ -220,6 +227,18 @@ export function credentialLeaks(graph: ImportGraph): string[] {
         ? []
         : targets
             .filter((target) => !mayImport(file, target))
+            .map((target) => `${file} -> ${target}`),
+    )
+    .sort();
+}
+
+export function brokerLeaks(graph: ImportGraph): string[] {
+  return [...graph]
+    .flatMap(([file, targets]) =>
+      isTesting(file) || file === BROKER_ENTRYPOINT || BROKER_TIER.test(file)
+        ? []
+        : targets
+            .filter((target) => BROKER_TIER.test(target))
             .map((target) => `${file} -> ${target}`),
     )
     .sort();

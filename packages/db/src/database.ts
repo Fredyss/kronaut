@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Kysely, PostgresDialect, sql, type Transaction } from 'kysely';
 import pg from 'pg';
 import { type Actor, actorSetting, isUuid } from './actor.ts';
@@ -19,6 +20,12 @@ export interface Database {
   withActor<T>(actor: Actor, fn: (db: TenantDb) => Promise<T>): Promise<T>;
   sweeps: Sweeps;
   destroy(): Promise<void>;
+}
+
+const transactionScope = new AsyncLocalStorage<true>();
+
+export function inTransaction(): boolean {
+  return transactionScope.getStore() === true;
 }
 
 const CONNECTION_WAIT_MS = 30_000;
@@ -70,14 +77,14 @@ export function createDatabase(options: DatabaseOptions): Database {
           select set_config('app.workspace_id', ${workspaceValue}, true),
                  set_config('app.actor', ${actorValue}, true)
         `.execute(trx);
-        return await fn(trx);
+        return await transactionScope.run(true, () => fn(trx));
       });
     },
     async withActor(actor, fn) {
       const actorValue = actorSetting(actor);
       return await db.transaction().execute(async (trx) => {
         await sql`select set_config('app.actor', ${actorValue}, true)`.execute(trx);
-        return await fn(trx);
+        return await transactionScope.run(true, () => fn(trx));
       });
     },
     sweeps: createSweeps(db),

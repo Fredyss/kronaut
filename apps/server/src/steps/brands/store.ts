@@ -92,7 +92,11 @@ interface BrandAudit {
   readonly args: Readonly<Record<string, unknown>>;
 }
 
-async function audit(trx: TenantDb, ctx: RequestContext, { ref, action, args }: BrandAudit) {
+export async function auditBrand(
+  trx: TenantDb,
+  ctx: RequestContext,
+  { ref, action, args }: BrandAudit,
+) {
   await trx
     .insertInto('audit_events')
     .values({
@@ -147,7 +151,7 @@ export async function createBrand(
   const brandId = await insertBrand(trx, workspaceId, name);
   const ref = { workspaceId, brandId };
   const created = await readBrand(trx, ref);
-  await audit(trx, ctx, { ref, action: 'brand.created', args: { slug: created.slug } });
+  await auditBrand(trx, ctx, { ref, action: 'brand.created', args: { slug: created.slug } });
   return created;
 }
 
@@ -172,7 +176,7 @@ async function releaseChannels(trx: TenantDb, { workspaceId, brandId }: BrandRef
   return channels.length;
 }
 
-async function lockBrand(trx: TenantDb, { workspaceId, brandId }: BrandRef) {
+export async function lockBrand(trx: TenantDb, { workspaceId, brandId }: BrandRef) {
   const row = await trx
     .selectFrom('brands')
     .select(['name', 'archived_at'])
@@ -208,6 +212,6 @@ export async function updateBrand(
       .execute(),
   );
   const args = { renamed: name !== current.name, archived, ...(released > 0 ? { released } : {}) };
-  await audit(trx, ctx, { ref, action: 'brand.updated', args });
+  await auditBrand(trx, ctx, { ref, action: 'brand.updated', args });
   return await readBrand(trx, ref);
 }

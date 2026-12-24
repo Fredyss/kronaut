@@ -1,6 +1,6 @@
 # ADR-0108: "Send again" until signed publishing
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 - **Deciders:** Frederik Schlentc
 - **Area:** Identity, agents & security

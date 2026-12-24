@@ -60,6 +60,7 @@ export interface SystemAudit {
   readonly accountId: string;
   readonly action: string;
   readonly correlationId: string;
+  readonly reason?: string;
 }
 
 export async function auditSystem(trx: TenantDb, event: SystemAudit): Promise<void> {
@@ -74,9 +75,24 @@ export async function auditSystem(trx: TenantDb, event: SystemAudit): Promise<vo
       resource_id: event.accountId,
       social_account_ids: [event.accountId],
       outcome: 'ok',
+      ...(event.reason === undefined
+        ? {}
+        : { args_summary: JSON.stringify({ reason: event.reason }) }),
       correlation_id: event.correlationId,
     })
     .execute();
+}
+
+export async function deleteCredentials(
+  trx: TenantDb,
+  target: Pick<DisconnectTarget, 'workspaceId' | 'accountId'>,
+): Promise<number> {
+  const { numDeletedRows } = await trx
+    .deleteFrom('account_credentials')
+    .where('workspace_id', '=', target.workspaceId)
+    .where('social_account_id', '=', target.accountId)
+    .executeTakeFirstOrThrow();
+  return Number(numDeletedRows);
 }
 
 export async function disconnect(
