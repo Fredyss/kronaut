@@ -11,6 +11,7 @@ const EN_USAGE = `usage:
   kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
   kronaut user reset-password <email>
   kronaut user clear-second-factor <email>
+  kronaut user second-factor-link <email>
   kronaut user second-factor-missing
   kronaut restore-complete
   kronaut release
@@ -41,6 +42,7 @@ const SK_USAGE = `použitie:
   kronaut user create --owner --email <email> --name <name> --workspace <name> --timezone <tz> [--slug <slug>]
   kronaut user reset-password <email>
   kronaut user clear-second-factor <email>
+  kronaut user second-factor-link <email>
   kronaut user second-factor-missing
   kronaut restore-complete
   kronaut release

@@ -10,6 +10,8 @@
   "login_submitting": "Prihlasujeme vás…",
   "login_session_expired": "Platnosť prihlásenia vypršala. Prihláste sa znova.",
   "login_password_set": "Heslo je nastavené. Teraz sa ním môžete prihlásiť.",
+  "factor_bar_text": "Pridajte si druhý krok prihlásenia",
+  "factor_bar_hide": "Skryť na týždeň",
   "login_code_title": "Zadajte kód",
   "login_code_label": "Kód z overovacej aplikácie",
   "login_code_recovery_label": "Záložný kód",
@@ -685,6 +687,6 @@
   "warning_link_masked": "{host}: text odkazu uvádza inú stránku.",
   "warning_link_malformed": "{host}: adresa je zapísaná nesprávne a môže viesť inam.",
   "warning_incomplete": "Časť obsahu sa nepodarilo skontrolovať. Prečítajte si ho pozorne.",
-  "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
+  "warning_settings": "Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú alebo môžu obsahovať odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.",
   "warning_links": "Odkazy vedú na:"
 }

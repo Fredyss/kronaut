@@ -155,6 +155,8 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
+/** @typedef {{}} Factor_Bar_HideInputs */
+/** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -1099,6 +1101,14 @@ export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => Loc
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
 	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Vyradený: jeho vlastník už nemôže plánovať príspevky.`);
 	return /** @type {LocalizedString} */ (`Vyradený: kópiu sa nepodarilo vytvoriť.`)
+};
+
+export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skryť na týždeň`)
+};
+
+export const factor_bar_text = /** @type {(inputs: Factor_Bar_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pridajte si druhý krok prihlásenia`)
 };
 
 export const group_filter = /** @type {(inputs: Group_FilterInputs) => LocalizedString} */ () => {
@@ -2305,7 +2315,7 @@ export const warning_links = /** @type {(inputs: Warning_LinksInputs) => Localiz
 };
 
 export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.`)
+	return /** @type {LocalizedString} */ (`Nastavenia siete, ktoré táto stránka nezobrazuje, obsahujú alebo môžu obsahovať odkaz alebo skryté znaky. Opýtajte sa na ne odosielateľa.`)
 };
 
 export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {

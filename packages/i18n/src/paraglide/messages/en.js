@@ -155,6 +155,8 @@
 /** @typedef {{ channel: NonNullable<unknown>, when: NonNullable<unknown> }} Evergreen_CopyInputs */
 /** @typedef {{}} Evergreen_LabelInputs */
 /** @typedef {{ reason: NonNullable<unknown> }} Evergreen_ReasonInputs */
+/** @typedef {{}} Factor_Bar_HideInputs */
+/** @typedef {{}} Factor_Bar_TextInputs */
 /** @typedef {{}} Group_FilterInputs */
 /** @typedef {{}} Group_Filter_AllInputs */
 /** @typedef {{}} Group_Filter_GoneInputs */
@@ -1091,6 +1093,14 @@ export const evergreen_label = /** @type {(inputs: Evergreen_LabelInputs) => Loc
 export const evergreen_reason = /** @type {(inputs: Evergreen_ReasonInputs) => LocalizedString} */ (i) => {
 	if (i?.reason === "owner_lost") return /** @type {LocalizedString} */ (`Removed: its owner can no longer schedule posts.`);
 	return /** @type {LocalizedString} */ (`Removed: a copy couldn't be created.`)
+};
+
+export const factor_bar_hide = /** @type {(inputs: Factor_Bar_HideInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hide for a week`)
+};
+
+export const factor_bar_text = /** @type {(inputs: Factor_Bar_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add a second step to your sign-in`)
 };
 
 export const group_filter = /** @type {(inputs: Group_FilterInputs) => LocalizedString} */ () => {
@@ -2274,7 +2284,7 @@ export const warning_links = /** @type {(inputs: Warning_LinksInputs) => Localiz
 };
 
 export const warning_settings = /** @type {(inputs: Warning_SettingsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.`)
+	return /** @type {LocalizedString} */ (`The network settings, which this page doesn't show, contain or may contain a link or hidden characters. Ask the sender about them.`)
 };
 
 export const warning_title = /** @type {(inputs: Warning_TitleInputs) => LocalizedString} */ () => {

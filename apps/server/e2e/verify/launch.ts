@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import * as en from '@kronaut/i18n/messages/en';
+import * as settingsEn from '@kronaut/i18n/settings/messages/en';
 import { chromium, expect } from '@playwright/test';
 import { Temporal } from 'temporal-polyfill';
-import { OWNER, TIME_ZONE } from '../env.ts';
+import { TIME_ZONE } from '../env.ts';
 import { type Instance, startInstance } from '../instance.ts';
 import { claimLaunch, releaseLaunch } from './lock.ts';
 import { shutdownOnce, signalHandler } from './shutdown.ts';
@@ -20,9 +21,7 @@ async function signIn(instance: Instance): Promise<void> {
     await page.getByLabel(en.reset_password({}), { exact: true }).fill(password);
     await page.getByLabel(en.reset_confirm({}), { exact: true }).fill(password);
     await page.getByRole('button', { name: en.reset_submit({}) }).click();
-    await page.getByLabel(en.login_email({}), { exact: true }).fill(OWNER.email);
-    await page.getByLabel(en.login_password({}), { exact: true }).fill(password);
-    await page.getByRole('button', { name: en.login_submit({}) }).click();
+    await page.getByRole('button', { name: settingsEn.factor_later({}) }).click();
     await expect(page.getByRole('navigation', { name: en.nav_label({}) })).toBeVisible();
     await context.storageState({ path: authFile(process.pid) });
   } finally {

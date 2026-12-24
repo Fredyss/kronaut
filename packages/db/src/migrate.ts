@@ -197,6 +197,19 @@ async function clearLeftover(client: pg.Client, version: number, index: string):
   );
 }
 
+// After an ordinary error the index is absent or invalid, so a finished one found later was built by
+// hand. A runner that died can't tell and keeps its record.
+async function build(client: pg.Client, migration: Migration): Promise<void> {
+  try {
+    await client.query(migration.sql);
+  } catch (error) {
+    await client
+      .query('delete from kronaut_meta.index_builds where version = $1', [migration.version])
+      .catch(() => {});
+    throw error;
+  }
+}
+
 // The build waits for every older transaction, such as a running backup, without blocking reads or
 // writes, so it runs without the lock timeout.
 async function applyConcurrent(client: pg.Client, migration: Migration): Promise<void> {
@@ -204,7 +217,7 @@ async function applyConcurrent(client: pg.Client, migration: Migration): Promise
   if (migration.builtIndex !== null) {
     await clearLeftover(client, migration.version, migration.builtIndex);
   }
-  await client.query(migration.sql);
+  await build(client, migration);
   await client.query(`set lock_timeout = '${LOCK_TIMEOUT}'`);
 }
 
@@ -249,6 +262,8 @@ export async function migrate(options: MigrateOptions): Promise<MigrateResult> {
     connectionString: options.connectionString,
     application_name: 'kronaut-migrate',
   });
+  // Without a listener, a lost connection ends the process before the run can report its own error.
+  client.on('error', (error) => log(`lost the database connection: ${error.message}`));
   await client.connect();
   try {
     await acquireLock(client, log);

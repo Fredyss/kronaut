@@ -47,16 +47,6 @@ function sealedSeed(row: UserRow): SealedTotpSeed | null {
   return { ciphertext, nonce, wrappedDek, kekVersion };
 }
 
-export async function readTotpState(trx: TenantDb, userId: string): Promise<'on' | 'off' | 'none'> {
-  const row = await trx
-    .selectFrom('users')
-    .select(['totp_kek_version', 'totp_off_at'])
-    .where('id', '=', userId)
-    .executeTakeFirst();
-  if (row === undefined || row.totp_kek_version === null) return 'none';
-  return row.totp_off_at === null ? 'on' : 'off';
-}
-
 // Always before any session row, so a sign-in, a confirmation and an operator's clear can't deadlock.
 export async function lockAccount(trx: TenantDb, userId: string): Promise<LockedAccount | null> {
   const row = await readLocked(trx, userId);

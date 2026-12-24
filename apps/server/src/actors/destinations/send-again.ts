@@ -91,6 +91,7 @@ export function sendAgainRoutes(deps: PostRouteDeps): BoundRoute[] {
           action: 'destination.resent',
           row,
           postVersion: version,
+          policy: permission.effective,
         });
         return await readPost(trx, workspaceId, postId, ctx.principal);
       });

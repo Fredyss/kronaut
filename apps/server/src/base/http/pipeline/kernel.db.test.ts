@@ -122,6 +122,7 @@ beforeAll(async () => {
     authenticate,
     guardSession,
     keyring: createKeyring(new Map([[1, randomBytes(32)]])),
+    mailer: null,
   };
   const insertBrand = (slug: string) =>
     sql`insert into brands (workspace_id, name, slug) values (${workspaceId}, ${slug}, ${slug})`;

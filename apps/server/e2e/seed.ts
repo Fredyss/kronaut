@@ -10,7 +10,7 @@ import { createOwner } from '../src/actors/cli/users.ts';
 import type { Env } from '../src/base/config/config.ts';
 import { purposeKey } from '../src/base/crypto/crypto.ts';
 import { type CodedSecrets, seedCodedPerson } from './coded-person.ts';
-import { CHANNEL, OWNER, TIME_ZONE } from './env.ts';
+import { CHANNEL, NEWCOMER, OWNER, TIME_ZONE } from './env.ts';
 
 export interface SeedInput {
   readonly test: TestDatabase;
@@ -22,6 +22,7 @@ export interface SeedInput {
 
 export interface Seeded {
   readonly setupLink: string;
+  readonly newcomerLink: string;
   readonly coded: CodedSecrets;
 }
 
@@ -53,7 +54,8 @@ export async function seed({ test, secret, publicUrl, env, logger }: SeedInput):
       }),
     );
     const coded = await seedCodedPerson(users, test.ownerUrl, env);
-    return { setupLink: owner.link, coded };
+    const newcomer = await createOwner(users, { ...NEWCOMER, timezone: TIME_ZONE });
+    return { setupLink: owner.link, newcomerLink: newcomer.link, coded };
   } finally {
     await operator.destroy();
     await db.destroy();

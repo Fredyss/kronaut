@@ -6,6 +6,7 @@ import { sql } from 'kysely';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { auditsAbout } from '../../../access/audit/testing.ts';
 import { activateKey, createKey } from '../../../actors/cli/provider-apps.ts';
 import {
   loadCredential,
@@ -270,6 +271,9 @@ describe('credential refresh', () => {
         .execute(),
     );
     expect(incidents).toEqual([{ kind: 'refresh_token_lost' }]);
+    expect(await fixture.owner.withActor(SYSTEM, (trx) => auditsAbout(trx, accountId))).toEqual([
+      expect.objectContaining({ action: 'channel.needs_reauth', error_code: 'refresh_token_lost' }),
+    ]);
     expect(await credential(accountId)).toMatchObject({ version: 1, refresh_lease_owner: null });
   });
 

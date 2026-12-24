@@ -15,15 +15,15 @@ import {
   type TestInstance,
 } from '../../base/http/testing.ts';
 import { issueResetToken } from '../../identity/auth/reset-token.ts';
+import { lockAccount } from '../../identity/auth/second-factor/account.ts';
 import {
   addTestFactor,
   addTestRecoveryCode,
   codeCounts,
 } from '../../identity/auth/second-factor/testing.ts';
-import { readPasswordHash } from '../../identity/auth/store.ts';
 import { installJobQueue } from '../../infrastructure/jobs/job-queue.ts';
 import { whileHeld } from '../../testing/lock-wait.ts';
-import { clearSecondFactor, missingSecondFactor } from './second-factor.ts';
+import { clearSecondFactor, missingSecondFactor, secondFactorLink } from './second-factor.ts';
 
 const CLI = { kind: 'cli' } as const;
 const NEW_PASSWORD = 'a brand new passphrase';
@@ -55,8 +55,18 @@ async function rows<T>(query: RawBuilder<T>): Promise<T[]> {
   return await owner.withActor(CLI, async (trx) => (await query.execute(trx)).rows);
 }
 
+function linkDeps(using: Database = db) {
+  return {
+    db: using,
+    setupLinkKey: instance.deps.keys.setupLink,
+    publicUrl: new URL(BASE),
+    now: Temporal.Now.instant(),
+    logger,
+  };
+}
+
 function clear(label: string, using: Database = db) {
-  const deps = { db: using, operator, now: Temporal.Now.instant(), logger };
+  const deps = { ...linkDeps(using), operator };
   return clearSecondFactor(deps, `${label}@example.test`);
 }
 
@@ -86,11 +96,11 @@ async function guess(label: string, times: number, password = PASSWORD): Promise
   }
 }
 
-async function resetPassword(id: string, password = NEW_PASSWORD, status = 204): Promise<void> {
-  const user = await db.withActor({ kind: 'user', id }, (trx) => readPasswordHash(trx, id));
+async function resetPassword(id: string, password = NEW_PASSWORD, status = 200): Promise<void> {
+  const user = await db.withActor({ kind: 'user', id }, (trx) => lockAccount(trx, id));
   const token = issueResetToken(instance.deps.keys.reset, {
     userId: id,
-    passwordHash: user?.password_hash ?? null,
+    passwordHash: user?.passwordHash ?? null,
     now: Temporal.Now.instant(),
   });
   expect((await post('password', { token, password })).status).toBe(status);
@@ -125,7 +135,11 @@ describe('kronaut user clear-second-factor (AUTH-06)', () => {
   it('removes the factor and every session of that person only, and mails them', async () => {
     const id = await personWithFactor('lost');
     const other = await personWithFactor('other');
-    await expect(clear('lost')).resolves.toEqual({ userId: id, mailQueued: true });
+    await expect(clear('lost')).resolves.toEqual({
+      userId: id,
+      mailQueued: true,
+      link: expect.stringContaining(`${BASE}/setup-link#token=kro_sul_`),
+    });
     expect(await factorOf(id)).toEqual({ seed: false, step: null, codes: 0 });
     expect(await sessionsOf(id)).toBe(0);
     expect(await clearsOf(id)).toBe(1);
@@ -203,13 +217,54 @@ describe('kronaut user clear-second-factor (AUTH-06)', () => {
       withActor: (actor, fn) =>
         actor.kind === 'user' ? Promise.reject(new Error('no queue')) : db.withActor(actor, fn),
     };
-    await expect(clear('unmailed', broken)).resolves.toEqual({ userId: id, mailQueued: false });
+    await expect(clear('unmailed', broken)).resolves.toEqual({
+      userId: id,
+      mailQueued: false,
+      link: null,
+    });
     expect(await factorOf(id)).toMatchObject({ seed: false });
     expect(await noticesOf(id)).toEqual([]);
   });
 
   it('names an unknown address', async () => {
     await expect(clear('nobody')).rejects.toThrow('no active user has this email');
+  });
+});
+
+async function open(link: string | null): Promise<number> {
+  const token = link?.split('#token=')[1];
+  return (await post('setup-link/open', { token, password: PASSWORD })).status;
+}
+
+describe('kronaut user second-factor-link (AUTH-06)', () => {
+  const linkFor = (label: string) => secondFactorLink(linkDeps(), `${label}@example.test`);
+
+  it('makes a link that opens once, and records it', async () => {
+    const id = await createTestUser(db, 'linked');
+    const link = await linkFor('linked');
+    expect(await open(link)).toBe(204);
+    expect(await open(link)).toBe(400);
+    const events = await rows(sql`
+      select id from security_events where user_id = ${id} and kind = 'cli.setup_link_issued'`);
+    expect(events).toHaveLength(1);
+  });
+
+  it('comes with a clear, which kills the links before it', async () => {
+    await createTestUser(db, 'cleared');
+    const before = await linkFor('cleared');
+    const { link } = await clear('cleared');
+    expect(await open(before)).toBe(400);
+    expect(await open(link)).toBe(204);
+  });
+
+  it('is refused with a factor, without a password and for an unknown address', async () => {
+    await personWithFactor('linked-already');
+    await expect(linkFor('linked-already')).rejects.toThrow('has a second factor already');
+    const id = await createTestUser(db, 'no-password');
+    await rows(sql`update users set password_hash = null where id = ${id}`);
+    await expect(linkFor('no-password')).rejects.toThrow('has no password yet');
+    await expect(clear('no-password')).resolves.toMatchObject({ link: null });
+    await expect(linkFor('nobody')).rejects.toThrow('no active user has this email');
   });
 });
 

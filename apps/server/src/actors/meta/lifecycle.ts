@@ -3,8 +3,8 @@ import type { Task } from 'graphile-worker';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
 import * as z from 'zod';
+import { auditChannel } from '../../access/channels/audit/system-audit.ts';
 import {
-  auditSystem,
   deleteCredentials,
   markDisconnected,
   wipeProfile,
@@ -75,8 +75,13 @@ function matching(trx: TenantDb, workspaceId: string, request: LifecycleRequest)
 
 function audit(step: Step, action: string, reason?: string): Promise<void> {
   const { trx, workspaceId, account, requestId } = step;
-  const event = { workspaceId, accountId: account.id, action, correlationId: requestId };
-  return auditSystem(trx, reason === undefined ? event : { ...event, reason });
+  return auditChannel(trx, {
+    workspaceId,
+    accountId: account.id,
+    action,
+    correlationId: requestId,
+    reason,
+  });
 }
 
 async function deleteData(step: Step): Promise<boolean> {
@@ -101,11 +106,14 @@ async function deauthorize(step: Step): Promise<boolean> {
       socialAccountId: account.id,
       fence: { unchangedSince: now },
       incident: 'auth_revoked',
+      action: 'channel.deauthorized',
+      correlationId: step.requestId,
     });
   }
   const deleted = await deleteCredentials(trx, { workspaceId, accountId: account.id });
-  if (flagged) await audit(step, 'channel.deauthorized');
-  else if (deleted > 0) await audit(step, 'channel.credentials_deleted', 'deauthorized');
+  if (!flagged && deleted > 0) {
+    await audit(step, 'channel.credentials_deleted', 'deauthorized');
+  }
   return flagged;
 }
 
