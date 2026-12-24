@@ -25,7 +25,7 @@ const ShortenerSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-const KEY_RULES = `The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is \`${DUB_BASE_URL}\` for Dub; for Kutt it is required, an \`https\` link of up to ${BASE_URL_MAX} characters to \`https://kutt.to\` or your own instance, stored without \`/api/v2\` (422 base_url_invalid; \`kutt.it\` is refused). The domain is an optional custom short domain of up to ${DOMAIN_MAX} characters (422 domain_invalid). The key has up to ${API_KEY_MAX} printable characters (422 api_key_invalid). Owners and admins only.`;
+const KEY_RULES = `The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is \`${DUB_BASE_URL}\` for Dub; for Kutt it is required, an \`https\` link of up to ${BASE_URL_MAX} characters to \`https://kutt.to\` or your own instance, stored without \`/api/v2\` and without a trailing dot in the host (422 base_url_invalid; \`kutt.it\` is refused). The domain is an optional custom short domain of up to ${DOMAIN_MAX} characters (422 domain_invalid). The key has up to ${API_KEY_MAX} printable characters (422 api_key_invalid). Owners and admins only.`;
 
 const shortenerGetRoute = defineRoute({
   id: 'link_shortener.get',
@@ -76,7 +76,7 @@ const shortenerUpdateRoute = defineRoute({
   response: ShortenerSchema,
   idempotency: true,
   summary: 'Change the link shortener',
-  description: `Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when, during the key check, it was replaced or its base URL changed and the request has no key. ${KEY_RULES}`,
+  description: `Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when it changed during the key check. ${KEY_RULES}`,
   tags: ['short-links'],
 });
 

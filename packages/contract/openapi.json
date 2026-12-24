@@ -8205,7 +8205,7 @@
     },
     "/v1/workspaces/{workspaceId}/groups": {
       "get": {
-        "description": "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. Groups never grant access.",
+        "description": "The workspace's account groups by name, each with its channels in connection order. A restricted principal gets only the groups with a channel in its scope, and only those channels. savedTextId (null for a key without posts:read) and channelSettings are the group's preset for new posts; the server never applies them, so a client copies the text and settings into the draft. Groups never grant access.",
         "operationId": "groups.list",
         "parameters": [
           {
@@ -8234,17 +8234,48 @@
                             },
                             "type": "array"
                           },
+                          "channelSettings": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "channelId": {
+                                  "type": "string"
+                                },
+                                "settings": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "channelId",
+                                "settings"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "string"
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "savedTextId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
                           "id",
                           "name",
-                          "channelIds"
+                          "channelIds",
+                          "savedTextId",
+                          "channelSettings"
                         ],
                         "type": "object"
                       },
@@ -8344,17 +8375,48 @@
                       },
                       "type": "array"
                     },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "channelIds"
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
                   ],
                   "type": "object"
                 }
@@ -8512,17 +8574,48 @@
                       },
                       "type": "array"
                     },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
                     "id": {
                       "type": "string"
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
                     "id",
                     "name",
-                    "channelIds"
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
                   ],
                   "type": "object"
                 }
@@ -8694,6 +8787,299 @@
         ]
       }
     },
+    "/v1/workspaces/{workspaceId}/groups/{groupId}/channels/{channelId}/settings": {
+      "patch": {
+        "description": "The network settings kept for new posts on this channel. Only the fields sent change, and null clears one. The server never applies them to a post: a client copies them into the draft. Only settings that suit every post are taken, such as a Pinterest board; one that belongs to a single post, such as a title, or that the network does not know is 422 unsupported. A channel outside the group is 404, and removing a channel drops its settings. Existing posts are not changed. Owners and admins only.",
+        "operationId": "groups.update_channel_settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "settings": {
+                    "additionalProperties": {},
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "settings"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "channelIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change a channel's settings in an account group",
+        "tags": [
+          "groups"
+        ],
+        "x-kronaut-action": "groups:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
+    "/v1/workspaces/{workspaceId}/groups/{groupId}/saved-text": {
+      "put": {
+        "description": "The saved text kept as the start of new posts for the group, or null for none. The server never applies it to a post: a client copies it into the draft. An unknown saved text is 422 not_found. Existing posts are not changed. Owners and admins only.",
+        "operationId": "groups.set_saved_text",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "groupId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "savedTextId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "savedTextId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "channelIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "channelSettings": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelId": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "channelId",
+                          "settings"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "savedTextId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "channelIds",
+                    "savedTextId",
+                    "channelSettings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Set an account group's starter text",
+        "tags": [
+          "groups"
+        ],
+        "x-kronaut-action": "groups:write",
+        "x-kronaut-auth": [
+          "session"
+        ]
+      }
+    },
     "/v1/workspaces/{workspaceId}/link-shortener": {
       "delete": {
         "description": "Posts frozen afterwards keep their long links; short links already created stay on the shortener. 404 when there is none. Owners and admins only.",
@@ -8853,7 +9239,7 @@
         ]
       },
       "patch": {
-        "description": "Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when, during the key check, it was replaced or its base URL changed and the request has no key. The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
+        "description": "Changes the base URL, the domain or the key. A changed base URL needs the key in the same request (422 api_key_required); a different provider needs removing and connecting again. 404 when there is none, 409 conflict when it changed during the key check. The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` and without a trailing dot in the host (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
         "operationId": "link_shortener.update",
         "parameters": [
           {
@@ -8977,7 +9363,7 @@
         ]
       },
       "post": {
-        "description": "Links in posts frozen afterwards are shortened per channel, with UTM tags, when the post is sent. One shortener per workspace (409 conflict). The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
+        "description": "Links in posts frozen afterwards are shortened per channel, with UTM tags, when the post is sent. One shortener per workspace (409 conflict). The API key is never returned (the response shows only hasKey). Saving checks the key with one read-only call: a refused key is 422 shortener_unauthorized, a shortener that can't be reached 422 shortener_unreachable. The base URL is `https://api.dub.co` for Dub; for Kutt it is required, an `https` link of up to 2048 characters to `https://kutt.to` or your own instance, stored without `/api/v2` and without a trailing dot in the host (422 base_url_invalid; `kutt.it` is refused). The domain is an optional custom short domain of up to 190 characters (422 domain_invalid). The key has up to 1024 printable characters (422 api_key_invalid). Owners and admins only.",
         "operationId": "link_shortener.connect",
         "parameters": [
           {
@@ -9461,7 +9847,7 @@
         ]
       },
       "post": {
-        "description": "Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark.",
+        "description": "Accepts JPEG, PNG or WebP up to 8 MiB; metadata is stripped before storage. `aiGenerated: true` marks the image as AI-generated; uploading the same image again never clears the mark. At most two images per workspace are processed at once; past that, or while the server is busy, the answer is 503 `unavailable` with `Retry-After` and the same request can be sent again.",
         "operationId": "media.upload",
         "parameters": [
           {
@@ -26019,7 +26405,7 @@
     },
     "/v1/workspaces/{workspaceId}/saved-texts/{savedTextId}": {
       "delete": {
-        "description": "Channels using the text lose their signature; posts that already used it keep theirs. Owners and admins only.",
+        "description": "Channels using the text lose their signature, and account groups their starter text; posts that already used it keep theirs. Owners and admins only.",
         "operationId": "saved_texts.delete",
         "parameters": [
           {

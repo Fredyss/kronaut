@@ -49,6 +49,11 @@ describe('shortener input', () => {
       'https://example.test/kutt',
     );
     expect(codeOf(() => shortenerBaseUrl('kutt', 'https://kutt.it'))).toBe('base_url_invalid');
+    expect(codeOf(() => shortenerBaseUrl('kutt', 'https://kutt.it./'))).toBe('base_url_invalid');
+    expect(codeOf(() => shortenerBaseUrl('kutt', 'https://./'))).toBe('base_url_invalid');
+    expect(shortenerBaseUrl('kutt', 'https://links.example.test.:8443/x')).toBe(
+      'https://links.example.test:8443/x',
+    );
     expect(codeOf(() => shortenerBaseUrl('kutt', 'http://kutt.to'))).toBe('base_url_invalid');
     expect(codeOf(() => shortenerBaseUrl('kutt', 'https://u:p@kutt.to'))).toBe('base_url_invalid');
     expect(codeOf(() => shortenerBaseUrl('kutt', undefined))).toBe('base_url_invalid');

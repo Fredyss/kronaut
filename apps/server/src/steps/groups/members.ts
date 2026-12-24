@@ -9,7 +9,7 @@ export interface MemberRef extends GroupRef {
 
 // Locking the group first makes a concurrent group delete wait for this write, or turns it into a 404 here,
 // rather than a foreign-key error.
-async function lockPair(trx: TenantDb, { workspaceId, groupId, accountId }: MemberRef) {
+export async function lockPair(trx: TenantDb, { workspaceId, groupId, accountId }: MemberRef) {
   const group = await trx
     .selectFrom('account_groups')
     .select('id')
@@ -20,12 +20,13 @@ async function lockPair(trx: TenantDb, { workspaceId, groupId, accountId }: Memb
   if (group === undefined) throw new HttpError('not_found', 'Group not found.');
   const channel = await trx
     .selectFrom('social_accounts')
-    .select('id')
+    .select('provider')
     .where('workspace_id', '=', workspaceId)
     .where('id', '=', accountId)
     .forKeyShare()
     .executeTakeFirst();
   if (channel === undefined) throw new HttpError('not_found', 'Not found.');
+  return channel;
 }
 
 export async function addMember(trx: TenantDb, ctx: RequestContext, ref: MemberRef) {
