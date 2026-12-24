@@ -11,7 +11,7 @@
 
 The audit log (`audit_events`) says what changed in a workspace and who changed it. It is not a log of authorization decisions.
 
-- **The code that makes a change writes its row,** in the same transaction, so neither exists without the other. A change that needs no row, such as a new draft, which keeps who made it, has its reason written down: in the `AUD-01` table for a route, in the architecture chapters for the rest. `authorize()` stays pure and writes nothing.
+- **The code that makes a change writes its row,** in the same transaction, so neither exists without the other. A change that needs no row, such as a new draft, which keeps who made it, has its reason written down, in the `AUD-01` table or in an architecture chapter. `authorize()` stays pure and writes nothing.
 - **A row about editing, scheduling or approving a post names the approval policy version it was allowed under,** or each version when its channels fall under several policies. A request the system ends, because its time passed, names none.
 - **A refused action writes no row.** That covers a caller without the right, an action that still needs an approval, input that fails validation, and a change that conflicts with a newer version or the current state.
 - **A refusal that changes something is a change.** The worker blocking a destination at the claim is recorded, and so is a wrong review code, which counts toward locking the link.
@@ -19,7 +19,7 @@ The audit log (`audit_events`) says what changed in a workspace and who changed 
 
 Sign-ins, failed ones included, are not part of this: they go to `security_events`, as before. The rest of ADR-0029 stands.
 
-The code doesn't meet this everywhere yet. The [Security](../architecture/06-security.md) chapter lists the known gaps, to be closed to match this record. A change found without its row and without a reason is a gap too, and so is a row about editing, scheduling or approving found without its policy version.
+Where the code doesn't meet this, the [Security](../architecture/06-security.md) chapter lists the gap, to be closed to match this record. A change found without its row and without a reason is a gap too, and so is a row about editing, scheduling or approving found without its policy version.
 
 ## Why
 
