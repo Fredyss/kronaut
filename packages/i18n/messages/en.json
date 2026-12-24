@@ -10,6 +10,8 @@
   "login_submitting": "Signing in…",
   "login_session_expired": "Your session has expired. Sign in again.",
   "login_password_set": "Your password is set. Sign in with it now.",
+  "factor_bar_text": "Add a second step to your sign-in",
+  "factor_bar_hide": "Hide for a week",
   "login_code_title": "Enter your code",
   "login_code_label": "Authenticator code",
   "login_code_recovery_label": "Recovery code",
@@ -654,8 +656,6 @@
   "warning_link_masked": "{host}: the link text names a different site.",
   "warning_link_malformed": "{host}: the address is written incorrectly and may lead somewhere else.",
   "warning_incomplete": "Part of the content couldn't be checked. Read it carefully.",
-  "warning_settings": "The network settings, which this page doesn't show, contain a link or hidden characters. Ask the sender about them.",
-  "warning_links": "Links lead to:",
-  "factor_bar_text": "Add a second step to your sign-in",
-  "factor_bar_hide": "Hide for a week"
+  "warning_settings": "The network settings, which this page doesn't show, contain or may contain a link or hidden characters. Ask the sender about them.",
+  "warning_links": "Links lead to:"
 }

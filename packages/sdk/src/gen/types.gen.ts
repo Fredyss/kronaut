@@ -1000,7 +1000,7 @@ export type ReviewPostsResponses = {
                  */
                 warnings: {
                     /**
-                     * False when the frozen content of a destination could not be read, so these warnings miss it.
+                     * False when some of the frozen content could not be read or was too long to check, so these warnings miss it.
                      */
                     complete: boolean;
                     /**
@@ -1029,7 +1029,7 @@ export type ReviewPostsResponses = {
                         typed: string | null;
                     }>;
                     /**
-                     * Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls.
+                     * Whether the network settings, which a reviewer never sees (ADR-0090), hold a link, hidden characters or direction controls, or were too long to check.
                      */
                     settings: boolean;
                     /**
@@ -1731,7 +1731,7 @@ export type ApprovalsDecideResponses = {
          */
         warnings: {
             /**
-             * False when the frozen content of a destination could not be read, so these warnings miss it.
+             * False when some of the frozen content could not be read or was too long to check, so these warnings miss it.
              */
             complete: boolean;
             /**
@@ -1833,7 +1833,7 @@ export type ApprovalsWithdrawResponses = {
          */
         warnings: {
             /**
-             * False when the frozen content of a destination could not be read, so these warnings miss it.
+             * False when some of the frozen content could not be read or was too long to check, so these warnings miss it.
              */
             complete: boolean;
             /**
@@ -5199,7 +5199,7 @@ export type PostsApprovalRequestsResponses = {
              */
             warnings: {
                 /**
-                 * False when the frozen content of a destination could not be read, so these warnings miss it.
+                 * False when some of the frozen content could not be read or was too long to check, so these warnings miss it.
                  */
                 complete: boolean;
                 /**
