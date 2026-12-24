@@ -11715,7 +11715,7 @@
     },
     "/v1/workspaces/{workspaceId}/media": {
       "get": {
-        "description": "The workspace's library assets that are ready or processing, not deleted and not a duplicate, newest first, optionally of one kind (image or video). limit 1–100, default 50; pass nextCursor as cursor for the next page. usageCount is the number of posts that use the asset; previewUrl is a signed URL of the image, or of a video's poster, valid for an hour.",
+        "description": "The workspace's library assets that are ready or processing, not deleted and not a duplicate, newest first, optionally of one kind (image or video). limit 1–100, default 50; pass nextCursor as cursor for the next page. usageCount is the number of posts that use the asset; brandImage says that it was made from a layout, so brand_images.get can read how; previewUrl is a signed URL of the image, or of a video's poster, valid for an hour.",
         "operationId": "media.list",
         "parameters": [
           {
@@ -11774,6 +11774,9 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "brandImage": {
+                            "type": "boolean"
                           },
                           "bytes": {
                             "anyOf": [
@@ -11940,7 +11943,8 @@
                           "rejectedReason",
                           "duplicateOf",
                           "previewUrl",
-                          "usageCount"
+                          "usageCount",
+                          "brandImage"
                         ],
                         "type": "object"
                       },

@@ -85,6 +85,12 @@ export type Failure =
   | { readonly class: 'ambiguous'; readonly text: string }
   | { readonly class: 'generic'; readonly code: string; readonly text: string };
 
+// Null while there is nothing to tell apart from the retry notice or the sign-in page.
+export function refusedText(failure: Failure | null): string | null {
+  if (failure === null || failure.class === 'reauth' || failure.class === 'ambiguous') return null;
+  return failure.text;
+}
+
 export function failureText(error: unknown, says: Says = {}): string {
   const code = errorCode(error);
   const byCode = isKnown(code) ? says.codes?.[code] : undefined;

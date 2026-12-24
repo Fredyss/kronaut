@@ -45,7 +45,23 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 type ApiErrorDetail = NonNullable<ApiError['error']['details']>[number];
 
 function isDetail(value: unknown): value is ApiErrorDetail {
-  return isRecord(value) && typeof value.path === 'string' && typeof value.code === 'string';
+  if (!isRecord(value)) return false;
+  const { path, code, limit, character } = value;
+  return (
+    typeof path === 'string' &&
+    typeof code === 'string' &&
+    (limit === undefined || typeof limit === 'number') &&
+    (character === undefined || typeof character === 'string')
+  );
+}
+
+function detailOf({ path, code, limit, character }: ApiErrorDetail): ApiErrorDetail {
+  return {
+    path,
+    code,
+    ...(limit === undefined ? {} : { limit }),
+    ...(character === undefined ? {} : { character }),
+  };
 }
 
 export function isApiError(value: unknown): value is ApiError {
@@ -75,9 +91,7 @@ export function toApiRequestError(
       code,
       message,
       ...(requestId === undefined ? {} : { requestId }),
-      ...(details === undefined
-        ? {}
-        : { details: details.map(({ path, code }) => ({ path, code })) }),
+      ...(details === undefined ? {} : { details: details.map(detailOf) }),
     };
     return new ApiRequestError(status, { error }, retryAfterSeconds);
   }

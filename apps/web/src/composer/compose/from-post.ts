@@ -68,7 +68,10 @@ function mediaProblem(media: readonly Media[], assets: Assets): Refusal | null {
   return videos === 1 && found.length > 1 ? 'mixed_media' : null;
 }
 
-function toImage({ mediaId, altText }: Media, asset: KnownAsset): PickedImage {
+function toImage(
+  { mediaId, altText }: Pick<Media, 'mediaId' | 'altText'>,
+  asset: KnownAsset,
+): PickedImage {
   return {
     id: mediaId,
     file: null,
@@ -77,6 +80,11 @@ function toImage({ mediaId, altText }: Media, asset: KnownAsset): PickedImage {
     altText: altText ?? '',
     aiGenerated: asset.aiGenerated,
   };
+}
+
+export function libraryImage(asset: MediaAsset): PickedImage | null {
+  if (asset.kind !== 'image' || asset.state !== 'ready' || !isKnown(asset)) return null;
+  return toImage({ mediaId: asset.id, altText: asset.altText }, asset);
 }
 
 function toContent(items: readonly Item[], assets: Assets): Content | Refusal {

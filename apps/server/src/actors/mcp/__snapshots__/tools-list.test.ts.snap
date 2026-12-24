@@ -4807,6 +4807,9 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                     },
                   ],
                 },
+                "brandImage": {
+                  "type": "boolean",
+                },
                 "bytes": {
                   "anyOf": [
                     {
@@ -4973,6 +4976,7 @@ exports[`mcp tools/list > matches the committed contract 1`] = `
                 "duplicateOf",
                 "previewUrl",
                 "usageCount",
+                "brandImage",
               ],
               "type": "object",
             },
