@@ -117,16 +117,17 @@
   - Reviewer approvals count only where the policy's `allow_reviewer_links` allows them (off by default; every source must allow it; only an owner or admin in a session sets it, per workspace or brand, and `policy-routes.db.test.ts` holds that). A request opened while it was off stays closed to reviewers. Each decision re-checks the link, the creator's `can_approve` and access, the policy, and that the invitee isn't a member; an approval already given stops counting when one of these fails before the request closes (expiry aside), and the database guard backs it.
   - A reviewer's approval counts as the link creator's for the self-approval rule and for the approval count: a member's own approval and those through all their links are one vote. A reviewer never edits, consents or grants a standing approval.
 
-## Agents & AI (ADR-0012, ADR-0030, ADR-0039, ADR-0100)
+## Agents & AI (ADR-0012, ADR-0030, ADR-0039, ADR-0100, ADR-0105)
 
 - **Agent taint:** `app.actor` → trigger → `posts.agent_dirty`.
   - The mark is for good and covers the whole post (ADR-0100): `trg_agent_dirty_guard` refuses any clear, and `clone.ts` passes it to duplicates, repeats and evergreen copies. A grant that only asks for an approval, schedules or removes a channel doesn't set it; removing a channel together with the text only that channel used does, because the text's deletion is a change.
   - Every revision of a marked post is tainted, and each of its destinations is `agent_authored`, so `agent_content` when scheduled. One exception: a destination that had left draft when migration 0057 ran (`agent_mark_exempt`) keeps its unmarked content until it goes back to draft or changes. A reschedule goes through draft, so it ends the exemption too.
   - `CHECK agent_content → approval_required`.
   - No change by a person launders agent content, a full rewrite included.
-- **MCP tools (ADR-0072, ADR-0086):** `get_brand_context`, `list_channels`, `list_account_groups`, `draft_campaign`, `update_draft`, `add_media_from_url`, `validate_draft`, `preview_post`, `request_approval`, `schedule_approved_post`, `get_publish_status`, `cancel_scheduled_post`, `get_post_metrics`, `list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`.
-  - The ★ tools of ADR-0030 (`draft_campaign`, `update_draft`, `add_media_from_url`, `request_approval`, `schedule_approved_post`) and of ADR-0086 (`reschedule_post`, `unschedule_post`) require an `idempotencyKey` argument, else `idempotency_key_required`; `cancel_scheduled_post` takes one optionally and makes one up without it. MCP keys are kept 7 days, REST keys 24 h.
-  - Third-party text is returned wrapped as `{untrusted:true, source, text}`: `source: 'provider'` for channel names and setting labels, `source: 'post'` for post titles, excerpts and text (a post can hold feed or imported text), for saved texts in `get_brand_context`, for tag names in `list_posts` and for media alt text in `list_media`. Tools that return a post return its status, not its content; `preview_post` shows the text, and `list_posts` each post's wrapped excerpt (ADR-0086).
+  - Words in a brand image count as text (ADR-0105). `trg_brand_image_provenance` sets `brand_images.agent_words` from the actor, from the image it was based on, and from its photo; `trg_agent_words` on `item_media` and `destination_media` then marks the post, whoever adds the image. `brand_images.words_grant_id` keeps which grant wrote them (null for several); a post of any other grant also gets `other_key_edited`, so no standing approval covers it.
+- **MCP tools (ADR-0072, ADR-0086, ADR-0105):** `get_brand_context`, `list_channels`, `list_account_groups`, `draft_campaign`, `update_draft`, `add_media_from_url`, `validate_draft`, `preview_post`, `request_approval`, `schedule_approved_post`, `get_publish_status`, `cancel_scheduled_post`, `get_post_metrics`, `list_posts`, `get_channel_queue`, `reschedule_post`, `unschedule_post`, `list_media`, `get_channel_metrics`, `make_brand_image`.
+  - The ★ tools of ADR-0030 (`draft_campaign`, `update_draft`, `add_media_from_url`, `request_approval`, `schedule_approved_post`) and those of ADR-0086 (`reschedule_post`, `unschedule_post`) and ADR-0105 (`make_brand_image`) require an `idempotencyKey` argument, else `idempotency_key_required`; `cancel_scheduled_post` takes one optionally and makes one up without it. MCP keys are kept 7 days, REST keys 24 h.
+  - Third-party text is returned wrapped as `{untrusted:true, source, text}`: `source: 'provider'` for channel names and setting labels, `source: 'post'` for post titles, excerpts and text (a post can hold feed or imported text), for saved texts in `get_brand_context`, for tag names in `list_posts` and for media alt text in `list_media`; `source: 'brand'` for a brand's tone in `get_brand_context`. Tools that return a post return its status, not its content; `preview_post` shows the text, and `list_posts` each post's wrapped excerpt (ADR-0086).
   - A post status result carries `approval`, the request id, state and post version of the post's newest approval request (`null` without one), so a key can see whether its request is open, approved or rejected; REST posts carry the same field with `resolvedAt`.
   - There are no approve, publish_now, delete, connect, settings, grant, standing-approval or media-upload tools; an agent with files uploads through the REST route (ADR-0086).
   - **Endpoint:** `POST /v1/workspaces/:workspaceId/mcp` (`mcp.endpoint`), Streamable HTTP without sessions and with JSON answers only (no SSE, no stdio); `GET`/`DELETE` get 405. One JSON-RPC message per request (no batches); protocol versions are the SDK's `SUPPORTED_PROTOCOL_VERSIONS`, reviewed on every SDK upgrade. An API key (the same `kro_` bearer as REST) or an OAuth `access` token issued for this workspace's MCP URL, either needing `posts:read`; a session cookie gets 401, and every 401 carries `WWW-Authenticate: Bearer realm="kronaut", resource_metadata="<origin>/.well-known/oauth-protected-resource/v1/workspaces/<id>/mcp"` (ADR-0088). Before the body is read or the key looked up, a request whose host (URL or `Host` header) isn't `KRONAUT_PUBLIC_URL`'s, or whose `Origin` is present and isn't its origin, gets 403, so a LAN, Tailscale or `localhost` address can't reach MCP.
@@ -142,7 +143,7 @@
 
     | Tool | Route | Scope |
     |---|---|---|
-    | `get_brand_context` | `brands.list`, then `channels.list` and `saved_texts.list` (each part left out and named in `omitted` without its scope) | `brands:read` |
+    | `get_brand_context` | `brands.list`, then `channels.list`, `saved_texts.list` and `brands.styles` (each part left out and named in `omitted` without its scope) | `brands:read` |
     | `list_channels` | `channels.list` | `channels:read` |
     | `list_account_groups` | `groups.list` | `groups:read` |
     | `draft_campaign` | `posts.create` | `posts:draft` |
@@ -161,6 +162,7 @@
     | `unschedule_post` | `posts.unschedule` | `posts:schedule` |
     | `list_media` | `media.list` | `media:read` |
     | `get_channel_metrics` | `analytics.channel_metrics` | `analytics:read` |
+    | `make_brand_image` | `brand_images.make` | `media:write`, whole workspace |
 
   - **Contract:** each tool has an `outputSchema` from one Zod schema in `actors/mcp/results.ts`, or built from the route's own schema in `actors/mcp/route-results.ts`, that also builds its result, and annotations (`readOnlyHint` on the reads, `destructiveHint: true` on `cancel_scheduled_post` and `false` on every other write, `idempotentHint` on the ★ tools). `actors/mcp/tools-list.test.ts` snapshots the whole `tools/list` output.
   - **Limits:** the body holds one message and at most 1 MiB. A tool result over 512 KiB becomes the tool error `payload_too_large`, never a truncated result. A tool call that takes over 30 s answers `unavailable`, and a whole request over 35 s gets HTTP 503; the route keeps running to completion and only its answer is dropped, so a ★ tool retried with the same key gets the stored result. MCP cancel notifications are ignored. A tool whose route has a query schema takes an optional `query` object of strings, passed to the route as search parameters unparsed; a paging route's `nextCursor` comes back as is (ADR-0086).
@@ -177,7 +179,7 @@
   - a row about editing, scheduling or approving a post fills `decision` and `policy_version`. A post whose channels fall under several approval policies has no single version, so `policy_version` is null and `args_summary` lists up to 40 of them
   - work a job finishes for a member or a key (a series step, an evergreen copy, a feed item, an import, a video conversion) names that member or key as the actor with `surface = 'worker'`
   - an approval request that ends because its time passed writes `post.approval_voided`. Nobody decided it, so the actor is the system and `decision` and `policy_version` stay null
-  - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`
+  - an upload whose bytes match a deleted file writes `media.restored`; one that sets or locks the AI mark writes `media.ai_marked`. When a photo is marked, the brand images made from it are marked too; the photo's row covers them, and `brand_images.photo_id` says which they are
   - known gaps, to be closed to match ADR-0103. A change found without its row and without a reason is one too:
     - the worker writes no row when it sends a scheduled destination back to draft at the claim because its approval no longer covers it, when it moves scheduled times after a time zone rule changes, when it marks a channel as needing a new sign-in (except after a Meta deauthorization) or a provider app as misconfigured, when a series ends by itself, or when it deletes the credentials of a channel disconnected for 30 days
     - the routes that connect a channel mark a provider app as misconfigured without a row
@@ -187,6 +189,7 @@
     - setting up a provider app or its signing keys on the command line leaves only a log line, though ADR-0026 has the CLI audited
     - `destination.returned_to_draft` and `destination.approval_voided` name no policy version
   - a new upload or import writes no row of its own: the media keeps who added it
+  - the clean-up of a brand logo that no style uses writes no row: nothing the brand shows changes
   - `maintain_audit_partitions` runs daily from the app cron: it creates partitions two months ahead, drops those past 400 days, nulls `ip_prefix`/`ua_hash` after 90 days and reports the default partition's row count, which must be 0 (ADR-0045)
   - `audit_seals` is filled by a Phase 2 job; `ip_prefix`/`ua_hash` sit outside the seal hash
 - **Credentials (ADR-0021):**

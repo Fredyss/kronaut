@@ -10,6 +10,7 @@ type Part = (typeof BRAND_PARTS)[number];
 const PART_ROUTES: Readonly<Record<Part, string>> = {
   channels: 'channels.list',
   savedTexts: 'saved_texts.list',
+  styles: 'brands.styles',
 };
 
 const UNGRANTED: ReadonlySet<string> = new Set(['scope_missing', 'not_permitted']);
@@ -45,7 +46,43 @@ const SavedTexts = z.object({
   ),
 });
 
+const Tone = z.object({
+  description: z.string(),
+  use: z.array(z.string()),
+  avoid: z.array(z.string()),
+  samples: z.array(z.string()),
+});
+const Styles = z.object({
+  items: z.array(
+    z.object({
+      brandId: z.string(),
+      colours: z.object({
+        main: z.string(),
+        accent: z.string(),
+        light: z.string(),
+        dark: z.string(),
+      }),
+      headingFont: z.string(),
+      textFont: z.string(),
+      layouts: z.array(z.string()),
+      backgrounds: z.array(z.string()),
+      tone: Tone,
+    }),
+  ),
+  catalogue: z.object({
+    layouts: z.array(
+      z.object({
+        id: z.string(),
+        photo: z.string(),
+        texts: z.array(z.object({ id: z.string(), required: z.boolean(), maxLength: z.number() })),
+      }),
+    ),
+    formats: z.array(z.object({ id: z.string(), width: z.number(), height: z.number() })),
+  }),
+});
+
 type Channel = z.output<typeof Channels>['items'][number];
+type BrandStyles = z.output<typeof Styles>;
 type SavedText = z.output<typeof SavedTexts>['items'][number];
 
 function ungranted(reply: RouteReply): boolean {
@@ -88,6 +125,26 @@ function signaturesOf(groupChannels: readonly Channel[], savedTexts: readonly Sa
   });
 }
 
+// Below the limit of a tool result, so that many tones never take the channels down with them.
+const RESULT_MAX_BYTES = 480 * 1024;
+
+function styleOf(styles: BrandStyles | undefined, brandId: string) {
+  const found = styles?.items.find((style) => style.brandId === brandId);
+  if (found === undefined) return {};
+  const { brandId: _, tone, ...look } = found;
+  return {
+    style: {
+      ...look,
+      tone: {
+        description: untrusted('brand', tone.description),
+        use: untrusted('brand', tone.use.join('\n')),
+        avoid: untrusted('brand', tone.avoid.join('\n')),
+        samples: tone.samples.map((text) => untrusted('brand', text)),
+      },
+    },
+  };
+}
+
 interface Parts {
   readonly channels: readonly Channel[] | null;
   readonly savedTexts: readonly SavedText[] | null;
@@ -106,12 +163,24 @@ function group(parts: Parts, brandId: string | null) {
   };
 }
 
-export function brandContext(body: unknown): z.input<typeof BrandContextResult> {
+type Context = z.input<typeof BrandContextResult>;
+
+function fits(context: Context): boolean {
+  return Buffer.byteLength(JSON.stringify(context)) <= RESULT_MAX_BYTES;
+}
+
+function withoutStyles({ imageOptions: _, brands, omitted, ...rest }: Context): Context {
+  const plainBrands = brands.map(({ style: __, ...brand }) => brand);
+  return { ...rest, brands: plainBrands, omitted: [...omitted, 'styles'] };
+}
+
+export function brandContext(body: unknown): Context {
   const gathered = z
     .object({
       brands: Brands,
       channels: Channels.optional(),
       savedTexts: SavedTexts.optional(),
+      styles: Styles.optional(),
       omitted: z.array(z.enum(BRAND_PARTS)),
     })
     .parse(body);
@@ -119,13 +188,16 @@ export function brandContext(body: unknown): z.input<typeof BrandContextResult> 
     channels: gathered.channels?.items ?? null,
     savedTexts: gathered.savedTexts?.items ?? null,
   };
-  return {
+  const { styles } = gathered;
+  const context: Context = {
     brands: gathered.brands.items.map((brand) => ({
       id: brand.id,
       name: brand.name,
       archived: brand.archivedAt !== null,
       ...group(parts, brand.id),
+      ...(brand.archivedAt === null ? styleOf(styles, brand.id) : {}),
     })),
+    ...(styles === undefined ? {} : { imageOptions: styles.catalogue }),
     unbranded: group(parts, null),
     ...(parts.savedTexts === null
       ? {}
@@ -136,4 +208,5 @@ export function brandContext(body: unknown): z.input<typeof BrandContextResult> 
         }),
     omitted: gathered.omitted,
   };
+  return styles === undefined || fits(context) ? context : withoutStyles(context);
 }
