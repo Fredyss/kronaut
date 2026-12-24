@@ -8,7 +8,9 @@ export type ApiError = {
     error: {
         code: string;
         details?: Array<{
+            character?: string;
             code: string;
+            limit?: number;
             path: string;
         }>;
         message: string;
@@ -1690,6 +1692,271 @@ export type ApprovalsWithdrawResponses = {
 
 export type ApprovalsWithdrawResponse = ApprovalsWithdrawResponses[keyof ApprovalsWithdrawResponses];
 
+export type BrandImagesMakeData = {
+    body: {
+        /**
+         * Which of the brand's colours is behind the text; the first readable one of main, accent, light and dark when left out.
+         */
+        background?: 'main' | 'accent' | 'light' | 'dark';
+        /**
+         * The brand image this one was made from, so it keeps who wrote its words.
+         */
+        basedOn?: string;
+        brandId: string;
+        format: 'square' | 'portrait' | 'story' | 'landscape';
+        /**
+         * One of the brand's layouts.
+         */
+        layout: 'headline' | 'photo' | 'quote' | 'event' | 'number' | 'list' | 'product';
+        /**
+         * An image from the media library.
+         */
+        photoId?: string;
+        /**
+         * The texts of the layout by their id.
+         */
+        texts: {
+            [key: string]: string;
+        };
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brand-images';
+};
+
+export type BrandImagesMakeErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandImagesMakeError = BrandImagesMakeErrors[keyof BrandImagesMakeErrors];
+
+export type BrandImagesMakeResponses = {
+    /**
+     * OK
+     */
+    201: {
+        aiGenerated: boolean;
+        altText: string | null;
+        bytes: number | null;
+        createdAt: string;
+        duplicateOf: string | null;
+        durationMs: number | null;
+        frameRate: number | null;
+        height: number | null;
+        id: string;
+        kind: 'image' | 'video';
+        mime: string | null;
+        rejectedReason: 'video_stream_missing' | 'video_too_short' | 'video_too_long' | 'video_unreadable' | 'video_too_large' | 'video_duplicate' | null;
+        sha256: string | null;
+        state: 'uploading' | 'quarantined' | 'processing' | 'ready' | 'rejected';
+        width: number | null;
+    };
+};
+
+export type BrandImagesMakeResponse = BrandImagesMakeResponses[keyof BrandImagesMakeResponses];
+
+export type BrandImagesPreviewData = {
+    body: {
+        /**
+         * Which of the brand's colours is behind the text; the first readable one of main, accent, light and dark when left out.
+         */
+        background?: 'main' | 'accent' | 'light' | 'dark';
+        brandId: string;
+        format: 'square' | 'portrait' | 'story' | 'landscape';
+        /**
+         * One of the brand's layouts.
+         */
+        layout: 'headline' | 'photo' | 'quote' | 'event' | 'number' | 'list' | 'product';
+        look?: {
+            colours: {
+                accent: string;
+                dark: string;
+                light: string;
+                main: string;
+            };
+            headingFont: 'geist' | 'archivo' | 'anton' | 'bricolage-grotesque' | 'space-grotesk' | 'syne' | 'unbounded' | 'fraunces' | 'instrument-serif';
+            logos: {
+                onDark: string | null;
+                onLight: string | null;
+            };
+            textFont: 'inter' | 'geist' | 'dm-sans' | 'space-grotesk' | 'source-serif-4';
+        };
+        /**
+         * An image from the media library.
+         */
+        photoId?: string;
+        /**
+         * The texts of the layout by their id.
+         */
+        texts: {
+            [key: string]: string;
+        };
+    };
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brand-images/preview';
+};
+
+export type BrandImagesPreviewErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandImagesPreviewError = BrandImagesPreviewErrors[keyof BrandImagesPreviewErrors];
+
+export type BrandImagesPreviewResponses = {
+    /**
+     * OK
+     */
+    200: {
+        dataBase64: string;
+        height: number;
+        width: number;
+    };
+};
+
+export type BrandImagesPreviewResponse = BrandImagesPreviewResponses[keyof BrandImagesPreviewResponses];
+
+export type BrandImagesGetData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+        mediaId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brand-images/{mediaId}';
+};
+
+export type BrandImagesGetErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandImagesGetError = BrandImagesGetErrors[keyof BrandImagesGetErrors];
+
+export type BrandImagesGetResponses = {
+    /**
+     * OK
+     */
+    200: {
+        agentWords: boolean;
+        background: 'main' | 'accent' | 'light' | 'dark';
+        brandId: string;
+        format: string;
+        layout: string;
+        layoutVersion: number;
+        mediaId: string;
+        photoId: string | null;
+        styleVersion: number;
+        texts: {
+            [key: string]: string;
+        };
+    };
+};
+
+export type BrandImagesGetResponse = BrandImagesGetResponses[keyof BrandImagesGetResponses];
+
+export type BrandsStylesData = {
+    body?: never;
+    path: {
+        workspaceId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brand-styles';
+};
+
+export type BrandsStylesErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandsStylesError = BrandsStylesErrors[keyof BrandsStylesErrors];
+
+export type BrandsStylesResponses = {
+    /**
+     * OK
+     */
+    200: {
+        catalogue: {
+            formats: Array<{
+                height: number;
+                id: 'square' | 'portrait' | 'story' | 'landscape';
+                width: number;
+            }>;
+            headingFonts: Array<{
+                id: string;
+                name: string;
+            }>;
+            layouts: Array<{
+                id: string;
+                photo: 'none' | 'optional' | 'required';
+                texts: Array<{
+                    id: string;
+                    maxLength: number;
+                    required: boolean;
+                }>;
+            }>;
+            textFonts: Array<{
+                id: string;
+                name: string;
+            }>;
+        };
+        items: Array<{
+            backgrounds: Array<'main' | 'accent' | 'light' | 'dark'>;
+            brandId: string;
+            colours: {
+                accent: string;
+                dark: string;
+                light: string;
+                main: string;
+            };
+            headingFont: string;
+            layouts: Array<string>;
+            logos: {
+                onDark: {
+                    height: number;
+                    id: string;
+                    url: string;
+                    width: number;
+                } | null;
+                onLight: {
+                    height: number;
+                    id: string;
+                    url: string;
+                    width: number;
+                } | null;
+            };
+            textFont: string;
+            tone: {
+                avoid: Array<string>;
+                description: string;
+                samples: Array<string>;
+                use: Array<string>;
+            };
+            updatedAt: string;
+            version: number;
+        }>;
+    };
+};
+
+export type BrandsStylesResponse = BrandsStylesResponses[keyof BrandsStylesResponses];
+
 export type BrandsListData = {
     body?: never;
     path: {
@@ -1802,6 +2069,130 @@ export type BrandsUpdateResponses = {
 };
 
 export type BrandsUpdateResponse = BrandsUpdateResponses[keyof BrandsUpdateResponses];
+
+export type BrandsLogoAddData = {
+    body: {
+        dataBase64: string;
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        brandId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brands/{brandId}/logos';
+};
+
+export type BrandsLogoAddErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandsLogoAddError = BrandsLogoAddErrors[keyof BrandsLogoAddErrors];
+
+export type BrandsLogoAddResponses = {
+    /**
+     * OK
+     */
+    201: {
+        height: number;
+        id: string;
+        url: string;
+        width: number;
+    };
+};
+
+export type BrandsLogoAddResponse = BrandsLogoAddResponses[keyof BrandsLogoAddResponses];
+
+export type BrandsStyleSaveData = {
+    body: {
+        colours: {
+            accent: string;
+            dark: string;
+            light: string;
+            main: string;
+        };
+        expectedVersion: number;
+        headingFont: 'geist' | 'archivo' | 'anton' | 'bricolage-grotesque' | 'space-grotesk' | 'syne' | 'unbounded' | 'fraunces' | 'instrument-serif';
+        layouts: Array<'headline' | 'photo' | 'quote' | 'event' | 'number' | 'list' | 'product'>;
+        logos: {
+            onDark: string | null;
+            onLight: string | null;
+        };
+        textFont: 'inter' | 'geist' | 'dm-sans' | 'space-grotesk' | 'source-serif-4';
+        tone: {
+            avoid: Array<string>;
+            description: string;
+            samples: Array<string>;
+            use: Array<string>;
+        };
+    };
+    headers: {
+        'Idempotency-Key': string;
+    };
+    path: {
+        workspaceId: string;
+        brandId: string;
+    };
+    query?: never;
+    url: '/v1/workspaces/{workspaceId}/brands/{brandId}/style';
+};
+
+export type BrandsStyleSaveErrors = {
+    /**
+     * Error
+     */
+    default: ApiError;
+};
+
+export type BrandsStyleSaveError = BrandsStyleSaveErrors[keyof BrandsStyleSaveErrors];
+
+export type BrandsStyleSaveResponses = {
+    /**
+     * OK
+     */
+    200: {
+        backgrounds: Array<'main' | 'accent' | 'light' | 'dark'>;
+        brandId: string;
+        colours: {
+            accent: string;
+            dark: string;
+            light: string;
+            main: string;
+        };
+        headingFont: string;
+        layouts: Array<string>;
+        logos: {
+            onDark: {
+                height: number;
+                id: string;
+                url: string;
+                width: number;
+            } | null;
+            onLight: {
+                height: number;
+                id: string;
+                url: string;
+                width: number;
+            } | null;
+        };
+        textFont: string;
+        tone: {
+            avoid: Array<string>;
+            description: string;
+            samples: Array<string>;
+            use: Array<string>;
+        };
+        updatedAt: string;
+        version: number;
+    };
+};
+
+export type BrandsStyleSaveResponse = BrandsStyleSaveResponses[keyof BrandsStyleSaveResponses];
 
 export type ChannelsListData = {
     body?: never;

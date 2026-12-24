@@ -24,7 +24,7 @@
 - queued = scheduled ∧ `run_at ≤ now`
 - needs action = unconfirmed ∪ failed ∪ blocked ∪ awaiting_manual
 
-**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0065_part_delays`, are the list):
+**`state_reason` codes** (FK to `destination_state_reasons`; the seed rows in `packages/db/schema/v1.sql`, plus migrations `0009_reply_chains` and `0067_part_delays`, are the list):
 
 | State | Reasons |
 |---|---|

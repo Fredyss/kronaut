@@ -231,6 +231,36 @@ export interface AuditSeals {
   workspace_id: string;
 }
 
+export interface BrandImages {
+  agent_words: Generated<boolean>;
+  background: string;
+  brand_id: string;
+  created_at: Generated<Timestamp>;
+  created_by_grant_id: string | null;
+  created_by_user_id: string | null;
+  format: string;
+  layout: string;
+  layout_version: number;
+  media_asset_id: string;
+  photo_id: string | null;
+  style_version: number;
+  texts: Json;
+  words_grant_id: string | null;
+  workspace_id: string;
+}
+
+export interface BrandLogos {
+  brand_id: string;
+  bytes: Int8;
+  created_at: Generated<Timestamp>;
+  height: number;
+  id: Generated<string>;
+  sha256: Buffer;
+  storage_key: string;
+  width: number;
+  workspace_id: string;
+}
+
 export interface Brands {
   approved_domains: Generated<string[]>;
   archived_at: Timestamp | null;
@@ -242,6 +272,24 @@ export interface Brands {
   timezone: string | null;
   updated_at: Generated<Timestamp>;
   website_url: string | null;
+  workspace_id: string;
+}
+
+export interface BrandStyles {
+  brand_id: string;
+  colour_accent: string;
+  colour_dark: string;
+  colour_light: string;
+  colour_main: string;
+  created_at: Generated<Timestamp>;
+  heading_font: string;
+  layouts: string[];
+  logo_on_dark_id: string | null;
+  logo_on_light_id: string | null;
+  text_font: string;
+  tone: Json;
+  updated_at: Generated<Timestamp>;
+  version: Generated<number>;
   workspace_id: string;
 }
 
@@ -1210,6 +1258,9 @@ export interface DB {
   approval_requests: ApprovalRequests;
   audit_events: AuditEvents;
   audit_seals: AuditSeals;
+  brand_images: BrandImages;
+  brand_logos: BrandLogos;
+  brand_styles: BrandStyles;
   brands: Brands;
   campaigns: Campaigns;
   channel_incidents: ChannelIncidents;
