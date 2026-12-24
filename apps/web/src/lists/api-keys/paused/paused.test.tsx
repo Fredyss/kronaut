@@ -66,7 +66,11 @@ const GETS: Readonly<Record<string, unknown>> = {
     workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: true }],
   },
   [`${WS}/grants`]: {
-    items: [key('grt_new', 'New', 'active'), key('grt_old', 'Old', 'paused')],
+    items: [
+      key('grt_plain', 'Plain', 'active'),
+      key('grt_new', 'New', 'active'),
+      key('grt_old', 'Old', 'paused'),
+    ],
     nextCursor: null,
   },
   [`${WS}/agent-auth/connected`]: { items: [agent] },
@@ -128,7 +132,7 @@ it('lists a paused key first and confirms it', async () => {
   const writes = mount();
   const confirm = await screen.findByRole('button', { name: 'Confirm Old' });
   const text = document.body.textContent ?? '';
-  expect(text.indexOf('Came back with a backup')).toBeLessThan(text.indexOf('kro_grt_new'));
+  expect(text.indexOf('Came back with a backup')).toBeLessThan(text.indexOf('kro_grt_plain'));
   expect(text).toContain('Created by Bob');
   expect(screen.queryByRole('button', { name: 'Confirm New' })).toBeNull();
   fireEvent.click(confirm);
@@ -193,4 +197,13 @@ it('loads the page that a paused key waits on', async () => {
     [`${WS}/grants/paused`]: { agents: 2, standingApprovals: 0 },
   });
   expect(await screen.findByRole('button', { name: 'Confirm Late' })).toBeDefined();
+});
+
+it('loads the page of a confirmed key whose standing approval still waits', async () => {
+  mount([], {
+    [`${WS}/grants`]: { items: [key('grt_top', 'Top', 'active')], nextCursor: 'next' },
+    [`${WS}/grants?cursor=next`]: { items: [key('grt_new', 'New', 'active')], nextCursor: null },
+    [`${WS}/grants/paused`]: { agents: 0, standingApprovals: 1 },
+  });
+  expect(await screen.findByRole('button', { name: 'Confirm Studio feed' })).toBeDefined();
 });

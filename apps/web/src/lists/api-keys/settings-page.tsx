@@ -65,7 +65,10 @@ function KeyList({ workspaceId }: { readonly workspaceId: string }) {
   useLoadPaused(workspaceId, keys);
   if (keys.data === undefined) return <LoadState failed={keys.isError} />;
   const all = keys.data.pages.flatMap((page) => page.items);
-  const items = pausedFirst(all, (key) => key.status === 'paused');
+  const items = pausedFirst(
+    all,
+    (key) => key.status === 'paused' || approvals.some((it) => it.paused && it.grantId === key.id),
+  );
   if (items.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">

@@ -6,7 +6,9 @@ import {
   accountA,
   app,
   call,
+  create,
   db,
+  draft,
   login,
   owner,
   startPosts,
@@ -95,4 +97,15 @@ it('RES-01 a session that a restore is ending consents to no connection', async 
     scopes: ['posts:draft'],
   };
   expect(await duringRestore(() => consentAt(app, cookie, workspaceId, body))).toBe(401);
+});
+
+it('REV-02 a session that a restore is ending makes no review link', async () => {
+  const auth = await restored();
+  const post = await create(auth, draft());
+  const body = {
+    postIds: [post.id],
+    inviteeEmail: 'client@outside.test',
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+  };
+  expect(await duringRestore(() => call('POST', 'review-links', auth, body))).toBe(401);
 });
