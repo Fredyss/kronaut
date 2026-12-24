@@ -113,7 +113,7 @@ A post that uses such an image, in its shared content or for one channel, is age
 | Twenty unused logos already | 409 `too_many_logos` |
 | Style changed meanwhile | 409 `version_conflict` |
 | Brand archived | 409 `brand_archived` |
-| Too many images at once, or one that takes over 20 seconds | 503 `unavailable` |
+| Too many images at once, or one that takes too long: its photo 15 seconds, all of it 20 | 503 `unavailable` |
 
 ## API
 

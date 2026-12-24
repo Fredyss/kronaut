@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
+import { ImageWorkersBusyError } from '../worker-run.ts';
 import {
   cutToRatio,
   drawPage,
@@ -12,6 +13,7 @@ import { LAYOUTS } from './layouts/index.ts';
 import type { Layout } from './layouts/layout.ts';
 import { type Box, FORMATS, type Format } from './page.ts';
 import { channels, contrastOfLuminance, luminanceOf } from './palette.ts';
+import { BrandImageError, drawnIn, replyTo } from './reply.ts';
 import { COLOURS, FACES, type Faces, FORMAT_NAMES, inkBox, lay } from './testing.ts';
 
 const LAYOUT = LAYOUTS.find(({ id }) => id === 'photo') as Layout;
@@ -145,8 +147,17 @@ describe('a long, thin photo', () => {
   });
 
   it('that takes too long is not called unreadable', () => {
-    expect(photoFailure(new Error('timeout: 72% complete'))).toBeInstanceOf(PhotoLateError);
-    expect(photoFailure(new Error('Input buffer is corrupt'))).toBeInstanceOf(PhotoError);
+    const corrupt = new Error('Input buffer is corrupt');
+    expect(photoFailure(new Error('timeout: 72% complete'), 100)).toBeInstanceOf(PhotoLateError);
+    expect(photoFailure(corrupt, 15_000)).toBeInstanceOf(PhotoLateError);
+    expect(photoFailure(corrupt, 100)).toBeInstanceOf(PhotoError);
+  });
+
+  it('that takes too long is refused like a busy server', () => {
+    const late = replyTo(new PhotoLateError('late'));
+    expect(() => drawnIn(late)).toThrow(ImageWorkersBusyError);
+    const unreadable = replyTo(new PhotoError('unreadable'));
+    expect(() => drawnIn(unreadable)).toThrow(BrandImageError);
   });
 
   it('keeps an ordinary photo whole', () => {

@@ -86,20 +86,21 @@ async function openPhoto(bytes: Uint8Array, box: Size): Promise<Sharp> {
   return photo.rotate().timeout({ seconds: SHARP_SECONDS }).extract(cutToRatio(autoOrient, box));
 }
 
-export function photoFailure(cause: unknown): Error {
-  if (cause instanceof Error && cause.message.startsWith('timeout:')) {
-    return new PhotoLateError('the photo took too long', { cause });
-  }
-  return new PhotoError('the photo cannot be read', { cause });
+// Another image that ends at the same moment can take the word "timeout" off the message, so the time counts too.
+export function photoFailure(cause: unknown, elapsedMs: number): Error {
+  const late = cause instanceof Error && cause.message.includes('timeout:');
+  return late || elapsedMs >= SHARP_SECONDS * 1000
+    ? new PhotoLateError('the photo took too long', { cause })
+    : new PhotoError('the photo cannot be read', { cause });
 }
-
-const failed = (cause: unknown) => {
-  throw photoFailure(cause);
-};
 
 async function photoLayer(bytes: Uint8Array, op: PhotoOp): Promise<OverlayOptions> {
   const width = Math.round(op.width);
   const height = Math.round(op.height);
+  const started = performance.now();
+  const failed = (cause: unknown) => {
+    throw photoFailure(cause, performance.now() - started);
+  };
   const photo = await openPhoto(bytes, { width, height }).catch(failed);
   const fitted = photo.toColorspace('srgb').resize(width, height, {
     fit: 'cover',
