@@ -67,7 +67,7 @@
   - Draft → In review → Approved → Scheduled. An approval doesn't schedule the post: a person does that next, or the series that made the post.
   - An edit after approval resets it and shows a visible diff per destination.
   - A single-member workspace has self-approval on (visible in settings).
-- **Needs action inbox:** unconfirmed / failed / blocked / awaiting_manual. "Send again" on unconfirmed requires ticking "this may post twice". For a person who can approve, a banner above the list says how many posts of the chosen brand and group wait for approval and opens the first one.
+- **Needs action inbox:** unconfirmed / failed / blocked / awaiting_manual. "Send again" on one that may already be live (unconfirmed, held by a restore, or with an item still in flight) requires ticking "this may post twice". For a person who can approve, a banner above the list says how many posts of the chosen brand and group wait for approval and opens the first one.
 - **Calendar:**
   - day/week/month/list views, one switch
   - **Entries:** one entry per post and time. Destinations that go out together share it; a post with two times has two. An entry shows the first photo or the video's poster (`thumbnail` on `GET /posts`), the time, the text, the channels, networks and tags, and one state: the one that most needs a person. Red is failed or blocked, amber waits for a person (approval, scheduling an approved post, a manual step, a check, a channel to reconnect), green is scheduled or published, grey is anything else. The mark has a shape per color (triangle, diamond, dot, ring), because the month view shows it without the word. The accessible name lists every channel and its state.
