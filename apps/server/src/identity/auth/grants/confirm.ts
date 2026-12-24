@@ -5,7 +5,7 @@ import { auditKey, type GrantActor, type RevocableKind } from './save.ts';
 
 const ENDED = sql<boolean>`access_grant_ended(workspace_id, id)`;
 
-export function endedError(): HttpError {
+function endedError(): HttpError {
   return new HttpError('conflict', 'It has ended and can no longer be confirmed.', {
     details: [{ path: 'authorization', code: 'ended' }],
   });
