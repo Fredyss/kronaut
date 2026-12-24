@@ -12,6 +12,7 @@
   "server/actors/cli -> infrastructure/credentials/credential-store.ts",
   "server/actors/cli -> infrastructure/credentials/signing-keys.ts",
   "server/actors/cli -> infrastructure/jobs/job-queue.ts",
+  "server/actors/cli -> infrastructure/jobs/jobs.ts",
   "server/actors/destinations -> access/audit/write.ts",
   "server/actors/destinations -> access/post-access/locks.ts",
   "server/actors/destinations -> access/post-access/reads.ts",

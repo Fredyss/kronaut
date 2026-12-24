@@ -86,7 +86,7 @@ export async function pipeline(kernel: Kernel, arrival: Arrival): Promise<Respon
   if (matched.kind === 'method_not_allowed') {
     return methodNotAllowed(kernel, matched.allow, requestId);
   }
-  // Read after the body, which a client can hold back for minutes.
+  // Read after the body, which a client can hold back for minutes. A route with a raised limit reads its body only later.
   const now = deps.clock();
   const ip = clientIp(request, arrival.socket, deps.trustCloudflareIp === true);
   const inbound: Inbound = {

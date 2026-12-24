@@ -250,26 +250,35 @@ describe('what a notice about codes says (AUTH-06)', () => {
     ['en', en],
     ['sk', sk],
     ['cs', cs],
-  ])('mails wrong and switched-off codes apart, in %s', async (locale, messages) => {
-    const who = await person(locale);
-    await enqueue({ ...notice(who), notice: 'wrong_codes' });
-    await enqueue({ ...notice(who), notice: 'codes_switched_off' });
-    await enqueue(notice(who));
-    expect(await queued()).toHaveLength(3);
-    await work();
-    expect(sent.map(({ to }) => to)).toEqual([who.email, who.email, who.email]);
-    expect(sent.map(({ subject }) => subject).sort()).toEqual(
-      [
-        messages.wrong_codes_notice_subject({}),
-        messages.codes_off_notice_subject({}),
-        messages.password_notice_subject({}),
-      ].sort(),
-    );
-    for (const { text } of sent) expect(text).not.toMatch(/https?:|@|#/);
-    const off = sent.find(({ subject }) => subject === messages.codes_off_notice_subject({}));
-    expect(off?.text).toContain(messages.codes_off_notice_unexpected({}));
-    expect(off?.text).not.toContain(messages.wrong_codes_notice_unexpected({}));
-  });
+  ])(
+    'mails wrong codes, switched-off codes and a cleared factor apart, in %s',
+    async (locale, messages) => {
+      const who = await person(locale);
+      await enqueue({ ...notice(who), notice: 'wrong_codes' });
+      await enqueue({ ...notice(who), notice: 'codes_switched_off' });
+      await enqueue({ ...notice(who), notice: 'second_factor_cleared' });
+      await enqueue(notice(who));
+      expect(await queued()).toHaveLength(4);
+      await work();
+      expect(sent.map(({ to }) => to)).toEqual(Array(4).fill(who.email));
+      expect(sent.map(({ subject }) => subject).sort()).toEqual(
+        [
+          messages.wrong_codes_notice_subject({}),
+          messages.codes_off_notice_subject({}),
+          messages.factor_cleared_notice_subject({}),
+          messages.password_notice_subject({}),
+        ].sort(),
+      );
+      for (const { text } of sent) expect(text).not.toMatch(/https?:|@|#/);
+      const off = sent.find(({ subject }) => subject === messages.codes_off_notice_subject({}));
+      expect(off?.text).toContain(messages.codes_off_notice_unexpected({}));
+      expect(off?.text).not.toContain(messages.wrong_codes_notice_unexpected({}));
+      const cleared = sent.find(
+        ({ subject }) => subject === messages.factor_cleared_notice_subject({}),
+      );
+      expect(cleared?.text).toContain(messages.factor_cleared_notice_unexpected({}));
+    },
+  );
 });
 
 describe('what becomes of a notice (AUTH-05)', () => {

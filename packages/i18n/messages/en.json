@@ -73,6 +73,7 @@
     }
   ],
   "password_too_long": "This password is too long.",
+  "password_unchanged": "That is your current password. Choose a different one.",
   "not_found_title": "Page not found",
   "not_found_back": "Go to the start page",
   "dismiss": "Dismiss",

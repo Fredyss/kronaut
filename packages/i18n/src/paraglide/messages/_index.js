@@ -261,6 +261,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Notifications_UnreadInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Password_Min_LengthInputs */
 /** @typedef {{}} Password_Too_LongInputs */
+/** @typedef {{}} Password_UnchangedInputs */
 /** @typedef {{}} Post_Action_DeleteInputs */
 /** @typedef {{}} Post_Action_DuplicateInputs */
 /** @typedef {{}} Post_Action_EditInputs */
@@ -4368,6 +4369,21 @@ export const password_too_long = /** @type {((inputs?: Password_Too_LongInputs, 
 	if (locale === "sk") return __sk.password_too_long(inputs)
 	if (locale === "cs") return __cs.password_too_long(inputs)
 	return __en.password_too_long(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "That is your current password. Choose a different one." |
+*
+* @param {Password_UnchangedInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const password_unchanged = /** @type {((inputs?: Password_UnchangedInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Password_UnchangedInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.password_unchanged(inputs)
+	if (locale === "cs") return __cs.password_unchanged(inputs)
+	return __en.password_unchanged(inputs)
 });
 /**
 * | output |
