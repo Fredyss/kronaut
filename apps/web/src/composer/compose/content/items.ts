@@ -20,13 +20,27 @@ export type LimitItem =
 export interface ItemDoc {
   readonly item: LimitItem;
   readonly doc: Doc;
+  readonly delayMinutes: number | null;
 }
 
 export function itemDocs({ replies, comment }: Content): ItemDoc[] {
   const threads = replies.map(
-    (reply, index): ItemDoc => ({ item: { kind: 'thread', position: index + 1 }, doc: reply.doc }),
+    ({ doc, delayMinutes = null }, index): ItemDoc => ({
+      item: { kind: 'thread', position: index + 1 },
+      doc,
+      delayMinutes,
+    }),
   );
-  return comment === null ? threads : [...threads, { item: { kind: 'comment' }, doc: comment.doc }];
+  if (comment === null) return threads;
+  const { doc, delayMinutes = null } = comment;
+  return [...threads, { item: { kind: 'comment' }, doc, delayMinutes }];
+}
+
+const DELAYS_MAX_MINUTES = 1440;
+
+export function delaysTooLong(content: Content): boolean {
+  const total = itemDocs(content).reduce((sum, { delayMinutes }) => sum + (delayMinutes ?? 0), 0);
+  return total > DELAYS_MAX_MINUTES;
 }
 
 export function takesItem({ thread, comment }: PostTypeRules, item: LimitItem): boolean {
@@ -54,6 +68,8 @@ export function mainOnly(postType: PostTypeRules, content: Content): boolean {
   );
 }
 
+export type PartChange = { readonly doc: Doc } | { readonly delayMinutes: number | null };
+
 type Edit = (change: (content: Content) => Content) => void;
 
 export function itemsState(content: Content, edit: Edit, support: ItemSupport) {
@@ -66,11 +82,14 @@ export function itemsState(content: Content, edit: Edit, support: ItemSupport) {
     canReply: replies.length < support.maxReplies,
     canComment: support.comment && comment === null,
     addReply: () => withReplies((list) => [...list, { id: crypto.randomUUID(), doc: EMPTY_DOC }]),
-    setReply: (id: string, doc: Doc) =>
-      withReplies((list) => list.map((reply) => (reply.id === id ? { ...reply, doc } : reply))),
+    setReply: (id: string, change: PartChange) =>
+      withReplies((list) =>
+        list.map((reply) => (reply.id === id ? { ...reply, ...change } : reply)),
+      ),
     removeReply: (id: string) => withReplies((list) => list.filter((reply) => reply.id !== id)),
     addComment: () => edit((c) => ({ ...c, comment: { doc: EMPTY_DOC } })),
-    setComment: (doc: Doc) => edit((c) => (c.comment === null ? c : { ...c, comment: { doc } })),
+    setComment: (change: PartChange) =>
+      edit((c) => (c.comment === null ? c : { ...c, comment: { ...c.comment, ...change } })),
     removeComment: () => edit((c) => ({ ...c, comment: null })),
   };
 }

@@ -4,6 +4,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Changes_HintInputs */
 /** @typedef {{}} Changes_LabelInputs */
 /** @typedef {{}} Changes_Note_FailedInputs */
+/** @typedef {{}} Channel_CancelInputs */
+/** @typedef {{}} Channel_Cancel_BodyInputs */
+/** @typedef {{}} Channel_Cancel_TitleInputs */
 /** @typedef {{}} Checks_ConnectedInputs */
 /** @typedef {{ channel: NonNullable<unknown> }} Checks_DisconnectedInputs */
 /** @typedef {{}} Checks_FailedInputs */
@@ -149,6 +152,51 @@ export const changes_note_failed = /** @type {((inputs?: Changes_Note_FailedInpu
 	if (locale === "sk") return __sk.changes_note_failed(inputs)
 	if (locale === "cs") return __cs.changes_note_failed(inputs)
 	return __en.changes_note_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cancel this channel" |
+*
+* @param {Channel_CancelInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_cancel = /** @type {((inputs?: Channel_CancelInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_CancelInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_cancel(inputs)
+	if (locale === "cs") return __cs.channel_cancel(inputs)
+	return __en.channel_cancel(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The post won't go out on this channel. Other channels stay as they are." |
+*
+* @param {Channel_Cancel_BodyInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_cancel_body = /** @type {((inputs?: Channel_Cancel_BodyInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_Cancel_BodyInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_cancel_body(inputs)
+	if (locale === "cs") return __cs.channel_cancel_body(inputs)
+	return __en.channel_cancel_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Cancel this channel?" |
+*
+* @param {Channel_Cancel_TitleInputs} inputs
+* @param {{ locale?: "en" | "sk" | "cs" }} options
+* @returns {LocalizedString}
+*/
+export const channel_cancel_title = /** @type {((inputs?: Channel_Cancel_TitleInputs, options?: { locale?: "en" | "sk" | "cs" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Channel_Cancel_TitleInputs, { locale?: "en" | "sk" | "cs" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "sk") return __sk.channel_cancel_title(inputs)
+	if (locale === "cs") return __cs.channel_cancel_title(inputs)
+	return __en.channel_cancel_title(inputs)
 });
 /**
 * | output |

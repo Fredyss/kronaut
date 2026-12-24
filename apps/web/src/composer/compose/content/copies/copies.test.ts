@@ -42,6 +42,7 @@ describe('a copy behind the shared content', () => {
     ['a video', { video: { id: 'video_1', altText: '' } }],
     ['a reply', { replies: [{ id: 'reply_1', doc: doc('Even more') }] }],
     ['the first comment', { comment: { doc: doc('Other link') } }],
+    ['the delay of a reply', { replies: [{ id: 'reply_1', doc: doc('More'), delayMinutes: 5 }] }],
   ])('is behind after a change to %s', (_, change) => {
     expect(behind(change)).toBe(true);
   });

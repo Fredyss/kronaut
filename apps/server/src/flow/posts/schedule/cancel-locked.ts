@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { TenantDb } from '@kronaut/db';
+import { sql } from 'kysely';
 import { auditActor, writeDestinationAudit } from '../../../access/audit/write.ts';
 import {
   destinationRef,
@@ -10,6 +11,8 @@ import type { RequestContext } from '../../../base/http/request.ts';
 import { recordPostSettlement } from '../../../identity/webhooks/events.ts';
 import { dequeuePublish } from '../../../infrastructure/jobs/jobs.ts';
 import { transition } from '../../../steps/publish/transition.ts';
+
+export const IN_FLIGHT: ReadonlySet<string> = new Set(['publishing', 'verifying']);
 
 export interface CancelTarget {
   readonly row: LockedDestination;
@@ -50,4 +53,23 @@ export async function cancelLocked(
   await items.set({ state: 'failed' }).where('state', '=', 'sending').execute();
   await items.set({ state: 'skipped' }).where('state', '=', 'pending').execute();
   await recordPostSettlement(trx, workspaceId, postId);
+}
+
+export async function requestStop(
+  trx: TenantDb,
+  workspaceId: string,
+  stopping: readonly LockedDestination[],
+): Promise<void> {
+  if (stopping.length > 0) {
+    await trx
+      .updateTable('post_destinations')
+      .set({ cancel_requested_at: sql<Date>`now()` })
+      .where('workspace_id', '=', workspaceId)
+      .where(
+        'id',
+        'in',
+        stopping.map((row) => row.id),
+      )
+      .execute();
+  }
 }

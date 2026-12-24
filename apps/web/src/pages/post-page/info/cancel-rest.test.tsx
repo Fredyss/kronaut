@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { refreshContract, writeContract } from '../../../base/api/testing.tsx';
 import { COLD, warmUp } from '../../../composer/compose/testing.tsx';
 import { destinationOf, docOf, openPage, WS, waitingPost } from '../testing.tsx';
-import { useCancelRest } from './cancel-rest.tsx';
+import { stopOf, useCancelRest } from './cancel-rest.tsx';
 
 afterEach(cleanup);
 
@@ -101,6 +101,35 @@ describe('a live post with a part that waits', () => {
     mount('contributor');
     await screen.findByText('Live, next part to come');
     expect(screen.queryByRole('button', { name: 'Cancel the rest' })).toBeNull();
+  });
+});
+
+describe('stopping a channel that is not live yet', () => {
+  const later = destinationOf('dest_2', 'threads', { state: 'scheduled', publishedAt: null });
+  const stops = (...destinations: object[]) => {
+    const post = { ...postOf(LIVE), destinations } as unknown as Parameters<typeof stopOf>[0];
+    return post.destinations.map((destination) => stopOf(post, destination));
+  };
+
+  it('is offered while the post is live on another channel, with its own words', async () => {
+    const live = destinationOf('dest_1', 'bluesky', LIVE);
+    openPage('/posts/post_1', () => ({
+      '/v1/me': {
+        user: { id: 'usr_1', displayName: 'Ada', email: 'ada@example.test', locale: 'en' },
+        workspaces: [{ id: 'ws_1', name: 'Studio', role: 'owner', canApprove: false }],
+      },
+      [`${WS}/posts/post_1`]: { ...postOf(LIVE), destinations: [live, later] },
+    }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel this channel' }));
+    expect(screen.getByRole('alertdialog').textContent).toContain('Other channels stay');
+  });
+
+  it('is not offered while the post is live nowhere, or once the channel is stopped', () => {
+    const live = destinationOf('dest_1', 'bluesky', LIVE);
+    expect(stops(live, later)).toEqual(['rest', 'channel']);
+    expect(stops({ ...later, id: 'dest_1' }, later)).toEqual([null, null]);
+    expect(stops(live, { ...later, state: 'canceled' })).toEqual(['rest', null]);
+    expect(stops(live, { ...later, state: 'publishing' })).toEqual(['rest', null]);
   });
 });
 

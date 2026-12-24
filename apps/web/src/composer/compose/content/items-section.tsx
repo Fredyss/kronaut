@@ -8,11 +8,12 @@ import type { Doc } from '../../../records/posts/doc.ts';
 import { loadEditor, loadTextLimits } from '../load.ts';
 import { effective } from './contents.ts';
 import type { PostEditorHandle } from './editor.tsx';
-import { type LimitItem, mainOnly, postTypeFor } from './items.ts';
+import { type LimitItem, mainOnly, type PartChange, postTypeFor } from './items.ts';
 import type { LimitTarget } from './text-limits.tsx';
 import type { ContentsState } from './use-contents.ts';
 
 const PostEditor = lazy(loadEditor);
+const DelaySelect = lazy(() => import('./delay/delay-select.tsx'));
 const ItemCounters = lazy(() =>
   loadTextLimits().then((module) => ({ default: module.ItemCounters })),
 );
@@ -31,18 +32,20 @@ interface ItemEditorProps {
   readonly id: string;
   readonly label: string;
   readonly removeLabel: string;
+  readonly delayLabel: string;
   readonly item: LimitItem;
   readonly initial: Doc;
+  readonly delayMinutes: number | null | undefined;
   readonly pending: boolean;
   readonly targets: readonly LimitTarget[];
-  readonly onChange: (doc: Doc) => void;
+  readonly onChange: (change: PartChange) => void;
   readonly onRemove: () => void;
   readonly onEditorFocus: EditorFocus;
 }
 
 function ItemEditor(props: ItemEditorProps) {
   const { id, label, removeLabel, item, initial, pending, targets } = props;
-  const { onChange, onRemove, onEditorFocus } = props;
+  const { delayLabel, delayMinutes = null, onChange, onRemove, onEditorFocus } = props;
   const handle = useRef<PostEditorHandle>(null);
   return (
     <li className="flex flex-col gap-1 border-l-2 pl-4 text-lg leading-snug [--editor-height:3.5rem]">
@@ -59,6 +62,14 @@ function ItemEditor(props: ItemEditorProps) {
           {m.compose_image_remove()}
         </Button>
       </div>
+      <Suspense fallback={null}>
+        <DelaySelect
+          label={delayLabel}
+          value={delayMinutes}
+          pending={pending}
+          onChange={(value) => onChange({ delayMinutes: value })}
+        />
+      </Suspense>
       <Suspense fallback={<EditorFallback />}>
         <PostEditor
           ref={handle}
@@ -66,7 +77,7 @@ function ItemEditor(props: ItemEditorProps) {
           label={label}
           disabled={pending}
           initial={initial}
-          onChange={onChange}
+          onChange={(doc) => onChange({ doc })}
           onFocus={() => onEditorFocus(handle)}
         />
       </Suspense>
@@ -101,8 +112,10 @@ export function ItemsSection({ state, targets, pending, onEditorFocus }: ItemsSe
           label={composeText.compose_reply_label({ position: index + 1 })}
           removeLabel={composeText.compose_remove_reply({ position: index + 1 })}
           item={{ kind: 'thread', position: index + 1 }}
+          delayLabel={composeText.compose_reply_delay({ position: index + 1 })}
           initial={reply.doc}
-          onChange={(doc) => items.setReply(reply.id, doc)}
+          delayMinutes={reply.delayMinutes}
+          onChange={(change) => items.setReply(reply.id, change)}
           onRemove={() => items.removeReply(reply.id)}
         />
       ))}
@@ -114,7 +127,9 @@ export function ItemsSection({ state, targets, pending, onEditorFocus }: ItemsSe
           label={composeText.compose_comment_label()}
           removeLabel={composeText.compose_remove_comment()}
           item={{ kind: 'comment' }}
+          delayLabel={composeText.compose_comment_delay()}
           initial={comment.doc}
+          delayMinutes={comment.delayMinutes}
           onChange={items.setComment}
           onRemove={items.removeComment}
         />

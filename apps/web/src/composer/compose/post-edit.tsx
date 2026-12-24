@@ -32,8 +32,6 @@ function refusalText(reason: Refusal): string {
       return composeText.compose_refused_publish_type();
     case 'rich_content':
       return composeText.compose_refused_rich_content();
-    case 'delayed_parts':
-      return composeText.compose_refused_delayed_parts();
   }
 }
 

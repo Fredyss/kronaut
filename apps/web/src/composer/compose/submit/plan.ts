@@ -9,7 +9,7 @@ import { type Content, effective } from '../content/contents.ts';
 import { invalidPin } from '../content/pinterest.ts';
 import type { ContentsState } from '../content/use-contents.ts';
 import { invalidTitle } from '../content/youtube.ts';
-import { blankItemProblem, issueMessage } from '../issues.ts';
+import { delaysProblem, issueMessage, itemProblem } from '../issues.ts';
 import type { VideoRegistry } from '../media/use-video.ts';
 import { waitProblem } from '../media/video-text.ts';
 import type { ComposeContent, ComposeDestination, ComposeInput } from './compose-input.ts';
@@ -98,10 +98,11 @@ export function emptyProblem(plan: Plan, base: Content): string | null {
   if (empty !== undefined)
     return composeText.compose_error_empty_channel({ channel: empty.channel.displayName });
   for (const content of usedContents(plan, base)) {
-    const problem = blankItemProblem(content);
+    const problem = itemProblem(content);
     if (problem !== null) return problem;
   }
-  return null;
+  // The shared content is sent, and checked by the server, also when every channel has its own.
+  return delaysProblem(base);
 }
 
 export function videoProblem(plan: Plan, base: Content, videos: VideoRegistry, locale: string) {
@@ -155,7 +156,7 @@ function toCompose(content: Content, videos: VideoRegistry): ComposeContent {
   const phase = video === null ? undefined : videos.get(video.id)?.phase;
   return {
     doc,
-    replies: replies.map((reply) => ({ doc: reply.doc })),
+    replies: replies.map(({ doc: text, delayMinutes = null }) => ({ doc: text, delayMinutes })),
     comment,
     images: images.map(({ id, file, altText, aiGenerated }) => ({
       id,
