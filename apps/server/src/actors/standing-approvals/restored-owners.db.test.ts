@@ -1,4 +1,4 @@
-import { decodePublicId } from '@kronaut/core';
+import { decodePublicId, encodePublicId } from '@kronaut/core';
 import { startTestDatabase, type TestDatabase } from '@kronaut/db/testing';
 import { pino } from 'pino';
 import { Temporal } from 'temporal-polyfill';
@@ -24,7 +24,7 @@ import {
   stopPosts,
   TZ,
 } from '../../flow/posts/testing.ts';
-import { setPolicy } from '../../steps/approvals/testing.ts';
+import { decided, openRequestOf, setPolicy } from '../../steps/approvals/testing.ts';
 import { liftPauses, pauseGrants } from '../../testing/restore.ts';
 import { fillEvergreen } from '../evergreen/fill.ts';
 import { advanceSeries } from '../series/advance.ts';
@@ -57,15 +57,33 @@ function agentKey(): Promise<Auth> {
   });
 }
 
-function rowsOf(table: 'posts' | 'evergreen_runs', column: string, id: string): Promise<number> {
-  return owner.withActor(SYSTEM, async (trx) => {
-    const rows = await trx
-      .selectFrom(table as 'posts')
-      .select('workspace_id')
-      .where(column as 'series_id', '=', id)
-      .execute();
-    return rows.length;
-  });
+function copiesOf(postId: string) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx
+      .selectFrom('evergreen_runs')
+      .select('copy_post_id')
+      .where('evergreen_post_id', '=', postId)
+      .execute(),
+  );
+}
+
+function occurrencesOf(seriesId: string) {
+  return owner.withActor(SYSTEM, (trx) =>
+    trx.selectFrom('posts').select('id').where('series_id', '=', seriesId).execute(),
+  );
+}
+
+async function approve(copyId: string | null | undefined): Promise<void> {
+  await owner.withActor(CLI, (trx) =>
+    trx
+      .updateTable('sessions')
+      .set({ reauthenticated_at: new Date(now.epochMilliseconds) })
+      .where('user_id', '=', ownerId)
+      .execute(),
+  );
+  const path = `posts/${encodePublicId('post', copyId ?? '')}`;
+  const copy = (await (await call('GET', path, ownerAuth)).json()) as PostDto;
+  await decided(await openRequestOf(copy), 'approve', ownerAuth);
 }
 
 it('RES-01 keeps an evergreen post whose key is paused, and copies it once the key is confirmed', async () => {
@@ -76,16 +94,18 @@ it('RES-01 keeps an evergreen post whose key is paused, and copies it once the k
   const post = await create(auth, draft(accountA));
   expect((await call('PUT', `posts/${post.id}/evergreen`, auth)).status).toBe(200);
   const state = async () => (await call('GET', `posts/${post.id}/evergreen`, ownerAuth)).json();
-  const copies = () => rowsOf('evergreen_runs', 'evergreen_post_id', internal(post.id));
+  const copies = () => copiesOf(internal(post.id));
 
   await pauseGrants(owner);
   await fillEvergreen(jobs());
-  expect(await copies()).toBe(0);
+  expect(await copies()).toEqual([]);
   expect(await state()).toMatchObject({ state: 'active' });
 
   await liftPauses(owner, ownerId);
   await fillEvergreen(jobs());
-  expect(await copies()).toBe(1);
+  const [copy, ...others] = await copies();
+  expect(others).toEqual([]);
+  await approve(copy?.copy_post_id);
 
   await pauseGrants(owner);
   await fillEvergreen(jobs());
@@ -122,9 +142,9 @@ it('RES-01 keeps a series whose key is paused, and goes on once the key is confi
   await pauseGrants(owner);
   await advanceSeries(jobs());
   expect(await state()).toMatchObject({ state: 'active', stateReason: null });
-  expect(await rowsOf('posts', 'series_id', seriesRow)).toBe(1);
+  expect(await occurrencesOf(seriesRow)).toHaveLength(1);
 
   await liftPauses(owner, ownerId);
   await advanceSeries(jobs());
-  expect(await rowsOf('posts', 'series_id', seriesRow)).toBe(2);
+  expect(await occurrencesOf(seriesRow)).toHaveLength(2);
 });
